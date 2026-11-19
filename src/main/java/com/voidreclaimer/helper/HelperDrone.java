@@ -102,6 +102,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_REPAIR = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_WATCH = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
+    /** Its owner, so the owner's client can mark the rocks on course for the pad it watches (the watch drone, PR 4, 2026-11-19). */
+    private static final EntityDataAccessor<Optional<UUID>> OWNER_SEEN = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.idle");
     private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.thrust");
     /** Ticks between two looks at what charges the battery. */
@@ -131,6 +133,10 @@ public class HelperDrone extends Entity implements GeoEntity {
     private final java.util.Map<BlockPos, Skip> repairSkipped = new java.util.HashMap<>();
     @Nullable
     private UUID owner;
+    /** What the watch job last told ({@link WatchWarnings}); not saved. */
+    private Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> watchSeen = Optional.empty();
+    private Optional<net.minecraft.resources.ResourceLocation> watchWeather = Optional.empty();
+    private WatchSight.Rocks watchRocks = WatchSight.Rocks.NONE;
     /** Mining: the rock being worked, how long it has been dug, and when to look for a rock again. */
     @Nullable
     private BlockPos rock;
@@ -186,7 +192,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), level);
         drone.setPos(pos.x, pos.y, pos.z);
         drone.setLinks(links);
-        drone.owner = owner;
+        drone.setOwner(owner);
         drone.startJob();
         level.addFreshEntity(drone);
         return drone;
@@ -263,6 +269,17 @@ public class HelperDrone extends Entity implements GeoEntity {
         builder.define(LINK_REPAIR, Optional.empty());
         builder.define(LINK_WATCH, Optional.empty());
         builder.define(STATUS, (byte) HelperStatus.IDLE.ordinal());
+        builder.define(OWNER_SEEN, Optional.empty());
+    }
+
+    /** Its owner as the client knows it: empty for none, and on the server the same as {@link #owner}. */
+    public Optional<UUID> syncedOwner() {
+        return entityData.get(OWNER_SEEN);
+    }
+
+    private void setOwner(@Nullable UUID id) {
+        owner = id;
+        entityData.set(OWNER_SEEN, Optional.ofNullable(id));
     }
 
     /** Sets the links and syncs them, so the client can show them and animate the right job. */
@@ -765,6 +782,37 @@ public class HelperDrone extends Entity implements GeoEntity {
             atPad = fly(spotFor(pad));
         }
         setWatchPhase(Watching.after(links.complete(), padThere, atPad));
+        if (watchPhase() != Watching.Phase.WATCHING) {
+            // Back at the pad it tells what is going on again.
+            watchSeen = Optional.empty();
+            watchWeather = Optional.empty();
+            watchRocks = WatchSight.Rocks.NONE;
+        } else if (tickCount % 20 == 0) {
+            WatchWarnings.second(server, this, pad);
+        }
+    }
+
+    /** The weather stage the watch last told of (not saved: a drone loaded again tells what is going on). */
+    Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> watchSeen() {
+        return watchSeen;
+    }
+
+    /** The weather the watch last named, kept so it can say which storm is over. */
+    Optional<net.minecraft.resources.ResourceLocation> watchWeather() {
+        return watchWeather;
+    }
+
+    void watchSaw(Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> stage, Optional<net.minecraft.resources.ResourceLocation> weather) {
+        watchSeen = stage;
+        watchWeather = weather;
+    }
+
+    WatchSight.Rocks watchRocks() {
+        return watchRocks;
+    }
+
+    void watchRocks(WatchSight.Rocks rocks) {
+        watchRocks = rocks;
     }
 
     /**
@@ -1148,7 +1196,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         setLinks(tag.contains("links") ? HelperLinks.CODEC.parse(NbtOps.INSTANCE, tag.get("links")).result().orElse(HelperLinks.EMPTY) : HelperLinks.EMPTY);
         setCargo(tag.getCompound("carried"));
         wait = tag.getInt("wait");
-        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        setOwner(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         int phase = tag.getInt("phase");
         setPhase(phase >= 0 && phase < Ferry.Phase.values().length ? Ferry.Phase.values()[phase] : Ferry.Phase.IDLE);
         int minePhase = tag.getInt("minePhase");

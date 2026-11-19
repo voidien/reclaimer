@@ -29,6 +29,7 @@ import org.joml.Quaterniond;
  * Mag Boots (held bodies plan step 4.1): a body with legs whose thrusters are switched off is held to a block tagged
  * {@code #void_reclaimer:magnetic} under its feet where no field holds it, on a vessel or on the world's own blocks, rides a spinning
  * deck exactly, and is let go by a jump (with the deck's speed at that point), its thrusters, low power or the block going; not by a fluid.
+ * Let go off a deck with its thrusters off, a player drifts on ({@code space.hold.Drift}).
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -583,6 +584,133 @@ public final class MagBootsGameTests {
                     space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                 }
             });
+        });
+    }
+
+    /**
+     * Off a deck (the owner's ask of 2026-11-19): a Drone with Mag Boots and its thrusters off walks east off an iron strip and drifts
+     * on at the speed it stepped off with, with no drag over 20 ticks, until a wall ends the drift; one that steps off faster than a
+     * sprint keeps {@code Drift.MOST_OWN} of it; switching its thrusters on ends a drift.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mag_boots")
+    public static void aBodyThatWalksOffADeckWithItsThrustersOffDriftsOn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(20, 4, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            for (int x = 0; x < 3; x++) {
+                space.setBlock(pos.east(x), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(3, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                double baseSpeed = speed.getBaseValue();
+                Runnable clean = () -> {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    speed.setBaseValue(baseSpeed);
+                    Holds.release(player);
+                    com.voidreclaimer.space.hold.Drift.stop(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-1, -4, -1), pos.offset(20, 3, 1))) {
+                        space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                };
+                orClean(clean, () -> {
+                    Bodies.store(player, Bodies.starter());
+                    com.voidreclaimer.body.BodyData bare = Bodies.view(player).data();
+                    com.voidreclaimer.body.BodyData.Mount mount = Bodies.view(player).mounts().stream()
+                            .filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+                    Bodies.store(player, bare.withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.MAG_BOOTS.get())));
+                    thrusters(player, true);
+                    walkOff(helper, player, pos, clean, stepOff -> {
+                        helper.assertTrue(com.voidreclaimer.space.hold.Drift.isDrifting(player), "a body let go off the deck with its thrusters off is not drifting");
+                        Vec3 kept = player.getDeltaMovement();
+                        helper.assertTrue(stepOff.length() < com.voidreclaimer.space.hold.Drift.MOST_OWN && stepOff.x > 0.05,
+                                "the walk stepped off at " + stepOff + ": not a walk east under the cap");
+                        helper.assertTrue(kept.distanceTo(stepOff) < 1.0E-9, "it was let go at " + kept + ", not the " + stepOff + " it stepped off at");
+                        Vec3 from = player.position();
+                        tick(helper, 0, 20, at -> orClean(clean, () -> helper.assertTrue(com.voidreclaimer.space.hold.Drift.travel(player),
+                                "the drift ended on tick " + at + " in open space at " + player.position())), () -> orClean(clean, () -> {
+                            helper.assertTrue(player.getDeltaMovement().distanceTo(kept) < 1.0E-9, "drag took the drift from " + kept + " to " + player.getDeltaMovement());
+                            helper.assertTrue(player.position().distanceTo(from.add(kept.scale(20))) < 1.0E-6,
+                                    "20 ticks of drift went from " + from + " to " + player.position() + ", not by " + kept.scale(20));
+                            // A wall two blocks ahead of its front, as tall as its box: the drift ends there.
+                            int wallX = net.minecraft.util.Mth.floor(player.getBoundingBox().maxX) + 2;
+                            int wallBottom = net.minecraft.util.Mth.floor(player.getBoundingBox().minY) - 3;
+                            int wallTop = net.minecraft.util.Mth.floor(player.getBoundingBox().maxY) + 1;
+                            for (int y = wallBottom; y <= wallTop; y++) {
+                                for (int z = pos.getZ() - 1; z <= pos.getZ() + 1; z++) {
+                                    space.setBlock(new BlockPos(wallX, y, z), Blocks.STONE.defaultBlockState(), 3);
+                                }
+                            }
+                            for (int at = 0; at < 60 && com.voidreclaimer.space.hold.Drift.travel(player); at++) {
+                                // The drift moves it on until the wall stops it.
+                            }
+                            helper.assertTrue(!com.voidreclaimer.space.hold.Drift.isDrifting(player), "the drift went on through 60 ticks at a wall: " + player.position());
+                            helper.assertTrue(player.getBoundingBox().maxX <= wallX + 1.0E-6 && player.getDeltaMovement().x == 0.0,
+                                    "the wall at x " + wallX + " left the body at " + player.position() + " going " + player.getDeltaMovement());
+
+                            // Faster than a sprint (a speed no walk has here, set for the test): it keeps the cap's worth, its way kept.
+                            for (int y = wallBottom; y <= wallTop; y++) {
+                                for (int z = pos.getZ() - 1; z <= pos.getZ() + 1; z++) {
+                                    space.setBlock(new BlockPos(wallX, y, z), Blocks.AIR.defaultBlockState(), 2);
+                                }
+                            }
+                            player.setDeltaMovement(Vec3.ZERO);
+                            player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                            speed.setBaseValue(0.4);
+                            walkOff(helper, player, pos, clean, fast -> {
+                                helper.assertTrue(fast.length() > com.voidreclaimer.space.hold.Drift.MOST_OWN + 0.05, "the fast walk stepped off at only " + fast);
+                                Vec3 capped = player.getDeltaMovement();
+                                helper.assertTrue(Math.abs(capped.length() - com.voidreclaimer.space.hold.Drift.MOST_OWN) < 1.0E-9
+                                        && capped.normalize().distanceTo(fast.normalize()) < 1.0E-9, "a step-off at " + fast + " drifts at " + capped);
+                                thrusters(player, false);
+                                helper.assertTrue(!com.voidreclaimer.space.hold.Drift.travel(player) && !com.voidreclaimer.space.hold.Drift.isDrifting(player),
+                                        "the drift went on with the thrusters on");
+                                clean.run();
+                                helper.succeed();
+                            });
+                        }));
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Holds {@code player}, standing on the iron at {@code pos} facing east, by its boots and walks it east a tick at a time until they
+     * let it go; then gives {@code then} the speed in the world it had on its last tick held.
+     */
+    private static void walkOff(GameTestHelper helper, ServerPlayer player, BlockPos pos, Runnable clean, java.util.function.Consumer<Vec3> then) {
+        player.setYRot(-90.0f);
+        player.setYHeadRot(-90.0f);
+        player.setXRot(0.0f);
+        Holds.decide(player);
+        helper.assertTrue(Holds.isHeld(player), "the Drone's boots did not hold it to the iron at " + player.position());
+        player.zza = 1.0f;
+        walkOn(helper, player, clean, then, Vec3.ZERO, 0);
+    }
+
+    private static void walkOn(GameTestHelper helper, ServerPlayer player, Runnable clean, java.util.function.Consumer<Vec3> then, Vec3 last, int at) {
+        orClean(clean, () -> {
+            // As step(), but a body let go stops here: from then on its client's travel is the drift's, not the server's vanilla one.
+            Holds.decide(player);
+            if (!Holds.isHeld(player)) {
+                player.zza = 0.0f;
+                then.accept(last);
+                return;
+            }
+            helper.assertTrue(at < 120, "the boots still held the Drone after 120 ticks of walking east: " + player.position());
+            // Vanilla's aiStep shrinks the walk key a little each tick; a held key is whole again on the next.
+            player.zza = 1.0f;
+            player.doTick();
+            Holds.travel(player);
+            Hold hold = Holds.of(player);
+            Vec3 speed = hold != null ? hold.worldSpeed() : last;
+            helper.runAfterDelay(1, () -> walkOn(helper, player, clean, then, speed, at + 1));
         });
     }
 

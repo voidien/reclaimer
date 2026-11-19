@@ -120,6 +120,7 @@ final class SpireExhibit implements Exhibit {
         supplies.add(new ItemStack(ModMaterials.ATMOSPHERIC_CATALYST_CORE.get(), Math.max(1, Config.SPIRE_CATALYSTS.get())));
         supplies.addAll(Supplies.buckets(ModFluids.PURIFIED_WATER.source().get(), buckets(Config.SPIRE_WATER.get())));
         supplies.addAll(Supplies.buckets(ModFluids.BIO_NUTRIENT_SLURRY.source().get(), buckets(Config.SPIRE_SLURRY.get())));
+        supplies.addAll(Supplies.buckets(ModFluids.OXYGEN_GAS.source().get(), buckets(Config.SPIRE_OXYGEN.get())));
         supplies.add(Supplies.of("create:goggles", 1));
         return supplies;
     }
@@ -175,7 +176,7 @@ final class SpireExhibit implements Exhibit {
             problems.add("the Spire stands in sector " + spire.sector() + ", which is healed already");
         }
         if (spire.charging() || spire.running() || !spire.catalyst().getStackInSlot(0).isEmpty() || spire.waterTank().getFluidAmount() > 0
-                || spire.slurryTank().getFluidAmount() > 0) {
+                || spire.slurryTank().getFluidAmount() > 0 || spire.oxygenTank().getFluidAmount() > 0) {
             problems.add("the Spire is not idle and empty");
         }
         return problems;

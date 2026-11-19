@@ -75,6 +75,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
+    run ci-reset python3 tools/test_ci_reset.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/decision-page/'; then
     run decision-page python3 tools/decision-page/test_build.py
 fi

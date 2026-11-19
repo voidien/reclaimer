@@ -88,6 +88,8 @@ public final class WarmRuns {
             "com.voidreclaimer.ship.ShipCrash",
             "com.voidreclaimer.ship.motion.ShipSpeedLimit",
             "com.voidreclaimer.ship.motion.ShipSweeper",
+            "com.voidreclaimer.space.GravitySync",
+            "com.voidreclaimer.space.SpinSync",
             "com.voidreclaimer.station.Stations");
     private static int run;
     /** The run each ship was first seen in, by its id. */

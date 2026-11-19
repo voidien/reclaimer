@@ -40,7 +40,8 @@ public final class ShipCrashGameTests {
 
     /**
      * The sweep's setup, then crashes on with the owner's numbers, whatever an older config file says. For a test in a batch that
-     * puts them back after it with {@link #afterCrashes}: {@code ship_crash_fast}, or {@code CCPeripheralGameTests}' {@code cc_ship_crash}.
+     * puts them back after it with {@link #afterCrashes}: {@code ship_crash_fast}, {@code ship_crash_off}, or {@code CCPeripheralGameTests}'
+     * {@code cc_ship_crash}.
      */
     static void setup() {
         // Read before the sweep's setup turns breaking off, or breaksBefore is always false.
@@ -68,6 +69,11 @@ public final class ShipCrashGameTests {
         ShipSpeedLimitGameTests.sweepRestore();
     }
 
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_crash_off")
+    public static void afterCrashesOff(ServerLevel level) {
+        afterCrashes(level);
+    }
+
     /** At the limit, 200, a hit breaks 42 blocks: a third more than 32. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
     public static void aShipHitAt200BreaksMoreThan32Blocks(GameTestHelper helper) {
@@ -85,8 +91,10 @@ public final class ShipCrashGameTests {
     /**
      * Crashes switched off and on again: a ship that stopped meanwhile is not taken for one that has just hit something, at the speed it
      * had before they went off. A deck flies at 60, crashes go off, it stops beside a glass wall, crashes come back on: nothing breaks.
+     * Its batch is its own: crashes are off everywhere for those four ticks, and beside it in {@code ship_crash_fast} a deck that met its
+     * wall then broke and wore nothing (three tests failed so in one verify run, 2026-11-19, and passed run alone).
      */
-    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_off")
     public static void aSpeedFromBeforeCrashesWentOffIsNotAHit(GameTestHelper helper) {
         setup();
         BlockPos pos = new BlockPos(5_000, 200, 5_000);

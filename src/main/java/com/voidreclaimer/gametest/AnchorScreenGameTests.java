@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.NoticePayload;
+import com.voidreclaimer.station.AnchorMissed;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAnchorMenu;
@@ -143,6 +144,85 @@ public final class AnchorScreenGameTests {
                     });
                 });
             });
+        });
+    }
+
+    /** The lines of {@link AnchorMissed} for {@code owner} as "low" or "out", for a message. */
+    private static List<String> missed(ServerLevel space, java.util.UUID owner) {
+        return AnchorMissed.of(space.getServer(), owner).stream().map(line -> (line.ranOut() ? "out" : "low") + " " + line.percent() + "% at "
+                + line.at().pos().toShortString() + " " + line.station()).toList();
+    }
+
+    /**
+     * An Anchor whose owner is away writes down what it found and the owner is told at their next login (the owner's answer to
+     * {@code n1118g-anchor-offline}): nothing while the reserve is full, one line when it falls low, the same line becoming "ran out",
+     * nothing again once it is charged, and then the toast at login (its station's name and "ran out") with the ledger empty after.
+     * An Anchor that is broken before the owner returns takes its line back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_screen")
+    public static void anAnchorsOwnerWhoWasAwayIsToldAtLogin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(7_600, 230, 0);
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+            java.util.UUID owner = java.util.UUID.randomUUID();
+            java.util.UUID later = java.util.UUID.randomUUID();
+            anchor.setOwner(owner);
+            int capacity = anchor.energyCapacity();
+            int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
+            setReserve(space, anchor, capacity);
+            List<CustomPacketPayload> toasts = TestPlayers.record(owner, NoticePayload.TYPE);
+            List<List<String>> seen = new java.util.ArrayList<>();
+            List<ServerPlayer> back = new java.util.ArrayList<>();
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> setReserve(space, anchor, 5))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> setReserve(space, anchor, capacity))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
+                    .thenIdle(5)
+                    .thenExecute(() -> setReserve(space, anchor, 5))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> back.add(TestPlayers.joinAs(helper, owner)))
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        TestPlayers.remove(back.get(0));
+                        // Another owner, away: the Anchor is charged, then low, and broken before they return.
+                        anchor.setOwner(later);
+                        setReserve(space, anchor, capacity);
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, later)))
+                    .thenExecute(() -> space.setBlock(anchor.getBlockPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3))
+                    .thenExecute(() -> seen.add(missed(space, later)))
+                    .thenExecute(() -> {
+                        TestPlayers.stopRecording(owner);
+                        String name = anchor.stationName();
+                        deck.remove(space);
+                        List<String> told = toasts.stream().map(payload -> ((NoticePayload) payload).title().getString() + ": "
+                                + ((TranslatableContents) ((NoticePayload) payload).body().getContents()).getKey()).toList();
+                        String facts = "seen " + seen + ", toasts at login " + told;
+                        helper.assertTrue(seen.size() == 8, "the test did not look eight times: " + facts);
+                        helper.assertTrue(seen.get(0).isEmpty(), "a full Anchor wrote to an absent owner: " + facts);
+                        helper.assertTrue(seen.get(1).size() == 1 && seen.get(1).get(0).startsWith("low ") && seen.get(1).get(0).endsWith(name),
+                                "a low Anchor did not write one line: " + facts);
+                        helper.assertTrue(seen.get(2).size() == 1 && seen.get(2).get(0).startsWith("out 0% "), "a spent Anchor did not turn its line to ran out: " + facts);
+                        helper.assertTrue(seen.get(3).isEmpty(), "a charged Anchor kept its line: " + facts);
+                        helper.assertTrue(seen.get(4).size() == 1 && seen.get(4).get(0).startsWith("out "), "the second time it ran out it did not write: " + facts);
+                        helper.assertTrue(seen.get(5).isEmpty(), "the owner's login did not take the ledger: " + facts);
+                        helper.assertTrue(told.equals(List.of(name + ": " + WARNINGS + "empty_away")), "the owner was told " + told + " at login, not that it ran out: " + facts);
+                        helper.assertTrue(seen.get(6).size() == 1 && seen.get(7).isEmpty(), "a broken Anchor kept its line: " + facts);
+                        helper.succeed();
+                    });
         });
     }
 }

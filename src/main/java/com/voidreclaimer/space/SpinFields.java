@@ -19,8 +19,18 @@ import org.joml.Vector3d;
  * <p>Loose things it pushes: mobs, items, XP and parked shells on the server, and a body on thrusters through its own client
  * ({@code ThrusterFlight} reads {@code ZeroGravity.pullOn}). Where no field and no boots hold a body, the hold rule takes it into the spinning ship's frame with its up toward the axis
  * ({@code space.hold.Holds}, part 5.2b), so it stands on the rim.
+ *
+ * <p>The server reads each vessel's spin from Sable. The player's own client goes by the spins the server sent it ({@link SpinSync},
+ * gravity sync PR 3), and reads a vessel's spin from the poses it has seen ({@link #fromPoses}) only until the first list for its
+ * dimension comes, and in any other client level.
  */
 public final class SpinFields {
+    /**
+     * On the player's own client, the spins the server last sent it by vessel, any vessel not in it being still; null for any other
+     * level (Ponder's, a render world), until the first list for its dimension comes, and on a server. Installed by the client.
+     */
+    public static volatile java.util.function.Function<Level, java.util.Map<java.util.UUID, SpinSync.Spin>> clientSpins = level -> null;
+
     private SpinFields() {}
 
     /** One spinning ship's pull at a place. */
@@ -28,7 +38,7 @@ public final class SpinFields {
 
     /**
      * The pull of every spinning ship whose bounds hold {@code at}, added up to no more than normal gravity. The server reads each
-     * ship's turning from Sable; a client reads it from the poses it has seen ({@link #fromPoses}), so only for ships near its bodies.
+     * ship's turning from Sable; the player's client goes by what the server sent ({@link SpinSync}).
      */
     public static Vec3 pull(Level level, Vec3 at) {
         Vec3 total = Vec3.ZERO;
@@ -56,7 +66,8 @@ public final class SpinFields {
 
     private static Vec3 of(Level level, SubLevelAccess access, Vec3 at, double threshold) {
         if (!(level instanceof ServerLevel)) {
-            return fromPoses(level, access, at, threshold);
+            java.util.Map<java.util.UUID, SpinSync.Spin> sent = clientSpins.apply(level);
+            return sent == null ? fromPoses(level, access, at, threshold) : fromSent(sent.get(access.getUniqueId()), access, at, threshold);
         }
         if (!(access instanceof ServerSubLevel ship)) {
             return Vec3.ZERO;
@@ -79,6 +90,14 @@ public final class SpinFields {
      */
     public static Vec3 fromPoses(Level level, SubLevelAccess ship, Vec3 at, double threshold) {
         return SpinGravity.pull(com.voidreclaimer.body.ShipMotion.spin(level, ship), turnsOn(ship), at, threshold);
+    }
+
+    /**
+     * One ship's pull at {@code at} from the spin the server sent ({@link SpinSync}), its centre placed by this side's pose of the ship;
+     * none when the server sent none for it ({@code spin} null), as it sends none for a ship turning too slowly to pull.
+     */
+    public static Vec3 fromSent(@javax.annotation.Nullable SpinSync.Spin spin, SubLevelAccess ship, Vec3 at, double threshold) {
+        return spin == null ? Vec3.ZERO : SpinGravity.pull(spin.spin(), ship.logicalPose().transformPosition(spin.centre()), at, threshold);
     }
 
     /** The point in the world {@code ship}'s pose turns on: its centre of mass, as measured ({@code SpinGravityGameTests}). */

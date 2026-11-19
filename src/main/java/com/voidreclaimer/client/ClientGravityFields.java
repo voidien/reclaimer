@@ -1,0 +1,118 @@
+package com.voidreclaimer.client;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.GravityFieldsPayload;
+import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.GravitySync;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+
+/**
+ * The gravity fields the server sent this client (i084, {@link GravitySync}): the placed sources near the player, in their vessels' own
+ * blocks, kept with the dimension they were sent for. Gravity sync PR 2: the player's own level flies by them ({@link #forLevel},
+ * installed as {@link GravityFields#clientSent}), and {@code /vrphoto fields} sets them beside the fields this game's own loaded
+ * generators would make.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class ClientGravityFields {
+    private static List<GravitySync.Sent> sent = List.of();
+    @Nullable
+    private static ResourceKey<Level> sentFor;
+
+    static {
+        ClientResets.register("gravity fields from the server", () -> sent.size(), () -> {
+            sent = List.of();
+            sentFor = null;
+        });
+    }
+
+    private ClientGravityFields() {}
+
+    /** Installed as {@link GravityFieldsPayload#clientHandler}: kept for the dimension the player is in now, and the fields made anew. */
+    public static void onFields(GravityFieldsPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        sent = payload.fields();
+        sentFor = mc.level == null ? null : mc.level.dimension();
+        GravityFields.changed(mc.level);
+    }
+
+    /**
+     * Installed as {@link GravityFields#clientSent}: the fields the server last sent, for the player's own level when they were sent for
+     * its dimension. Null for any other level (Ponder's, a render world) and until the server's first list for this dimension comes,
+     * when this game's own loaded generators make the fields, as before gravity sync.
+     */
+    @Nullable
+    public static List<GravitySync.Sent> forLevel(Level level) {
+        return goesBy(level == Minecraft.getInstance().level, sentFor, level.dimension()) ? sent : null;
+    }
+
+    /** Whether a level flies by the list the server sent for {@code sentFor} (null: none came yet): the player's own, in that dimension. */
+    static <D> boolean goesBy(boolean ownLevel, @Nullable D sentFor, D dimension) {
+        return ownLevel && sentFor != null && sentFor.equals(dimension);
+    }
+
+    /** The fields the server last sent. */
+    public static List<GravitySync.Sent> sent() {
+        return sent;
+    }
+
+    @SubscribeEvent
+    static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("vrphoto").then(Commands.literal("fields").executes(ClientGravityFields::compare)));
+    }
+
+    /**
+     * {@code /vrphoto fields}: the server's list beside the one this game's own loaded generators would make for the same place (the
+     * placed sources whose fields come within {@link GravitySync#NEAR} blocks of the player), each field only one of them has, and
+     * which of the two flight reads, in chat and the log.
+     */
+    private static int compare(CommandContext<CommandSourceStack> context) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            return 0;
+        }
+        List<String> lines = new ArrayList<>(lines(sent, GravitySync.near(GravityFields.ownFields(mc.level), mc.player.position())));
+        lines.add(forLevel(mc.level) != null ? "Flight reads the server's fields." : "Flight reads your game's own fields: no list from the server for this dimension yet.");
+        for (String line : lines) {
+            mc.gui.getChat().addMessage(Component.literal(line));
+            VoidReclaimer.LOGGER.info("[fields] {}", line);
+        }
+        return 1;
+    }
+
+    static List<String> lines(List<GravitySync.Sent> server, List<GravitySync.Sent> own) {
+        Set<GravitySync.Sent> onlyServer = new LinkedHashSet<>(server);
+        own.forEach(onlyServer::remove);
+        Set<GravitySync.Sent> onlyOwn = new LinkedHashSet<>(own);
+        server.forEach(onlyOwn::remove);
+        List<String> out = new ArrayList<>();
+        out.add(String.format(Locale.ROOT, "Fields near you: the server sent %d, your game has %d; only the server's: %d, only yours: %d",
+                server.size(), own.size(), onlyServer.size(), onlyOwn.size()));
+        onlyServer.forEach(field -> out.add("  server only: " + describe(field)));
+        onlyOwn.forEach(field -> out.add("  yours only: " + describe(field)));
+        return out;
+    }
+
+    private static String describe(GravitySync.Sent field) {
+        return String.format(Locale.ROOT, "%s at (%.1f, %.1f, %.1f) %s, facing %s, reach %.1f, strength %.4f%s", field.mode().id(),
+                field.localCentre().x, field.localCentre().y, field.localCentre().z,
+                field.ship().map(id -> "on vessel " + id.toString().substring(0, 8)).orElse("in the world"), field.facing().getName(),
+                field.radius(), field.strength(),
+                field.box().map(box -> String.format(Locale.ROOT, ", box %.0f x %.0f x %.0f", box.x, box.y, box.z)).orElse(""));
+    }
+}

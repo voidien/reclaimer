@@ -409,9 +409,10 @@ public final class PhotoDebug {
         }
         lines.add("Client: player at " + place(mc.player.position())
                 + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
-        // The Gravity Generators this client knows, and where it has their fields: a field missing here is one its player can't feel.
+        // The Gravity Generators this client has loaded, and the fields it flies by (the server's near ones once a list has come, gravity
+        // sync): a field missing here is one its player can't feel.
         var fields = com.voidreclaimer.space.GravityFields.fields(mc.level);
-        lines.add("Client: " + com.voidreclaimer.space.GravityFields.generators(mc.level) + " Gravity Generators loaded, " + fields.size() + " running");
+        lines.add("Client: " + com.voidreclaimer.space.GravityFields.generators(mc.level) + " Gravity Generators loaded, " + fields.size() + " fields flown by");
         for (var field : fields) {
             if (field.centre().distanceTo(mc.player.position()) <= 96.0) {
                 lines.add(String.format(java.util.Locale.ROOT, "Client: field at %s, radius %.0f, %s%s", place(field.centre()), field.radius(), field.mode().id(),

@@ -1,0 +1,176 @@
+package com.voidreclaimer.station;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.NoticePayload;
+import com.voidreclaimer.registry.ModAttachments;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * What a Station Anchor's owner missed while away (the owner's answer to {@code n1118g-anchor-offline}): an Anchor whose reserve
+ * ran low or ran out with its owner offline writes it here, and the owner is told at their next login, one toast for each Anchor
+ * (the first {@link #SHOWN}; the rest in one line). It is the overworld's and saved with it, because an Anchor in an unloaded chunk
+ * cannot be asked at login. An Anchor takes its line back when it is charged again, switched off or broken before the owner returns.
+ *
+ * @param missed each owner's lines, one for each Anchor
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public record AnchorMissed(Map<UUID, List<Line>> missed) {
+    public static final AnchorMissed EMPTY = new AnchorMissed(Map.of());
+
+    /** One Anchor's line: where it is, whose station it holds, whether it ran out (else only low) and how full it was last seen. */
+    public record Line(GlobalPos at, String station, boolean ranOut, int percent) {
+        public static final Codec<Line> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                GlobalPos.CODEC.fieldOf("at").forGetter(Line::at),
+                Codec.STRING.fieldOf("station").forGetter(Line::station),
+                Codec.BOOL.fieldOf("ran_out").forGetter(Line::ranOut),
+                Codec.INT.fieldOf("percent").forGetter(Line::percent)).apply(instance, Line::new));
+    }
+
+    public static final Codec<AnchorMissed> CODEC =
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Line.CODEC.listOf()).xmap(AnchorMissed::new, AnchorMissed::missed);
+
+    /** The most Anchors an owner hears of one by one at login; the others are counted in one more line. */
+    public static final int SHOWN = 3;
+
+    public AnchorMissed {
+        Map<UUID, List<Line>> copy = new HashMap<>();
+        missed.forEach((owner, lines) -> copy.put(owner, List.copyOf(lines)));
+        missed = Map.copyOf(copy);
+    }
+
+    /**
+     * This ledger with {@code line} for {@code owner}, in place of the owner's earlier line for the same Anchor, except that a low
+     * line never takes the place of one that ran out: the Anchor ran out, whatever it did after.
+     */
+    public AnchorMissed plus(UUID owner, Line line) {
+        List<Line> lines = new ArrayList<>(missed.getOrDefault(owner, List.of()));
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).at().equals(line.at())) {
+                if (lines.get(i).ranOut() && !line.ranOut()) {
+                    return this;
+                }
+                lines.set(i, line);
+                return with(owner, lines);
+            }
+        }
+        lines.add(line);
+        return with(owner, lines);
+    }
+
+    /** This ledger without {@code owner}'s line for the Anchor at {@code at}. */
+    public AnchorMissed without(UUID owner, GlobalPos at) {
+        List<Line> lines = new ArrayList<>(missed.getOrDefault(owner, List.of()));
+        return lines.removeIf(line -> line.at().equals(at)) ? with(owner, lines) : this;
+    }
+
+    /** This ledger without anything for {@code owner}. */
+    public AnchorMissed without(UUID owner) {
+        if (!missed.containsKey(owner)) {
+            return this;
+        }
+        Map<UUID, List<Line>> rest = new HashMap<>(missed);
+        rest.remove(owner);
+        return new AnchorMissed(rest);
+    }
+
+    /** The lines for {@code owner}, in the order they were written. */
+    public List<Line> of(UUID owner) {
+        return missed.getOrDefault(owner, List.of());
+    }
+
+    private AnchorMissed with(UUID owner, List<Line> lines) {
+        Map<UUID, List<Line>> next = new HashMap<>(missed);
+        if (lines.isEmpty()) {
+            next.remove(owner);
+        } else {
+            next.put(owner, lines);
+        }
+        return new AnchorMissed(next);
+    }
+
+    /** What the ledger holds for {@code owner}, for a test or a computer. */
+    public static List<Line> of(MinecraftServer server, UUID owner) {
+        return server.overworld().getData(ModAttachments.ANCHOR_MISSED).of(owner);
+    }
+
+    /** Writes {@code line} down for {@code owner}, who is not here to be told. */
+    static void write(MinecraftServer server, UUID owner, Line line) {
+        var ledger = server.overworld();
+        AnchorMissed was = ledger.getData(ModAttachments.ANCHOR_MISSED);
+        AnchorMissed now = was.plus(owner, line);
+        if (now != was) {
+            ledger.setData(ModAttachments.ANCHOR_MISSED, now);
+        }
+    }
+
+    /** Takes {@code owner}'s line for the Anchor at {@code at} back, if there is one. */
+    static void erase(MinecraftServer server, UUID owner, GlobalPos at) {
+        var ledger = server.overworld();
+        AnchorMissed was = ledger.getData(ModAttachments.ANCHOR_MISSED);
+        AnchorMissed now = was.without(owner, at);
+        if (now != was) {
+            ledger.setData(ModAttachments.ANCHOR_MISSED, now);
+        }
+    }
+
+    /** The toast for one Anchor's line: its station's name, and what happened to it. */
+    static NoticePayload notice(Line line) {
+        Component body = line.ranOut()
+                ? Component.translatable("toast.void_reclaimer.station_anchor.empty_away")
+                : Component.translatable("toast.void_reclaimer.station_anchor.low_away", line.percent());
+        return new NoticePayload(Component.literal(line.station()), body, true);
+    }
+
+    /** The one toast for the Anchors past {@link #SHOWN}. */
+    static NoticePayload more(int count) {
+        return new NoticePayload(Component.translatable("toast.void_reclaimer.station_anchor.more_title"),
+                Component.translatable("toast.void_reclaimer.station_anchor.more_away", count), true);
+    }
+
+    /** The toasts an owner is shown for {@code lines}: the Anchors that ran out first, then the low ones, and a count of the rest. */
+    static List<NoticePayload> notices(List<Line> lines) {
+        List<Line> order = new ArrayList<>(lines);
+        order.sort((a, b) -> Boolean.compare(b.ranOut(), a.ranOut()));
+        List<NoticePayload> told = new ArrayList<>();
+        for (int i = 0; i < Math.min(SHOWN, order.size()); i++) {
+            told.add(notice(order.get(i)));
+        }
+        if (order.size() > SHOWN) {
+            told.add(more(order.size() - SHOWN));
+        }
+        return told;
+    }
+
+    /** What was written while the owner was away is told at login, and leaves the ledger. */
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) {
+            return;
+        }
+        var ledger = player.getServer().overworld();
+        AnchorMissed ours = ledger.getData(ModAttachments.ANCHOR_MISSED);
+        List<Line> lines = ours.of(player.getUUID());
+        if (lines.isEmpty()) {
+            return;
+        }
+        ledger.setData(ModAttachments.ANCHOR_MISSED, ours.without(player.getUUID()));
+        for (NoticePayload notice : notices(lines)) {
+            PacketDistributor.sendToPlayer(player, notice);
+        }
+    }
+}
