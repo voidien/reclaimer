@@ -166,7 +166,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - An idle Helm (no pilot, script or parking hold) looks at no thruster, so `getThrusterCount`, `getTranslation`, `getRotation` and `getSupplies` read 0 until something flies it (a `fuel-gauge` beside an empty chair says none aboard); `getAcceleration` works its number out when asked, and velocity and spin are read each tick. (idle-helm-velocity, 2026-11-19)
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12)
 - `approachDock()`: a vessel that hangs more than a block from its waiting spot for good is never counted and waits without end. (CC: approachDock gives up after 30 s, 2026-11-12)
-- The Ore Prospector's facing on a turned vessel (a turtle aboard) has no GameTest. (The Ore Prospector says which way a turtle faces, 2026-11-16)
 
 ## Earth (`earth/`, `terraform/`)
 
