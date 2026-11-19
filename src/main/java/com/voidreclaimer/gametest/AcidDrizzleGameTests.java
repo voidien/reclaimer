@@ -120,6 +120,32 @@ public final class AcidDrizzleGameTests {
         });
     }
 
+    /**
+     * Earth's level no longer follows the overworld's rain and thunder ({@code mixin/EarthWeatherMixin}, the Lightning Calls page's row
+     * {@code n1119h-light-vanilla}): with the overworld storming for 120 ticks, long enough for its thunder to pass 0.9, Earth's rain and
+     * thunder stay at none. In a batch of its own, as the overworld's storm reaches every test plot in it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "earth_weather")
+    public static void vanillaRainAndThunderNeverReachEarthWhenTheOverworldStorms(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        ServerLevel overworld = helper.getLevel().getServer().overworld();
+        overworld.setWeatherParameters(0, 6_000, true, true);
+        helper.runAfterDelay(120, () -> {
+            boolean overworldStorms = overworld.isRaining() && overworld.isThundering();
+            float rain = earth.getRainLevel(1.0F);
+            float thunder = earth.getThunderLevel(1.0F);
+            boolean raining = earth.isRaining();
+            boolean thundering = earth.isThundering();
+            overworld.setWeatherParameters(6_000, 0, false, false);
+            overworld.setRainLevel(0.0F);
+            overworld.setThunderLevel(0.0F);
+            helper.assertTrue(overworldStorms, "the overworld never stormed, so this proves nothing");
+            helper.assertTrue(!raining && !thundering && rain == 0.0F && thunder == 0.0F,
+                    String.format(java.util.Locale.ROOT, "Earth followed the overworld's storm: rain %.2f, thunder %.2f", rain, thunder));
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void thereIsNoDrizzleInDeepSpace(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 133_000.5, 100, 0.5);
