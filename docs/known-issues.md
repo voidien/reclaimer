@@ -222,7 +222,6 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - A parked Shuttle (the park rule) in a client. (6.1b part two, 2026-11-11)
 - Two Anchors sharing one upkeep. (2026-11-12)
 - The weak-signal warning at a real range edge, with the static, at other GUI sizes. (i023, 2026-11-12)
-- The Body tab's 18 px slots at the other seven GUI sizes, a grid wide enough to wrap, the accent rim on the mount in use. (i074, 2026-11-12)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
 - The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
