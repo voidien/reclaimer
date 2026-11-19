@@ -65,8 +65,8 @@ public final class AnchorChestGameTests {
                 helper.assertTrue(side != null && anchor.chestSlots() == start && start < StationAnchorMenu.PAGE_SLOTS, "a fresh Anchor's chest: " + anchor.chestSlots() + " slots, side " + side);
                 ItemStack over = ItemHandlerHelper.insertItemStacked(side, new ItemStack(Items.COBBLESTONE, 64 * (start + 1)), false);
                 var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
-                helper.assertTrue(over.getCount() == 64 && lua.getChestSize(anchor) == start && lua.list(anchor).size() == start && anchor.chestFilled() == start,
-                        "the open slots did not fill and no more: " + over + " left over, CC lists " + lua.list(anchor));
+                helper.assertTrue(over.getCount() == 64 && lua.getChestSize(anchor) == start && ChestRead.filled(anchor.chest()).size() == start && anchor.chestFilled() == start,
+                        "the open slots did not fill and no more: " + over + " left over, CC lists " + ChestRead.filled(anchor.chest()));
 
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
                 helper.assertTrue(player.containerMenu instanceof StationAnchorMenu opened && opened.stillValid(player), "a right-click did not open the chest: " + player.containerMenu);
@@ -79,11 +79,11 @@ public final class AnchorChestGameTests {
 
                 player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
                 menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
-                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "a shift-click went into a full chest, or a closed slot: " + lua.list(anchor));
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "a shift-click went into a full chest, or a closed slot: " + ChestRead.filled(anchor.chest()));
                 side.extractItem(0, 64, false);
                 menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
                 helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && anchor.chest().getStackInSlot(0).is(Items.DIAMOND) && anchor.chest().getStackInSlot(0).getCount() == 5,
-                        "a shift-click did not go into the free slot: " + lua.list(anchor));
+                        "a shift-click did not go into the free slot: " + ChestRead.filled(anchor.chest()));
 
                 // What a bigger station left behind, in a slot now closed.
                 int far = StationAnchorMenu.chestSlot(1, 13);
@@ -99,10 +99,10 @@ public final class AnchorChestGameTests {
                 anchor.chest().setStackInSlot(13, new ItemStack(Items.GOLD_INGOT, 4));
                 menu.quickMoveStack(player, 13);
                 helper.assertTrue(anchor.chest().getStackInSlot(13).is(Items.GOLD_INGOT) && anchor.chest().getStackInSlot(13).getCount() == 4,
-                        "emptying the last page wiped the first page's slot 13: " + lua.list(anchor));
+                        "emptying the last page wiped the first page's slot 13: " + ChestRead.filled(anchor.chest()));
                 menu.broadcastChanges();
                 helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2 && anchor.chest().getStackInSlot(far).isEmpty() && menu.pages() == 1 && menu.page() == 0,
-                        "the closed slot did not empty, or its page stayed: " + lua.list(anchor) + ", " + menu.pages() + " pages, on " + menu.page());
+                        "the closed slot did not empty, or its page stayed: " + ChestRead.filled(anchor.chest()) + ", " + menu.pages() + " pages, on " + menu.page());
                 helper.assertTrue(menu.getSlot(0).getItem().is(Items.DIAMOND), "back on the first page the slots show " + menu.getSlot(0).getItem());
                 player.closeContainer();
 

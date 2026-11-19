@@ -1345,6 +1345,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
+        add("goggles.void_reclaimer.station.not_its_station", "Not its station: %s blocks");
         add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");

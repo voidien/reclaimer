@@ -100,12 +100,6 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return anchor.chestSlots();
     }
 
-    /** What its chest holds: slot number to {name, count}, empty slots left out. */
-    @LuaFunction(mainThread = true)
-    public final Map<Integer, Map<String, Object>> list(StationAnchorBlockEntity anchor) {
-        return LuaValues.items(anchor.chest());
-    }
-
     /** Where the anchor is in the world right now (a station moves). */
     @LuaFunction(mainThread = true)
     public final Map<String, Double> getPosition(StationAnchorBlockEntity anchor) {
