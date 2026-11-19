@@ -397,7 +397,6 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - n1117k-crash-event-stages: `ShipCrashEvent` tells the stages it is about to wear (or whether it wears), so an addon can tell a wear from a break.
 - (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too.** `plans.md` ("Tools") once planned it for ship blocks, and its own doc says they had no condition to mend; now they do. The Swarm mends from stock (PR 5b); the Arm could mend at the same cost without the Swarm's build-ahead aim.
 - (t1118a-core-own-list-shadowed) **The Core's own `list()` (and the Anchor's, its twin) is never reached on a real computer: CC's generic one answers, with the same shape.** A script cannot tell, so nothing is wrong now, but the rows `list()` in `docs/CC_PERIPHERALS.md` (lines 270 and 292) promise a method that does not run, and a change to the Core's `list()` (for example to hide the closed slots) would do nothing. Either delete the Core's and the Anchor's own `list()` and say in the docs that CC's inventory `list()` is the one, or keep them for a computer without CC's generic methods and teach CC to prefer them. Why it helps: no dead code, and the docs say what runs. Not built (rule 10).
-- (t1118a-events-lost-in-block-calls) **Check `shelter` and `roll-call` for the event CC drops while a block call waits.** `dispatch` lost a crate's arrival to a `getTarget()` made between the shot and the wait. Both `shelter` (its handler shuts and opens doors, one call each) and `roll-call` (its handler asks every relay and calls the seats) call blocks inside the handler, between two `os.pullEvent`s, and an event that lands during such a call is gone, as read from the code. I have not run either to see it: a real-computer test that fires the event while the program is mid-call would show whether it matters, and a short rule in the found-script notes (`docs/design/ships-and-stations.md`) would keep new scripts from doing it. Why it helps: the same silent miss, in two shipped scripts, found only by waiting a minute.
 - (n1118c-ki-fold-feeds) **The fold feeds `docs/known-issues.md`**: `tools/progress_fold.py` copies each note's Known issues into an "Untriaged" list there, or a test fails when a note's known issue has no line there. Today it is by hand (rule 6), which is easy to forget. (The triage agent's idea.)
 - (n1118c-config-stale) **Warn about config values left over from an old default**: three times a config file kept an old value after its default changed (the spin numbers, `coreChestSlots`, `veinRicherMost`). A startup log line, or a `debug config` listing the values that differ from today's defaults, would catch it on any install, yours included. (The triage agent's idea.)
 - (n1118c-vrphoto-state) **`/vrphoto screen NAME STATE`**: a state argument would cover the many "the picture shows one state" gaps (the Backup Core's dark line, the Probe Launcher's Blind state, the Fabricator's idle and "Output full", the Monolith's archive lines). (The triage agent's idea.)
@@ -11617,6 +11616,127 @@ The second part of PR 8, `wear-readout`.
 - Docs: `docs/design/plans.md` (the built-in readouts, 8b done).
 
 Seen in a client on 2026-11-18 (`drone-waiting-for`): "Not aboard a vessel" before assembly, then "Condition 80%", the counts, and after a spin "No blocks that wear", "Missing 5 blocks", "Hull plating x5".
+
+## 2026-11-19: the final full CI of the 2026-11-18 stretch is green
+The full CI ran on `0657ff322` ("Merge dripstone-zero-g") on the ThinkPad T14, a clean checkout with real saves: **green in 3047 s**, its 50 restart tests in one lane in 1951 s. It is the run the Omen asked for at the end of the stretch, over the four game-code merges since the run on `10b92163c`: held-slime-hop, held-jump-nudge, dock-lost-end and dripstone-zero-g. Docs only: `HANDOFF.md`'s last-run line and its counter (now 0: the two merges since, hud-hand-look and known-issues-recheck-4, touch no game code, counted from git), and `docs/testing.md`'s record. This PR also folds the notes in `docs/progress/` (`SHIP_FOLD=1`).
+- The stretch's four runs on the T14: `01a44d343` 3006 s, `bbc9bca3f` 3377 s, `10b92163c` 2992 s, `0657ff322` 3047 s, all green. A fifth, on `9cd296260`, was stopped at 04:14 (build, tools, gametests and datagen had passed) for the final one.
+
+## 2026-11-19: `dock` reads how its command ended when the event for it was lost (CC track)
+`dispatch-gt` (`docs/progress/dispatch-gt.md`) found that CC drops any event that arrives while a program waits for a call to a block, and left an idea (`t1118a-events-lost-in-block-calls`) to look at the other scripts that call blocks inside an event loop. `roll-call-events` (`docs/progress/roll-call-events.md`) did `roll-call` and left `shelter`. This PR does the ROM program `dock`, and **changes the shipped program**. Docs, one ROM program and two unit tests; no game code.
+
+- **The find.** `dock` ends in a loop on `os.pullEventRaw()`. Once a second its `timer` branch calls `helm.hasControl()`, `helm.setDampener(true)` and `helm.getApproach()`, each a call that waits for the next game tick (about 3 ticks of the 20 in every second). A `vr_autopilot_done` for `approachDock` that lands during one of them is not queued, it is gone, and the program then showed the last status line ("12.3 blocks out, closing at 1.5 a second") for good, with nothing to say the vessel was no longer flying in, until Ctrl+T. Read from the code, and shown by the new unit test run on the old program (it ends with the stand-in's error "the program waited for an event nobody sent": the old loop waits for an event and none comes).
+- **The fix.** Right after `approachDock()` is taken the program asks `getAutopilot()` for the command's `serial`. In the `timer` branch, after the calls it already made, it reads `getLastAutopilotEnd()`: if the Helm kept an end with that `serial` and the command `approachDock`, it tells the end and leaves, as the event would have. That is polling state that persists (`getLastAutopilotEnd` is there after the command has gone, and a command's `serial` tells its end from an older one's), the smaller choice beside a collector thread as `roll-call` has: no second thread, and the program's one second timer already drives it. The text for an end (`ends[reason]`, the `not_ready` clause "why the clamp would not take the vessel", the lines about what the Helm does next) is now one local function, `ended(reason)`, that the event branch and the poll share, so the two cannot differ. A lost event is read at the next second; an event that is heard still ends the run at once.
+- **What it does not do.** If the command is replaced by another computer's and that one ends too before the next second, the end the Helm kept is the other command's, with another `serial`, and `dock` shows its stale status until the event (or Ctrl+T), as before. That needs two ends in one second, and the first is `replaced`, which the event usually carries. If `getAutopilot()` is nil right after `approachDock()` (the command ended in the same tick), `serial` is nil and the poll is off; the event is the only way, as before.
+- **The tests.** `dockReadsHowItsCommandEndedFromTheHelmWhenTheEventForItWasLost` (`LuaProgramsTest`): the Helm stand-in keeps an end with the command's number (`out_of_range`), only a `timer` event is sent, and `dock` says "The clamp is out of range now, gone, or took another vessel." and what the Helm does next. `dockLeavesAnOlderCommandsEndOnTheHelmAloneAndWaitsForItsOwn`: the Helm keeps an end of number 6 and then one of another command (`holdPosition`) at number 7; `dock` shows two status lines, then ends on its own event ("Docked."). The stand-in's `getAutopilot` and `getLastAutopilotEnd` are set in the `dock()` helper only, so the shelter, roll-call and dispatch tests that share `EVENTS` are as they were. `DockProgramTest` reads every Helm function `dock` calls against `HelmPeripheral`; both new names are there.
+- **No GameTest, on purpose.** The real dock test (`aRealComputerAboardDocksItsVesselAndSaysWhereWhenItStartsAgain`) cannot show this bug: docking starts the computer again, so the first run's end event is never heard by it anyway, and a real computer cannot be made to lose an event at a chosen tick without the test being the thing that does it. It still runs in the ship's verify and must pass.
+- **Faults seen to fail.** 6, by hand (`tools/light.sh ./gradlew fastTest --tests '*LuaProgramsTest'` on each change, the file put back each time, because the heavy lock was busy with two ships); all 6 caught: the poll switched off (`if false and over`), the `serial` check dropped (`true and`), the command check dropped (`true then`), the `serial` never read (`local serial = nil`), the end told as `docked` whatever it was (`ended("docked")` in the poll), and the same in the event branch (caught by the unknown-word and `not_ready` tests).
+- **Docs.** `docs/CC_PERIPHERALS.md`: a sentence in "The `dock` program" and the `## Events` rule now names this way (`getLastAutopilotEnd()` by `serial`) beside the two it had. No known-issues line: none was written for this.
+- **Resolved idea:** the `dock` part of `t1118a-events-lost-in-block-calls`. The other found programs were looked at before and are left: `orbit-keeper` waits with `sleep` and calls blocks only between (it hears no events), and `shelter` and `dispatch` are in the notes above (`roll-call-events`, `dispatch-gt`). `docs/progress/dispatch-gt.md` and `roll-call-events.md` are left as they were written.
+- Not seen in a client: text a computer prints; nothing on a screen changes.
+
+## 2026-11-19: pointed dripstone stays put in zero-G
+In zero gravity, sand, gravel, anvils and the other falling blocks stay where they are placed (`FallingBlockMixin`). Pointed dripstone did not: it is no `FallingBlock`, so a stalactite whose roof went still fell from its own scheduled tick, then floated off and dropped as an item after 30 s. The known issue line had said so since the Phases list.
+
+- **New `mixin/PointedDripstoneMixin`:** it hooks `PointedDripstoneBlock.tick` just before vanilla's `spawnFallingStalactite` call. In zero-G it cancels the call, so the stalactite and any column under it stay where they hang.
+  - Only the fall is stopped. A stalagmite whose floor goes still breaks, because that is about support, not gravity.
+  - Outside zero-G, and inside a Gravity Generator's field, vanilla's fall is unchanged.
+  - It is registered after `FallingBlockMixin` in `void_reclaimer.mixins.json`.
+- **Design doc:** `docs/design/world-and-dust.md` now says that zero-G covers pointed dripstone through this mixin.
+- **Known issues:**
+  - The dripstone half of the line is gone; modded falling blocks that don't extend `FallingBlock` still detach.
+  - New line: a stalactite held this way does not fall when a Gravity Generator lights under it later. `HeldFalling` keeps only real falling blocks, and its sweep forgets anything else. Giving it back would need a check that the stalactite has no roof, so this PR doesn't do it.
+
+**Tests:** `SpaceGameTests.aStalactiteStaysWhenItsRoofGoesInZeroG` (main, default batch, deep space x 10_000, z 48):
+- A stone roof with one pointed dripstone under it is built twice: in deep space, and in the overworld test structure.
+- Both roofs are removed. After 20 ticks the deep-space one still hangs, with no falling block entity near it, and the overworld one has fallen.
+- Log line `DRIPSTONE zero-G:`. Measured: `pointed_dripstone[thickness=tip,vertical_direction=down]` still hung in deep space; the overworld spot was `air`.
+- `zeroGravityHoldsEntitiesAndBlocks` still passes beside it.
+
+**Seen to fail:** `tools/fault.py` caught 2 of 2 faults:
+- With the mixin unregistered, it failed on "a stalactite fell in zero-G: Block{minecraft:air}".
+- With the fall cancelled everywhere, not only in zero-G, it failed on "a stalactite outside zero-G did not fall when its roof went".
+
+Client look: in deep space at x 30000, y 200, z 30000, two pointed dripstones were hung under a stone roof and the roof was set to air. Three `/execute if block` reads, about 3 s apart, each said both blocks still hung, and none found a falling block near them. The photo set `build/client-shots/dripstone.png` shows the two-block stalactite hanging alone in the void from four sides.
+
+## 2026-11-19: the idea about events lost in block calls is closed
+`t1118a-events-lost-in-block-calls` (from `dispatch-gt`) asked for a look at `shelter` and `roll-call`, and for a short rule. All of it is done, so it leaves the Ideas list at the next fold. Docs only; no code.
+
+- **`roll-call`:** the script was changed so a thread that only listens keeps the second relay event (`roll-call-events`, `b7470be29`), with a real-computer GameTest that fires two events in one tick.
+- **`shelter`:** looked at and left, with the reasoning written down (`roll-call-events`): its events are hours apart in a game, and a loss would need a door count whose calls take longer than the gap.
+- **`dock`** (a ROM program the idea did not name, found by the same read): it now reads how its command ended from the Helm when the event for it is lost (`dock-lost-end`, `8c50f4518`). `orbit-keeper` waits with `sleep` and hears no events; `dispatch` asks its blocks before the action whose event it waits for (`dispatch-gt`, `ee51c5c78`).
+- **The rule** is in `docs/CC_PERIPHERALS.md`, `## Events`, with the three ways a script can keep from losing an event.
+- Closes: t1118a-events-lost-in-block-calls
+  - Closed idea, word for word: (t1118a-events-lost-in-block-calls) **Check `shelter` and `roll-call` for the event CC drops while a block call waits.** `dispatch` lost a crate's arrival to a `getTarget()` made between the shot and the wait. Both `shelter` (its handler shuts and opens doors, one call each) and `roll-call` (its handler asks every relay and calls the seats) call blocks inside the handler, between two `os.pullEvent`s, and an event that lands during such a call is gone, as read from the code. I have not run either to see it: a real-computer test that fires the event while the program is mid-call would show whether it matters, and a short rule in the found-script notes (`docs/design/ships-and-stations.md`) would keep new scripts from doing it. Why it helps: the same silent miss, in two shipped scripts, found only by waiting a minute.
+
+## 2026-11-19: the flight HUD over the first-person hand, looked at
+The known issue "The flight HUD right of the hotbar overlaps the first-person hand area slightly" was marked "not rechecked". It is docs only; nothing in the game changes.
+
+- **How:** `tools/client-test/quick.sh hud` in deep space, first with a full Mech holding an iron pickaxe in the busy state, then with a Drone. The sheets are `build/client-shots/hud-hand.png` and `hud-handdrone.png`.
+- **What it showed:**
+  - Both bodies still show vanilla's first-person hand.
+  - At GUI 640x360 and larger, the tool name, speed and dampener lines right of the hotbar sit clear of the held pickaxe.
+  - At 480x270, 427x240 and 320x240 they reach the end of its handle. They are drawn over it and stay readable.
+  - The issue is still true, but it is small. The line in `docs/known-issues.md` now says so.
+- **Seen beside it:** at the small GUIs, the mark labels at the right edge (black hole, anchors, a WRECK) sit over the pickaxe's head. HUD text is drawn over the view, and they stay readable, so this note doesn't list it as an issue.
+
+Client look: the two sheets above. At GUI 427x240 the HUD's text overlaps the handle's lower end by a few pixels; at 320x240 the short form ("DMP ON") does too.
+
+## 2026-11-19: eight more known issues rechecked from the code
+This is the second batch of `docs/known-issues.md` lines marked "not rechecked". The first batch was `known-issues-recheck`. On 2026-11-19 each line was read against the code on main (4c2850677).
+
+Two lines were already fixed, so they are deleted:
+- **"Solar Tracker: sky light on a Sable ship's plot is not checked, and it has no Ponder scene" (i149):** the tracker now reads `Sunlight.at`, which reads a block aboard a ship by its plot's light. `StationGameTests.sunlightReachesPanelsAndTrackersAboardAStation` lifts a tracker on a deck and turns it, and the tracker keeps turning. Its Ponder scene is "Turning Shafts by Sunlight" (`MachineScenes.solarTracker`).
+- **"A dev run without CC: Tweaked crashes on server start" (addon workshop):** fixed on 2026-11-12 by i191 (`GameTestHolders` and `GameTestHoldersMixin`). It was seen working with `-PwithoutCC`.
+
+Six lines are still true. Each now says "checked 2026-11-19" and gives the reason:
+- **A parked body's boxes are built several times a tick:** `Holds.bigBody` builds them anew at each of its five calls.
+- **A 500-block rock and a giant pull alike:** `NaturalGravity` gives every body `Rules.strength`, scaled only by the share left unmined.
+- **The Anchor's chest:** the item capability is the whole `chest()`, and `PagedChestMenu.quickMoveStack` moves only into the page's slots.
+- **The Anchor's "Not a station yet":** the screen's state 0 is its only line for a ship that is not a station.
+- **The death screen's core charges and the respawn spot:** `DeathScreenCores` builds its list when the screen opens. The line also said "the spot above it", which is out of date. Respawn now takes `Tether.freeSpotNear` (above, then the sides, then below), and it still doesn't check whether the spot is dark or enclosed.
+- **Mobs, drones and shells are not pulled into black holes:** `BlackHoleGravity.pullLoose` pulls only what `#void_reclaimer:pulled_by_black_holes` names, and `GForceMeter` counts the pull for players alone.
+
+After this batch, 19 known issues still say "not rechecked". Most of them are about what a client shows or how flight feels, so reading the code can't settle them.
+
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: four more known issues rechecked from the code
+This is the third batch of `docs/known-issues.md` lines marked "not rechecked", after `known-issues-recheck` and `known-issues-recheck-2`. On 2026-11-19 each line was read against the code on main (9614e2c6b). All four are still true as far as the code can tell. Each line now says what was checked:
+- **G-force on mobs (the first two of its three points):**
+  - Vanilla's `AbstractHorse.causeFallDamage` never calls NeoForge's `onLivingFall`; camels inherit it. `Llama` has its own override, which doesn't call it either.
+  - `GForceMeter.movedHere` leaves out whatever a player's client steers.
+  - Whether a mob landing on a Sable deck reads as G-force needs a test, so that point is left as it was.
+- **Pilot HUD and parking hold (the first two of three):**
+  - The pilot HUD has no line for a match or a park.
+  - `HelmBlockEntity`'s tick skips `Ships.thrustersOf` for a parked vessel only while it is at rest.
+  - Ctrl+Z beside other mods' Ctrl bindings is still untried.
+- **A body inside a ship the pull speeds up:** `ShipMotion.speedAt` still averages `LONG_TICKS`, which is 20.
+- **No warning of the inner band:** nothing under `client/` reads the tides.
+
+After this batch, 15 known issues still say "not rechecked". The code alone can't settle them: they are about what a client shows, how flight feels, a measurement (the Helm's engines, the suite's memory), or a `tools/fault.py` chain that failed once.
+
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: the GameTest memory known issue was already fixed
+The `docs/known-issues.md` line "The GameTest suite's memory grows about 25 MB per test (each keeps its forced chunk). (Phases list, not rechecked)" was out of date, and it is deleted. Docs only.
+
+- **What fixed it:** "GameTests let go of chunks between batches" (883995c03, 2026-11-01), followed by b2dbf6691 the same day. `mixin/GameTestBatchChunkMixin` releases every forced chunk as each batch starts (`GameTestRunner.runBatch`), so a test keeps its chunks only until its batch ends.
+- **Batch size:** vanilla's `GameTestBatchFactory` splits a batch into parts of at most 50 tests, so the default batch lets go every 50 tests too.
+- **What stays, on purpose:** within one batch the tests keep their chunks until it ends, because they run side by side. The `gametest` skill describes this.
+
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: seven known issues rechecked from the code
+Seven lines in `docs/known-issues.md` said "not rechecked". On 2026-11-19 each was read against the code on main (c889e005b), and all seven are still true. Each line now says "checked 2026-11-19" and gives the reason:
+- **Thruster trails, local player only:** only `ClientBodyController.spawnTrail(LocalPlayer)` makes them.
+- **Cross-dimension `/tp` still prints "Teleported ...":** `DimensionLock` cancels `EntityTravelToDimensionEvent`, but vanilla's `TeleportCommand` sends its line whatever `teleportTo` returned. A fix needs a mixin into the vanilla command, and the value is low, so this PR doesn't make one.
+- **Pointed dripstone detaches:** `FallingBlockMixin` holds only `FallingBlock.tick`, and `PointedDripstoneBlock` is no `FallingBlock`.
+- **Orbit roll order:** `HeldCamera` and `OrbitCamera` both listen to `ComputeCameraAngles` at the default priority.
+- **Held mobs and ladders:** `Holds.climbing` is asked only from `climbSweep`, which only a player's walk runs.
+- **`GravityFields.fields` builds every field:** it rebuilds them once a game tick, on the first ask.
+- **Sneak + scroll for the Nanite range:** `ClientNaniteController.onScroll` cancels only the scroll, so Shift still thrusts down.
+
+Not seen in a client: docs only, nothing in the game changes.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
