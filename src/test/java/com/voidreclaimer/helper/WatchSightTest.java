@@ -61,6 +61,23 @@ class WatchSightTest {
     }
 
     @Test
+    void aDriftingRockIsOnCourseOnlyWhileItComesNearerWithinTheLead() {
+        Vec3 place = new Vec3(0, 80, 0);
+        // 200 blocks out at half a block a second: there in 400 s, so on course within 500 s and not within 300.
+        assertTrue(WatchSight.driftOnCourse(new Vec3(200, 80, 0), new Vec3(-0.5, 0, 0), 500, place, 64));
+        assertFalse(WatchSight.driftOnCourse(new Vec3(200, 80, 0), new Vec3(-0.5, 0, 0), 200, place, 64), "a rock 272 s from reach was on course in 200 s");
+        // Passing 50 blocks to the side: within 64, not within 32.
+        assertTrue(WatchSight.driftOnCourse(new Vec3(100, 80, 50), new Vec3(-1, 0, 0), 300, place, 64));
+        assertFalse(WatchSight.driftOnCourse(new Vec3(100, 80, 50), new Vec3(-1, 0, 0), 300, place, 32), "a rock passing wide was on course");
+        // Within reach: coming nearer counts, going away or still does not, unlike a debris rock.
+        assertTrue(WatchSight.driftOnCourse(new Vec3(12, 88, 0), new Vec3(-0.5, 0, 0), 300, place, 64));
+        assertFalse(WatchSight.driftOnCourse(new Vec3(-12, 88, 0), new Vec3(-0.5, 0, 0), 300, place, 64), "a rock going away was on course");
+        assertFalse(WatchSight.driftOnCourse(new Vec3(0, 88, 12), Vec3.ZERO, 300, place, 64), "a still rock was on course");
+        assertFalse(WatchSight.driftOnCourse(new Vec3(12, 88, 0), new Vec3(-0.04, 0, 0), 300, place, 64), "a rock slower than a drift was on course");
+        assertTrue(WatchSight.onCourse(new Vec3(-12, 88, 0), new Vec3(-0.5, 0, 0), 300, place, 64), "a debris rock within reach always counts");
+    }
+
+    @Test
     void rocksAreToldWhenTheyComeAndAgainOnlyAfterAQuietSpell() {
         WatchSight.Rocks none = WatchSight.Rocks.NONE;
         WatchSight.Rocks first = none.next(3);

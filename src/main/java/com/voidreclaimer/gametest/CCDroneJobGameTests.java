@@ -415,6 +415,79 @@ public final class CCDroneJobGameTests {
     }
 
     /**
+     * Drifting asteroids PR 3: a watch drone tells of a drifting rock coming on course for its pad, and not of one going away or one that
+     * is still, though both are within its reach ({@code WatchWarnings.driftingOnCourse}). Only its {@code rocks} events are read: a test
+     * beside it may change the level's weather.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWatchDroneTellsOfADriftingRockComingButNotOfOneGoingAwayOrStill(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(346_200, 230, 11_000);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 20, () -> {
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            CCPeripheralGameTests.TestComputer computer = new CCPeripheralGameTests.TestComputer("top");
+            lua.listen(pad, computer);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2)), HelperLinks.EMPTY.withWatch(pos), UUID.randomUUID());
+            List<dev.ryanhcode.sable.sublevel.ServerSubLevel> rocks = new java.util.ArrayList<>();
+            Runnable tidy = () -> {
+                lua.stopListening(pad, computer);
+                rocks.forEach(rock -> DriftingRockGameTests.remove(level, rock));
+                removeDrones(level, pos);
+                level.removeBlock(pos, false);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.watchPhase() == com.voidreclaimer.helper.Watching.Phase.WATCHING, "not watching yet"))
+                    .thenExecute(() -> {
+                        // Within reach, 8 blocks over the pad's height: one going away west, one still to the south.
+                        rocks.add(drift(helper, level, pos.offset(-12, 8, 0), -0.5));
+                        rocks.add(drift(helper, level, pos.offset(0, 8, 12), 0.0));
+                    })
+                    .thenExecuteAfter(40, () -> {
+                        long told = rocksTold(computer);
+                        if (told != 0) {
+                            tidy.run();
+                            helper.fail("a rock going away and a still one were told as on course, " + told + " times");
+                        }
+                        // And one coming west over the pad.
+                        rocks.add(drift(helper, level, pos.offset(12, 8, 0), -0.5));
+                    })
+                    .thenExecuteAfter(40, () -> {
+                        Object[] last = null;
+                        for (Object[] event : computer.events) {
+                            if (com.voidreclaimer.compat.cc.CCEventBridge.WATCH.equals(event[0]) && "rocks".equals(event[2])) {
+                                last = event;
+                            }
+                        }
+                        long told = rocksTold(computer);
+                        tidy.run();
+                        helper.assertTrue(told == 1 && last != null && Integer.valueOf(1).equals(last[5]),
+                                "a drifting rock coming over the pad was told " + told + " times, last " + java.util.Arrays.toString(last));
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A test rock about {@code at}, lifted to drift along x at {@code east} blocks a second (west when below 0), with no tumble. */
+    private static dev.ryanhcode.sable.sublevel.ServerSubLevel drift(GameTestHelper helper, ServerLevel level, BlockPos at, double east) {
+        com.voidreclaimer.asteroid.AsteroidBody body = new com.voidreclaimer.asteroid.AsteroidBody(Vec3.atCenterOf(at), 4, 3.5, 3.8,
+                com.voidreclaimer.dust.DustKinds.SILICATE, at.asLong(), com.voidreclaimer.asteroid.AsteroidBody.Size.SMALL);
+        List<BlockPos> blocks = com.voidreclaimer.asteroid.DriftingRocks.blocksOf(body);
+        var rock = com.voidreclaimer.asteroid.AsteroidChunkGenerator.blockFor(body.kind());
+        blocks.forEach(pos -> level.setBlock(pos, rock, 3));
+        var ship = com.voidreclaimer.asteroid.DriftingRocks.lift(level, blocks, new com.voidreclaimer.asteroid.DriftingRocks.Motion(
+                new org.joml.Vector3d(east, 0, 0), new org.joml.Vector3d()));
+        helper.assertTrue(ship != null, "Sable made no ship of the test rock at " + at);
+        return ship;
+    }
+
+    private static long rocksTold(CCPeripheralGameTests.TestComputer computer) {
+        return computer.events.stream().filter(event -> com.voidreclaimer.compat.cc.CCEventBridge.WATCH.equals(event[0]) && "rocks".equals(event[2])).count();
+    }
+
+    /**
      * A pad's watch signal is not saved, so a pad loaded again tells its neighbours once on its first tick: a lamp lit from before the save,
      * with no watch drone left to light it, goes dark (the watch drone, PR 3). The pad is put down without telling its neighbours, as a
      * chunk loads it.
