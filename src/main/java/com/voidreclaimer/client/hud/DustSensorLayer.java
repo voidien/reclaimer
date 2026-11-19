@@ -73,7 +73,7 @@ public final class DustSensorLayer {
         Camera camera = mc.gameRenderer.getMainCamera();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        double fov = mc.options.fov().get();
+        double fov = HudFov.current();
         Vec3 eyes = player.getEyePosition();
 
         DustField field = DustField.of(player.level());
