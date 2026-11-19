@@ -98,7 +98,7 @@ public final class DockingLayer {
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 toward = approach.point().subtract(camera.getPosition());
         if (toward.lengthSqr() > 1.0e-6) {
-            ScreenProjection.Point point = ScreenProjection.project(camera, toward.normalize(), mc.options.fov().get(), width, height, MARGIN,
+            ScreenProjection.Point point = ScreenProjection.project(camera, toward.normalize(), HudFov.current(), width, height, MARGIN,
                     BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             ProgradeLayer.draw(graphics, point.x(), point.y(), TARGET, point.onScreen() ? targetColour(approach) : COLOR_DIM);

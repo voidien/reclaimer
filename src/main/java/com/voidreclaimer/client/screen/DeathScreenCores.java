@@ -40,6 +40,8 @@ public final class DeathScreenCores {
     /** Below the dust meter, which stays drawn behind the death screen. */
     private static final int TOP = 90;
     private static final int CARD_WIDTH = 168;
+    /** A shell card's line when the new body could not reach that shell from the spawn. */
+    static final String SHELL_OUT_OF_RANGE = "screen.void_reclaimer.respawn.shell.out_of_range";
     private static final int CARD_HEIGHT = 28;
     private static final int GAP = 4;
     private static final int RIGHT_OF_CARDS = X + CARD_WIDTH + GAP * 2;
@@ -98,11 +100,11 @@ public final class DeathScreenCores {
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             boolean chosen = choice.equals(selected);
             // The kit's colours: a card is a small inset, steel-edged, lit when chosen.
-            int back = chosen ? Kit.ROW_SELECTED : isHoveredOrFocused() ? Kit.ROW : Kit.INSET;
+            int back = chosen ? Kit.ROW_SELECTED : active && isHoveredOrFocused() ? Kit.ROW : Kit.INSET;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | (back & 0xFFFFFF));
             graphics.renderOutline(getX(), getY(), width, height, chosen ? Kit.ACCENT : Kit.RIM);
             Font font = Minecraft.getInstance().font;
-            graphics.drawString(font, name, getX() + 6, getY() + 5, Kit.TEXT, false);
+            graphics.drawString(font, name, getX() + 6, getY() + 5, active ? Kit.TEXT : Kit.DIM, false);
             graphics.drawString(font, detail, getX() + 6, getY() + 16, Kit.DIM, false);
         }
 
@@ -204,9 +206,12 @@ public final class DeathScreenCores {
         }
         for (ShellRow row : shells) {
             y += CARD_HEIGHT + GAP;
-            Component detail = row.sameDimension() ? Component.translatable("screen.void_reclaimer.respawn.distance", Math.round(row.distance()))
+            // A shell the new body could not reach from the spawn is listed, dim, and can't be chosen: choosing it would only wake a new Drone.
+            Component detail = !row.ready() ? Component.translatable(SHELL_OUT_OF_RANGE)
+                    : row.sameDimension() ? Component.translatable("screen.void_reclaimer.respawn.distance", Math.round(row.distance()))
                     : Component.translatable("screen.void_reclaimer.respawn.shell.away");
-            add(event, new Choice(Optional.empty(), Optional.of(row.shell())), Component.translatable("screen.void_reclaimer.respawn.shell", row.number()), detail, y);
+            add(event, new Choice(Optional.empty(), Optional.of(row.shell())), Component.translatable("screen.void_reclaimer.respawn.shell", row.number()), detail, y)
+                    .active = row.ready();
         }
         select(Choice.SPAWN);
         shown = RespawnCards.shown(cards.size(), event.getScreen().height - GAP - TOP, CARD_HEIGHT, GAP, MORE_HEIGHT);
@@ -252,10 +257,11 @@ public final class DeathScreenCores {
         }
     }
 
-    private static void add(ScreenEvent.Init.Post event, Choice choice, Component name, Component detail, int y) {
+    private static Card add(ScreenEvent.Init.Post event, Choice choice, Component name, Component detail, int y) {
         Card card = new Card(X, y, choice, name, detail, () -> select(choice));
         event.addListener(card);
         cards.add(card);
+        return card;
     }
 
     private static void select(Choice choice) {

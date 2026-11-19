@@ -254,7 +254,9 @@ public final class MainWreckGameTests {
 
     /**
      * The death screen's shell card is a link like any other: a shell out of the network's range from where the player wakes stays where
-     * it is, and the player stays in the new Drone, or dying would be a free trip to any shell (i047).
+     * it is, and the player stays in the new Drone, or dying would be a free trip to any shell (i047). The screen says so first: it reads
+     * each shell's reach from the spawn, where the new body wakes, not from where the old one died, so the shell beside the wreck is listed
+     * out of range (dim, and it can't be chosen), and one beside the spawn ready, each still measured from the death spot.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShellOutOfRangeIsNotWokenInFromTheDeathScreen(GameTestHelper helper) {
@@ -266,6 +268,16 @@ public final class MainWreckGameTests {
             UUID id = shell.getUUID();
             destroy(player, space);
             TestEventListeners.WRECKS.remove(player.getUUID());
+            UUID home = new UUID(0xDEA7L, 1L);
+            LinkState.Place besideSpawn = new LinkState.Place(space.dimension(), com.voidreclaimer.space.SpawnHandler.spawnPosition().add(4.0, 0.0, 0.0), 0f, 0f);
+            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(home, 0L, besideSpawn, false, false)));
+            java.util.List<com.voidreclaimer.link.ShellRow> offered = Links.deathRows(player);
+            var near = offered.stream().filter(row -> row.shell().equals(id)).findFirst();
+            var atSpawn = offered.stream().filter(row -> row.shell().equals(home)).findFirst();
+            helper.assertTrue(near.isPresent() && !near.get().ready() && near.get().distance() < 10.0,
+                    "the death screen offers the shell beside the wreck as ready, though the spawn can't reach it, or measures it from the spawn: " + offered);
+            helper.assertTrue(atSpawn.isPresent() && atSpawn.get().ready(), "the death screen does not offer the shell beside the spawn as ready: " + offered);
+            player.setData(ModAttachments.LINK, Links.state(player).withoutKnown(home));
             Links.chooseWake(player, java.util.Optional.of(id));
             ServerPlayer back = space.getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
             helper.runAfterDelay(20, () -> {

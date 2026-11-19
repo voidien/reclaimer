@@ -272,7 +272,19 @@ public final class Links {
      * {@code n1117g-drone-death-list}): a tiny body with one slot and no tools, far from home, is a trap; a seat or the Uplink key offers it.
      */
     public static List<ShellRow> deathRows(ServerPlayer player) {
-        return Signal.rows(player).stream().filter(row -> !row.drone() && !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList();
+        return Signal.rowsWakingAt(player, shellWakePlace(player)).stream()
+                .filter(row -> !row.drone() && !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList();
+    }
+
+    /**
+     * Where a shell chosen on the death screen starts its link from: the deep space spawn the player wakes at with no Backup Core chosen
+     * ({@link SpawnHandler}), their own respawn point there if they have one, else the world's. A shell out of reach from there is not woken
+     * in ({@link #onRespawn}), so the death screen reads each shell's reach from here, not from where the body died.
+     */
+    static LinkState.Place shellWakePlace(ServerPlayer player) {
+        BlockPos own = player.getRespawnPosition();
+        Vec3 at = own != null && player.getRespawnDimension() == ModDimensions.DEEP_SPACE ? Vec3.atBottomCenterOf(own) : SpawnHandler.spawnPosition();
+        return new LinkState.Place(ModDimensions.DEEP_SPACE, at, 0f, 0f);
     }
 
     /**

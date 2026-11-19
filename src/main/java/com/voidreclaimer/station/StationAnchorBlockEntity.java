@@ -45,12 +45,17 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** The station it holds now, by Sable's id; null while it holds none. Saved, so a load tells no one twice. */
     @Nullable
     private UUID held;
-    /** Whether its owner has been told the reserve is low, and that it ran out, since it was last above each. */
     /** Where its station's centre stood when it took hold, for {@code debug anchor}: not saved, so after a load, where it stood then. */
     @Nullable
     private net.minecraft.world.phys.Vec3 tookHoldAt;
+    /** Whether its owner has been told the reserve is low, and that it ran out, since it was last above each. */
     private boolean toldLow;
     private boolean toldEmpty;
+    /**
+     * Whether the reserve held any charge at the last warning look. Not saved: only a reserve seen to fall to nothing has run out, so a
+     * new Anchor, or one loaded empty, does not say so.
+     */
+    private boolean hadCharge;
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
     private int seenState;
     private int seenPercent;
@@ -237,11 +242,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /**
      * Warns its owner with a toast ({@link com.voidreclaimer.network.NoticePayload}; the owner's answer of 2026-11-12: not in chat), once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
      * it lasts, and when it runs out and the station drifts. Both are ready again once the reserve is back above that share, or
-     * the Anchor is switched off or set down. A share of 0 warns of neither.
+     * the Anchor is switched off or set down. A share of 0 warns of neither. Running out is a reserve seen to fall to nothing: an Anchor
+     * that never had charge, as one just assembled, is drifting but has not run out, and says nothing.
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
         boolean assembled = station() != null;
         boolean empty = assembled && hold && stored <= 0;
+        boolean ranOut = empty && hadCharge;
+        hadCharge = stored > 0;
         boolean low = assembled && hold && stored > 0 && AnchorRules.low(stored, energyCapacity(), Config.ANCHOR_LOW_RESERVE.get());
         boolean wasLow = toldLow;
         boolean wasEmpty = toldEmpty;
@@ -250,7 +258,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             toldLow = false;
             toldEmpty = false;
         } else {
-            if (empty && !toldEmpty) {
+            if (ranOut && !toldEmpty) {
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"));
             } else if (low && !toldLow) {
                 int left = Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()));
@@ -259,7 +267,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             }
             // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
             toldLow = true;
-            toldEmpty |= empty;
+            toldEmpty |= ranOut;
         }
         if (wasLow != toldLow || wasEmpty != toldEmpty) {
             setChanged();

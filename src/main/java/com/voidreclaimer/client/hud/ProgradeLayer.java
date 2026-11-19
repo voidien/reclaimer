@@ -82,7 +82,7 @@ public final class ProgradeLayer {
         if (!ahead) {
             way.negate();
         }
-        ScreenProjection.Point point = ScreenProjection.project(camera, new Vec3(way.x, way.y, way.z).normalize(), mc.options.fov().get(),
+        ScreenProjection.Point point = ScreenProjection.project(camera, new Vec3(way.x, way.y, way.z).normalize(), HudFov.current(),
                 graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
         point = HudKeepOut.clear(point);
         draw(graphics, point.x(), point.y(), ahead ? PROGRADE : RETROGRADE, point.onScreen() ? COLOR : COLOR_DIM);
