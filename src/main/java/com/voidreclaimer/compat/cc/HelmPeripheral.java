@@ -2,6 +2,7 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
@@ -640,6 +641,35 @@ public final class HelmPeripheral implements GenericPeripheral {
         if (a.refused() != DockingClampBlockEntity.Status.IDLE) {
             out.put("refused", a.refused().name().toLowerCase(Locale.ROOT));
         }
+        return out;
+    }
+
+    /**
+     * The condition of the vessel the Helm is built into (block wear PR 8a): how many of its blocks that wear are {@code whole},
+     * {@code worn}, {@code damaged} and {@code failing}, how many {@code ghosts} it has (blocks broken off it that the Nanite Swarm or a
+     * repair drone can put back), and {@code missing}, those ghosts by block id. Read from its loaded blocks, at most once a second.
+     * Nil for a Helm on no vessel.
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getWear(HelmBlockEntity helm) {
+        if (!(helm.getLevel() instanceof ServerLevel level)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(level, helm.getBlockPos());
+        if (ship == null) {
+            return null;
+        }
+        WearCensus.Count count = WearCensus.of(level, ship, WearCensus.READOUT_TICKS).count();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("whole", count.whole());
+        out.put("worn", count.worn());
+        out.put("damaged", count.damaged());
+        out.put("failing", count.failing());
+        out.put("ghosts", count.ghosts());
+        Map<String, Object> missing = new LinkedHashMap<>();
+        count.missing().forEach((id, n) -> missing.put(id.toString(), n));
+        out.put("missing", missing);
         return out;
     }
 

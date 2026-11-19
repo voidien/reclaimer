@@ -7,12 +7,12 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.blockwear.SwarmMend;
+import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.fabricator.DustLinks;
 import com.voidreclaimer.fabricator.DustPay;
 import com.voidreclaimer.fabricator.StorageLinks;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -63,9 +62,6 @@ public final class RepairWork {
     static final int SCAN_TICKS = 100;
     /** How long a drone leaves a place it could not work on (refused, or no way to it), in ticks, before it may take it again. */
     public static final int SKIP_TICKS = 600;
-    private static final Map<ServerSubLevel, Scan> WORN = new WeakHashMap<>();
-
-    private record Scan(long tick, List<BlockPos> worn) {}
 
     /**
      * The nearest work to {@code from} on the vessels within reach of the pad at {@code pad} that the pad's storage can pay for now, leaving
@@ -115,21 +111,9 @@ public final class RepairWork {
         }
     }
 
-    /** The worn blocks of {@code ship}, in its loaded plot chunks, as looked through at most {@link #SCAN_TICKS} ago. */
+    /** The worn blocks of {@code ship}, in its loaded plot chunks, as looked through at most {@link #SCAN_TICKS} ago ({@link WearCensus}). */
     static List<BlockPos> worn(ServerLevel level, ServerSubLevel ship) {
-        long now = level.getGameTime();
-        Scan scan = WORN.get(ship);
-        if (scan == null || now - scan.tick() >= SCAN_TICKS || now < scan.tick()) {
-            List<BlockPos> worn = new ArrayList<>();
-            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-                if (SwarmMend.worn(level.getBlockState(pos))) {
-                    worn.add(pos);
-                }
-            }
-            scan = new Scan(now, List.copyOf(worn));
-            WORN.put(ship, scan);
-        }
-        return scan.worn();
+        return WearCensus.of(level, ship, SCAN_TICKS).worn();
     }
 
     /** Whether {@code job} still wants doing and the pad's storage can pay for it now. Reads nothing in a chunk that is not loaded. */
