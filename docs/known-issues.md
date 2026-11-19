@@ -104,7 +104,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Remote control and helper drones (`link/`, `helper/`)
 
-- A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. If `Links.saved` returns null, a scrap logs "stays where they are", which is wrong for a scrap. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
+- A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
 - Uplink Seat: a seat broken while its player is offline keeps charging (`occupant()` finds online players only); a seat gone without `onRemove` (ship deleted, `/clone`, maybe a Create contraption) keeps charging; a crash between the chunk save and the player file save can bring the charge back; copies of a seat share its id; the link keeps the seat's range and signal; the player is told nothing. (A broken Uplink Seat, i116, 2026-11-12)
 - A parked ship that moves after an Uplink link leaves the body's mirror floating where it stood; waking puts the player there, maybe inside a ship's blocks. (The Uplink links from a parked ship, 2026-11-14)
 - Drone takeover: an old copy a crash left on disk, in a chunk kept loaded, can work for up to a second before its owner's file is read (`DroneRows.stale`); a drone picked up just before a crash comes back beside the item; a seat's reach reads a row's saved place, which a working drone outruns between saves. (Drone takeover PR 2b, 2026-11-17)
@@ -181,7 +181,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Tests and tools (GameTest harness, CI, scripts)
 
 - The warm GameTest server does not reset statics with no stop listener, saved level data or a test's own statics, and a ship from an earlier run can live one tick; confirm a warm failure cold. (The warm server resets what a stop resets, 2026-11-11)
-- The test client's player drifts about 1.4 b/s in `vrtest` whatever the dampener says; not explained. `debug still` hides it. (HUD: Jade's box shrinks; `debug still`, 2026-11-11)
+- The test client's player drifts about 1.4 b/s in `vrtest` whatever the dampener says; not explained. `debug still` hides it. Not seen on 2026-11-19: a fresh client in `vrtest` (w13), dampener on, read 0.0 b/s through about twenty minutes of looks; if it stays away, this line goes. (HUD: Jade's box shrinks; `debug still`, 2026-11-11)
 - `quick.sh scale N` leaves JEI's item list where it was until the screen reopens, and `quick.sh scale 4` does nothing at 1280 x 720. (UI 4.2b, 2026-11-07; Probe screen, 2026-11-12)
 - A level has one attractor, so a GameTest that sets one must stay beyond its reach (160 blocks for edge 8) from every other test. (A test black hole, 2026-11-08)
 - `tools/fault.py`: in a chain of six faults the last passed as if the code were good, and was caught when run alone; cause not found. Until it is, a fault not caught in a chain is run again alone. (A black hole's inner band, 2026-11-14, not rechecked)
