@@ -111,7 +111,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Remote control and helper drones (`link/`, `helper/`)
 
-- The death screen still offers an out-of-range shell: its status comes from where the player died, not where they will wake. (Fix: the death screen's shell card, i047, 2026-11-07, not rechecked)
 - The death screen's line says "Restoring from the last backup" after a black hole death too, which leaves nothing to restore (checked: one `respawn.ai_line`). (Black holes: HUD and death checks, 2026-11-14)
 - A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. If `Links.saved` returns null, a scrap logs "stays where they are", which is wrong for a scrap. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
 - Helper drones serving chests on ships or in another dimension is an open design call (from the 2026-11-06 review). (2026-11-11)

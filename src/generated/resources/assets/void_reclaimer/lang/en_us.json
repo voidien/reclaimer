@@ -2122,6 +2122,7 @@
   "screen.void_reclaimer.respawn.more": "+%s more",
   "screen.void_reclaimer.respawn.shell": "Remote Shell %s",
   "screen.void_reclaimer.respawn.shell.away": "In another dimension",
+  "screen.void_reclaimer.respawn.shell.out_of_range": "Out of range from the spawn",
   "screen.void_reclaimer.respawn.spawn": "Deep space spawn (free)",
   "screen.void_reclaimer.respawn.spawn.detail": "Always available",
   "screen.void_reclaimer.respawn.title": "Restore at:",
