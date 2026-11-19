@@ -5,4 +5,4 @@ A known issue from "GRAV on the HUD" (2026-11-10, `docs/known-issues.md`): "FALL
 - Unit test `FlightHudStatusTest`: the ground case, and every other line as before.
 - `docs/known-issues.md`: its line is gone.
 
-Not seen in a client: no new text; the lines shown are the existing ones, chosen by the same checks plus the ground.
+Seen in a client on 2026-11-18 (`drone-waiting-for`) on a large asteroid: "HOVER", then "FALLING: DAMPENER OFF" on the way down, and no "FALLING" once it rested.

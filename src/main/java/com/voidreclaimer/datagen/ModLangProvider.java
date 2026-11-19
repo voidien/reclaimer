@@ -918,8 +918,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.idle", "Idle: no links");
         add("hud.void_reclaimer.helper.mark.working", "Working");
         add("hud.void_reclaimer.helper.mark.waiting", "Waiting");
-        add("hud.void_reclaimer.helper.wants", "wants %s");
-        add("hud.void_reclaimer.helper.wants_dust", "wants %s dust");
+        add("hud.void_reclaimer.helper.wants", "for %s");
+        add("hud.void_reclaimer.helper.wants_dust", "for %s dust");
         add("hud.void_reclaimer.helper.mark.blocked", "Blocked");
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
