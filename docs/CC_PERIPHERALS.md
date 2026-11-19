@@ -274,9 +274,8 @@ What a player can do at the core by hand.
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
 | `getFilledSlots()` | how many of the station chest's slots hold something |
 | `getChestSize()` | how many slots of the station's chest are open now (`station.coreChestSlots`, one more for each `station.coreChestBlocksPerSlot` blocks of station, up to `station.coreChestMaxSlots`) |
-| `list()` | what the chest holds: slot number to `{ name, count }`, empty slots left out |
 
-CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer sees one method named `list` on the Core, CC's own (the Core's `list` is shadowed by it; both give `{ name, count }` per slot), and its `size()` is every slot the chest can ever have, 512 (`CCRealComputerGameTests`, `docs/progress/core-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
+CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). `list()` is CC's own and gives what the chest holds, slot number to `{ name, count }`, empty slots left out (the Core has no `list` of its own: it was never reached, `t1118a-core-own-list-shadowed`), and `size()` is every slot the chest can ever have, 512 (`CCRealComputerGameTests`, `docs/progress/core-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 
@@ -296,11 +295,10 @@ What a player can do at the anchor by hand.
 | `getHold()`, `setHold(hold)` | its switch: `true` holds the station still while there is charge, `false` lets it drift |
 | `isHolding()` | whether it holds its station still right now: assembled, switched to hold and with charge |
 | `getChestSize()` | how many slots of its chest are open now (`station.anchorChestSlots`, one more for each `station.anchorChestBlocksPerSlot` blocks of station, up to `station.anchorChestMaxSlots`) |
-| `list()` | what its chest holds: slot number to `{ name, count }`, empty slots left out. A slot past `getChestSize()` can still hold something from when the station was bigger |
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 
-CC: Tweaked's own inventory methods work on the anchor too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer lists the types `void_reclaimer:station_anchor inventory energy_storage` and sees one method named `list`, CC's own (the anchor's `list` is shadowed by it, as the Core's is; both give `{ name, count }` per slot), and its `size()` is every slot the chest can ever have, 128 (`CCRealComputerGameTests`, `docs/progress/anchor-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing. CC's `list()` does give what a closed slot still holds from when the station was bigger, in the slot it sits in.
+CC: Tweaked's own inventory methods work on the anchor too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer lists the types `void_reclaimer:station_anchor inventory energy_storage` and `list()` is CC's own (the anchor has none of its own, as the Core has none): it gives `{ name, count }` per slot, empty slots left out, and `size()` is every slot the chest can ever have, 128 (`CCRealComputerGameTests`, `docs/progress/anchor-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing. CC's `list()` does give what a closed slot still holds from when the station was bigger, in the slot it sits in.
 
 ## Asteroid Tug (`AsteroidTugPeripheral`)
 What sneak-use and redstone do.
