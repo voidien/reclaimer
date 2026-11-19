@@ -412,6 +412,13 @@ public final class Config {
     public static final ModConfigSpec.IntValue HOLO_MAP_RADIUS;
     public static final ModConfigSpec.IntValue HOLO_MAP_REFRESH_TICKS;
     public static final ModConfigSpec.BooleanValue EARTH_ACID_DRIZZLE;
+    public static final ModConfigSpec.IntValue LIGHTNING_EVERY;
+    public static final ModConfigSpec.IntValue LIGHTNING_REACH;
+    public static final ModConfigSpec.IntValue LIGHTNING_SEEK;
+    public static final ModConfigSpec.IntValue LIGHTNING_ROD_REACH;
+    public static final ModConfigSpec.IntValue LIGHTNING_MONOLITH_REACH;
+    public static final ModConfigSpec.IntValue LIGHTNING_WEAR_STRUCK;
+    public static final ModConfigSpec.IntValue LIGHTNING_WEAR_TOUCHING;
     public static final ModConfigSpec.IntValue MONOLITH_FE_PER_TICK;
     public static final ModConfigSpec.IntValue MONOLITH_FE_BUFFER;
     public static final ModConfigSpec.IntValue MONOLITH_LOGS;
@@ -790,6 +797,19 @@ public final class Config {
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);
         EARTH_ACID_DRIZZLE = BUILDER.comment("Acid Drizzle falls on ruined Earth outside restored sectors, and slowly wears body sections under the open sky.")
                 .define("acidDrizzle", true);
+        // The Lightning Calls page, all as recommended (the owner, 2026-11-19): a strike every 20 s round each player at full ruin, the highest
+        // thing within 16 of a random spot within 64, a rod for 32 and a raised Monolith for 48, two wear stages struck and one touching.
+        LIGHTNING_EVERY = BUILDER.comment("While a Thunderstorm lasts on ruined Earth, about one strike every this many seconds round each player in an untouched sector; fewer as the sector heals, none in a healed one.")
+                .defineInRange("lightningEvery", 20, 1, 3600);
+        LIGHTNING_REACH = BUILDER.comment("How far from a player, in blocks, a strike's random spot may be.").defineInRange("lightningReach", 64, 0, 256);
+        LIGHTNING_SEEK = BUILDER.comment("How far round its random spot, in blocks, a strike looks for the highest thing to hit: a vessel's top, a tall build, the ground.")
+                .defineInRange("lightningSeek", 16, 0, 64);
+        LIGHTNING_ROD_REACH = BUILDER.comment("A lightning rod (#void_reclaimer:lightning_rods), on the ground or aboard a vessel, takes any strike that would land within this many blocks of it, harmlessly.")
+                .defineInRange("lightningRodReach", 32, 0, 128);
+        LIGHTNING_MONOLITH_REACH = BUILDER.comment("A raised Monolith or Shield pylon takes any strike that would land within this many blocks of it, harmlessly.")
+                .defineInRange("lightningMonolithReach", 48, 0, 256);
+        LIGHTNING_WEAR_STRUCK = BUILDER.comment("Wear stages a strike gives the block it hits, through block wear: a block without wear takes none.").defineInRange("lightningWearStruck", 2, 0, 8);
+        LIGHTNING_WEAR_TOUCHING = BUILDER.comment("Wear stages a strike gives each block touching the one it hits.").defineInRange("lightningWearTouching", 1, 0, 8);
         BUILDER.pop();
 
         BUILDER.comment("Dust Sensor and Vessel Sensor.").push("sensor");

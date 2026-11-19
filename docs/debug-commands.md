@@ -17,6 +17,7 @@ All start with `/void_reclaimer`.
 | `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all |
 | `weather status` | What is coming or here in this level, or how long until the next |
 | `weather start <id>` | Starts a kind of weather now, warning and all |
+| `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship (also a `[lightning]` line in the log). Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
 | `weather stop` | Ends it |
 | `body separate <player>` | Presses the separation key for a player: a whole Titan comes apart, and one with its half in reach joins it |
 | `body fit <player> <module>`, `body fit <player> <module> <socket> <index>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go. With a socket and index, in that mount only (of the module's kind), so two modules of one kind go on side by side (a Signal Mapper and a Storm Scanner on the test Mech) |
