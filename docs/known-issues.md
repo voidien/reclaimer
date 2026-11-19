@@ -64,7 +64,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. The first two checked 2026-11-19: vanilla's `AbstractHorse.causeFallDamage` (camels take it) and `Llama`'s own never call NeoForge's `onLivingFall`, and `GForceMeter.movedHere` leaves out whatever a player's client steers. (G-force 3b, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A body inside a Sable vessel's own blocks (a vessel assembled round it) is not moved out: vanilla's `isInWall` reads the world's blocks, not the vessel's, so `BodyHarm.relieve` never starts. It stays put, unharmed (seen in the test client: a Drone in a 75-block stone vessel kept its 12 health for 7 s). (i028's look, 2026-11-19)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
