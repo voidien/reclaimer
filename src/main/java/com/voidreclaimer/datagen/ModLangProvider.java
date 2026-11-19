@@ -881,6 +881,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.collect", "Collect dust at: %s (brought to you)");
         add("tooltip.void_reclaimer.helper.repair", "Repairs vessels near the Charging Pad at: %s");
         add("message.void_reclaimer.helper.repair_set", "Repair job set: the vessels within %4$s blocks of the Charging Pad at %1$s %2$s %3$s, paid from the pad's storage. Release the drone.");
+        // A click on a repair drone (2026-11-19): its own phase, where it read the ferry's "Idle: set both links".
+        add("message.void_reclaimer.helper.status.repair_idle", "Idle: sneak-use a Charging Pad with it to repair round the pad, then release it again. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_to_pad", "Flying back to its Charging Pad. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_at_pad", "At its Charging Pad: no work round it that the pad's storage can pay for. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_no_pad", "Waiting: no Charging Pad where it was linked, or its chunk is not loaded. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_to_work", "Flying to a block to mend or put back. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_working", "Mending or putting back a block. Carrying %s.");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");

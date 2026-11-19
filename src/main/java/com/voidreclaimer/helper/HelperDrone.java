@@ -1037,7 +1037,7 @@ public class HelperDrone extends Entity implements GeoEntity {
                 : home != null ? (home.reachedFrom(position()) ? "charging" : "going_home")
                 : next == ShipLink.Reach.GONE ? "ship_gone"
                 : next == ShipLink.Reach.TOO_FAST ? "ship_fast"
-                : (links.collecting() ? collectPhase().name() : links.mining() ? minePhase().name() : phase().name()).toLowerCase(java.util.Locale.ROOT);
+                : LinkMarks.phaseWord(links, phase(), minePhase(), collectPhase(), repairPhase());
         return Component.translatable("message.void_reclaimer.helper.status." + phase, load())
                 .append(" ").append(Component.translatable("message.void_reclaimer.helper.battery", Math.round(battery * 100f)));
     }
