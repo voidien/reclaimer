@@ -264,14 +264,18 @@ public final class DroneHopGameTests {
         helper.assertTrue(player.getInventory().countItem(Items.GOLD_INGOT) == 0 && player.getInventory().countItem(Items.COBBLESTONE) == 0,
                 "the shell holds the drone body's things: " + player.getInventory().items);
         AABB around = new AABB(RESTART_SPOT).inflate(32.0);
-        // The drone is made again from its outbox once its chunk's entities load (Outboxes looks every 20 ticks).
+        // The drone is made again from its outbox once its chunk's entities load (Outboxes looks every 20 ticks), and each old copy
+        // removes itself at its own next check, once a second (BodyHost, DroneRows): wait for those, not a set number of ticks. The
+        // drone's old copy has the same id, so only the link's number tells the one made again; the full CI of 2026-11-19 failed
+        // 10 ticks in, when the old copy passed for it and the shell's old copy had not had its check yet.
         NaniteGameTests.inEntityTickingArea(helper, space, RESTART_SPOT, 1, () -> helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(space.getEntitiesOfClass(HelperDrone.class, around).stream().anyMatch(found -> found.getUUID().equals(drone)),
-                        "the drone was never made again"))
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntitiesOfClass(HelperDrone.class, around).stream()
+                                .anyMatch(found -> found.getUUID().equals(drone) && found.linkEpoch() == 1L),
+                        "the drone was never made again at the link's number"))
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntitiesOfClass(BodyHost.class, around).stream().noneMatch(host -> host.getUUID().equals(link.shell())),
+                        "the shell's old copy is still there beside the link"))
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    helper.assertTrue(space.getEntitiesOfClass(BodyHost.class, around).stream().noneMatch(host -> host.getUUID().equals(link.shell())),
-                            "the shell's old copy is still there beside the link");
                     List<HelperDrone> drones = space.getEntitiesOfClass(HelperDrone.class, around);
                     helper.assertTrue(drones.size() == 1 && drones.get(0).getUUID().equals(drone), "there are " + drones.size() + " drones, not the one put back");
                     HelperDrone back = drones.get(0);
