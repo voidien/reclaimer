@@ -55,6 +55,9 @@
     }
   },
   "core_socket": "torso",
+  "docks": [
+    "void_reclaimer:drone"
+  ],
   "size_class": "void_reclaimer:mech",
   "sockets": [
     {
