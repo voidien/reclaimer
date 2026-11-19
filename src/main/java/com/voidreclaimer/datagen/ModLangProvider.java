@@ -214,6 +214,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.station_anchor.minutes", "%1$s min");
         add("toast.void_reclaimer.station_anchor.hours", "%1$s h");
         add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
+        add("toast.void_reclaimer.station_anchor.low_away", "Its reserve ran low while you were away, at %1$s%%. Feed it Forge Energy or the station drifts.");
+        add("toast.void_reclaimer.station_anchor.empty_away", "Its reserve ran out while you were away. The station drifts until the Anchor has charge.");
+        add("toast.void_reclaimer.station_anchor.more_title", "Station Anchors");
+        add("toast.void_reclaimer.station_anchor.more_away", "%1$s more Anchors ran low or out while you were away.");
         add("screen.void_reclaimer.station_anchor.slots_paged", "%1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
@@ -1026,6 +1030,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.core", "%s (%s)");
         add("screen.void_reclaimer.respawn.spawn.detail", "Always available");
         add("screen.void_reclaimer.respawn.distance", "%s blocks from here");
+        add("screen.void_reclaimer.respawn.distance_one", "%s block from here");
         add("screen.void_reclaimer.respawn.shell", "Remote Shell %s");
         add("screen.void_reclaimer.respawn.shell.away", "In another dimension");
         add("screen.void_reclaimer.respawn.shell.out_of_range", "Out of range from the spawn");
