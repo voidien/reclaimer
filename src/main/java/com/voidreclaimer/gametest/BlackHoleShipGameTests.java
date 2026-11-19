@@ -10,6 +10,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
+import com.voidreclaimer.core.CoresGone;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
@@ -128,6 +129,60 @@ public final class BlackHoleShipGameTests {
                                     "the core the edge took is still on its owner's list: " + list);
                         } finally {
                             TestPlayers.remove(owner);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * The same fall with the core's owner away (the owner's answer, 2026-11-19, {@code n1118g-core-gone-offline}): the edge writes the core's
+     * place down as it takes the vessel, and the owner, back at login, finds it off their list, which {@code BackupCores.refresh} alone
+     * could not do (a place in a plot with no ship reads as an unloaded ship, whose core stays). On the +z side of the middle, the one
+     * side no other test here uses.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
+    public static void aVesselThatFallsInTakesItsCoreOffTheListOfAnOwnerWhoWasAway(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(0, 0, hole.edge() + 4));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, 0, 0, 0);
+            UUID ownerId = owner.getUUID();
+            platform(space, at);
+            space.setBlock(at.above(), ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            BackupCoreBlockEntity placed = (BackupCoreBlockEntity) space.getBlockEntity(at.above());
+            CompoundTag tag = placed.saveWithoutMetadata(space.registryAccess());
+            tag.putUUID("owner", ownerId);
+            tag.putString("name", "Away test");
+            placed.loadWithComponents(tag, space.registryAccess());
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_edge_falls_away");
+            BackupCoreBlockEntity core = null;
+            for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof BackupCoreBlockEntity found) {
+                    core = found;
+                }
+            }
+            helper.assertTrue(core != null, "the Backup Core is not aboard");
+            GlobalPos corePos = GlobalPos.of(space.dimension(), core.getBlockPos());
+            owner.setData(ModAttachments.BACKUP_CORES, BackupCores.list(owner).with(new BackupCoreList.Entry(corePos, core.name(), core.charges(), Optional.of(core.id()))));
+            helper.assertTrue(BackupCores.isListed(space, core), "the core aboard is not on its owner's list");
+            // The owner leaves, with the core on their saved list.
+            TestPlayers.remove(owner);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ship.isRemoved(), "the vessel is still there"))
+                    .thenExecute(() -> helper.assertTrue(CoresGone.of(space.getServer(), ownerId).contains(corePos),
+                            "the edge did not write the core's place down: " + CoresGone.of(space.getServer(), ownerId)))
+                    .thenExecute(() -> {
+                        ServerPlayer back = TestPlayers.joinAs(helper, ownerId);
+                        try {
+                            BackupCoreList list = BackupCores.list(back);
+                            helper.assertTrue(list.get(corePos).isEmpty() && list.waiting().stream().noneMatch(entry -> entry.pos().equals(corePos)),
+                                    "the core the edge took is still on its owner's list at login: " + list);
+                            helper.assertTrue(CoresGone.of(space.getServer(), ownerId).isEmpty(),
+                                    "the places stayed written down after the owner came back: " + CoresGone.of(space.getServer(), ownerId));
+                        } finally {
+                            TestPlayers.remove(back);
                         }
                         helper.succeed();
                     });
