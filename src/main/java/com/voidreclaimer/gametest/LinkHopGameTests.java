@@ -187,7 +187,8 @@ public final class LinkHopGameTests {
             AtomicReference<Links.Result> woken = new AtomicReference<>();
             sequence.thenExecute(() -> {
                         Links.requestWake(player, woken::set);
-                        helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.WAITING, "a hop went ahead of a wake asked for first");
+                        Links.Result hop = Links.hop(player, scene.nextShell());
+                        helper.assertTrue(hop == Links.Result.WAKING, "a hop beside a wake asked for first ended " + hop + ", not WAKING");
                     })
                     .thenWaitUntil(() -> helper.assertTrue(woken.get() != null, "the wake never ran"))
                     .thenExecute(() -> {

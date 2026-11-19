@@ -119,7 +119,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Helper drones serving chests on ships or in another dimension is an open design call (from the 2026-11-06 review). (2026-11-11)
 - Uplink Seat: a seat broken while its player is offline keeps charging (`occupant()` finds online players only); a seat gone without `onRemove` (ship deleted, `/clone`, maybe a Create contraption) keeps charging; a crash between the chunk save and the player file save can bring the charge back; copies of a seat share its id; the link keeps the seat's range and signal; the player is told nothing. (A broken Uplink Seat, i116, 2026-11-12)
 - A parked ship that moves after an Uplink link leaves the body's mirror floating where it stood; waking puts the player there, maybe inside a ship's blocks. (The Uplink links from a parked ship, 2026-11-14)
-- A hop refused because a wake is already waiting says "a link is on its way already" (`WAITING`), which is wrong when the wake is a Leave Shell or a lost signal. (The hop part 1, 2026-11-16)
 - A drone a Create deployer releases belongs to the deployer's fake player (`HelperDroneItem` gives it the placer's UUID), so no pad directs it. (Drone jobs from a computer, 2026-11-14)
 - Drone takeover: an old copy a crash left on disk, in a chunk kept loaded, can work for up to a second before its owner's file is read (`DroneRows.stale`); a drone picked up just before a crash comes back beside the item; a seat's reach reads a row's saved place, which a working drone outruns between saves. (Drone takeover PR 2b, 2026-11-17)
 
@@ -168,6 +167,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - `debug shipspeed` sets a vessel's speed in one tick, which reads as G: 200 blocks a second at once is 125 g for a tick, a load of 3.1 g, under `blockWear.gLimit` alone, but two such sets close together wear its blocks. (wear-g, 2026-11-18)
 - G-force wear's "furthest" is from the centre of mass, not the spin's axis: on a spinning vessel a block far along the axis wears before one on the rim that feels more. (wear-g, 2026-11-18, accepted)
 - A vessel's G-force load is not saved: one unloaded mid-turn starts again at none. (wear-g, 2026-11-18)
+- The wear readout names a missing block from its id, so a Hull Plate reads "Hull plating": its lines are English made on the server, which knows no block's name (Running row `n1118c-wear-holo-lines`). (drone-waiting-for, 2026-11-18, seen in a client)
+- `debug shipspin` and `debug shipspeed` say "Ship null" for a vessel with no name. (drone-waiting-for, 2026-11-18)
 
 ## CC: Tweaked
 
@@ -189,8 +190,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
 - At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
-- "GRAV 0.25 g" may wrap onto two rows at GUI 320 wide; `GravityHudLine` has no short form. (GRAV on the HUD, 2026-11-10)
-- "FALLING: DAMPENER OFF" shows while a body rests on a big asteroid with the dampener off (`FlightHudLayer` does not check the ground; checked). (GRAV on the HUD, 2026-11-10)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)

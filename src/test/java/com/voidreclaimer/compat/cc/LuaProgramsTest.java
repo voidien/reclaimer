@@ -849,6 +849,8 @@ class LuaProgramsTest {
                 lastBurn("__fuel = 7", "20").out());
         assertEquals(List.of("Went in 0 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 1 of fuel left."),
                 lastBurn("__fuel = 1", "20").out(), "with one fuel it does not go in at all");
+        assertEquals(List.of("Went in 0 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 1 of fuel left."),
+                lastBurn("__fuel = 1; __rock[1] = false", "20").out(), "with one fuel it does not step into a gap either: no rock ahead means no dig to stop it, only the first check");
         assertEquals(List.of("Went in 3 blocks, as far as asked.", "Back where it started."),
                 lastBurn("turtle.getFuelLevel = function() return \"unlimited\" end", "3").out(), "a turtle that needs no fuel says nothing of it");
     }

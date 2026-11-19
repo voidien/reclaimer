@@ -34,6 +34,30 @@ public final class FlightHudLayer {
 
     private FlightHudLayer() {}
 
+    /**
+     * Which status line the flight readout shows, as its lang key under {@code hud.void_reclaimer.}: thrusters offline; in a gravity field
+     * ({@code weighed}) with the dampener off, falling, but not while resting on the ground, where it is only off; too heavy to lift;
+     * falling fast off the ground; hovering; else the dampener's state. Pure, for the unit test.
+     */
+    static String statusKey(boolean powered, boolean weighed, boolean dampener, boolean tooHeavy, boolean onGround, boolean falling) {
+        if (!powered) {
+            return "thrusters_offline";
+        }
+        if (weighed && !dampener && !onGround) {
+            return "falling";
+        }
+        if (weighed && tooHeavy) {
+            return "too_heavy";
+        }
+        if (weighed && !onGround && falling) {
+            return "falling_fast";
+        }
+        if (weighed && dampener) {
+            return "hover";
+        }
+        return dampener ? "dampener_on" : "dampener_off";
+    }
+
     /** Where a big body's nose points while it catches up with the view: that is where thrust goes, and the crosshair is not. */
     private static void renderNose(GuiGraphics graphics, Minecraft mc, Player player, float partialTick) {
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.at(player, partialTick);
@@ -88,34 +112,38 @@ public final class FlightHudLayer {
         if (!ThrusterFlight.isActive(player)) {
             return;
         }
+        double weight = ThrusterFlight.weight(player);
+        String statusLine = statusKey(Energy.canPowerSystems(player), weight > 0.0, player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
+                weight > 0.0 && Handling.of(player).acceleration() < weight, player.onGround(), FlightPhysics.falling(player.getDeltaMovement().y));
         Component status;
         Component shortStatus = null;
-        int color;
-        if (!Energy.canPowerSystems(player)) {
-            status = Component.translatable("hud.void_reclaimer.thrusters_offline");
-            shortStatus = Component.translatable("hud.void_reclaimer.thrusters_offline.short");
-            color = COLOR_WARNING;
-        } else if (ThrusterFlight.weight(player) > 0.0 && !player.getData(ModAttachments.FLIGHT_SETTINGS).dampener()) {
-            status = Component.translatable("hud.void_reclaimer.falling");
-            shortStatus = Component.translatable("hud.void_reclaimer.falling.short");
-            color = COLOR_WARNING;
-        } else if (ThrusterFlight.weight(player) > 0.0 && Handling.of(player).acceleration() < ThrusterFlight.weight(player)) {
-            status = Component.translatable("hud.void_reclaimer.too_heavy");
-            color = COLOR_WARNING;
-        } else if (ThrusterFlight.weight(player) > 0.0 && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {
-            status = Component.translatable("hud.void_reclaimer.falling_fast");
-            color = COLOR_WARNING;
-        } else if (ThrusterFlight.weight(player) > 0.0) {
-            status = Component.translatable("hud.void_reclaimer.hover");
-            color = COLOR_NORMAL;
-        } else if (player.getData(ModAttachments.FLIGHT_SETTINGS).dampener()) {
-            status = Component.translatable("hud.void_reclaimer.dampener_on");
-            shortStatus = Component.translatable("hud.void_reclaimer.dampener_on.short");
-            color = COLOR_NORMAL;
-        } else {
-            status = Component.translatable("hud.void_reclaimer.dampener_off");
-            shortStatus = Component.translatable("hud.void_reclaimer.dampener_off.short");
-            color = COLOR_DIM;
+        int color = COLOR_WARNING;
+        // Each key in full, so TranslationKeysTest sees it.
+        switch (statusLine) {
+            case "thrusters_offline" -> {
+                status = Component.translatable("hud.void_reclaimer.thrusters_offline");
+                shortStatus = Component.translatable("hud.void_reclaimer.thrusters_offline.short");
+            }
+            case "falling" -> {
+                status = Component.translatable("hud.void_reclaimer.falling");
+                shortStatus = Component.translatable("hud.void_reclaimer.falling.short");
+            }
+            case "too_heavy" -> status = Component.translatable("hud.void_reclaimer.too_heavy");
+            case "falling_fast" -> status = Component.translatable("hud.void_reclaimer.falling_fast");
+            case "hover" -> {
+                status = Component.translatable("hud.void_reclaimer.hover");
+                color = COLOR_NORMAL;
+            }
+            case "dampener_on" -> {
+                status = Component.translatable("hud.void_reclaimer.dampener_on");
+                shortStatus = Component.translatable("hud.void_reclaimer.dampener_on.short");
+                color = COLOR_NORMAL;
+            }
+            default -> {
+                status = Component.translatable("hud.void_reclaimer.dampener_off");
+                shortStatus = Component.translatable("hud.void_reclaimer.dampener_off.short");
+                color = COLOR_DIM;
+            }
         }
         out.add(shortStatus == null ? HudPiece.fitted(room, color, false, status) : HudPiece.fitted(room, color, false, status, shortStatus));
 
