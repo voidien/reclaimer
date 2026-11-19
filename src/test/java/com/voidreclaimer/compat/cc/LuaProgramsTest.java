@@ -891,7 +891,7 @@ class LuaProgramsTest {
      * Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output; and two Uplink Seats
      * ({@code __seats}, which a test changes through an event's {@code act}) that a test lists in {@code peripheral.getNames} when it wants them.
      *
-     * <p>A seat's calls are calls into the game, answered on its next tick, as on a real computer, where an event that comes meanwhile is lost to a
+     * <p>A seat's calls, and a Relay's reads of itself (not its {@code listen}), are calls into the game, answered on its next tick, as on a real computer, where an event that comes meanwhile is lost to a
      * program that waits for the answer in its own thread (2026-11-19, the real-computer test of two Relays that change in one tick). The stand-in
      * has a queue of events, {@code parallel.waitForAny} that gives each thread only the events its filter asks for, as CC's does, and
      * {@code os.queueEvent}. The events in {@code __events} come one tick each; an entry with {@code same = true} comes in the tick of the one before.
@@ -956,12 +956,12 @@ class LuaProgramsTest {
             end
             local function relay(name, id, on, range, shielded, energy)
               local r = {}
-              function r.isOnline() return on end
-              function r.getRelayId() return id end
-              function r.getRange() return range end
-              function r.isShielded() return shielded end
-              function r.getEnergy() return energy end
-              function r.getEnergyCapacity() return 10000 end
+              r.isOnline = game(function() return on end)
+              r.getRelayId = game(function() return id end)
+              r.getRange = game(function() return range end)
+              r.isShielded = game(function() return shielded end)
+              r.getEnergy = game(function() return energy end)
+              r.getEnergyCapacity = game(function() return 10000 end)
               function r.listen() __out[#__out + 1] = "listen " .. name end
               function r.stopListening() __out[#__out + 1] = "stop " .. name end
               return r
