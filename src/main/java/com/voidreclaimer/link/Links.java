@@ -255,15 +255,17 @@ public final class Links {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onMainBodyDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
+            boolean gone = false;
             if (!player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
                 if (event.getSource().is(ModTags.LEAVES_NO_WRECK)) {
                     loseForGood(player);
+                    gone = true;
                 } else {
                     leaveWreck(player);
                 }
             }
             WAKE_CHOICES.remove(player.getUUID());
-            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player)));
+            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player), gone));
         }
     }
 
