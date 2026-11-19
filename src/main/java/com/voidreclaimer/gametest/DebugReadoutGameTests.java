@@ -69,8 +69,8 @@ public final class DebugReadoutGameTests {
     }
 
     /**
-     * {@code debug held} reads a held pig's hold (its ship, face and standing, and that it walks, one box) and says a free one isn't held;
-     * the same hold given a big body's yaw reads as parked at it.
+     * {@code debug held} reads a held pig's hold (its ship, face and standing, that it walks, one box, and what it means to do: its
+     * speed, push and jump) and says a free one isn't held; the same hold given a big body's yaw reads as parked at it.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "hold_bodies_on")
     public static void debugHeldReadsAHold(GameTestHelper helper) {
@@ -89,6 +89,12 @@ public final class DebugReadoutGameTests {
                 free.moveTo(at.x + 30, at.y, at.z);
                 space.addFreshEntity(free);
                 helper.runAfterDelay(40, () -> {
+                    // What it means to do, set just before the read so no tick of its own changes it (n1119c-debug-held-wish).
+                    net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) held;
+                    mob.setSpeed(0.25f);
+                    mob.zza = 0.5f;
+                    mob.xxa = -0.25f;
+                    mob.setJumping(true);
                     List<String> heldLines = com.voidreclaimer.space.hold.HoldReadout.lines(held);
                     List<String> freeLines = com.voidreclaimer.space.hold.HoldReadout.lines(free);
                     VoidReclaimer.LOGGER.info("debug held: {} / {}", heldLines, freeLines);
@@ -110,6 +116,8 @@ public final class DebugReadoutGameTests {
                     helper.assertTrue(all.contains("held by " + name) && all.contains("face up") && all.contains("standing yes"),
                             "debug held did not read the pig's hold: " + heldLines);
                     helper.assertTrue(all.contains("walks: a body of one box, not parked"), "debug held did not say the pig walks: " + heldLines);
+                    helper.assertTrue(all.contains("wants: speed 0.250, forward 0.50, sideways -0.25, jumping yes"),
+                            "debug held did not say what the held pig means to do: " + heldLines);
                     helper.assertTrue(parked.contains("parked: a big body, yaw 30.0 in its frame"), "debug held did not read a big body's parked yaw: " + parked);
                     helper.assertTrue(freeLines.size() == 1 && freeLines.get(0).endsWith("not held"), "debug held did not say the free pig isn't held: " + freeLines);
                     helper.succeed();
