@@ -75,6 +75,14 @@ class RespawnCardsTest {
     }
 
     @Test
+    void oneBlockAwayReadsInTheSingular() {
+        assertEquals("screen.void_reclaimer.respawn.distance_one", RespawnCards.distanceKey(1));
+        assertEquals("screen.void_reclaimer.respawn.distance", RespawnCards.distanceKey(0));
+        assertEquals("screen.void_reclaimer.respawn.distance", RespawnCards.distanceKey(2));
+        assertEquals("screen.void_reclaimer.respawn.distance", RespawnCards.distanceKey(56_569));
+    }
+
+    @Test
     void aRebuildKeepsTheChoiceWhileItsCardCanStillBeChosen() {
         assertEquals("core b", RespawnCards.kept("core b", java.util.List.of("spawn", "core a", "core b"), "spawn"));
         assertEquals("spawn", RespawnCards.kept("core b", java.util.List.of("spawn", "core a"), "spawn"), "a core that lost its last charge");
