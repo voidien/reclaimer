@@ -440,6 +440,13 @@ public final class Holds {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
+        // A player with its thrusters off drifts on at that speed (its own part capped at a walk) instead of drag stopping it. Not one
+        // going over to another frame, parked in another's place or teleported: it isn't leaving a deck.
+        if (liftClear) {
+            Drift.start(entity, hold.ship);
+        } else {
+            Drift.stop(entity);
+        }
         forgetSaved(entity);
         sync(entity, null, true, liftClear);
     }
