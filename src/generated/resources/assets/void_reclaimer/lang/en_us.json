@@ -707,6 +707,8 @@
   "hud.void_reclaimer.helper.mark.waiting": "Waiting",
   "hud.void_reclaimer.helper.mark.working": "Working",
   "hud.void_reclaimer.helper.mark.working_low": "Working, low",
+  "hud.void_reclaimer.helper.wants": "wants %s",
+  "hud.void_reclaimer.helper.wants_dust": "wants %s dust",
   "hud.void_reclaimer.hover": "HOVER",
   "hud.void_reclaimer.link.losing": "SIGNAL LOST: RETURNING IN %s",
   "hud.void_reclaimer.link.weak": "SIGNAL WEAK: %s%%",

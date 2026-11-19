@@ -90,6 +90,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Byte> MINE_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COLLECT_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> REPAIR_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
+    /** What a repair drone's nearest work wants that its pad's storage lacks ({@link RepairWork.Lack#synced}), or empty (block wear PR 8c). */
+    private static final EntityDataAccessor<String> REPAIR_WANTS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> HOLDING = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BOOLEAN);
     /** The links and the status, for the marks a held Helper Drone item shows (UI 6.2); the client knows nothing else of the job. */
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_SOURCE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
@@ -247,6 +249,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         builder.define(MINE_PHASE, (byte) Mining.Phase.IDLE.ordinal());
         builder.define(COLLECT_PHASE, (byte) Collecting.Phase.IDLE.ordinal());
         builder.define(REPAIR_PHASE, (byte) Repairing.Phase.IDLE.ordinal());
+        builder.define(REPAIR_WANTS, "");
         builder.define(HOLDING, false);
         builder.define(LINK_SOURCE, Optional.empty());
         builder.define(LINK_DESTINATION, Optional.empty());
@@ -264,6 +267,9 @@ public class HelperDrone extends Entity implements GeoEntity {
         entityData.set(LINK_MINE, links.mine());
         entityData.set(LINK_COLLECT, links.collect());
         entityData.set(LINK_REPAIR, links.repair());
+        if (!links.repairing()) {
+            entityData.set(REPAIR_WANTS, "");
+        }
     }
 
     /** The links as synced: the same as {@link #links()} on the server, and the only copy on the client. */
@@ -301,6 +307,18 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     private void setRepairPhase(Repairing.Phase phase) {
         entityData.set(REPAIR_PHASE, (byte) phase.ordinal());
+    }
+
+    /** What its pad's storage lacks for the nearest repair work, as last looked (block wear PR 8c), synced: none while it has work it can pay for. */
+    public Optional<RepairWork.Lack> repairWants() {
+        return RepairWork.Lack.read(entityData.get(REPAIR_WANTS));
+    }
+
+    /** Takes a look's result: the work found, and what is lacked when there is none. */
+    @Nullable
+    private RepairWork.Job took(RepairWork.Look look) {
+        entityData.set(REPAIR_WANTS, look.wants().map(RepairWork.Lack::synced).orElse(""));
+        return look.job().orElse(null);
     }
 
     public Collecting.Phase collectPhase() {
@@ -700,6 +718,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         boolean padThere = pad != null && server.isLoaded(pad) && server.getBlockEntity(pad) instanceof ChargingPadBlockEntity;
         if (!padThere) {
             repairJob = null;
+            entityData.set(REPAIR_WANTS, "");
             fly(Optional.empty());
             setRepairPhase(Repairing.after(links.complete(), false, false, false, false));
             return;
@@ -713,7 +732,7 @@ public class HelperDrone extends Entity implements GeoEntity {
             repairLookIn = Config.HELPER_PAUSE.get() + getRandom().nextInt(10);
             long now = server.getGameTime();
             repairSkipped.values().removeIf(until -> until <= now);
-            repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+            repairJob = took(RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)));
             repairWorked = 0;
         }
         boolean atJob = false;
@@ -745,7 +764,7 @@ public class HelperDrone extends Entity implements GeoEntity {
                 }
                 // A block mended a stage and still worn is worked on again while the pad can pay; anything else, the next work.
                 if (!did || done.ghost() || !RepairWork.stillToDo(server, pad, done)) {
-                    repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+                    repairJob = took(RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)));
                     repairLookIn = Config.HELPER_PAUSE.get();
                 }
             }
