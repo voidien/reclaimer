@@ -176,6 +176,18 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         }
     }
 
+    /**
+     * A Core placed with the id of another Core, which only a creative pick-block copy does (the item carries the original's
+     * block entity data), takes a new id (the owner's answer to {@code n1118g-core-copy}). A Core whose original is gone, or not
+     * loaded, keeps its id: it is the same station put back.
+     */
+    void takeNewIdIfHeld() {
+        if (Stations.held(id, this)) {
+            id = UUID.randomUUID();
+            setChanged();
+        }
+    }
+
     /** The chest's title is the station's name (the container's own custom name is not used). */
     @Override
     protected Component getDefaultName() {
