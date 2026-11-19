@@ -204,6 +204,61 @@ public final class HelperRepairGameTests {
         });
     }
 
+    /**
+     * {@code debug drone} (block wear PR 8d) shows a repair drone's work as the server has it:
+     * - it finds the drone nearest within 32 blocks, and none from a corner 30 blocks off each way (42 away, inside the box looked in);
+     * - with dust in the pad's Dust Tank and an empty chest, a failing hull plating slab whose mend an addon refuses is tried, then listed
+     *   as left alone, "refused", with the seconds left;
+     * - a ghost of hull plating, with none in the chest, is what its pad's storage lacks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void debugDroneShowsARepairDronesWorkAndWhatItLeftAlone(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(533_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pad, 4, () -> {
+            var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+            BlockState hull = set.block().get().defaultBlockState();
+            BlockPos chest = pad.east();
+            BlockPos tank = pad.west();
+            BlockPos near = pad.north(6);
+            space.setBlock(pad, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(tank, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(tank, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(near.west(), set.slab().get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 2);
+            space.setBlock(near.east(), hull, 2);
+            ServerSubLevel ship = assemble(space, near);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            BlockPos whole = only(space, ship, BlockWearStage.WHOLE, set.block().get());
+            BlockPos refused = whole == null ? null : whole.west(2);
+            helper.assertTrue(refused != null && space.getBlockState(refused).is(set.slab().get()), "the vessel lacks its hull and slab");
+            TestEventListeners.MEND_REFUSED.add(refused);
+            Ghosts.breakLeaving(space, whole, false, null);
+            DustSource dust = space.getCapability(DustSources.BLOCK, tank, null);
+            boolean given = dust != null && dust.give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pad.above(2)), HelperLinks.EMPTY.withRepair(pad), null);
+            ServerSubLevel[] ships = {ship};
+            helper.runAfterDelay(250, () -> {
+                HelperDrone found = com.voidreclaimer.debug.DroneDebug.nearest(space, Vec3.atCenterOf(pad));
+                HelperDrone none = com.voidreclaimer.debug.DroneDebug.nearest(space, Vec3.atCenterOf(pad).add(30, 0, 30));
+                List<String> lines = com.voidreclaimer.debug.DroneDebug.lines(space, drone);
+                TestEventListeners.MEND_REFUSED.remove(refused);
+                clean(space, pad, ships, drone);
+                String all = String.join(" / ", lines);
+                helper.assertTrue(given, "the Dust Tank took no dust");
+                helper.assertTrue(found == drone && none == null, "the nearest drone was " + found + ", and from 42 blocks off " + none);
+                helper.assertTrue(lines.get(0).contains("job repair"), "the first line: " + lines.get(0));
+                helper.assertTrue(lines.contains("Left alone: 1") && lines.stream().anyMatch(line -> line.startsWith("  " + refused.toShortString() + ": refused, ")
+                        && line.endsWith(" s left")), "the refused slab is not listed as left alone: " + all);
+                String plating = BuiltInRegistries.ITEM.getKey(set.block().get().asItem()).toString();
+                helper.assertTrue(lines.contains("Its pad's storage lacks " + plating), "the lack is not " + plating + ": " + all);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The {@code wants} of {@code drone}'s row in a pad's {@code getDrones}, or null. */
     private static Object wants(List<Map<String, Object>> rows, HelperDrone drone) {
         for (Map<String, Object> row : rows) {
