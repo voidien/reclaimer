@@ -1003,6 +1003,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.distance", "%s blocks from here");
         add("screen.void_reclaimer.respawn.shell", "Remote Shell %s");
         add("screen.void_reclaimer.respawn.shell.away", "In another dimension");
+        add("screen.void_reclaimer.respawn.shell.out_of_range", "Out of range from the spawn");
         add("screen.void_reclaimer.respawn.more", "+%s more");
         add("screen.void_reclaimer.respawn.back", "Back to the first");
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");

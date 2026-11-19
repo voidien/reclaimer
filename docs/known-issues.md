@@ -110,7 +110,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Remote control and helper drones (`link/`, `helper/`)
 
-- The death screen still offers an out-of-range shell: its status comes from where the player died, not where they will wake. (Fix: the death screen's shell card, i047, 2026-11-07, not rechecked)
 - The death screen's line says "Restoring from the last backup" after a black hole death too, which leaves nothing to restore (checked: one `respawn.ai_line`). (Black holes: HUD and death checks, 2026-11-14)
 - A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. If `Links.saved` returns null, a scrap logs "stays where they are", which is wrong for a scrap. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
 - Helper drones serving chests on ships or in another dimension is an open design call (from the 2026-11-06 review). (2026-11-11)
@@ -136,7 +135,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
 - The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
-- Probe Launcher: the aim boxes (38 px, `ProbeScreen.BOX_WIDTH`) show only the last five characters, so any coordinate of six characters or more loses its sign and front digits (checked). (Probe Launcher screen picture, i072, 2026-11-12)
+- Probe Launcher: the X and Z aim boxes show eight characters whole, so a coordinate past 9,999,999 either way (beyond the HUD's too-far-out line) still loses its sign while not being typed; `/vrphoto screen probe`'s made-up aim, -29,999,999, shows so. (probe-aim-boxes, 2026-11-18)
 - Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
 
 ## Black holes
@@ -174,7 +173,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Earth (`earth/`, `terraform/`)
 
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
-- A player offline when the first Monolith rises never gets the "Standing" log, and a world that had a Monolith before the change never gives it. (A log when the first Monolith rises, i068, 2026-11-12)
 
 ## UI and HUD
 
@@ -231,7 +229,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
 - JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
-- The helper drone's nose and the smoke at the barrel's mouth. (Two fixes from the parked client check, 2026-11-13)
+- The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - The "Standing" log's words in a running game. (i068, 2026-11-12)
 - The top left corner with a datapack of more dust kinds. (2026-11-15)
