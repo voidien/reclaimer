@@ -12,6 +12,8 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.link.RelayBlockEntity;
+import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.railgun.CargoRailgunBlockEntity;
@@ -99,6 +101,7 @@ public final class CCRealComputerGameTests {
     private static final int SQUARE_COMPUTER = 5_226_021;
     private static final int DISPATCH_COMPUTER = 5_226_022;
     private static final int DISPATCH_KNOCK_COMPUTER = 5_226_023;
+    private static final int ROLL_CALL_TWO_COMPUTER = 5_226_026;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -349,6 +352,77 @@ public final class CCRealComputerGameTests {
                 level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(seatAt, Blocks.AIR.defaultBlockState(), 3);
             });
+        });
+    }
+
+    /**
+     * The found script {@code roll-call} again, with two real Relays that change in the same tick (the owner's answer of 2026-11-14, n1113v, and the
+     * dispatch finding of 2026-11-18, t1118a-events-lost-in-block-calls: a call to a block is a call into the game, answered on its next tick, and CC
+     * drops an event that comes while a program waits for one). Both Relays are charged in one tick, so each lights and, a few ticks on, goes dark
+     * in one tick; the program calls the seat each time one changes, and a program that heard events in the same thread that calls the seat lost the
+     * second of every pair. The roll must say each Relay answers again and each goes dark, and count down to none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    public static void aRealComputerRunsRollCallBesideTwoRelaysThatChangeInTheSameTickAndHearsBoth(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos firstAt = computerAt.east();
+            BlockPos secondAt = computerAt.north();
+            BlockPos seatAt = computerAt.west();
+            level.setBlock(firstAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            level.setBlock(secondAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            level.setBlock(seatAt, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(firstAt) instanceof RelayBlockEntity && level.getBlockEntity(secondAt) instanceof RelayBlockEntity, "a Relay has no block entity");
+            RelayBlockEntity first = (RelayBlockEntity) level.getBlockEntity(firstAt);
+            RelayBlockEntity second = (RelayBlockEntity) level.getBlockEntity(secondAt);
+            int perTick = Config.LINK_RELAY_FE_PER_TICK.get();
+            WritableMount folder;
+            try {
+                // Stopped once the window has said a Relay went dark and has had a while to say the second: a program that lost it ends the same way.
+                folder = startComputerWith(helper, level, computerAt, ROLL_CALL_TWO_COMPUTER, startupUntil("roll-call", "heldFor(80, shows('went dark'))"), "void_reclaimer/mind/2/roll-call.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        helper.assertTrue(ListeningComputers.count(level, firstAt) == 1 && ListeningComputers.count(level, secondAt) == 1, "the computer does not listen to both Relays yet");
+                    })
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        // Both in one tick, so both events are in CC's queue together; each is lit for a few ticks and then runs out.
+                        first.energy().receiveEnergy(perTick * (RelayPower.RESTART_TICKS + 4), false);
+                        second.energy().receiveEnergy(perTick * (RelayPower.RESTART_TICKS + 4), false);
+                    })
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.size() == 11, "roll-call printed " + lines.size() + " lines, not the roll (6), the listening line and four changes: " + lines);
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        try {
+                            lines = printed(helper, folder);
+                        } finally {
+                            for (BlockPos at : new BlockPos[] {computerAt, firstAt, secondAt, seatAt}) {
+                                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                            }
+                        }
+                        helper.assertTrue(lines.get(0).equals("Roll call: 2 relays.") && lines.get(3).equals("0 of 2 answer.") && lines.get(6).equals("Listening. Hold Ctrl+T to stop."),
+                                "the roll and the listening line: " + lines);
+                        java.util.regex.Pattern on = java.util.regex.Pattern.compile("(front|left) answers again\\. (\\d) of 2 answer\\.");
+                        java.util.regex.Pattern off = java.util.regex.Pattern.compile("(front|left) went dark \\(unpowered\\)\\. (\\d) of 2 answer\\.");
+                        List<java.util.regex.Matcher> changes = lines.subList(7, 11).stream().map(line -> on.matcher(line).matches() ? on.matcher(line) : off.matcher(line)).toList();
+                        helper.assertTrue(changes.stream().allMatch(java.util.regex.Matcher::matches), "the four changes are not two Relays answering and two going dark: " + lines);
+                        helper.assertTrue(lines.get(7).contains("answers again") && lines.get(8).contains("answers again") && lines.get(9).contains("went dark") && lines.get(10).contains("went dark"),
+                                "the Relays did not both answer, then both go dark: " + lines);
+                        helper.assertTrue(changes.get(0).group(2).equals("1") && changes.get(1).group(2).equals("2") && changes.get(2).group(2).equals("1") && changes.get(3).group(2).equals("0"),
+                                "the count did not go up to two and down to none: " + lines);
+                        helper.assertTrue(!changes.get(0).group(1).equals(changes.get(1).group(1)) && !changes.get(2).group(1).equals(changes.get(3).group(1)), "one Relay was heard twice: " + lines);
+                    })
+                    .thenSucceed();
         });
     }
 
@@ -750,6 +824,279 @@ public final class CCRealComputerGameTests {
                         helper.assertTrue(lines.get(0).equals("Keeping pace with the nearest vessel, looking every 1 second. Hold Ctrl+T to stop."), "the first line: " + lines);
                         helper.assertTrue(said.contains("Keeping pace with " + leadName + "."), "the script did not name its lead: " + lines);
                         helper.assertTrue(said.contains("Lost " + leadName + ": it is out of range or gone."), "the script did not say it lost the lead: " + lines);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    private static final int CORE_CHEST_COMPUTER = 5_226_025;
+
+    /**
+     * A real computer beside a Station Core reads the Core's chest the two ways a script can: with the Core's own {@code getChestSize()} and
+     * {@code list()}, and with CC: Tweaked's inventory methods ({@code size()}, {@code getItemDetail()}), which the Core is also given because its chest
+     * is an item handler. Both the Core's peripheral and CC's generic inventory one name a method {@code list}, and the known issue was that two
+     * of them might be reached by a script, which a computer had never seen (the unit-style GameTest calls the Lua class directly). A real
+     * computer sees exactly one method called {@code list}, and it is CC's: the Core's own is never reached (a fault that made it return nothing left this
+     * test green), and the two answer in the same shape, so the test pins that one {@code list} and the items it gives,
+     * asks both sizes ({@code getChestSize()} is the slots open now, {@code size()} every slot the chest can ever have, 512) and reads two stacks,
+     * so a script gets the right items from the {@code list} it reaches.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerReadsTheStationCoresChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos coreAt = computerAt.east();
+            level.setBlock(coreAt, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) level.getBlockEntity(coreAt);
+            helper.assertTrue(core != null, "the Station Core has no block entity");
+            core.clearContent();
+            core.setItem(2, new ItemStack(Items.DIAMOND, 4));
+            core.setItem(5, new ItemStack(Items.IRON_INGOT, 7));
+            int open = core.chestSlots();
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, CORE_CHEST_COMPUTER, wrapped("""
+                        local core = peripheral.wrap("left")
+                        print("types " .. table.concat({ peripheral.getType("left") }, " "))
+                        local lists = 0
+                        for _, method in ipairs(peripheral.getMethods("left")) do
+                          if method == "list" then lists = lists + 1 end
+                        end
+                        print("methods named list " .. lists)
+                        print("chest " .. core.getChestSize())
+                        print("size " .. core.size())
+                        print("filled " .. core.getFilledSlots())
+                        local items = core.list()
+                        for slot = 1, core.size() do
+                          if items[slot] then print("slot " .. slot .. " " .. items[slot].name .. " " .. items[slot].count) end
+                        end
+                        local detail = core.getItemDetail(3)
+                        print("detail " .. detail.name .. " " .. detail.count)"""));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.get(0).startsWith("types void_reclaimer:station_core"), "the Core's first type: " + lines);
+                helper.assertTrue(lines.get(1).equals("methods named list 1"), "the methods named list: " + lines);
+                helper.assertTrue(lines.get(2).equals("chest " + open), "getChestSize is the slots open now, " + open + ": " + lines);
+                helper.assertTrue(lines.get(3).equals("size " + com.voidreclaimer.station.StationCoreBlockEntity.SLOTS), "CC's size() is every slot the chest can have: " + lines);
+                helper.assertTrue(lines.get(4).equals("filled 2"), "getFilledSlots: " + lines);
+                helper.assertTrue(lines.get(5).equals("slot 3 minecraft:diamond 4") && lines.get(6).equals("slot 6 minecraft:iron_ingot 7"), "the stacks list() gives: " + lines);
+                helper.assertTrue(lines.get(7).equals("detail minecraft:diamond 4"), "getItemDetail(3): " + lines);
+                helper.assertTrue(lines.size() == 8, "more printed than expected: " + lines);
+                core.clearContent();
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(coreAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    private static final int ANCHOR_CHEST_COMPUTER = 5_226_027;
+
+    /**
+     * The twin of the Station Core test, for the Station Anchor (the Anchor's own {@code getChestSize()} and {@code list()}, and CC: Tweaked's
+     * inventory {@code size()} and {@code getItemDetail()}): a real computer beside a fresh Anchor, whose chest holds a diamond stack and an
+     * iron stack in two open slots, and an emerald stack left in a slot that is closed now (what a bigger station left behind). It pins what a
+     * real computer sees: the types (the Anchor's own, then CC's generic inventory and energy ones), how many methods are named {@code list}, the slots open now ({@code getChestSize()}, three on a fresh
+     * Anchor), CC's {@code size()} (every slot the chest can ever have, 128), and the stacks {@code list()} gives, closed slot included,
+     * which is what a hopper's side and the screen do too (a closed slot gives up what it holds). The GameTest that calls the Lua class
+     * ({@code AnchorChestGameTests}) cannot show which {@code list} a script reaches, or what CC's {@code size()} says of the closed slots.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerReadsTheStationAnchorsChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos anchorAt = computerAt.east();
+            level.setBlock(anchorAt, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) level.getBlockEntity(anchorAt);
+            helper.assertTrue(anchor != null, "the Station Anchor has no block entity");
+            for (int slot = 0; slot < com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT; slot++) {
+                anchor.chest().setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            anchor.chest().setStackInSlot(0, new ItemStack(Items.DIAMOND, 4));
+            anchor.chest().setStackInSlot(2, new ItemStack(Items.IRON_INGOT, 7));
+            anchor.chest().setStackInSlot(100, new ItemStack(Items.EMERALD, 2));
+            int open = anchor.chestSlots();
+            helper.assertTrue(open == com.voidreclaimer.Config.ANCHOR_CHEST_SLOTS.get() && open < 100,
+                    "a fresh Anchor opens its first slots only, so slot 100 is closed: " + open + " slots are open");
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ANCHOR_CHEST_COMPUTER, wrapped("""
+                        local anchor = peripheral.wrap("left")
+                        print("types " .. table.concat({ peripheral.getType("left") }, " "))
+                        local lists = 0
+                        for _, method in ipairs(peripheral.getMethods("left")) do
+                          if method == "list" then lists = lists + 1 end
+                        end
+                        print("methods named list " .. lists)
+                        print("chest " .. anchor.getChestSize())
+                        print("size " .. anchor.size())
+                        local items = anchor.list()
+                        for slot = 1, anchor.size() do
+                          if items[slot] then print("slot " .. slot .. " " .. items[slot].name .. " " .. items[slot].count) end
+                        end
+                        local detail = anchor.getItemDetail(1)
+                        print("detail " .. detail.name .. " " .. detail.count)"""));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.get(0).equals("types void_reclaimer:station_anchor inventory energy_storage"), "the Anchor's types: " + lines);
+                helper.assertTrue(lines.get(1).equals("methods named list 1"), "the methods named list: " + lines);
+                helper.assertTrue(lines.get(2).equals("chest " + open), "getChestSize is the slots open now, " + open + ": " + lines);
+                helper.assertTrue(lines.get(3).equals("size " + com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT), "CC's size() is every slot the chest can have: " + lines);
+                helper.assertTrue(lines.get(4).equals("slot 1 minecraft:diamond 4") && lines.get(5).equals("slot 3 minecraft:iron_ingot 7"), "the stacks list() gives: " + lines);
+                helper.assertTrue(lines.get(6).equals("slot 101 minecraft:emerald 2"), "the stack in a closed slot: " + lines);
+                helper.assertTrue(lines.get(7).equals("detail minecraft:diamond 4"), "getItemDetail(1): " + lines);
+                helper.assertTrue(lines.size() == 8, "more printed than expected: " + lines);
+                for (int slot = 0; slot < com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT; slot++) {
+                    anchor.chest().setStackInSlot(slot, ItemStack.EMPTY);
+                }
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(anchorAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    private static final int BRAKING_COMPUTER = 5_226_024;
+
+    /**
+     * The found script {@code braking} (ship kind, log 6, one of the four broken scripts a player is to mend) on a real Helm: a real computer
+     * beside the Helm of {@code AeronauticsGameTests.holdHull}'s vessel (ion engines and RCS jets, charged, nobody at the Helm) runs it twice,
+     * as shipped: once with the vessel at rest, where it says there is nothing to stop, and once with the vessel sent north at two blocks a
+     * second, where it reads the Helm's real {@code getVelocity().speed} and {@code getAcceleration()} and prints a speed, a push and a time and
+     * distance to stop. The unit tests run the same program against a stand-in Helm with the speed and the push written into it, which cannot
+     * show that the Helm's own table has a {@code speed} in it, that {@code getAcceleration} answers on a Helm nobody flies, or that the script finds
+     * the Helm by the type a real computer lists. The test pins the numbers as the script works them out: the push as the Helm's acceleration
+     * over twenty (the step the log tells the player to find), the time and the distance from that push.
+     *
+     * <p>The Helm is idle: nobody pilots it, no script drives it and no parking hold holds it, so its readout is the one an idle Helm makes. Until
+     * {@code idle-helm-velocity} that readout carried a zero velocity, {@code braking} said "At rest" of a drifting vessel, and this test had the
+     * computer take the Helm first ({@code setDampener(false)}) to read a speed; now the idle Helm reads the vessel's real velocity and the computer
+     * only waits a few ticks for the Helm to look (the readout is a field set on its own tick).
+     *
+     * <p>The vessel flies by game time while the computer runs on its own thread in real time, so each tick of the test's wait is held to a
+     * twentieth of a second ({@link #paceRealTime}), and the test has a batch of its own, as the formation and burn tests do.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "cc_real_braking")
+    public static void aRealComputerRunsBrakingBesideTheHelmOfAVesselAtRestAndUnderWayAndSaysWhatItReads(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos pos = new BlockPos(438_000, 200, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel did not assemble");
+            ship.setName("vr_test_" + pos.getX());
+            BlockPos helmAt = null;
+            HelmBlockEntity helmEntity = null;
+            for (BlockPos block : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity helm) {
+                    helmAt = block.immutable();
+                    helmEntity = helm;
+                    helm.setParked(false);
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            HelmBlockEntity helm = helmEntity;
+            WritableMount folder;
+            try {
+                forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "go1");
+                forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "go2");
+                forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "rest.txt");
+                folder = startComputerWith(helper, space, computerAt, BRAKING_COMPUTER, wrapped("""
+                        local function brake()
+                          sleep(0.3)
+                          shell.run("braking")
+                        end
+                        repeat sleep(0.05) until fs.exists("go1")
+                        brake()
+                        local file = fs.open("rest.txt", "w")
+                        for y = 1, 40 do file.writeLine((term.current().getLine(y):gsub("%s+$", ""))) end
+                        file.close()
+                        term.clear()
+                        term.setCursorPos(1, 1)
+                        repeat sleep(0.05) until fs.exists("go2")
+                        brake()"""), "void_reclaimer/ship/6/braking.lua");
+            } catch (IOException e) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            double sent = 2.0;
+            double[] push = new double[1];
+            helper.startSequence()
+                    .thenExecute(() -> {
+                        try {
+                            write(folder, "go1", "");
+                        } catch (IOException e) {
+                            helper.fail("writing the go file: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "rest.txt"), "braking has not run on the vessel at rest yet");
+                    })
+                    .thenExecute(() -> {
+                        push[0] = helm.acceleration() / 20;
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                                .addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -sent), new org.joml.Vector3d());
+                    })
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        var moving = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+                        helper.assertTrue(Math.abs(moving.length() - sent) < 0.1, "the vessel is not at " + sent + " blocks a second yet: " + moving);
+                    })
+                    .thenExecute(() -> {
+                        try {
+                            write(folder, "go2", "");
+                        } catch (IOException e) {
+                            helper.fail("writing the go file: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "out.txt"), "braking has not run on the vessel under way yet");
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        String atRest;
+                        try {
+                            lines = printed(helper, folder);
+                            atRest = read(folder, "rest.txt");
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                            return;
+                        } finally {
+                            SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.assertTrue(atRest.lines().filter(line -> !line.isBlank()).map(String::strip).toList().equals(List.of("At rest: nothing to stop.")),
+                                "braking, on the vessel at rest, said " + atRest.lines().filter(line -> !line.isBlank()).toList());
+                        helper.assertTrue(push[0] > 0, "the Helm of a vessel with engines gives no acceleration: " + push[0]);
+                        // The last line is longer than the test's 100-column window, so CC's print wraps it at a space: the lines are joined to read whole.
+                        String said = String.join(" ", lines);
+                        java.util.regex.Matcher speed = java.util.regex.Pattern.compile("Speed: (\\d+\\.\\d) blocks per second\\.").matcher(said);
+                        java.util.regex.Matcher pushed = java.util.regex.Pattern.compile("Push: (\\d+\\.\\d) blocks per second, each second, at the most\\.").matcher(said);
+                        java.util.regex.Matcher stop = java.util.regex.Pattern.compile("To stop: (\\d+\\.\\d) seconds and (\\d+) blocks? at best\\.").matcher(said);
+                        helper.assertTrue(speed.find() && pushed.find() && stop.find(), "braking did not say a speed, a push and a stop: " + lines);
+                        helper.assertTrue(Math.abs(Double.parseDouble(speed.group(1)) - sent) <= 0.1, "the speed said is not the " + sent + " the vessel was sent at: " + lines);
+                        helper.assertTrue(pushed.group(1).equals(String.format("%.1f", push[0])), "the push said is not the Helm's acceleration over twenty (" + push[0] + "): " + lines);
+                        double seconds = sent / push[0];
+                        double blocks = Math.ceil(sent * sent / (2 * push[0]));
+                        helper.assertTrue(Math.abs(Double.parseDouble(stop.group(1)) - seconds) <= 0.05 * seconds + 0.1,
+                                "the time to stop is not near " + seconds + " seconds: " + lines);
+                        helper.assertTrue(Math.abs(Integer.parseInt(stop.group(2)) - blocks) <= 0.05 * blocks + 1, "the distance to stop is not near " + blocks + " blocks: " + lines);
                         helper.succeed();
                     });
         });

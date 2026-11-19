@@ -22,7 +22,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
 
 - Where an addon cancels `BodyHoldEvent.Enter`, a Mech resting on such a wall counts as disengaged but is not held; untested in the game. (Held bodies 2.9c, 2026-11-08)
-- Held mobs and shells keep their world yaw, so on a spinning deck they do not turn with it; `Holds` sets only a player's yaw. (Held bodies 2.6, 2026-11-08, not rechecked)
 - A grounded held player slid on the client once (an "outside" push folded into the frame's velocity); not reproduced. If it comes back, the logging mixin on `Entity.setDeltaMovement` in that entry finds the writer. (Held bodies 2.6, 2026-11-08)
 - While orbiting in a frame, the roll is worked out from whichever yaw the event had when `HeldCamera` ran; the order against `OrbitCamera` is not fixed. (Held bodies 2.3, 2026-11-08, not rechecked)
 - `getEyeY()` is not hooked (a turned frame has no single y); the eyes and box use `logicalPose`, not the client's `renderPose`, so the crosshair is a fraction of a tick behind on a fast-turning deck; entities that override `makeBoundingBox` (shulkers, interaction entities, wind charges) keep an upright box when held. (Held bodies 2.5, 2026-11-08, not rechecked)
@@ -53,6 +52,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Mob landings: items, helper drones and armour stands push no deck; an addon listener written before 2026-11-11 that calls `getPlayer()` without a null check throws in a mob's tick; a landing pushes at full strength on slime or hay; a rider's mass is not counted. (Ships: a mob's hard landing pushes the deck, 2026-11-11)
 - Held slimes and magma cubes still hop along the world's up (`Slime.jumpFromGround` skips the cancelled method), so on a turned deck they hop the wrong way. (Ships: a mob's hard landing, 2026-11-11, not rechecked)
 - A hold made again in mid-air on the same ship counts the speed gained under its first field as brought in, so two fields with a gap (or a deck field beside a wall field) are a ledge drive again; a body faster than drag allows is counted at its full speed. (landing-pull, 2026-11-11, not rechecked)
+- A held body whose eyes in its frame are in a block gets vanilla's in-a-block screen only where vanilla's world-upright eyes are in one too (`Holds.hidesBlockScreen` only hides it); with those clear it sees no screen. (held-ceiling-screen, 2026-11-19)
 
 ## Body (`body/`, rendering, G-force, wear)
 
@@ -77,7 +77,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Create Propulsion at the Helm: full force is learned, not known, so a thruster counts as 0 for turns and the autopilot until it has fired steadily; a thruster merged into another's multiblock while flown is never given back; two Helms on one vessel fight over the thrusters; a Helm copied with its data gives back whatever stands at the old offsets; the holds don't allow for spooling and swing on a light vessel. (i100, 2026-11-16)
 - `PropulsionMultiblockDeadManMixin` has never been seen to fail (no test flies a multiblock), and the stamp's `PERIPHERAL` check is untested. (The dead-man timeout, 2026-11-16)
 - Ship precision keeper (i119): a ship drifting under 0.02 b/s far out is no longer corrected and may stall on rounding; the wind never starts a still ship; a hull drifting with the wind may be stranded in a lull (estimated within an hour, not measured). Not measured: `shipPrecisionBench`, a hull on a slope, an Anchor-held ship on Earth. The keeper acts once on a deck at a wall (`LEFTOVER_KEEPS`). (A landed hull on Earth sleeps, 2026-11-12)
-- Ship precision tests: the wall test does not check what the keeper gave back, and `aLandedHullSleepsOnEarth` reads only the linear speed. (The reviewer, i119, 2026-11-12)
 - Station Anchor: a held station is stopped after the physics step that moved it, so each hit shifts it a step and it is never put back. (Station Anchor A2 part one, 2026-11-12)
 - Station Anchor: thrusters firing on a held station burn its reserve a little, and the price changes with the physics steps per tick. (A2 part one, 2026-11-12) (accepted)
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
@@ -88,7 +87,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
 - Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
 - Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
-- CC gives the Core (and the Anchor) two methods named `list`; which one a script reaches is not tested, and CC's `size()` on the Core is 256 (`docs/CC_PERIPHERALS.md` says use `getChestSize()`). (Station Core: its chest grows, 2026-11-12)
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
@@ -163,7 +161,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - An idle Helm (no pilot, script or parking hold) looks at no thruster, so `getThrusterCount`, `getTranslation`, `getRotation` and `getSupplies` read 0 until something flies it (a `fuel-gauge` beside an empty chair says none aboard); `getAcceleration` works its number out when asked, and velocity and spin are read each tick. Left for later by the owner's answer `t1117c-helm-count-unflown` ("leave the Helm as it is, the script asks again"); a patch that works them out when asked is drafted (Running Decisions row `n1119a-idle-helm-supplies`). (idle-helm-velocity, 2026-11-19)
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12)
 - `approachDock()`: a vessel that hangs more than a block from its waiting spot for good is never counted and waits without end. (CC: approachDock gives up after 30 s, 2026-11-12)
-- The Ore Prospector's facing on a turned vessel (a turtle aboard) has no GameTest. (The Ore Prospector says which way a turtle faces, 2026-11-16)
 
 ## Earth (`earth/`, `terraform/`)
 
@@ -212,7 +209,6 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - The roll keys: 180 degrees a second, and a 270 degree roll with the Compact Gyro. (Roll speed; Compact Gyro, 2026-11-11)
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
-- A body walking a ceiling under a pushing floor field, with the gravity overlay's arrows. (Gravity Generator G1, 2026-11-10)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12)
