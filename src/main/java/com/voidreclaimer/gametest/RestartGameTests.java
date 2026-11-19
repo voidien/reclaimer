@@ -1711,6 +1711,62 @@ public final class RestartGameTests {
         }));
     }
 
+    private static final BlockPos MISSED_SPOT = new BlockPos(82_700, 80, 0);
+    private static final UUID MISSED_OWNER = UUID.fromString("0b5e6a1c-2f4d-4c1a-9e3b-7d8f00a1c0df");
+
+    /**
+     * What a Station Anchor wrote for its absent owner outlives a crash (the reviewer's check of {@code anchor-offline}, 2026-11-19): an
+     * Anchor holding its station with the owner away, its reserve under the low share, writes its line in {@link com.voidreclaimer.station.AnchorMissed}
+     * (the overworld's saved ledger); the world is saved and the JVM halts. After the restart the line is still there, and the Anchor, whose
+     * block entity ticks again with nothing saved of whether it ever had charge, has not taken it back; the owner who logs in is shown it
+     * and the ledger is empty after.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_missed_crash")
+    public static void anAnchorsMissedLineOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        AnchorHoldGameTests.withAnchoredDeck(helper, MISSED_SPOT, (deck, anchor) -> {
+            AeronauticsGameTests.nameShip(server, space, MISSED_SPOT);
+            anchor.setStationName("AnchorMissedCrash");
+            anchor.setOwner(MISSED_OWNER);
+            anchor.energy().receiveEnergy(anchor.energyCapacity() / 10, false);
+            helper.runAfterDelay(10, () -> {
+                var lines = com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
+                helper.assertTrue(lines.size() == 1 && !lines.get(0).ranOut() && "AnchorMissedCrash".equals(lines.get(0).station()),
+                        "the Anchor wrote no low line for its absent owner before the save: " + lines);
+                VoidReclaimer.LOGGER.info("Anchor missed: saved with {}", lines);
+                server.saveEverything(true, true, true);
+                helper.runAfterDelay(20, RestartTests::crash);
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_missed_crash")
+    public static void anAnchorsMissedLineOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        String name = "vr_test_" + MISSED_SPOT.getX();
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> helper.runAfterDelay(40, () -> {
+            // The Anchor has ticked for 40 ticks since its ship came back: read what it left, then let the owner in.
+            var waiting = com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
+            VoidReclaimer.LOGGER.info("Anchor missed: woke with {}", waiting);
+            var toasts = TestPlayers.record(MISSED_OWNER, com.voidreclaimer.network.NoticePayload.TYPE);
+            var back = TestPlayers.joinAs(helper, MISSED_OWNER);
+            var left = com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
+            TestPlayers.stopRecording(MISSED_OWNER);
+            TestPlayers.remove(back);
+            var told = toasts.stream().map(payload -> ((com.voidreclaimer.network.NoticePayload) payload).title().getString() + ": "
+                    + ((net.minecraft.network.chat.contents.TranslatableContents) ((com.voidreclaimer.network.NoticePayload) payload).body().getContents()).getKey()).toList();
+            StationGameTests.remove(server, space, MISSED_SPOT, name);
+            helper.assertTrue(waiting.size() == 1 && !waiting.get(0).ranOut() && "AnchorMissedCrash".equals(waiting.get(0).station())
+                    && waiting.get(0).percent() > 0 && waiting.get(0).percent() <= 25, "the absent owner's line did not come back as saved: " + waiting);
+            helper.assertTrue(told.equals(java.util.List.of("AnchorMissedCrash: toast.void_reclaimer.station_anchor.low_away")),
+                    "the owner who came back was shown " + told + " (line " + waiting + ")");
+            helper.assertTrue(left.isEmpty(), "the ledger still held " + left + " after the owner was told");
+            helper.succeed();
+        }));
+    }
+
     /** Two Fabricators, one for the standing orders and one for the saved patterns, each in a chunk of its own. */
     private static final BlockPos ORDERS_SPOT = new BlockPos(216_200, 300, 8);
     private static final BlockPos PATTERNS_SPOT = ORDERS_SPOT.east(16);

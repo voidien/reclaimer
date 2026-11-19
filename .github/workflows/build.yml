@@ -132,6 +132,7 @@ jobs:
           - aGhostOutlivesARestart
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
+          - anAnchorsMissedLineOutlivesACrash
           - aDroneRowOutlivesACrash
           - aDroneOutboxOutlivesACrash
           - aFlownDroneOutlivesACrash
