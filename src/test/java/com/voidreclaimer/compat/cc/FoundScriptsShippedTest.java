@@ -285,7 +285,7 @@ class FoundScriptsShippedTest {
         assertEquals(6, script.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
         String program = read(SCRIPTS + "void_reclaimer/ship/6/braking.lua");
         Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
-        assertEquals(Set.of("isOnShip", "getVelocity", "getAcceleration"), called, "the program's Helm calls");
+        assertEquals(Set.of("isOnShip", "getVelocity", "getAcceleration", "getG"), called, "the program's Helm calls");
         assertSubset(called, offered(CC + "HelmPeripheral.java"), "braking.lua calls what the Helm peripheral lacks");
         String helm = read(CC + "HelmPeripheral.java");
         assertTrue(helm.contains("out.put(\"speed\""), "getVelocity gives speed, which the program reads");

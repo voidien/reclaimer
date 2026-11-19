@@ -3089,13 +3089,19 @@ class LuaProgramsTest {
     private static final String BRAKING_FIXED = "local push = helm.getAcceleration()\n";
 
     private static LuaRun.Result braking(String source, double speed, double push, boolean onShip) {
+        return braking(source, speed, push, onShip, 0);
+    }
+
+    /** The same Helm with a G limit of {@code limit} g (0: the blocks do not wear). */
+    private static LuaRun.Result braking(String source, double speed, double push, boolean onShip, double limit) {
         return LuaRun.run(PERIPHERALS + """
                 __devices["void_reclaimer:helm"] = {
                   isOnShip = function() return %s end,
                   getVelocity = function() return { surge = %s, sway = 0, heave = 0, speed = %s } end,
                   getAcceleration = function() return %s end,
+                  getG = function() return { reading = 0, load = 0, limit = %s } end,
                 }
-                """.formatted(onShip, speed, speed, push), "braking.lua", source);
+                """.formatted(onShip, speed, speed, push, limit), "braking.lua", source);
     }
 
     /**
@@ -3121,6 +3127,25 @@ class LuaProgramsTest {
                 "Speed: 40.0 blocks per second.",
                 "Push: 20.0 blocks per second, each second, at the most.",
                 "To stop: 2.0 seconds and 40 blocks at best. Start the burn that far out, and further to keep one correction back."), braking(fixed, 40, 20, true).out());
+    }
+
+    /**
+     * The warning is worked out from the same {@code push} the numbers are: the unfixed file's push is twenty times too small, so its pull is too,
+     * and it keeps quiet where the mended one warns. The one slip is still the only slip, and mending it mends this too.
+     */
+    @Test
+    void brakingSaysWhenTheBurnWouldPullTheBlocksPastTheLoadTheyHoldAndOnlyOnceMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(BRAKING_FILE));
+        String fixed = broken.replace(BRAKING_BROKEN, BRAKING_FIXED);
+        // A push of 160 blocks a second each second is 5 g (one g is 32): over a limit of 4, under 8.
+        List<String> over = braking(fixed, 40, 160, true, 4).out();
+        assertEquals(4, over.size(), "the three lines it always says, then the warning: " + over);
+        assertEquals("Warning: that burn pulls 5.0 g at the most, over the 4 g the blocks hold. Ease off.", over.get(3));
+        assertEquals("Warning: that burn pulls 5.5 g at the most, over the 5 g the blocks hold. Ease off.", braking(fixed, 40, 176, true, 5).out().get(3));
+        assertEquals(3, braking(fixed, 40, 160, true, 8).out().size(), "under the limit it says nothing more");
+        assertEquals(3, braking(fixed, 40, 128, true, 4).out().size(), "a pull that is exactly the limit is not over it");
+        assertEquals(3, braking(fixed, 40, 160, true, 0).out().size(), "a limit of 0 is wear off: nothing to warn of");
+        assertEquals(3, braking(broken, 40, 160, true, 4).out().size(), "the unfixed file's push is twenty times too small, and so is what it would warn of");
     }
 
     @Test
