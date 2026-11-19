@@ -1531,9 +1531,12 @@ class LuaProgramsTest {
               stopListening = function() __out[#__out + 1] = "stop catcher_1" end,
             }
             local devices = { gun_b = gun("gun_b"), catcher_1 = catcher, gun_a = gun("gun_a"), chest_1 = {} }
-            local types = { gun_a = "void_reclaimer:railgun", gun_b = "void_reclaimer:railgun", catcher_1 = "void_reclaimer:railgun", chest_1 = "minecraft:chest" }
+            local types = { gun_a = "void_reclaimer:cargo_railgun", gun_b = "void_reclaimer:cargo_railgun", catcher_1 = "void_reclaimer:railgun_catcher", chest_1 = "minecraft:chest" }
             peripheral.getNames = function() return { "gun_b", "chest_1", "catcher_1", "gun_a" } end
-            peripheral.getType = function(name) return types[name] end
+            -- As real CC answers (a real computer showed it, 2026-11-18, dispatch-gt): the block entity's type first, then the generic ones
+            -- ("inventory", "energy_storage"); "void_reclaimer:railgun", the id of the railgun's generic methods, is not a type at all.
+            peripheral.getType = function(name) return types[name], "inventory", "energy_storage" end
+            peripheral.hasType = function(name, kind) return types[name] == kind or kind == "inventory" or kind == "energy_storage" end
             peripheral.wrap = function(name) return devices[name] end
             function sleep(seconds)
               __out[#__out + 1] = "sleep " .. seconds
@@ -1570,6 +1573,40 @@ class LuaProgramsTest {
                 "sleep 5",
                 "stop catcher_1",
                 "Stopped. 2 sent, 1 caught."), result.out(), "another event and a chest's arrival are ignored; a gun that stays stuck says why once");
+    }
+
+    @Test
+    void dispatchSaysAgainThatAGunIsReloadingWhenItHasFiredInBetween() throws IOException {
+        // A gun reloads after every shot: "it is reloading" before the shot is one thing and after it another, so a shot clears what was said.
+        LuaRun.Result result = dispatch("""
+                local script = { { false, "reloading" }, { true }, { false, "reloading" } }
+                local asked = 0
+                peripheral.wrap("gun_a").canFire = function()
+                  asked = asked + 1
+                  return script[asked][1], script[asked][2]
+                end
+                local slept = 0
+                function sleep(seconds)
+                  __out[#__out + 1] = "sleep " .. seconds
+                  slept = slept + 1
+                  if slept >= 2 then error("Terminated", 0) end
+                end
+                __events = { { "vr_railgun_arrived", "catcher_1", true } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Dispatching from 2 guns to 1 catcher. Hold Ctrl+T to stop.",
+                "listen catcher_1",
+                "gun_a waits: it is reloading.",
+                "gun_b waits: it has no energy.",
+                "sleep 5",
+                "fire gun_a",
+                "gun_a fired at 10, 20, -30.",
+                "catcher_1 caught it. 1 sent, 1 caught.",
+                "gun_a waits: it is reloading.",
+                "sleep 5",
+                "stop catcher_1",
+                "Stopped. 1 sent, 1 caught."), result.out(), "the second reloading is said again after a shot; gun_b, stuck all along, said it once");
     }
 
     @Test
