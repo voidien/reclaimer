@@ -936,6 +936,146 @@ public final class GravityGameTests {
         });
     }
 
+    /** The far places in the last gravity fields list {@code player} was sent, or null for none sent yet. */
+    @org.jetbrains.annotations.Nullable
+    private static java.util.List<com.voidreclaimer.space.GravitySync.Far> lastFar(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told) {
+        return told.isEmpty() ? null : ((com.voidreclaimer.network.GravityFieldsPayload) told.get(told.size() - 1)).far();
+    }
+
+    /**
+     * The owner's answer of 2026-11-19 (Running page row {@code n1119f-grav-unseen-vessel}): a field on a vessel outside the chunks a
+     * player is sent comes with the vessel's place, sent again when the vessel moves, so a game that hasn't got the vessel still feels
+     * the field; once the player is sent the vessel's chunks, its place no longer goes. A test player's game asks for two chunks round
+     * it, so a ship 68 blocks off is outside them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "gravity_on_a_ship")
+    public static void aFieldOnAFarVesselComesWithTheVesselsPlace(GameTestHelper helper) {
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        BlockPos pos = new BlockPos(342_800, 230, 11_000);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        GravityGeneratorBlockEntity[] generator = new GravityGeneratorBlockEntity[1];
+        net.minecraft.server.level.ServerPlayer[] player = new net.minecraft.server.level.ServerPlayer[1];
+        java.util.List<java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload>> told = new java.util.ArrayList<>();
+        java.util.UUID[] ship = new java.util.UUID[1];
+        int[] sends = new int[1];
+        Runnable clean = () -> {
+            if (player[0] != null) {
+                TestPlayers.remove(player[0]);
+            }
+            AeronauticsGameTests.removeShip(server, space, pos);
+            space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+        };
+        java.util.function.BiConsumer<Boolean, String> check = (ok, message) -> {
+            if (!ok) {
+                clean.run();
+                helper.fail(message);
+            }
+        };
+        java.util.function.Supplier<dev.ryanhcode.sable.sublevel.SubLevel> theShip = () -> {
+            var found = ship[0] == null ? null : com.voidreclaimer.space.hold.Holds.ship(space, ship[0]);
+            helper.assertTrue(found != null, "the test ship is gone");
+            return found;
+        };
+        java.util.function.Function<Vec3, Boolean> sentAt = at -> {
+            var far = lastFar(told.get(0));
+            return far != null && far.size() == 1 && far.get(0).ship().equals(ship[0]) && far.get(0).position().distanceTo(at) < 0.3;
+        };
+        java.util.function.Supplier<Vec3> shipAt = () -> {
+            var at = theShip.get().logicalPose().position();
+            return new Vec3(at.x(), at.y(), at.z());
+        };
+        Runnable creep = () -> {
+            var pose = theShip.get().logicalPose();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of((dev.ryanhcode.sable.sublevel.ServerSubLevel) theShip.get())
+                    .teleport(new org.joml.Vector3d(pose.position()).add(0.0, 0.1, 0.0), new org.joml.Quaterniond(pose.orientation()));
+        };
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (pos.getX() - 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() - 1) + " "
+                    + (pos.getX() + 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() + 1) + " minecraft:iron_block");
+            running(space, pos, Direction.UP, GravityMode.PLANE, 8, 1.0);
+            // Every wait only asserts, so a timeout fails the test; every check that cleans up runs in a step of its own, never in a wait,
+            // which would run it again on a ship already removed (the review of this PR).
+            helper.startSequence()
+                    .thenExecute(() -> AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + pos.getX() + " " + (pos.getY() - 1) + " " + pos.getZ()))
+                    .thenWaitUntil(() -> {
+                        generator[0] = aboard(space, pos);
+                        helper.assertTrue(generator[0] != null && generator[0].isLit(), "no running generator went aboard");
+                    })
+                    .thenExecute(() -> {
+                        AeronauticsGameTests.nameShip(server, space, pos);
+                        var field = fieldOf(helper, space, generator[0]);
+                        ship[0] = field.ship();
+                        Vec3 spot = field.centre().add(field.radius() + com.voidreclaimer.space.GravitySync.NEAR - 4.0, -0.5, 0.0);
+                        player[0] = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y, spot.z);
+                        farPlayer = player[0];
+                        told.add(TestPlayers.record(player[0], com.voidreclaimer.network.GravityFieldsPayload.TYPE));
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(sentAt.apply(shipAt.get()), "the player was sent " + told.get(0) + " for the ship at " + shipAt.get()))
+                    .thenExecute(() -> {
+                        Vec3 at = shipAt.get();
+                        check.accept(!player[0].getChunkTrackingView().contains(net.minecraft.core.SectionPos.blockToSectionCoord(at.x),
+                                net.minecraft.core.SectionPos.blockToSectionCoord(at.z)), "the ship's chunk is among those the test player is sent: nothing here is far");
+                        var fields = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0).get(told.get(0).size() - 1)).fields();
+                        check.accept(fields.size() == 1 && fields.get(0).ship().equals(java.util.Optional.of(ship[0])), "the far vessel's field was not sent: " + fields);
+                        sends[0] = told.get(0).size();
+                    })
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        check.accept(told.get(0).size() == sends[0], "a still far vessel's place was sent " + (told.get(0).size() - sends[0]) + " more times in 10 ticks");
+                        var pose = theShip.get().logicalPose();
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of((dev.ryanhcode.sable.sublevel.ServerSubLevel) theShip.get())
+                                .teleport(new org.joml.Vector3d(pose.position()).add(0.0, 3.0, 0.0), new org.joml.Quaterniond(pose.orientation()));
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).size() > sends[0] && sentAt.apply(shipAt.get()),
+                            "the far vessel moved 3 blocks to " + shipAt.get() + " and its place was not sent again: " + lastFar(told.get(0))))
+                    // A vessel creeping a tenth of a block a tick is sent again once its creep from the place last sent adds up, at the third.
+                    .thenExecute(() -> sends[0] = told.get(0).size())
+                    .thenExecute(creep)
+                    .thenIdle(1)
+                    .thenExecute(creep)
+                    .thenIdle(1)
+                    .thenExecute(() -> check.accept(told.get(0).size() == sends[0], "a far vessel crept 0.2 blocks and its place was sent again"))
+                    .thenExecute(creep)
+                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).size() > sends[0] && sentAt.apply(shipAt.get()),
+                            "the far vessel crept 0.3 blocks, a tenth a tick, to " + shipAt.get() + " and its place was not sent again: " + lastFar(told.get(0))))
+                    .thenExecute(() -> {
+                        check.accept(generator[0] != null, "no generator to stand by");
+                        Vec3 by = theShip.get().logicalPose().transformPosition(Vec3.atCenterOf(generator[0].getBlockPos()));
+                        player[0].teleportTo(by.x + 2.0, by.y + 3.0, by.z);
+                    })
+                    .thenWaitUntil(() -> {
+                        var far = lastFar(told.get(0));
+                        helper.assertTrue(far != null && far.isEmpty(), "beside the vessel, its place is still sent: " + far);
+                    })
+                    .thenExecute(() -> farPlayer = null)
+                    .thenExecute(clean)
+                    .thenSucceed();
+        });
+    }
+
+    /** The far-vessel test's player while the test runs, for {@link #afterShipBatch} to take away if a wait times out. */
+    private static net.minecraft.server.level.ServerPlayer farPlayer;
+
+    /**
+     * After the ship batch, pass or fail: the far-vessel test's player, and both tests' ships, so a test that timed out leaves nothing
+     * for the rest of the run (the review of grav-far-pose).
+     */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "gravity_on_a_ship")
+    public static void afterShipBatch(ServerLevel level) {
+        if (farPlayer != null) {
+            TestPlayers.remove(farPlayer);
+            farPlayer = null;
+        }
+        net.minecraft.server.MinecraftServer server = level.getServer();
+        ServerLevel space = server.getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        for (BlockPos pos : new BlockPos[] {new BlockPos(292_000, 230, 3_000), new BlockPos(342_800, 230, 11_000)}) {
+            AeronauticsGameTests.removeShip(server, space, pos);
+            space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+        }
+    }
+
     /** A source an addon might write: a block entity, not placed, that makes whatever field the test sets. */
     private static final class TestSource extends net.minecraft.world.level.block.entity.BlockEntity implements com.voidreclaimer.api.gravity.GravitySource {
         private Made made;
