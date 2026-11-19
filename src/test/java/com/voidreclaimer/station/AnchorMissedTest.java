@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
@@ -73,6 +76,21 @@ class AnchorMissedTest {
         assertEquals(List.of(), AnchorMissed.notices(List.of()));
         assertEquals(20, ((TranslatableContents) AnchorMissed.notice(line(1, false, 20)).body().getContents()).getArgs()[0]);
         assertTrue(AnchorMissed.notice(line(1, true, 0)).warning());
+    }
+
+    /**
+     * The ledger is an attachment on the overworld: one that fails to read comes back empty and the next save writes it over, so an
+     * owner who is not a UUID or a line with a wrong field costs that entry alone. Read through NBT, as the game saves it.
+     */
+    @Test
+    void oneBadEntryCostsThatEntryAndNotTheLedger() {
+        AnchorMissed good = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OTHER, line(3, false, 7)).plus(OTHER, line(4, true, 0));
+        CompoundTag nbt = (CompoundTag) AnchorMissed.CODEC.encodeStart(NbtOps.INSTANCE, good).getOrThrow();
+        nbt.put("not-a-uuid", nbt.get(OWNER.toString()).copy());
+        CompoundTag wrongField = nbt.getList(OTHER.toString(), Tag.TAG_COMPOUND).getCompound(0).copy();
+        wrongField.putString("percent", "a lot");
+        nbt.getList(OTHER.toString(), Tag.TAG_COMPOUND).add(wrongField);
+        assertEquals(good, AnchorMissed.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
     }
 
     private static String ending(NoticePayload notice) {
