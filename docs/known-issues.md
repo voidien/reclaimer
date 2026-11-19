@@ -157,7 +157,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Earth (`earth/`, `terraform/`)
 
-- A healed sector gets vanilla rain and thunder, with vanilla lightning and its fire, whenever the overworld storms: Earth's level follows the overworld's weather (it has skylight), the overworld's weather cycles though nobody is there, a healed sector becomes `minecraft:plains`, which has rain, and `RuinedEarthEffects` draws vanilla rain. A ruined sector gets none (its biome has no precipitation). Seen in a throwaway GameTest on 2026-11-19 (Earth raining and thundering at full strength, a plains column raining, a ruined one not); the Lightning Calls page's row `n1119h-light-vanilla` asks whether to switch it off. (watchdog-clock, 2026-11-19)
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
 
 ## UI and HUD
