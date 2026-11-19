@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.holo.HoloReadout;
+import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.dust.DustField;
@@ -17,8 +18,10 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrusterLike;
 import com.voidreclaimer.terraform.SpireBlockEntity;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
@@ -26,6 +29,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -152,6 +156,13 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.Device>> DEVICE = KINDS.register("device",
             () -> new HoloReadout<>(ReadoutKinds::device, Readouts::device));
 
+    /**
+     * The condition of the vessel the projector stands on (block wear PR 8b, {@link WearCensus}), read at most once a second; off any
+     * vessel it says so. A pin changes nothing: a pinned block of the projector's plot is on the same vessel.
+     */
+    public static final Supplier<HoloReadout<Readouts.Wear>> WEAR = KINDS.register("wear",
+            () -> new HoloReadout<>(ReadoutKinds::wear, Readouts::wear));
+
     /** The block the readout being composed is pinned to, or null for the nearest; set only around one composing. */
     private static final ThreadLocal<BlockPos> PINNED = new ThreadLocal<>();
 
@@ -171,6 +182,22 @@ public final class ReadoutKinds {
         } finally {
             PINNED.remove();
         }
+    }
+
+    /** The wear of the projector's vessel, or null off the server. */
+    @Nullable
+    private static Readouts.Wear wear(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel server)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(server, pos);
+        if (ship == null) {
+            return new Readouts.Wear(false, 0, 0, 0, 0, List.of());
+        }
+        WearCensus.Count count = WearCensus.of(server, ship, WearCensus.READOUT_TICKS).count();
+        List<Readouts.Missing> missing = count.missing().entrySet().stream()
+                .map(each -> new Readouts.Missing(each.getKey().getPath(), each.getValue())).toList();
+        return new Readouts.Wear(true, count.whole(), count.worn(), count.damaged(), count.failing(), missing);
     }
 
     /** The nearest block entity of a type in reach of a projector, or null. */
