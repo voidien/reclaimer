@@ -245,6 +245,12 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.fabricator.DustOwed.CODEC)
                     .build());
 
+    /** The overworld's: what Station Anchors found while their owners were away, told at login (station/AnchorMissed). Saved, not synced. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.station.AnchorMissed>> ANCHOR_MISSED = ATTACHMENT_TYPES.register("anchor_missed",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.station.AnchorMissed.EMPTY)
+                    .serialize(com.voidreclaimer.station.AnchorMissed.CODEC)
+                    .build());
+
     /** A level's relays, saved with it so that an unloaded relay still counts. The server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.RelayList>> RELAYS = ATTACHMENT_TYPES.register("relays",
             () -> AttachmentType.builder(() -> com.voidreclaimer.link.RelayList.EMPTY)
