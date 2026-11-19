@@ -5393,7 +5393,8 @@ public final class AeronauticsGameTests {
 
     /**
      * n1112l, every end is told: a Helm that loses its script (its computer cut off) ends the command {@code script_lost}, once.
-     * The lost computer hears nothing; another that listens to the Helm does.
+     * The lost computer listens too, and hears nothing (it is cut off, so CC would refuse it the event) and is dropped from the Helm's
+     * list when the end is told; another that listens to the Helm does hear it.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aLostScriptsCommandIsToldAsEnded(GameTestHelper helper) {
@@ -5402,7 +5403,7 @@ public final class AeronauticsGameTests {
         var computer = new CCPeripheralGameTests.TestComputer("back");
         var ear = new CCPeripheralGameTests.TestComputer("left");
         java.util.UUID[] id = new java.util.UUID[1];
-        String[] said = new String[2];
+        String[] said = new String[3];
         holdShip(helper, pos, false, (player, ship) -> {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
             var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
@@ -5410,6 +5411,7 @@ public final class AeronauticsGameTests {
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
             player.stopRiding();
             helper.runAfterDelay(3, () -> {
+                peripheral.listen(helm, computer);
                 peripheral.listen(helm, ear);
                 said[0] = String.valueOf(peripheral.faceVelocity(helm, computer));
                 helper.runAfterDelay(5, () -> {
@@ -5417,6 +5419,7 @@ public final class AeronauticsGameTests {
                     // The Helm asks after its computer once a second.
                     helper.runAfterDelay(30, () -> {
                         said[1] = String.valueOf(helm.script());
+                        said[2] = String.valueOf(com.voidreclaimer.compat.cc.ListeningComputers.count(player.level(), helm.getBlockPos()));
                         peripheral.stopListening(helm, ear);
                     });
                 });
@@ -5430,6 +5433,10 @@ public final class AeronauticsGameTests {
                 helper.fail("the script lost under a command, the game bus was told " + ended);
             } else if (!endsHeard(ear).equals(ended)) {
                 helper.fail("the script lost under a command, another listening computer heard " + CCPeripheralGameTests.describe(ear));
+            } else if (!endsHeard(computer).isEmpty()) {
+                helper.fail("the script lost under a command, the lost computer heard " + CCPeripheralGameTests.describe(computer));
+            } else if (!"1".equals(said[2])) {
+                helper.fail("the script lost under a command, the Helm kept " + said[2] + " computers listening, not only the one still attached");
             } else {
                 helper.succeed();
             }
