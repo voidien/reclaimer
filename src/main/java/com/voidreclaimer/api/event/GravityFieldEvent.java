@@ -15,9 +15,9 @@ import net.neoforged.bus.api.ICancellableEvent;
  * a generator's limits, as a source's own numbers are (strength -1..1, radius and box sides 0..256).
  *
  * <p>Fields are made anew every tick they are asked for, so this fires once a tick for every source that makes a field, and nothing
- * stands from one tick to the next: answer the same way each time. It fires on both sides, for a client's level too, where the answer
- * decides what the player's own body feels before the server says so: a handler that answers differently on the two sides makes the
- * body jitter. It must be cheap and must not change the world. A handler that throws is logged once and the source keeps its own
+ * stands from one tick to the next: answer the same way each time. It fires on the server only (gravity sync, 2026-11-19): a player's
+ * client flies by the fields the server made and sent it ({@code space/GravitySync}), so the answer given here is what the player's
+ * own body feels too, and a handler needs no client half. It must be cheap and must not change the world. A handler that throws is logged once and the source keeps its own
  * field. A big asteroid's natural gravity has no source and does not fire this.
  */
 public final class GravityFieldEvent extends Event implements ICancellableEvent {
@@ -34,7 +34,7 @@ public final class GravityFieldEvent extends Event implements ICancellableEvent 
         this.made = made;
     }
 
-    /** The source's level: the server's or, on a client, the client's. */
+    /** The source's level, a server's. */
     public Level getLevel() {
         return level;
     }

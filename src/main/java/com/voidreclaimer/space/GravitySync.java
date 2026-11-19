@@ -31,10 +31,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * reaching in from beyond its view distance, from a vessel it can't see yet, or from a chunk a ticket keeps loaded far off is missing
  * there. Each player is sent the placed sources (Gravity Generators, Dense Cores and any addon's; the asteroids' natural fields already
  * agree, both sides working them out from the seed and the rock's wear) whose shape comes within {@link #NEAR} blocks of it, in their
- * vessel's own blocks, whenever that set changes, and again on a change of dimension. One already sent is kept until it is {@link #KEEP}
+ * vessel's own blocks, whenever that set changes, again on a change of dimension, and once when a player first comes. One already sent is kept until it is {@link #KEEP}
  * blocks further off.
  *
- * <p>Gravity sync PR 1 of 3: the client keeps the list and {@code /vrphoto fields} sets it beside its own; nothing flies by it yet.
+ * <p>Gravity sync PR 2 of 3: the player's own client flies by this list ({@link GravityFields#fields}), each field placed by its own view
+ * of the vessel, and {@code /vrphoto fields} sets it beside the fields its own loaded generators would make.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GravitySync {
@@ -56,6 +57,11 @@ public final class GravitySync {
      */
     public record Sent(GravityMode mode, Optional<UUID> ship, Vec3 localCentre, Direction facing, double radius, double strength, Optional<Vec3> box) {
         public static final StreamCodec<ByteBuf, Sent> STREAM_CODEC = StreamCodec.of(Sent::write, Sent::read);
+
+        /** This field placed in the world by its vessel's {@code pose} as this side sees it (null for one in the world). */
+        public GravityFields.Field placed(@Nullable dev.ryanhcode.sable.companion.math.Pose3dc pose) {
+            return GravityFields.place(mode, localCentre, facing, radius, strength, ship.orElse(null), pose, box.orElse(null));
+        }
 
         public static Sent of(GravityFields.Field field) {
             return new Sent(field.mode(), Optional.ofNullable(field.ship()), field.localCentre(), field.facing(), field.radius(), field.strength(),
@@ -104,15 +110,15 @@ public final class GravitySync {
 
     private GravitySync() {}
 
-    /** The placed sources' fields in {@code level} whose shape comes within {@link #NEAR} blocks of {@code at}, as sent. */
-    public static List<Sent> near(Level level, Vec3 at) {
-        return List.copyOf(near(level, at, Set.of()));
+    /** Those of {@code fields} whose shape comes within {@link #NEAR} blocks of {@code at}, as sent. */
+    public static List<Sent> near(List<GravityFields.Field> fields, Vec3 at) {
+        return List.copyOf(near(fields, at, Set.of()));
     }
 
     /** {@link #near}, with the fields in {@code kept} still in reach out to {@link #KEEP} blocks further. */
-    private static Set<Sent> near(Level level, Vec3 at, Set<Sent> kept) {
+    private static Set<Sent> near(List<GravityFields.Field> fields, Vec3 at, Set<Sent> kept) {
         Set<Sent> out = new LinkedHashSet<>();
-        for (GravityFields.Field field : GravityFields.fields(level)) {
+        for (GravityFields.Field field : fields) {
             double distance = field.centre().distanceTo(at);
             if (reaches(distance, field.radius(), false)) {
                 out.add(Sent.of(field));
@@ -137,10 +143,12 @@ public final class GravitySync {
     /**
      * Whether a player last sent {@code was} in {@code wasDimension} (both null when it was never sent any) is to be sent {@code now} in
      * {@code here}: a set that differs, or another dimension. Compared as sets: the generators are kept in a hash set, so the same fields
-     * can come in another order. A player never sent any is sent nothing while none are near: its game starts with none.
+     * can come in another order. A player never sent any is sent its list, an empty one too: until a list comes its game makes the
+     * fields from its own generators, which no addon is asked about ({@code GravityFieldEvent} is the server's), so a field an addon
+     * cancels would be felt there.
      */
     static <D> boolean needsSending(@Nullable D wasDimension, @Nullable Set<Sent> was, D here, Set<Sent> now) {
-        return was == null ? !now.isEmpty() : !here.equals(wasDimension) || !was.equals(now);
+        return was == null || !here.equals(wasDimension) || !was.equals(now);
     }
 
     /**
@@ -151,7 +159,7 @@ public final class GravitySync {
         ResourceKey<Level> here = player.level().dimension();
         Told was = TOLD.get(player.getUUID());
         boolean sameDimension = was != null && was.dimension().equals(here);
-        Set<Sent> now = near(player.level(), player.position(), sameDimension ? was.fields() : Set.of());
+        Set<Sent> now = near(GravityFields.fields(player.level()), player.position(), sameDimension ? was.fields() : Set.of());
         if (!needsSending(was == null ? null : was.dimension(), was == null ? null : was.fields(), here, now)) {
             return false;
         }
