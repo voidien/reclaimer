@@ -58,6 +58,17 @@ public final class LinkMarks {
     }
 
     /**
+     * The last word of the lang key for the line a click on a drone says about its job ({@code message.void_reclaimer.helper.status.*}): the
+     * phase of the job its links name. A repair drone's phase has words of its own, {@code repair_} and the phase, since its ferry phase stays
+     * idle and read "Idle: set both links" (2026-11-19).
+     */
+    public static String phaseWord(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing) {
+        Enum<?> phase = links.repairing() ? repairing : links.collecting() ? collecting : links.mining() ? mining : ferry;
+        String word = phase.name().toLowerCase(java.util.Locale.ROOT);
+        return links.repairing() ? "repair_" + word : word;
+    }
+
+    /**
      * The linked block a drone is flying to in its current phase, or empty when it is idle, waiting or at work. A miner flying to rock
      * shows its mine point: the rock it chose is near it, and only the server knows which.
      */
