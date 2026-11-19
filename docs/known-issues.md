@@ -88,7 +88,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
 - Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
 - Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
-- CC gives the Core (and the Anchor) two methods named `list`; which one a script reaches is not tested, and CC's `size()` on the Core is 256 (`docs/CC_PERIPHERALS.md` says use `getChestSize()`). (Station Core: its chest grows, 2026-11-12)
+- The Station Anchor's methods named `list` and `size()` are not read by a real computer; the Core's are (one `list`, `size()` 512: `docs/progress/core-list-gt.md`). (Station Core: its chest grows, 2026-11-12)
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)

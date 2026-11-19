@@ -755,6 +755,72 @@ public final class CCRealComputerGameTests {
         });
     }
 
+    private static final int CORE_CHEST_COMPUTER = 5_226_025;
+
+    /**
+     * A real computer beside a Station Core reads the Core's chest the two ways a script can: with the Core's own {@code getChestSize()} and
+     * {@code list()}, and with CC: Tweaked's inventory methods ({@code size()}, {@code getItemDetail()}), which the Core is also given because its chest
+     * is an item handler. Both the Core's peripheral and CC's generic inventory one name a method {@code list}, and the known issue was that two
+     * of them might be reached by a script, which a computer had never seen (the unit-style GameTest calls the Lua class directly). A real
+     * computer sees exactly one method called {@code list}, and it is CC's: the Core's own is never reached (a fault that made it return nothing left this
+     * test green), and the two answer in the same shape, so the test pins that one {@code list} and the items it gives,
+     * asks both sizes ({@code getChestSize()} is the slots open now, {@code size()} every slot the chest can ever have, 512) and reads two stacks,
+     * so a script gets the right items from the {@code list} it reaches.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerReadsTheStationCoresChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos coreAt = computerAt.east();
+            level.setBlock(coreAt, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) level.getBlockEntity(coreAt);
+            helper.assertTrue(core != null, "the Station Core has no block entity");
+            core.clearContent();
+            core.setItem(2, new ItemStack(Items.DIAMOND, 4));
+            core.setItem(5, new ItemStack(Items.IRON_INGOT, 7));
+            int open = core.chestSlots();
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, CORE_CHEST_COMPUTER, wrapped("""
+                        local core = peripheral.wrap("left")
+                        print("types " .. table.concat({ peripheral.getType("left") }, " "))
+                        local lists = 0
+                        for _, method in ipairs(peripheral.getMethods("left")) do
+                          if method == "list" then lists = lists + 1 end
+                        end
+                        print("methods named list " .. lists)
+                        print("chest " .. core.getChestSize())
+                        print("size " .. core.size())
+                        print("filled " .. core.getFilledSlots())
+                        local items = core.list()
+                        for slot = 1, core.size() do
+                          if items[slot] then print("slot " .. slot .. " " .. items[slot].name .. " " .. items[slot].count) end
+                        end
+                        local detail = core.getItemDetail(3)
+                        print("detail " .. detail.name .. " " .. detail.count)"""));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.get(0).startsWith("types void_reclaimer:station_core"), "the Core's first type: " + lines);
+                helper.assertTrue(lines.get(1).equals("methods named list 1"), "the methods named list: " + lines);
+                helper.assertTrue(lines.get(2).equals("chest " + open), "getChestSize is the slots open now, " + open + ": " + lines);
+                helper.assertTrue(lines.get(3).equals("size " + com.voidreclaimer.station.StationCoreBlockEntity.SLOTS), "CC's size() is every slot the chest can have: " + lines);
+                helper.assertTrue(lines.get(4).equals("filled 2"), "getFilledSlots: " + lines);
+                helper.assertTrue(lines.get(5).equals("slot 3 minecraft:diamond 4") && lines.get(6).equals("slot 6 minecraft:iron_ingot 7"), "the stacks list() gives: " + lines);
+                helper.assertTrue(lines.get(7).equals("detail minecraft:diamond 4"), "getItemDetail(3): " + lines);
+                helper.assertTrue(lines.size() == 8, "more printed than expected: " + lines);
+                core.clearContent();
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(coreAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
     private static final int BRAKING_COMPUTER = 5_226_024;
 
     /**
