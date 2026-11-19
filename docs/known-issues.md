@@ -83,7 +83,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. The item capability is the whole `chest()`, and `PagedChestMenu.quickMoveStack` moves into the page's slots (checked 2026-11-19). (A2 part two, 2026-11-12)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
-- Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
+- Station Core chest: a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
 - Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
