@@ -56,6 +56,8 @@ public final class DeathScreenCores {
     private static More more;
     /** The shells the server said can be woken in at this death. */
     private static List<ShellRow> shells = List.of();
+    /** Whether the server said this death left nothing behind (a black hole's edge), for the AI's line. */
+    private static boolean nothingCameBack;
 
     static {
         // i102, 2026-11-12: the shells listed at a death in one world could show as cards at the first death in the next.
@@ -66,6 +68,7 @@ public final class DeathScreenCores {
             shown = 0;
             selected = Choice.SPAWN;
             shells = List.of();
+            nothingCameBack = false;
         });
     }
 
@@ -74,6 +77,12 @@ public final class DeathScreenCores {
     /** Installed as {@link com.voidreclaimer.network.DeathShellsPayload#clientHandler}. */
     public static void onShells(com.voidreclaimer.network.DeathShellsPayload payload) {
         shells = payload.rows();
+        nothingCameBack = payload.nothingCameBack();
+    }
+
+    /** The AI's line under the score: its own after a death that left nothing behind, else the backup line. */
+    static String aiLine(boolean nothingCameBack) {
+        return nothingCameBack ? "screen.void_reclaimer.respawn.ai_line_gone" : "screen.void_reclaimer.respawn.ai_line";
     }
 
     /** Where to go: the spawn, with neither, a Backup Core or a shell. */
@@ -282,7 +291,7 @@ public final class DeathScreenCores {
         int left = cards.isEmpty() ? 0 : RIGHT_OF_CARDS;
         int width = event.getScreen().width - left - GAP;
         int line = 0;
-        for (var text : font.split(Component.translatable("screen.void_reclaimer.respawn.ai_line"), width)) {
+        for (var text : font.split(Component.translatable(aiLine(nothingCameBack)), width)) {
             graphics.drawCenteredString(font, text, left + width / 2, 116 + line++ * font.lineHeight, Kit.DIM);
         }
         if (!cards.isEmpty()) {
