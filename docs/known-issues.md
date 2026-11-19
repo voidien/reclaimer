@@ -23,7 +23,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 - Where an addon cancels `BodyHoldEvent.Enter`, a Mech resting on such a wall counts as disengaged but is not held; untested in the game. (Held bodies 2.9c, 2026-11-08)
 - Held mobs and shells keep their world yaw, so on a spinning deck they do not turn with it; `Holds` sets only a player's yaw. (Held bodies 2.6, 2026-11-08, not rechecked)
-- Photo mode drops a held body through its deck; `quick.sh photo` also leaves photo mode on. (Held bodies 2.6, 2026-11-08, not rechecked)
+- Photo mode drops a held body through its deck. (Held bodies 2.6, 2026-11-08, not rechecked)
 - A grounded held player slid on the client once (an "outside" push folded into the frame's velocity); not reproduced. If it comes back, the logging mixin on `Entity.setDeltaMovement` in that entry finds the writer. (Held bodies 2.6, 2026-11-08)
 - While orbiting in a frame, the roll is worked out from whichever yaw the event had when `HeldCamera` ran; the order against `OrbitCamera` is not fixed. (Held bodies 2.3, 2026-11-08, not rechecked)
 - `getEyeY()` is not hooked (a turned frame has no single y); the eyes and box use `logicalPose`, not the client's `renderPose`, so the crosshair is a fraction of a tick behind on a fast-turning deck; entities that override `makeBoundingBox` (shulkers, interaction entities, wind charges) keep an upright box when held. (Held bodies 2.5, 2026-11-08, not rechecked)
