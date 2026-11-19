@@ -293,6 +293,8 @@ What a player can do at the anchor by hand.
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 
+CC: Tweaked's own inventory methods work on the anchor too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer lists the types `void_reclaimer:station_anchor inventory energy_storage` and sees one method named `list`, CC's own (the anchor's `list` is shadowed by it, as the Core's is; both give `{ name, count }` per slot), and its `size()` is every slot the chest can ever have, 128 (`CCRealComputerGameTests`, `docs/progress/anchor-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing. CC's `list()` does give what a closed slot still holds from when the station was bigger, in the slot it sits in.
+
 ## Asteroid Tug (`AsteroidTugPeripheral`)
 What sneak-use and redstone do.
 
