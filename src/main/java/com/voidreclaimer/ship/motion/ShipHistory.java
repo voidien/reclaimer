@@ -42,6 +42,7 @@ public final class ShipHistory {
     static void afterLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             record(level);
+            ShipG.step(level);
         }
     }
 
@@ -171,5 +172,6 @@ public final class ShipHistory {
     @SubscribeEvent
     static void onLevelUnload(LevelEvent.Unload event) {
         LEVELS.remove(event.getLevel());
+        ShipG.forget(event.getLevel());
     }
 }

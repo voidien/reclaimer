@@ -56,4 +56,21 @@ public final class ShipKinematics {
     public static Vec3 perTick(Vec3 perSecond) {
         return perSecond.scale(1.0 / TICKS_PER_SECOND);
     }
+
+    /**
+     * The most a block of a ship up to {@code reach} blocks from its centre of mass is pulled, in blocks a second squared, between two
+     * samples {@code seconds} apart (block wear PR 9a): what pushed the ship's centre, less what a field gave every block alike
+     * ({@code fieldChange}, a black hole's pull, which a ship falls with and does not feel), plus, at that reach, what its turning
+     * speeding up or slowing adds and what holds a block on a turning ship ({@code spin^2 reach}). The three are added as if they pointed
+     * the same way, so this is the most any block can feel, and exact for a ship that only speeds up or only spins.
+     */
+    public static double furthestPull(Vec3 linearBefore, Vec3 linearNow, Vec3 angularBefore, Vec3 angularNow, Vec3 fieldChange, double seconds,
+            double reach) {
+        if (!(seconds > 0.0)) {
+            return 0.0;
+        }
+        double pushed = linearNow.subtract(linearBefore).subtract(fieldChange).length() / seconds;
+        double turnChange = angularNow.subtract(angularBefore).length() / seconds;
+        return pushed + Math.max(0.0, reach) * (turnChange + angularNow.lengthSqr());
+    }
 }
