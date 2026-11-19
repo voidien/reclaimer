@@ -1,0 +1,12 @@
+## 2026-11-19: at a Helm the GRAV line takes the Leave Seat line's place
+A known issue from G-force 4b (2026-11-13, `docs/known-issues.md`): at a Helm in a gravity field the "GRAV" row was not in `HudSlotsTest`'s piloting stack, and at 320 x 240 under a boss bar with every top line showing it would run into them. Measured first: with one more row in the test's tallest piloting stack, `nothingOverlapsAtAnyWidth` failed, "right of the hotbar 15 overlaps top centre 4 at 320x240 under a boss bar ... piloting".
+
+- `client/hud/HudSlots.leaveLineShows(gForce, gravity)` and `gravityShowsAtHelm(gForce)`: at a Helm the Leave Seat line's place holds one line, the G-force meter while it shows, else the gravity felt, else the Leave Seat line. The meter already took that place; the gravity felt now does too, and gives way to the meter. Off a Helm nothing changes.
+- `client/hud/GravityHudLine`: `shows(player)` for the pilot's layer, and at a Helm it asks `gravityShowsAtHelm`. `client/hud/PilotHudLayer`: the Leave Seat line asks `leaveLineShows`.
+- `HudSlotsTest.theSeatLineHoldsOneLineAtAHelm` (new), and the piloting stack's comment says what the Leave Seat place may hold. The stack it checks is unchanged: the two-row Leave Seat line is still the tallest of the three.
+- `docs/design/ui.md` ("Gravity felt") says so; the known-issues line is gone.
+
+Client look: seen in the test client on 2026-11-19 (this branch, GUI scale 3, `scene ship`, `debug sit`, a boss bar shown): out of any field the right column starts with "BACKSPACE: EXIT"; with a Gravity Generator (point, radius 8, on an endless FE source) 3 blocks off the Helm "GRAV 1 g" stands in its place and "BACKSPACE: EXIT" is gone, and it comes back when the generator is taken away. Over the eight GUI sizes under the boss bar (`quick.sh hud helmgrav`) GRAV holds that one place, and at 320 x 240 ("BACKSPACE:" over "EXIT" there) the right column ends well below the top centre. The first two tries lost their shots: the worktree's world had its player dead, then the debug sphere (radius 64) had burnt its charge before the shot (`quick-respawn` covers both).
+
+## Decisions pending (for the owner)
+- `n1118g-helm-grav` (Running Decisions page): at a Helm, which line holds the Leave Seat line's place. Built: the G-force meter while it shows, else GRAV in a field, else the Leave Seat line (recommended, kept); or hide GRAV at a Helm; or show both and let the smallest screens crowd.
