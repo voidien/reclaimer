@@ -19,8 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * Lua functions of the Charging Pad (CC: Tweaked generic peripheral): what the pad holds, and the drones in its reach: a list of them, a job for each
- * (a ferry, a miner, a collector, or a repairer round this pad, as a player sets it with sneak-use on the drone's item) and a way to take the job
- * away ({@link DroneJobs}).
+ * (a ferry, a miner, a collector, a repairer round this pad, or a watch from this pad, as a player sets it with sneak-use on the drone's item)
+ * and a way to take the job away ({@link DroneJobs}).
  */
 public final class ChargingPadPeripheral implements GenericPeripheral {
     @Override
@@ -61,9 +61,9 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     /**
      * The drones in reach of the pad, the nearest first, each a table: {@code id} (give it to the functions below), {@code x}, {@code y}, {@code z},
      * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
-     * ({@code ferry}, {@code mine}, {@code collect}, {@code repair} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying},
-     * {@code yours} (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source}, {@code destination}, {@code mine},
-     * {@code collect} and {@code repair} (its pad), each a table of {@code x}, {@code y}, {@code z}. A repair drone that has no work its pad's
+     * ({@code ferry}, {@code mine}, {@code collect}, {@code repair}, {@code watch} or {@code none}), {@code complete} (it has what it needs to work),
+     * {@code carrying}, {@code yours} (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source},
+     * {@code destination}, {@code mine}, {@code collect}, {@code repair} and {@code watch} (its pad), each a table of {@code x}, {@code y}, {@code z}. A repair drone that has no work its pad's
      * storage can pay for also has {@code wants}: what the nearest work lacks, {@code {item = "<id>"}} or {@code {dust = "<kind>"}}.
      */
     @LuaFunction(mainThread = true)
@@ -108,6 +108,13 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     public final void setRepair(ChargingPadBlockEntity pad, String id) throws LuaException {
         ServerLevel level = level(pad);
         refuse(DroneJobs.repair(level, drone(level, pad, id), pad.getBlockPos()));
+    }
+
+    /** Sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and watches round it. */
+    @LuaFunction(mainThread = true)
+    public final void setWatch(ChargingPadBlockEntity pad, String id) throws LuaException {
+        ServerLevel level = level(pad);
+        refuse(DroneJobs.watch(level, drone(level, pad, id), pad.getBlockPos()));
     }
 
     /** Takes the drone's job away: it stays where it is, with what it carries. */
@@ -155,6 +162,7 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         put(table, "mine", links.mine());
         put(table, "collect", links.collect());
         put(table, "repair", links.repair());
+        put(table, "watch", links.watch());
         // What the pad's storage lacks for its nearest repair work (block wear PR 8c).
         drone.repairWants().ifPresent(lack -> table.put("wants", Map.of(lack.dust() ? "dust" : "item", lack.id().toString())));
         return table;

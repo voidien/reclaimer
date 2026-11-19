@@ -236,6 +236,86 @@ public final class CCDroneJobGameTests {
         });
     }
 
+    /**
+     * The watch drone (2026-11-19, the Watch Drone Calls page): a computer at a Charging Pad sets a drone to watch from that pad, which reads back
+     * as job {@code watch} and outlives a save; a sneak-use on the pad with a Storm Scanner in the offhand sets the same on the item (without
+     * the scanner it is still a repair link); the drone flies to the pad and watches there, its mark saying it works; with the pad broken it
+     * holds still, and one linked to a pad in a chunk nobody loaded holds still and never loads it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWatchDroneIsLinkedToAPadAndWatchesThere(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(528_400, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(6).above(2)), HelperLinks.EMPTY.withRepair(pos), null);
+            // A second drone linked to a pad in a chunk nobody loaded (helper/CLAUDE.md): it reads as no pad, and the chunk stays unloaded.
+            BlockPos far = new BlockPos(528_400, 80, 61_000);
+            helper.assertFalse(level.getChunkSource().hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far chunk was loaded before the drone looked");
+            HelperDrone farDrone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.west(4).above(2)), HelperLinks.EMPTY.withWatch(far), null);
+            String id = drone.getUUID().toString();
+            try {
+                lua.setWatch(pad, id);
+            } catch (LuaException e) {
+                helper.fail("setWatch: " + e.getMessage());
+                return;
+            }
+            Map<String, Object> read = only(lua.getDrones(pad), id);
+            helper.assertTrue("watch".equals(read.get("job")) && at(read.get("watch"), pos) && Boolean.TRUE.equals(read.get("complete"))
+                    && !read.containsKey("repair"), "a watch job reads back: " + read);
+
+            net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+            drone.saveWithoutId(saved);
+            HelperDrone copy = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), level);
+            copy.load(saved);
+            helper.assertTrue(copy.links().watch().equals(Optional.of(pos)) && copy.links().watching(), "the watch pad did not outlive a save: " + copy.links());
+
+            Optional<String> none = com.voidreclaimer.helper.DroneJobs.watch(level, drone, pos.west(3));
+            helper.assertTrue(none.isPresent() && none.get().contains("no Charging Pad") && drone.links().watch().equals(Optional.of(pos)),
+                    "a place with no pad was taken, or the job lost: " + none + ", " + drone.links());
+
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5);
+            ItemStack item = new ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(com.voidreclaimer.registry.ModItems.STORM_SCANNER.get()));
+            player.setShiftKeyDown(true);
+            net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+            item.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            HelperLinks withScanner = com.voidreclaimer.helper.HelperDroneItem.links(item);
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            item.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            HelperLinks without = com.voidreclaimer.helper.HelperDroneItem.links(item);
+            TestPlayers.remove(player);
+            helper.assertTrue(withScanner.watch().equals(Optional.of(pos)) && withScanner.repair().isEmpty(), "a sneak-use on a pad with a Storm Scanner set " + withScanner);
+            helper.assertTrue(without.repair().equals(Optional.of(pos)) && without.watch().isEmpty(), "a sneak-use on a pad with no scanner set " + without);
+
+            helper.runAfterDelay(120, () -> {
+                double away = drone.position().distanceTo(Vec3.atCenterOf(pos));
+                com.voidreclaimer.helper.Watching.Phase there = drone.watchPhase();
+                com.voidreclaimer.helper.HelperStatus mark = drone.mark();
+                level.removeBlock(pos, false);
+                helper.runAfterDelay(5, () -> {
+                    com.voidreclaimer.helper.Watching.Phase gone = drone.watchPhase();
+                    com.voidreclaimer.helper.HelperStatus goneMark = drone.mark();
+                    com.voidreclaimer.helper.Watching.Phase farPhase = farDrone.watchPhase();
+                    boolean farLoaded = level.getChunkSource().hasChunk(far.getX() >> 4, far.getZ() >> 4);
+                    removeDrones(level, pos);
+                    helper.assertFalse(farLoaded, "a drone watching from a pad in a chunk that is not loaded loaded it");
+                    helper.assertTrue(farPhase == com.voidreclaimer.helper.Watching.Phase.NO_PAD, "a drone linked to a pad in an unloaded chunk is " + farPhase);
+                    helper.assertTrue(there == com.voidreclaimer.helper.Watching.Phase.WATCHING && away < 4.0, "the drone did not watch at its pad: " + there
+                            + ", " + String.format(java.util.Locale.ROOT, "%.1f", away) + " blocks off");
+                    helper.assertTrue(mark == com.voidreclaimer.helper.HelperStatus.WORKING, "a drone watching at its pad is marked " + mark);
+                    helper.assertTrue(gone == com.voidreclaimer.helper.Watching.Phase.NO_PAD && goneMark == com.voidreclaimer.helper.HelperStatus.WAITING,
+                            "with its pad broken the drone is " + gone + ", marked " + goneMark);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** The rule of {@code helper/CLAUDE.md}: a link far away is looked at as nothing there, and its chunk is never loaded to look. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aJobPointInAChunkThatIsNotLoadedIsRefusedAndNeverLoadsIt(GameTestHelper helper) {
