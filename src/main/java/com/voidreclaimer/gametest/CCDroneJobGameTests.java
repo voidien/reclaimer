@@ -569,6 +569,54 @@ public final class CCDroneJobGameTests {
         });
     }
 
+    /**
+     * The watch drone's rock marks (PR 4): a rock on course for the pad a player's own drone watches from is marked for that player, and
+     * not for another player beside them; a drone loaded from its save still tells whose it is; a drone whose pad is gone marks nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWatchDronesOwnerIsShownTheRocksOnCourseForItsPad(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(530_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 6.5);
+            ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 5.5);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2)), HelperLinks.EMPTY.withWatch(pos), owner.getUUID());
+            List<com.voidreclaimer.weather.DebrisRock> launched = new java.util.ArrayList<>();
+            Runnable tidy = () -> {
+                TestPlayers.remove(owner);
+                TestPlayers.remove(other);
+                launched.forEach(rock -> rock.discard());
+                removeDrones(level, pos);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.watchPhase() == com.voidreclaimer.helper.Watching.Phase.WATCHING, "not watching yet"))
+                    .thenExecute(() -> {
+                        // A rock 20 blocks out, passing 8 blocks over the pad.
+                        launched.add(com.voidreclaimer.weather.DebrisRock.launch(level, Vec3.atCenterOf(pos).add(20, 8, 0), new Vec3(-0.5, 0, 0)));
+                        var forOwner = com.voidreclaimer.helper.WatchMarks.onCourse(level, owner);
+                        var forOther = com.voidreclaimer.helper.WatchMarks.onCourse(level, other);
+                        helper.assertTrue(forOwner.equals(launched), "the owner was shown " + forOwner + " of " + launched);
+                        helper.assertTrue(forOther.isEmpty(), "another player was shown " + forOther);
+
+                        HelperDrone loaded = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), level);
+                        loaded.load(drone.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                        helper.assertTrue(loaded.syncedOwner().equals(Optional.of(owner.getUUID())), "a drone loaded again tells its owner as " + loaded.syncedOwner());
+
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(drone.watchPhase() == com.voidreclaimer.helper.Watching.Phase.NO_PAD, "still at a pad: " + drone.watchPhase()))
+                    .thenExecute(() -> {
+                        var forOwner = com.voidreclaimer.helper.WatchMarks.onCourse(level, owner);
+                        tidy.run();
+                        helper.assertTrue(forOwner.isEmpty(), "with its pad gone the owner was shown " + forOwner);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     private static Block asteroidRock() {
         return BuiltInRegistries.BLOCK.getTag(ModBlocks.ASTEROID_BLOCKS).orElseThrow().stream().findFirst().orElseThrow().value();
     }

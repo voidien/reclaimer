@@ -43,7 +43,11 @@ class KeyDefaultsTest {
             "roll_right + key.inventory", "at the Helm E rolls; ClientPilotController keeps vanilla's inventory key from firing there",
             "toggle_rcs_lock + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
             "toggle_thrusters + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
-            "toggle_parking_hold + key.socialInteractions", "vanilla's P opens a multiplayer screen; this mod is singleplayer");
+            "toggle_parking_hold + key.socialInteractions", "vanilla's P opens a multiplayer screen; this mod is singleplayer",
+            "fly_free_look + nanite_range", "meant (n1118g-nanite-scroll): the Swarm's scroll runs first and takes the wheel from Free Look's"
+                    + " zoom; whether to keep Left Alt is the Running page's row n1119e-nanite-alt",
+            "free_look + nanite_range", "meant, as fly_free_look's: at the Helm the Swarm's scroll acts only with the Swarm active in"
+                    + " hand, and then takes the wheel first (n1119e-nanite-alt)");
 
     private record Key(String name, String context, String modifier, String key) {}
 
