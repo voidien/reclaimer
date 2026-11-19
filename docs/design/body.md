@@ -76,7 +76,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Not here:** Titan module models (the module art is 4 px, so it would be small at scale 8, but visible), a way to play `bay_open`, Titan-only materials, first person.
 
 **Colossus (planned, the owner's answers of 2026-11-11; no code yet)**
-A new size class above the Mech, answered on the running decisions page (rows `n1111g-*`). It is built **after the approved work** (`HANDOFF.md`, "Next, in the owner's order"), with the usual questions-then-file-list step first.
+A new size class above the Mech, answered on the running decisions page (rows `n1111g-*`). It is built **after the approved work** (`HANDOFF.md`, "Next, in the owner's order"), with the usual questions-then-file-list step first. The questions (2026-11-19, from a read of the code): the Colossus Calls page, https://claude.ai/artifact/H6dAjYpDguGMYYMVBJjM1i (fifteen calls, `n1119m-colossus-*`), with the PR plan in its lead.
 - **Name and size:** Colossus, size class `colossus`, scale 5: the Mech's shape at about 9 blocks tall. The Titan is untouched.
 - **Role:** all three the owner ticked: a heavy worker (mining, ramming, long reach), a hauler on legs (big storage), and a builder (long reach, more tool mounts).
 - **Rank:** 2, beside the Ship and Shuttle, so it takes Mech parts and Frigate-grade parts.
