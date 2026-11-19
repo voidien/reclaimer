@@ -118,7 +118,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Sneak + scroll for the Nanite range also thrusts down (Shift is the down key): `ClientNaniteController.onScroll` cancels only the scroll (checked 2026-11-19). (Phases list)
 - The death screen lists core charges as of death; charges gained while it is open show only after respawn (`DeathScreenCores` builds its list when the screen opens). Respawn at a core uses the first free two-block spot next to it (`Tether.freeSpotNear`: above, then the sides, then below) without checking it is dark or enclosed (checked 2026-11-19). (Phases list)
 - Once, queueing a kit did nothing (no job, no dust, no message) while single items queued; gone after a restart. Watch for it. (Phases list)
-- Ctrl+Enter replicates the focused design, but nothing on screen or in the narrator names the key. (i173, 2026-11-12)
 - The Bio Engine is gated only where the Replicator makes it; its other uses read the block. (First Green, i043, 2026-11-12) (accepted)
 
 ## Machines and materials
