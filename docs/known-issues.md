@@ -189,7 +189,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
 - At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
 - "GRAV 0.25 g" may wrap onto two rows at GUI 320 wide; `GravityHudLine` has no short form. (GRAV on the HUD, 2026-11-10)
-- "FALLING: DAMPENER OFF" shows while a body rests on a big asteroid with the dampener off (`FlightHudLayer` does not check the ground; checked). (GRAV on the HUD, 2026-11-10)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)
