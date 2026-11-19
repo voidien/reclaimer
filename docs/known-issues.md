@@ -60,7 +60,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force: a held player's meter is blind for a few ticks round a server hitch (bunched moves). (G-force 3a, 2026-11-13)
 - G-force: a hurt that something refuses is lost; owed health has no cap and can land in one hurt after a grace. Health a crash owes waits out vanilla's grace and is lost if the game stops then (the `G_FORCE` attachment is not saved). (G-force 3a and 3c, 2026-11-13)
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
-- G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
+- G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. The first two checked 2026-11-19: vanilla's `AbstractHorse.causeFallDamage` (camels take it) and `Llama`'s own never call NeoForge's `onLivingFall`, and `GForceMeter.movedHere` leaves out whatever a player's client steers. (G-force 3b, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
 - A body inside a Sable vessel's own blocks (a vessel assembled round it) is not moved out: vanilla's `isInWall` reads the world's blocks, not the vessel's, so `BodyHarm.relieve` never starts. It stays put, unharmed (seen in the test client: a Drone in a 75-block stone vessel kept its 12 health for 7 s). (i028's look, 2026-11-19)
 
@@ -71,7 +71,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A fragment slab can wedge in its pit when the piece spins across the pit's way out; cutting the slab one block narrower would fix it. (Click rewind PR 4, 2026-11-13)
 - Helm: at a full pitch request the main engines still open about a sixth on the holds rig; a ship whose only pitch is its engines pitches over under thrust if their push misses its middle. (Helm holds fix 2, 2026-11-10, not rechecked)
 - Helm cap: the turn keys and mouse are not held back, so a ship that turns with its main engines gains a little over the cap. The dry-side-jets test asserts behaviour that may be a bug until a decision. (Helm cap, 2026-11-10, not rechecked)
-- The pilot HUD has no row for the matched vessel or the parking hold; a parked vessel that moves walks its thrusters every tick; Ctrl+Z beside other mods' Ctrl bindings is untried. (SE handling step 3, 2026-11-09, not rechecked)
+- The pilot HUD has no row for the matched vessel or the parking hold; a parked vessel that moves walks its thrusters every tick; Ctrl+Z beside other mods' Ctrl bindings is untried. The first two checked 2026-11-19: the pilot HUD has no match or park line, and a parked vessel skips `Ships.thrustersOf` only while at rest (`HelmBlockEntity`'s tick). (SE handling step 3, 2026-11-09)
 - At the Helm the goggles readout gives way, so a pilot can't read a block through goggles from the chair; no config switch. (HUD: the goggles readout gives way at the Helm, 2026-11-10) (accepted)
 - Create Propulsion at the Helm: full force is learned, not known, so a thruster counts as 0 for turns and the autopilot until it has fired steadily; a thruster merged into another's multiblock while flown is never given back; two Helms on one vessel fight over the thrusters; a Helm copied with its data gives back whatever stands at the old offsets; the holds don't allow for spooling and swing on a light vessel. (i100, 2026-11-16)
 - `PropulsionMultiblockDeadManMixin` has never been seen to fail (no test flies a multiblock), and the stamp's `PERIPHERAL` check is untested. (The dead-man timeout, 2026-11-16)
@@ -130,7 +130,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Black holes
 
-- A body floating inside a ship the pull speeds up lags it: `ShipMotion.speedAt` averages 20 ticks, so at three edge radii it is about 5 b/s toward the far wall. Fix with Phase 5's orbit work. (Black holes pull bodies, 2026-11-14, not rechecked)
+- A body floating inside a ship the pull speeds up lags it: `ShipMotion.speedAt` averages 20 ticks, so at three edge radii it is about 5 b/s toward the far wall. Fix with Phase 5's orbit work. `ShipMotion.speedAt` still averages `LONG_TICKS` = 20 (checked 2026-11-19). (Black holes pull bodies, 2026-11-14)
 - The framed path (a body in a ship's frame falls with the ship) has no GameTest. (Black holes pull bodies, 2026-11-14)
 - Mobs, helper drones and parked shells are not pulled (items and storm rocks are, since `bh-pull-loose`), and their G-force meters leave the pull out: `BlackHoleGravity.pullLoose` pulls only what `#void_reclaimer:pulled_by_black_holes` names, and `GForceMeter` counts the pull for players alone (checked 2026-11-19). (Black holes pull bodies, 2026-11-14)
 - When a vessel is taken every entity in the level is looked through, not only those near it. (bh-edge-aboard, 2026-11-14)
@@ -140,7 +140,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Backup Cores aboard a taken vessel leave the list only for an online owner; `BackupCores.onUnloadedShip` treats a gone ship as unloaded, so entries can stay (also for ships removed by docking or portal travel). (bh-edge-ships, 2026-11-14)
 - Railgun crates pass through a black hole (`#void_reclaimer:black_hole_ignores`): taking one needs the railgun's own removal path. (bh-edge-loose, 2026-11-14) (accepted)
 - An entity in a ship's plot that the edge leaves alone has no GameTest (a plot lies where Sable puts it). (bh-edge-loose, 2026-11-14)
-- Sable does split a vessel when a block in its middle breaks (seen in the wear drone test), so the inner band can cut through a hull with a narrow neck facing the hole; the tests tear from one end. No HUD row warns of the band. (A black hole's inner band, 2026-11-14; warning not rechecked)
+- Sable does split a vessel when a block in its middle breaks (seen in the wear drone test), so the inner band can cut through a hull with a narrow neck facing the hole; the tests tear from one end. No HUD row warns of the band: nothing under `client/` reads the tides (checked 2026-11-19). (A black hole's inner band, 2026-11-14)
 - A datapack that sets every black hole kind's weight to 0 (or a region config change) makes every black hole vanish, found or not, its pull and edge with it. (Black holes Phase 3 PR 1, 2026-11-14)
 
 ## Block wear
