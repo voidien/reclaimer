@@ -121,7 +121,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Replicator, nanites and tools (`replicator/`, `nanite/`, `core/`, `salvage/`)
 
 - Replicator jobs: a cancel in flight between a move's target and source (one tick) shifts the move one place too far; two jobs saved with the same id are told apart only by order; the 300 ms pause is shorter than a 500 ms double-click. (Replicator jobs have ids, i186, 2026-11-13)
-- A Replicator description is cut after two lines in the detail box (about 75 characters); 43 of 249 are over 150 characters, so several are likely cut. A two-price recipe's Shift line takes one more line. (Mag Clamp recipe seen, 2026-11-16; a Shift-click pays dust alone, 2026-11-16)
 - Repair and salvage price from the cheapest recipe (`Wear.repairCost`, `Salvage.refundFor`), so a repriced part repairs for less dust and refunds less; until a Fabricator stands, the component price shown is one a new body can't pay. (Component reprice of the early tiers, 2026-11-16) (accepted)
 - Blocks that keep items they can't read lose them when broken (logged; their goggles don't say so, the Fabricator's do); a Relic Locker given a loot table later writes it over what it kept; no restart test (the tests use `saveCustomOnly`). (Blocks keep the items they can't read, 2026-11-13)
 - Sneak + scroll for the Nanite range also thrusts down (Shift is the down key). (Phases list, not rechecked)
