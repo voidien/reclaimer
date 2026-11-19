@@ -63,7 +63,8 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
      * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
      * ({@code ferry}, {@code mine}, {@code collect}, {@code repair} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying},
      * {@code yours} (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source}, {@code destination}, {@code mine},
-     * {@code collect} and {@code repair} (its pad), each a table of {@code x}, {@code y}, {@code z}.
+     * {@code collect} and {@code repair} (its pad), each a table of {@code x}, {@code y}, {@code z}. A repair drone that has no work its pad's
+     * storage can pay for also has {@code wants}: what the nearest work lacks, {@code {item = "<id>"}} or {@code {dust = "<kind>"}}.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getDrones(ChargingPadBlockEntity pad) {
@@ -154,6 +155,8 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         put(table, "mine", links.mine());
         put(table, "collect", links.collect());
         put(table, "repair", links.repair());
+        // What the pad's storage lacks for its nearest repair work (block wear PR 8c).
+        drone.repairWants().ifPresent(lack -> table.put("wants", Map.of(lack.dust() ? "dust" : "item", lack.id().toString())));
         return table;
     }
 

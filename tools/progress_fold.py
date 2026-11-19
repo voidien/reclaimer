@@ -11,6 +11,13 @@ is folded or deleted: under "###" its bullets would stay inside the entry.
 A line "Closes: <id>" (or "- Closes: <id>, <id>") in a note's entry takes out of "Ideas for the owner" each idea whose first line
 carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", and puts it word for word under the Closes
 line, so nothing is lost (the owner, 2026-11-16, p1116-idea-closes). An id no idea carries is said on stderr, and the line stays.
+
+A note's "Seen to fail" or "Reviewer" paragraph written inside one of the two lists (often after them, at the note's end) goes to
+the end of the note's own entry instead, as it reports on the PR rather than asking anything (the owner, 2026-11-16,
+p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as a bullet: "Seen to fail", "Faults caught",
+"Faults seen to fail", "Faults (", "Reviewer" or "Review (" (not "The reviewer asked ...", which is an idea). A bullet takes its
+lines up to the next bullet or blank line; a bare label line takes everything up to the next blank line. A note with no entry
+keeps the paragraph where it was, said on stderr.
 """
 import pathlib
 import re
@@ -23,6 +30,10 @@ LISTS = ("## Ideas for the owner", "## Decisions pending (for the owner)")
 NONE = ("- None.", "- None", "None.", "None", "- None new.", "- None new", "None new.", "None new")
 CLOSES = re.compile(r"^(\s*)(?:- )?Closes:\s*(.+?)\s*\.?$")
 IDEAS = LISTS[0]
+# A paragraph that reports on the PR, not an idea or a decision: the fold moves it from a list into the note's entry
+# (p1116-fold-review-notes). "Faults (" and "Review (" need their bracket, so "Faults in X could..." stays an idea.
+REPORT = re.compile(r"^(- )?(\*\*)?(Seen to fail|Faults caught|Faults seen to fail|Faults \(|Faults\*\* \(|Reviewer\b|Review \(|"
+                    r"Review\*\* \()")
 # The two lists written as a lower heading ("### Ideas for the owner"): the fold would take it for a line of the entry and leave
 # its bullets there, not in PROGRESS.md's two lists at the top (found 2026-11-17 in eight notes; `progress-fold-guard`).
 LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", re.IGNORECASE)
@@ -94,11 +105,54 @@ def close_ideas(lines, body, warn):
     return out
 
 
+def take_reports(body):
+    """Splits a list section's lines into (the lines that stay, the report paragraphs taken out of it)."""
+    kept, taken = [], []
+    at = 0
+    while at < len(body):
+        line = body[at]
+        if not REPORT.match(line):
+            kept.append(line)
+            at += 1
+            continue
+        bullet = line.startswith("- ")
+        end = at + 1
+        while end < len(body) and body[end].strip() and not (bullet and body[end].startswith("- ")):
+            end += 1
+        taken.extend(body[at:end])
+        at = end
+        # One blank line where the paragraph was, not two.
+        if kept and not kept[-1].strip() and at < len(body) and not body[at].strip():
+            at += 1
+    return kept, taken
+
+
+def move_reports(found, warn):
+    """Moves each list section's report paragraphs to the end of the fragment's first entry, if it has one."""
+    entry = next((body for heading, body in found if heading not in LISTS), None)
+    for heading, body in found:
+        if heading not in LISTS:
+            continue
+        kept, taken = take_reports(body)
+        if not taken:
+            continue
+        if entry is None:
+            warn(f"progress_fold: a \"{taken[0].strip()[:40]}\" paragraph in \"{heading[3:]}\" has no entry to go to; it stays in the list")
+            continue
+        body[:] = kept
+        while entry and not entry[-1].strip():
+            entry.pop()
+        entry.append("")
+        entry.extend(taken)
+
+
 def fold(progress, fragments, warn=lambda message: print(message, file=sys.stderr)):
     """Returns PROGRESS.md's text with every fragment's text folded in."""
     lines = progress.splitlines()
     for fragment in fragments:
-        for heading, body in sections(fragment):
+        found = sections(fragment)
+        move_reports(found, warn)
+        for heading, body in found:
             while body and not body[-1].strip():
                 body.pop()
             while body and not body[0].strip():

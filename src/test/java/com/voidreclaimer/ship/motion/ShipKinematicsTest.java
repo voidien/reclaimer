@@ -53,4 +53,27 @@ class ShipKinematicsTest {
     void aSpeedASecondIsATwentiethOfItATick() {
         assertClose(new Vec3(0.05, 0, -0.1), ShipKinematics.perTick(new Vec3(1, 0, -2)));
     }
+
+    @Test
+    void theFurthestBlocksPullCountsThePushTheSpinAndItsChangeButNotAField() {
+        double tick = 1.0 / 20.0;
+        // Speeding up by 1.6 blocks a second in a tick is 32 blocks a second squared: one g, whatever the reach, with no spin.
+        assertEquals(32.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, tick, 50), 1e-9);
+        assertEquals(1.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, tick, 50) / ShipG.G_PER_SECOND_SQUARED, 1e-9);
+        // The same change given by a field, which every block falls with alike, is not felt.
+        assertEquals(0.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, new Vec3(1.6, 0, 0), tick, 50), 1e-9);
+        // Half of it from a field: half is felt.
+        assertEquals(16.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, new Vec3(0.8, 0, 0), tick, 50), 1e-9);
+        // A steady spin of 2 radians a second holds a block 8 blocks out with 2 * 2 * 8 = 32: one g at the rim.
+        assertEquals(32.0, ShipKinematics.furthestPull(Vec3.ZERO, Vec3.ZERO, new Vec3(0, 2, 0), new Vec3(0, 2, 0), Vec3.ZERO, tick, 8), 1e-9);
+        // Spinning up by 0.1 radians a second in a tick is 2 radians a second squared: 16 at 8 blocks, on top of the spin's own.
+        assertEquals(32.0 + 16.0 * 1 + 0.0, ShipKinematics.furthestPull(Vec3.ZERO, Vec3.ZERO, new Vec3(0, 1.9, 0), new Vec3(0, 2, 0), Vec3.ZERO, tick, 8),
+                1e-9);
+        // The three are added as if they pointed the same way: the most any block can feel.
+        assertEquals(32.0 + 32.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), new Vec3(0, 2, 0), new Vec3(0, 2, 0), Vec3.ZERO, tick, 8),
+                1e-9);
+        // No time between the samples, or a reach less than nothing, reads nothing more.
+        assertEquals(0.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 0.0, 8), 1e-9);
+        assertEquals(32.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, new Vec3(0, 2, 0), Vec3.ZERO, tick, -3), 1e-9);
+    }
 }

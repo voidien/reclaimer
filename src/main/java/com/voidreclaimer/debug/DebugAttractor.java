@@ -103,21 +103,25 @@ public final class DebugAttractor {
         LAUNCHES.put(ship.getUniqueId(), velocity);
     }
 
-    /** A step of the ship layer: a pending launch, then the pull toward the level's attractor over the step's {@code seconds}. */
-    public static void pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
+    /**
+     * A step of the ship layer: a pending launch, then the pull toward the level's attractor over the step's {@code seconds}. Gives the
+     * pull's change in speed, in blocks a second, which the ship's blocks don't feel ({@code ship/motion/ShipG}); a launch is felt.
+     */
+    public static Vec3 pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Vec3 launch = LAUNCHES.remove(ship.getUniqueId());
         if (launch != null) {
             ShipSpeed.set(ship, launch);
         }
         Attractor attractor = of(level);
         if (attractor == null) {
-            return;
+            return Vec3.ZERO;
         }
         Vector3d at = ship.logicalPose().position();
         Vec3 change = OrbitMath.pull(attractor.centre(), new Vec3(at.x, at.y, at.z), attractor.strength(), attractor.reach(), seconds);
         if (change != Vec3.ZERO) {
             handle.addLinearAndAngularVelocity(new Vector3d(change.x, change.y, change.z), new Vector3d());
         }
+        return change;
     }
 
     private static DebugAttractorPayload payload(@Nullable Attractor attractor) {

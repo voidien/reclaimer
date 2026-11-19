@@ -4,11 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.screen.Kit;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.helper.HelperStatus;
 import com.voidreclaimer.helper.LinkMarks;
+import com.voidreclaimer.helper.RepairWork;
 import java.util.Optional;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,9 +20,12 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -103,10 +108,26 @@ public final class HelperLinksRenderer {
         for (HelperDrone drone : drones) {
             HelperStatus status = drone.mark();
             Component text = Component.literal(glyph(status) + " ").append(Component.translatable(status.key()));
+            // A repair drone with no work its pad can pay for says what the nearest lacks (block wear PR 8c).
+            if (status == HelperStatus.WAITING) {
+                Optional<RepairWork.Lack> wants = drone.repairWants();
+                if (wants.isPresent()) {
+                    text = text.copy().append(Component.literal(" ")).append(wantsLine(mc, wants.get()));
+                }
+            }
             label(poses, camera, font, buffers, drone.getPosition(partial).add(0, drone.getBbHeight() + 0.35, 0), text, colour(status));
         }
         buffers.endBatch();
         poses.popPose();
+    }
+
+    /** "wants Hull Plating" or "wants Metallic dust", for a repair drone's mark. */
+    private static Component wantsLine(Minecraft mc, RepairWork.Lack lack) {
+        if (lack.dust()) {
+            return Component.translatable("hud.void_reclaimer.helper.wants_dust", DustKinds.name(mc.level.registryAccess(), lack.id()));
+        }
+        Item item = BuiltInRegistries.ITEM.get(lack.id());
+        return Component.translatable("hud.void_reclaimer.helper.wants", item == Items.AIR ? Component.literal(lack.id().toString()) : item.getDescription());
     }
 
     /** Outlines each linked block and draws the route between them. */

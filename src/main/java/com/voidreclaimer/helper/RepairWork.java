@@ -7,12 +7,12 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.blockwear.SwarmMend;
+import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.fabricator.DustLinks;
 import com.voidreclaimer.fabricator.DustPay;
 import com.voidreclaimer.fabricator.StorageLinks;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -24,11 +24,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,22 +59,50 @@ public final class RepairWork {
     /** A place to work on: the block there is mended a stage, or, for a ghost, put back. */
     public record Job(BlockPos pos, boolean ghost) {}
 
+    /**
+     * What the nearest work the pad's storage can't pay for wants (block wear PR 8c): a kind of dust ({@code dust}), or an item to put
+     * a block back with. Said over the drone and given to a computer, so a player knows what to stock.
+     */
+    public record Lack(boolean dust, ResourceLocation id) {
+        /** As synced to the client: {@code dust:<kind>} or {@code item:<id>}. */
+        public String synced() {
+            return (dust ? "dust:" : "item:") + id;
+        }
+
+        /** The lack a synced text names, or none for an empty or unreadable one. */
+        public static Optional<Lack> read(String synced) {
+            int colon = synced.indexOf(':');
+            if (colon < 0) {
+                return Optional.empty();
+            }
+            String kind = synced.substring(0, colon);
+            ResourceLocation id = ResourceLocation.tryParse(synced.substring(colon + 1));
+            if (id == null || !(kind.equals("dust") || kind.equals("item"))) {
+                return Optional.empty();
+            }
+            return Optional.of(new Lack(kind.equals("dust"), id));
+        }
+    }
+
+    /** A look for work: the nearest the pad's storage can pay for now, and, with none, what the nearest of the rest wants. */
+    public record Look(Optional<Job> job, Optional<Lack> wants) {
+        static final Look NOTHING = new Look(Optional.empty(), Optional.empty());
+    }
+
     /** How long a vessel's worn blocks are remembered, in ticks, before it is looked through again: not every drone's look reads a big ship. */
     static final int SCAN_TICKS = 100;
     /** How long a drone leaves a place it could not work on (refused, or no way to it), in ticks, before it may take it again. */
     public static final int SKIP_TICKS = 600;
-    private static final Map<ServerSubLevel, Scan> WORN = new WeakHashMap<>();
-
-    private record Scan(long tick, List<BlockPos> worn) {}
 
     /**
      * The nearest work to {@code from} on the vessels within reach of the pad at {@code pad} that the pad's storage can pay for now, leaving
-     * out the places {@code skipped} says. The storage is read once for the whole look.
+     * out the places {@code skipped} says; with none, what the nearest work wants that the storage lacks. The storage is read once for the
+     * whole look.
      */
-    public static Optional<Job> next(ServerLevel level, BlockPos pad, Vec3 from, Predicate<BlockPos> skipped) {
+    public static Look next(ServerLevel level, BlockPos pad, Vec3 from, Predicate<BlockPos> skipped) {
         Vec3 padAt = Ships.worldCentre(level, pad);
         if (padAt == null) {
-            return Optional.empty(); // a pad in a ship's plot with no ship there
+            return Look.NOTHING; // a pad in a ship's plot with no ship there
         }
         double range = Config.HELPER_HOME_RANGE.get();
         List<Job> near = new ArrayList<>();
@@ -94,13 +122,65 @@ public final class RepairWork {
             }
         }
         if (near.isEmpty()) {
-            return Optional.empty();
+            return Look.NOTHING;
         }
         near.sort(Comparator.comparingDouble(away::get));
         Storage storage = new Storage(level, pad);
+        Optional<Lack> wants = Optional.empty();
         for (Job job : near) {
             if (stillToDo(level, storage, job)) {
-                return Optional.of(job);
+                return new Look(Optional.of(job), Optional.empty());
+            }
+            if (wants.isEmpty()) {
+                wants = lack(level, storage, job);
+            }
+        }
+        return new Look(Optional.empty(), wants);
+    }
+
+    /**
+     * What {@code job} wants that the storage lacks: the first kind of dust its mend is short of, in id order, or the first item its
+     * block is put back with. None when it needs nothing more, or can't be done whatever the storage held (no longer worn, a player in
+     * the place, a block Create can't place from an item).
+     */
+    private static Optional<Lack> lack(ServerLevel level, Storage storage, Job job) {
+        if (!level.isLoaded(job.pos())) {
+            return Optional.empty();
+        }
+        if (job.ghost()) {
+            Optional<BlockState> ghost = Ghosts.fillable(level, job.pos());
+            if (ghost.isEmpty() || aPlayerIn(level, job.pos(), ghost.get())) {
+                return Optional.empty();
+            }
+            ItemRequirement needs = ItemRequirement.of(ghost.get(), null);
+            if (needs.isInvalid()) {
+                return Optional.empty();
+            }
+            for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+                if (one.usage != ItemRequirement.ItemUseType.CONSUME) {
+                    return Optional.empty();
+                }
+            }
+            for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+                if (storage.count(one.stack) < one.stack.getCount()) {
+                    return Optional.of(new Lack(false, BuiltInRegistries.ITEM.getKey(one.stack.getItem())));
+                }
+            }
+            return Optional.empty();
+        }
+        BlockState state = level.getBlockState(job.pos());
+        if (!SwarmMend.worn(state)) {
+            return Optional.empty();
+        }
+        DustCost cost = SwarmMend.cost(level, state);
+        List<ResourceLocation> kinds = cost.amounts().keySet().stream().sorted(Comparator.comparing(ResourceLocation::toString)).toList();
+        for (ResourceLocation kind : kinds) {
+            float held = 0f;
+            for (DustSource source : storage.dust()) {
+                held += source.held().get(kind);
+            }
+            if (held + 1e-4f < cost.get(kind)) {
+                return Optional.of(new Lack(true, kind));
             }
         }
         return Optional.empty();
@@ -115,21 +195,9 @@ public final class RepairWork {
         }
     }
 
-    /** The worn blocks of {@code ship}, in its loaded plot chunks, as looked through at most {@link #SCAN_TICKS} ago. */
+    /** The worn blocks of {@code ship}, in its loaded plot chunks, as looked through at most {@link #SCAN_TICKS} ago ({@link WearCensus}). */
     static List<BlockPos> worn(ServerLevel level, ServerSubLevel ship) {
-        long now = level.getGameTime();
-        Scan scan = WORN.get(ship);
-        if (scan == null || now - scan.tick() >= SCAN_TICKS || now < scan.tick()) {
-            List<BlockPos> worn = new ArrayList<>();
-            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-                if (SwarmMend.worn(level.getBlockState(pos))) {
-                    worn.add(pos);
-                }
-            }
-            scan = new Scan(now, List.copyOf(worn));
-            WORN.put(ship, scan);
-        }
-        return scan.worn();
+        return WearCensus.of(level, ship, SCAN_TICKS).worn();
     }
 
     /** Whether {@code job} still wants doing and the pad's storage can pay for it now. Reads nothing in a chunk that is not loaded. */
@@ -293,7 +361,7 @@ public final class RepairWork {
             return true;
         }
 
-        private long count(ItemStack like) {
+        long count(ItemStack like) {
             for (int i = 0; i < counted.size(); i++) {
                 if (ItemStack.isSameItemSameComponents(counted.get(i), like)) {
                     return counts.get(i);

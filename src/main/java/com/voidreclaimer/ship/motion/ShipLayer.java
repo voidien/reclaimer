@@ -131,8 +131,9 @@ public final class ShipLayer {
             ShipKeeper.keep(level, ship, handle, seconds);
             ShipDustDrag.drag(level, ship, handle, seconds);
             com.voidreclaimer.earth.EarthDrag.giveBack(level, ship, handle, seconds);
-            com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds);
-            com.voidreclaimer.blackhole.BlackHolePull.pull(level, ship, handle, seconds);
+            // A field pulls every block alike, so the ship's blocks don't feel it (ShipG).
+            ShipG.fieldPulled(level, ship, com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds)
+                    .add(com.voidreclaimer.blackhole.BlackHolePull.pull(level, ship, handle, seconds)));
             com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             com.voidreclaimer.ship.MagClampPull.pull(level, ship, handle);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);

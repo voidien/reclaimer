@@ -368,6 +368,25 @@ public final class ModCommands {
     }
 
     /** {@code debug gforce [entity]}: the G-force meter's reading, load and peak for one entity (G-force, step 2). */
+    /**
+     * {@code debug gforce ship}: what the blocks of the vessel nearest within 64 blocks feel (block wear PR 9a, {@code ship/motion/ShipG}),
+     * and whether that wears them (PR 9b, {@code blockwear/ShipGWear}).
+     */
+    private static int shipG(CommandSourceStack source) {
+        net.minecraft.server.level.ServerLevel level = source.getLevel();
+        Vec3 at = source.getPosition();
+        var ship = com.voidreclaimer.debug.ShipSpeed.nearest(level, at)
+                .filter(near -> near.logicalPose().position().distanceSquared(at.x, at.y, at.z) <= 64 * 64);
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal("No vessel within 64 blocks"));
+            return 0;
+        }
+        var lines = new java.util.ArrayList<>(com.voidreclaimer.ship.motion.ShipG.lines(level, ship.get()));
+        lines.add(com.voidreclaimer.blockwear.ShipGWear.line(level, ship.get()));
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     private static int gforce(CommandSourceStack source, net.minecraft.world.entity.Entity entity) {
         com.voidreclaimer.flight.GForceTrack track = com.voidreclaimer.flight.GForceMeter.track(entity);
         String name = entity.getName().getString();
@@ -792,6 +811,8 @@ public final class ModCommands {
                                         .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("gforce")
                                 .executes(ctx -> gforce(ctx.getSource(), ctx.getSource().getEntityOrException()))
+                                .then(Commands.literal("ship")
+                                        .executes(ctx -> shipG(ctx.getSource())))
                                 .then(Commands.argument("entity", EntityArgument.entity())
                                         .executes(ctx -> gforce(ctx.getSource(), EntityArgument.getEntity(ctx, "entity")))))
                         .then(Commands.literal("shield")
@@ -926,6 +947,8 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")
                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
+                        .then(Commands.literal("drone")
+                                .executes(ctx -> com.voidreclaimer.debug.DroneDebug.show(ctx.getSource())))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());

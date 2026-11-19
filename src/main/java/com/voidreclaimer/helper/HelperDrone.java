@@ -90,6 +90,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Byte> MINE_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COLLECT_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> REPAIR_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
+    /** What a repair drone's nearest work wants that its pad's storage lacks ({@link RepairWork.Lack#synced}), or empty (block wear PR 8c). */
+    private static final EntityDataAccessor<String> REPAIR_WANTS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> HOLDING = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BOOLEAN);
     /** The links and the status, for the marks a held Helper Drone item shows (UI 6.2); the client knows nothing else of the job. */
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_SOURCE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
@@ -123,8 +125,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** Ticks worked on {@link #repairJob}, and ticks until a repair drone with no work looks again. */
     private int repairWorked;
     private int repairLookIn;
-    /** Places a repair drone could not work on (refused, or no way to them), until the game time it may take each again; not saved. */
-    private final java.util.Map<BlockPos, Long> repairSkipped = new java.util.HashMap<>();
+    /** Places a repair drone could not work on (refused, or no way to them), each with until when and why; not saved. */
+    private final java.util.Map<BlockPos, Skip> repairSkipped = new java.util.HashMap<>();
     @Nullable
     private UUID owner;
     /** Mining: the rock being worked, how long it has been dug, and when to look for a rock again. */
@@ -247,6 +249,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         builder.define(MINE_PHASE, (byte) Mining.Phase.IDLE.ordinal());
         builder.define(COLLECT_PHASE, (byte) Collecting.Phase.IDLE.ordinal());
         builder.define(REPAIR_PHASE, (byte) Repairing.Phase.IDLE.ordinal());
+        builder.define(REPAIR_WANTS, "");
         builder.define(HOLDING, false);
         builder.define(LINK_SOURCE, Optional.empty());
         builder.define(LINK_DESTINATION, Optional.empty());
@@ -264,6 +267,9 @@ public class HelperDrone extends Entity implements GeoEntity {
         entityData.set(LINK_MINE, links.mine());
         entityData.set(LINK_COLLECT, links.collect());
         entityData.set(LINK_REPAIR, links.repair());
+        if (!links.repairing()) {
+            entityData.set(REPAIR_WANTS, "");
+        }
     }
 
     /** The links as synced: the same as {@link #links()} on the server, and the only copy on the client. */
@@ -301,6 +307,30 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     private void setRepairPhase(Repairing.Phase phase) {
         entityData.set(REPAIR_PHASE, (byte) phase.ordinal());
+    }
+
+    /** What its pad's storage lacks for the nearest repair work, as last looked (block wear PR 8c), synced: none while it has work it can pay for. */
+    public Optional<RepairWork.Lack> repairWants() {
+        return RepairWork.Lack.read(entityData.get(REPAIR_WANTS));
+    }
+
+    /** A place a repair drone leaves alone until the game time {@code until}, and why, as {@code debug drone} says it. */
+    public record Skip(long until, String why) {}
+
+    /** What a repair drone is doing, as the server has it, for {@code debug drone} (block wear PR 8d). */
+    public record RepairView(Repairing.Phase phase, Optional<RepairWork.Job> job, int worked, Optional<RepairWork.Lack> wants,
+            java.util.Map<BlockPos, Skip> skipped) {}
+
+    /** This drone's repair work as the server has it: its phase, the work in hand, the ticks worked on it, its lack and the places it leaves alone. */
+    public RepairView repairView() {
+        return new RepairView(repairPhase(), Optional.ofNullable(repairJob), repairWorked, repairWants(), java.util.Map.copyOf(repairSkipped));
+    }
+
+    /** Takes a look's result: the work found, and what is lacked when there is none. */
+    @Nullable
+    private RepairWork.Job took(RepairWork.Look look) {
+        entityData.set(REPAIR_WANTS, look.wants().map(RepairWork.Lack::synced).orElse(""));
+        return look.job().orElse(null);
     }
 
     public Collecting.Phase collectPhase() {
@@ -700,6 +730,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         boolean padThere = pad != null && server.isLoaded(pad) && server.getBlockEntity(pad) instanceof ChargingPadBlockEntity;
         if (!padThere) {
             repairJob = null;
+            entityData.set(REPAIR_WANTS, "");
             fly(Optional.empty());
             setRepairPhase(Repairing.after(links.complete(), false, false, false, false));
             return;
@@ -712,8 +743,8 @@ public class HelperDrone extends Entity implements GeoEntity {
             // A little apart, so drones loaded together don't all look on one tick.
             repairLookIn = Config.HELPER_PAUSE.get() + getRandom().nextInt(10);
             long now = server.getGameTime();
-            repairSkipped.values().removeIf(until -> until <= now);
-            repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+            repairSkipped.values().removeIf(skip -> skip.until() <= now);
+            repairJob = took(RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)));
             repairWorked = 0;
         }
         boolean atJob = false;
@@ -721,11 +752,11 @@ public class HelperDrone extends Entity implements GeoEntity {
         if (repairJob != null) {
             Optional<Vec3> spot = spotFor(repairJob.pos());
             if (spot.isEmpty()) {
-                skipRepair(server); // its vessel can't be flown to now (not loaded, or too fast): other work first
+                skipRepair(server, "can't fly to its vessel"); // not loaded, or too fast: other work first
             } else {
                 atJob = fly(spot);
                 if (!atJob && route.blocked()) {
-                    skipRepair(server); // no way to it, as to the inside of a closed hull: other work first
+                    skipRepair(server, "no way round to it"); // as to the inside of a closed hull: other work first
                 }
             }
         } else if (!atPad) {
@@ -741,11 +772,11 @@ public class HelperDrone extends Entity implements GeoEntity {
                 repairWorked = 0;
                 if (!did) {
                     // Refused (an addon, a guarded place) or no longer paid: left alone a while, so the drone doesn't try it every second.
-                    repairSkipped.put(done.pos(), server.getGameTime() + RepairWork.SKIP_TICKS);
+                    repairSkipped.put(done.pos(), new Skip(server.getGameTime() + RepairWork.SKIP_TICKS, "refused"));
                 }
                 // A block mended a stage and still worn is worked on again while the pad can pay; anything else, the next work.
                 if (!did || done.ghost() || !RepairWork.stillToDo(server, pad, done)) {
-                    repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+                    repairJob = took(RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)));
                     repairLookIn = Config.HELPER_PAUSE.get();
                 }
             }
@@ -754,8 +785,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     }
 
     /** Leaves the work in hand for a while ({@link RepairWork#SKIP_TICKS}) and looks for other work on the next tick. */
-    private void skipRepair(ServerLevel server) {
-        repairSkipped.put(repairJob.pos(), server.getGameTime() + RepairWork.SKIP_TICKS);
+    private void skipRepair(ServerLevel server, String why) {
+        repairSkipped.put(repairJob.pos(), new Skip(server.getGameTime() + RepairWork.SKIP_TICKS, why));
         repairJob = null;
         repairWorked = 0;
         repairLookIn = 1;

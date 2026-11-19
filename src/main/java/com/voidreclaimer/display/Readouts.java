@@ -190,4 +190,53 @@ public final class Readouts {
         }
         return lines;
     }
+
+    /** One kind of block missing from a vessel: its id's path ({@code hull_plating}) and how many. */
+    public record Missing(String name, int count) {}
+
+    /**
+     * The condition of the vessel the projector stands on (block wear PR 8b): its blocks that wear by stage and its ghosts by block.
+     * {@code aboard} is false off any vessel.
+     */
+    public record Wear(boolean aboard, int whole, int worn, int damaged, int failing, List<Missing> missing) {}
+
+    /** The most kinds of missing block a wear readout names. */
+    static final int MISSING_KINDS = 3;
+
+    public static List<String> wear(Wear wear) {
+        if (!wear.aboard) {
+            return List.of("CONDITION", "Not aboard a vessel");
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("CONDITION");
+        int wearing = wear.whole + wear.worn + wear.damaged + wear.failing;
+        if (wearing == 0) {
+            lines.add("No blocks that wear");
+        } else {
+            // Each block counts by the stages left in it: whole 3, worn 2, damaged 1, failing none.
+            double left = (3.0 * wear.whole + 2.0 * wear.worn + wear.damaged) / (3.0 * wearing);
+            lines.add("Condition " + percent(left));
+            lines.add("Whole " + wear.whole + "  Worn " + wear.worn);
+            lines.add("Damaged " + wear.damaged + "  Failing " + wear.failing);
+        }
+        int ghosts = wear.missing.stream().mapToInt(Missing::count).sum();
+        if (ghosts > 0) {
+            lines.add("Missing " + ghosts + (ghosts == 1 ? " block" : " blocks"));
+            wear.missing.stream()
+                    .sorted(Comparator.comparingInt(Missing::count).reversed().thenComparing(Missing::name))
+                    .limit(MISSING_KINDS)
+                    .forEach(kind -> lines.add("  " + named(kind.name) + " x" + kind.count));
+        }
+        return lines;
+    }
+
+    /** An id's path as a name: {@code hull_plating} reads "Hull plating", cut to fit a line. */
+    static String named(String path) {
+        String words = path.replace('_', ' ').trim();
+        if (words.isEmpty()) {
+            return "?";
+        }
+        words = Character.toUpperCase(words.charAt(0)) + words.substring(1);
+        return words.length() > 36 ? words.substring(0, 35) + "~" : words;
+    }
 }

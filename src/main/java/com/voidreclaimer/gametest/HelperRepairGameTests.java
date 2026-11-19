@@ -6,9 +6,12 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.helper.RepairWork;
 import com.voidreclaimer.helper.Repairing;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAssembly;
@@ -16,8 +19,11 @@ import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -113,6 +119,7 @@ public final class HelperRepairGameTests {
                     int refusedStage = BlockWearStage.of(space.getBlockState(refused));
                     TestEventListeners.MEND_REFUSED.remove(refused);
                     Repairing.Phase end = drone.repairPhase();
+                    Config.HELPER_HOME_RANGE.set(128.0);
                     clean(space, pad, ships, drone);
                     helper.assertTrue(idle, "with nothing in the pad's storage the drone did work, or did not wait at the pad: " + unpaid);
                     helper.assertTrue(filled, "the Dust Tank took no dust");
@@ -128,6 +135,138 @@ public final class HelperRepairGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A repair drone whose pad's storage can't pay for its work says what the nearest work wants (block wear PR 8c), over itself and to the
+     * pad's computer ({@code getDrones}' {@code wants}):
+     * - with the pad's Dust Tank empty, a failing hull plating's mend wants dust, Metallic first (by id);
+     * - with dust given, it mends that hull to whole, and then wants hull plating to put a broken one back;
+     * - with one in the chest, it puts it back and wants nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aRepairDroneShortOfWhatItsWorkTakesSaysWhat(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(532_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pad, 4, () -> {
+            var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+            BlockState hull = set.block().get().defaultBlockState();
+            BlockPos chest = pad.east();
+            BlockPos tank = pad.west();
+            BlockPos near = pad.north(6);
+            space.setBlock(pad, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(tank, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(tank, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(near.east(), hull.setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 2);
+            space.setBlock(near.west(), hull, 2);
+            ServerSubLevel ship = assemble(space, near);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            BlockPos failing = only(space, ship, BlockWearStage.FAILING, set.block().get());
+            BlockPos whole = only(space, ship, BlockWearStage.WHOLE, set.block().get());
+            helper.assertTrue(failing != null && whole != null, "the vessel lacks its hulls: " + failing + ", " + whole);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pad.above(2)), HelperLinks.EMPTY.withRepair(pad), null);
+            ChargingPadBlockEntity padEntity = (ChargingPadBlockEntity) space.getBlockEntity(pad);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            ServerSubLevel[] ships = {ship};
+            helper.runAfterDelay(80, () -> {
+                Optional<RepairWork.Lack> dust = drone.repairWants();
+                Object dustRow = wants(lua.getDrones(padEntity), drone);
+                DustSource tankDust = space.getCapability(DustSources.BLOCK, tank, null);
+                boolean given = tankDust != null && tankDust.give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
+                Ghosts.breakLeaving(space, whole, false, null);
+                helper.runAfterDelay(300, () -> {
+                    int mended = BlockWearStage.of(space.getBlockState(failing));
+                    Optional<RepairWork.Lack> item = drone.repairWants();
+                    Object itemRow = wants(lua.getDrones(padEntity), drone);
+                    ((ChestBlockEntity) space.getBlockEntity(chest)).setItem(0, new ItemStack(set.block().get(), 1));
+                    helper.runAfterDelay(150, () -> {
+                        BlockState put = space.getBlockState(whole);
+                        Optional<RepairWork.Lack> after = drone.repairWants();
+                        Object afterRow = wants(lua.getDrones(padEntity), drone);
+                        clean(space, pad, ships, drone);
+                        String plating = BuiltInRegistries.ITEM.getKey(set.block().get().asItem()).toString();
+                        helper.assertTrue(dust.equals(Optional.of(new RepairWork.Lack(true, DustKinds.METALLIC))), "with no dust it wanted " + dust);
+                        helper.assertTrue(Map.of("dust", DustKinds.METALLIC.toString()).equals(dustRow), "the computer was told it wants " + dustRow);
+                        helper.assertTrue(given, "the Dust Tank took no dust");
+                        helper.assertTrue(mended == BlockWearStage.WHOLE, "with dust given the failing hull was left at stage " + mended);
+                        helper.assertTrue(item.equals(Optional.of(new RepairWork.Lack(false, BuiltInRegistries.ITEM.getKey(set.block().get().asItem())))),
+                                "with no hull plating it wanted " + item);
+                        helper.assertTrue(Map.of("item", plating).equals(itemRow), "the computer was told it wants " + itemRow);
+                        helper.assertTrue(put.is(set.block().get()) && after.isEmpty() && afterRow == null,
+                                "given the plating, the ghost holds " + put + " and it still wants " + after + " / " + afterRow);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * {@code debug drone} (block wear PR 8d) shows a repair drone's work as the server has it:
+     * - it finds the drone nearest within 32 blocks, and none from a corner 30 blocks off each way (42 away, inside the box looked in);
+     * - with dust in the pad's Dust Tank and an empty chest, a failing hull plating slab whose mend an addon refuses is tried, then listed
+     *   as left alone, "refused", with the seconds left;
+     * - a ghost of hull plating, with none in the chest, is what its pad's storage lacks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void debugDroneShowsARepairDronesWorkAndWhatItLeftAlone(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(533_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pad, 4, () -> {
+            var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+            BlockState hull = set.block().get().defaultBlockState();
+            BlockPos chest = pad.east();
+            BlockPos tank = pad.west();
+            BlockPos near = pad.north(6);
+            space.setBlock(pad, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(tank, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(tank, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(near.west(), set.slab().get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 2);
+            space.setBlock(near.east(), hull, 2);
+            ServerSubLevel ship = assemble(space, near);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            BlockPos whole = only(space, ship, BlockWearStage.WHOLE, set.block().get());
+            BlockPos refused = whole == null ? null : whole.west(2);
+            helper.assertTrue(refused != null && space.getBlockState(refused).is(set.slab().get()), "the vessel lacks its hull and slab");
+            TestEventListeners.MEND_REFUSED.add(refused);
+            Ghosts.breakLeaving(space, whole, false, null);
+            DustSource dust = space.getCapability(DustSources.BLOCK, tank, null);
+            boolean given = dust != null && dust.give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pad.above(2)), HelperLinks.EMPTY.withRepair(pad), null);
+            ServerSubLevel[] ships = {ship};
+            helper.runAfterDelay(250, () -> {
+                HelperDrone found = com.voidreclaimer.debug.DroneDebug.nearest(space, Vec3.atCenterOf(pad));
+                HelperDrone none = com.voidreclaimer.debug.DroneDebug.nearest(space, Vec3.atCenterOf(pad).add(30, 0, 30));
+                List<String> lines = com.voidreclaimer.debug.DroneDebug.lines(space, drone);
+                TestEventListeners.MEND_REFUSED.remove(refused);
+                clean(space, pad, ships, drone);
+                String all = String.join(" / ", lines);
+                helper.assertTrue(given, "the Dust Tank took no dust");
+                helper.assertTrue(found == drone && none == null, "the nearest drone was " + found + ", and from 42 blocks off " + none);
+                helper.assertTrue(lines.get(0).contains("job repair"), "the first line: " + lines.get(0));
+                helper.assertTrue(lines.contains("Left alone: 1") && lines.stream().anyMatch(line -> line.startsWith("  " + refused.toShortString() + ": refused, ")
+                        && line.endsWith(" s left")), "the refused slab is not listed as left alone: " + all);
+                String plating = BuiltInRegistries.ITEM.getKey(set.block().get().asItem()).toString();
+                helper.assertTrue(lines.contains("Its pad's storage lacks " + plating), "the lack is not " + plating + ": " + all);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The {@code wants} of {@code drone}'s row in a pad's {@code getDrones}, or null. */
+    private static Object wants(List<Map<String, Object>> rows, HelperDrone drone) {
+        for (Map<String, Object> row : rows) {
+            if (drone.getUUID().toString().equals(row.get("id"))) {
+                return row.get("wants");
+            }
+        }
+        return "no row";
     }
 
     @AfterBatch(batch = "helper_repair")
@@ -152,7 +291,6 @@ public final class HelperRepairGameTests {
     }
 
     private static void clean(ServerLevel space, BlockPos pad, ServerSubLevel[] ships, HelperDrone drone) {
-        Config.HELPER_HOME_RANGE.set(128.0);
         drone.discard();
         for (ServerSubLevel ship : ships) {
             if (ship != null && !ship.isRemoved()) {
