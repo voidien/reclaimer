@@ -6,6 +6,7 @@
   "mixins": [
     "FallingBlockMixin",
     "PointedDripstoneMixin",
+    "EarthWeatherMixin",
     "CreateBlockBreakMixin",
     "LivingEntityTravelMixin",
     "GameTestServerMixin",
