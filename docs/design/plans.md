@@ -138,7 +138,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Click rewind on fast ships:** drill and laser, hand placing and breaking, nanites and ghost prints, fragments fracturing again.
   - **G-force damage:** from hard thrust, sharp stops and a ship accelerating while you are aboard. Held bodies are still carried exactly. 10 g held or 30 g at once, in config. Parts wear first, then health, with a HUD warning first.
   - **Asteroids:** a Sable precision test first, then smaller saves (empty sections skipped), then small asteroids drifting as ships under a cap.
-  - **The modular body:** the Drone docks into the Mech's chest as its core, the Mech into a ship, and undocking leaves a parked shell. It comes after the held-bodies phases.
+  - **The modular body:** the Drone docks into the Mech's chest as its core, the Mech into a ship, and undocking leaves a parked shell. It comes after the held-bodies phases. Its calls: the Modular Body page under "Open now (2026-11-19)".
   - **Clamps:** a Mag Clamp block for ships, and the Mag Boots for bodies.
   - **Antenna reach:** hop shell to shell, open your machines' screens in relay range, take over a helper drone, and a range module.
   - **Blueprints:** save a ship or station, project it as a ghost, have nanites fill it from stock, and share it as a file.
@@ -150,7 +150,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **A component economy** (plates, motors, circuits).
   - **Lightning:** strikes tall ships, a rod protects; it belongs to the hazards design.
   - **A watch drone:** warns of storms and debris.
-  - **A jump drive:** very late, only to places visited, with a long charge.
+  - **A jump drive:** very late, only to places visited, with a long charge. Its calls: the Jump Drive page under "Open now (2026-11-19)".
   - **A walker ship exhibit.** Skipped 2026-11-16: Aeronautics, Simulated and Offroad have no leg or walker block to place (the nearest is Simulated's steering wheel). It waits for one (`PROGRESS.md`, "Decisions pending").
 - **No:** combat (the rule stays), parachutes, hacking, construction stages, and our own subroutine blocks (CC is enough). Trade and contracts were left blank, so there is still no trading.
 - **Open, each on a decisions page before code:**
@@ -165,6 +165,8 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Open now (2026-11-19), build order step 8, each waiting on its page before code:**
   - drifting asteroids (small rocks drifting as ships under a cap, the owner's yes of 2026-11-05): https://claude.ai/artifact/5uawkWR2hjKdQvwjxPVWfx (eleven calls, `n1119g-drift-*`)
   - lightning (strikes tall ships, a rod protects, a storm on Earth, the owner's yes of 2026-11-05, which changes the Earth interview's "wind drift only, no damage"): https://claude.ai/artifact/3pWo7FtXxQsFCckaK3Z8qP (twelve calls, `n1119h-light-*`)
+  - the modular body (the Drone docks into a Mech's chest as its core, a Mech into a ship, undocking leaves a parked shell, the owner's answer of 2026-11-05): https://claude.ai/artifact/Kc5Xd6z6JQiY1RzQVf8LvH (sixteen calls, `n1119k-body-*`)
+  - the jump drive (very late, only to places visited, with a long charge, the owner's answer of 2026-11-05): https://claude.ai/artifact/FmQR4peHEfrNYc3cZjwsGD (fifteen calls, `n1119l-jump-*`)
 
 **Owner's answers on components, wear and G-force (2026-11-05, the three pages above, and three follow-ups):**
 - **Components:**
@@ -284,7 +286,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 6. Blueprints and the projector (built 2026-11-15/16, as Create schematics: `docs/design/ships-and-stations.md`, "Blueprints": saving, the Empty Schematic, Swarm printing including a click on a block, the Blueprint Printer; the projector is Create's own hologram, which now shows the vessel), then antenna reach, then the Mag Clamp (the owner answered all 20 rows of the "Antenna and Mag Clamp" page on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM: built so far the hop, the Uplink key, the clamp's lock and pull and the range module; next, in the page's order, far machine screens (built 2026-11-17, PRs 1 to 3 with the Fabricator's, the Data Monolith's and an addon's machine: "Done, far machine screens" under "Remote control") and drone takeover (built 2026-11-17, PRs 1 to 4: "Done, drone takeover" under "Remote control"), with the clamp's Helm key and events between (both built 2026-11-17); the owner, 2026-11-16, `b1116-step6`).
 7. Block wear and repair (planned 2026-11-17: "Block wear and repair" above, nine PRs, its defaults on the Running page), then the watch drone, then oxygen.
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
-9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").
+9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus"). Its questions, waiting on the owner before code: https://claude.ai/artifact/H6dAjYpDguGMYYMVBJjM1i (fifteen calls, `n1119m-colossus-*`, 2026-11-19).
 
 Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer veins (built 2026-11-16, `veinRicher*`), the rover test and exhibit (built 2026-11-16 on the owner's go: the Simulated Project's blocks placed by id, its code never read, as its AGENTS.md declines AI work on it), the walker exhibit (skipped: no walker block exists). The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
 
