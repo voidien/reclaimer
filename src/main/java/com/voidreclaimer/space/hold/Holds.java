@@ -228,6 +228,11 @@ public final class Holds {
 
     /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
     private static final int SYNC_TICKS = 4;
+    /**
+     * How far, in blocks per tick squared, the pull in a frame that stays may move from the one a held player's own client was last told
+     * before it is told again (a hundredth of a normal pull): a generator's strength set, or a spinning ship's pull along its spoke.
+     */
+    static final double PULL_TOLD_STEP = com.voidreclaimer.space.GravityField.NORMAL / 100.0;
 
     /**
      * Tells the players who see {@code entity} where it is in its frame, or that it was let go; and, with {@code self}, a held player its
@@ -243,6 +248,9 @@ public final class Holds {
             return;
         }
         var payload = hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId(), lift) : payload(entity, hold);
+        if (self && hold != null) {
+            hold.toldPull = hold.pull;
+        }
         if (self) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload);
         } else {
@@ -261,6 +269,7 @@ public final class Holds {
      */
     private static void syncMark(Entity entity, Hold hold) {
         if (!entity.level().isClientSide()) {
+            hold.toldPull = hold.pull;
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, hold).onlyMark());
         }
     }
@@ -656,7 +665,10 @@ public final class Holds {
             hold.exactUp = frame.exact();
             hold.fieldGrace = 0;
             hold.spin = spun;
-            if (hold.boots != wasBoots || spun != wasSpin || bootsPullChanged) {
+            // A held player walks by the pull its own client was last told, and the sync every few ticks leaves it out: a field's pull
+            // that moved in a frame that stays (a generator turned down, a spinning ship's pull along its spoke) is told.
+            boolean pullMoved = entity instanceof net.minecraft.world.entity.player.Player && Math.abs(hold.pull - hold.toldPull) > PULL_TOLD_STEP;
+            if (hold.boots != wasBoots || spun != wasSpin || bootsPullChanged || pullMoved) {
                 syncMark(entity, hold);
             }
             bootsCost(entity, boots);

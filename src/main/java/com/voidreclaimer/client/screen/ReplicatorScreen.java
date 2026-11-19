@@ -623,7 +623,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
             }
         }
-        renderDetail(graphics);
+        Component detailHover = renderDetail(graphics, mouseX, mouseY);
         if (costHover != null) {
             graphics.renderComponentTooltip(font, costHover, mouseX, mouseY);
         } else if (rowHover != null || nameHover != null) {
@@ -635,6 +635,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 tip.addAll(font.split(rowHover, 180));
             }
             graphics.renderTooltip(font, tip, mouseX, mouseY);
+        } else if (detailHover != null) {
+            graphics.renderTooltip(font, font.split(detailHover, 180), mouseX, mouseY);
         }
         Kit.scrollBar(graphics, barX(), designBar(recipes.size()), scroll, draggingBar);
     }
@@ -649,22 +651,24 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : null;
     }
 
-    /** The selected recipe's name and description in the box under the list. */
-    private void renderDetail(GuiGraphics graphics) {
+    /**
+     * The selected recipe's name and description in the box under the list. A text longer than its lines ends in an ellipsis
+     * ({@link CutLines}); returns the whole of the cut text under the mouse, for the tooltip, or null.
+     */
+    @Nullable
+    private Component renderDetail(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = left + 10;
         int y = top + DETAIL_TOP + 3;
         if (selected == null) {
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.select_hint"), x, y, Kit.DIM, false);
-            return;
+            return null;
         }
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
         if (!data.isUnlocked(selected.value().milestone())) {
-            List<net.minecraft.util.FormattedCharSequence> hint = font.split(Milestones.hint(minecraft.level.registryAccess(), selected.value().milestone()), LIST_WIDTH - 12);
-            for (int i = 0; i < Math.min(hint.size(), DETAIL_LINES); i++) {
-                graphics.drawString(font, hint.get(i), x, y + i * 9, Kit.DIM, false);
-            }
-            return;
+            Component hint = Milestones.hint(minecraft.level.registryAccess(), selected.value().milestone());
+            return over(drawCut(graphics, hint, x, y, DETAIL_LINES, Kit.DIM), x, y, mouseX, mouseY) ? hint : null;
         }
+        Component hover = null;
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = selected.value().inputs();
         int room = inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
         // Why it can't be queued, first and in caution amber (docs/design/ui.md, "Why not"); the description has the lines left.
@@ -682,20 +686,16 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             room--;
         }
         if (why != null) {
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, LIST_WIDTH - 12);
-            int shown = Math.min(lines.size(), WHY_LINES);
-            for (int i = 0; i < shown; i++) {
-                graphics.drawString(font, lines.get(i), x, y, Kit.CAUTION, false);
-                y += 9;
+            CutLines cut = drawCut(graphics, why, x, y, WHY_LINES, Kit.CAUTION);
+            if (over(cut, x, y, mouseX, mouseY)) {
+                hover = why;
             }
-            room -= shown;
+            y += cut.shown() * 9;
+            room -= cut.shown();
         }
         Component text = description(selected);
-        if (text != null) {
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(text, LIST_WIDTH - 12);
-            for (int i = 0; i < Math.min(lines.size(), room); i++) {
-                graphics.drawString(font, lines.get(i), x, y + i * 9, Kit.TEXT, false);
-            }
+        if (text != null && over(drawCut(graphics, text, x, y, room, Kit.TEXT), x, y, mouseX, mouseY)) {
+            hover = text;
         }
         // What the job takes from the inventory, with how many are held: red when short.
         int inputY = top + DETAIL_TOP + INPUT_ROW_TOP;
@@ -711,6 +711,29 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.renderItem(shown[0], inputX, inputY);
             graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, plain ? Kit.DIM : held >= needed ? Kit.TEXT : Kit.CAUTION, false);
         }
+        return hover;
+    }
+
+    /**
+     * Draws {@code text} wrapped to the detail box in at most {@code room} lines from (x, y), the last line shown ending in an ellipsis
+     * when the text is longer.
+     */
+    private CutLines drawCut(GuiGraphics graphics, Component text, int x, int y, int room, int colour) {
+        int width = LIST_WIDTH - 12;
+        List<FormattedText> lines = font.getSplitter().splitLines(text, width, Style.EMPTY);
+        CutLines cut = CutLines.of(lines.size(), room);
+        for (int i = 0; i < cut.shown(); i++) {
+            FormattedCharSequence line = cut.cut() && i == cut.shown() - 1
+                    ? FormattedCharSequence.forward(withEllipsis(lines.get(i).getString(), width), Style.EMPTY)
+                    : Language.getInstance().getVisualOrder(lines.get(i));
+            graphics.drawString(font, line, x, y + i * 9, colour, false);
+        }
+        return cut;
+    }
+
+    /** Whether the mouse is over the lines of a cut text drawn at (x, y), so its tooltip shows it whole. */
+    private static boolean over(CutLines cut, int x, int y, int mouseX, int mouseY) {
+        return cut.cut() && cut.shown() > 0 && inside(mouseX, mouseY, x, y, LIST_WIDTH - 12, cut.shown() * 9);
     }
 
     /** Why {@code recipe} can't be queued now, or null when it can ({@link com.voidreclaimer.replicator.WhyNot}). */
