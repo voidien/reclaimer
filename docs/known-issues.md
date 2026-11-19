@@ -64,7 +64,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. The first two checked 2026-11-19: vanilla's `AbstractHorse.causeFallDamage` (camels take it) and `Llama`'s own never call NeoForge's `onLivingFall`, and `GForceMeter.movedHere` leaves out whatever a player's client steers. (G-force 3b, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A body inside a Sable vessel's own blocks (a vessel assembled round it) is not moved out: vanilla's `isInWall` reads the world's blocks, not the vessel's, so `BodyHarm.relieve` never starts. It stays put, unharmed (seen in the test client: a Drone in a 75-block stone vessel kept its 12 health for 7 s). (i028's look, 2026-11-19)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
@@ -82,7 +81,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Station Anchor: thrusters firing on a held station burn its reserve a little, and the price changes with the physics steps per tick. (A2 part one, 2026-11-12) (accepted)
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. The item capability is the whole `chest()`, and `PagedChestMenu.quickMoveStack` moves into the page's slots (checked 2026-11-19). (A2 part two, 2026-11-12)
-- An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship: the screen's state 0 is its only line for it (checked 2026-11-19). (Station Anchor: its own station, 2026-11-12)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
 - Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
