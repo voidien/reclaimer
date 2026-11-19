@@ -92,7 +92,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
-- The Artificial Mass block's goggles and Jade energy line is ungrouped ("15000 / 20000 FE"). (mass-energy-fit, 2026-11-15)
 - Ship lights: whether a lamp saved on a ship before the dye change loads white is unknown (Sable's block storage not read); a dye in the off hand never applies; a showcase rebuilt turns dyed lights white; the colour handler has no test. (Ship lights take a dye, i008, 2026-11-12)
 - A Hull Battery low on charge fills its run of plates only to its own share (5% charge holds the plates at 5%). (Hull Battery, 2026-11-14) (accepted)
 - Sunlight: the ray stops at the first block, so a world block between a panel and a hull (a glass roof) hides the hull; the body's charging has the same rule. (A ship overhead shades panels, 2026-11-08)
@@ -134,7 +133,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
 - The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
 - Probe Launcher: the X and Z aim boxes show eight characters whole, so a coordinate past 9,999,999 either way (beyond the HUD's too-far-out line) still loses its sign while not being typed; `/vrphoto screen probe`'s made-up aim, -29,999,999, shows so. (probe-aim-boxes, 2026-11-18)
-- Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
 
 ## Black holes
 
@@ -224,12 +222,9 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - Two Anchors sharing one upkeep. (2026-11-12)
 - The weak-signal warning at a real range edge, with the static, at other GUI sizes. (i023, 2026-11-12)
 - The Body tab's 18 px slots at the other seven GUI sizes, a grid wide enough to wrap, the accent rim on the mount in use. (i074, 2026-11-12)
-- A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
-- JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
 - The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
-- The "Standing" log's words in a running game. (i068, 2026-11-12)
 - The top left corner with a datapack of more dust kinds. (2026-11-15)
 - A body stuck in a Sable ship's own blocks, a Hypertube trip, and a lava pool by a stuck body. (i028, 2026-11-12)
 - A dyed light on a Sable ship or a Create contraption. (i008, 2026-11-12)
