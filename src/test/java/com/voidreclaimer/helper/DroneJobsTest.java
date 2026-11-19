@@ -38,4 +38,9 @@ class DroneJobsTest {
     void aRepairPadIsARepairer() {
         assertEquals("repair", DroneJobs.job(HelperLinks.EMPTY.withRepair(new net.minecraft.core.BlockPos(1, 2, 3))));
     }
+
+    @Test
+    void aWatchPadIsAWatcher() {
+        assertEquals("watch", DroneJobs.job(HelperLinks.EMPTY.withWatch(new net.minecraft.core.BlockPos(1, 2, 3))));
+    }
 }

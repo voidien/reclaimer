@@ -113,6 +113,32 @@ class LinkMarksTest {
     }
 
     @Test
+    void aClickOnADroneReadsThePhaseOfItsOwnJobAndEveryLineIsWritten() throws Exception {
+        HelperLinks repair = HelperLinks.EMPTY.withRepair(C);
+        assertEquals("repair_at_pad", LinkMarks.phaseWord(repair, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.AT_PAD),
+                "a repair drone said the ferry's phase");
+        assertEquals("to_source", LinkMarks.phaseWord(HelperLinks.EMPTY.withSource(A).withDestination(B), Ferry.Phase.TO_SOURCE, Mining.Phase.DIGGING,
+                Collecting.Phase.GATHERING, Repairing.Phase.WORKING));
+        assertEquals("digging", LinkMarks.phaseWord(HelperLinks.EMPTY.withMine(A).withDestination(B), Ferry.Phase.IDLE, Mining.Phase.DIGGING,
+                Collecting.Phase.IDLE, Repairing.Phase.IDLE));
+        assertEquals("gathering", LinkMarks.phaseWord(HelperLinks.EMPTY.withCollect(A), Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.GATHERING,
+                Repairing.Phase.IDLE));
+        com.google.gson.JsonObject lang;
+        try (java.io.Reader in = new java.io.InputStreamReader(LinkMarksTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            lang = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+        }
+        List<String> missing = new java.util.ArrayList<>();
+        for (Repairing.Phase phase : Repairing.Phase.values()) {
+            String key = "message.void_reclaimer.helper.status." + LinkMarks.phaseWord(repair, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE, phase);
+            if (!lang.has(key)) {
+                missing.add(key);
+            }
+        }
+        assertEquals(List.of(), missing, "a click on a repair drone in these phases would read a raw key");
+    }
+
+    @Test
     void theRepairJobGoesToItsWorkOrItsPadAndHoldsWithNoPad() {
         assertEquals(Repairing.Phase.IDLE, Repairing.after(false, true, true, true, true));
         assertEquals(Repairing.Phase.NO_PAD, Repairing.after(true, false, true, true, true), "a drone worked or waited with its pad gone");
@@ -124,5 +150,35 @@ class LinkMarksTest {
         assertFalse(Repairing.moving(Repairing.Phase.AT_PAD) || Repairing.moving(Repairing.Phase.NO_PAD) || Repairing.moving(Repairing.Phase.WORKING));
         assertTrue(Repairing.waiting(Repairing.Phase.AT_PAD) && Repairing.waiting(Repairing.Phase.NO_PAD));
         assertFalse(Repairing.waiting(Repairing.Phase.TO_WORK) || Repairing.waiting(Repairing.Phase.WORKING), "a drone at work reads as waiting");
+    }
+
+    @Test
+    void aWatchDroneMarksItsPadHeadsThereOnlyOnItsWayAndSaysItsOwnPhase() throws Exception {
+        HelperLinks watch = HelperLinks.EMPTY.withWatch(C);
+        assertEquals(List.of(new LinkMarks.Mark(C, "hud.void_reclaimer.helper.link.watch")), LinkMarks.marks(watch));
+        assertTrue(LinkMarks.legs(watch).isEmpty(), "a watch drone has no route between links");
+        assertEquals(Optional.of(C), LinkMarks.heading(watch, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.IDLE,
+                Watching.Phase.TO_PAD));
+        assertEquals(Optional.empty(), LinkMarks.heading(watch, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.TO_PAD,
+                Watching.Phase.WATCHING), "a watch drone read another job's phase");
+        assertEquals("watch_watching", LinkMarks.phaseWord(watch, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.AT_PAD,
+                Watching.Phase.WATCHING), "a watch drone said another job's phase");
+        com.google.gson.JsonObject lang;
+        try (java.io.Reader in = new java.io.InputStreamReader(LinkMarksTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            lang = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+        }
+        List<String> missing = new java.util.ArrayList<>();
+        for (Watching.Phase phase : Watching.Phase.values()) {
+            String key = "message.void_reclaimer.helper.status." + LinkMarks.phaseWord(watch, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE,
+                    Repairing.Phase.IDLE, phase);
+            if (!lang.has(key)) {
+                missing.add(key);
+            }
+        }
+        if (!lang.has("hud.void_reclaimer.helper.link.watch")) {
+            missing.add("hud.void_reclaimer.helper.link.watch");
+        }
+        assertEquals(List.of(), missing, "a watch drone would read a raw key");
     }
 }
