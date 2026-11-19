@@ -1615,9 +1615,9 @@ public final class CCRealComputerGameTests {
                         pace();
                         List<String> lines = printed(helper, folder);
                         helper.assertTrue(lines.size() == 5 && lines.get(0).equals("Dispatching from 1 gun to 1 catcher. Hold Ctrl+T to stop.")
-                                && lines.get(1).equals("left waits: it has no energy.")
-                                && lines.get(2).equals("left fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
-                                && lines.get(3).equals("right caught it. 1 sent, 1 caught.") && lines.get(4).equals("left waits: its hold is empty."),
+                                && lines.get(1).equals("right waits: it has no energy.")
+                                && lines.get(2).equals("right fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
+                                && lines.get(3).equals("left caught it. 1 sent, 1 caught.") && lines.get(4).equals("right waits: its hold is empty."),
                                 "dispatch printed " + lines + ": the want of energy once, the shot, the catch and the empty hold");
                     })
                     .thenExecute(() -> {
@@ -1674,9 +1674,9 @@ public final class CCRealComputerGameTests {
                         pace();
                         List<String> lines = printed(helper, folder);
                         helper.assertTrue(lines.size() == 4 && lines.get(0).equals("Dispatching from 1 gun to 1 catcher. Hold Ctrl+T to stop.")
-                                && lines.get(1).equals("left fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
-                                && lines.get(2).equals("It came down beside right, or was knocked off course. 1 sent, 0 caught.")
-                                && lines.get(3).equals("left waits: its hold is empty."),
+                                && lines.get(1).equals("right fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
+                                && lines.get(2).equals("It came down beside left, or was knocked off course. 1 sent, 0 caught.")
+                                && lines.get(3).equals("right waits: its hold is empty."),
                                 "dispatch printed " + lines + ": the shot, the crate coming down beside the Catcher, and the empty hold");
                     })
                     .thenExecute(() -> {
