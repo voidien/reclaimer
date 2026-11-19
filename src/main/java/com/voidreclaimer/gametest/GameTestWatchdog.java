@@ -3,7 +3,13 @@ package com.voidreclaimer.gametest;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
@@ -16,7 +22,9 @@ import java.util.function.LongSupplier;
  * this prints every thread's stack, then halts with status 124, as {@code timeout} does; Gradle reports that as a failed run.
  *
  * <p>The limit is {@code -PgametestMaxSeconds} (build.gradle passes it on as {@link #PROPERTY}); 0 is none, and the warm server
- * ({@link WarmRuns}), which stays up on purpose, has none.
+ * ({@link WarmRuns}), which stays up on purpose, has none. It is counted from the JVM's start, not from the mod's loading 15 to 20 s
+ * later, so it stays close to {@code tools/gametest.sh}'s own clock; the dump's first line says when it fired and when the JVM began,
+ * in the log's own clock, to set against the log's lines.
  */
 public final class GameTestWatchdog {
     public static final String PROPERTY = "void_reclaimer.gametestMaxSeconds";
@@ -45,15 +53,36 @@ public final class GameTestWatchdog {
         return limitSeconds > 0 && nowNanos - startNanos >= limitSeconds * 1_000_000_000L;
     }
 
+    /**
+     * The {@link System#nanoTime} at which a JVM that began at {@code jvmStartMillis} (wall clock) began, read at {@code nowNanos} and
+     * {@code nowMillis}: the watch counts from there. A start not known (0 or below) or later than now counts from now.
+     */
+    static long startNanos(long nowNanos, long nowMillis, long jvmStartMillis) {
+        if (jvmStartMillis <= 0 || jvmStartMillis > nowMillis) {
+            return nowNanos;
+        }
+        return nowNanos - (nowMillis - jvmStartMillis) * 1_000_000L;
+    }
+
+    /** The dump's first line: the limit, when it fired and when the JVM began, as {@code HH:mm:ss} in the log's own clock. */
+    static String header(long limitSeconds, LocalTime now, LocalTime began) {
+        DateTimeFormatter clock = DateTimeFormatter.ofPattern("HH:mm:ss");
+        return "VR_WATCHDOG at " + now.format(clock) + ": the GameTest server ran " + limitSeconds + " s (since the JVM began at "
+                + began.format(clock) + ") without ending; thread dump, then halt";
+    }
+
     /** Starts the watch on the GameTest server, if the build gave it a limit. */
     public static void start() {
         long limit = limitSeconds(System.getProperty(PROPERTY));
         if (limit == 0 || WarmRuns.on()) {
             return;
         }
+        long jvmStart = jvmStartMillis();
+        long begun = startNanos(System.nanoTime(), System.currentTimeMillis(), jvmStart);
+        LocalTime began = LocalTime.ofInstant(Instant.ofEpochMilli(jvmStart > 0 ? jvmStart : System.currentTimeMillis()), ZoneId.systemDefault());
         Thread dog = new Thread(() -> {
-            if (watch(System.nanoTime(), limit, System::nanoTime, GameTestWatchdog::sleep)) {
-                haltWithDump(limit);
+            if (watch(begun, limit, System::nanoTime, GameTestWatchdog::sleep)) {
+                haltWithDump(limit, began);
             }
         }, "void_reclaimer-gametest-watchdog");
         dog.setDaemon(true);
@@ -76,6 +105,15 @@ public final class GameTestWatchdog {
         return true;
     }
 
+    /** When this JVM began, by the wall clock; 0 if the runtime can't say. */
+    private static long jvmStartMillis() {
+        try {
+            return ManagementFactory.getRuntimeMXBean().getStartTime();
+        } catch (RuntimeException | LinkageError e) {
+            return 0L;
+        }
+    }
+
     /** Sleeps one poll; false if the thread was interrupted. */
     private static boolean sleep() {
         try {
@@ -87,7 +125,7 @@ public final class GameTestWatchdog {
         }
     }
 
-    private static void haltWithDump(long limitSeconds) {
+    private static void haltWithDump(long limitSeconds, LocalTime began) {
         Thread killer = new Thread(() -> {
             try {
                 Thread.sleep(DUMP_SECONDS * 1000);
@@ -98,7 +136,8 @@ public final class GameTestWatchdog {
         }, "void_reclaimer-gametest-watchdog-killer");
         killer.setDaemon(true);
         killer.start();
-        StringBuilder dump = new StringBuilder("VR_WATCHDOG: the GameTest server ran " + limitSeconds + " s without ending; thread dump, then halt\n");
+        LocalTime now = LocalTime.now().truncatedTo(ChronoUnit.SECONDS);
+        StringBuilder dump = new StringBuilder(header(limitSeconds, now, began)).append('\n');
         for (Map.Entry<Thread, StackTraceElement[]> thread : Thread.getAllStackTraces().entrySet()) {
             dump.append('"').append(thread.getKey().getName()).append("\" ").append(thread.getKey().getState()).append('\n');
             for (StackTraceElement frame : thread.getValue()) {

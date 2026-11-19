@@ -7,6 +7,10 @@ import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -139,6 +143,45 @@ public class BodyHarmGameTests {
                 TestPlayers.remove(player);
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * A body inside a vessel's own blocks (a vessel assembled round it) is moved out of them, to the nearest spot clear of the vessel and the
+     * world: vanilla's check reads only the world's blocks, so the move never started (i028's look, 2026-11-19).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyInsideAVesselsBlocksIsMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_500, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 7, 6))) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, 4000, null);
+            ServerSubLevel vessel = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
+            vessel.setName("Stuck body " + pos.getX());
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                TestPlayers.endSpawnProtection(player);
+                try {
+                    helper.assertTrue(level.noCollision(player) && !player.isInWall(), "the world's blocks were not taken into the vessel");
+                    helper.assertTrue(BodyHarm.inVessel(level, player.getBoundingBox()), "the body does not start inside the vessel's blocks");
+                    // The move itself, with no tick after it: a body the server puts inside a vessel's blocks is lifted onto them by its next
+                    // ticks (seen with the spot check left out: it ended on the vessel's top), which would hide a spot chosen inside.
+                    BodyHarm.relieve(player);
+                    helper.assertTrue(!BodyHarm.inVessel(level, player.getBoundingBox()), "the body is still inside the vessel's blocks at " + player.position());
+                    helper.assertTrue(level.noCollision(player) && !level.containsAnyLiquid(player.getBoundingBox()), "the body was moved into the world's blocks");
+                    helper.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(pos)) <= BodyHarm.NEAR_RADIUS * 1.8, "and not far: it is at " + player.position());
+                } finally {
+                    TestPlayers.remove(player);
+                    SubLevelContainer.getContainer(level).removeSubLevel(vessel, SubLevelRemovalReason.REMOVED);
+                }
+                helper.succeed();
+            });
         });
     }
 
