@@ -41,6 +41,19 @@ public final class Stations {
         CORES.add(core);
     }
 
+    /**
+     * Whether a loaded heart other than {@code except}, in any level, holds station id {@code id}: two Cores with one id confuse
+     * everything that looks a station up by it. Server thread only.
+     */
+    static boolean held(UUID id, StationHeart except) {
+        for (StationHeart heart : CORES) {
+            if (heart != except && !heart.isRemoved() && heart.id().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The hearts of {@code level} that are loaded now, for a readout. Server thread only. */
     public static List<StationHeart> hearts(ServerLevel level) {
         List<StationHeart> hearts = new ArrayList<>();
