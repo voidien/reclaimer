@@ -895,6 +895,77 @@ public final class CCRealComputerGameTests {
         });
     }
 
+    private static final int ANCHOR_CHEST_COMPUTER = 5_226_027;
+
+    /**
+     * The twin of the Station Core test, for the Station Anchor (the Anchor's own {@code getChestSize()} and {@code list()}, and CC: Tweaked's
+     * inventory {@code size()} and {@code getItemDetail()}): a real computer beside a fresh Anchor, whose chest holds a diamond stack and an
+     * iron stack in two open slots, and an emerald stack left in a slot that is closed now (what a bigger station left behind). It pins what a
+     * real computer sees: the types (the Anchor's own, then CC's generic inventory and energy ones), how many methods are named {@code list}, the slots open now ({@code getChestSize()}, three on a fresh
+     * Anchor), CC's {@code size()} (every slot the chest can ever have, 128), and the stacks {@code list()} gives, closed slot included,
+     * which is what a hopper's side and the screen do too (a closed slot gives up what it holds). The GameTest that calls the Lua class
+     * ({@code AnchorChestGameTests}) cannot show which {@code list} a script reaches, or what CC's {@code size()} says of the closed slots.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerReadsTheStationAnchorsChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos anchorAt = computerAt.east();
+            level.setBlock(anchorAt, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) level.getBlockEntity(anchorAt);
+            helper.assertTrue(anchor != null, "the Station Anchor has no block entity");
+            for (int slot = 0; slot < com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT; slot++) {
+                anchor.chest().setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            anchor.chest().setStackInSlot(0, new ItemStack(Items.DIAMOND, 4));
+            anchor.chest().setStackInSlot(2, new ItemStack(Items.IRON_INGOT, 7));
+            anchor.chest().setStackInSlot(100, new ItemStack(Items.EMERALD, 2));
+            int open = anchor.chestSlots();
+            helper.assertTrue(open == com.voidreclaimer.Config.ANCHOR_CHEST_SLOTS.get() && open < 100,
+                    "a fresh Anchor opens its first slots only, so slot 100 is closed: " + open + " slots are open");
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ANCHOR_CHEST_COMPUTER, wrapped("""
+                        local anchor = peripheral.wrap("left")
+                        print("types " .. table.concat({ peripheral.getType("left") }, " "))
+                        local lists = 0
+                        for _, method in ipairs(peripheral.getMethods("left")) do
+                          if method == "list" then lists = lists + 1 end
+                        end
+                        print("methods named list " .. lists)
+                        print("chest " .. anchor.getChestSize())
+                        print("size " .. anchor.size())
+                        local items = anchor.list()
+                        for slot = 1, anchor.size() do
+                          if items[slot] then print("slot " .. slot .. " " .. items[slot].name .. " " .. items[slot].count) end
+                        end
+                        local detail = anchor.getItemDetail(1)
+                        print("detail " .. detail.name .. " " .. detail.count)"""));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.get(0).equals("types void_reclaimer:station_anchor inventory energy_storage"), "the Anchor's types: " + lines);
+                helper.assertTrue(lines.get(1).equals("methods named list 1"), "the methods named list: " + lines);
+                helper.assertTrue(lines.get(2).equals("chest " + open), "getChestSize is the slots open now, " + open + ": " + lines);
+                helper.assertTrue(lines.get(3).equals("size " + com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT), "CC's size() is every slot the chest can have: " + lines);
+                helper.assertTrue(lines.get(4).equals("slot 1 minecraft:diamond 4") && lines.get(5).equals("slot 3 minecraft:iron_ingot 7"), "the stacks list() gives: " + lines);
+                helper.assertTrue(lines.get(6).equals("slot 101 minecraft:emerald 2"), "the stack in a closed slot: " + lines);
+                helper.assertTrue(lines.get(7).equals("detail minecraft:diamond 4"), "getItemDetail(1): " + lines);
+                helper.assertTrue(lines.size() == 8, "more printed than expected: " + lines);
+                for (int slot = 0; slot < com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT; slot++) {
+                    anchor.chest().setStackInSlot(slot, ItemStack.EMPTY);
+                }
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(anchorAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
     private static final int BRAKING_COMPUTER = 5_226_024;
 
     /**
