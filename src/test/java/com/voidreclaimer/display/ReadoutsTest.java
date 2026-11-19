@@ -115,4 +115,20 @@ class ReadoutsTest {
         fits(Readouts.cloud(new Readouts.Cloud(name, 1)));
         fits(Readouts.device(new Readouts.Device(name, most, most, "Hydrogen Gas", most, most)));
     }
+
+    @Test
+    void theWearReadoutCountsByStageAndNamesTheBlocksMostMissing() {
+        assertEquals(List.of("CONDITION", "Not aboard a vessel"), Readouts.wear(new Readouts.Wear(false, 0, 0, 0, 0, List.of())));
+        assertEquals(List.of("CONDITION", "No blocks that wear"), Readouts.wear(new Readouts.Wear(true, 0, 0, 0, 0, List.of())));
+        // 6 whole, 2 worn, 1 damaged, 1 failing: 18 + 4 + 1 of 30 stages left.
+        List<String> lines = Readouts.wear(new Readouts.Wear(true, 6, 2, 1, 1, List.of(new Readouts.Missing("truss", 1),
+                new Readouts.Missing("hull_plating", 4), new Readouts.Missing("deck_grating", 1), new Readouts.Missing("viewport", 2))));
+        assertEquals(List.of("CONDITION", "Condition 77%", "Whole 6  Worn 2", "Damaged 1  Failing 1", "Missing 8 blocks",
+                "  Hull plating x4", "  Viewport x2", "  Deck grating x1"), lines);
+        assertEquals("Missing 1 block", Readouts.wear(new Readouts.Wear(true, 1, 0, 0, 0, List.of(new Readouts.Missing("truss", 1)))).get(4));
+        for (String line : lines) {
+            assertTrue(line.length() <= 48, line);
+        }
+        assertTrue(Readouts.named("a_very_long_block_name_from_some_addon_that_goes_on").length() <= 36);
+    }
 }
