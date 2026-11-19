@@ -147,7 +147,7 @@ public final class AnchorHoldGameTests {
 
     /**
      * An Anchor holds only a station (the owner's answers of 2026-11-12): charged and switched to hold aboard a ship built another
-     * way, it reads "Can't hold: this vessel isn't its station", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
+     * way, it reads "Can't hold: not its station", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
      * station, the same Anchor stops it, though another heart assembled it: a Station Core, or an Anchor no longer aboard.
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_own_station")

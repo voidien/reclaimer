@@ -169,10 +169,16 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));
         graphics.drawString(font, amount, right - font.width(amount), RESERVE_Y, Kit.TEXT, false);
         int state = menu.state();
-        graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity(), menu.lowShare()), false);
+        Component use = null;
         if (state == AnchorRules.HOLDING) {
             int seconds = AnchorRules.secondsLeft(menu.reserve(), menu.upkeep());
-            Component use = seconds < 0 ? Component.translatable(KEY + "free") : Component.translatable(KEY + "use", menu.upkeep(), lasts(seconds));
+            use = seconds < 0 ? Component.translatable(KEY + "free") : Component.translatable(KEY + "use", menu.upkeep(), lasts(seconds));
+        }
+        // The state line is cut with an ellipsis to the room the use line leaves, as the name is: a long text must not run past the frame.
+        int stateRoom = right - StationAnchorMenu.SLOT_X - (use == null ? 0 : font.width(use) + LABEL_GAP);
+        graphics.drawString(font, fit(font, Component.translatable(KEY + "state." + state).getString(), stateRoom), StationAnchorMenu.SLOT_X, STATE_Y,
+                colour(state, menu.reserve(), menu.capacity(), menu.lowShare()), false);
+        if (use != null) {
             graphics.drawString(font, use, right - font.width(use), STATE_Y, Kit.DIM, false);
         }
         Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())
