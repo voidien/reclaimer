@@ -396,12 +396,18 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onBlockMend(com.voidreclaimer.api.event.BlockMendEvent event) {
+        if (MEND_CAUSES.containsKey(event.getPos())) {
+            MEND_CAUSES.put(event.getPos().immutable(), event.getCause());
+        }
         if (MEND_REFUSED.contains(event.getPos())) {
             event.setCanceled(true);
         } else if (MEND_DOUBLED.contains(event.getPos())) {
             event.setStages(event.getStages() * 2);
         }
     }
+
+    /** A place put in this map with any value gets the cause of the last mend there, as its {@code BlockMendEvent} said it. */
+    static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> MEND_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
     static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
