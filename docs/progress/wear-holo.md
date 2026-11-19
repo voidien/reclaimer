@@ -26,7 +26,7 @@ The second part of PR 8, `wear-readout`.
 - Lang: `holo_readout.void_reclaimer.wear` (runData).
 - Docs: `docs/design/plans.md` (the built-in readouts, 8b done).
 
-Not seen in a client: looked at with the other text of this stretch in one client check at its end.
+Seen in a client on 2026-11-18 (`drone-waiting-for`): "Not aboard a vessel" before assembly, then "Condition 80%", the counts, and after a spin "No blocks that wear", "Missing 5 blocks", "Hull plating x5".
 
 ## Decisions pending (for the owner)
 - **The wear readout shows a condition share, the counts and the three blocks most missing** (Running row `n1118c-wear-holo-lines`). The share says at a glance how a vessel stands, and the missing names are what to bring. The other ways: the counts alone; or every missing kind, which fills the eight lines.
