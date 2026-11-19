@@ -81,4 +81,14 @@ class WatchSightTest {
         assertEquals(WatchSight.Rocks.NONE, quiet);
         assertTrue(quiet.news(quiet.next(1)), "rocks after a quiet spell were not told");
     }
+
+    @Test
+    void thePadsSignalGrowsWithTheWeatherAndRocksAreFull() {
+        assertEquals(0, WatchSight.signal(Optional.empty(), false), "calm gave a signal");
+        assertEquals(5, WatchSight.signal(Optional.of(Kind.FORMING), false));
+        assertEquals(10, WatchSight.signal(Optional.of(Kind.WARNING), false));
+        assertEquals(15, WatchSight.signal(Optional.of(Kind.ACTIVE), false));
+        assertEquals(15, WatchSight.signal(Optional.empty(), true), "rocks on course are not full strength");
+        assertEquals(15, WatchSight.signal(Optional.of(Kind.FORMING), true), "rocks gave less while weather formed");
+    }
 }

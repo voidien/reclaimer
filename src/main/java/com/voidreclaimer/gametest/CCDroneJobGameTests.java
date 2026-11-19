@@ -320,9 +320,11 @@ public final class CCDroneJobGameTests {
     /**
      * The watch drone's warnings (PR 2): at its pad it tells each change of its level's weather once, to a player within its watch and to a
      * computer listening to the pad, and not to its owner far away with no relay network to reach them; a warning an addon cancels is told
-     * to nobody, and stays told; a storm's end names the storm; a debris rock on course for the pad is told.
+     * to nobody, and stays told; a storm's end names the storm; a debris rock on course for the pad is told. The pad's redstone (PR 3)
+     * lights a lamp beside it at each stage's strength, the cancelled warning's too, goes dark when the storm is over, and falls when the
+     * drone is gone.
      */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "watch_weather")
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "watch_weather")
     public static void aWatchDroneTellsEachChangeOfTheWeatherAndRocksOnCourse(GameTestHelper helper) {
         BlockPos pos = new BlockPos(528_800, 80, 0);
         NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
@@ -332,6 +334,8 @@ public final class CCDroneJobGameTests {
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
             level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
             ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            BlockPos lamp = pos.east();
+            level.setBlock(lamp, net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 3);
             CCPeripheralGameTests.TestComputer computer = new CCPeripheralGameTests.TestComputer("top");
             helper.assertTrue(lua.listen(pad, computer) && !lua.listen(pad, computer), "listen answers true once, then false");
             ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 6.5);
@@ -352,6 +356,7 @@ public final class CCDroneJobGameTests {
             ResourceLocation storm = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(drone.watchPhase() == com.voidreclaimer.helper.Watching.Phase.WATCHING, "not watching yet"))
+                    .thenExecuteAfter(30, () -> signal(helper, level, lua, pad, lamp, 0, "calm"))
                     .thenExecute(() -> level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER,
                             new com.voidreclaimer.weather.WeatherState(Optional.empty(), 0, 0, 0f, 200)))
                     .thenExecuteAfter(30, () -> {
@@ -360,17 +365,20 @@ public final class CCDroneJobGameTests {
                                 "forming weather told the computer " + java.util.Arrays.toString(told));
                         helper.assertTrue(watchLines(nearSaid).equals(List.of("message.void_reclaimer.helper.watch.forming")),
                                 "a player within the watch read " + watchLines(nearSaid));
+                        signal(helper, level, lua, pad, lamp, 5, "forming weather");
                         level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(Optional.of(storm), 100, 100, 0.8f, -1));
                     })
                     .thenExecuteAfter(30, () -> {
                         Object[] told = lastWatch(computer);
                         helper.assertTrue(told != null && "warning".equals(told[2]) && storm.toString().equals(told[3]), "a warning told the computer " + java.util.Arrays.toString(told));
+                        signal(helper, level, lua, pad, lamp, 10, "a warning");
                         drone.addTag(TestEventListeners.QUIET_WATCH);
                         level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(Optional.of(storm), 0, 100, 0.8f, -1));
                     })
                     .thenExecuteAfter(30, () -> {
                         helper.assertTrue(watchCount(computer) == 2 && watchLines(nearSaid).size() == 2, "a cancelled warning was told: "
                                 + watchCount(computer) + " events, " + watchLines(nearSaid));
+                        signal(helper, level, lua, pad, lamp, 15, "an active storm whose warning was cancelled");
                         drone.removeTag(TestEventListeners.QUIET_WATCH);
                         level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(Optional.empty(), 0, 0, 0f, 5000));
                     })
@@ -378,6 +386,7 @@ public final class CCDroneJobGameTests {
                         Object[] told = lastWatch(computer);
                         helper.assertTrue(watchCount(computer) == 3 && told != null && "over".equals(told[2]) && storm.toString().equals(told[3]),
                                 "the end of the storm told the computer " + java.util.Arrays.toString(told) + ", " + watchCount(computer) + " events");
+                        signal(helper, level, lua, pad, lamp, 0, "the storm over");
                         // A rock 20 blocks out, passing 8 blocks over the pad.
                         com.voidreclaimer.weather.DebrisRock.launch(level, Vec3.atCenterOf(pos).add(20, 8, 0), new Vec3(-0.5, 0, 0));
                     })
@@ -385,15 +394,58 @@ public final class CCDroneJobGameTests {
                         Object[] told = lastWatch(computer);
                         List<String> lines = watchLines(nearSaid);
                         List<String> ownerLines = watchLines(ownerSaid);
+                        int rocks = lua.getWatchSignal(pad);
+                        boolean rocksLit = level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT);
                         tidy.run();
+                        helper.assertTrue(rocks == 15 && rocksLit, "a rock on course gave " + rocks + ", the lamp lit " + rocksLit);
                         helper.assertTrue(told != null && "rocks".equals(told[2]) && Integer.valueOf(1).equals(told[5]), "a rock on course told the computer "
                                 + java.util.Arrays.toString(told));
                         helper.assertTrue(lines.equals(List.of("message.void_reclaimer.helper.watch.forming", "message.void_reclaimer.helper.watch.warning",
                                 "message.void_reclaimer.helper.watch.over", "message.void_reclaimer.helper.watch.rocks")), "a player within the watch read " + lines);
                         helper.assertTrue(ownerLines.isEmpty(), "the owner, far off with no relay network, read " + ownerLines);
                     })
+                    // The drone is gone: the signal falls within two seconds.
+                    .thenExecuteAfter(60, () -> {
+                        signal(helper, level, lua, pad, lamp, 0, "the drone gone");
+                        level.removeBlock(lamp, false);
+                        level.removeBlock(pos, false);
+                    })
                     .thenSucceed();
         });
+    }
+
+    /**
+     * A pad's watch signal is not saved, so a pad loaded again tells its neighbours once on its first tick: a lamp lit from before the save,
+     * with no watch drone left to light it, goes dark (the watch drone, PR 3). The pad is put down without telling its neighbours, as a
+     * chunk loads it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPadLoadedAgainLetsALampItNoLongerLightsGoDark(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(529_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos lamp = pos.east();
+            level.setBlock(lamp, net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            helper.runAfterDelay(10, () -> {
+                boolean lit = level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT);
+                level.removeBlock(lamp, false);
+                level.removeBlock(pos, false);
+                helper.assertFalse(lit, "a lamp the pad no longer lights stayed lit after the pad was loaded again");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The pad gives {@code strength}, and the lamp beside it is lit for any. */
+    private static void signal(GameTestHelper helper, ServerLevel level, ChargingPadPeripheral lua, ChargingPadBlockEntity pad, BlockPos lamp, int strength,
+                               String when) {
+        int given = lua.getWatchSignal(pad);
+        int read = level.getSignal(lamp.west(), net.minecraft.core.Direction.EAST);
+        boolean lit = level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT);
+        helper.assertTrue(given == strength && read == strength && lit == (strength > 0), "with " + when + " the pad gave " + given + " (the world read "
+                + read + "), the lamp lit " + lit + "; wanted " + strength);
     }
 
     /** The watch lines (action bar) a player was sent, by key. */

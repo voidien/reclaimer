@@ -34,6 +34,11 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     /** The player who placed it, whose drones a computer here may give jobs to ({@link DroneJobs#notYours}); null for nobody. */
     @javax.annotation.Nullable
     private java.util.UUID owner;
+    /** The strength a watch drone here last asked for ({@link #watch}), and the game tick it lapses after: not saved. */
+    private int watchWanted;
+    private long watchUntil = Long.MIN_VALUE;
+    /** The strength the neighbours were last told; -1 until the first tick, so a pad that comes back from a save tells them once. */
+    private int watchSignal = -1;
 
     public ChargingPadBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHARGING_PAD.get(), pos, state);
@@ -82,7 +87,27 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return Component.translatable("message.void_reclaimer.charging_pad.state", stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
     }
 
+    /**
+     * A watch drone at this pad asks for a redstone strength ({@link WatchSight#signal}), each second it watches. It lasts two seconds, so a
+     * drone that stops watching (unlinked, gone, its chunk unloaded) lets the signal fall. The pad's own tick tells its neighbours.
+     */
+    public void watch(long gameTime, int strength) {
+        watchWanted = Math.clamp(strength, 0, 15);
+        watchUntil = gameTime + 2L * LOOK_TICKS;
+    }
+
+    /** The redstone strength this pad gives on every side: its watch drone's, 0 without one (the watch drone, PR 3, 2026-11-19). */
+    public int watchSignal() {
+        return Math.max(watchSignal, 0);
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, ChargingPadBlockEntity pad) {
+        int signal = level.getGameTime() <= pad.watchUntil ? pad.watchWanted : 0;
+        if (signal != pad.watchSignal) {
+            pad.watchSignal = signal;
+            // The pad ticks, so its neighbours' chunks are loaded: this loads nothing.
+            level.updateNeighborsAt(pos, state.getBlock());
+        }
         if (level.getGameTime() % LOOK_TICKS == 0) {
             pad.look((ServerLevel) level);
             int shown = java.util.Objects.hash(pad.stored / 100, pad.charging);

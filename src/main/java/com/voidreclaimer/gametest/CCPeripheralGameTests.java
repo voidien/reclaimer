@@ -1811,7 +1811,8 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
             var pad = place(level, pos, ModBlocks.CHARGING_PAD.get(), com.voidreclaimer.helper.ChargingPadBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Charging Pad", "getDronesCharging", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            requireMethods(helper, Lookup.of(level, pos), "Charging Pad", "getDronesCharging", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse",
+                    "getWatchSignal");
             helper.assertTrue(lua.getDronesCharging(pad) == 0 && lua.getEnergy(pad) == 0, "a fresh pad reads as running");
             helper.assertTrue(lua.getEnergyCapacity(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_BUFFER.get(), "the pad's buffer reads " + lua.getEnergyCapacity(pad));
             helper.assertTrue(lua.getEnergyUse(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_PER_TICK.get(), "the pad's use reads " + lua.getEnergyUse(pad));
