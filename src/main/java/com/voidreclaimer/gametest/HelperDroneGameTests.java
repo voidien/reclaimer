@@ -269,10 +269,55 @@ public final class HelperDroneGameTests {
         });
     }
 
-    private static void useOn(ServerLevel level, ServerPlayer player, ItemStack item, BlockPos on) {
+    private static void useOn(ServerLevel level, net.minecraft.world.entity.player.Player player, ItemStack item, BlockPos on) {
         HelperDroneItem drone = (HelperDroneItem) item.getItem();
         drone.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, InteractionHand.MAIN_HAND, item,
                 new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
+    }
+
+    /** The drones that {@code around} holds, after a release: the one a test is looking at. */
+    private static HelperDrone onlyDrone(GameTestHelper helper, ServerLevel level, BlockPos around) {
+        var drones = level.getEntitiesOfClass(HelperDrone.class, new AABB(around).inflate(40));
+        helper.assertTrue(drones.size() == 1, "expected one released drone, found " + drones.size());
+        return drones.get(0);
+    }
+
+    /**
+     * The Known Issue Calls page, 2026-11-19 ({@code n1118g-drone-deployer}): a drone a Create Deployer releases belongs to whoever placed
+     * the Deployer, and when the Deployer does not know who that was, to the nearest real player. A player who is not the placer stands
+     * nearer than anyone else, so a drone given to the nearest player instead of the placer fails the first release.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDroneACreateDeployerReleasesIsItsPlacersElseTheNearestPlayers(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(91_200, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            java.util.UUID placer = java.util.UUID.randomUUID();
+            BlockPos on = pos.south(2);
+
+            ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+            useOn(level, new com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer(level, placer), item, on);
+            helper.assertTrue(item.isEmpty(), "the Deployer's drone item was kept");
+            HelperDrone placed = onlyDrone(helper, level, pos);
+            helper.assertTrue(placer.equals(placed.owner()), "a Deployer that knows its placer released a drone owned by " + placed.owner());
+            removeDrones(level, pos);
+
+            item = new ItemStack(ModItems.HELPER_DRONE.get());
+            useOn(level, new com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer(level, null), item, on);
+            HelperDrone unowned = onlyDrone(helper, level, pos);
+            helper.assertTrue(near.getUUID().equals(unowned.owner()),
+                    "a Deployer with no placer released a drone owned by " + unowned.owner() + ", not the nearest player " + near.getUUID());
+            removeDrones(level, pos);
+
+            item = new ItemStack(ModItems.HELPER_DRONE.get());
+            useOn(level, near, item, on);
+            helper.assertTrue(near.getUUID().equals(onlyDrone(helper, level, pos).owner()), "a player's own drone was not theirs");
+            removeDrones(level, pos);
+            near.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 900)
