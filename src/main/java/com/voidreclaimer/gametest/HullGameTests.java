@@ -865,6 +865,47 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A dye in the off hand, with the main hand empty, dyes a light: a click tries the main hand first and the off hand only when that passes, so
+     * the empty hand's readout must let it through. With nothing to dye, the empty hand still reads the light, and a dye of the light's own colour
+     * in the off hand changes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDyeInTheOffHandDyesAShipLight(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+            level.setBlock(pos, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            helper.assertTrue(click(player, level, pos) == net.minecraft.world.InteractionHand.MAIN_HAND, "an empty hand with nothing in the other did not read the light");
+
+            net.minecraft.world.item.ItemStack reds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, reds);
+            helper.assertTrue(click(player, level, pos) == net.minecraft.world.InteractionHand.OFF_HAND, "the click did not reach the off hand's dye");
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.RED && reds.getCount() == 1,
+                    "a dye in the off hand did not colour the light and get used up: " + colour(level, pos) + ", " + reds.getCount());
+            helper.assertTrue(click(player, level, pos) == net.minecraft.world.InteractionHand.MAIN_HAND && reds.getCount() == 1,
+                    "a dye of the light's own colour in the off hand kept the empty hand from reading it, or was used: " + reds.getCount());
+            TestPlayers.remove(player);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A right-click on the block at {@code pos} as the game makes one: the main hand, then the off hand if the main hand's use took no action.
+     * Which hand took it, or null if neither did.
+     */
+    private static net.minecraft.world.InteractionHand click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.NORTH, pos, false);
+        for (net.minecraft.world.InteractionHand hand : net.minecraft.world.InteractionHand.values()) {
+            if (player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit).consumesAction()) {
+                return hand;
+            }
+        }
+        return null;
+    }
+
     /** What the player's main hand does to the block at {@code pos}, through the game mode as a click does. */
     private static net.minecraft.world.InteractionResult dye(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) {
         var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.NORTH, pos, false);
