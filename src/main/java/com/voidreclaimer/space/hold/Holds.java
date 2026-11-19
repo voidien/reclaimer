@@ -1582,6 +1582,24 @@ public final class Holds {
         }
     }
 
+    /**
+     * A held slime's or magma cube's hop, from their own {@code jumpFromGround}s ({@code HeldSlimeHopMixin}, {@code HeldMagmaHopMixin}),
+     * which set the world's up speed to {@code power} and never reach {@link #jump}: the speed along the frame's up is set to it instead,
+     * as vanilla's sets the world's, so on a turned deck it hops along the deck's up. Other held mobs don't jump. False when not held, and
+     * vanilla's hop goes ahead.
+     */
+    public static boolean hop(LivingEntity entity, double power) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return false;
+        }
+        if (hold.grounded) {
+            Vec3 up = moveUp(hold);
+            hold.velocity = hold.velocity.subtract(up.scale(hold.velocity.dot(up))).add(up.scale(power));
+        }
+        return true;
+    }
+
     /** Vanilla's jump factor of the block at the feet, or of the one under them when that one has none of its own, in the frame. */
     private static double jumpFactor(LivingEntity entity, Hold hold) {
         BlockPos at = BlockPos.containing(hold.feet);
