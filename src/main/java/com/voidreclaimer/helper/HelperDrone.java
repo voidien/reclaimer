@@ -131,6 +131,10 @@ public class HelperDrone extends Entity implements GeoEntity {
     private final java.util.Map<BlockPos, Skip> repairSkipped = new java.util.HashMap<>();
     @Nullable
     private UUID owner;
+    /** What the watch job last told ({@link WatchWarnings}); not saved. */
+    private Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> watchSeen = Optional.empty();
+    private Optional<net.minecraft.resources.ResourceLocation> watchWeather = Optional.empty();
+    private WatchSight.Rocks watchRocks = WatchSight.Rocks.NONE;
     /** Mining: the rock being worked, how long it has been dug, and when to look for a rock again. */
     @Nullable
     private BlockPos rock;
@@ -765,6 +769,37 @@ public class HelperDrone extends Entity implements GeoEntity {
             atPad = fly(spotFor(pad));
         }
         setWatchPhase(Watching.after(links.complete(), padThere, atPad));
+        if (watchPhase() != Watching.Phase.WATCHING) {
+            // Back at the pad it tells what is going on again.
+            watchSeen = Optional.empty();
+            watchWeather = Optional.empty();
+            watchRocks = WatchSight.Rocks.NONE;
+        } else if (tickCount % 20 == 0) {
+            WatchWarnings.second(server, this, pad);
+        }
+    }
+
+    /** The weather stage the watch last told of (not saved: a drone loaded again tells what is going on). */
+    Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> watchSeen() {
+        return watchSeen;
+    }
+
+    /** The weather the watch last named, kept so it can say which storm is over. */
+    Optional<net.minecraft.resources.ResourceLocation> watchWeather() {
+        return watchWeather;
+    }
+
+    void watchSaw(Optional<com.voidreclaimer.api.event.WatchDroneWarningEvent.Kind> stage, Optional<net.minecraft.resources.ResourceLocation> weather) {
+        watchSeen = stage;
+        watchWeather = weather;
+    }
+
+    WatchSight.Rocks watchRocks() {
+        return watchRocks;
+    }
+
+    void watchRocks(WatchSight.Rocks rocks) {
+        watchRocks = rocks;
     }
 
     /**
