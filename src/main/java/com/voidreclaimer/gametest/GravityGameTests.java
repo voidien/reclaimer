@@ -461,6 +461,65 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * i084, gravity sync PR 1: a player is sent the placed fields whose reach comes within {@code GravitySync.NEAR} of it, once while they
+     * stay the same; one it was sent is kept {@code GravitySync.KEEP} blocks further, and past that it is sent an empty list.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPlayerIsSentTheFieldsNearItWhenTheyChange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(341_600, 230, 7_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            double radius = com.voidreclaimer.Config.DENSE_CORE_RADIUS.get();
+            double near = com.voidreclaimer.space.GravitySync.NEAR;
+            double keep = com.voidreclaimer.space.GravitySync.KEEP;
+            Vec3 core = Vec3.atCenterOf(pos);
+            // Within NEAR of the field's reach but past NEAR from its source, so a field sent by its source's distance alone is not; then
+            // just past NEAR of its reach, where one already sent is kept; then past KEEP too.
+            java.util.List<Vec3> spots = java.util.List.of(core.add(radius + near - 4.0, -0.5, 0.0), core.add(radius + near + 4.0, -0.5, 0.0),
+                    core.add(radius + near + keep + 4.0, -0.5, 0.0));
+            var player = TestPlayers.survivalInDeepSpace(helper, spots.get(0).x, spots.get(0).y, spots.get(0).z);
+            var told = TestPlayers.record(player, com.voidreclaimer.network.GravityFieldsPayload.TYPE);
+            Runnable clean = () -> {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            };
+            java.util.function.BiConsumer<Boolean, String> check = (ok, message) -> {
+                if (!ok) {
+                    clean.run();
+                    helper.fail(message);
+                }
+            };
+            level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                var fields = com.voidreclaimer.space.GravityFields.fields(level);
+                var server = fields.stream().filter(field -> field.localCentre().equals(core)).toList();
+                // A generated rock's Dense Core near the spots would add sends of its own: say so rather than miscount.
+                var strays = fields.stream().filter(field -> !field.localCentre().equals(core)
+                        && spots.stream().anyMatch(spot -> field.centre().distanceTo(spot) <= field.radius() + near + keep)).toList();
+                check.accept(strays.isEmpty(), "another source is in reach of the test's spots: " + strays);
+                check.accept(server.size() == 1, "the server has no field of the Dense Core: " + fields);
+                check.accept(told.size() == 1, "the player was sent " + told.size() + " lists in 10 ticks, not one: " + told);
+                var sent = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0)).fields();
+                check.accept(sent.equals(java.util.List.of(com.voidreclaimer.space.GravitySync.Sent.of(server.get(0)))) && sent.get(0).ship().isEmpty(),
+                        "the player was sent " + sent + " for the Dense Core's field " + server.get(0));
+                player.teleportTo(spots.get(1).x, spots.get(1).y, spots.get(1).z);
+                helper.runAfterDelay(5, () -> {
+                    check.accept(told.size() == 1, "a player 4 blocks past NEAR of the field it was sent was sent " + told.subList(1, told.size())
+                            + ": it keeps the field KEEP blocks further");
+                    player.teleportTo(spots.get(2).x, spots.get(2).y, spots.get(2).z);
+                    helper.runAfterDelay(5, () -> {
+                        clean.run();
+                        helper.assertTrue(told.size() == 2 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(1)).fields().isEmpty(),
+                                "a player gone past KEEP too was not sent an empty list: " + told);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Track G1: a point field with a negative strength pushes an item and an XP orb out from the generator, and leaves alone what is outside it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aNegativePointFieldPushesItemsOut(GameTestHelper helper) {
