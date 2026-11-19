@@ -2531,6 +2531,7 @@ class LuaProgramsTest {
             __velocity = { surge = 8, sway = 0, heave = 0, speed = 12.34 }
             __attitude = { pitch = 0, roll = 0, heading = 270 }
             __autopilot, __holes, __orbit, __approach = nil, {}, nil, nil
+            __g = { reading = 0, load = 0, limit = 10 }
             __helm = {
               isOnShip = function() return __onShip ~= false end,
               isDocked = function() return __docked end,
@@ -2548,6 +2549,7 @@ class LuaProgramsTest {
               getBlackHoles = function() return __holes end,
               getOrbit = function() return __orbit end,
               getApproach = function() return __approach end,
+              getG = function() return __g end,
             }
             __size = { 8, 48 }
             __board = {
@@ -2593,6 +2595,29 @@ class LuaProgramsTest {
                 "board: THE BRIDGE: Wanderer | Flown by Ada | Speed 20.1 blocks/s, heading 358 (north) | 4 thrusters: fuel 60%, energy 75%",
                 "sleep 2",
                 "sleep 2"), result.out(), "a look that changes nothing a line says writes nothing: fuel 59.6 is still 60%");
+    }
+
+    @Test
+    void bridgeSaysHowHardTheHullIsPulledAgainstTheLoadItHoldsAndWhenToEaseOff() throws IOException {
+        // Under the line the pull is a line of its own, right under the supplies; over four fifths of the limit it says to ease off.
+        assertEquals(BRIDGE_BOARD + " | G 2.3, load 1.2 of 10",
+                board(bridge("__g = { reading = 2.34, load = 1.2, limit = 10 }")).get(0));
+        assertEquals(BRIDGE_BOARD + " | G 9.0, load 8.0 of 10, ease off",
+                board(bridge("__g = { reading = 9.04, load = 8.0, limit = 10 }")).get(0));
+        // With wear off the limit is 0: the pull and the load, and no "of".
+        assertEquals(BRIDGE_BOARD + " | G 4.0, load 3.0",
+                board(bridge("__g = { reading = 4.0, load = 3.0, limit = 0 }")).get(0));
+        // The load still cooling after the pull has stopped is worth a line; both under a twentieth of a g are not.
+        assertEquals(BRIDGE_BOARD + " | G 0.0, load 0.5 of 10", board(bridge("__g = { reading = 0.0, load = 0.5, limit = 10 }")).get(0));
+        assertEquals(BRIDGE_BOARD, board(bridge("__g = { reading = 0.04, load = 0.04, limit = 10 }")).get(0));
+    }
+
+    @Test
+    void bridgeKeepsTheGLineAheadOfTheAutopilotAndOffAFullBoard() throws IOException {
+        String board = board(bridge("__g = { reading = 1.0, load = 1.0, limit = 10 }; __autopilot = { command = \"holdPosition\", x = 1, y = 2, z = 3 }")).get(0);
+        String[] rows = board.substring("board: ".length()).split(" \\| ");
+        assertEquals("G 1.0, load 1.0 of 10", rows[4]);
+        assertTrue(rows[5].startsWith("Autopilot: "), "the autopilot line comes after the G line: " + board);
     }
 
     @Test

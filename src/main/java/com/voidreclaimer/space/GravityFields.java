@@ -108,6 +108,12 @@ public final class GravityFields {
      */
     public static volatile java.util.function.Function<Level, List<GravitySync.Sent>> clientSent = level -> null;
 
+    /**
+     * On the player's own client, the place the server last sent of a vessel outside the chunks it is sent ({@link GravitySync.Far}), or
+     * null for none. Installed by the client.
+     */
+    public static volatile java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> clientFarPose = id -> null;
+
     /** The order every list of fields is in, on both sides, so overlapping fields add up alike: the world's first, then by vessel and place. */
     public static final java.util.Comparator<Field> ORDER = java.util.Comparator
             .comparing((Field field) -> field.ship(), java.util.Comparator.nullsFirst(java.util.Comparator.<java.util.UUID>naturalOrder()))
@@ -119,7 +125,8 @@ public final class GravityFields {
      * Every source's field running in {@code level} now, in {@link #ORDER}; a big asteroid's own gravity is not among them ({@link #at}).
      * On the server, the generators loaded in the level make them. On the player's own client they are the ones the server sent
      * ({@link #clientSent}), each placed by this game's own view of its vessel, so a field reaching in from beyond the view distance is
-     * felt here too; one on a vessel this game hasn't got is left out until it has (Running page row {@code n1119f-grav-unseen-vessel}).
+     * felt here too; one on a vessel this game hasn't got is placed by the place the server sent with it ({@link #poseOf}, Running page
+     * row {@code n1119f-grav-unseen-vessel}), and left out when it sent none.
      */
     public static List<Field> fields(Level level) {
         List<GravitySync.Sent> sent = level.isClientSide() ? clientSent.apply(level) : null;
@@ -146,12 +153,27 @@ public final class GravityFields {
         return loaded == null || loaded.generators.isEmpty() ? List.of() : build(level, loaded.generators);
     }
 
-    /** The server's fields placed by this game's view of their vessels; one on a vessel it hasn't got is left out. */
+    /**
+     * The server's fields placed by this game's view of their vessels, or by the place the server sent for one it hasn't got; one with
+     * neither is left out.
+     */
     private static List<Field> placed(Level level, List<GravitySync.Sent> sent) {
-        return placed(sent, id -> {
-            SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(level, id);
+        return placed(sent, id -> poseOf(id, own -> {
+            SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(level, own);
             return ship == null ? null : ship.logicalPose();
-        });
+        }, clientFarPose));
+    }
+
+    /**
+     * The pose to place a field on vessel {@code id} by: this game's own view of it ({@code own}) while it has the vessel, else the place
+     * the server sent ({@code far}); null with neither.
+     */
+    @javax.annotation.Nullable
+    static dev.ryanhcode.sable.companion.math.Pose3dc poseOf(java.util.UUID id,
+            java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> own,
+            java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> far) {
+        var pose = own.apply(id);
+        return pose != null ? pose : far.apply(id);
     }
 
     /** {@link #placed(Level, List)} with each vessel's pose from {@code poses}, which gives null for one this game hasn't got. */

@@ -3,7 +3,9 @@ package com.voidreclaimer.space;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.GravityFieldsPayload;
 import io.netty.buffer.ByteBuf;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,9 +14,11 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +40,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *
  * <p>Gravity sync PR 2 of 3: the player's own client flies by this list ({@link GravityFields#fields}), each field placed by its own view
  * of the vessel, and {@code /vrphoto fields} sets it beside the fields its own loaded generators would make.
+ *
+ * <p>A field on a vessel not {@link #FAR_MARGIN} chunks inside the player's view comes with the vessel's place ({@link Far}; the owner's
+ * answer of 2026-11-19, Running page row {@code n1119f-grav-unseen-vessel}), sent again whenever it moves {@link #FAR_MOVE} or turns
+ * enough that a field's middle would ({@link #FAR_TURN} at most) from the place last sent, so a game that hasn't got that vessel still
+ * places the field. A game that has it goes by its own view of it.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GravitySync {
@@ -47,6 +56,22 @@ public final class GravitySync {
      * sent the whole list each time it crosses (the review of PR 1).
      */
     public static final double KEEP = 8.0;
+
+    /** How far, in blocks, a far vessel moves from the place last sent before it is sent again. */
+    public static final double FAR_MOVE = 0.25;
+
+    /**
+     * How far, in radians, a far vessel turns from the place last sent before it is sent again: about a degree, or less on a vessel whose
+     * field lies far from the point it turns on, so that no field's middle moves {@link #FAR_MOVE} or more unsent.
+     */
+    public static final double FAR_TURN = Math.toRadians(1.0);
+
+    /**
+     * How many chunks inside the player's view distance a vessel's middle must lie for its game to surely have it, so its place need not
+     * be sent (at least the 3 x 3 round the player). A chunk that has just come into the view is not sent at once, and the vessel on it
+     * comes after that (the review of this PR), so near the edge the place is sent too: a game that has the vessel goes by its own.
+     */
+    public static final int FAR_MARGIN = 2;
 
     /**
      * A field as sent: its source's middle and the way it faces in its vessel's own blocks (the world's, for one in the world), so it
@@ -91,19 +116,85 @@ public final class GravitySync {
             return new Sent(mode, ship, localCentre, facing, radius, strength, box);
         }
 
-        private static void vec(ByteBuf buf, Vec3 v) {
+        static void vec(ByteBuf buf, Vec3 v) {
             buf.writeDouble(v.x);
             buf.writeDouble(v.y);
             buf.writeDouble(v.z);
         }
 
-        private static Vec3 vec(ByteBuf buf) {
+        static Vec3 vec(ByteBuf buf) {
             return new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
         }
     }
 
+    /**
+     * The place of a vessel the player's game may not have (Running page row {@code n1119f-grav-unseen-vessel}): the parts of its pose,
+     * sent with the fields when the vessel is not surely among the chunks the player is sent. A game goes by it only while it has no
+     * vessel of that id itself ({@link GravityFields#poseOf}).
+     */
+    public record Far(UUID ship, Vec3 position, double qx, double qy, double qz, double qw, Vec3 rotationPoint, Vec3 scale) {
+        public static final StreamCodec<ByteBuf, Far> STREAM_CODEC = StreamCodec.of(Far::write, Far::read);
+
+        public static Far of(UUID ship, dev.ryanhcode.sable.companion.math.Pose3dc pose) {
+            var at = pose.position();
+            var turn = pose.orientation();
+            var point = pose.rotationPoint();
+            var scale = pose.scale();
+            return new Far(ship, new Vec3(at.x(), at.y(), at.z()), turn.x(), turn.y(), turn.z(), turn.w(), new Vec3(point.x(), point.y(), point.z()),
+                    new Vec3(scale.x(), scale.y(), scale.z()));
+        }
+
+        /** This place as a pose, to place a field by. */
+        public dev.ryanhcode.sable.companion.math.Pose3d pose() {
+            return new dev.ryanhcode.sable.companion.math.Pose3d(new org.joml.Vector3d(position.x, position.y, position.z),
+                    new org.joml.Quaterniond(qx, qy, qz, qw), new org.joml.Vector3d(rotationPoint.x, rotationPoint.y, rotationPoint.z),
+                    new org.joml.Vector3d(scale.x, scale.y, scale.z));
+        }
+
+        /**
+         * Whether this place is {@link #FAR_MOVE} or more from {@code was}, turned far enough that a field {@code lever} blocks from the
+         * point it turns on moves that much ({@link #FAR_TURN} at most), or scaled or pivoted otherwise.
+         */
+        boolean movedFrom(Far was, double lever) {
+            return position.distanceTo(was.position) >= FAR_MOVE || turnedFrom(was) >= turnEnough(lever)
+                    || rotationPoint.distanceTo(was.rotationPoint) > 1.0E-6 || scale.distanceTo(was.scale) > 1.0E-6;
+        }
+
+        /** The angle, in radians, between this place's orientation and {@code was}'s: the same turn whichever sign each is written with. */
+        double turnedFrom(Far was) {
+            double lengths = Math.sqrt((qx * qx + qy * qy + qz * qz + qw * qw)
+                    * (was.qx * was.qx + was.qy * was.qy + was.qz * was.qz + was.qw * was.qw));
+            if (lengths < 1.0E-12) {
+                return 0.0;
+            }
+            double dot = Math.abs(qx * was.qx + qy * was.qy + qz * was.qz + qw * was.qw) / lengths;
+            return 2.0 * Math.acos(Math.min(1.0, dot));
+        }
+
+        private static void write(ByteBuf buf, Far far) {
+            UUIDUtil.STREAM_CODEC.encode(buf, far.ship);
+            Sent.vec(buf, far.position);
+            buf.writeDouble(far.qx);
+            buf.writeDouble(far.qy);
+            buf.writeDouble(far.qz);
+            buf.writeDouble(far.qw);
+            Sent.vec(buf, far.rotationPoint);
+            Sent.vec(buf, far.scale);
+        }
+
+        private static Far read(ByteBuf buf) {
+            UUID ship = UUIDUtil.STREAM_CODEC.decode(buf);
+            Vec3 position = Sent.vec(buf);
+            double qx = buf.readDouble();
+            double qy = buf.readDouble();
+            double qz = buf.readDouble();
+            double qw = buf.readDouble();
+            return new Far(ship, position, qx, qy, qz, qw, Sent.vec(buf), Sent.vec(buf));
+        }
+    }
+
     /** What a player was last sent, and in which dimension. */
-    private record Told(ResourceKey<Level> dimension, Set<Sent> fields) {}
+    private record Told(ResourceKey<Level> dimension, Set<Sent> fields, Map<UUID, Far> far) {}
 
     /** What each player was last sent. Server thread only. */
     private static final Map<UUID, Told> TOLD = new HashMap<>();
@@ -152,19 +243,86 @@ public final class GravitySync {
     }
 
     /**
-     * Sends {@code player} the fields near it when they are not the ones it was last sent, or it has changed dimension since; true when
-     * it sent.
+     * Whether the far vessels' places are to be sent again: another set of far vessels, or one {@link Far#movedFrom moved} from the place
+     * last sent. A vessel creeping by less each tick is sent once its drift from the last place sent adds up.
+     */
+    static boolean farMoved(Map<UUID, Far> was, Map<UUID, Far> now, Collection<Sent> fields) {
+        if (!was.keySet().equals(now.keySet())) {
+            return true;
+        }
+        for (Map.Entry<UUID, Far> entry : now.entrySet()) {
+            if (entry.getValue().movedFrom(was.get(entry.getKey()), lever(entry.getValue(), fields))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The turn that moves a point {@code lever} blocks from the turning point by {@link #FAR_MOVE}, and never more than {@link #FAR_TURN}. */
+    static double turnEnough(double lever) {
+        return lever > FAR_MOVE / FAR_TURN ? FAR_MOVE / lever : FAR_TURN;
+    }
+
+    /** How far the middle of {@code far}'s vessel's furthest field among {@code fields} lies from the point the vessel turns on, scaled. */
+    static double lever(Far far, Collection<Sent> fields) {
+        double most = 0.0;
+        double scale = Math.max(Math.abs(far.scale().x), Math.max(Math.abs(far.scale().y), Math.abs(far.scale().z)));
+        for (Sent sent : fields) {
+            if (sent.ship().isPresent() && sent.ship().get().equals(far.ship())) {
+                most = Math.max(most, sent.localCentre().distanceTo(far.rotationPoint()) * scale);
+            }
+        }
+        return most;
+    }
+
+    /**
+     * Whether a player whose game is sent {@code view} surely has the vessel whose middle is in chunk ({@code x}, {@code z}): it lies
+     * {@link #FAR_MARGIN} chunks inside the view distance, and in the 3 x 3 round the player at least.
+     */
+    static boolean surelyHas(ChunkTrackingView view, int x, int z) {
+        return view instanceof ChunkTrackingView.Positioned at
+                && ChunkTrackingView.isWithinDistance(at.center().x, at.center().z, Math.max(1, at.viewDistance() - FAR_MARGIN), x, z, false);
+    }
+
+    /**
+     * The places of the vessels of {@code fields} whose middle is not {@link #surelyHas surely} among the chunks {@code player} is sent,
+     * so its game may not have them: each vessel once, in the order its first field comes.
+     */
+    static Map<UUID, Far> far(ServerPlayer player, Set<Sent> fields) {
+        Map<UUID, Far> out = new LinkedHashMap<>();
+        ChunkTrackingView view = player.getChunkTrackingView();
+        for (Sent sent : fields) {
+            UUID id = sent.ship().orElse(null);
+            if (id == null || out.containsKey(id)) {
+                continue;
+            }
+            var ship = com.voidreclaimer.space.hold.Holds.ship(player.level(), id);
+            if (ship == null) {
+                continue;
+            }
+            var at = ship.logicalPose().position();
+            if (!surelyHas(view, SectionPos.blockToSectionCoord(at.x()), SectionPos.blockToSectionCoord(at.z()))) {
+                out.put(id, Far.of(id, ship.logicalPose()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Sends {@code player} the fields near it when they are not the ones it was last sent, it has changed dimension since, or a far vessel
+     * among them has {@link #farMoved moved}; true when it sent.
      */
     public static boolean tell(ServerPlayer player) {
         ResourceKey<Level> here = player.level().dimension();
         Told was = TOLD.get(player.getUUID());
         boolean sameDimension = was != null && was.dimension().equals(here);
         Set<Sent> now = near(GravityFields.fields(player.level()), player.position(), sameDimension ? was.fields() : Set.of());
-        if (!needsSending(was == null ? null : was.dimension(), was == null ? null : was.fields(), here, now)) {
+        Map<UUID, Far> far = far(player, now);
+        if (!needsSending(was == null ? null : was.dimension(), was == null ? null : was.fields(), here, now) && !farMoved(was.far(), far, now)) {
             return false;
         }
-        TOLD.put(player.getUUID(), new Told(here, now));
-        PacketDistributor.sendToPlayer(player, new GravityFieldsPayload(List.copyOf(now)));
+        TOLD.put(player.getUUID(), new Told(here, now, far));
+        PacketDistributor.sendToPlayer(player, new GravityFieldsPayload(List.copyOf(now), List.copyOf(far.values())));
         return true;
     }
 
