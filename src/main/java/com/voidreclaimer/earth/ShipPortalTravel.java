@@ -264,6 +264,10 @@ public final class ShipPortalTravel {
             states.add(from.getBlockState(block));
             BlockEntity entity = from.getBlockEntity(block);
             tags.add(entity == null ? null : entity.saveWithoutMetadata(from.registryAccess()));
+            if (entity instanceof com.voidreclaimer.core.BackupCoreBlockEntity core) {
+                // Its place in this plot is gone with the ship; an owner who is away has it taken off their list at login (the core lists itself again where it lands).
+                com.voidreclaimer.core.BackupCores.onCoreLeft(from, block, core.owner());
+            }
         }
         String name = ship.getName();
         CompoundTag userData = ship.getUserDataTag() == null ? null : ship.getUserDataTag().copy();

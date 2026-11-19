@@ -116,6 +116,70 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A vessel with a Backup Core whose owner is away flies through the portal: the core's place in the vessel's plot is gone with it, so
+     * it is written down for the owner's next login (the owner's answer to {@code n1118g-core-gone-offline}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_core")
+    public static void aCoreThatCrossesThePortalIsWrittenDownForAnOwnerWhoWasAway(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(114_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        java.util.UUID owner = java.util.UUID.randomUUID();
+        // No pilot's chunks load Earth's side of the gate here, and a vessel that arrives with nobody to see it may land as loose blocks.
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        clearLooseHull(earth);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=south]");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + (z - 1) + " void_reclaimer:backup_core");
+            com.voidreclaimer.core.BackupCoreBlockEntity placed = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(ship.above().north());
+            CompoundTag tag = placed.saveWithoutMetadata(space.registryAccess());
+            tag.putUUID("owner", owner);
+            placed.loadWithComponents(tag, space.registryAccess());
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                net.minecraft.core.GlobalPos[] place = new net.minecraft.core.GlobalPos[1];
+                for (BlockPos p : Ships.blocksOf(space, body)) {
+                    if (space.getBlockEntity(p) instanceof com.voidreclaimer.core.BackupCoreBlockEntity core) {
+                        place[0] = net.minecraft.core.GlobalPos.of(space.dimension(), core.getBlockPos());
+                    }
+                }
+                helper.assertTrue(place[0] != null, "the Backup Core is not aboard");
+                // (Assembling the vessel took the core's block out of the world, and wrote that old place down for its absent owner: right, and not this place.)
+                helper.assertTrue(!com.voidreclaimer.core.CoresGone.of(server, owner).contains(place[0]), "the ledger held the core's plot place before the crossing");
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                helper.runAfterDelay(CROSS_TICKS, () -> {
+                    ServerSubLevel left = StationGameTests.shipNamed(space, name);
+                    ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                    java.util.List<net.minecraft.core.GlobalPos> written = com.voidreclaimer.core.CoresGone.of(server, owner);
+                    if (arrived != null) {
+                        command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(), arrived.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    if (left != null) {
+                        command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    clearLooseHull(earth);
+                    // Whether it arrived whole or as loose blocks is the other tests' business; this one is whether the place was written down.
+                    helper.assertTrue(left == null, "the vessel did not leave deep space");
+                    helper.assertTrue(written.contains(place[0]), "the crossing did not write the core's place " + place[0] + " down for its absent owner: " + written);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A ship the far side can't assemble still takes its pilot along: its blocks are through and the ship here is gone, so a pilot
      * left behind would float a dimension away from them. The blocks stand loose on ruined Earth, chest and all.
      */
