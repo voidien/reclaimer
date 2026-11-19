@@ -33,7 +33,9 @@ public class SectionItem extends Item {
         if (stats == null) {
             return;
         }
-        Component type = Component.translatable("socket." + stats.socketType().getNamespace() + "." + stats.socketType().getPath());
+        // A datapack's own socket type with no lang line reads as its path in words, not as a raw key.
+        Component type = Component.translatableWithFallback("socket." + stats.socketType().getNamespace() + "." + stats.socketType().getPath(),
+                stats.socketType().getPath().replace('_', ' '));
         tooltip.add(Component.translatable(stats.isCore() ? "tooltip.void_reclaimer.section.core" : "tooltip.void_reclaimer.section",
                 type, stats.tier(), ModuleItem.fmt(stats.mass())).withStyle(ChatFormatting.DARK_AQUA));
         MutableComponent bonuses = Component.empty();
