@@ -74,6 +74,52 @@ public final class SpaceGameTests {
         });
     }
 
+    /**
+     * A stalactite whose roof goes stays where it hangs in zero gravity, as sand does: pointed dripstone is no falling block, so
+     * {@code PointedDripstoneMixin} stops its own fall. Outside zero-G, in the overworld, the same stalactite still falls.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void aStalactiteStaysWhenItsRoofGoesInZeroG(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos roof = new BlockPos(10_000, 64, 48);
+        BlockPos home = new BlockPos(1, 3, 1);
+        space.setChunkForced(roof.getX() >> 4, roof.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            space.getEntitiesOfClass(Entity.class, new AABB(roof).inflate(8)).forEach(Entity::discard);
+            hangStalactite(space, roof);
+            hangStalactite(helper.getLevel(), helper.absolutePos(home));
+            helper.runAfterDelay(5, () -> {
+                space.setBlock(roof, Blocks.AIR.defaultBlockState(), 3);
+                helper.setBlock(home, Blocks.AIR);
+                helper.runAfterDelay(20, () -> {
+                    try {
+                        helper.assertTrue(ZeroGravity.isZeroG(space, roof.below()), "the stalactite's spot in deep space is not zero-G");
+                        helper.assertTrue(space.getBlockState(roof.below()).is(Blocks.POINTED_DRIPSTONE),
+                                "a stalactite fell in zero-G: " + space.getBlockState(roof.below()));
+                        helper.assertTrue(space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(roof).inflate(8)).isEmpty(),
+                                "a stalactite detached into a falling block entity in zero-G");
+                        helper.assertTrue(!helper.getBlockState(home.below()).is(Blocks.POINTED_DRIPSTONE),
+                                "a stalactite outside zero-G did not fall when its roof went");
+                        VoidReclaimer.LOGGER.info("DRIPSTONE zero-G: hung on {}; overworld: {}", space.getBlockState(roof.below()),
+                                helper.getBlockState(home.below()));
+                        helper.succeed();
+                    } finally {
+                        space.getEntitiesOfClass(Entity.class, new AABB(roof).inflate(8)).forEach(Entity::discard);
+                        space.setBlock(roof.below(), Blocks.AIR.defaultBlockState(), 3);
+                        space.setChunkForced(roof.getX() >> 4, roof.getZ() >> 4, false);
+                    }
+                });
+            });
+        });
+    }
+
+    /** A stone roof at {@code roof} with one pointed dripstone hanging under it. */
+    private static void hangStalactite(ServerLevel level, BlockPos roof) {
+        level.setBlock(roof, Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(roof.below(), Blocks.POINTED_DRIPSTONE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION, net.minecraft.core.Direction.DOWN), 3);
+    }
+
     @GameTest(template = "empty")
     public static void gravityStillWorksInOverworld(GameTestHelper helper) {
         ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, 1, 2, 1);
