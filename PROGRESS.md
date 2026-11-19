@@ -445,6 +445,7 @@ From the reviewer:
 - (n1119m-arm-culling) **Check that a big body's parts reaching past its box aren't culled** when the box is off screen: not checked, and a Colossus's arms reach 1.5 blocks past its 3-wide box. (The Colossus research agent.)
 - (n1119n-link-status-aboard) **`link status` prints the ship a body rides**: its id, the spot on it and whether that ship is loaded, so a ride or a lost ship can be checked in the game without guessing from the mirror (the reviewer).
 - (n1119n-mirror-in-ship) **The Uplink's mirror stands in the ship's own blocks**, at the spot the link keeps, as a seat's mirror does: Sable would carry and draw it with the ship's turn, which ends the per-tick move, the trailing a fast ship would show (the mirror is sent every 2 ticks) and the wrong facing (the reviewer).
+- (t1119c-anchor-goggles-assembled) **An Anchor aboard a vessel that is not its station says "Assembled: 24 of 2000 blocks" in the goggles and Jade**, while its screen says it can't hold: `StationGoggles.State.assembled` is `heart.ship() != null`, not `station() != null`. Showing "Not assembled" there would invite the preview, which that vessel cannot be made into a station by; hiding the line, or saying "Not its station: 24 blocks", would fit the new state. The Replicator line beside it is right (any heart gives the bonus, `StationList.fastest` never looks at `assembled`). Not built (rule 10).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -12376,6 +12377,63 @@ A known issue from i031 (2026-11-12): the watchdog's clock started when the mod 
 - Not seen in a client: a tools-only change to the GameTest server.
 
 Seen to fail (`tools/fault.py`, unit `*GameTestWatchdogTest`, 3 of 3 caught): `startNanos` counting from now whatever the JVM's start (2 tests failed); a start in the future taken as given (1); the header giving the time it fired for the JVM's start (1).
+
+## An Anchor's state line stays inside its panel (2026-11-19)
+The first look in the test client at `anchor-not-station`'s new line found it wider than its panel: "Can't hold: this vessel isn't its station" is 188 px in the game's font, and the screen has 160 (`WIDTH - 2 * SLOT_X`), so the last 27 px were drawn past the frame. The PR that added it said "Not seen in a client"; this is the look.
+
+- **The text.** `screen.void_reclaimer.station_anchor.state.4` is now "Can't hold: not its station" (125 px), the goggles' wording without the reserve. The hover on the state line still says the whole thing (a Helm's vessel, say, and to set the Anchor in the world and sneak-use it), wrapped at 190 px.
+- **The draw.** `StationAnchorScreen.renderLabels` cuts the state line with an ellipsis (`fit`, as the station's name is) to the room left of the "use" line, which only a holding Anchor draws. A line that fits is drawn as before; a translation or a datapack's wording that does not can no longer run past the frame.
+- **Test.** `StationAnchorStateTextTest` measures each of the five state lines (en_us.json, the game's font widths from `HudShortFormsTest.width`, the apostrophe as 2 px) against the 160 px; it is red on the old text (188 of 160). The draw's `fit` is not unit tested (it needs a `Font`).
+- **Docs.** `docs/design/ships-and-stations.md` ("Done, Station Anchor A2"): the new wording. `src/generated/.../en_us.json` edited by hand to what `runData` writes (one value); the ship's verify runs datagen.
+- **Client look (2026-11-19, `tools/client-test/quick.sh`, `scene ship`, an Anchor set on the vessel's hull, its screen opened):** before, the amber line ran past the frame (shot `anchor-screen`); after, "Can't hold: not its station" sits inside it in amber, and a holding Anchor (`/vrphoto screen station_anchor`) still shows "Holding" with "1234 FE/t, 66 min left" on the right (`anchor-fit2`, `anchor-holding2`). The goggles' hover on the same Anchor reads "Station: Anchor Hadar / Assembled: 24 of 2000 blocks / Replicator 1.5x within 8 blocks / Can't hold: not its station, reserve 0%". The hover on the screen's state line was not looked at (the text wraps at 190 px by construction). `anchor-offline`'s login toast was not seen: it needs a second login with an Anchor that ran low while its owner was away, which the test client cannot do.
+- Seen to fail (`tools/fault.py`, 1 of 1 caught): the long text put back in `en_us.json` (`StationAnchorStateTextTest` fails: 188 of 160 px).
+
+## The Core chest's closed slots cost nothing to ask (2026-11-19)
+A known issue from `core-chest-512` (2026-11-12): a hopper or Helper Drone at a Core whose open slots are full asks about every closed slot, up to 496 of them, each tick, and the cost was "not measured". It is measured now, and it is nothing, so the line is cut to the one part that is still true (a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks).
+
+- **Measured** with a throwaway GameTest (not kept; `System.nanoTime` over 2,000 sweeps, best of 12 rounds), on a Core whose 16 open slots hold full stacks, 512 slots in all: a sweep of `canPlaceItem` over every slot, the way a hopper's `addItem` asks, takes **225 ns**; a sweep of `chest().insertItem(slot, stack, true)` over every slot, the way a pipe or a capability user asks, takes **5.95 µs**. A hopper does one sweep every 8 ticks, so the worst case is about a thousandth of a millisecond per hopper per second. Nothing was changed in the code: `OpenSlots` already works the open count out once a tick, so each closed slot is a game-time compare.
+- No code changed, so no faults to run.
+- Docs: the line in `docs/known-issues.md`.
+- Not seen in a client: docs only.
+
+## The hop-from-a-drone restart test waits for the old copies (2026-11-19)
+The full CI on bcb0d21f7 (the Omen, 1314 s) was red on one step, `restart-aHopFromADroneOutlivesACrash`: "the shell's old copy is still there beside the link", 10 ticks into the AfterRestart half. A race in the test, not in the game. After the crash the drone's old copy loads from disk with the same id as the drone the outbox makes again, so the test's wait for "the drone made again" was met by the old copy at once; 5 ticks later the shell's old copy had not yet had its own check, which comes once a second (`BodyHost`'s stale check, every 20 of its ticks), and so was still there. Every other step was green: build, tools, both GameTest suites, datagen, the bench and 49 of 50 restart tests.
+
+- `DroneHopGameTests.aHopFromADroneOutlivesACrashAfterRestart` now waits for the drone at the link's number (the one made again, not the old copy) and then for the shell's old copy to go, instead of asserting a set number of ticks after the first drone it sees. The checks after (one drone, its stack, the wake, the gold) are as before.
+
+Seen to fail: with the old copy's removal taken out (`BodyHost.tick`'s `Links.replaced` check never true), the AfterRestart half failed on its timeout with "the shell's old copy is still there beside the link".
+
+Not seen in a client: a test-only change.
+
+## A dye in the off hand dyes a ship light (2026-11-19)
+A known issue from ship lights taking a dye (i008, 2026-11-12): with the main hand empty and a dye in the off hand, a right-click on a Hull Lamp or Light Strip only read the light. The game tries the main hand first and the off hand only when the main hand's use takes no action, and the empty hand's readout (`useWithoutItem`) always took it.
+
+- `ShipLightBlock.useWithoutItem` passes when the off hand holds a dye that would colour the light (another colour, and the player may build), so the click reaches the off hand and the dye goes on as from the main hand; otherwise the empty hand reads the light as before. One rule says what a dye does for both hands (`takesDye`).
+- Test: GameTest `HullGameTests.aDyeInTheOffHandDyesAShipLight` (spot 276_000), which clicks as the game does, main hand then off hand: an empty hand reads the light; a red dye in the off hand colours it and one is used up; a dye of its own colour in the off hand leaves the click to the readout and is kept.
+- Docs: `docs/design/ships-and-stations.md` (the lights' "Dyed" part); the off-hand item is taken out of the ship lights line in `docs/known-issues.md`.
+- Not seen in a client: the GameTest makes the click in the game's own order (main hand, then the off hand when the first takes no action), through the server's `useItemOn` that a real click reaches.
+
+Seen to fail (`tools/fault.py`, 2 of 2 caught): the off-hand pass taken out (the click does not reach the off hand's dye); a dye of the light's own colour counted as taking (the empty hand's readout is held back and nothing is dyed).
+
+## A seat's ship through the portal wakes you in its new level (2026-11-19)
+Found by the Uplink reviewer (2026-11-19): an Uplink Seat aboard a ship keeps the link's `from` on the ship each tick (`UplinkSeatBlockEntity.keepShip`, through `Links.homeCarriedTo`), but only its position. A ship taken through the Atmospheric Portal comes out in ruined Earth with the seat aboard, and the seat went on writing Earth's coordinates under deep space's name: a wake put the player in deep space at the spot the ship stood on Earth.
+
+- The carry now takes the level too (`LinkState.Link.carriedTo(dimension, position)`, `Links.homeCarriedTo(player, dimension, position)`), and the seat passes its own level's. The carry by position alone keeps the level as it was, which an Uplink's ride uses (its ship is looked up in that level).
+- Tests: `StationGameTests.aSeatAboardAShipHoldsItAndWakesYouByIt` now puts the link's place in the wrong level as well as the wrong spot, and checks the seat put both right before the wake (and that the wake lands in the seat's level); `LinkStateTest.aCarryToAnotherLevelMovesTheBodyThere`.
+
+Seen to fail: with the carry's level ignored (the new `carriedTo` writing the old level), the GameTest failed ("the seat left the body in the wrong level") and so did the unit test.
+
+Not seen in a client: nothing a player sees changes; a real portal trip with a seat aboard was not run (the GameTest stands in the wrong level by hand).
+
+## Two Anchors on one station read one size of it (2026-11-19)
+A known issue from "Two Anchors share one upkeep" (2026-11-12): each heart counted its station's blocks on its own ten-second clock, so for up to ten seconds after a station grew or shrank two Anchors holding it could price two different upkeeps and split them (each pays its share of its own idea of the price, so the sum was neither). Found by the Omen as a plain bug, not an owner call.
+
+- **The change.** `station/StationCounts` is a small keyed cache: the count of a station (keyed by its vessel, weakly, so a gone station is forgotten) is kept for `COUNT_TICKS` (200) and shared by every heart on it; a clock that went back counts again. `StationGoggles.blocks` reads it instead of its own `counted` and `countedAt`. Both kinds of heart use it: an Anchor and a Core on one station now read one size too, and a station is counted once for all of them, where it used to be counted once for each. Server thread only, nothing saved.
+- **What it leaves alone.** The count is still kept ten seconds (a station that grows is read as it was for up to ten seconds, by every heart alike). The other half of the known-issues line, an Anchor that runs empty stops sharing at its next tick, is unchanged and stays.
+- **Tests.** `StationCountsTest` (5): two readers at different times see one count while it is kept; the count is taken again once old enough, and the next reader sees it; each station has its own; a clock that went back counts again; the count is asked once per keeping. GameTest `AnchorHoldGameTests.twoAnchorsReadOneSizeOfAStationThatGrows` (own batch, id X 7 800): the first Anchor reads the upkeep of the station as it was, the station grows by six blocks, a second Anchor is set down, and both read the same upkeep, the first one's, while the count is kept.
+- **Faults seen to fail.** 6 of 6, `tools/fault.py` (log `sc-fault.log`). On the GameTest: the cache made per heart again (the old behaviour, `COUNTS` not static); the cache made new on every read (no keeping). On `StationCountsTest`: the keeping always counting again (4 tests failed); the clock-went-back clause removed; every station reading the first one's count; the keeping one tick too long (`>` for `>=`).
+- **Docs.** `docs/design/ships-and-stations.md` ("Done, Station Anchor A2, the hold"); the ten-second clause is gone from the line in `docs/known-issues.md`.
+- Not seen in a client: nothing on a screen changes.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

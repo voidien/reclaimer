@@ -108,9 +108,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, since, shielded, seatEnd, drone, Optional.empty());
         }
 
-        /** The same link, with the main body carried to {@code position}. */
+        /** The same link, with the main body carried to {@code position} in the level it was left in. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone,
+            return carriedTo(from.dimension(), position);
+        }
+
+        /**
+         * The same link, with the main body carried to {@code position} in {@code dimension}: a ship through the Atmospheric Portal takes
+         * a seat aboard it, and the body with it, to another level.
+         */
+        Link carriedTo(ResourceKey<Level> dimension, Vec3 position) {
+            return new Link(shell, epoch, home, new Place(dimension, position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone,
                     aboard);
         }
 
