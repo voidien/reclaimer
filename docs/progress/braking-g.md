@@ -1,0 +1,10 @@
+## `braking` warns when its burn would pull the blocks past the load they hold (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended), the second half of `t1119a-bridge-shows-g` (`bridge-shows-g` was the first): the found script `braking` (the ship kind's log 6, "Last Burn", the one broken on purpose) says, after its three lines, `Warning: that burn pulls 5.0 g at the most, over the 4 g the blocks hold. Ease off.` when the most the thrusters can push, in g (one g is 32 blocks per second each second: `GForce.G` is 0.08 blocks a tick squared), is over `getG().limit`; nothing when the limit is 0 (G-force wear off) or the pull is at or under it.
+
+- Closes: t1119a-bridge-shows-g
+- **The puzzle is left alone.** The warning is worked out from the script's own `push`, the one the slip divides by 20, so the file as found stays quiet where the mended one warns (its pull is a twentieth too), and mending the one line still mends everything. The mend is still deleting exactly `" / 20"` (`LuaProgramsTest` pins it, and the unfixed output is exactly as before). The file's header says what the warning is for.
+- **Tests.** `LuaProgramsTest.brakingSaysWhenTheBurnWouldPullTheBlocksPastTheLoadTheyHoldAndOnlyOnceMended` on CC's VM: over the limit (two limits, two pulls), under it, exactly at it, with wear off, and the unfixed file quiet. The Helm stand-in gained `getG`. `FoundScriptsShippedTest` pins the Helm calls (now with `getG`). The real-computer braking test (`CCRealComputerGameTests`, a held vessel) is unchanged: its unfixed push is far under any limit, so its lines are the same.
+- Docs: the `braking` row of `docs/CC_PERIPHERALS.md`.
+- Not seen in a client: the lines are asserted on CC's VM.
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught, all by `LuaProgramsTest`, log `brg-fault.log`): `pull >= limit` (a pull exactly at the limit warns); the pull worked out from `helm.getAcceleration()` and not from `push` (the unfixed file warns, which the puzzle must not); the `limit > 0` check dropped (wear off warns); the push divided by 20 and not 32.

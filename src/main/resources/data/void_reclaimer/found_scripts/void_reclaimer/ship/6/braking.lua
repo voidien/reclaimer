@@ -8,7 +8,8 @@
 --
 -- What it was for: say how long the ship needs to stop and how far it goes while it does, from its speed and the most the
 -- thrusters can push, so you know how far out the burn has to start. Start it that far out at the latest, and a little
--- further to keep one correction back.
+-- further to keep one correction back. It also says when that burn, at the most the thrusters can push, would pull the
+-- blocks harder than the load they hold, in g: one g is 32 blocks per second, each second.
 --
 -- You need: a computer on the vessel, beside its Helm or joined to it by a wired modem.
 --
@@ -46,3 +47,10 @@ local blocks = math.ceil(speed * speed / (2 * push))
 print(("Speed: %.1f blocks per second."):format(speed))
 print(("Push: %.1f blocks per second, each second, at the most."):format(push))
 print(("To stop: %.1f seconds and %d %s at best. Start the burn that far out, and further to keep one correction back."):format(seconds, blocks, blocks == 1 and "block" or "blocks"))
+
+-- The blocks wear when the load they feel stays over what they hold. Helm.getG().limit is that load in g (0 when it does not wear).
+local limit = helm.getG().limit
+local pull = push / 32
+if limit > 0 and pull > limit then
+  print(("Warning: that burn pulls %.1f g at the most, over the %.0f g the blocks hold. Ease off."):format(pull, limit))
+end
