@@ -104,7 +104,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Remote control and helper drones (`link/`, `helper/`)
 
-- The death screen's line says "Restoring from the last backup" after a black hole death too, which leaves nothing to restore (checked: one `respawn.ai_line`). (Black holes: HUD and death checks, 2026-11-14)
 - A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. If `Links.saved` returns null, a scrap logs "stays where they are", which is wrong for a scrap. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
 - Uplink Seat: a seat broken while its player is offline keeps charging (`occupant()` finds online players only); a seat gone without `onRemove` (ship deleted, `/clone`, maybe a Create contraption) keeps charging; a crash between the chunk save and the player file save can bring the charge back; copies of a seat share its id; the link keeps the seat's range and signal; the player is told nothing. (A broken Uplink Seat, i116, 2026-11-12)
 - A parked ship that moves after an Uplink link leaves the body's mirror floating where it stood; waking puts the player there, maybe inside a ship's blocks. (The Uplink links from a parked ship, 2026-11-14)
@@ -118,7 +117,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Blocks that keep items they can't read lose them when broken (logged; their goggles don't say so, the Fabricator's do); a Relic Locker given a loot table later writes it over what it kept; no restart test (the tests use `saveCustomOnly`). (Blocks keep the items they can't read, 2026-11-13)
 - The death screen lists core charges as of death; charges gained while it is open show only after respawn (`DeathScreenCores` builds its list when the screen opens). Respawn at a core uses the first free two-block spot next to it (`Tether.freeSpotNear`: above, then the sides, then below) without checking it is dark or enclosed (checked 2026-11-19). (Phases list)
 - Once, queueing a kit did nothing (no job, no dust, no message) while single items queued; gone after a restart. Watch for it. (Phases list)
-- Ctrl+Enter replicates the focused design, but nothing on screen or in the narrator names the key. (i173, 2026-11-12)
 - The Bio Engine is gated only where the Replicator makes it; its other uses read the block. (First Green, i043, 2026-11-12) (accepted)
 
 ## Machines and materials

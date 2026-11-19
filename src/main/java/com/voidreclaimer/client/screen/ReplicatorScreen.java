@@ -230,6 +230,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         bodyPanel.widgets().forEach(this::addRenderableWidget);
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        // It names the key that does the same from a design in the list, as bound (the owner's call n1118g-ctrl-enter, 2026-11-19).
+        replicateButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("replicator.void_reclaimer.replicate.tooltip",
+                Component.keybind(ModKeyMappings.REPLICATE.getName()))));
         // Next in the Tab order, the queued jobs (UI 4.4d), then Collect under them.
         jobRows.clear();
         for (int i = 0; i < ReplicatorData.MAX_JOBS; i++) {
@@ -1310,12 +1313,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
 
         /**
-         * Ctrl+Enter chooses this row's design and queues it, as Enter and then the Replicate button do (i173, 2026-11-12). A design
-         * that can't be queued is still chosen, so the detail box says why.
+         * The Replicate key (Ctrl+Enter at first, {@link ModKeyMappings#REPLICATE}) chooses this row's design and queues it, as Enter and
+         * then the Replicate button do (i173, 2026-11-12). A design that can't be queued is still chosen, so the detail box says why.
          */
         @Override
         public boolean keyPressed(int key, int scan, int modifiers) {
-            if (visible && active && RecipeRows.replicateKey(key, Screen.hasControlDown())) {
+            if (visible && active && RecipeRows.replicateKey(ModKeyMappings.REPLICATE.isActiveAndMatches(com.mojang.blaze3d.platform.InputConstants.getKey(key, scan)),
+                    ModKeyMappings.REPLICATE.isDefault(), key, Screen.hasControlDown())) {
                 onPress();
                 LocalPlayer player = Minecraft.getInstance().player;
                 if (player != null && canReplicate(player, player.getData(ModAttachments.REPLICATOR))) {
