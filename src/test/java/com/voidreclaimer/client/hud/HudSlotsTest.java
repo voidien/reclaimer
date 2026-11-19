@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -30,8 +31,8 @@ class HudSlotsTest {
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
-     * place) and the Leave Seat line wrapped into two (or the G-force meter in its place, which is shorter: no room for both at 320 x 240),
-     * then the tether and the tool module.
+     * place) and the Leave Seat line wrapped into two (or in its place the G-force meter or the gravity felt, each shorter: there is room
+     * for one of the three at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether and the tool module.
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
             HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
@@ -231,6 +232,22 @@ class HudSlotsTest {
                 }
             }
         }
+    }
+
+    /**
+     * At a Helm the Leave Seat line's place holds one line: the G-force meter while it shows, else the gravity felt, else the Leave Seat
+     * line. Two of them would run the stack into the top centre at 320 x 240 under a boss bar (measured 2026-11-19: a GRAV row on top of the
+     * tallest stack above met the top centre's last line).
+     */
+    @Test
+    void theSeatLineHoldsOneLineAtAHelm() {
+        assertTrue(HudSlots.leaveLineShows(false, false), "nothing else to show: how to get up");
+        assertFalse(HudSlots.leaveLineShows(true, false), "the G-force meter takes its place");
+        assertFalse(HudSlots.leaveLineShows(false, true), "the gravity felt takes its place");
+        assertFalse(HudSlots.leaveLineShows(true, true));
+        assertTrue(HudSlots.gravityShowsAtHelm(false));
+        assertFalse(HudSlots.gravityShowsAtHelm(true), "the gravity felt gives way to the G-force meter");
+        assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW && HudPiece.ROW <= 2 * HudPiece.ROW, "each fits the place the stack above allows");
     }
 
     @Test

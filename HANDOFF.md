@@ -22,7 +22,7 @@ Last updated 2026-11-16.
 
 **Playable?** On paper, yes, since the Solar Tracker (2026-11-08; `docs/reachability.md`). Nobody has played a survival run to Starship, and the four power sources have not been looked at in a client.
 
-**Full CI** last ran green on b4c0891cc (2026-11-18, on the Omen, 1287 s: the run owed straight after wear-drone-link (b4c0891cc), which adds the repair link to a helper drone's saved links; it also took wear-ghosts-look, wear-ghosts-swarm and wear-ghosts-reach (block wear PR 6b to 6d), whose flags were the Ghosts.java CompoundTag false alarm the owner said to skip). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 22.
+**Full CI** last ran green on b4c0891cc (2026-11-18, on the Omen, 1287 s: the run owed straight after wear-drone-link (b4c0891cc), which adds the repair link to a helper drone's saved links; it also took wear-ghosts-look, wear-ghosts-swarm and wear-ghosts-reach (block wear PR 6b to 6d), whose flags were the Ghosts.java CompoundTag false alarm the owner said to skip). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 28.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 

@@ -1751,9 +1751,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station.text_1", "A Station Core is the heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station");
         add("void_reclaimer.ponder.station.text_2", "Right-click it to open the station's chest. The Replicator works faster near it");
         add("void_reclaimer.ponder.station.text_3", "A Backup Core aboard brings you back wherever the station has gone");
-        add("void_reclaimer.ponder.station.text_4", "Build a Docking Clamp into it, its face outward");
-        add("void_reclaimer.ponder.station.text_5", "A vessel touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
-        add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own vessel");
+        add("void_reclaimer.ponder.station.text_4", "Helper Drones near it charge, and a drone running low flies home to it, as to a Charging Pad");
+        add("void_reclaimer.ponder.station.text_5", "Build a Docking Clamp into it, its face outward");
+        add("void_reclaimer.ponder.station.text_6", "A vessel touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
+        add("void_reclaimer.ponder.station.text_7", "Power off, or sneak-use again, and it goes free as its own vessel");
         add("void_reclaimer.ponder.gravity_generator.header", "Bringing Gravity Back with a Gravity Generator");
         add("void_reclaimer.ponder.gravity_generator.text_1", "The Gravity Generator brings gravity back in a sphere around it, on any face it is built on");
         add("void_reclaimer.ponder.gravity_generator.text_2", "It runs on Forge Energy, here from a Solar Panel: more for a bigger field and a stronger pull");
@@ -2134,7 +2135,15 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("engine_nacelle", "Engine nacelle"), java.util.Map.entry("hardpoint", "Hardpoint"),
                 java.util.Map.entry("cargo_bay", "Cargo bay"), java.util.Map.entry("sensor_mast", "Sensor mast"),
                 java.util.Map.entry("rcs_cluster", "RCS cluster"), java.util.Map.entry("dorsal_spine", "Dorsal spine"),
-                java.util.Map.entry("ventral_fin", "Ventral fin")).entrySet()) {
+                java.util.Map.entry("ventral_fin", "Ventral fin"),
+                java.util.Map.entry("shuttle_nose", "Shuttle nose"), java.util.Map.entry("shuttle_hull", "Shuttle hull"),
+                java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
+                java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
+                java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
+                java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
+                java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
+                java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
+                java.util.Map.entry("titan_bridge", "Titan bridge"), java.util.Map.entry("titan_sensor_array", "Titan sensor array")).entrySet()) {
             add("socket.void_reclaimer." + type.getKey(), type.getValue());
         }
         add("body.void_reclaimer.chassis.drone", "Drone");

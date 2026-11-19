@@ -1,6 +1,7 @@
 package com.voidreclaimer.body;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.body.SectionStats;
@@ -16,6 +17,10 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Light, repairable wear on body sections and the modules in them. Thrust wears the sections carrying thrusters; using a tool module
@@ -30,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Wear is gathered per player and written to the part's item in 1% steps, so the body isn't re-synced every tick.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Wear {
     /** Condition below which effectiveness starts to drop. */
     public static final float FULL_EFFECT = 0.5f;
@@ -39,7 +45,10 @@ public final class Wear {
     /** Flying and working never wear a section right out: a Drone can't be stranded by its own thruster. */
     public static final float FLOOR_FROM_USE = 0.01f;
 
-    /** Wear gathered since the last 1% step, per player and socket (server side; lost on restart, which is harmless). */
+    /**
+     * Wear gathered since the last 1% step, per player and socket (server side; lost on restart, which is harmless), forgotten as the player
+     * leaves and as the server stops, so it never carries into another world of the same game.
+     */
     private static final Map<UUID, Map<String, Float>> GATHERED = new java.util.concurrent.ConcurrentHashMap<>();
     /** The same for each module, by where it is mounted. */
     private static final Map<UUID, Map<BodyData.Mount, Float>> GATHERED_MODULES = new java.util.concurrent.ConcurrentHashMap<>();
@@ -397,5 +406,24 @@ public final class Wear {
         if (condition > floor) {
             Bodies.store(player, body.withSection(socket, withCondition(section, Math.max(floor, condition - total))));
         }
+    }
+
+    /** The wear gathered on {@code socket}'s section toward its next 1% step, for tests and readouts: 0 when none is kept. */
+    public static float gathered(UUID player, String socket) {
+        Map<String, Float> kept = GATHERED.get(player);
+        return kept == null ? 0f : kept.getOrDefault(socket, 0f);
+    }
+
+    /** A player who leaves takes nothing gathered along: under a step it is too little to keep (a known issue of module wear, 2026-11-13). */
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        GATHERED.remove(event.getEntity().getUUID());
+        GATHERED_MODULES.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        GATHERED.clear();
+        GATHERED_MODULES.clear();
     }
 }

@@ -1163,6 +1163,11 @@ final class MachineScenes {
                 .pointAt(util.vector().topOf(core));
         scene.idle(90);
 
+        // The drones' home: plans.md, helper drones' "battery" and "going home" (helper.coreRange, helper.homeBelow).
+        scene.overlay().showText(80).text("Helper Drones near it charge, and a drone running low flies home to it, as to a Charging Pad")
+                .placeNearTarget().pointAt(util.vector().topOf(core));
+        scene.idle(90);
+
         scene.world().showSection(util.select().position(clamp), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showText(70).text("Build a Docking Clamp into it, its face outward").attachKeyFrame()

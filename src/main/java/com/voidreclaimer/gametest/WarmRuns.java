@@ -66,6 +66,7 @@ public final class WarmRuns {
             "com.voidreclaimer.blackhole.BlackHoleWatch",
             "com.voidreclaimer.blackhole.Gravimeter",
             "com.voidreclaimer.blockwear.ShipGWear",
+            "com.voidreclaimer.body.Wear",
             "com.voidreclaimer.compat.cc.CCEventBridge",
             "com.voidreclaimer.compat.cc.ListeningComputers",
             "com.voidreclaimer.compat.cc.RelayModems",
