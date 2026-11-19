@@ -1,6 +1,7 @@
 package com.voidreclaimer.registry;
 
 import com.voidreclaimer.VoidReclaimer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -161,6 +162,12 @@ public final class ModTags {
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
+    /** Fluids a Spire tower takes as its oxygen: {@code #c:oxygen} (the Oxygen Calls page, 2026-11-19: any oxygen counts). */
+    public static final TagKey<Fluid> SPIRE_OXYGEN = FluidTags.create(VoidReclaimer.id("spire/oxygen"));
+    /** The common tag for oxygen, which no required mod had. */
+    public static final TagKey<Fluid> C_OXYGEN = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "oxygen"));
+    /** The common tag for hydrogen: ours and TFMG's. */
+    public static final TagKey<Fluid> C_HYDROGEN = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "hydrogen"));
 
     private ModTags() {}
 }

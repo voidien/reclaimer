@@ -825,6 +825,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_catalyst", "The Spire needs an Atmospheric Catalyst Core.");
         add("message.void_reclaimer.spire.no_water", "The Spire's tank needs more Purified Water.");
         add("message.void_reclaimer.spire.no_slurry", "The Spire's tank needs more Bio-Nutrient Slurry.");
+        add("message.void_reclaimer.spire.no_oxygen", "The Spire's tank needs more oxygen: an Electrolyzer makes it.");
         add("message.void_reclaimer.spire.no_rotation", "The Spire's shaft is not turning fast enough to charge.");
         add("message.void_reclaimer.spire.busy", "A Genesis Pulse is already sweeping out from this Spire.");
         add("message.void_reclaimer.spire.wrong_world", "The Spire needs ruined ground to work on. Take it through the Atmospheric Portal.");
@@ -1372,6 +1373,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.no_catalyst", "It needs an Atmospheric Catalyst Core");
         add("goggles.void_reclaimer.spire.no_water", "It needs more Purified Water");
         add("goggles.void_reclaimer.spire.no_slurry", "It needs more Bio-Nutrient Slurry");
+        add("goggles.void_reclaimer.spire.no_oxygen", "It needs more oxygen");
         add("goggles.void_reclaimer.spire.no_rotation", "The shaft is too slow to charge it");
         add("goggles.void_reclaimer.spire.busy", "A pulse is under way");
         add("goggles.void_reclaimer.spire.charging", "Charging for a Genesis Pulse: %s%%");
@@ -1379,6 +1381,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.catalysts", "Catalysts: %s of %s");
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
+        add("goggles.void_reclaimer.spire.oxygen", "Oxygen: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
         add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
         add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
