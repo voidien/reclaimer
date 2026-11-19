@@ -1,0 +1,380 @@
+# Known issues
+
+The open known issues of Void Reclaimer, by area. One line per issue.
+
+- **A PR that fixes one** deletes its line here and says so in its `docs/progress/<slug>.md` note.
+- **A new known issue** goes in the PR's progress note as before, and also as a line here, in its area.
+- Each line ends with where it came from: the entry's title or slug and its date. "(not rechecked)" means it was not checked against the code or git in the triage below and may already be gone. "(accepted)" means the source says it was left as built on purpose; it stays listed so nobody takes it for a new bug.
+
+**How this file was made.** Triaged on 2026-11-18 (`b1116-known-issues`) from `PROGRESS.md`: its 209 `## Known issues` sections, its 13 `### Known issues` sections, the `**Known issues:**` bullets inside entries from 2026-11-06 on, its closing "Known issues" list after "Phases", and the unfolded notes in `docs/progress/` (block wear, 2026-11-18). About 560 source bullets were read. Each was checked against the code, git and later entries where a couple of greps could settle it. Result: **189 open** (168 issues by area, and 21 things still to look at in a running game), **119 fixed since** (listed at the end), and about 250 dropped as noise: "None", a record that something was checked or fixed, a duplicate, a note on how a test was written, or behaviour as designed. The archive (`docs/history/progress-*.md`, entries to 2026-11-06) is not in this pass; that is a later pass.
+
+## World, flight and dust
+
+- The Dust Sensor's scanner outlines (`client/render/CloudScannerRenderer`) look up the clouds around the camera every frame (`DustField.cloudsAround`); only their shapes are cached. (UI 2.5a, 2026-11-07)
+- Dust Sensor markers use the FOV setting (`mc.options.fov()`), not the dynamic FOV, so they sit slightly off while sprint or speed changes the FOV. (Phases list)
+- Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight. Revisit after play-testing. (Phases list, not rechecked)
+- Thruster trails are drawn only for the local player. (Phases list, not rechecked)
+- A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line. (Phases list, not rechecked)
+- Opening a world shows vanilla's "Worlds using Experimental Settings" warning (the datapack dimension); no mixin hides it. Harmless. (Phases list)
+- Pointed dripstone, and modded falling blocks that don't extend `FallingBlock`, still detach; the falling entity floats and drops as an item after 30 s. (Phases list, not rechecked)
+- Free Look turns about the world's up, so with a rolled view it swings at an angle to the screen; it also works on foot and on a deck, which may want narrowing. (Camera: Free Look, 2026-11-09, not rechecked)
+- In a big body the roll keys add to the mouse's turn, so rolling and turning together can reach the three-tick lead, where the mouse waits for the body. (Flight: the mouse turns a big body, 2026-11-09, not rechecked)
+
+## Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
+
+- Where an addon cancels `BodyHoldEvent.Enter`, a Mech resting on such a wall counts as disengaged but is not held; untested in the game. (Held bodies 2.9c, 2026-11-08)
+- Held mobs and shells keep their world yaw, so on a spinning deck they do not turn with it; `Holds` sets only a player's yaw. (Held bodies 2.6, 2026-11-08, not rechecked)
+- Photo mode drops a held body through its deck; `quick.sh photo` also leaves photo mode on. (Held bodies 2.6, 2026-11-08, not rechecked)
+- A grounded held player slid on the client once (an "outside" push folded into the frame's velocity); not reproduced. If it comes back, the logging mixin on `Entity.setDeltaMovement` in that entry finds the writer. (Held bodies 2.6, 2026-11-08)
+- While orbiting in a frame, the roll is worked out from whichever yaw the event had when `HeldCamera` ran; the order against `OrbitCamera` is not fixed. (Held bodies 2.3, 2026-11-08, not rechecked)
+- `getEyeY()` is not hooked (a turned frame has no single y); the eyes and box use `logicalPose`, not the client's `renderPose`, so the crosshair is a fraction of a tick behind on a fast-turning deck; entities that override `makeBoundingBox` (shulkers, interaction entities, wind charges) keep an upright box when held. (Held bodies 2.5, 2026-11-08, not rechecked)
+- Held mobs don't climb ladders (only a player's walk runs the climb), and no climb sound or pose plays. (Held bodies 2.8b, 2026-11-08, not rechecked)
+- A walk-speed window against the body's stats, like the flight check, would be stronger than the bank on a moving deck. (Held bodies 2.4, 2026-11-08)
+- Leaning over 40 degrees toward a step, a body does not step but slides up the edge; the step where the world's blocks are beside a deck (`Holds.worldSweep`) is untested; the extra sweeps are not measured with many held mobs; no sneak edge stop off the axis. (Held bodies: a leaning body climbs a step, 2026-11-10)
+- Leaving a cube's east face with Space held for 3 s, a Mech went 2 blocks along the face's up and 29 along the world's; cause not looked into. (Held bodies: two camera fixes, 2026-11-10, not rechecked)
+- A ship's blocks do not stop a body held in the world's frame: a ship landing beside a walker passes through it (`Holds.worldNear` is empty for the world frame; a "ships near" pass is needed). (Held bodies 3.3, 2026-11-10)
+- On a cube a body leans up to 45 degrees at an edge; the owner's "level with the block you stand on" question is still open, for after a flight in the game. (Held bodies 3.3 part three, 2026-11-10)
+- A parked big body's eyes, wall check, lift clear at release and boots pull go by its one small entity box (`Holds.eyes`, `inWall`, `liftClear`, `bootsPull`). (Held bodies 6.1b part one, 2026-11-11)
+- A parked body's boxes are built several times a tick on the server (`Bodies.view`, `BigBoxes.stand`); build them once per move. (Held bodies 6.1b part one, 2026-11-11, not rechecked)
+- A parked body let go with its thrusters off snaps to its view; `BodyTurning.at` (nose mark, photo camera) still answers by the view while parked; the heading uses this tick's pose, so it can differ by a tick's turn on a fast-spinning ship. (park-heading, 2026-11-11)
+- Mag Boots: a boots hold taken again from the disk whose block went while unloaded holds on for 2 s; a jump is missed if three or more claims land in one tick; past 45 degrees of tilt a free body is taken on a side face; a change of pull (boots to field) is not sent to the client; boots take a body only feet first and never wrap round a hull's edge. (Mag Boots 4.1b, 2026-11-10)
+- A body whose thrusters are off loses the switch, and flies again, when its Mag Boots module comes out or its section breaks. (Mag Boots 4.2, 2026-11-10)
+- With `gravity.holdBodies` false a pushing field only pushes; nothing stands under it unless the generator hangs from a ceiling. (Gravity Generator G1, 2026-11-10) (accepted)
+- Spin gravity: "inside its bounds" is Sable's world-aligned box, so a loose item just outside a tilted spinning ship is pushed too; each pulled entity asks Sable for ships every tick, not measured on a busy world. (Spin gravity 5.1, 2026-11-10)
+- While a ship's spin changes, a client's reading is up to 20 ticks behind the server's, so a body's weight lags for a second. (Spin gravity 5.2a, 2026-11-10)
+- `Holds.refreshUp` falls back to the spin's up when no field of the body's frame reaches it, so on a spinning ship with a Gravity Generator a client missing the field's edge tilts a field-held body toward the axis until the next sync (needs a hold mark sent to the client). (Spin gravity 5.2b, the reviewer's fifth, 2026-11-10)
+- A body let go in a hard-spinning ship is taken again the next tick; a body taken at rest slides round the rim against the spin like a treadmill. (Spin gravity 5.2b, 2026-11-10) (accepted)
+- In the square test ring a body comes to rest in a corner 37 degrees off the face's up and creeps toward the face's middle; `debug held` reads 0.018 to 0.038 b/t into the floor while it stands still. Owner's default: left as built. (ring-slow, 2026-11-10)
+- The ring's spin once read 1.35 rad/s against 1.5; not reproduced with a held Mech, so unexplained. Seen beside it on 2026-11-16: a ship set to 3 rad/s with a seated pilot fell to about 2.1 rad/s, and the HUD read 6.8 g at 2 rad/s. (ring-slow, 2026-11-10; debug-held-spin, 2026-11-16)
+- A pig let go on a deck turning at 0.3 rad/s is kicked (0.05 b/t off its speed); it looks like the release lift meeting a faster deck. (Spin gravity: the owner's numbers, 2026-11-10)
+- At `massKilograms` 1,000 a test deck hit the speed limit in a tick and a second later `MassPull.pushed` read zero though both blocks were lit; not explained. (G4 part two, 2026-11-11)
+- A gravity drive has no top speed of its own; only the ships' speed limit stops it (Space Engineers is the same). (G4 part two, 2026-11-11) (accepted)
+- A turn within the tick is not made up for, so a very fast-spinning vessel reads its own field a tick's turn off; held bodies and mobs aboard read fields once a tick too. (Fix: a gravity drive cut out at 30 b/s, 2026-11-11, not rechecked)
+- Natural gravity: the pull changes up to 5 s after a block goes, in steps of 1/128; a rock nobody is near is not measured; a partly loaded giant reads low; a rock whose middle is outside the world's height never weakens; ice that melts to water counts as still there. (gravity-mined, 2026-11-10) (accepted)
+- A 500-block rock and a giant pull with the same flat strength. (Natural gravity 3.4 part two, 2026-11-10, not rechecked)
+- `GravityFields.fields(level)` still builds every field each tick; only the asking is by place. (Held bodies 3.4 part one, 2026-11-10, not rechecked)
+- Mob landings: items, helper drones and armour stands push no deck; an addon listener written before 2026-11-11 that calls `getPlayer()` without a null check throws in a mob's tick; a landing pushes at full strength on slime or hay; a rider's mass is not counted. (Ships: a mob's hard landing pushes the deck, 2026-11-11)
+- Held slimes and magma cubes still hop along the world's up (`Slime.jumpFromGround` skips the cancelled method), so on a turned deck they hop the wrong way. (Ships: a mob's hard landing, 2026-11-11, not rechecked)
+- A hold made again in mid-air on the same ship counts the speed gained under its first field as brought in, so two fields with a gap (or a deck field beside a wall field) are a ledge drive again; a body faster than drag allows is counted at its full speed. (landing-pull, 2026-11-11, not rechecked)
+
+## Body (`body/`, rendering, G-force, wear)
+
+- `Socket.required` is read nowhere in the game code (checked 2026-11-18). (Fix: a missing section empties its child sockets, 2026-11-08)
+- G-force: a ship that stops from over 320 b/s in one tick reads nothing for its seated or held bodies (`GForceTrack.JUMP` takes it for a teleport), and a `/tp` shorter than that reads as flight. (G-force 3a, 2026-11-13)
+- G-force: a held player's meter is blind for a few ticks round a server hitch (bunched moves). (G-force 3a, 2026-11-13)
+- G-force: a hurt that something refuses is lost; owed health has no cap and can land in one hurt after a grace. Health a crash owes waits out vanilla's grace and is lost if the game stops then (the `G_FORCE` attachment is not saved). (G-force 3a and 3c, 2026-11-13)
+- Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
+- G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
+- Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
+- A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
+- A drowning body still empties its air bar and shows bubbles for damage that can't happen; the `LivingBreatheEvent` idea is not built (checked). (i028, 2026-11-12)
+
+## Ships and stations (Sable, Aeronautics, the ship layer)
+
+- In vrui1 the scene ship kept rolling at the Helm with the RCS lock on and no roll key held, its RCS at full throttle, after hitting other ships. Not looked into. (UI 5.2b, 2026-11-07, not rechecked)
+- A ship's corner that clips a block by under half a block can pass without breaking it (the look starts from hull block centres). (Fix: aSpinningShipsEdgeStillBreaks, 2026-11-07) (accepted)
+- A fragment slab can wedge in its pit when the piece spins across the pit's way out; cutting the slab one block narrower would fix it. (Click rewind PR 4, 2026-11-13)
+- Helm: at a full pitch request the main engines still open about a sixth on the holds rig; a ship whose only pitch is its engines pitches over under thrust if their push misses its middle. (Helm holds fix 2, 2026-11-10, not rechecked)
+- Helm cap: the turn keys and mouse are not held back, so a ship that turns with its main engines gains a little over the cap. The dry-side-jets test asserts behaviour that may be a bug until a decision. (Helm cap, 2026-11-10, not rechecked)
+- The pilot HUD has no row for the matched vessel or the parking hold; a parked vessel that moves walks its thrusters every tick; Ctrl+Z beside other mods' Ctrl bindings is untried. (SE handling step 3, 2026-11-09, not rechecked)
+- At the Helm the goggles readout gives way, so a pilot can't read a block through goggles from the chair; no config switch. (HUD: the goggles readout gives way at the Helm, 2026-11-10) (accepted)
+- Create Propulsion at the Helm: full force is learned, not known, so a thruster counts as 0 for turns and the autopilot until it has fired steadily; a thruster merged into another's multiblock while flown is never given back; two Helms on one vessel fight over the thrusters; a Helm copied with its data gives back whatever stands at the old offsets; the holds don't allow for spooling and swing on a light vessel. (i100, 2026-11-16)
+- `PropulsionMultiblockDeadManMixin` has never been seen to fail (no test flies a multiblock), and the stamp's `PERIPHERAL` check is untested. (The dead-man timeout, 2026-11-16)
+- Ship precision keeper (i119): a ship drifting under 0.02 b/s far out is no longer corrected and may stall on rounding; the wind never starts a still ship; a hull drifting with the wind may be stranded in a lull (estimated within an hour, not measured). Not measured: `shipPrecisionBench`, a hull on a slope, an Anchor-held ship on Earth. The keeper acts once on a deck at a wall (`LEFTOVER_KEEPS`). (A landed hull on Earth sleeps, 2026-11-12)
+- Ship precision tests: the wall test does not check what the keeper gave back, and `aLandedHullSleepsOnEarth` reads only the linear speed. (The reviewer, i119, 2026-11-12)
+- Station Anchor: a held station is stopped after the physics step that moved it, so each hit shifts it a step and it is never put back. (Station Anchor A2 part one, 2026-11-12)
+- Station Anchor: thrusters firing on a held station burn its reserve a little, and the price changes with the physics steps per tick. (A2 part one, 2026-11-12) (accepted)
+- If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
+- The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. (A2 part two, 2026-11-12, not rechecked)
+- The Anchor's owner is warned only while online, and no sound plays with the toast. (A2 part three; notice toast, 2026-11-12)
+- A freshly assembled Anchor with no charge counts as run out, so building the showcase exhibit (or any new Anchor in survival) sends its "reserve empty" notice once. (Showcase: the Station Anchor exhibit, 2026-11-12, not rechecked)
+- An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship. (Station Anchor: its own station, 2026-11-12, not rechecked)
+- Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
+- Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
+- Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
+- Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
+- CC gives the Core (and the Anchor) two methods named `list`; which one a script reaches is not tested, and CC's `size()` on the Core is 256 (`docs/CC_PERIPHERALS.md` says use `getChestSize()`). (Station Core: its chest grows, 2026-11-12)
+- A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
+- A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
+- While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
+- The Artificial Mass block's goggles and Jade energy line is ungrouped ("15000 / 20000 FE"). (mass-energy-fit, 2026-11-15)
+- Ship lights: whether a lamp saved on a ship before the dye change loads white is unknown (Sable's block storage not read); a dye in the off hand never applies; a showcase rebuilt turns dyed lights white; the colour handler has no test. (Ship lights take a dye, i008, 2026-11-12)
+- A Hull Battery low on charge fills its run of plates only to its own share (5% charge holds the plates at 5%). (Hull Battery, 2026-11-14) (accepted)
+- Sunlight: the ray stops at the first block, so a world block between a panel and a hull (a glass roof) hides the hull; the body's charging has the same rule. (A ship overhead shades panels, 2026-11-08)
+- Solar Tracker: sky light on a Sable ship's plot is not checked, and it has no Ponder scene. (The Solar Tracker, i149, 2026-11-08, not rechecked)
+- Blueprints: the file is saved in Create's `schematics/uploaded/<player>/`, so Create's Schematic Table (which lists the client's `schematics/`) does not show it; the server sends it to the client's memory only. Create's `maxSchematics` and `maxTotalSchematicSize` are not applied. (Blueprints PR 1, 2026-11-15; blueprint-hologram, 2026-11-16)
+- Blueprints: Create shows the deployed hologram only while the Schematic is in the main hand, and the Swarm needs an empty main hand. (Blueprints PR 3, 2026-11-15) (accepted)
+- Blueprints: printing onto or from a ship's plot comes later (`BlueprintPrinterBlockEntity` returns `ON_A_VESSEL`, checked). The printer pays only while `fabricator.storageLinks` is on. (Blueprint Printer, 2026-11-15)
+- Blueprints: a file of the same owner and name in the client's own `schematics/` wins over the server's unless the server sent one this session; a blueprint over 1,000,000 bytes is not sent (Create shows only its box). (blueprint-hologram, 2026-11-16)
+- Blueprints: the Swarm's one-block outline still shows near an unfinished schematic; a lever or door a schematic printed is used by a click, not printed on. The ships'-plot part of `inReach` and `use` is untested. (swarm-schematic-click, schematic-in-reach, 2026-11-16)
+- Asteroid tug: a rock grabbed off centre makes the ship yaw as it pushes (the Helm's autopilot is not told of the rock); a creative player is kept from breaking a held rock too; fire and explosions are not counted as mining. (Asteroid tug PRs 1 and 2, 2026-11-13) (accepted)
+- Asteroid tug: a station through the Atmospheric Portal leaves a kept rock behind; a rock removed for good while its tug or clamp is unloaded is not heard; a tug whose ship is set down keeps waiting; a ship built onto a let-go or kept rock keeps the rock's name, so a tug could take it; how Sable treats a joint with one side unloaded is not known. (Asteroid tug PRs 4, review fixes, 2026-11-13, not rechecked)
+- Mag Clamp: no GameTest flies a Helm with working thrusters against a pull, nor an Anchor-held station's pull, two clamps on one pair, the held-aboard skip or the stall rule; a target asleep in Sable may not wake; the reach line ignores the world's blocks, so a clamp can aim through rock (the stall rule stops it paying after 5 s). (The Mag Clamp part 2, 2026-11-16)
+
+## Remote control and helper drones (`link/`, `helper/`)
+
+- The death screen still offers an out-of-range shell: its status comes from where the player died, not where they will wake. (Fix: the death screen's shell card, i047, 2026-11-07, not rechecked)
+- The death screen's line says "Restoring from the last backup" after a black hole death too, which leaves nothing to restore (checked: one `respawn.ai_line`). (Black holes: HUD and death checks, 2026-11-14)
+- A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting`), though a scrapped shell's wreck otherwise stays still. If `Links.saved` returns null, a scrap logs "stays where they are", which is wrong for a scrap. (Fix: a scrapped or killed shell stays a wreck, 2026-11-11)
+- Helper drones serving chests on ships or in another dimension is an open design call (from the 2026-11-06 review). (2026-11-11)
+- Uplink Seat: a seat broken while its player is offline keeps charging (`occupant()` finds online players only); a seat gone without `onRemove` (ship deleted, `/clone`, maybe a Create contraption) keeps charging; a crash between the chunk save and the player file save can bring the charge back; copies of a seat share its id; the link keeps the seat's range and signal; the player is told nothing. (A broken Uplink Seat, i116, 2026-11-12)
+- A parked ship that moves after an Uplink link leaves the body's mirror floating where it stood; waking puts the player there, maybe inside a ship's blocks. (The Uplink links from a parked ship, 2026-11-14)
+- A hop refused because a wake is already waiting says "a link is on its way already" (`WAITING`), which is wrong when the wake is a Leave Shell or a lost signal. (The hop part 1, 2026-11-16)
+- A drone a Create deployer releases belongs to the deployer's fake player (`HelperDroneItem` gives it the placer's UUID), so no pad directs it. (Drone jobs from a computer, 2026-11-14)
+- Drone takeover: an old copy a crash left on disk, in a chunk kept loaded, can work for up to a second before its owner's file is read (`DroneRows.stale`); a drone picked up just before a crash comes back beside the item; a seat's reach reads a row's saved place, which a working drone outruns between saves. (Drone takeover PR 2b, 2026-11-17)
+
+## Replicator, nanites and tools (`replicator/`, `nanite/`, `core/`, `salvage/`)
+
+- Replicator jobs: a cancel in flight between a move's target and source (one tick) shifts the move one place too far; two jobs saved with the same id are told apart only by order; the 300 ms pause is shorter than a 500 ms double-click. (Replicator jobs have ids, i186, 2026-11-13)
+- A Replicator description is cut after two lines in the detail box (about 75 characters); 43 of 249 are over 150 characters, so several are likely cut. A two-price recipe's Shift line takes one more line. (Mag Clamp recipe seen, 2026-11-16; a Shift-click pays dust alone, 2026-11-16)
+- Repair and salvage price from the cheapest recipe (`Wear.repairCost`, `Salvage.refundFor`), so a repriced part repairs for less dust and refunds less; until a Fabricator stands, the component price shown is one a new body can't pay. (Component reprice of the early tiers, 2026-11-16) (accepted)
+- Blocks that keep items they can't read lose them when broken (logged; their goggles don't say so, the Fabricator's do); a Relic Locker given a loot table later writes it over what it kept; no restart test (the tests use `saveCustomOnly`). (Blocks keep the items they can't read, 2026-11-13)
+- Sneak + scroll for the Nanite range also thrusts down (Shift is the down key). (Phases list, not rechecked)
+- The death screen lists core charges as of death; charges gained while it is open show only after respawn. Respawn at a core uses the spot above it without checking it is dark or enclosed. (Phases list, not rechecked)
+- Once, queueing a kit did nothing (no job, no dust, no message) while single items queued; gone after a restart. Watch for it. (Phases list)
+- Ctrl+Enter replicates the focused design, but nothing on screen or in the narrator names the key. (i173, 2026-11-12)
+- The Bio Engine is gated only where the Replicator makes it; its other uses read the block. (First Green, i043, 2026-11-12) (accepted)
+
+## Machines and materials
+
+- A Fabricator job's `from_players` entry that can't be read (a malformed UUID) makes the whole job unreadable, so it never runs. (Fabricator answers PR 17, 2026-11-14)
+- The two refunds after a failed `pool.take` in `StorageCrafting.craft` and `queueTree` have no test. (The Fabricator Step 3 stretch, 2026-11-14)
+- From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
+- The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
+- The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
+- Probe Launcher: the aim boxes (38 px, `ProbeScreen.BOX_WIDTH`) show only the last five characters, so any coordinate of six characters or more loses its sign and front digits (checked). (Probe Launcher screen picture, i072, 2026-11-12)
+- Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
+
+## Black holes
+
+- A body floating inside a ship the pull speeds up lags it: `ShipMotion.speedAt` averages 20 ticks, so at three edge radii it is about 5 b/s toward the far wall. Fix with Phase 5's orbit work. (Black holes pull bodies, 2026-11-14, not rechecked)
+- The framed path (a body in a ship's frame falls with the ship) has no GameTest. (Black holes pull bodies, 2026-11-14)
+- Mobs, helper drones and parked shells are not pulled (items and storm rocks are, since `bh-pull-loose`), and their G-force meters leave the pull out. (Black holes pull bodies, 2026-11-14, not rechecked)
+- When a vessel is taken every entity in the level is looked through, not only those near it. (bh-edge-aboard, 2026-11-14)
+- A shell whose wake fails stays in the shell inside the edge, and the edge asks again and logs every tick (only on a broken save). (bh-edge-cross, 2026-11-14)
+- The edge is judged at a body's or vessel's middle, so a Titan or a long ship is taken while its far end is still outside. (bh-edge-cross, bh-edge-ships, 2026-11-14)
+- A player logged out aboard is not taken with the vessel: they come back where it was, with no ship. (bh-edge-ships, 2026-11-14)
+- Backup Cores aboard a taken vessel leave the list only for an online owner; `BackupCores.onUnloadedShip` treats a gone ship as unloaded, so entries can stay (also for ships removed by docking or portal travel). (bh-edge-ships, 2026-11-14)
+- Railgun crates pass through a black hole (`#void_reclaimer:black_hole_ignores`): taking one needs the railgun's own removal path. (bh-edge-loose, 2026-11-14) (accepted)
+- An entity in a ship's plot that the edge leaves alone has no GameTest (a plot lies where Sable puts it). (bh-edge-loose, 2026-11-14)
+- Sable does split a vessel when a block in its middle breaks (seen in the wear drone test), so the inner band can cut through a hull with a narrow neck facing the hole; the tests tear from one end. No HUD row warns of the band. (A black hole's inner band, 2026-11-14; warning not rechecked)
+- A datapack that sets every black hole kind's weight to 0 (or a region config change) makes every black hole vanish, found or not, its pull and edge with it. (Black holes Phase 3 PR 1, 2026-11-14)
+
+## Block wear
+
+- The restart test covers worn blocks in the world, not a vessel's blocks saved by Sable; a vessel taken apart again is not tested. (Block wear PR 1, 2026-11-17)
+- Random ticks aboard a Sable vessel are not tested (whether Sable's plots random-tick is not checked). (Block wear PR 3a, 2026-11-17)
+- Ghosts: a block that pops off when its support breaks (a torch, a door's top half) leaves no ghost; a ship through the Atmospheric Portal is a new vessel, so its ghosts stay behind; whether Sable's split keeps the vessel's id on the main hull is not measured; `Ghosts.of` reads every ghost of a vessel per call. (wear-ghosts, block wear PR 6a, 2026-11-18)
+
+## CC: Tweaked
+
+- `aLostScriptsCommandIsToldAsEnded`'s lost computer never listened, so "it hears nothing" is not checked. (CC: every end is told, n1112l, 2026-11-12)
+- A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12)
+- `approachDock()`: a vessel that hangs more than a block from its waiting spot for good is never counted and waits without end. (CC: approachDock gives up after 30 s, 2026-11-12)
+- The Ore Prospector's facing on a turned vessel (a turtle aboard) has no GameTest. (The Ore Prospector says which way a turtle faces, 2026-11-16)
+
+## Earth (`earth/`, `terraform/`)
+
+- A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
+- A player offline when the first Monolith rises never gets the "Standing" log, and a world that had a Monolith before the change never gives it. (A log when the first Monolith rises, i068, 2026-11-12)
+
+## UI and HUD
+
+- A hint card above the hotbar (e.g. "Helm linked") covers the docking block's top rows for about 20 s. (UI 5.3b, 2026-11-07) (accepted)
+- Three or more marks on one spot stack their labels, and the marks themselves still sit on top of each other. (HUD: marker labels keep apart, 2026-11-11)
+- A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip, and a mark's label ("WRECK 97269 b") can sit on the goggles readout at small GUIs. (HUD: labels under Jade's box; the top-centre stack, 2026-11-11, not rechecked)
+- In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
+- The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
+- At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
+- "GRAV 0.25 g" may wrap onto two rows at GUI 320 wide; `GravityHudLine` has no short form. (GRAV on the HUD, 2026-11-10)
+- "FALLING: DAMPENER OFF" shows while a body rests on a big asteroid with the dampener off (`FlightHudLayer` does not check the ground; checked). (GRAV on the HUD, 2026-11-10)
+- At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
+- The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
+- A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)
+- All our sounds are placeholders (vanilla sounds) until the owner's audio, and none was heard in testing (the headless client has no audio): volume and pitch, the weak-signal warning and the Climate Shield's low-power sound want an ear. (Phases list; UI 6.5c, 2026-11-07; i023, 2026-11-12)
+
+## Extension points and API
+
+- An addon's tool module can't see the client's aim: `ToolModuleType.use` gets only `onBlock`, and `Modules.aim` is outside the api package. (Click rewind PR 2, 2026-11-13)
+- `BodyParts.sections()` and `fittedModules()` are unmodifiable views over the body's own stacks; an addon could still change a stack (read-only is a javadoc rule). (Two api views, i189, 2026-11-12) (accepted)
+- The workshop repo's `new-addon` skill (lines 40 to 42) still says four api types leak; none do now (`ApiReachesTest`). The owner's repo, not touched. (Two api views, i189, 2026-11-12)
+
+## Tests and tools (GameTest harness, CI, scripts)
+
+- The warm GameTest server does not reset statics with no stop listener, saved level data or a test's own statics, and a ship from an earlier run can live one tick; confirm a warm failure cold. (The warm server resets what a stop resets, 2026-11-11)
+- The test client's player drifts about 1.4 b/s in `vrtest` whatever the dampener says; not explained. `debug still` hides it. (HUD: Jade's box shrinks; `debug still`, 2026-11-11)
+- `quick.sh scale N` leaves JEI's item list where it was until the screen reopens, and `quick.sh scale 4` does nothing at 1280 x 720. (UI 4.2b, 2026-11-07; Probe screen, 2026-11-12)
+- A dev run without CC: Tweaked crashes on server start (NeoForge registers our GameTests outside production and `CCPeripheralGameTests` names CC types), so the workshop's for-core addons keep CC at dev runtime. (Addon workshop, 2026-11-07, not rechecked)
+- A level has one attractor, so a GameTest that sets one must stay beyond its reach (160 blocks for edge 8) from every other test. (A test black hole, 2026-11-08)
+- `tools/fault.py`: in a chain of six faults the last passed as if the code were good, and was caught when run alone; cause not found. Until it is, a fault not caught in a chain is run again alone. (A black hole's inner band, 2026-11-14, not rechecked)
+- The GameTest watchdog's clock starts when the mod loads, 15 to 20 s after the wrapper's, so a merely slow server is ended too; its dump has no timestamp. (A GameTest server ends itself, i031, 2026-11-12)
+- `debug use <pos>` runs only the server's half of a use, so a screen opened on the client alone shows nothing. (i174, 2026-11-12)
+- `debug lookups` traps only `getChunk` (not `getChunkFuture`); a lookup re-run on the main thread for another thread is recorded only on return; its GameTest scans from the far end of Sable's plot region. (i019, 2026-11-13)
+- `tools/ci_due.py` matches by words: `LevelChunk`/`ChunkAccess` named in a change and a datapack codec gaining a field both read as "due". (i019; ci_due counts a codec field, 2026-11-13) (accepted)
+- `/vrphoto screen` pictures show one state each and their buttons do nothing. No picture yet: the Backup Core's dark line, a full core and one the player can't pay for; the Probe Launcher's Blind state and its six reasons; the Fabricator's idle, "Output full" and empty Grid; the Monolith's four other archive lines. (Screen tool parts 1 to 3, i072, 2026-11-12)
+- The art page: commands for ticked rows are built by the template's JavaScript (mirrored by `pick_command`, so a reordered flag would not be seen); the intro's typed command is untested; the page was not opened in a browser. (The art page's builder, i188, 2026-11-12)
+- The GameTest suite's memory grows about 25 MB per test (each keeps its forced chunk). (Phases list, not rechecked)
+- The Aeronautics thruster tests that sometimes failed with a ship that never moved may or may not be cured; their failure message now shows the thruster's state. Watch. (Phases list)
+- The railgun restart pair covers a Catcher short of charge, not a full one (`fits` false), which takes the same path. (A railgun restart pair, i115, 2026-11-13)
+- A config file written before a default changed keeps the old value, since NeoForge leaves a value already in the file: the spin numbers (2026-11-10), `coreChestSlots` and `coreChestMaxSlots` (2026-11-12), `veinRicherMost` (2026-11-16). The owner's run directory may have old ones. (scene boots; core-chest-512; richer veins, n1116v-amount)
+
+## Still to look at in a running game
+
+Not bugs: things built and tested but never seen, felt or heard in a client. Each closes with a look (`tools/client-test/quick.sh`, the `client-test` skill, `docs/debug-commands.md`).
+
+- The roll keys: 180 degrees a second, and a 270 degree roll with the Compact Gyro. (Roll speed; Compact Gyro, 2026-11-11)
+- The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
+- A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
+- A Drone walking a hull deck on its boots, and its drift with thrusters off. (Mag Boots 4.2, 2026-11-10)
+- A body walking a ceiling under a pushing floor field, with the gravity overlay's arrows. (Gravity Generator G1, 2026-11-10)
+- A box field on a turned ship. (Gravity Generator G2, 2026-11-10)
+- A parked Shuttle (the park rule) in a client. (6.1b part two, 2026-11-11)
+- Two Anchors sharing one upkeep. (2026-11-12)
+- The weak-signal warning at a real range edge, with the static, at other GUI sizes. (i023, 2026-11-12)
+- The Body tab's 18 px slots at the other seven GUI sizes, a grid wide enough to wrap, the accent rim on the mount in use. (i074, 2026-11-12)
+- A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
+- JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
+- A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
+- The helper drone's nose and the smoke at the barrel's mouth. (Two fixes from the parked client check, 2026-11-13)
+- How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
+- The "Standing" log's words in a running game. (i068, 2026-11-12)
+- The top left corner with a datapack of more dust kinds. (2026-11-15)
+- A body stuck in a Sable ship's own blocks, a Hypertube trip, and a lava pool by a stuck body. (i028, 2026-11-12)
+- A dyed light on a Sable ship or a Create contraption. (i008, 2026-11-12)
+- A mob landing on a ship's deck (does vanilla's fall fire?). (G-force 3b, 2026-11-13)
+- A played survival run from spawn to the Starship. (The Solar Tracker, 2026-11-08)
+
+## Fixed since (for the record)
+
+Each line: the issue, then what fixed it.
+
+### World, flight, HUD and screens
+- The top centre band ignored the map at the top right: `top-centre-wrap` (b892f8b34).
+- The top left corner assumed the four built-in dust kinds: "The top left corner fits a datapack's extra dust kinds" (2026-11-15).
+- Markers of different kinds put labels over each other: `hud-labels-apart` (7b8e7ce6d).
+- Jade's box drew over the dust readout; WRECK labels sat on the dust meter: `ui-hud-keepout` (b51db3bc5).
+- Marker labels drew over Jade's box at small GUIs: `labels-clear-of-jade` (21ef19e89).
+- The tool module's name was cut right of the hotbar: `tool-name-short` (4a2a96b32).
+- The assembly view's change box ran past the view's edge: `change-box-stacks` (fd38b9454).
+- The inventory's empty band under the tab bar: `ui-kit-panels` (f73259587).
+- JEI's Fabricator category drew dust costs as plain squares: 7969eb98e (`DustCostRow`).
+- Coming back from JEI, the Body tab lost its chosen socket: `BodyPanel.keepPlace` (2026-11-08).
+- The Monolith screen was never opened in a client: `/vrphoto screen monolith`.
+- A long action-bar line ran across the pilot HUD: `action-bar-clearance` (04269f864).
+- The milestone toast was never caught on screen: seen in the busy-HUD sweep (2026-11-15).
+- Box tests used JOML's broken `Quaterniond.rotationX`: `fix-joml-rotation-x` (b1fa0851d).
+- The Shell Picker clipped long rows and showed raw dimension ids: `shell-picker-fit` (9d985c268).
+- Most screens had no `/vrphoto screen` opener, and nothing failed for a new one: the screen tool PRs (i072) and `DebugScreensTest.everyScreenHasAnOpenerOrAReasonItHasNone`.
+- An entry taken out of `DebugScreens.ENTRIES` was not caught: `debug-screens-entries` (87cc650c7).
+- The Artificial Mass energy line ran past its frame: `mass-energy-fit` (d393de7e7).
+- The Artificial Mass screen did not show the gravity it stands in, and its line was never looked at: `mass-screen-direction` (5d1cd2699), seen 2026-11-15.
+- `debug crash` was never typed in a game: seen 2026-11-15.
+- The Probe Launcher's Range data slot could wrap past 32,767: 22528e9b1 (`ProbeMath.slotRange`).
+- The Probe Launcher's pictures were seen at 427 x 240 only: client checks of 2026-11-15 at eight sizes.
+- `/vr dust locate` (and the hum, pulse and EDGE marker) measured clouds in the field's own space near a black hole: `bh3-bend-edge` (61d38c235), `bh3-bend-hum` (6c60441e7), `dust-locate-seen` (c71f2cc57).
+- The death screen line and black hole HUD rows were never looked at: seen 2026-11-14 and 2026-11-15.
+
+### Body, flight and held bodies
+- A big body's hit boxes did not roll: `heading-roll-boxes` (68c9a4793).
+- The body model did not roll in third person: `body-model-roll` (4b75de7b3).
+- Landing or sitting dropped the roll at once: `flight-settle`, held bodies 2.11 (f0681c555).
+- The plain Mech preset's Mk I core couldn't run its tier 2 limbs: the Mech chassis declares its basic body in data (79b8bdfd, i022).
+- The client heard its exact up only when its hold started: the client works out its own up (2026-11-08, `held-exact-up.md`).
+- A body resumed inside a block placed while it was away: `held-resume-in-block` (9dd7b239a, `ResumeLift`).
+- A held player could be free on its own client at login: `held-login-self` (17ac0bc0a, `PendingHold`).
+- A held body deep in a world block was pushed twice per claim: `held-push-once` (64ba3d714).
+- Raycasts started at the world-upright eye on a wall: `held-eye-box`, held bodies 2.5 (e06dbc779).
+- The camera drew the world-upright view in a frame: `held-camera`, held bodies 2.3 (291af151f).
+- A Mech held after flying stayed a flyer: `held-engage-frame`, held bodies 2.9c (e08e6a718).
+- A leaning body's draw, crosshair and look went by the axis: held bodies 3.2d part 2 (2026-11-09).
+- `liftClear` off the axis and the turned-square wall check had no tests: `lift-off-axis` (0b64f1206), `wall-check-turned` (a37df3c93).
+- A Mech half a block over the floor was not taken by its boots: `boots-pull-in` (ca3831883).
+- No test of the field-to-boots handover or the drain: `boots-handover` (6f9a09cd0).
+- A parked big body's heading and flying boxes did not follow its frame: `park-heading` (fcef55619).
+- No GameTest of a body at a field's edge (`parkLift`): a test of 2026-11-15.
+- Spin gravity: a body on thrusters did not feel it: `spin-gravity-client` (0b90cbd3a).
+- Spin gravity: nothing was held by it: `spin-gravity-hold` (6b42ac5ea).
+- Spin gravity was never seen in a client, and no command spun a ship: `scene-boots` (23cf72378), `debug-spin` (f3d2ab347).
+- A spin's hold could not be told from a field's in `debug held`: `debug-held-spin-look` (14e9f3f73).
+- A rock mined hollow still pulled, and no HUD line showed gravity: `gravity-mined` (3432024ff), `hollow-rock-ends` (47dac8714), the GRAV line (held bodies 3.4 part three).
+- Gravity was set when an entity joined a level, not by place: gravity fields by place (held bodies 3.4).
+- A mob walking off a ledge in a ship drove it: `landing-pull` (3c283e6cb).
+- No test of a braking mob or a `BodyHost`'s mass: the tests of 2026-11-15.
+- No test that a fall from rest only wakes the deck: `held-drop-loop` (0c46e98c4).
+- Sand standing in zero-G stayed held when a field lit round it, and the full CI went red on it: `falling-retick` (70edb9d9d); the full CI has been green since (9020874e0, f401429c0, df63daaa1, b4c0891cc).
+- A body's stuck-in-blocks guards (held frame, carried, creative, flight record) had no tests: `BodyHarmGameTests`, `body-harm-held-test` (eb69f15b1).
+- The HUD turned red on a crash spike G-force did not harm: `gforce-crash`, G-force 3c (424949e0d).
+
+### Gravity blocks and stations
+- A sneaking wrench no longer picked the Gravity Generator up: the wrench no longer swaps the shape (2026-11-15, `aScreenSetsTheGenerator`).
+- The debug gravity overlay drew a box field as a sphere: 2026-11-14.
+- No GameTest drove the generator's CC box functions: `theGravityGeneratorIsAPeripheral` (2026-11-15); the wrench half is moot.
+- No readout showed what pulls a vessel: `mass-goggles-cost` (f2faaa780), the goggles give the pull's direction.
+- The Artificial Mass block was not an extension point: `mass-api` (76abbf66a, `api.gravity.PulledMass`).
+- `ourScreensStayOpenAboardAStation` lacked the gravity blocks and the Anchor: 2026-11-15.
+- The Anchor's reserve and switch showed only through CC; its status line went to the action bar; the page text was tight: Station Anchor A2 part three (2026-11-12).
+- The Anchor's "Holding" state was never seen: `anchor-title-fit` (e816588b5).
+- The Anchor's amber line ignored `station.anchorLowReserve`: 2026-11-15.
+- The Anchor's low-reserve toast said seconds only: `anchor-toast-time` (790a8ecb9).
+- A station's cut name was shown whole nowhere on its screen: 2026-11-15.
+- No restart test for the Anchor's reserve and switch: `anchor-restart` (a8647f055).
+- No test of a broken Anchor, a station set down, two Anchors, or the upkeep over the limit: `anchor-broken-test` (e1d705ff1), `anchor-over-limit-test` (adc2c1f8a).
+- Helper Drones were never tested at the Anchor's chest: `drone-anchor-chest` (4db22791f).
+- An Anchor held any ship, then a station lost its hold when its assembling Anchor broke: "Station Anchor: it holds any station" (2026-11-12, `StationAssembly.isStation`).
+- The Station Core's page buttons drew live for a spectator: `core-spectator-pages` (3a57f2fdc).
+- The Station Core dropped unknown ids from `more_items` on load: `keep-unread-items` (0b8b95ccf, `SavedStacks`).
+- Link and railgun reads were lenient (`keep-unread-reads`): d438c04bf.
+- A wired plate sent the client nothing (goggles read 0 FE): `plate-goggles-sync` (879d8b3f8).
+- Every wired plate of one height stepped on the same tick: `step-phase-spread` (13273b095).
+- The goggles' "Colour:" line of a ship light had no test: `HullGameTests.aDyeColoursAShipLight` (2026-11-14).
+- A panel under a ship's hull read full sky light: "A ship overhead shades panels and trackers" (2026-11-08).
+- The Helm's holds did not always settle: Helm holds fixes 1 to 3 (2026-11-10).
+- The Helm's goggles and readout left Propulsion's thrusters out: `propulsion-goggles` (b18d8eafe), `propulsion-readout` (382efa1a4).
+- A taken Propulsion thruster kept its last input while its Helm stopped: `dead-man` (33b946fda).
+- The Titan's join put the whole at the saucer's feet, into the deck: `titan-join-place` (123cb8912).
+
+### Ships, tugs, blueprints and black holes
+- A towed rock could be mined, and the tug told no event: `asteroid-tug-mining` (8171d1d3c).
+- A rock or kept rock whose ship was removed held its tug or clamp for ever: `tug-gone-rocks` (b660ce633).
+- No test dug a held rock with a turtle: `turtle-towed-rock` (7dc22fa63).
+- A rock on a ship turned over 10 degrees could not be docked: Asteroid tug PR 4 (a clamp keeps it as a ship).
+- No event when a clamp kept or let go of a rock: `RockKeptEvent` (2026-11-13, n1113z-clamp-keep-event).
+- Through the portal a tug or clamp kept its rock's id: `tug-portal-rocks` (a4994c72b).
+- `RockTowEvent.LetGo` could not say why: `tug-letgo-reason` (5da1633ea).
+- Create's client took every click with a schematic, so the printer could not be loaded by hand: `blueprint-printer-click` (dcbee704d).
+- The printer read done near unloaded cells, and "no power" when done: `printer-done-unpowered` (a64db7b49).
+- The Empty Schematic could not be made in space: `empty-schematic-recipe` (7d3a808e2).
+- The Swarm printed only from a click in empty space: `swarm-schematic-click` (3636ede78).
+- The first deployed schematic carried was the one printed: `schematic-in-reach` (ebb375242).
+- A schematic whose file was gone was read on every use: `schematic-gone-file` (a24d887cb).
+- The Shield Pylon's Ponder scene had no pump: `pylon-pump` (b494cbbfc).
+- Nanites, ghost prints and fragments were not rewound on a fast ship: `click-rewind-nanites` (83b4f58c6), `click-rewind-ghosts` (22d5ac235), `click-rewind-fragments` (ed810d017).
+- The Swarm's outline aboard a ship was drawn at plot coordinates: the fix of 2026-11-14 (through the ship's pose).
+- A print from off a fast ship measured reach with no rewind: `print-rewind` (53ade76f8).
+- Near a ghost, a block that answers only some items counted as used: `ghost-click-tags` (2b6c6f519, block tags decide).
+- The black hole edge took nothing, killed no body, and the HUD marked no point of no return: `bh-edge` (fdc2e5b65), `bh-edge-cross` (a527f432a), `bh-edge-ships` (61bb842a1), `bh-edge-loose` (249120ce3), `client/hud/BlackHoleHudLine`.
+- Things aboard a vessel were judged by their own crossing, and parked shells, mobs and items aboard were left behind: `bh-edge-aboard` (6fc359fa9).
+- Loose items and storm rocks were not pulled: `bh-pull-loose` (829caa6d0).
+- A body away from a Helm had no warning, and the no-return line was the starter Drone's: the body's black hole row (2026-11-14), `bh-pilot-no-return` (d96babc45).
+- Dust clouds did not bend toward a black hole: `bh3-dust-bend` (c14b6b581).
+- An item on a vessel's deck and the mount, mirror and carried cases had no edge tests: `anItemOnAVesselsDeckIsLeftToItsVessel`, `whatTheEdgeLeavesAloneIsNotTaken` (2026-11-14).
+- The relay map on a ship was drawn in world axes: 2026-11-14.
+- The client drew every ship as a gold dot over a contact map: `HoloDisplay.takesClientDots` (2026-11-14).
+- No test that a vessel holding others is green on a real contact map: `contact-map-holding` (5980e9573).
+- Block wear had no worn art, and nothing in play wore a block: block wear PRs 2, 3 and 4a to 4d (2026-11-17, 2026-11-18).
+
+### Remote control, CC and Earth
+- `link census` did not count Fabricators: `census-fabricators` (67b1afe6f, i192).
+- No test drove a lost shell's wake across two dimensions with an item job: `lost-shell-visited` (d5573e2e1).
+- The test computers were stand-ins, never a real CC restart: `real-dock-restart` (2adab61e4).
+- n1112l's untested ends (`pilot` from a script's own call, two Helms by a clamp, a Helm on no ship, a gone Helm): the tests of 2026-11-15.
+- No GameTest set `helmHoldArrived` or `helmHoldDamping` live: `hold-numbers-live` (175a5db5a).
+- `approachDock()`'s count reset and renewal, `refused`, `out_of_range`, a turned or drifting station, a command cleared a tick before, and a second clamp in range had no tests: the dock tests of 2026-11-14 and 2026-11-15 (`cleared-before-dock` 607947856, `station-turned-dock` db2e4c9fd, `second-clamp` 4fbee278e).
+- A Spire pulsing in an unloaded chunk was not seen, so a second tower could pay: `spire-sector-claim` (88e0bd2ed).
+- No GameTest of a chunk unload taking a tower off the Planetary Grid: `spire-chunk-unload` (a54e8e02c).
+
+### Tests and tools
+- `removingTheShipUnseatsThePilotInTheWorld` failed once: a run starts with no ships from the last one (2026-11-09).
+- `tools/gametest.sh` warned "did not exit within 40 s" on healthy runs: the limit is 60 s (i025).
+- The Aeronautics suite's JVM crashes: explained in `docs/machine.md` (faulty RAM on the old PC).
+- The api leaked `BodyData`, `BodyStats`, `DustData` and `OnlineSystems.Kind`: i189's api views, then c70d3bbfe (`BodyStats` into the api) and `api.body.SystemKind`; `ApiReachesTest` lists none.
