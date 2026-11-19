@@ -52,6 +52,15 @@ public final class ClientNaniteController {
         return Modules.activeType(player) == ToolModules.NANITE_SWARM.get();
     }
 
+    /** Under a Nanite Swarm's description: which key sets its distance, as bound. */
+    @SubscribeEvent
+    static void onTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        if (com.voidreclaimer.body.Parts.toolType(event.getItemStack()) == ToolModules.NANITE_SWARM.get()) {
+            event.getToolTip().add(Component.translatable("tooltip.void_reclaimer.nanite_swarm.range", Component.keybind(ModKeyMappings.NANITE_RANGE.getName()))
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
+
     /** Sneaking, read from the key itself: thruster flight clears the vanilla sneak flag (Shift is "thrust down"). */
     private static boolean sneakHeld(Minecraft mc) {
         return mc.options.keyShift.isDown();
@@ -171,11 +180,15 @@ public final class ClientNaniteController {
         buffers.endBatch(RenderType.lines());
     }
 
-    @SubscribeEvent
+    /**
+     * The Nanite Range key held and the wheel turned set the Swarm's build distance. It runs before the orbit camera's zoom, which shares
+     * Left Alt (Free Look) by default, so the distance takes the scroll.
+     */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
     static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null || !sneakHeld(mc) || !naniteActive(player)) {
+        if (player == null || mc.screen != null || !ModKeyMappings.NANITE_RANGE.isDown() || !naniteActive(player)) {
             return;
         }
         int current = Modules.naniteRange(player);
