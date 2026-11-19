@@ -895,6 +895,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.watch_to_pad", "Flying to its Charging Pad to watch from. Carrying %s.");
         add("message.void_reclaimer.helper.status.watch_watching", "Watching from its Charging Pad. Carrying %s.");
         add("message.void_reclaimer.helper.status.watch_no_pad", "Waiting: no Charging Pad where it was linked, or its chunk is not loaded. It holds still. Carrying %s.");
+        // A watch drone's warnings (the watch drone, PR 2): the pad it watches from, then what it saw.
+        add("message.void_reclaimer.helper.watch.forming", "Watch drone at %s: weather forming, about %s s away");
+        add("message.void_reclaimer.helper.watch.warning", "Watch drone at %s: %s in %s s, take cover");
+        add("message.void_reclaimer.helper.watch.active", "Watch drone at %s: %s here, %s s left");
+        add("message.void_reclaimer.helper.watch.over", "Watch drone at %s: %s is over");
+        add("message.void_reclaimer.helper.watch.rocks", "Watch drone at %s: %s debris rocks on course");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");

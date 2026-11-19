@@ -594,10 +594,15 @@ A pad does nothing but run, and it pays only for the drones it charges. A comput
 | `setMine(id, mx, my, mz, dx, dy, dz)` | sets the drone to dig the asteroid rock at the first position and bring it to the inventory at the second |
 | `setCollect(id, x, y, z)` | sets the drone to gather cloud dust at the position and bring it to its owner |
 | `setRepair(id)` | sets the drone to repair round this pad (block wear PR 7): it mends and refills the vessels within `helper.homeRange` (128) of the pad, paid from the pad's storage as it works (its Dust Tanks and containers, as a Fabricator reads its storage), and waits at the pad when there is nothing to do; `getDrones` gives the pad as `repair` |
-| `setWatch(id)` | sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and holds there, and with the pad broken it holds still; `getDrones` gives the pad as `watch`. The warnings come in a later PR (`docs/design/plans.md`, "Watch drone") |
+| `setWatch(id)` | sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and holds there, and with the pad broken it holds still; `getDrones` gives the pad as `watch`. At the pad it warns of the weather and of debris rocks on course (`vr_watch` below) |
 | `clearJob(id)` | takes the drone's job away: it stays where it is, with what it carries |
+| `listen()`, `stopListening()` | asks for this pad's events on the calling computer, and ends that; each answers false when there was nothing to do. Not kept over a restart |
 
 A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine`, `setCollect`, `setRepair` and `setWatch` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, a drone out of reach, or one this pad may not direct (`yours` is false), errors too, `clearJob` included.
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_watch` | what a watch drone at this pad saw: `forming` (weather due within the Storm Scanner's 300 s, none picked yet), `warning`, `active`, `over` (a warned or active storm has ended) or `rocks`; the weather's id, or nil for `forming` and `rocks`; the seconds that go with it (until it comes, or until it ends; 0 for `over` and `rocks`); how many debris rocks are on course for the pad (0 but for `rocks`) | once per change, never every second: the weather's stage changed, or rocks came on course within `helper.watchRange` (64) of the pad after 10 s with none. Not told for a warning an addon cancelled (`WatchDroneWarningEvent`) |
 
 ## Data Monolith (`MonolithPeripheral`)
 Read-only. Its tributes come out through any inventory peripheral.

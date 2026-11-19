@@ -7,6 +7,7 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -108,6 +109,21 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     public final void setRepair(ChargingPadBlockEntity pad, String id) throws LuaException {
         ServerLevel level = level(pad);
         refuse(DroneJobs.repair(level, drone(level, pad, id), pad.getBlockPos()));
+    }
+
+    /**
+     * Asks for this pad's events on the calling computer: {@code vr_watch}, a watch drone's warning ({@link CCEventBridge#WATCH}). False if
+     * it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(ChargingPadBlockEntity pad, IComputerAccess computer) {
+        return ListeningComputers.listen(pad, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(ChargingPadBlockEntity pad, IComputerAccess computer) {
+        return ListeningComputers.stop(pad, computer);
     }
 
     /** Sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and watches round it. */
