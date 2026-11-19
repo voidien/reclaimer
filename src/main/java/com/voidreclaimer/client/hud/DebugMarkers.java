@@ -125,7 +125,7 @@ public final class DebugMarkers {
         int height = graphics.guiHeight();
         for (Spot spot : SPOTS) {
             Look look = look(spot);
-            ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), mc.options.fov().get(),
+            ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), HudFov.current(),
                     width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             spot.shape().draw(graphics, point.x(), point.y(), look.colour());

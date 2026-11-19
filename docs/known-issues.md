@@ -11,7 +11,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## World, flight and dust
 
 - The Dust Sensor's scanner outlines (`client/render/CloudScannerRenderer`) look up the clouds around the camera every frame (`DustField.cloudsAround`); only their shapes are cached. (UI 2.5a, 2026-11-07)
-- Dust Sensor markers use the FOV setting (`mc.options.fov()`), not the dynamic FOV, so they sit slightly off while sprint or speed changes the FOV. (Phases list)
 - Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight. Revisit after play-testing. (Phases list, not rechecked)
 - Thruster trails are drawn only for the local player. (Phases list, not rechecked)
 - A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line. (Phases list, not rechecked)
