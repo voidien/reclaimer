@@ -119,7 +119,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Helper drones serving chests on ships or in another dimension is an open design call (from the 2026-11-06 review). (2026-11-11)
 - Uplink Seat: a seat broken while its player is offline keeps charging (`occupant()` finds online players only); a seat gone without `onRemove` (ship deleted, `/clone`, maybe a Create contraption) keeps charging; a crash between the chunk save and the player file save can bring the charge back; copies of a seat share its id; the link keeps the seat's range and signal; the player is told nothing. (A broken Uplink Seat, i116, 2026-11-12)
 - A parked ship that moves after an Uplink link leaves the body's mirror floating where it stood; waking puts the player there, maybe inside a ship's blocks. (The Uplink links from a parked ship, 2026-11-14)
-- A hop refused because a wake is already waiting says "a link is on its way already" (`WAITING`), which is wrong when the wake is a Leave Shell or a lost signal. (The hop part 1, 2026-11-16)
 - A drone a Create deployer releases belongs to the deployer's fake player (`HelperDroneItem` gives it the placer's UUID), so no pad directs it. (Drone jobs from a computer, 2026-11-14)
 - Drone takeover: an old copy a crash left on disk, in a chunk kept loaded, can work for up to a second before its owner's file is read (`DroneRows.stale`); a drone picked up just before a crash comes back beside the item; a seat's reach reads a row's saved place, which a working drone outruns between saves. (Drone takeover PR 2b, 2026-11-17)
 
@@ -190,7 +189,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
 - At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
 - "GRAV 0.25 g" may wrap onto two rows at GUI 320 wide; `GravityHudLine` has no short form. (GRAV on the HUD, 2026-11-10)
-- "FALLING: DAMPENER OFF" shows while a body rests on a big asteroid with the dampener off (`FlightHudLayer` does not check the ground; checked). (GRAV on the HUD, 2026-11-10)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)
