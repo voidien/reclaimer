@@ -67,7 +67,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
 - Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A drowning body still empties its air bar and shows bubbles for damage that can't happen; the `LivingBreatheEvent` idea is not built (checked). (i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
@@ -167,7 +166,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force wear's "furthest" is from the centre of mass, not the spin's axis: on a spinning vessel a block far along the axis wears before one on the rim that feels more. (wear-g, 2026-11-18, accepted)
 - A vessel's G-force load is not saved: one unloaded mid-turn starts again at none. (wear-g, 2026-11-18)
 - The wear readout names a missing block from its id, so a Hull Plate reads "Hull plating": its lines are English made on the server, which knows no block's name (Running row `n1118c-wear-holo-lines`). (drone-waiting-for, 2026-11-18, seen in a client)
-- `debug shipspin` and `debug shipspeed` say "Ship null" for a vessel with no name. (drone-waiting-for, 2026-11-18)
 
 ## CC: Tweaked
 

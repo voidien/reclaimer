@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
@@ -12,6 +13,11 @@ import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
+import com.voidreclaimer.railgun.CargoCrate;
+import com.voidreclaimer.railgun.CargoRailgunBlockEntity;
+import com.voidreclaimer.railgun.RailgunCatcherBlockEntity;
+import com.voidreclaimer.railgun.RailgunFlights;
+import com.voidreclaimer.railgun.SensorLink;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -32,7 +38,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -89,6 +97,8 @@ public final class CCRealComputerGameTests {
     private static final int FUEL_MENDED_COMPUTER = 5_226_019;
     private static final int MANIFEST_COMPUTER = 5_226_020;
     private static final int SQUARE_COMPUTER = 5_226_021;
+    private static final int DISPATCH_COMPUTER = 5_226_022;
+    private static final int DISPATCH_KNOCK_COMPUTER = 5_226_023;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1530,5 +1540,170 @@ public final class CCRealComputerGameTests {
                     })
                     .thenSucceed();
         });
+    }
+
+    /** A computer's folder with its file {@code name} gone: a flag from the last run must not stand for this one. */
+    private static void forgetFlag(WritableMount folder, String name) throws IOException {
+        if (folder.exists(name)) {
+            folder.delete(name);
+        }
+    }
+
+    /** Takes a {@code dispatch} test's rig away: its flights, crates, contents and blocks. */
+    private static void clearDispatch(ServerLevel level, BlockPos computerAt) {
+        BlockPos gunAt = computerAt.west();
+        BlockPos catcherAt = computerAt.east();
+        RailgunFlights.of(level).stream().filter(flight -> flight.link().catcher().pos().equals(catcherAt)).toList()
+                .forEach(flight -> RailgunFlights.forget(level, flight.id()));
+        level.getEntitiesOfClass(CargoCrate.class, new AABB(computerAt).inflate(16)).forEach(CargoCrate::discard);
+        for (BlockPos at : new BlockPos[] {gunAt, catcherAt, computerAt}) {
+            if (level.getBlockEntity(at) instanceof net.minecraft.world.Clearable holds) {
+                holds.clearContent();
+            }
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /**
+     * The found script {@code dispatch} (ship log 7, "Manifest"'s other half), run as shipped by a real computer with a real Cargo Railgun on its west
+     * and a real Railgun Catcher on its east, a block apart from each other. The program tells a gun from a Catcher by {@code fire} on the real
+     * peripheral, asks the gun {@code canFire} and fires it, and hears the Catcher through the real {@code vr_railgun_arrived} that {@code listen()}
+     * asked for. The gun holds iron and has no energy: the program says so once however often it asks (its window shows the line for a hundred
+     * ticks first, then a file tells the test), the test gives the gun its energy, and the program fires, hears that the Catcher caught the crate,
+     * counts it, and then says the hold is empty. The Catcher ends holding the iron, the gun nothing and less energy by one shot. The test has a
+     * batch of its own: its program runs for seconds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_dispatch")
+    public static void aRealComputerRunsDispatchBesideARealRailgunAndCatcherSaysOnceWhenTheGunHasNoEnergyThenFiresAndHearsItCaught(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(436_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clearDispatch(level, computerAt);
+            BlockPos catcherAt = computerAt.east();
+            CargoRailgunBlockEntity gun = placeRailgun(level, computerAt.west());
+            RailgunCatcherBlockEntity catcher = placeCatcher(level, catcherAt);
+            gun.setTarget(new SensorLink(GlobalPos.of(level.dimension(), catcherAt), Vec3.atCenterOf(catcherAt)), null);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.crate().setItem(0, new ItemStack(Items.IRON_INGOT, 40));
+            helper.assertTrue("no_energy".equals(gun.blocked()), "the gun is not short of energy only: " + gun.blocked());
+            String stop = "(function() if heldFor(100, shows('it has no energy')) and not fs.exists('asked') then fs.open('asked', 'w').close() end"
+                    + " return shows('its hold is empty') end)()";
+            WritableMount folder;
+            try {
+                forgetFlag(ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DISPATCH_COMPUTER, 1_000_000L), "asked");
+                folder = startComputerWith(helper, level, computerAt, DISPATCH_COMPUTER, startupUntil("dispatch 1", stop), "void_reclaimer/ship/7/dispatch.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            int[] charged = {0};
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        try {
+                            helper.assertTrue(folder.exists("asked"), "dispatch has not shown the gun's want of energy for long enough yet"
+                                    + (folder.exists("out.txt") ? ": the program ended and the window held " + read(folder, "out.txt").replace("\n", " | ") : ""));
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                        charged[0] = gun.storedEnergy();
+                    })
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.size() == 5 && lines.get(0).equals("Dispatching from 1 gun to 1 catcher. Hold Ctrl+T to stop.")
+                                && lines.get(1).equals("right waits: it has no energy.")
+                                && lines.get(2).equals("right fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
+                                && lines.get(3).equals("left caught it. 1 sent, 1 caught.") && lines.get(4).equals("right waits: its hold is empty."),
+                                "dispatch printed " + lines + ": the want of energy once, the shot, the catch and the empty hold");
+                    })
+                    .thenExecute(() -> {
+                        int held = catcher.load();
+                        int loaded = gun.load();
+                        int spent = charged[0] - gun.storedEnergy();
+                        clearDispatch(level, computerAt);
+                        helper.assertTrue(held == 1, "the Catcher holds " + held + " stacks, not the one crate");
+                        helper.assertTrue(loaded == 0, "the gun still holds " + loaded + " stacks");
+                        helper.assertTrue(spent == Config.RAILGUN_SHOT_FE.get(), "the shot cost " + spent + " FE, not " + Config.RAILGUN_SHOT_FE.get());
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * {@code dispatch} when a crate does not arrive: the same rig with a charged gun, and the crate slowed (two blocks a second, so its two blocks
+     * take twenty ticks) so the test can knock it off course on the way ({@code RailgunFlights.knock}, what a storm does). The program must say the
+     * crate came down beside the Catcher, count one sent and none caught, and ask on (the hold is empty). The speed is a config value, so the test has
+     * a batch of its own and puts it back, in an {@code @AfterBatch} too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_dispatch_knock")
+    public static void aRealComputerRunsDispatchBesideARealRailgunAndCatcherAndSaysWhenTheCrateIsKnockedOffCourse(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(437_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clearDispatch(level, computerAt);
+            BlockPos catcherAt = computerAt.east();
+            CargoRailgunBlockEntity gun = placeRailgun(level, computerAt.west());
+            RailgunCatcherBlockEntity catcher = placeCatcher(level, catcherAt);
+            gun.setTarget(new SensorLink(GlobalPos.of(level.dimension(), catcherAt), Vec3.atCenterOf(catcherAt)), null);
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.crate().setItem(0, new ItemStack(Items.IRON_INGOT, 40));
+            Config.RAILGUN_SPEED.set(2.0);
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, DISPATCH_KNOCK_COMPUTER, startupUntil("dispatch 1", "shows('its hold is empty')"), "void_reclaimer/ship/7/dispatch.lua");
+            } catch (IOException e) {
+                Config.RAILGUN_SPEED.set(Config.RAILGUN_SPEED.getDefault());
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            UUID[] crate = new UUID[1];
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        var flight = RailgunFlights.of(level).stream().filter(each -> each.link().catcher().pos().equals(catcherAt)).findFirst();
+                        helper.assertTrue(flight.isPresent(), "dispatch has not fired yet");
+                        crate[0] = flight.get().id();
+                    })
+                    .thenExecute(() -> RailgunFlights.knock(level, crate[0]))
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.size() == 4 && lines.get(0).equals("Dispatching from 1 gun to 1 catcher. Hold Ctrl+T to stop.")
+                                && lines.get(1).equals("right fired at %d, %d, %d.".formatted(catcherAt.getX(), catcherAt.getY(), catcherAt.getZ()))
+                                && lines.get(2).equals("It came down beside left, or was knocked off course. 1 sent, 0 caught.")
+                                && lines.get(3).equals("right waits: its hold is empty."),
+                                "dispatch printed " + lines + ": the shot, the crate coming down beside the Catcher, and the empty hold");
+                    })
+                    .thenExecute(() -> {
+                        int held = catcher.load();
+                        boolean drifting = level.getEntity(crate[0]) instanceof CargoCrate;
+                        Config.RAILGUN_SPEED.set(Config.RAILGUN_SPEED.getDefault());
+                        clearDispatch(level, computerAt);
+                        helper.assertTrue(held == 0, "the Catcher holds " + held + " stacks of a crate knocked off course");
+                        helper.assertTrue(drifting, "no crate drifts from where it was hit");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** The crates' speed put back to the config's default, which {@link #aRealComputerRunsDispatchBesideARealRailgunAndCatcherAndSaysWhenTheCrateIsKnockedOffCourse} slows. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "cc_real_dispatch_knock")
+    public static void afterDispatchKnock(ServerLevel level) {
+        Config.RAILGUN_SPEED.set(Config.RAILGUN_SPEED.getDefault());
+    }
+
+    private static CargoRailgunBlockEntity placeRailgun(ServerLevel level, BlockPos at) {
+        level.setBlock(at, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+        return (CargoRailgunBlockEntity) level.getBlockEntity(at);
+    }
+
+    private static RailgunCatcherBlockEntity placeCatcher(ServerLevel level, BlockPos at) {
+        level.setBlock(at, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+        return (RailgunCatcherBlockEntity) level.getBlockEntity(at);
     }
 }
