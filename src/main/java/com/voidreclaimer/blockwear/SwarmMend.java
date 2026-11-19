@@ -44,6 +44,14 @@ public final class SwarmMend {
      * player is told nothing; any other refusal is told on the action bar.
      */
     public static Result mend(ServerPlayer player, BlockPos pos) {
+        return mend(player, pos, BlockWearStage.SWARM, Config.NANITE_ENERGY.get().floatValue());
+    }
+
+    /**
+     * The same for a tool of its own, the mend's {@code cause} as {@link com.voidreclaimer.api.event.BlockMendEvent} says it, which spends
+     * {@code energy} of the body's for it: the Repair Arm (i045) mends a block as the Swarm does, at the same price in dust.
+     */
+    public static Result mend(ServerPlayer player, BlockPos pos, net.minecraft.resources.ResourceLocation cause, float energy) {
         ServerLevel level = player.serverLevel();
         BlockState state = level.getBlockState(pos);
         if (!worn(state)) {
@@ -57,13 +65,13 @@ public final class SwarmMend {
         if (!cost.canAfford(dust)) {
             return tell(player, Result.NO_DUST, "message.void_reclaimer.nanite.mend_dust");
         }
-        if (BlockWearStage.mend(level, pos, 1, BlockWearStage.SWARM) == BlockWearStage.NOT_WORN) {
+        if (BlockWearStage.mend(level, pos, 1, cause) == BlockWearStage.NOT_WORN) {
             return tell(player, Result.REFUSED, "message.void_reclaimer.nanite.mend_refused");
         }
         // Paid once it is mended: an addon that refused it, or took the block over, costs the player nothing.
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
         player.syncData(ModAttachments.DUST);
-        com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
+        com.voidreclaimer.body.Modules.spend(player, energy);
         level.playSound(null, pos, ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.5f);
         return Result.MENDED;
     }
