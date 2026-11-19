@@ -968,7 +968,8 @@ public final class ModLangProvider extends LanguageProvider {
             add(fluid.bucket().get(), fluid.name() + " Bucket");
         }
         add("message.void_reclaimer.drill.needed", "This rock needs a powered Mechanical Drill or Matter Harvester.");
-        add("item.void_reclaimer.nanite_swarm.tooltip", "Tool module: with an empty hand, right-click builds the offhand block (or Scaffold) in empty space; sneak + right-click builds against a block. Sneak + scroll: distance.");
+        add("item.void_reclaimer.nanite_swarm.tooltip", "Tool module: with an empty hand, right-click builds the offhand block (or Scaffold) in empty space; sneak + right-click builds against a block.");
+        add("tooltip.void_reclaimer.nanite_swarm.range", "Hold %s and scroll: distance.");
         add("message.void_reclaimer.nanite.no_power", "Nanites offline: low power.");
         add("message.void_reclaimer.nanite.no_blocks", "No material: hold a block in the offhand or carry Scaffold.");
         add("message.void_reclaimer.nanite.blocked", "Something is in the way.");
@@ -1085,6 +1086,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
         add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
         add("key.void_reclaimer.fly_free_look", "Free Look (hold)");
+        add("key.void_reclaimer.nanite_range", "Nanite Range (hold, scroll)");
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");

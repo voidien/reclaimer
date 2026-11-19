@@ -134,6 +134,14 @@ public final class ModKeyMappings {
     public static final KeyMapping FLY_FREE_LOOK = new KeyMapping("key.void_reclaimer.fly_free_look",
             SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
+    /**
+     * Held while scrolling, sets the Nanite Swarm's build distance (the owner's call {@code n1118g-nanite-scroll}, taken as recommended,
+     * 2026-11-19: a key of its own, Left Alt at first, so Sneak stays thrust down). Left Alt is also the body's Free Look: with the Swarm
+     * active the scroll goes to the distance, not the camera's zoom ({@code ClientNaniteController.onScroll}).
+     */
+    public static final KeyMapping NANITE_RANGE = new KeyMapping("key.void_reclaimer.nanite_range",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
@@ -159,6 +167,7 @@ public final class ModKeyMappings {
         event.register(FLY_ROLL_LEFT);
         event.register(FLY_ROLL_RIGHT);
         event.register(FLY_FREE_LOOK);
+        event.register(NANITE_RANGE);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
