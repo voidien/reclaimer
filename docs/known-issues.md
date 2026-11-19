@@ -54,6 +54,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Mob landings: items, helper drones and armour stands push no deck; an addon listener written before 2026-11-11 that calls `getPlayer()` without a null check throws in a mob's tick; a landing pushes at full strength on slime or hay; a rider's mass is not counted. (Ships: a mob's hard landing pushes the deck, 2026-11-11)
 - Held slimes and magma cubes still hop along the world's up (`Slime.jumpFromGround` skips the cancelled method), so on a turned deck they hop the wrong way. (Ships: a mob's hard landing, 2026-11-11, not rechecked)
 - A hold made again in mid-air on the same ship counts the speed gained under its first field as brought in, so two fields with a gap (or a deck field beside a wall field) are a ledge drive again; a body faster than drag allows is counted at its full speed. (landing-pull, 2026-11-11, not rechecked)
+- A body that rises to a ceiling of world blocks takes vanilla's swimming pose and keeps it: `Player.updatePlayerPose` judges the fit world-upright (swimming fits on the way up, then nothing does), so held face down its eyes are 0.48 from its feet and its box 0.72 tall (a Mech at scale 1.2, by `anchored eyes`). The fit should be judged in its frame. A ship's ceiling is not affected (vanilla sees no ship blocks). (held-ceiling-screen, 2026-11-19)
+- A held body whose eyes in its frame are in a block gets vanilla's in-a-block screen only where vanilla's world-upright eyes are in one too (`Holds.hidesBlockScreen` only hides it); with those clear it sees no screen. (held-ceiling-screen, 2026-11-19)
 
 ## Body (`body/`, rendering, G-force, wear)
 
@@ -216,7 +218,6 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
 - A Drone walking a hull deck on its boots, and its drift with thrusters off. (Mag Boots 4.2, 2026-11-10)
-- A body walking a ceiling under a pushing floor field, with the gravity overlay's arrows. (Gravity Generator G1, 2026-11-10)
 - A box field on a turned ship. (Gravity Generator G2, 2026-11-10)
 - A parked Shuttle (the park rule) in a client. (6.1b part two, 2026-11-11)
 - Two Anchors sharing one upkeep. (2026-11-12)

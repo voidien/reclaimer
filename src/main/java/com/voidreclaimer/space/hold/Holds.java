@@ -1101,6 +1101,16 @@ public final class Holds {
         return false;
     }
 
+    /**
+     * Whether vanilla's in-a-block screen (the block's texture over the whole view) is wrong for {@code entity}: true when it is held and its
+     * eyes in its frame are clear ({@link #inWall}). Vanilla looks for that block at a body's world-upright eyes, which on a ceiling are in
+     * the ceiling while the body looks into the room below (seen 2026-11-19). False when it is not held, or its eyes in its frame are in a
+     * block: vanilla's screen stands.
+     */
+    public static boolean hidesBlockScreen(Entity entity) {
+        return Boolean.FALSE.equals(inWall(entity));
+    }
+
     /** {@link #inWall} for a body off its face's axis (plan step 3.2d): the thin square at its eyes is turned to its box's up. */
     private static boolean inWallTurned(Entity entity, Vec3 eyes, Vec3 up, double across, double along) {
         BodyBoxes.Box square = new BodyBoxes.Box("eyes", new org.joml.Vector3d(eyes.x, eyes.y, eyes.z), new org.joml.Vector3d(across, along, across),
