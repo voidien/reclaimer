@@ -368,7 +368,10 @@ public final class ModCommands {
     }
 
     /** {@code debug gforce [entity]}: the G-force meter's reading, load and peak for one entity (G-force, step 2). */
-    /** {@code debug gforce ship}: what the blocks of the vessel nearest within 64 blocks feel (block wear PR 9a, {@code ship/motion/ShipG}). */
+    /**
+     * {@code debug gforce ship}: what the blocks of the vessel nearest within 64 blocks feel (block wear PR 9a, {@code ship/motion/ShipG}),
+     * and whether that wears them (PR 9b, {@code blockwear/ShipGWear}).
+     */
     private static int shipG(CommandSourceStack source) {
         net.minecraft.server.level.ServerLevel level = source.getLevel();
         Vec3 at = source.getPosition();
@@ -378,7 +381,8 @@ public final class ModCommands {
             source.sendFailure(Component.literal("No vessel within 64 blocks"));
             return 0;
         }
-        var lines = com.voidreclaimer.ship.motion.ShipG.lines(level, ship.get());
+        var lines = new java.util.ArrayList<>(com.voidreclaimer.ship.motion.ShipG.lines(level, ship.get()));
+        lines.add(com.voidreclaimer.blockwear.ShipGWear.line(level, ship.get()));
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return lines.size();
     }

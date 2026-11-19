@@ -43,6 +43,8 @@ public final class ShipG {
         double peakReading;
         double peakLoad;
         long peakLoadTick;
+        /** Where its centre of mass was at its highest load. */
+        Vec3 peakLoadAt = Vec3.ZERO;
         double reach = Double.NaN;
         long reachTick = Long.MIN_VALUE;
         long since = Long.MIN_VALUE;
@@ -146,18 +148,23 @@ public final class ShipG {
             if (read.load > read.peakLoad) {
                 read.peakLoad = read.load;
                 read.peakLoadTick = tick;
+                read.peakLoadAt = now.centreOfMass();
             }
         }
         ships.entrySet().removeIf(entry -> {
             if (here.contains(entry.getKey())) {
                 return false;
             }
-            Reading gone = entry.getValue();
-            VoidReclaimer.LOGGER.debug("[shipg] ship {} ({}) left {}: peak reading {} g, peak load {} g at tick {}, read from tick {} to {}",
-                    entry.getKey().toString().substring(0, 8), gone.name, level.dimension().location(), round(gone.peakReading),
-                    round(gone.peakLoad), gone.peakLoadTick, gone.since, tick);
+            logPeaks(level, entry.getKey(), entry.getValue(), tick);
             return true;
         });
+    }
+
+    /** The debug line a ship's peaks are measured by ({@code [shipg]}), as it goes or its level unloads. */
+    private static void logPeaks(ServerLevel level, UUID id, Reading gone, long tick) {
+        VoidReclaimer.LOGGER.debug("[shipg] ship {} ({}) left {}: peak reading {} g, peak load {} g at tick {} at {} {} {}, read from tick {} to {}",
+                id.toString().substring(0, 8), gone.name, level.dimension().location(), round(gone.peakReading), round(gone.peakLoad),
+                gone.peakLoadTick, Math.round(gone.peakLoadAt.x), Math.round(gone.peakLoadAt.y), Math.round(gone.peakLoadAt.z), gone.since, tick);
     }
 
     /** How far the furthest corner of {@code ship}'s blocks is from {@code centre}, its centre of mass in the world, in blocks. */
@@ -202,9 +209,12 @@ public final class ShipG {
         return String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
-    /** Forgets a level's ships as it unloads. */
+    /** Forgets a level's ships as it unloads, logging each one's peaks as {@link #step} does a ship that goes. */
     static void forget(LevelAccessor level) {
-        LEVELS.remove(level);
+        Map<UUID, Reading> ships = LEVELS.remove(level);
+        if (ships != null && level instanceof ServerLevel server) {
+            ships.forEach((id, gone) -> logPeaks(server, id, gone, server.getGameTime()));
+        }
         synchronized (ShipG.class) {
             FIELDS.remove(level);
         }

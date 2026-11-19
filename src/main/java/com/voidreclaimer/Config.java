@@ -182,6 +182,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_WEATHER_CHANCE;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_REPAIR_SHARE;
     public static final ModConfigSpec.IntValue BLOCK_WEAR_MOST_GHOSTS;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_G_LIMIT;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_G_WEARS;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -844,6 +846,10 @@ public final class Config {
                 .defineInRange("repairShare", 0.2, 0.0, 10.0);
         BLOCK_WEAR_MOST_GHOSTS = BUILDER.comment("How many ghosts a vessel keeps at most: the places of blocks a crash, a debris rock or wear broke aboard it, to be put back. Past this the oldest goes first.")
                 .defineInRange("mostGhosts", 2048, 0, 65536);
+        BLOCK_WEAR_G_LIMIT = BUILDER.comment("The G-force load a vessel's blocks can hold, in g: the most any of its blocks is pulled (the debug gforce command reads it), built up and cooled down as a body's load is (gforce.riseSeconds, fallSeconds), so a crash's one tick barely counts. Over it the blocks that wear do, the furthest from its centre of mass first (gWearsPerSecond). Set above what normal flight, docking and the autopilot pull. 0 turns G-force wear off.")
+                .defineInRange("gLimit", 5.0, 0.0, 1000.0);
+        BLOCK_WEAR_G_WEARS = BUILDER.comment("How many of a vessel's blocks wear a stage each second at twice gLimit, in step with how far over it the load is: 10% over wears a tenth of this. At most 20 a second, and a block worn by G-force waits a second before it wears again, so the wear spreads over its furthest blocks before any breaks.")
+                .defineInRange("gWearsPerSecond", 4.0, 0.0, 20.0);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");
