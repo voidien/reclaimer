@@ -83,6 +83,35 @@ public class BodyHarmGameTests {
         helper.succeed();
     }
 
+    /**
+     * A body under water keeps its air while drowning can't hurt it ({@code BodyHarm.onBreathe}): the bubbles over the hotbar fill back up instead of
+     * counting down to a drowning that does nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyUnderWaterKeepsItsAir(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_150, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> pool = BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 3, 1));
+            try {
+                pool.forEach(p -> level.setBlock(p, Blocks.WATER.defaultBlockState(), 3));
+                int start = 100;
+                player.setAirSupply(start);
+                for (int tick = 0; tick < 20; tick++) {
+                    player.doTick();
+                }
+                helper.assertTrue(player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER), "the body's eyes are under water: it is at " + player.position());
+                helper.assertTrue(player.getAirSupply() > start, "a second under water fills its air instead of using it: " + start + " to " + player.getAirSupply());
+            } finally {
+                pool.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A body stuck in blocks does not suffocate and is moved to the nearest free spot within a second or two, as the player's own tick comes round. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aBodyStuckInBlocksIsMovedOutInsteadOfSuffocating(GameTestHelper helper) {

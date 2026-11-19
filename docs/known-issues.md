@@ -67,7 +67,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
 - Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A drowning body still empties its air bar and shows bubbles for damage that can't happen; the `LivingBreatheEvent` idea is not built (checked). (i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
