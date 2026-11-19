@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link DriftingRocks}: a rock's blocks are the generator's, its push and tumble stay within the page's numbers, and a rock big enough to
- * pull never drifts.
+ * {@link DriftingRocks}: a rock's blocks are the generator's, its push and tumble stay within the page's numbers, a rock big enough to
+ * pull never drifts, and one rock in four is chosen.
  */
 class DriftingRocksTest {
     @Test
@@ -99,5 +99,42 @@ class DriftingRocksTest {
             }
         }
         assertTrue(fields >= 3, "only " + fields + " places had small rocks that pull and ones that do not: the test needs more");
+    }
+
+    @Test
+    void aboutOneSmallRockInFourIsChosenAndAlwaysTheSameOnes() {
+        int chosen = 0;
+        int runs = 0;
+        int longestRun = 0;
+        for (long seed = 0; seed < 100_000; seed++) {
+            boolean is = DriftingRocks.chosen(seed * 0x9E37_79B9_7F4A_7C15L, 0.25);
+            chosen += is ? 1 : 0;
+            runs = is ? runs + 1 : 0;
+            longestRun = Math.max(longestRun, runs);
+            assertEquals(is, DriftingRocks.chosen(seed * 0x9E37_79B9_7F4A_7C15L, 0.25), "a rock chosen once and not the next time");
+        }
+        assertTrue(chosen > 24_000 && chosen < 26_000, chosen + " of 100,000 rocks chosen at a share of a quarter");
+        assertTrue(longestRun < 20, "a run of " + longestRun + " chosen rocks in a row");
+        int seeds = 0;
+        for (long seed = 1; seed <= 1_000; seed++) {
+            seeds += DriftingRocks.chosen(seed, 0.25) ? 1 : 0;
+            assertFalse(DriftingRocks.chosen(seed, 0.0), "a rock chosen at a share of nothing");
+            assertTrue(DriftingRocks.chosen(seed, 1.0), "a rock not chosen at a share of all");
+            assertTrue(!DriftingRocks.chosen(seed, 0.1) || DriftingRocks.chosen(seed, 0.25), "a rock chosen at a tenth and not at a quarter");
+        }
+        assertTrue(seeds > 200 && seeds < 300, seeds + " of the seeds 1 to 1,000 chosen: small seeds are not mixed");
+    }
+
+    @Test
+    void aPushAndATumbleFollowTheConfigsNumbers() {
+        RandomSource random = RandomSource.create(11L);
+        for (int i = 0; i < 500; i++) {
+            DriftingRocks.Motion motion = DriftingRocks.motion(random, 2.0, 3.0, 0.5);
+            assertTrue(motion.velocity().length() >= 2.0 - 1.0E-9 && motion.velocity().length() <= 3.0 + 1.0E-9, "a push of " + motion.velocity().length());
+            assertTrue(motion.spin().length() <= 0.5 + 1.0E-9, "a tumble of " + motion.spin().length());
+            DriftingRocks.Motion upsideDown = DriftingRocks.motion(random, 2.0, 1.0, 0.0);
+            assertEquals(2.0, upsideDown.velocity().length(), 1.0E-9, "the fastest set under the slowest: the slowest");
+            assertEquals(0.0, upsideDown.spin().length(), 1.0E-12, "no tumble set, yet it tumbles");
+        }
     }
 }

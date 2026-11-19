@@ -326,6 +326,14 @@ public final class Config {
     public static final ModConfigSpec.IntValue ASTEROID_PIECE_BLOCKS;
     public static final ModConfigSpec.IntValue ASTEROID_MOST_PIECES;
     public static final ModConfigSpec.IntValue TUG_MOST_BLOCKS;
+    public static final ModConfigSpec.BooleanValue DRIFT;
+    public static final ModConfigSpec.DoubleValue DRIFT_SHARE;
+    public static final ModConfigSpec.IntValue DRIFT_MOST_NEAR;
+    public static final ModConfigSpec.IntValue DRIFT_CLEAR_OF_SPAWN;
+    public static final ModConfigSpec.IntValue DRIFT_APPROACH;
+    public static final ModConfigSpec.DoubleValue DRIFT_SLOWEST;
+    public static final ModConfigSpec.DoubleValue DRIFT_FASTEST;
+    public static final ModConfigSpec.DoubleValue DRIFT_MOST_TUMBLE;
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
@@ -1094,6 +1102,20 @@ public final class Config {
         ASTEROID_MOST_PIECES = BUILDER.comment("The most loose pieces in a level at once: past this rocks stop splitting, so vessels stay few.").defineInRange("mostPieces", 12, 0, 1024);
         // The owner's answers: "up to about 500 blocks, then test bigger" (2026-11-02), then 8,000 once the bench towed 8,000 cheaply (2026-11-13).
         TUG_MOST_BLOCKS = BUILDER.comment("The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.").defineInRange("tugMostBlocks", 8_000, 1, 100_000);
+        // The Drifting Asteroids Calls page, all as recommended (the owner, 2026-11-19): one small rock in four, at most 12 round a player, none
+        // within 1,000 blocks of the spawn, lifted on a player's first approach within 96, at 0.2 to 1 block a second and up to a turn a minute.
+        DRIFT = BUILDER.comment("Whether small asteroids drift: a chosen small rock, still as it was generated, is lifted into a ship of its own when a player first comes near it.")
+                .define("drift", true);
+        DRIFT_SHARE = BUILDER.comment("The share of small rocks (3 to 8 blocks in radius) that drift, each chosen by its own seed, so the same ones in every world of a seed.")
+                .defineInRange("driftShare", 0.25, 0.0, 1.0);
+        DRIFT_MOST_NEAR = BUILDER.comment("No rock starts drifting near a player who already has this many drifting rocks loaded within 256 blocks.")
+                .defineInRange("driftMostNear", 12, 0, 256);
+        DRIFT_CLEAR_OF_SPAWN = BUILDER.comment("No rock within this many blocks of the spawn starts drifting.").defineInRange("driftClearOfSpawn", 1_000, 0, 30_000_000);
+        DRIFT_APPROACH = BUILDER.comment("How near, in blocks, a player comes to a chosen rock's middle before it starts drifting.").defineInRange("driftApproach", 96, 16, 512);
+        DRIFT_SLOWEST = BUILDER.comment("The slowest push a drifting rock is given, in blocks a second.").defineInRange("driftSlowest", 0.2, 0.0, 10.0);
+        DRIFT_FASTEST = BUILDER.comment("The fastest push a drifting rock is given, in blocks a second. Below driftSlowest, driftSlowest is used.")
+                .defineInRange("driftFastest", 1.0, 0.0, 10.0);
+        DRIFT_MOST_TUMBLE = BUILDER.comment("The fastest a drifting rock tumbles, in turns a minute.").defineInRange("driftMostTumble", 1.0, 0.0, 60.0);
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block by the Mechanical Drill, of the block's own kind.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
