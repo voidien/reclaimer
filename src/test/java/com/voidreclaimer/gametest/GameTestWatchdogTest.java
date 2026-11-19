@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import java.time.LocalTime;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +68,32 @@ class GameTestWatchdogTest {
         });
         assertFalse(over, "it did not reach the limit");
         assertEquals(1, sleeps[0], "and it did not try again");
+    }
+
+    @Test
+    void theClockStartsWhenTheJvmBeganNotWhenTheModLoaded() {
+        long now = 500 * SECOND;
+        long nowMillis = 1_800_000_000_000L;
+        assertEquals(now - 18 * SECOND, GameTestWatchdog.startNanos(now, nowMillis, nowMillis - 18_000), "a JVM that began 18 s before the mod loaded");
+        assertEquals(now, GameTestWatchdog.startNanos(now, nowMillis, 0), "a start the runtime can't give counts from now");
+        assertEquals(now, GameTestWatchdog.startNanos(now, nowMillis, nowMillis + 5_000), "and so does one in the future");
+    }
+
+    @Test
+    void aJvmThatBeganTwentySecondsAgoHasFiveLeftOfTwentyFive() {
+        long[] clock = {100 * SECOND};
+        int[] sleeps = {0};
+        long began = GameTestWatchdog.startNanos(clock[0], 1_800_000_020_000L, 1_800_000_000_000L);
+        assertTrue(GameTestWatchdog.watch(began, 25, () -> clock[0], second(clock, sleeps)));
+        assertEquals(5, sleeps[0], "the 20 s before the mod loaded count");
+    }
+
+    @Test
+    void theDumpSaysWhenItFiredAndWhenTheJvmBegan() {
+        String header = GameTestWatchdog.header(1200, LocalTime.of(13, 45, 12), LocalTime.of(13, 25, 9));
+        assertTrue(header.startsWith("VR_WATCHDOG at 13:45:12: "), header);
+        assertTrue(header.contains("ran 1200 s"), header);
+        assertTrue(header.contains("began at 13:25:09"), header);
     }
 
     @Test
