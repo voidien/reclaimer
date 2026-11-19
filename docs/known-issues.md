@@ -163,6 +163,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## UI and HUD
 
 - A hint card above the hotbar (e.g. "Helm linked") covers the docking block's top rows for about 20 s. (UI 5.3b, 2026-11-07) (accepted)
+- An `options.txt` saved before 2026-11-13 (48ba51d2b moved the Module Wheel to the key under Esc) keeps the Module Wheel on Left Alt, on top of Free Look and the nanite range scroll, so on a body with tool mounts holding Alt opens the wheel and its screen stops Free Look again. Every checkout's `run/options.txt` had it (the main checkout's too); nothing moves a saved binding. Controls, Void Reclaimer, Module Wheel: the grave key fixes it. (Client looks, 2026-11-19; Running page row n1119j-wheel-alt)
 - Three or more marks on one spot stack their labels, and the marks themselves still sit on top of each other. (HUD: marker labels keep apart, 2026-11-11)
 - A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip, and a mark's label ("WRECK 97269 b") can sit on the goggles readout at small GUIs. (HUD: labels under Jade's box; the top-centre stack, 2026-11-11, not rechecked)
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
