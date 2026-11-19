@@ -28,7 +28,11 @@ class GravityFieldsPayloadTest {
         var world = new GravitySync.Sent(GravityMode.POINT, Optional.empty(), new Vec3(12.5, 80.5, -3.5), Direction.UP, 8.0, 0.08, Optional.empty());
         var aboard = new GravitySync.Sent(GravityMode.PLANE, Optional.of(UUID.randomUUID()), new Vec3(1.5e7 + 0.5, 64.5, 2.5), Direction.WEST, 41.2, -0.04,
                 Optional.of(new Vec3(16, 6, 24)));
-        assertEquals(new GravityFieldsPayload(List.of(world, aboard)), roundTrip(new GravityFieldsPayload(List.of(world, aboard))));
-        assertEquals(new GravityFieldsPayload(List.of()), roundTrip(new GravityFieldsPayload(List.of())), "none near");
+        var far = new GravitySync.Far(aboard.ship().orElseThrow(), new Vec3(1.5e7 + 0.25, 90.0, -40.75), 0.1, -0.2, 0.3, 0.927, new Vec3(8.5, 64.5, 2.5),
+                new Vec3(1, 1, 1));
+        assertEquals(new GravityFieldsPayload(List.of(world, aboard), List.of(far)), roundTrip(new GravityFieldsPayload(List.of(world, aboard), List.of(far))),
+                "a far vessel's place with its field");
+        assertEquals(new GravityFieldsPayload(List.of(world, aboard), List.of()), roundTrip(new GravityFieldsPayload(List.of(world, aboard), List.of())));
+        assertEquals(new GravityFieldsPayload(List.of(), List.of()), roundTrip(new GravityFieldsPayload(List.of(), List.of())), "none near");
     }
 }

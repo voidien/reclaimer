@@ -603,6 +603,7 @@
   "goggles.void_reclaimer.station.assembled": "Assembled: %s of %s blocks",
   "goggles.void_reclaimer.station.name": "Station: %s",
   "goggles.void_reclaimer.station.not_assembled": "Not assembled: up to %s blocks",
+  "goggles.void_reclaimer.station.not_its_station": "Not its station: %s blocks",
   "goggles.void_reclaimer.station.preview": "%s + %s: preview",
   "goggles.void_reclaimer.station.replicator": "Replicator %s× within %s blocks",
   "goggles.void_reclaimer.station_anchor.state.0": "Reserve %1$s%%",
