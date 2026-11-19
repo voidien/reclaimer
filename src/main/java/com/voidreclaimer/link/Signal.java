@@ -157,7 +157,15 @@ public final class Signal {
      * numbered together, in the order they went on the list (the owner's answer {@code n1117g-drone-numbers}).
      */
     public static List<ShellRow> rows(ServerPlayer player) {
-        return rows(player, Links.place(player), null);
+        return rows(player, Links.place(player), Links.place(player), null);
+    }
+
+    /**
+     * The death screen's rows ({@link Links#deathRows}): each shell's distance from where the player died, as the screen says, but its reach
+     * read from {@code wake}, where a shell chosen there starts its link, so one the new body could not reach is shown as out of range.
+     */
+    public static List<ShellRow> rowsWakingAt(ServerPlayer player, LinkState.Place wake) {
+        return rows(player, Links.place(player), wake, null);
     }
 
     /**
@@ -165,17 +173,18 @@ public final class Signal {
      * seat the link came from, as a hop's signal is read, and without the body worn. Empty when not linked.
      */
     public static List<ShellRow> hopRows(ServerPlayer player) {
-        return Links.state(player).link().map(link -> rows(player, link.from(), link.shell())).orElse(List.of());
+        return Links.state(player).link().map(link -> rows(player, link.from(), link.from(), link.shell())).orElse(List.of());
     }
 
-    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, @javax.annotation.Nullable java.util.UUID worn) {
+    /** Rows measured from {@code here}, each shell's reach read from {@code reachFrom}. */
+    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, LinkState.Place reachFrom, @javax.annotation.Nullable java.util.UUID worn) {
         List<ShellRow> rows = new ArrayList<>();
         int number = 0;
         for (LinkState.KnownShell known : Links.state(player).shells()) {
             // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out (the death screen's).
             number++;
             if (!known.gone() && !known.shell().equals(worn)) {
-                rows.add(ShellRow.of(known, number, here, read(player.server, here, known.at()), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
+                rows.add(ShellRow.of(known, number, here, read(player.server, reachFrom, known.at()), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
             }
         }
         return rows;

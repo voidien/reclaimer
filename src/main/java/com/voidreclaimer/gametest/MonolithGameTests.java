@@ -197,6 +197,8 @@ public final class MonolithGameTests {
             boolean listed = Milestones.all(player.registryAccess()).stream()
                     .anyMatch(entry -> entry.key().equals(Milestones.MONOLITH_RISEN) && entry.milestone().criterion() instanceof MilestoneCriteria.Never);
             helper.assertTrue(listed, "the generated milestone is missing from the registry, or is not a never one");
+            // A Monolith another test raised in this world gave it on joining (aPlayerWhoJoinsAfterAMonolithRoseGetsItsLog): start without it.
+            Replicator.store(player, Replicator.data(player).withoutUnlocked(Milestones.MONOLITH_RISEN));
             Replicator.checkMilestones(player);
             helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "reached by looking, before any Monolith rose");
             NeoForge.EVENT_BUS.post(new MonolithRaisedEvent(earth, new BlockPos(0, 200, 0)));
@@ -205,6 +207,28 @@ public final class MonolithGameTests {
             helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "a check took it away");
         } finally {
             TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A player who joins a world where a Monolith has risen gets its log too (i068): one offline when it rose, or a world older than the log.
+     * The raised Monolith is a row on Earth's list off the planet, in no sector, so no other test's sector sees it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "monolith_standing_late")
+    public static void aPlayerWhoJoinsAfterAMonolithRoseGetsItsLog(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos far = new BlockPos(9_000_000, 200, 9_000_000);
+        Monoliths.note(earth, new com.voidreclaimer.monolith.MonolithList.Entry(far, true, true));
+        ServerPlayer player = null;
+        try {
+            player = TestPlayers.survivalInDeepSpace(helper, 269_200.5, 80, 0.5);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "a player who joined after a Monolith rose did not get its log");
+        } finally {
+            Monoliths.forget(earth, far);
+            if (player != null) {
+                TestPlayers.remove(player);
+            }
         }
         helper.succeed();
     }
