@@ -235,6 +235,8 @@ public final class UplinkModuleGameTests {
                         .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
                         .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
                         .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).isPresent(), "no link aboard the deck"))
+                        // The mirror comes at the Uplink's next check, not with the link: the deck moves only once it is there.
+                        .thenWaitUntil(() -> helper.assertTrue(mirrorNear(space, left) != null, "the body is not shown where it was left"))
                         .thenExecute(() -> {
                             helper.assertTrue(!BodyUplink.inPull(space, left), "the deck was parked in the black hole's pull");
                             helper.assertTrue(BodyUplink.inPull(space, inside), "the spot the deck goes to is not in the pull");
