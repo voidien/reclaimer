@@ -35,6 +35,8 @@
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
     "HeldPoseMixin",
+    "HeldSlimeHopMixin",
+    "HeldMagmaHopMixin",
     "LivingEntityJumpingAccessor",
     "ServerGamePacketListenerImplAccessor",
     "ChunkSerializerMixin",

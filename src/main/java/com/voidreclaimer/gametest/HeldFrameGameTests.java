@@ -145,6 +145,52 @@ public final class HeldFrameGameTests {
         });
     }
 
+    /**
+     * A pig held on a turned deck that then spins about its up turns with the deck ({@link Holds#turnWithFrame}): its yaw, body and head
+     * go round by as much as the deck, so it keeps facing the same way on it. Before, a held mob kept its world yaw and the deck turned
+     * under it (Held bodies 2.6, 2026-11-08). Its goals are gone ({@code HeldDecks.heldAt}), so nothing else turns it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_mob_turn")
+    public static void aHeldPigTurnsWithItsSpinningDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(307_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)).rotateZ(Math.toRadians(40)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                var pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(2.5, 1.0, 1.5));
+                helper.runAfterDelay(40, () -> {
+                    Hold hold = Holds.of(pig);
+                    helper.assertTrue(hold != null && hold.grounded, "the pig did not settle on the deck");
+                    float yaw = pig.getYRot();
+                    float body = pig.yBodyRot;
+                    float head = pig.getYHeadRot();
+                    Quaterniond before = new Quaterniond(deck.ship().logicalPose().orientation());
+                    HeldDecks.setMoving(deck, 0.15, Vec3.ZERO);
+                    helper.runAfterDelay(100, () -> {
+                        double turned = HeldDecks.turnedSince(deck, before);
+                        double yawTurned = pig.getYRot() - yaw;
+                        double bodyTurned = pig.yBodyRot - body;
+                        double headTurned = pig.getYHeadRot() - head;
+                        boolean held = Holds.of(pig) == hold;
+                        String facts = String.format(Locale.ROOT, "the deck turned %.1f°, the pig's yaw %.1f°, body %.1f°, head %.1f°, still held %s",
+                                turned, yawTurned, bodyTurned, headTurned, held);
+                        VoidReclaimer.LOGGER.info("HOLD mob turn: {}", facts);
+                        Holds.release(pig);
+                        pig.discard();
+                        deck.remove(space);
+                        helper.assertTrue(turned > 20.0 && held, "the deck did not spin with the pig on it: " + facts);
+                        // The deck spins right-handed about its up, which points above the horizon: seen from above that is anticlockwise,
+                        // and vanilla's yaw falls that way round.
+                        helper.assertTrue(Math.abs(yawTurned + turned) < 2.0, "the pig did not turn with its deck: " + facts);
+                        helper.assertTrue(Math.abs(bodyTurned - yawTurned) < 2.0 && Math.abs(headTurned - yawTurned) < 2.0,
+                                "the pig's body or head did not turn with its yaw: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Nothing holds a body in play yet: a pig on a turned deck with nobody asking stays unheld, under Sable and vanilla as before. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_none")
     public static void nothingIsHeldUnlessAsked(GameTestHelper helper) {
