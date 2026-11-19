@@ -11738,6 +11738,33 @@ Seven lines in `docs/known-issues.md` said "not rechecked". On 2026-11-19 each w
 
 Not seen in a client: docs only, nothing in the game changes.
 
+## 2026-11-19: two more held-body known issues rechecked from the code
+Two `docs/known-issues.md` lines were marked "not rechecked": a held body's eyes and box (Held bodies 2.5), and the turn within a tick (Fix: a gravity drive cut out at 30 b/s). On 2026-11-19 both were read against the code on main, and both are still true. Docs only.
+
+The eyes and box, all three points:
+
+- **`getEyeY()` is not hooked:** `HeldEntityMixin` changes `getEyePosition` (both forms), not `getEyeY`.
+- **The eyes and box follow `logicalPose`:** nothing in `space/hold` or `HeldEntityMixin` reads `renderPose`.
+- **Some entities keep an upright box when held:** the box is set at the head of `Entity.makeBoundingBox`. Vanilla's own overrides in `Shulker`, `Interaction` and `AbstractWindCharge` don't call that method, so the hook never runs for them.
+
+The turn within a tick, both points:
+- **A vessel's own field doesn't follow its turn within the tick:** `MassPull.lag` makes up only for how far the vessel has moved since its fields were placed. Its javadoc says "A turn within the tick is let go".
+- **Held bodies and mobs aboard read the fields once a tick:** `GravityFields.fields` places them once a game tick.
+
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: the silicate start rechecked from the code
+One more `docs/known-issues.md` line marked "not rechecked" was read against the code on main on 2026-11-19: the silicate start (Phases list). Both of its points are still true. Docs only.
+
+- **The starter nebula is still off by default:** `StarterNebula.RULE` registers the game rule `voidReclaimerStarterNebula` with `BooleanValue.create(false)`, and `DustFieldSeed` reads it only when a world is first made.
+- **Scaffold still needs silicate:** the generated recipe `recipe/replicator/scaffold.json` costs 8 `void_reclaimer:silicate` for 8 Scaffold, at the Awakening milestone.
+
+The line keeps its "Revisit after play-testing": how long the flight really is needs a playtest, not the code.
+
+This PR also folds the notes left after the 2026-11-18 stretch's last fold (`known-issues-recheck-5`).
+
+Not seen in a client: docs only, nothing in the game changes.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
