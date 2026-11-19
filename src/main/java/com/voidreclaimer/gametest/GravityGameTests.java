@@ -463,7 +463,7 @@ public final class GravityGameTests {
 
     /**
      * i084, gravity sync PR 1: a player is sent the placed fields whose reach comes within {@code GravitySync.NEAR} of it, once while they
-     * stay the same; one it was sent is kept {@code GravitySync.KEEP} blocks further, and past that it is sent an empty list.
+     * stay the same, and one empty list on coming with none near (PR 2); one it was sent is kept {@code GravitySync.KEEP} blocks further, and past that it is sent an empty list.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPlayerIsSentTheFieldsNearItWhenTheyChange(GameTestHelper helper) {
@@ -491,31 +491,65 @@ public final class GravityGameTests {
                     helper.fail(message);
                 }
             };
-            level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
-            helper.runAfterDelay(10, () -> {
-                var fields = com.voidreclaimer.space.GravityFields.fields(level);
-                var server = fields.stream().filter(field -> field.localCentre().equals(core)).toList();
-                // A generated rock's Dense Core near the spots would add sends of its own: say so rather than miscount.
-                var strays = fields.stream().filter(field -> !field.localCentre().equals(core)
-                        && spots.stream().anyMatch(spot -> field.centre().distanceTo(spot) <= field.radius() + near + keep)).toList();
-                check.accept(strays.isEmpty(), "another source is in reach of the test's spots: " + strays);
-                check.accept(server.size() == 1, "the server has no field of the Dense Core: " + fields);
-                check.accept(told.size() == 1, "the player was sent " + told.size() + " lists in 10 ticks, not one: " + told);
-                var sent = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0)).fields();
-                check.accept(sent.equals(java.util.List.of(com.voidreclaimer.space.GravitySync.Sent.of(server.get(0)))) && sent.get(0).ship().isEmpty(),
-                        "the player was sent " + sent + " for the Dense Core's field " + server.get(0));
-                player.teleportTo(spots.get(1).x, spots.get(1).y, spots.get(1).z);
-                helper.runAfterDelay(5, () -> {
-                    check.accept(told.size() == 1, "a player 4 blocks past NEAR of the field it was sent was sent " + told.subList(1, told.size())
-                            + ": it keeps the field KEEP blocks further");
-                    player.teleportTo(spots.get(2).x, spots.get(2).y, spots.get(2).z);
+            helper.runAfterDelay(2, () -> {
+                // Gravity sync PR 2: a player is sent the list once on coming, even with no field near, so its game goes by the server's.
+                check.accept(told.size() == 1 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0)).fields().isEmpty(),
+                        "a player come where no field reaches was not sent one empty list: " + told);
+                level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
+                helper.runAfterDelay(10, () -> {
+                    var fields = com.voidreclaimer.space.GravityFields.fields(level);
+                    var server = fields.stream().filter(field -> field.localCentre().equals(core)).toList();
+                    // A generated rock's Dense Core near the spots would add sends of its own: say so rather than miscount.
+                    var strays = fields.stream().filter(field -> !field.localCentre().equals(core)
+                            && spots.stream().anyMatch(spot -> field.centre().distanceTo(spot) <= field.radius() + near + keep)).toList();
+                    check.accept(strays.isEmpty(), "another source is in reach of the test's spots: " + strays);
+                    check.accept(server.size() == 1, "the server has no field of the Dense Core: " + fields);
+                    check.accept(told.size() == 2, "the player was sent " + (told.size() - 1) + " lists in 10 ticks of the field, not one: " + told);
+                    var sent = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(1)).fields();
+                    check.accept(sent.equals(java.util.List.of(com.voidreclaimer.space.GravitySync.Sent.of(server.get(0)))) && sent.get(0).ship().isEmpty(),
+                            "the player was sent " + sent + " for the Dense Core's field " + server.get(0));
+                    player.teleportTo(spots.get(1).x, spots.get(1).y, spots.get(1).z);
                     helper.runAfterDelay(5, () -> {
-                        clean.run();
-                        helper.assertTrue(told.size() == 2 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(1)).fields().isEmpty(),
-                                "a player gone past KEEP too was not sent an empty list: " + told);
-                        helper.succeed();
+                        check.accept(told.size() == 2, "a player 4 blocks past NEAR of the field it was sent was sent " + told.subList(2, told.size())
+                                + ": it keeps the field KEEP blocks further");
+                        player.teleportTo(spots.get(2).x, spots.get(2).y, spots.get(2).z);
+                        helper.runAfterDelay(5, () -> {
+                            clean.run();
+                            helper.assertTrue(told.size() == 3 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(2)).fields().isEmpty(),
+                                    "a player gone past KEEP too was not sent an empty list: " + told);
+                            helper.succeed();
+                        });
                     });
                 });
+            });
+        });
+    }
+
+    /**
+     * Gravity sync PR 2 (its review): the server keeps its fields in {@code GravityFields.ORDER}, as a client keeps the list it was sent,
+     * so overlapping fields, which add up capped one by one, sum alike on both sides. Six running generators, kept in a hash set in no
+     * order, come back sorted.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theServersFieldsComeInOneOrder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(340_800, 230, 9_400);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            int[] xs = {5, -3, 1, -5, 3, -1};
+            for (int i = 0; i < xs.length; i++) {
+                running(level, pos.offset(xs[i], 0, i % 2 == 0 ? 2 : -2), i % 2 == 0 ? Direction.UP : Direction.DOWN, i % 3 == 0 ? GravityMode.POINT : GravityMode.PLANE, 6, 0.5);
+            }
+            helper.runAfterDelay(2, () -> {
+                Vec3 middle = Vec3.atCenterOf(pos);
+                var fields = com.voidreclaimer.space.GravityFields.fields(level);
+                var ours = fields.stream().filter(field -> field.centre().distanceTo(middle) < 8.0).toList();
+                var sorted = new java.util.ArrayList<>(fields);
+                sorted.sort(com.voidreclaimer.space.GravityFields.ORDER);
+                clear(level, pos, 14);
+                helper.assertTrue(ours.size() == xs.length, "six running generators made " + ours);
+                helper.assertTrue(fields.equals(sorted), "the server's fields are not in ORDER: " + ours);
+                helper.succeed();
             });
         });
     }

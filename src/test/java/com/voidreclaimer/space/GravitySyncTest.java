@@ -49,7 +49,8 @@ class GravitySyncTest {
         var b = new GravitySync.Sent(GravityMode.PLANE, Optional.of(SHIP), new Vec3(4.5, 70.5, 9.5), Direction.NORTH, 12.0, 0.04, Optional.empty());
         Set<GravitySync.Sent> ab = new LinkedHashSet<>(List.of(a, b));
         Set<GravitySync.Sent> ba = new LinkedHashSet<>(List.of(b, a));
-        assertFalse(GravitySync.needsSending(null, null, "space", Set.of()), "a player never sent any, with none near");
+        assertTrue(GravitySync.needsSending(null, null, "space", Set.of()), "a player never sent any, with none near: its game goes by the server's from the start");
+        assertFalse(GravitySync.needsSending("space", Set.of(), "space", Set.of()), "still none near");
         assertTrue(GravitySync.needsSending(null, null, "space", ab), "a player never sent any, with two near");
         assertFalse(GravitySync.needsSending("space", ab, "space", ba), "the same two in another order");
         assertTrue(GravitySync.needsSending("space", ab, "space", Set.of(a)), "one gone");
