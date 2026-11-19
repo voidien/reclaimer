@@ -96,7 +96,7 @@ public final class HelperLinksRenderer {
         for (HelperDrone drone : drones) {
             HelperLinks links = drone.syncedLinks();
             links(poses, lines, links, ACCENT, ACCENT_LIGHT, PLACED_ALPHA);
-            Optional<BlockPos> heading = LinkMarks.heading(links, drone.phase(), drone.minePhase(), drone.collectPhase(), drone.repairPhase());
+            Optional<BlockPos> heading = LinkMarks.heading(links, drone.phase(), drone.minePhase(), drone.collectPhase(), drone.repairPhase(), drone.watchPhase());
             heading.ifPresent(to -> placeOf(to).ifPresent(at -> line(poses, lines, drone.getPosition(partial), at, colour(drone.mark()), PLACED_ALPHA)));
         }
         buffers.endBatch(RenderType.lines());

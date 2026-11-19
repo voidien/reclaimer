@@ -4241,7 +4241,7 @@ public final class AeronauticsGameTests {
     }
 
     /** The real computer aboard the vessel in {@link #aRealComputerDockedHearsOfTheDockAfterItsRestart}: its folder is {@code computercraft/computer/<id>}. */
-    private static final int REAL_DOCK_COMPUTER = 5_226_020;
+    private static final int REAL_DOCK_COMPUTER = 5_226_028;
 
     /**
      * PROGRESS 4815, n1112n with a real computer: the two tests above stand a script in for CC, so none showed that CC really starts a

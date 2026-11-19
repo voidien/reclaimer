@@ -97,4 +97,29 @@ class HelperLinksTest {
         HelperLinks.STREAM_CODEC.encode(buffer, links);
         assertEquals(links, HelperLinks.STREAM_CODEC.decode(buffer), "the repair pad did not travel to the client");
     }
+
+    @Test
+    void aWatchPadReplacesEveryOtherLinkAndIsSavedAndASaveFromBeforeItStillLoads() {
+        HelperLinks repair = HelperLinks.EMPTY.withRepair(A).madeIn(Level.NETHER);
+        HelperLinks watch = repair.withWatch(B);
+        assertEquals(Optional.of(B), watch.watch());
+        assertTrue(watch.repair().isEmpty() && watch.source().isEmpty() && watch.destination().isEmpty() && watch.mine().isEmpty()
+                && watch.collect().isEmpty(), "a watch link kept another job's links: " + watch);
+        assertEquals(Optional.of(Level.NETHER), watch.dimension(), "a watch link lost the dimension");
+        assertTrue(watch.watching() && watch.complete(), "a pad alone is not a whole watch job");
+        assertFalse(watch.withRepair(A).watching() || watch.withSource(A).watching() || watch.withMine(A).watching() || watch.withCollect(A).watching(),
+                "another job's link left the watch pad in place");
+        assertFalse(repair.watching());
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, watch).getOrThrow().getAsJsonObject();
+        assertTrue(saved.has("watch"), "the watch pad was not saved: " + saved);
+        assertEquals(watch, HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        // A drone's links written before the watch drone: no watch field, and the rest as it was.
+        JsonObject before = com.google.gson.JsonParser.parseString("{\"repair\": [4, 5, 6]}").getAsJsonObject();
+        HelperLinks old = HelperLinks.CODEC.parse(JsonOps.INSTANCE, before).getOrThrow();
+        assertEquals(HelperLinks.EMPTY.withRepair(B), old);
+        assertFalse(old.watching());
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, watch);
+        assertEquals(watch, HelperLinks.STREAM_CODEC.decode(buffer), "the watch pad did not travel to the client");
+    }
 }

@@ -524,6 +524,11 @@ public final class ModBlocks {
             BLOCKS.registerBlock("solar_panel", com.voidreclaimer.machine.SolarPanelBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
 
+    /** The Greenhouse: oxygen from water and sunlight, for the Spires (oxygen, PR 2, 2026-11-19). */
+    public static final DeferredBlock<com.voidreclaimer.machine.GreenhouseBlock> GREENHOUSE =
+            BLOCKS.registerBlock("greenhouse", com.voidreclaimer.machine.GreenhouseBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(2.0f, 6.0f).sound(SoundType.GLASS).noOcclusion());
+
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));

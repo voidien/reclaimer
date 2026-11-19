@@ -52,6 +52,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * CC: Tweaked is loaded. Every event's name starts {@code vr_}; its values are listed in {@code docs/CC_PERIPHERALS.md}.
  */
 public final class CCEventBridge {
+    /**
+     * A watch drone at a Charging Pad warns (the watch drone, PR 2): what it saw ({@code forming}, {@code warning}, {@code active},
+     * {@code over} or {@code rocks}), the weather's id or nil, the seconds that go with it, and how many rocks are on course.
+     */
+    public static final String WATCH = "vr_watch";
+
     /** A Fabricator finished a job: the recipe's id, then what went into its output as a list of {name, count}. */
     public static final String FABRICATOR_DONE = "vr_fabricator_done";
 
@@ -260,6 +266,13 @@ public final class CCEventBridge {
         ServerLevel level = event.getLevel();
         ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpireBlockEntity, SECTOR_RESTORED,
                 event.getSector(), event.getRestored());
+    }
+
+    /** A watch drone's warning, to the computers listening to its pad. Heard last: a warning a listener cancelled is not told. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onWatchWarning(com.voidreclaimer.api.event.WatchDroneWarningEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getPad(), WATCH, event.getKind().name().toLowerCase(java.util.Locale.ROOT),
+                event.getWeather().map(Object::toString).orElse(null), event.getSeconds(), event.getRocks());
     }
 
     /**

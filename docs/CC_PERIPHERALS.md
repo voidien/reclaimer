@@ -105,8 +105,8 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `isCharging()` | whether the tower is charging for a pulse |
 | `isWaiting()` | whether the charge is full and held while another tower in the same sector pulses; it pays when that pulse ends, or never if that pulse restored the sector |
 | `getCharge()` | how far the charge has come, 0 to 1 (0 when none is under way) |
-| `getCost()` | what one pulse burns: `catalysts`, and `water` and `slurry` in mB |
-| `getStock()` | what is loaded: `catalysts`, and `water` and `slurry` in mB |
+| `getCost()` | what one pulse burns: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
+| `getStock()` | what is loaded: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
 | `isRunning()` | whether a Genesis Pulse is sweeping out from this Spire's tower |
 | `getProgress()` | how far the running pulse has swept, 0 to 1 (0 when idle) |
 | `getPulses()` | pulses finished at this Spire |
@@ -590,14 +590,21 @@ A pad does nothing but run, and it pays only for the drones it charges. A comput
 | `getRange()` | how far it reaches, in blocks |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges |
-| `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect`, `repair` or `none`), `complete` (it has what it needs to work), `carrying`, `yours` (this pad may give it a job), and the links it has as `source`, `destination`, `mine`, `collect` and `repair` (its pad), each a table of `x`, `y`, `z`. A repair drone with no work its pad's storage can pay for also has `wants`, what the nearest work lacks: `{item = "void_reclaimer:hull_plating"}` or `{dust = "void_reclaimer:metallic"}` (the first kind short, by id) |
+| `getWatchSignal()` | the redstone strength the pad gives now, on every side, 0 to 15: what a watch drone at it sees (the watch drone, PR 3, 2026-11-19): 5 while weather forms, 10 under its warning, 15 while it is here or rocks are on course (and for 10 s after the last); 0 when all is calm or no drone watches from it. It falls within 2 s of the drone stopping |
+| `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect`, `repair`, `watch` or `none`), `complete` (it has what it needs to work), `carrying`, `yours` (this pad may give it a job), and the links it has as `source`, `destination`, `mine`, `collect`, `repair` (its pad) and `watch` (its pad), each a table of `x`, `y`, `z`. A repair drone with no work its pad's storage can pay for also has `wants`, what the nearest work lacks: `{item = "void_reclaimer:hull_plating"}` or `{dust = "void_reclaimer:metallic"}` (the first kind short, by id) |
 | `setFerry(id, sx, sy, sz, dx, dy, dz)` | sets the drone to take from the inventory at the first position to the one at the second; it errors with the reason when it cannot |
 | `setMine(id, mx, my, mz, dx, dy, dz)` | sets the drone to dig the asteroid rock at the first position and bring it to the inventory at the second |
 | `setCollect(id, x, y, z)` | sets the drone to gather cloud dust at the position and bring it to its owner |
 | `setRepair(id)` | sets the drone to repair round this pad (block wear PR 7): it mends and refills the vessels within `helper.homeRange` (128) of the pad, paid from the pad's storage as it works (its Dust Tanks and containers, as a Fabricator reads its storage), and waits at the pad when there is nothing to do; `getDrones` gives the pad as `repair` |
+| `setWatch(id)` | sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and holds there, and with the pad broken it holds still; `getDrones` gives the pad as `watch`. At the pad it warns of the weather and of debris rocks on course (`vr_watch` below) |
 | `clearJob(id)` | takes the drone's job away: it stays where it is, with what it carries |
+| `listen()`, `stopListening()` | asks for this pad's events on the calling computer, and ends that; each answers false when there was nothing to do. Not kept over a restart |
 
-A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine`, `setCollect` and `setRepair` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, a drone out of reach, or one this pad may not direct (`yours` is false), errors too, `clearJob` included.
+A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine`, `setCollect`, `setRepair` and `setWatch` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, a drone out of reach, or one this pad may not direct (`yours` is false), errors too, `clearJob` included.
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_watch` | what a watch drone at this pad saw: `forming` (weather due within the Storm Scanner's 300 s, none picked yet), `warning`, `active`, `over` (a warned or active storm has ended) or `rocks`; the weather's id, or nil for `forming` and `rocks`; the seconds that go with it (until it comes, or until it ends; 0 for `over` and `rocks`); how many debris rocks are on course for the pad (0 but for `rocks`) | once per change, never every second: the weather's stage changed, or rocks came on course within `helper.watchRange` (64) of the pad after 10 s with none. Not told for a warning an addon cancelled (`WatchDroneWarningEvent`) |
 
 ## Data Monolith (`MonolithPeripheral`)
 Read-only. Its tributes come out through any inventory peripheral.
@@ -698,6 +705,17 @@ Read-only: sunlight sets what it makes.
 | `getSunlight()` | the effective sky light it makes energy by, 0 to 15; deep space's sun is 10, full output |
 | `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
+
+## Greenhouse (`GreenhousePeripheral`)
+Read-only: the sun and its water set what it makes (oxygen, PR 2, 2026-11-19). Once a second it turns water into oxygen for the Spires: config `greenhouse.greenhouseOxygen` (25) mB in full sun, using as much water, less of both in dimmer light, by its vessel's turn, and on Ruined Earth by the sky era (a quarter while ruined, half while healing, all of it restored).
+
+| Function | Returns |
+|---|---|
+| `getOxygenMade()` | millibuckets of oxygen it made in its last second: 0 in the dark, short of water, or with its oxygen tank full |
+| `getRate()` | millibuckets of oxygen it makes each second in full sun |
+| `getSunShare()` | the share of its full output the sun gives it, 0 to 1 |
+| `getWater()`, `getOxygen()` | millibuckets in its water tank and its oxygen tank |
+| `getCapacity()` | the size of each tank, in millibuckets |
 
 ## Steam Turbine (`SteamTurbinePeripheral`)
 Read-only: ice and fuel go in through funnels and hoppers.

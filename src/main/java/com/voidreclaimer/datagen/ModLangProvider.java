@@ -825,6 +825,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_catalyst", "The Spire needs an Atmospheric Catalyst Core.");
         add("message.void_reclaimer.spire.no_water", "The Spire's tank needs more Purified Water.");
         add("message.void_reclaimer.spire.no_slurry", "The Spire's tank needs more Bio-Nutrient Slurry.");
+        add("message.void_reclaimer.spire.no_oxygen", "The Spire's tank needs more oxygen: an Electrolyzer makes it.");
         add("message.void_reclaimer.spire.no_rotation", "The Spire's shaft is not turning fast enough to charge.");
         add("message.void_reclaimer.spire.busy", "A Genesis Pulse is already sweeping out from this Spire.");
         add("message.void_reclaimer.spire.wrong_world", "The Spire needs ruined ground to work on. Take it through the Atmospheric Portal.");
@@ -880,7 +881,27 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.mine", "Mine near: %s");
         add("tooltip.void_reclaimer.helper.collect", "Collect dust at: %s (brought to you)");
         add("tooltip.void_reclaimer.helper.repair", "Repairs vessels near the Charging Pad at: %s");
+        add("tooltip.void_reclaimer.helper.watch", "Watches from the Charging Pad at: %s");
+        add("message.void_reclaimer.helper.watch_set", "Watch job set: it watches from the Charging Pad at %s %s %s. Release the drone.");
         add("message.void_reclaimer.helper.repair_set", "Repair job set: the vessels within %4$s blocks of the Charging Pad at %1$s %2$s %3$s, paid from the pad's storage. Release the drone.");
+        // A click on a repair drone (2026-11-19): its own phase, where it read the ferry's "Idle: set both links".
+        add("message.void_reclaimer.helper.status.repair_idle", "Idle: sneak-use a Charging Pad with it to repair round the pad, then release it again. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_to_pad", "Flying back to its Charging Pad. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_at_pad", "At its Charging Pad: no work round it that the pad's storage can pay for. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_no_pad", "Waiting: no Charging Pad where it was linked, or its chunk is not loaded. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_to_work", "Flying to a block to mend or put back. Carrying %s.");
+        add("message.void_reclaimer.helper.status.repair_working", "Mending or putting back a block. Carrying %s.");
+        // A click on a watch drone (2026-11-19).
+        add("message.void_reclaimer.helper.status.watch_idle", "Idle: sneak-use a Charging Pad with it, a Storm Scanner in your other hand, then release it again. Carrying %s.");
+        add("message.void_reclaimer.helper.status.watch_to_pad", "Flying to its Charging Pad to watch from. Carrying %s.");
+        add("message.void_reclaimer.helper.status.watch_watching", "Watching from its Charging Pad. Carrying %s.");
+        add("message.void_reclaimer.helper.status.watch_no_pad", "Waiting: no Charging Pad where it was linked, or its chunk is not loaded. It holds still. Carrying %s.");
+        // A watch drone's warnings (the watch drone, PR 2): the pad it watches from, then what it saw.
+        add("message.void_reclaimer.helper.watch.forming", "Watch drone at %s: weather forming, about %s s away");
+        add("message.void_reclaimer.helper.watch.warning", "Watch drone at %s: %s in %s s, take cover");
+        add("message.void_reclaimer.helper.watch.active", "Watch drone at %s: %s here, %s s left");
+        add("message.void_reclaimer.helper.watch.over", "Watch drone at %s: %s is over");
+        add("message.void_reclaimer.helper.watch.rocks", "Watch drone at %s: %s debris rocks on course");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");
@@ -914,6 +935,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.link.mine", "Mine near here");
         add("hud.void_reclaimer.helper.link.collect", "Collect point");
         add("hud.void_reclaimer.helper.link.repair", "Repairs round this pad");
+        add("hud.void_reclaimer.helper.link.watch", "Watches from this pad");
         add("hud.void_reclaimer.helper.link.destination", "Destination");
         add("hud.void_reclaimer.helper.mark.idle", "Idle: no links");
         add("hud.void_reclaimer.helper.mark.working", "Working");
@@ -933,6 +955,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
         add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
+        add(ModItems.GREENHOUSE.get(), "Greenhouse");
+        add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }
@@ -1009,6 +1033,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
         add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
         add("screen.void_reclaimer.respawn.ai_line", "Signal lost. The body is gone; I am not. Restoring from the last backup.");
+        add("screen.void_reclaimer.respawn.ai_line_gone", "Nothing came back from beyond the edge. Restoring from the last backup.");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
@@ -1351,6 +1376,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.no_catalyst", "It needs an Atmospheric Catalyst Core");
         add("goggles.void_reclaimer.spire.no_water", "It needs more Purified Water");
         add("goggles.void_reclaimer.spire.no_slurry", "It needs more Bio-Nutrient Slurry");
+        add("goggles.void_reclaimer.spire.no_oxygen", "It needs more oxygen");
         add("goggles.void_reclaimer.spire.no_rotation", "The shaft is too slow to charge it");
         add("goggles.void_reclaimer.spire.busy", "A pulse is under way");
         add("goggles.void_reclaimer.spire.charging", "Charging for a Genesis Pulse: %s%%");
@@ -1358,11 +1384,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.catalysts", "Catalysts: %s of %s");
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
+        add("goggles.void_reclaimer.spire.oxygen", "Oxygen: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
         add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
         add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
         add("goggles.void_reclaimer.solar_panel.facing", "Facing the sky: %s%% (its vessel is turned)");
         add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.sunlight", "Sunlight: %s%% of full, %s mB of oxygen a second");
+        add("goggles.void_reclaimer.greenhouse.dark", "No sunlight reaches its top: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.no_water", "Out of water: it makes nothing");
         add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
         add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
         add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");
@@ -2290,6 +2320,7 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
+        add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
