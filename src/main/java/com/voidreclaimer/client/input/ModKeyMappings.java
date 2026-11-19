@@ -31,6 +31,13 @@ public final class ModKeyMappings {
 
     public static final KeyMapping REPLICATOR = new KeyMapping("key.void_reclaimer.replicator",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+    /**
+     * In the Replicator, on a focused design row: chooses it and queues it, as Enter and then the Replicate button do (i173; the owner's
+     * call {@code n1118g-ctrl-enter}, taken as recommended, 2026-11-19: a binding, Ctrl+Enter at first, named in the Replicate button's
+     * tooltip). While it is Ctrl+Enter the keypad's Enter works too ({@code RecipeRows.replicateKey}).
+     */
+    public static final KeyMapping REPLICATE = new KeyMapping("key.void_reclaimer.replicate",
+            KeyConflictContext.GUI, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, CATEGORY);
 
     public static final KeyMapping RECALL = new KeyMapping("key.void_reclaimer.recall",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
@@ -155,6 +162,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_CREATIVE_THRUSTERS);
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
+        event.register(REPLICATE);
         event.register(INVENTORY);
         event.register(FLY_ROLL_LEFT);
         event.register(FLY_ROLL_RIGHT);
