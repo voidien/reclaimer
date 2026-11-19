@@ -137,7 +137,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
 - The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
-- Probe Launcher: the aim boxes (38 px, `ProbeScreen.BOX_WIDTH`) show only the last five characters, so any coordinate of six characters or more loses its sign and front digits (checked). (Probe Launcher screen picture, i072, 2026-11-12)
+- Probe Launcher: the X and Z aim boxes show eight characters whole, so a coordinate past 9,999,999 either way (beyond the HUD's too-far-out line) still loses its sign while not being typed; `/vrphoto screen probe`'s made-up aim, -29,999,999, shows so. (probe-aim-boxes, 2026-11-18)
 - Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
 
 ## Black holes
@@ -232,7 +232,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
 - JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
-- The helper drone's nose and the smoke at the barrel's mouth. (Two fixes from the parked client check, 2026-11-13)
+- The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - The "Standing" log's words in a running game. (i068, 2026-11-12)
 - The top left corner with a datapack of more dust kinds. (2026-11-15)
