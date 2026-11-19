@@ -7,7 +7,9 @@ import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.PreviewArming;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
@@ -2130,15 +2132,19 @@ public final class StationGameTests {
                         helper.assertTrue(state.linked(), "the seat made no link");
                         // A real client's reply tells the chunk map a player has moved. A test player's does not, so it still holds the ship.
                         space.getChunkSource().move(player);
-                        // The ship has not moved, so this stands in for it having moved: the seat must put the place right.
+                        // The ship has not moved, so this stands in for it having moved, through the Atmospheric Portal as well: the seat
+                        // must put the place right, its level too.
                         var link = state.link().orElseThrow();
-                        var wrong = new com.voidreclaimer.link.LinkState.Place(link.from().dimension(), far, 0f, 0f);
+                        var wrong = new com.voidreclaimer.link.LinkState.Place(com.voidreclaimer.earth.RuinedEarth.DIMENSION, far, 0f, 0f);
                         player.setData(com.voidreclaimer.registry.ModAttachments.LINK, state.withLink(
                                 new com.voidreclaimer.link.LinkState.Link(link.shell(), link.epoch(), link.home(), wrong, link.seat())));
                         space.setChunkForced(chunkX, chunkZ, false);
                         helper.runAfterDelay(100, () -> {
                             helper.assertTrue(shipNamed(space, name) != null, "the seat did not hold its ship");
+                            var left = com.voidreclaimer.link.Links.state(player).link().orElseThrow().from().dimension();
+                            helper.assertTrue(left == space.dimension(), "the seat left the body in the wrong level: " + left.location());
                             helper.assertTrue(com.voidreclaimer.link.Links.wake(player) == com.voidreclaimer.link.Links.Result.WOKEN, "no wake");
+                            helper.assertTrue(player.level() == space, "woke in another level: " + player.level().dimension().location());
                             Vec3 woke = player.position();
                             space.getEntity(id).discard();
                             space.setChunkForced(farX, farZ, false);
@@ -2714,6 +2720,86 @@ public final class StationGameTests {
         }
         if (com.voidreclaimer.compat.cc.CCCompat.isLoaded() && !computer) {
             return "CC is loaded and the ship has no Computer";
+        }
+        return null;
+    }
+
+    /**
+     * A break that cuts a station in two: Sable splits a vessel by itself, within a tick, and only the vessel that stays the original keeps
+     * its user data (measured on Sable 2.0.6, 2026-11-19), so it is still a station; the piece that breaks off is a new vessel with none.
+     * Which part stays the original is Sable's choice (not the larger part), so the bar has an Anchor at each end: whichever way it goes,
+     * the Anchor on the original part still holds the station, and the one on the piece says it is not its station.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "station_split")
+    public static void aPieceSableSplitsOffAStationIsNoStationSoItsAnchorSaysSo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(100_900, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + (pos.getX() + 8) + " " + pos.getY() + " " + pos.getZ() + " minecraft:stone");
+            space.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.east(8), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            java.util.Set<Object> was = new java.util.HashSet<>(dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels());
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(10, () -> {
+                List<dev.ryanhcode.sable.sublevel.ServerSubLevel> made = AeronauticsGameTests.madeSince(space, was);
+                if (made.size() != 1) {
+                    AeronauticsGameTests.removeAll(space, made);
+                    helper.fail("assembling the bar made " + made.size() + " vessels");
+                    return;
+                }
+                dev.ryanhcode.sable.sublevel.ServerSubLevel ship = made.get(0);
+                List<BlockPos> blocks = new java.util.ArrayList<>(StationAssembly.blocksOf(space, ship));
+                blocks.sort(java.util.Comparator.comparingInt(BlockPos::getX));
+                StationAnchorBlockEntity west = space.getBlockEntity(blocks.get(0)) instanceof StationAnchorBlockEntity a ? a : null;
+                if (west == null || blocks.size() != 9) {
+                    AeronauticsGameTests.removeAll(space, made);
+                    helper.fail("the bar's vessel has " + blocks.size() + " blocks and " + (west == null ? "no" : "an") + " Anchor at its west end");
+                    return;
+                }
+                StationAssembly.mark(ship, west);
+                space.setBlock(blocks.get(4), Blocks.AIR.defaultBlockState(), 3);
+                waitForSplit(helper, space, was, 0, () -> {
+                    List<dev.ryanhcode.sable.sublevel.ServerSubLevel> pieces = AeronauticsGameTests.madeSince(space, was);
+                    try {
+                        helper.assertTrue(pieces.size() == 2 && !ship.isRemoved(), "the cut made " + pieces.size() + " vessels, the first " + (ship.isRemoved() ? "removed" : "kept"));
+                        dev.ryanhcode.sable.sublevel.ServerSubLevel piece = pieces.get(0) == ship ? pieces.get(1) : pieces.get(0);
+                        helper.assertTrue(StationAssembly.isStation(ship) && west.id().equals(StationAssembly.heartOf(ship)), "the original lost its station data: " + ship.getUserDataTag());
+                        helper.assertTrue(!StationAssembly.isStation(piece), "the piece that broke off is a station: " + piece.getUserDataTag());
+                        StationAnchorBlockEntity onKept = anchorOn(space, ship);
+                        StationAnchorBlockEntity onPiece = anchorOn(space, piece);
+                        helper.assertTrue(onKept != null && onPiece != null, "each part has an Anchor: " + (onKept != null) + " " + (onPiece != null));
+                        helper.assertTrue(onKept.state() != AnchorRules.NOT_ITS_STATION && onKept.state() != AnchorRules.NOT_A_STATION, "the Anchor on the original reads state " + onKept.state());
+                        helper.assertTrue(onPiece.state() == AnchorRules.NOT_ITS_STATION, "the Anchor on the piece reads state " + onPiece.state());
+                    } finally {
+                        AeronauticsGameTests.removeAll(space, pieces);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Waits up to 60 ticks for the cut to make a second vessel, then five more for it to settle, and runs {@code then}. */
+    private static void waitForSplit(GameTestHelper helper, ServerLevel space, java.util.Set<Object> was, int waited, Runnable then) {
+        if (AeronauticsGameTests.madeSince(space, was).size() >= 2) {
+            helper.runAfterDelay(5, then);
+        } else if (waited >= 60) {
+            AeronauticsGameTests.removeAll(space, AeronauticsGameTests.madeSince(space, was));
+            helper.fail("Sable did not split the vessel in 60 ticks");
+        } else {
+            helper.runAfterDelay(1, () -> waitForSplit(helper, space, was, waited + 1, then));
+        }
+    }
+
+    /** The Station Anchor among {@code ship}'s block entities, or null. */
+    private static StationAnchorBlockEntity anchorOn(ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+            if (space.getBlockEntity(at) instanceof StationAnchorBlockEntity found) {
+                return found;
+            }
         }
         return null;
     }
