@@ -428,8 +428,11 @@ class FoundScriptsShippedTest {
     @Test
     void dispatchFindsTheRailgunByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
         String program = read(SCRIPTS + "void_reclaimer/ship/7/dispatch.lua");
-        assertTrue(program.contains("\"void_reclaimer:railgun\""), "it finds a gun and a Catcher by the railgun type");
-        assertTrue(read(CC + "RailgunPeripheral.java").contains("VoidReclaimer.id(\"railgun\").toString()"), "the railgun's type is void_reclaimer:railgun");
+        // A real computer lists a railgun by its block entity's type, not by the id of its generic methods (void_reclaimer:railgun): dispatch-gt.
+        assertTrue(program.contains("hasType(name, \"void_reclaimer:cargo_railgun\")") && program.contains("hasType(name, \"void_reclaimer:railgun_catcher\")"),
+                "it finds a gun and a Catcher by their block entities' types");
+        assertTrue(read("src/main/java/com/voidreclaimer/registry/ModBlocks.java").contains("\"cargo_railgun\"") && read("src/main/java/com/voidreclaimer/registry/ModBlocks.java").contains("\"railgun_catcher\""),
+                "the two types are the blocks' own names");
         Set<String> called = all(Pattern.compile("\\b(?:gun|peripheral\\.wrap\\(name\\))\\.(\\w+)"), program);
         assertTrue(called.containsAll(Set.of("fire", "canFire", "getTarget", "listen", "stopListening")), "the pattern still finds the program's railgun calls: " + called);
         assertSubset(called, offered(CC + "RailgunPeripheral.java"), "dispatch.lua calls what a railgun lacks");

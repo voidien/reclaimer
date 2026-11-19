@@ -1601,7 +1601,8 @@ public final class CCRealComputerGameTests {
                     .thenWaitUntil(() -> {
                         pace();
                         try {
-                            helper.assertTrue(folder.exists("asked"), "dispatch has not shown the gun's want of energy for long enough yet");
+                            helper.assertTrue(folder.exists("asked"), "dispatch has not shown the gun's want of energy for long enough yet"
+                                    + (folder.exists("out.txt") ? ": the program ended and the window held " + read(folder, "out.txt").replace("\n", " | ") : ""));
                         } catch (IOException e) {
                             helper.fail("reading the computer's folder: " + e);
                         }

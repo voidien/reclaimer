@@ -32,8 +32,10 @@ local reasons = {
 
 local guns, catchers = {}, {}
 for _, name in ipairs(peripheral.getNames()) do
-  if peripheral.getType(name) == "void_reclaimer:railgun" then
-    if peripheral.wrap(name).fire then guns[#guns + 1] = name else catchers[#catchers + 1] = name end
+  if peripheral.hasType(name, "void_reclaimer:cargo_railgun") then
+    guns[#guns + 1] = name
+  elseif peripheral.hasType(name, "void_reclaimer:railgun_catcher") then
+    catchers[#catchers + 1] = name
   end
 end
 table.sort(guns)

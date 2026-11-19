@@ -1529,9 +1529,12 @@ class LuaProgramsTest {
               stopListening = function() __out[#__out + 1] = "stop catcher_1" end,
             }
             local devices = { gun_b = gun("gun_b"), catcher_1 = catcher, gun_a = gun("gun_a"), chest_1 = {} }
-            local types = { gun_a = "void_reclaimer:railgun", gun_b = "void_reclaimer:railgun", catcher_1 = "void_reclaimer:railgun", chest_1 = "minecraft:chest" }
+            local types = { gun_a = "void_reclaimer:cargo_railgun", gun_b = "void_reclaimer:cargo_railgun", catcher_1 = "void_reclaimer:railgun_catcher", chest_1 = "minecraft:chest" }
             peripheral.getNames = function() return { "gun_b", "chest_1", "catcher_1", "gun_a" } end
-            peripheral.getType = function(name) return types[name] end
+            -- As real CC answers (a real computer showed it, 2026-11-18, dispatch-gt): the block entity's type first, then the generic ones
+            -- ("inventory", "energy_storage"); "void_reclaimer:railgun", the id of the railgun's generic methods, is not a type at all.
+            peripheral.getType = function(name) return types[name], "inventory", "energy_storage" end
+            peripheral.hasType = function(name, kind) return types[name] == kind or kind == "inventory" or kind == "energy_storage" end
             peripheral.wrap = function(name) return devices[name] end
             function sleep(seconds)
               __out[#__out + 1] = "sleep " .. seconds
