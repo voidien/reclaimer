@@ -37,6 +37,24 @@ class StationGogglesTest {
     }
 
     @Test
+    void aHeartAboardAVesselThatIsNoStationSaysSoWithTheVesselsSize() {
+        // An Anchor set on a Helm's hull: built into a vessel, but not its station, so no "Assembled: N of M".
+        assertEquals(List.of("name", "not_its_station", "replicator"), keys(new StationGoggles.State("Outpost 7", true, false, 12, 2_000, 2.0, 8.0)));
+        assertEquals(List.of("not_its_station"), keys(new StationGoggles.State("", true, false, 12, 2_000, 1.0, 8.0)));
+        assertEquals(List.of("assembled"), keys(new StationGoggles.State("", true, true, 12, 2_000, 1.0, 8.0)));
+        assertEquals(List.of("not_assembled", "preview"), keys(new StationGoggles.State("", false, false, 0, 2_000, 1.0, 8.0)));
+    }
+
+    @Test
+    void whatTheClientIsToldReadsBackTheSameWithItsStation() {
+        StationGoggles.State state = new StationGoggles.State("Waystone 2", true, false, 4, 2_000, 1.5, 8.0);
+        assertEquals(state, StationGoggles.State.read(state.save()));
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        old.putBoolean("assembled", true);
+        assertEquals(true, StationGoggles.State.read(old).itsStation(), "a tag without it reads as aboard its station");
+    }
+
+    @Test
     void whatTheClientIsToldReadsBackTheSame() {
         StationGoggles.State state = new StationGoggles.State("Waystone 2", true, 4, 2_000, 1.5, 8.0);
         assertEquals(state, StationGoggles.State.read(state.save()));

@@ -162,6 +162,9 @@ public final class AnchorHoldGameTests {
                 try {
                     helper.assertTrue(speed(deck) > 0.9 && !anchor.holds() && !anchor.holding() && eventsOf(deck).isEmpty(), "an Anchor held a ship it did not assemble: " + facts);
                     helper.assertTrue(anchor.state() == AnchorRules.NOT_ITS_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
+                    String says = ClimateShieldGameTests.goggles(anchor::addMachineLines);
+                    helper.assertTrue(says.contains("Not its station: ") && says.contains(" blocks") && !says.contains("Assembled"),
+                            "the goggles on an Anchor aboard a vessel that is not its station said: " + says);
                 } catch (RuntimeException failed) {
                     deck.remove(space);
                     throw failed;
@@ -174,9 +177,11 @@ public final class AnchorHoldGameTests {
                     double left = speed(deck);
                     boolean holds = anchor.holds();
                     int state = anchor.state();
+                    String says = ClimateShieldGameTests.goggles(anchor::addMachineLines);
                     deck.remove(space);
                     helper.assertTrue(left == 0.0 && holds && state == AnchorRules.HOLDING && events.equals(List.of("anchored " + deck.ship().getUniqueId())),
                             "an Anchor did not hold a station another heart assembled: " + after);
+                    helper.assertTrue(says.contains("Assembled: ") && !says.contains("Not its station"), "the goggles on an Anchor of a station said: " + says);
                     helper.succeed();
                 });
             });

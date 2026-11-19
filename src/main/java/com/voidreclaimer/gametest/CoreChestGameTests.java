@@ -70,8 +70,8 @@ public final class CoreChestGameTests {
                         "a fresh Core's chest: " + core.chestSlots() + " slots, side " + side);
                 ItemStack over = ItemHandlerHelper.insertItemStacked(side, new ItemStack(Items.COBBLESTONE, 64 * (start + 1)), false);
                 var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
-                helper.assertTrue(over.getCount() == 64 && lua.getChestSize(core) == start && lua.list(core).size() == start && lua.getFilledSlots(core) == start
-                        && core.chestFilled() == start, "the open slots did not fill and no more: " + over + " left over, CC lists " + lua.list(core));
+                helper.assertTrue(over.getCount() == 64 && lua.getChestSize(core) == start && ChestRead.filled(core.chest()).size() == start && lua.getFilledSlots(core) == start
+                        && core.chestFilled() == start, "the open slots did not fill and no more: " + over + " left over, CC lists " + ChestRead.filled(core.chest()));
 
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
                 helper.assertTrue(player.containerMenu instanceof StationCoreMenu opened && opened.stillValid(player), "a right-click did not open the chest: " + player.containerMenu);
@@ -84,11 +84,11 @@ public final class CoreChestGameTests {
 
                 player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
                 menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
-                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "a shift-click went into a full chest, or a closed slot: " + lua.list(core));
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "a shift-click went into a full chest, or a closed slot: " + ChestRead.filled(core.chest()));
                 side.extractItem(0, 64, false);
                 menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
                 helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && core.getItem(0).is(Items.DIAMOND) && core.getItem(0).getCount() == 5,
-                        "a shift-click did not go into the free slot: " + lua.list(core));
+                        "a shift-click did not go into the free slot: " + ChestRead.filled(core.chest()));
 
                 // What a bigger station left behind, in a slot now closed: the chest's very last.
                 int far = StationCoreBlockEntity.SLOTS - 1;
@@ -161,10 +161,10 @@ public final class CoreChestGameTests {
                 // The same slot of the first page holds something too: emptying the last page must not reach it.
                 core.setItem(shown, new ItemStack(Items.GOLD_INGOT, 4));
                 menu.quickMoveStack(player, shown);
-                helper.assertTrue(core.getItem(shown).is(Items.GOLD_INGOT) && core.getItem(shown).getCount() == 4, "emptying the last page wiped the first page's slot: " + lua.list(core));
+                helper.assertTrue(core.getItem(shown).is(Items.GOLD_INGOT) && core.getItem(shown).getCount() == 4, "emptying the last page wiped the first page's slot: " + ChestRead.filled(core.chest()));
                 menu.broadcastChanges();
                 helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2 && core.getItem(far).isEmpty() && menu.pages() == 1 && menu.page() == 0,
-                        "the closed slot did not empty, or its page stayed: " + lua.list(core) + ", " + menu.pages() + " pages, on " + menu.page());
+                        "the closed slot did not empty, or its page stayed: " + ChestRead.filled(core.chest()) + ", " + menu.pages() + " pages, on " + menu.page());
                 helper.assertTrue(menu.getSlot(0).getItem().is(Items.DIAMOND), "back on the first page the slots show " + menu.getSlot(0).getItem());
                 player.closeContainer();
 

@@ -45,6 +45,23 @@ class GravityFieldsPlaceTest {
     }
 
     @Test
+    void aFieldOnAVesselThisGameHasNotGotIsPlacedByThePlaceTheServerSent() {
+        UUID unseen = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000003");
+        var own = new Pose3d(new Vector3d(-300.5, 70.0, 22.25), new Quaterniond().rotateY(1.1), new Vector3d(), new Vector3d(1, 1, 1));
+        var sentPlace = new Pose3d(new Vector3d(900.5, 75.0, -12.0), new Quaterniond().rotateX(0.4), new Vector3d(2.5, 64.5, 2.5), new Vector3d(1, 1, 1));
+        var stale = new Pose3d(new Vector3d(0.5, 70.0, 0.5), new Quaterniond(), new Vector3d(), new Vector3d(1, 1, 1));
+        java.util.function.Function<UUID, dev.ryanhcode.sable.companion.math.Pose3dc> ownPoses = id -> id.equals(SHIP) ? own : null;
+        java.util.function.Function<UUID, dev.ryanhcode.sable.companion.math.Pose3dc> farPlaces = id -> id.equals(unseen) ? sentPlace : id.equals(SHIP) ? stale : null;
+        assertEquals(own, GravityFields.poseOf(SHIP, ownPoses, farPlaces), "a vessel this game has goes by its own view, not a place sent");
+        assertEquals(sentPlace, GravityFields.poseOf(unseen, ownPoses, farPlaces), "a vessel this game hasn't got goes by the place sent");
+        assertEquals(null, GravityFields.poseOf(UUID.randomUUID(), ownPoses, farPlaces), "neither: no pose");
+        var onUnseen = GravityFields.place(GravityMode.POINT, new Vec3(1.5, 64.5, 1.5), Direction.UP, 9.0, 0.5, unseen, sentPlace, null);
+        var onShip = GravityFields.place(GravityMode.POINT, new Vec3(1.5, 64.5, 1.5), Direction.UP, 9.0, 0.5, SHIP, own, null);
+        assertEquals(List.of(onShip, onUnseen), GravityFields.placed(List.of(GravitySync.Sent.of(onUnseen), GravitySync.Sent.of(onShip)),
+                id -> GravityFields.poseOf(id, ownPoses, farPlaces)), "the unseen vessel's field is where the server made it");
+    }
+
+    @Test
     void fieldsAreAddedInOneOrderWhateverOrderTheyCameIn() {
         UUID other = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000001");
         List<GravityFields.Field> fields = new ArrayList<>(List.of(

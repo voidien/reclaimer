@@ -5,11 +5,15 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.GravityFieldsPayload;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravitySync;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
@@ -31,12 +35,15 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientGravityFields {
     private static List<GravitySync.Sent> sent = List.of();
+    /** The places the server sent with them of vessels outside the chunks this game is sent, by vessel. */
+    private static Map<UUID, Pose3dc> far = Map.of();
     @Nullable
     private static ResourceKey<Level> sentFor;
 
     static {
-        ClientResets.register("gravity fields from the server", () -> sent.size(), () -> {
+        ClientResets.register("gravity fields from the server", () -> sent.size() + far.size(), () -> {
             sent = List.of();
+            far = Map.of();
             sentFor = null;
         });
     }
@@ -47,6 +54,9 @@ public final class ClientGravityFields {
     public static void onFields(GravityFieldsPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         sent = payload.fields();
+        Map<UUID, Pose3dc> places = new HashMap<>();
+        payload.far().forEach(one -> places.put(one.ship(), one.pose()));
+        far = Map.copyOf(places);
         sentFor = mc.level == null ? null : mc.level.dimension();
         GravityFields.changed(mc.level);
     }
@@ -59,6 +69,15 @@ public final class ClientGravityFields {
     @Nullable
     public static List<GravitySync.Sent> forLevel(Level level) {
         return goesBy(level == Minecraft.getInstance().level, sentFor, level.dimension()) ? sent : null;
+    }
+
+    /**
+     * Installed as {@link GravityFields#clientFarPose}: the place the server last sent of vessel {@code id}, which this game may not have,
+     * or null.
+     */
+    @Nullable
+    public static Pose3dc farPose(UUID id) {
+        return far.get(id);
     }
 
     /** Whether a level flies by the list the server sent for {@code sentFor} (null: none came yet): the player's own, in that dimension. */

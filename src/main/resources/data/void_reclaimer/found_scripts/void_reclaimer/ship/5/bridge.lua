@@ -6,7 +6,7 @@
 -- Nobody had said the town would be the first thing we lost sight of. I stood the first watch at the Helm because I could not
 -- sleep, and found that a ship tells everything it knows to anyone who asks, all the time, and that nobody on the bridge had
 -- asked. This asks. It reads the Helm and writes what a watch needs on a Holo Projector: who has the Helm, how fast and which
--- way, what is left to burn, what the autopilot was told, what pulls, and how far the dock is. It writes again only when a line
+-- way, what is left to burn, how hard the hull is pulled, what the autopilot was told, what pulls, and how far the dock is. It writes again only when a line
 -- has changed, and a line that has nothing to say is left off.
 --
 -- You need: a computer on the vessel, beside its Helm or joined to it by a wired modem, and a Holo Projector beside the
@@ -123,6 +123,17 @@ local function orbit()
   return ("Orbit: %s, closest %s, %s%s"):format(lap, vr.group(now.periapsis), edge, vr.group(now.edge))
 end
 
+-- what the blocks feel, in g: the pull this tick, and the load that wears them against the load they hold; nothing to say while nothing pulls
+local function gforce()
+  local g = helm.getG()
+  if g.reading < 0.05 and g.load < 0.05 then return nil end
+  local text = ("G %.1f, load %.1f"):format(g.reading, g.load)
+  if g.limit <= 0 then return text end
+  text = text .. (" of %.0f"):format(g.limit)
+  if g.load >= g.limit * 0.8 then text = text .. ", ease off" end
+  return text
+end
+
 local function dock()
   local way = helm.getApproach()
   if not way then return nil end
@@ -144,7 +155,7 @@ local function lines()
   list[3] = ("Speed %.1f blocks/s, heading %.0f (%s)"):format(speed.speed, attitude.heading, compass(attitude.heading))
   list[4] = supplies()
   -- a line with nothing to say is nil, and a list with a nil in it ends early: each is asked by itself
-  for _, ask in ipairs({ autopilot, blackHole, orbit, dock }) do
+  for _, ask in ipairs({ gforce, autopilot, blackHole, orbit, dock }) do
     local line = ask()
     if line then list[#list + 1] = line end
   end
