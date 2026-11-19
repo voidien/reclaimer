@@ -318,6 +318,69 @@ public final class SpinGravityGameTests {
         });
     }
 
+    /**
+     * Gravity sync PR 3 (i084): a player near a vessel is sent its spin as Sable has it and the point it turns on in its own blocks (the
+     * centre of mass), once when it comes (an empty list: nothing turns yet), again when the spin is set, not again while it holds
+     * steady, and a list without the vessel once it turns too slowly to pull; a client given the list pulls as the server does
+     * ({@code SpinFields.fromSent}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPlayerIsSentTheSpinOfAVesselNearIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(339_200, 230, 6_200);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
+                var player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
+                var told = TestPlayers.record(player, com.voidreclaimer.network.ShipSpinsPayload.TYPE);
+                java.util.function.Function<Integer, java.util.List<com.voidreclaimer.space.SpinSync.Spin>> list =
+                        index -> ((com.voidreclaimer.network.ShipSpinsPayload) told.get(index)).spins();
+                Runnable clean = () -> {
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                java.util.function.BiConsumer<Boolean, String> check = (ok, message) -> {
+                    if (!ok) {
+                        clean.run();
+                        helper.fail(message);
+                    }
+                };
+                helper.runAfterDelay(3, () -> {
+                    check.accept(told.size() == 1 && list.apply(0).isEmpty(), "a player near a deck at rest was not sent one empty list: " + told);
+                    Vec3 aboard = deck.world(deck.local(3.0, 0.5, 0.0));
+                    com.voidreclaimer.debug.SpinReadout.set(space, aboard, 0.6, net.minecraft.core.Direction.Axis.Y);
+                    helper.runAfterDelay(3, () -> {
+                        check.accept(told.size() == 2 && list.apply(1).size() == 1, "set turning, the player was sent " + told.subList(1, told.size()));
+                        int sent = told.size();
+                        helper.runAfterDelay(10, () -> {
+                            check.accept(!list.apply(told.size() - 1).isEmpty(), "the deck turning at 0.6 was left out of the last list: " + told.subList(sent, told.size()));
+                            var spin = list.apply(told.size() - 1).get(0);
+                            org.joml.Vector3d real = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getAngularVelocity(new org.joml.Vector3d());
+                            var middle = deck.ship().getMassTracker().getCenterOfMass();
+                            Vec3 at = deck.world(deck.local(3.0, 0.5, 0.0));
+                            Vec3 servers = com.voidreclaimer.space.SpinFields.pull(space, at);
+                            Vec3 clients = com.voidreclaimer.space.SpinFields.fromSent(spin, deck.ship(), at, com.voidreclaimer.Config.SPIN_GRAVITY_THRESHOLD.get());
+                            check.accept(told.size() == sent, "a steady spin was sent " + (told.size() - sent) + " more times in 10 ticks: " + told.subList(sent, told.size()));
+                            check.accept(spin.ship().equals(deck.ship().getUniqueId()) && spin.spin().distanceTo(new Vec3(real.x, real.y, real.z)) < 0.01,
+                                    "the deck was sent as " + spin + ", Sable's spin is " + real);
+                            check.accept(spin.centre().equals(new Vec3(middle.x(), middle.y(), middle.z())), "the centre sent " + spin.centre() + " is not the centre of mass " + middle);
+                            check.accept(servers.length() > 0.001 && clients.distanceTo(servers) < 0.01 * servers.length(),
+                                    "a client with the list pulls " + clients + ", the server " + servers);
+                            com.voidreclaimer.debug.SpinReadout.set(space, at, 0.05, net.minecraft.core.Direction.Axis.Y);
+                            helper.runAfterDelay(3, () -> {
+                                clean.run();
+                                helper.assertTrue(told.size() == sent + 1 && list.apply(sent).isEmpty(),
+                                        "turning too slowly to pull, the deck was not left out of one more list: " + told.subList(sent, told.size()));
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** Watches the ships near {@code player} for {@code ticks} ticks, as a body's own tick does, then runs {@code then}. */
     private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
         com.voidreclaimer.body.ShipMotion.watch(player);
