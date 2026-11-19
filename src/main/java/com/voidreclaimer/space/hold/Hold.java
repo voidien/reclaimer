@@ -110,6 +110,12 @@ public final class Hold {
      * field to come back (its generator loading after the ship), and spent by {@link Holds#decide}. Not saved.
      */
     int fieldGrace;
+    /**
+     * The ship's turn when a held mob's or shell's yaw last followed it ({@link Holds#turnWithFrame}), so on a deck that spins about its
+     * up the body turns with it; null until its first tick in this hold. A player's yaw comes from its look instead. Not saved.
+     */
+    @javax.annotation.Nullable
+    org.joml.Quaterniond lastTurn;
     /** The way a held player last walked, across up in the ship's coordinates: it stands in while the player looks straight along up. */
     @javax.annotation.Nullable
     public Vec3 forward;

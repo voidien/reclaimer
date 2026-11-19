@@ -34,6 +34,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Quaterniond;
 
 /**
  * Bodies held in a ship's frame: moved by us among the ship's blocks in the ship's own coordinates (see {@link FrameSweep}), and placed in
@@ -1323,7 +1324,39 @@ public final class Holds {
         Vec3 moved = hold.feet.subtract(feetBefore);
         fallAndStep(entity, hold, moved, stoodBefore);
         place(entity, pose, hold, true);
+        if (!entity.level().isClientSide()) {
+            turnWithFrame(entity, pose, hold);
+        }
         cost(System.nanoTime() - start);
+    }
+
+    /**
+     * Turns a held mob's or shell's world yaw by its ship's turn about the frame's up since its last tick, so on a deck
+     * that spins about its up it turns with the deck, as a player's look does ({@link #face}); before, it kept facing the same way in the
+     * world while the deck turned under it (Held bodies 2.6, 2026-11-08). Its own turning (a mob's AI) adds to it. The world's frame never
+     * turns. Server only: the client is sent the yaw.
+     */
+    static void turnWithFrame(LivingEntity entity, Pose3dc pose, Hold hold) {
+        Quaterniond now = new Quaterniond(pose.orientation());
+        Quaterniond last = hold.lastTurn;
+        hold.lastTurn = now;
+        if (last == null) {
+            return;
+        }
+        // The turn since the last tick, in the world (now = delta * last), and its twist about the frame's up there.
+        Quaterniond delta = new Quaterniond(now).mul(new Quaterniond(last).conjugate());
+        if (delta.w < 0.0) {
+            delta.set(-delta.x, -delta.y, -delta.z, -delta.w);
+        }
+        Vec3 up = pose.transformNormal(hold.upVector()).normalize();
+        double twist = 2.0 * Math.atan2(delta.x * up.x + delta.y * up.y + delta.z * up.z, delta.w);
+        if (Math.abs(twist) < 1.0E-9) {
+            return;
+        }
+        // Vanilla's yaw goes the other way round its up from a right-handed turn.
+        float degrees = (float) -Math.toDegrees(twist);
+        // The body and head follow the yaw by vanilla's own turning (seen in the test).
+        entity.setYRot(entity.getYRot() + degrees);
     }
 
     /**
