@@ -272,8 +272,14 @@ class LuaProgramsTest {
             __devices["void_reclaimer:helm"] = __helm
             """;
 
+    /** The Helm's autopilot, as dock reads it: the command it gave has number 7, and none has ended yet. */
+    private static final String DOCK_COMMAND = """
+            __helm.getAutopilot = function() return { command = "approachDock", serial = 7 } end
+            __helm.getLastAutopilotEnd = function() return nil end
+            """;
+
     private static LuaRun.Result dock(String setup) throws IOException {
-        return run(EVENTS + setup, "dock");
+        return run(EVENTS + DOCK_COMMAND + setup, "dock");
     }
 
     @Test
@@ -314,6 +320,41 @@ class LuaProgramsTest {
                 "",
                 "Stopped.",
                 "In a few seconds the Helm holds the vessel still, until a pilot sits or a script flies it."), result.out());
+    }
+
+    @Test
+    void dockReadsHowItsCommandEndedFromTheHelmWhenTheEventForItWasLost() throws IOException {
+        // The event lands while a call on the main thread waits and CC drops it: the timer finds the end on the Helm, by this command's number.
+        LuaRun.Result result = dock("""
+                __helm.getLastAutopilotEnd = function() return { serial = 7, command = "approachDock", reason = "out_of_range", byScript = false } end
+                __events = { { "timer", 1 } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Docking at Alpha. Hold Ctrl+T to stop.",
+                "",
+                "The clamp is out of range now, gone, or took another vessel.",
+                "In a few seconds the Helm holds the vessel still, until a pilot sits or a script flies it."), result.out());
+    }
+
+    @Test
+    void dockLeavesAnOlderCommandsEndOnTheHelmAloneAndWaitsForItsOwn() throws IOException {
+        // An end the Helm kept from another command (number 6, or not a dock) is not this one's: the run goes on to the event for its own.
+        LuaRun.Result result = dock("""
+                local ends = {
+                  { serial = 6, command = "approachDock", reason = "refused", byScript = false },
+                  { serial = 7, command = "holdPosition", reason = "cleared", byScript = true },
+                }
+                __helm.getLastAutopilotEnd = function() return table.remove(ends, 1) end
+                __events = { { "timer", 1 }, { "timer", 1 }, { "vr_autopilot_done", "Alpha", "approachDock", "docked" } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Docking at Alpha. Hold Ctrl+T to stop.",
+                "term: 12.3 blocks out, closing at 1.5 a second",
+                "term: 12.3 blocks out, closing at 1.5 a second",
+                "",
+                "Docked."), result.out());
     }
 
     @Test

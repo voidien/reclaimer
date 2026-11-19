@@ -69,6 +69,8 @@ if not helm.approachDock() then
   printError("The Helm did not take the command: a pilot sat down, a clamp holds the vessel, or no clamp is free.")
   return
 end
+-- The number this command has, so its end can be read after the fact when the event for it is lost (the loop below).
+local serial = (helm.getAutopilot() or {}).serial
 
 local _, row = term.getCursorPos()
 local function show(text)
@@ -92,7 +94,18 @@ local function leave(text, reason)
   end
 end
 
+-- Says how the command ended and leaves. An end is told as an event and read from the Helm: the event is lost when it lands while a
+-- call on the main thread waits, as the ones below do.
 local last = first
+local function ended(reason)
+  local text = ends[reason] or ("The autopilot ended: " .. tostring(reason) .. ".")
+  if reason == "not_ready" then
+    local why = waitingFor(last)
+    text = text .. (why and (": " .. why .. ".") or ".")
+  end
+  leave(text, reason)
+end
+
 local timer = os.startTimer(0)
 while true do
   local event, a1, a2, a3 = os.pullEventRaw()
@@ -107,15 +120,16 @@ while true do
       helm.setDampener(true)
     end
     last = helm.getApproach() or last
+    -- The Helm keeps how the last command ended after it has gone: this one's end, if the event for it was lost.
+    local over = helm.getLastAutopilotEnd()
+    if serial and over and over.serial == serial and over.command == "approachDock" then
+      ended(over.reason)
+      return
+    end
     show(status(last))
     timer = os.startTimer(1)
   elseif event == "vr_autopilot_done" and a2 == "approachDock" then
-    local text = ends[a3] or ("The autopilot ended: " .. tostring(a3) .. ".")
-    if a3 == "not_ready" then
-      local why = waitingFor(last)
-      text = text .. (why and (": " .. why .. ".") or ".")
-    end
-    leave(text, a3)
+    ended(a3)
     return
   end
 end
