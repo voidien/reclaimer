@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.MagmaCube;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -572,8 +573,8 @@ public final class HeldRuleGameTests {
 
     /**
      * A caged magma cube does not drive the deck (the reviewer agent's idea, p1116-debug-batch): a real size-4 magma cube with its goals
-     * kept is held on a sleeping deck inside a glass cage and hops as it likes for 400 ticks. A slime's hop never reaches the method the
-     * held-jump mixin cancels, so it goes up and lands again and again, and each landing wakes the deck; but a fall begun at rest inside the
+     * kept is held on a sleeping deck inside a glass cage and hops as it likes for 400 ticks. A slime's hop goes along its frame's up
+     * ({@code HeldMagmaHopMixin}), so it goes up and lands again and again, and each landing wakes the deck; but a fall begun at rest inside the
      * field pushes nothing, so the deck must end where it was, as still. It would also catch any later mob whose jump the mixin misses.
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "held_magma_cage")
@@ -630,6 +631,142 @@ public final class HeldRuleGameTests {
             seen[2] = Math.max(seen[2], deck.above(cube));
         }
         helper.runAfterDelay(1, () -> watchCube(helper, deck, cube, seen, left - 1, then));
+    }
+
+    /**
+     * A held slime and a held magma cube hop along their deck's up, not the world's (the known issue "Held slimes and magma cubes still hop
+     * along the world's up", 2026-11-11): both, with their goals kept, are held on a deck turned 60° and hop as they like for 300 ticks.
+     * Their own hops never reach the method the held-jump mixin answers for; a hop along the world's up has more than half its speed across
+     * so steep a deck, so it walked them across it a block or more each time. Along the deck's up their feet come down where they went up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_slime_hop")
+    public static void aHeldSlimeHopsAlongItsDecksUp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(344_400, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(60)), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                Slime slime = hopper(space, deck, EntityType.SLIME.create(space), -2.0);
+                Slime cube = hopper(space, deck, EntityType.MAGMA_CUBE.create(space), 2.0);
+                // for each: hops (landings), ticks held, the highest its feet rose above the deck, whether it stood last tick, and the
+                // furthest its feet went across the deck from where they were set down
+                double[][] seen = {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}};
+                Vec3[] from = {Holds.of(slime).feet, Holds.of(cube).feet};
+                watchHops(helper, deck, new Slime[] {slime, cube}, from, seen, 300, () -> {
+                    String facts = String.format(Locale.ROOT, "over 300 ticks on a deck at 60°: the slime %s; the magma cube %s",
+                            hopFacts(seen[0]), hopFacts(seen[1]));
+                    VoidReclaimer.LOGGER.info("HOLD slime hop: {}", facts);
+                    for (Slime each : new Slime[] {slime, cube}) {
+                        Holds.release(each);
+                        each.discard();
+                    }
+                    deck.remove(space);
+                    for (double[] one : seen) {
+                        helper.assertTrue(one[1] >= 295, "a hopper was not held all along: " + facts);
+                        helper.assertTrue(one[4] < 0.25, "a hopper's hops took it across its deck: " + facts);
+                        helper.assertTrue(one[0] >= 3 && one[2] > 0.3, "a hopper did not hop, so the test shows nothing: " + facts);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A size-2 slime or magma cube, goals kept, set down {@code x} blocks from the deck's middle and held to it. */
+    private static Slime hopper(ServerLevel level, HeldDecks.Deck deck, Slime slime, double x) {
+        slime.setSize(2, true);
+        slime.setPersistenceRequired();
+        slime.setInvulnerable(true);
+        Vec3 at = deck.world(deck.local(x, 0.05, 0.0));
+        slime.moveTo(at.x, at.y, at.z, 0f, 0f);
+        level.addFreshEntity(slime);
+        Holds.hold(slime, deck.ship(), Direction.UP, HeldDecks.PULL);
+        return slime;
+    }
+
+    private static String hopFacts(double[] seen) {
+        return String.format(Locale.ROOT, "held %d ticks, landed %d times, rose at most %.2f blocks and went at most %.3f across",
+                (int) seen[1], (int) seen[0], seen[2], seen[4]);
+    }
+
+    /** One tick of {@link #aHeldSlimeHopsAlongItsDecksUp}'s watch, then the next, {@code left} times (a new task each tick). */
+    private static void watchHops(GameTestHelper helper, HeldDecks.Deck deck, Slime[] hoppers, Vec3[] from, double[][] seen, int left,
+            Runnable then) {
+        if (left == 0) {
+            then.run();
+            return;
+        }
+        for (int i = 0; i < hoppers.length; i++) {
+            Hold hold = Holds.of(hoppers[i]);
+            double[] one = seen[i];
+            if (hold != null) {
+                one[1]++;
+                if (hold.grounded && one[3] == 0.0) {
+                    one[0]++;
+                }
+                one[3] = hold.grounded ? 1.0 : 0.0;
+                one[2] = Math.max(one[2], deck.above(hoppers[i]));
+                Vec3 moved = hold.feet.subtract(from[i]);
+                one[4] = Math.max(one[4], Math.sqrt(moved.x * moved.x + moved.z * moved.z));
+            }
+        }
+        helper.runAfterDelay(1, () -> watchHops(helper, deck, hoppers, from, seen, left - 1, then));
+    }
+
+    /**
+     * A held rabbit and a held sniffer that mean to move stay where they stand when they jump (the known issue of held-slime-hop,
+     * 2026-11-19): their own {@code jumpFromGround}s call the cancelled one and then nudged them 0.1 along their world facing, which the
+     * frame took in as a push. Each is held on a deck turned 30°, given a far place to go, and jumps once; 30 ticks later its feet are
+     * where they were.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_jump_nudge")
+    public static void aHeldRabbitIsNotNudgedByItsJump(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(344_800, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                Mob[] jumpers = {spawn(space, deck, EntityType.RABBIT.create(space), deck.local(-2.0, 0.05, 0.0)),
+                        spawn(space, deck, EntityType.SNIFFER.create(space), deck.local(2.0, 0.05, 0.0))};
+                for (Mob each : jumpers) {
+                    Holds.hold(each, deck.ship(), Direction.UP, HeldDecks.PULL);
+                }
+                helper.runAfterDelay(30, () -> {
+                    Vec3[] from = new Vec3[jumpers.length];
+                    boolean stood = true;
+                    for (int i = 0; i < jumpers.length; i++) {
+                        Hold hold = Holds.of(jumpers[i]);
+                        stood &= hold != null && hold.grounded;
+                        from[i] = hold == null ? Vec3.ZERO : hold.feet;
+                        Vec3 far = deck.world(deck.local(i == 0 ? -40.0 : 40.0, 0.0, 40.0));
+                        jumpers[i].getMoveControl().setWantedPosition(far.x, far.y, far.z, 1.0);
+                        jumpers[i].jumpFromGround();
+                    }
+                    boolean settled = stood;
+                    helper.runAfterDelay(30, () -> {
+                        double[] went = new double[jumpers.length];
+                        boolean held = true;
+                        for (int i = 0; i < jumpers.length; i++) {
+                            Hold hold = Holds.of(jumpers[i]);
+                            held &= hold != null;
+                            Vec3 moved = hold == null ? Vec3.ZERO : hold.feet.subtract(from[i]);
+                            went[i] = Math.sqrt(moved.x * moved.x + moved.z * moved.z);
+                        }
+                        String facts = String.format(Locale.ROOT, "on a deck at 30°, 30 ticks after one jump toward a far place: the rabbit went %.3f "
+                                + "across, the sniffer %.3f; both stood first %s, still held %s", went[0], went[1], settled, held);
+                        VoidReclaimer.LOGGER.info("HOLD jump nudge: {}", facts);
+                        for (Mob each : jumpers) {
+                            Holds.release(each);
+                            each.discard();
+                        }
+                        deck.remove(space);
+                        helper.assertTrue(settled && held, "a jumper did not stand on its deck, so the test shows nothing: " + facts);
+                        helper.assertTrue(went[0] < 0.01 && went[1] < 0.01, "a held jumper was nudged across its deck: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
     }
 
     /** Glass walls {@code high} blocks high round a square {@code half} blocks from the deck's middle: for {@link HeldDecks#build}'s {@code extra}. */

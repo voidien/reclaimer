@@ -51,7 +51,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A 500-block rock and a giant pull with the same flat strength. (Natural gravity 3.4 part two, 2026-11-10, not rechecked)
 - `GravityFields.fields(level)` still builds every field each tick; only the asking is by place. (Held bodies 3.4 part one, 2026-11-10, not rechecked)
 - Mob landings: items, helper drones and armour stands push no deck; an addon listener written before 2026-11-11 that calls `getPlayer()` without a null check throws in a mob's tick; a landing pushes at full strength on slime or hay; a rider's mass is not counted. (Ships: a mob's hard landing pushes the deck, 2026-11-11)
-- Held slimes and magma cubes still hop along the world's up (`Slime.jumpFromGround` skips the cancelled method), so on a turned deck they hop the wrong way. (Ships: a mob's hard landing, 2026-11-11, not rechecked)
 - A hold made again in mid-air on the same ship counts the speed gained under its first field as brought in, so two fields with a gap (or a deck field beside a wall field) are a ledge drive again; a body faster than drag allows is counted at its full speed. (landing-pull, 2026-11-11, not rechecked)
 - A held body whose eyes in its frame are in a block gets vanilla's in-a-block screen only where vanilla's world-upright eyes are in one too (`Holds.hidesBlockScreen` only hides it); with those clear it sees no screen. (held-ceiling-screen, 2026-11-19)
 
@@ -87,7 +86,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
 - Station Core chest: a hopper or Helper Drone at a Core whose open slots are full asks up to 496 closed slots a tick (not measured); a Core placed when the start was 27 slots has 11 closed until its station passes 176 blocks. (core-chest-512, 2026-11-12)
 - Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
-- The Station Anchor's methods named `list` and `size()` are not read by a real computer; the Core's are (one `list`, `size()` 512: `docs/progress/core-list-gt.md`). (Station Core: its chest grows, 2026-11-12)
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
@@ -160,7 +158,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## CC: Tweaked
 
-- `aLostScriptsCommandIsToldAsEnded`'s lost computer never listened, so "it hears nothing" is not checked. (CC: every end is told, n1112l, 2026-11-12)
 - An idle Helm (no pilot, script or parking hold) looks at no thruster, so `getThrusterCount`, `getTranslation`, `getRotation` and `getSupplies` read 0 until something flies it (a `fuel-gauge` beside an empty chair says none aboard); `getAcceleration` works its number out when asked, and velocity and spin are read each tick. (idle-helm-velocity, 2026-11-19)
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12)
 - `approachDock()`: a vessel that hangs more than a block from its waiting spot for good is never counted and waits without end. (CC: approachDock gives up after 30 s, 2026-11-12)
