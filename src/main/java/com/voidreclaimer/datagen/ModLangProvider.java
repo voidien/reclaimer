@@ -1033,6 +1033,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.core", "%s (%s)");
         add("screen.void_reclaimer.respawn.spawn.detail", "Always available");
         add("screen.void_reclaimer.respawn.distance", "%s blocks from here");
+        add("screen.void_reclaimer.respawn.distance_one", "%s block from here");
         add("screen.void_reclaimer.respawn.shell", "Remote Shell %s");
         add("screen.void_reclaimer.respawn.shell.away", "In another dimension");
         add("screen.void_reclaimer.respawn.shell.out_of_range", "Out of range from the spawn");

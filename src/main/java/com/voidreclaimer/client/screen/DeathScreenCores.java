@@ -231,8 +231,8 @@ public final class DeathScreenCores {
             // say nothing when this client can't see that ship.
             Vec3 at = entry.pos().dimension().equals(mc.player.level().dimension()) ? Ships.worldCentre(mc.player.level(), entry.pos().pos()) : null;
             if (at != null) {
-                detail = detail.copy().append(Component.translatable("screen.void_reclaimer.respawn.distance",
-                        RespawnCards.blocks(at.x - mc.player.getX(), at.y - mc.player.getY(), at.z - mc.player.getZ())));
+                int blocks = RespawnCards.blocks(at.x - mc.player.getX(), at.y - mc.player.getY(), at.z - mc.player.getZ());
+                detail = detail.copy().append(Component.translatable(RespawnCards.distanceKey(blocks), blocks));
             }
             add(event, new Choice(Optional.of(entry.pos()), Optional.empty()), Component.literal(entry.name()), detail, y);
         }
@@ -240,7 +240,7 @@ public final class DeathScreenCores {
             y += CARD_HEIGHT + GAP;
             // A shell the new body could not reach from the spawn is listed, dim, and can't be chosen: choosing it would only wake a new Drone.
             Component detail = !row.ready() ? Component.translatable(SHELL_OUT_OF_RANGE)
-                    : row.sameDimension() ? Component.translatable("screen.void_reclaimer.respawn.distance", Math.round(row.distance()))
+                    : row.sameDimension() ? Component.translatable(RespawnCards.distanceKey(Math.round(row.distance())), Math.round(row.distance()))
                     : Component.translatable("screen.void_reclaimer.respawn.shell.away");
             add(event, new Choice(Optional.empty(), Optional.of(row.shell())), Component.translatable("screen.void_reclaimer.respawn.shell", row.number()), detail, y)
                     .active = row.ready();

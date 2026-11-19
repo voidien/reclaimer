@@ -2151,6 +2151,7 @@
   "screen.void_reclaimer.respawn.back": "Back to the first",
   "screen.void_reclaimer.respawn.core": "%s (%s)",
   "screen.void_reclaimer.respawn.distance": "%s blocks from here",
+  "screen.void_reclaimer.respawn.distance_one": "%s block from here",
   "screen.void_reclaimer.respawn.more": "+%s more",
   "screen.void_reclaimer.respawn.shell": "Remote Shell %s",
   "screen.void_reclaimer.respawn.shell.away": "In another dimension",

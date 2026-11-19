@@ -19,8 +19,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
- * The Gravity Generators loaded in each level, on both sides, and the fields they make. A client needs them as much as the server: the
- * local player's movement is worked out on the client. A generator on a ship is in the ship's plot, so its middle and facing are turned
+ * The Gravity Generators loaded in each level, on both sides, and the fields they make. The server's are the fields; the player's own
+ * client flies by the list the server sends it ({@link GravitySync}, {@link #clientSent}) and makes its own only until the first list
+ * comes, and for any other client level. A generator on a ship is in the ship's plot, so its middle and facing are turned
  * into the world through the ship's pose, and its field turns with the ship. The fields are worked out once a tick per level, and listed
  * by place ({@link FieldIndex}), so what pulls at a point ({@link #at}, {@link #pull}) is read from the fields near it, not from them all.
  */
@@ -101,19 +102,73 @@ public final class GravityFields {
         return loaded == null ? 0 : loaded.generators.size();
     }
 
-    /** Every generator's field running in {@code level} now; a big asteroid's own gravity is not among them ({@link #at}). */
+    /**
+     * On the player's own client, the fields the server last sent it ({@link GravitySync}, gravity sync PR 2), or null for any other
+     * level (Ponder's, a render world) and on a server, where the generators loaded in the level make them. Installed by the client.
+     */
+    public static volatile java.util.function.Function<Level, List<GravitySync.Sent>> clientSent = level -> null;
+
+    /** The order every list of fields is in, on both sides, so overlapping fields add up alike: the world's first, then by vessel and place. */
+    public static final java.util.Comparator<Field> ORDER = java.util.Comparator
+            .comparing((Field field) -> field.ship(), java.util.Comparator.nullsFirst(java.util.Comparator.<java.util.UUID>naturalOrder()))
+            .thenComparingDouble(field -> field.localCentre().x).thenComparingDouble(field -> field.localCentre().y)
+            .thenComparingDouble(field -> field.localCentre().z).thenComparing(Field::facing).thenComparing(Field::mode)
+            .thenComparingDouble(Field::radius).thenComparingDouble(Field::strength);
+
+    /**
+     * Every source's field running in {@code level} now, in {@link #ORDER}; a big asteroid's own gravity is not among them ({@link #at}).
+     * On the server, the generators loaded in the level make them. On the player's own client they are the ones the server sent
+     * ({@link #clientSent}), each placed by this game's own view of its vessel, so a field reaching in from beyond the view distance is
+     * felt here too; one on a vessel this game hasn't got is left out until it has (Running page row {@code n1119f-grav-unseen-vessel}).
+     */
     public static List<Field> fields(Level level) {
-        Loaded loaded = LEVELS.get(level);
-        if (loaded == null || loaded.generators.isEmpty()) {
+        List<GravitySync.Sent> sent = level.isClientSide() ? clientSent.apply(level) : null;
+        Loaded loaded = sent != null ? LEVELS.computeIfAbsent(level, key -> new Loaded()) : LEVELS.get(level);
+        if (loaded == null || (sent != null ? sent.isEmpty() : loaded.generators.isEmpty())) {
             return List.of();
         }
         long now = level.getGameTime();
         if (loaded.tick != now) {
-            loaded.fields = build(level, loaded.generators);
+            loaded.fields = sent != null ? placed(level, sent) : build(level, loaded.generators);
             loaded.index = FieldIndex.of(loaded.fields);
             loaded.tick = now;
         }
         return loaded.fields;
+    }
+
+    /**
+     * This game's own fields in {@code level}, from the generators it has loaded, whatever the server sent: for {@code /vrphoto fields}
+     * to set beside the server's. On a client no addon is asked ({@code GravityFieldEvent} is the server's), so an addon's change shows
+     * there as a difference.
+     */
+    public static List<Field> ownFields(Level level) {
+        Loaded loaded = LEVELS.get(level);
+        return loaded == null || loaded.generators.isEmpty() ? List.of() : build(level, loaded.generators);
+    }
+
+    /** The server's fields placed by this game's view of their vessels; one on a vessel it hasn't got is left out. */
+    private static List<Field> placed(Level level, List<GravitySync.Sent> sent) {
+        return placed(sent, id -> {
+            SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(level, id);
+            return ship == null ? null : ship.logicalPose();
+        });
+    }
+
+    /** {@link #placed(Level, List)} with each vessel's pose from {@code poses}, which gives null for one this game hasn't got. */
+    static List<Field> placed(List<GravitySync.Sent> sent, java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> poses) {
+        List<Field> out = new ArrayList<>(sent.size());
+        for (GravitySync.Sent one : sent) {
+            if (one.ship().isEmpty()) {
+                out.add(one.placed(null));
+                continue;
+            }
+            var pose = poses.apply(one.ship().get());
+            if (pose != null) {
+                out.add(one.placed(pose));
+            }
+        }
+        out.sort(ORDER);
+        return List.copyOf(out);
     }
 
     /**
@@ -168,7 +223,8 @@ public final class GravityFields {
             if (ship != null && ship.isRemoved() || ship == null && Ships.inPlots(level, pos)) {
                 continue;
             }
-            made = asked(level, generator, ship, made);
+            // Addons answer on the server only: a client flies by what the server made and sent (gravity sync).
+            made = level.isClientSide() ? made : asked(level, generator, ship, made);
             if (made == null) {
                 continue;
             }
@@ -176,22 +232,37 @@ public final class GravityFields {
             double strength = GravityField.strength(made.strength());
             com.voidreclaimer.api.gravity.GravitySource.Sides sides = made.point() ? null : made.sides();
             Direction facing = made.facing() == null ? Direction.UP : made.facing();
-            Vec3 centre = Vec3.atCenterOf(pos);
-            Vec3 localCentre = centre;
-            Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-            Vec3[] axes = sides != null ? GravityField.boxAxes(facing) : null;
-            if (ship != null) {
-                centre = ship.logicalPose().transformPosition(centre);
-                up = ship.logicalPose().transformNormal(up).normalize();
-                if (axes != null) {
-                    axes = new Vec3[] {ship.logicalPose().transformNormal(axes[0]).normalize(), ship.logicalPose().transformNormal(axes[1]).normalize()};
-                }
-            }
-            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], side(sides.width()), side(sides.height()), side(sides.depth()));
-            double reach = box == null ? side(made.radius()) : GravityField.boxReach(box.width(), box.height(), box.depth());
-            out.add(new Field(made.point() ? GravityMode.POINT : GravityMode.PLANE, centre, up, reach, strength, ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
+            Vec3 boxSides = sides == null ? null : new Vec3(side(sides.width()), side(sides.height()), side(sides.depth()));
+            double reach = boxSides == null ? side(made.radius()) : GravityField.boxReach(boxSides.x, boxSides.y, boxSides.z);
+            out.add(place(made.point() ? GravityMode.POINT : GravityMode.PLANE, Vec3.atCenterOf(pos), facing, reach, strength,
+                    ship == null ? null : ship.getUniqueId(), ship == null ? null : ship.logicalPose(), boxSides));
         }
+        out.sort(ORDER);
         return List.copyOf(out);
+    }
+
+    /**
+     * A source's field placed in the world: its middle and facing in its vessel's own blocks (the world's for one in the world), turned
+     * by the vessel's {@code pose} (null in the world). The one place both sides make a field, the server from its generators and a
+     * client from what the server sent.
+     *
+     * @param reach the sphere's radius; for a box, the radius of the sphere that holds it
+     * @param sides a box's width, height and depth, or null for a sphere
+     */
+    static Field place(GravityMode mode, Vec3 localCentre, Direction facing, double reach, double strength, @javax.annotation.Nullable java.util.UUID ship,
+            @javax.annotation.Nullable dev.ryanhcode.sable.companion.math.Pose3dc pose, @javax.annotation.Nullable Vec3 sides) {
+        Vec3 centre = localCentre;
+        Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+        Vec3[] axes = sides != null ? GravityField.boxAxes(facing) : null;
+        if (pose != null) {
+            centre = pose.transformPosition(centre);
+            up = pose.transformNormal(up).normalize();
+            if (axes != null) {
+                axes = new Vec3[] {pose.transformNormal(axes[0]).normalize(), pose.transformNormal(axes[1]).normalize()};
+            }
+        }
+        GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], sides.x, sides.y, sides.z);
+        return new Field(mode, centre, up, reach, strength, ship, facing, localCentre, box);
     }
 
     /** Where the handlers' exceptions already logged were thrown: one that throws every tick must not fill the log. */

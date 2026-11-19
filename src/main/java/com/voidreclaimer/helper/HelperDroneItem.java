@@ -1,5 +1,6 @@
 package com.voidreclaimer.helper;
 
+import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import java.util.List;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Helper Drone as an item. Sneak-use on an inventory block sets the drone's source, then its destination (a third
@@ -128,6 +130,26 @@ public class HelperDroneItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /**
+     * Whose a drone released here is (see {@link DroneOwner}). A Create Deployer's fake player reports its placer's UUID when it has one
+     * ({@code DeployerFakePlayer.getUUID}), so that is the placer's drone; one with no placer reports Create's shared fallback, and any
+     * other fake player has no person behind it, so those drones go to the nearest real player.
+     */
+    @javax.annotation.Nullable
+    static java.util.UUID ownerOf(ServerLevel level, Vec3 where, @javax.annotation.Nullable Player player) {
+        if (player == null) {
+            return null;
+        }
+        boolean fake = player instanceof FakePlayer;
+        boolean placerKnown = player instanceof DeployerFakePlayer && !DeployerFakePlayer.fallbackID.equals(player.getUUID());
+        java.util.UUID nearest = null;
+        if (fake && !placerKnown) {
+            Player near = level.getNearestPlayer(where.x, where.y, where.z, -1, other -> !(other instanceof FakePlayer) && !other.isSpectator());
+            nearest = near == null ? null : near.getUUID();
+        }
+        return DroneOwner.pick(player.getUUID(), fake, placerKnown, nearest);
+    }
+
     private static void release(ServerLevel level, Vec3 where, ItemStack stack, Player player) {
         if (!links(stack).fitDimension(level.dimension())) {
             // Its links are positions in another dimension: here they name other blocks, so it stays an item until it is linked again here.
@@ -136,7 +158,7 @@ public class HelperDroneItem extends Item {
             }
             return;
         }
-        HelperDrone drone = HelperDrone.spawn(level, where, links(stack), player == null ? null : player.getUUID());
+        HelperDrone drone = HelperDrone.spawn(level, where, links(stack), ownerOf(level, where, player));
         drone.setBattery(battery(stack));
         net.minecraft.world.item.component.CustomData cargo = stack.get(ModDataComponents.HELPER_CARGO.get());
         if (cargo != null) {

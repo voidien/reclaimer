@@ -3,16 +3,20 @@ package com.voidreclaimer.client;
 import com.mojang.brigadier.context.CommandContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.GravityFieldsPayload;
+import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravitySync;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,21 +24,46 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * The gravity fields the server sent this client (i084, {@link GravitySync}): the placed sources near the player, in their vessels' own
- * blocks. Gravity sync PR 1: kept and shown beside the client's own list by {@code /vrphoto fields}; flight still reads the client's own.
+ * blocks, kept with the dimension they were sent for. Gravity sync PR 2: the player's own level flies by them ({@link #forLevel},
+ * installed as {@link GravityFields#clientSent}), and {@code /vrphoto fields} sets them beside the fields this game's own loaded
+ * generators would make.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientGravityFields {
     private static List<GravitySync.Sent> sent = List.of();
+    @Nullable
+    private static ResourceKey<Level> sentFor;
 
     static {
-        ClientResets.register("gravity fields from the server", () -> sent.size(), () -> sent = List.of());
+        ClientResets.register("gravity fields from the server", () -> sent.size(), () -> {
+            sent = List.of();
+            sentFor = null;
+        });
     }
 
     private ClientGravityFields() {}
 
-    /** Installed as {@link GravityFieldsPayload#clientHandler}. */
+    /** Installed as {@link GravityFieldsPayload#clientHandler}: kept for the dimension the player is in now, and the fields made anew. */
     public static void onFields(GravityFieldsPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
         sent = payload.fields();
+        sentFor = mc.level == null ? null : mc.level.dimension();
+        GravityFields.changed(mc.level);
+    }
+
+    /**
+     * Installed as {@link GravityFields#clientSent}: the fields the server last sent, for the player's own level when they were sent for
+     * its dimension. Null for any other level (Ponder's, a render world) and until the server's first list for this dimension comes,
+     * when this game's own loaded generators make the fields, as before gravity sync.
+     */
+    @Nullable
+    public static List<GravitySync.Sent> forLevel(Level level) {
+        return goesBy(level == Minecraft.getInstance().level, sentFor, level.dimension()) ? sent : null;
+    }
+
+    /** Whether a level flies by the list the server sent for {@code sentFor} (null: none came yet): the player's own, in that dimension. */
+    static <D> boolean goesBy(boolean ownLevel, @Nullable D sentFor, D dimension) {
+        return ownLevel && sentFor != null && sentFor.equals(dimension);
     }
 
     /** The fields the server last sent. */
@@ -48,15 +77,17 @@ public final class ClientGravityFields {
     }
 
     /**
-     * {@code /vrphoto fields}: the server's list beside this game's own for the same place (the placed sources whose fields come within
-     * {@link GravitySync#NEAR} blocks of the player), and each field only one of them has, in chat and the log.
+     * {@code /vrphoto fields}: the server's list beside the one this game's own loaded generators would make for the same place (the
+     * placed sources whose fields come within {@link GravitySync#NEAR} blocks of the player), each field only one of them has, and
+     * which of the two flight reads, in chat and the log.
      */
     private static int compare(CommandContext<CommandSourceStack> context) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             return 0;
         }
-        List<String> lines = lines(sent, GravitySync.near(mc.level, mc.player.position()));
+        List<String> lines = new ArrayList<>(lines(sent, GravitySync.near(GravityFields.ownFields(mc.level), mc.player.position())));
+        lines.add(forLevel(mc.level) != null ? "Flight reads the server's fields." : "Flight reads your game's own fields: no list from the server for this dimension yet.");
         for (String line : lines) {
             mc.gui.getChat().addMessage(Component.literal(line));
             VoidReclaimer.LOGGER.info("[fields] {}", line);

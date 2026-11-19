@@ -52,4 +52,9 @@ public final class RespawnCards {
     public static int blocks(double dx, double dy, double dz) {
         return (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
+
+    /** The lang key of a card's "N blocks from here": its own for one block, so it reads "1 block from here". */
+    public static String distanceKey(long blocks) {
+        return blocks == 1 ? "screen.void_reclaimer.respawn.distance_one" : "screen.void_reclaimer.respawn.distance";
+    }
 }
