@@ -639,7 +639,8 @@ public final class RuinedEarthShipGameTests {
     /**
      * A hull that lands on Earth's ground goes to sleep there (i119, 2026-11-12): the wind's nudge every tick must not keep it
      * awake for ever, or it never comes to rest ({@code ShipRestedEvent}) and Sable simulates it for good. Asleep is speeds of
-     * exactly nothing, as Sable leaves them. Clear of every other test's cleared box: at (98_008, 200, 3_008) it lay inside
+     * exactly nothing, as Sable leaves them: its drift, read from {@code sable info}, and its spin, read from its handle, since a hull
+     * rocking on the ground with no drift is awake too. Clear of every other test's cleared box: at (98_008, 200, 3_008) it lay inside
      * {@link #ourPropellerPushesItsShipInEarthsAir}'s (98_000, 200, 3_000, cleared 10 blocks each way), whose clearing took its floor
      * away whenever the two ran in one batch and the propeller's came second, and the hull fell through to y -806 (2026-11-14).
      */
@@ -662,16 +663,21 @@ public final class RuinedEarthShipGameTests {
                     List<String> info = command(server, earth, pos, "sable info " + shipSelector(pos));
                     Vec3 velocity = linearVelocity(info);
                     Vec3 where = shipPosition(server, earth, pos);
+                    var hull = AeronauticsGameTests.shipNamed(earth, pos);
+                    var spin = hull == null ? null
+                            : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(hull).getAngularVelocity(new org.joml.Vector3d());
                     removeShip(server, earth, pos);
                     for (BlockPos floor : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, -4, 4))) {
                         earth.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                     }
-                    if (velocity == null || where == null) {
+                    if (velocity == null || where == null || spin == null) {
                         helper.fail("lost the hull: " + info + "; setup: " + log);
                     } else if (where.y < pos.getY() - 4.5) {
                         helper.fail("the hull fell past the ground, to " + where + "; " + info);
                     } else if (velocity.lengthSqr() > 0.0) {
                         helper.fail("the landed hull is still awake, moving " + velocity + " at " + where + "; " + info);
+                    } else if (spin.lengthSquared() > 0.0) {
+                        helper.fail("the landed hull is still awake, turning " + spin + " (radians a second) at " + where + "; " + info);
                     } else {
                         helper.succeed();
                     }
