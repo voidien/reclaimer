@@ -178,17 +178,22 @@ public final class ShipKeeperGameTests {
 
     /** How often the keeper may give a deck at a wall its leftover spin back: once, never again and again. */
     private static final long LEFTOVER_KEEPS = 1;
+    /** The most drift toward the wall, in blocks a second, and spin, in radians a second, a keep may give a deck pressed against it. */
+    private static final double LEFTOVER_DRIFT = 0.01;
+    private static final double LEFTOVER_SPIN = 0.01;
 
     /**
      * A slow push against a stone wall the deck touches: the wall stops it, and what stops it there is not sleep, so the keeper never
      * sets it going on into the wall. The hit leaves the deck a real spin of about 0.002 radians a second; since the precision corrector
      * leaves a nearly still ship alone (i119, 2026-11-12) Sable puts the deck to sleep, and the keeper may give that leftover back once.
-     * It must end there: the deck at the wall, still, and not kept again and again.
+     * It must end there: the deck at the wall, still, and not kept again and again; and what a keep gives back is only that leftover, never
+     * the drift it hit the wall with ({@link TestEventListeners#WATCH_BACK}).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_wall")
     public static void aSlowDriftStopsAtAWall(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3_900, 230, 0);
-        withDeck(helper, pos, null, deck -> {
+        TestEventListeners.GIVEN_BACK.clear();
+        withDeck(helper, pos, TestEventListeners.WATCH_BACK, deck -> {
             ServerLevel space = space(helper);
             // Against the deck's east edge (it is five blocks wide about pos, so its edge is three blocks east of pos).
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(3, -3, -3), pos.offset(3, 3, 3))) {
@@ -198,10 +203,18 @@ public final class ShipKeeperGameTests {
             ticks(helper, 0, 300, tick -> {}, () -> {
                 double edge = deck.world(deck.top()).x + 2.5;
                 var speed = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-                String facts = String.format(Locale.ROOT, "east edge at %.4f against a wall at %.1f, going %.5f a second, kept %d times", edge,
-                        pos.getX() + 3.0, speed.x, kept(deck));
+                double drift = 0.0;
+                double spin = 0.0;
+                for (Vec3[] given : TestEventListeners.GIVEN_BACK) {
+                    drift = Math.max(drift, given[0].x);
+                    spin = Math.max(spin, given[1].length());
+                }
+                String facts = String.format(Locale.ROOT, "east edge at %.4f against a wall at %.1f, going %.5f a second, kept %d times,"
+                                + " given back at most %.5f toward the wall and a spin of %.5f (%d heard)", edge, pos.getX() + 3.0, speed.x, kept(deck),
+                        drift, spin, TestEventListeners.GIVEN_BACK.size());
                 VoidReclaimer.LOGGER.info("KEEPER wall: {}", facts);
-                helper.assertTrue(edge > pos.getX() + 2.9 && edge < pos.getX() + 3.02 && Math.abs(speed.x) < 0.01 && kept(deck) <= LEFTOVER_KEEPS,
+                helper.assertTrue(edge > pos.getX() + 2.9 && edge < pos.getX() + 3.02 && Math.abs(speed.x) < 0.01 && kept(deck) <= LEFTOVER_KEEPS
+                                && TestEventListeners.GIVEN_BACK.size() == kept(deck) && drift < LEFTOVER_DRIFT && spin < LEFTOVER_SPIN,
                         "a slow drift into a wall: " + facts);
                 deck.remove(space);
                 helper.succeed();
