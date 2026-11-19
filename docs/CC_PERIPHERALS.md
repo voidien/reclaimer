@@ -175,10 +175,10 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
 | `getRotation()` | how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }` |
 | `getSupplies()` | `{ fuel, fuelCapacity, energy, energyCapacity }` across the ship's thrusters |
-| `getVelocity()` | the ship's speed along the Helm's axes, blocks per second: `{ surge, sway, heave, speed }` |
+| `getVelocity()` | the ship's speed along the Helm's axes, blocks per second: `{ surge, sway, heave, speed }`; an idle Helm (no pilot, script or parking hold) reads it too, and a parked vessel at rest reads 0 |
 | `getSpeedCap()` | the Helm's top speed, blocks per second, the config `ship.helmSpeedCap` (100 by default): the keys, a script's axes and the Helm's holds stop adding speed there. 0 on no ship |
 | `getAcceleration()` | the most the thrusters can speed the vessel up one way, blocks per second squared (their strongest push over the vessel's mass, as the pilot's black hole row reads it, worked out when asked, so an idle Helm tells it too); 0 on no ship or when the mass is not known |
-| `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }` |
+| `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }`; an idle Helm reads it too |
 | `getAttitude()` | degrees: `{ pitch, roll, heading }` (nose above the horizon, roll to the right, compass bearing of the nose) |
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |

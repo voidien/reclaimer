@@ -962,7 +962,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
             }
             helm.lastMouse = PilotMouse.NONE;
-            helm.readout = ship == null ? Readout.EMPTY : helm.look(server, ship, List.of(), new Vector3d(), new Vector3d());
+            if (ship == null) {
+                helm.readout = Readout.EMPTY;
+            } else {
+                // An idle Helm still tells how its vessel drifts and turns (a script reading getVelocity before it takes the Helm).
+                Vector3d[] motion = motionInShipFrame(ship);
+                helm.readout = helm.look(server, ship, List.of(), motion[0], motion[1]);
+            }
             helm.tell(pilot);
             return;
         }
@@ -1277,6 +1283,22 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /** {@code velocityShipFrame} and {@code spinShipFrame} are the ship's motion turned into its own frame (zero if unknown). */
+    /**
+     * The vessel's velocity and spin turned into its own frame, as {@link #look} takes them and as the flown tick reads them: both zero
+     * when Sable has no live body for it.
+     */
+    static Vector3d[] motionInShipFrame(ServerSubLevel ship) {
+        Vector3d velocity = new Vector3d();
+        Vector3d spin = new Vector3d();
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        if (body != null && body.isValid()) {
+            Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
+            toShip.transform(body.getLinearVelocity(velocity));
+            toShip.transform(body.getAngularVelocity(spin));
+        }
+        return new Vector3d[] {velocity, spin};
+    }
+
     private Readout look(ServerLevel server, ServerSubLevel ship, List<ThrusterLike> thrusters, Vector3d velocityShipFrame, Vector3d spinShipFrame) {
         List<ThrustAllocator.Thruster> model = new ArrayList<>();
         double fuel = 0, fuelCapacity = 0;
