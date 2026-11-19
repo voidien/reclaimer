@@ -73,4 +73,11 @@ class RespawnCardsTest {
         assertEquals(0, RespawnCards.blocks(0.2, 0.1, 0.1));
         assertEquals(173, RespawnCards.blocks(100, 100, 100));
     }
+
+    @Test
+    void aRebuildKeepsTheChoiceWhileItsCardCanStillBeChosen() {
+        assertEquals("core b", RespawnCards.kept("core b", java.util.List.of("spawn", "core a", "core b"), "spawn"));
+        assertEquals("spawn", RespawnCards.kept("core b", java.util.List.of("spawn", "core a"), "spawn"), "a core that lost its last charge");
+        assertEquals("spawn", RespawnCards.kept("spawn", java.util.List.of(), "spawn"));
+    }
 }

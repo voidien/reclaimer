@@ -74,6 +74,7 @@ public final class ModPayloads {
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
+        registrar.playToClient(DeathCoresPayload.TYPE, DeathCoresPayload.STREAM_CODEC, DeathCoresPayload::handle);
         registrar.playToServer(BlueprintFilePayload.TYPE, BlueprintFilePayload.STREAM_CODEC, BlueprintFilePayload::handle);
         registrar.playToClient(BlueprintFilePayload.Data.TYPE, BlueprintFilePayload.Data.STREAM_CODEC, BlueprintFilePayload.Data::handle);
     }

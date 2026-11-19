@@ -58,6 +58,10 @@ public final class DeathScreenCores {
     private static List<ShellRow> shells = List.of();
     /** Whether the server said this death left nothing behind (a black hole's edge), for the AI's line. */
     private static boolean nothingCameBack;
+    /** The cores with a charge the cards were built from, to build them again when one gains or loses a charge while the screen is open. */
+    private static List<BackupCoreList.Entry> coresShown = List.of();
+    /** Set while the cards are built again over the same screen, so the choice and the page stay as they were. */
+    private static boolean remaking;
 
     static {
         // i102, 2026-11-12: the shells listed at a death in one world could show as cards at the first death in the next.
@@ -69,6 +73,8 @@ public final class DeathScreenCores {
             selected = Choice.SPAWN;
             shells = List.of();
             nothingCameBack = false;
+            coresShown = List.of();
+            remaking = false;
         });
     }
 
@@ -78,6 +84,17 @@ public final class DeathScreenCores {
     public static void onShells(com.voidreclaimer.network.DeathShellsPayload payload) {
         shells = payload.rows();
         nothingCameBack = payload.nothingCameBack();
+    }
+
+    /**
+     * Installed as {@link com.voidreclaimer.network.DeathCoresPayload#clientHandler}: a core's change while the player lies dead, set on
+     * the player here because the attachment's own sync misses a player its level has let go. {@link #onClientTick} builds the cards again.
+     */
+    public static void onCores(com.voidreclaimer.network.DeathCoresPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.setData(ModAttachments.BACKUP_CORES, payload.list());
+        }
     }
 
     /** The AI's line under the score: its own after a death that left nothing behind, else the backup line. */
@@ -184,6 +201,8 @@ public final class DeathScreenCores {
         if (!(event.getScreen() instanceof DeathScreen)) {
             return;
         }
+        Choice keep = selected;
+        int keepFirst = first;
         cards.clear();
         more = null;
         first = 0;
@@ -193,9 +212,13 @@ public final class DeathScreenCores {
         if (mc.player == null) {
             return;
         }
-        List<BackupCoreList.Entry> cores = mc.player.getData(ModAttachments.BACKUP_CORES).cores().stream()
-                .filter(entry -> entry.charges() > 0).toList();
+        List<BackupCoreList.Entry> cores = charged(mc.player);
+        coresShown = cores;
         if (cores.isEmpty() && shells.isEmpty()) {
+            if (remaking && !keep.equals(Choice.SPAWN)) {
+                // The last charged core was chosen and lost its charge: the server is told the spawn, as the screen now shows.
+                select(Choice.SPAWN);
+            }
             return;
         }
         int y = TOP;
@@ -222,14 +245,47 @@ public final class DeathScreenCores {
             add(event, new Choice(Optional.empty(), Optional.of(row.shell())), Component.translatable("screen.void_reclaimer.respawn.shell", row.number()), detail, y)
                     .active = row.ready();
         }
-        select(Choice.SPAWN);
         shown = RespawnCards.shown(cards.size(), event.getScreen().height - GAP - TOP, CARD_HEIGHT, GAP, MORE_HEIGHT);
         if (shown < cards.size()) {
             more = new More(X, TOP + shown * (CARD_HEIGHT + GAP));
             event.addListener(more);
         }
+        if (remaking) {
+            // Built again over the same screen: the choice stays while its card can still be chosen, and the list where it was scrolled.
+            select(RespawnCards.kept(keep, cards.stream().filter(card -> card.active).map(card -> card.choice).toList(), Choice.SPAWN));
+            first = RespawnCards.scrolled(keepFirst, 0, cards.size(), shown);
+        } else {
+            select(Choice.SPAWN);
+        }
         layout();
         clearOfTheCards(event);
+    }
+
+    /** The player's cores with a charge left, as the death screen lists them. */
+    private static List<BackupCoreList.Entry> charged(net.minecraft.world.entity.player.Player player) {
+        return player.getData(ModAttachments.BACKUP_CORES).cores().stream().filter(entry -> entry.charges() > 0).toList();
+    }
+
+    /**
+     * A core that gains or loses a charge while the death screen is open (a Charging Pad or a generator feeding it) shows at once: the
+     * server sends a dead player the list on every change ({@code BackupCores.store}, {@link #onCores}), and the cards are built again
+     * from it, keeping the choice, the page and the screen's buttons as they were.
+     */
+    @SubscribeEvent
+    static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof DeathScreen screen) || mc.player == null || charged(mc.player).equals(coresShown)) {
+            return;
+        }
+        // Built again, the screen greys its buttons for a second: give back the time it had, so buttons already lit light again next tick.
+        int ticks = ((com.voidreclaimer.mixin.DeathScreenAccessor) screen).void_reclaimer$delayTicker();
+        remaking = true;
+        try {
+            ((com.voidreclaimer.mixin.ScreenRebuildInvoker) screen).void_reclaimer$rebuildWidgets();
+        } finally {
+            remaking = false;
+        }
+        ((com.voidreclaimer.mixin.DeathScreenAccessor) screen).void_reclaimer$setDelayTicker(Math.min(ticks, 19));
     }
 
     /** Shows the cards from {@link #first} in the slots, and hides the others so neither the mouse nor Tab reaches them. */
