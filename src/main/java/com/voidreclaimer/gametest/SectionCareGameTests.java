@@ -18,6 +18,7 @@ import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -95,6 +96,22 @@ public final class SectionCareGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /** Wear gathered under a 1% step is forgotten as its player leaves, not kept for whoever plays with that account next, in any world. */
+    @GameTest(template = "empty")
+    public static void wearGatheredUnderAStepIsForgottenAtLogout(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 72_600.5, 80, 0.5);
+        UUID id = player.getUUID();
+        try {
+            Wear.add(player, ARM, 0.0001f);
+            helper.assertTrue(Wear.gathered(id, ARM) > 0f, "no wear gathered");
+            helper.assertTrue(Wear.condition(Bodies.data(player).section(ARM)) == 1f, "a step taken already");
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.assertTrue(Wear.gathered(id, ARM) == 0f, "the gathered wear outlived the logout: " + Wear.gathered(id, ARM));
+        helper.succeed();
     }
 
     @GameTest(template = "empty")
