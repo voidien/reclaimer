@@ -156,6 +156,11 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - components: https://claude.ai/artifact/5x4HW5UgBsZkGUZsYgnMFp
   - block wear: https://claude.ai/artifact/MSn47uJTTMYxL6qamt1HwH
   - G-force: https://claude.ai/artifact/NXznXTSMeYpgvyMHmNPpEU
+- **Open now (2026-11-18), each waiting on its page before code:**
+  - the watch drone (build order step 7): https://claude.ai/artifact/JEev6phxHyMF1nXhgm3RX8
+  - oxygen, a greenhouse and oxygen as a Spire input (step 7): https://claude.ai/artifact/UPESsdZeXcHGvdZgzx71pY
+  - gravity sync (i084, the server's field list sent to clients): https://claude.ai/artifact/PxaYdt9GACdfgbTvkKbx9Q
+  - known-issue calls (twelve small lines of `docs/known-issues.md` whose fix changes what a player sees or keeps): https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f
 
 **Owner's answers on components, wear and G-force (2026-11-05, the three pages above, and three follow-ups):**
 - **Components:**
