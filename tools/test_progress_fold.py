@@ -120,6 +120,39 @@ class Fold(unittest.TestCase):
         self.assertEqual(2, len(sections("## A: done\n### What it does\n- Built.\n### Decisions made\n- Taken.\n## Ideas for the owner\n- One.\n")))
 
 
+class Reports(unittest.TestCase):
+    """A "Seen to fail" or "Reviewer" paragraph in a list goes to the note's entry (p1116-fold-review-notes)."""
+
+    def test_a_seen_to_fail_bullet_after_the_ideas_goes_to_the_entry(self):
+        note = ("## New work: done\n- New.\n\n## Ideas for the owner\n- New idea.\n"
+                "- **Seen to fail** (`tools/fault.py`, 2 of 2 caught):\n  - the stage left whole;\n  - the cause swapped.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
+        self.assertIn("## New work: done\n- New.\n\n- **Seen to fail** (`tools/fault.py`, 2 of 2 caught):\n"
+                      "  - the stage left whole;\n  - the cause swapped.\n\n## Phases", out)
+
+    def test_a_bare_reviewer_paragraph_takes_its_lines_to_the_blank(self):
+        note = ("## Ideas for the owner\n- New idea.\n\nReviewer (Opus, on the diff): three findings, all fixed:\n- one;\n- two.\n\n"
+                "- Another idea.\n\n## New work: done\n- New.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old idea.\n- New idea.\n\n- Another idea.\n\n## Decisions", out)
+        self.assertIn("- New.\n\nReviewer (Opus, on the diff): three findings, all fixed:\n- one;\n- two.\n\n## Phases", out)
+
+    def test_an_idea_from_the_reviewer_stays_an_idea(self):
+        note = ("## New work: done\n- New.\n\n## Ideas for the owner\n- The reviewer asked for a `debug far` command.\n"
+                "- **Faults in the hold could be fuzzed** (the reviewer).\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old idea.\n- The reviewer asked for a `debug far` command.\n- **Faults in the hold could be fuzzed** (the reviewer).\n",
+                      out)
+
+    def test_a_note_with_no_entry_keeps_it_in_the_list_and_says_so(self):
+        said = []
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- A decision.\n- Faults caught, two of two.\n"], said.append)
+        self.assertIn("- Old decision.\n- A decision.\n- Faults caught, two of two.\n", out)
+        self.assertEqual(1, len(said))
+        self.assertIn("no entry", said[0])
+
+
 class MainTest(unittest.TestCase):
     """main() run on a scratch repository, never on this one."""
 
