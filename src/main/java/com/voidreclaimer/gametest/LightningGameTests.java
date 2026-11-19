@@ -5,7 +5,11 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.LightningStrikeEvent;
 import com.voidreclaimer.api.event.LightningStrikeEvent.Target;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.earth.Lightning;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.registry.ModAttachments;
@@ -17,7 +21,9 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,13 +54,17 @@ public final class LightningGameTests {
         void run(ServerLevel earth, ServerPlayer player, BlockPos pos);
     }
 
-    /** {@code test} on Earth round {@code pos}, cleared, with a test player standing there; the player is gone after. */
+    /**
+     * {@code test} on Earth round {@code pos}, cleared, with a test player there; the player is gone after. It counts as standing, so a
+     * strike passes it over for what is under it; a test of a body struck sets it off the ground.
+     */
     private static void at(GameTestHelper helper, BlockPos pos, Test test) {
         ServerLevel earth = SpireGameTests.earth(helper);
         SpireGameTests.forceChunks(earth, pos, CLEAR + 16, true);
         helper.runAfterDelay(5, () -> {
             BlockPos.betweenClosed(pos.offset(-CLEAR, -CLEAR, -CLEAR), pos.offset(CLEAR, CLEAR, CLEAR)).forEach(at -> earth.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
             ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            player.setOnGround(true);
             try {
                 test.run(earth, player, pos);
             } finally {
@@ -163,6 +173,8 @@ public final class LightningGameTests {
         helper.runAfterDelay(5, () -> {
             BlockPos.betweenClosed(pos.offset(-CLEAR, -CLEAR, -CLEAR), pos.offset(CLEAR, CLEAR, CLEAR)).forEach(at -> earth.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
             ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            // Standing, so that its body is no target of its own (a body in flight is, lightning PR 3).
+            player.setOnGround(true);
             BlockPos ground = pos.offset(8, -10, 0);
             column(earth, ground, 4);
             List<BlockPos> blocks = new ArrayList<>();
@@ -211,6 +223,86 @@ public final class LightningGameTests {
         });
     }
 
+    private static Map<String, Float> conditions(ServerPlayer player) {
+        Map<String, Float> out = new HashMap<>();
+        Bodies.data(player).sections().forEach((socket, section) -> out.put(socket, Wear.condition(section)));
+        return out;
+    }
+
+    private static void allSectionsAt(ServerPlayer player, float condition) {
+        for (String socket : List.copyOf(Bodies.data(player).sections().keySet())) {
+            Bodies.store(player, Bodies.data(player).withSection(socket, Wear.withCondition(Bodies.data(player).section(socket), condition)));
+        }
+    }
+
+    private static void energyAt(ServerPlayer player, float share) {
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(share * energy.capacity(), energy.capacity(), false), true);
+    }
+
+    private static float energyShare(ServerPlayer player) {
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        return energy.energy() / energy.capacity();
+    }
+
+    /**
+     * A body in flight over everything near is what a strike hits: one section loses up to a tenth and the body a quarter of its energy,
+     * but neither goes below the last tenth, and its health is untouched. Standing on the ground, it is passed over for what is under it.
+     * An addon that cancels the strike is told of the body and its losses, and nothing happens.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyInFlightIsStruckOnASectionAndLosesEnergyButNeverTheLastTenth(GameTestHelper helper) {
+        at(helper, new BlockPos(480, 260, -300), (earth, player, pos) -> {
+            BlockPos tall = pos.offset(4, -10, 0);
+            column(earth, tall, 3);
+            helper.assertTrue(!Bodies.data(player).sections().isEmpty(), "the test body has no sections");
+
+            player.setOnGround(false);
+            energyAt(player, 1f);
+            allSectionsAt(player, 1f);
+            player.addTag(TestEventListeners.NO_LIGHTNING);
+            TestEventListeners.LIGHTNING_STRIKES.removeIf(event -> event.getNear() == player);
+            Optional<Lightning.Strike> stopped = Lightning.strike(earth, player, Vec3.atCenterOf(pos), settings());
+            List<LightningStrikeEvent> told = TestEventListeners.LIGHTNING_STRIKES.stream().filter(event -> event.getNear() == player).toList();
+            player.removeTag(TestEventListeners.NO_LIGHTNING);
+            helper.assertTrue(stopped.isEmpty() && energyShare(player) == 1f && conditions(player).values().stream().allMatch(c -> c == 1f),
+                    "a strike an addon cancelled still harmed the body");
+            helper.assertTrue(told.size() == 1 && told.get(0).getTarget() == Target.BODY && told.get(0).getBody() == player
+                    && told.get(0).getSection() != null && Math.abs(told.get(0).getSectionLoss() - 0.1f) < 1e-6
+                    && Math.abs(told.get(0).getEnergyLoss() - 0.25f) < 1e-6 && told.get(0).getWearStruck() == 0, "the addon was told " + told.stream()
+                    .map(event -> event.getTarget() + " " + event.getSection() + " " + event.getSectionLoss() + "/" + event.getEnergyLoss()).toList());
+
+            Optional<Lightning.Strike> strike = Lightning.strike(earth, player, Vec3.atCenterOf(pos), settings());
+            helper.assertTrue(strike.isPresent() && strike.get().target() == Target.BODY && strike.get().body() == player && strike.get().section() != null,
+                    "a strike over a body in flight hit " + strike.map(found -> found.target() + " " + found.block()).orElse("nothing"));
+            String hit = strike.get().section();
+            Map<String, Float> after = conditions(player);
+            helper.assertTrue(Math.abs(energyShare(player) - 0.75f) < 1e-4, "a body struck at full energy has " + energyShare(player) + " of it, not 0.75");
+            helper.assertTrue(after.get(hit) < 1f && after.get(hit) >= 0.9f - 1e-4, "the section hit, " + hit + ", is at " + after.get(hit));
+            after.forEach((socket, condition) -> helper.assertTrue(socket.equals(hit) || condition == 1f, "a section not hit, " + socket + ", wore to " + condition));
+            helper.assertTrue(stage(earth, tall.above(2)) == 0, "a strike on a body wore the column below");
+
+            allSectionsAt(player, 0.12f);
+            energyAt(player, 0.2f);
+            float health = player.getHealth();
+            for (int i = 0; i < 4; i++) {
+                Lightning.strike(earth, player, Vec3.atCenterOf(pos), settings());
+            }
+            helper.assertTrue(Math.abs(energyShare(player) - Lightning.LAST_TENTH) < 1e-4, "four strikes from a fifth of the energy left " + energyShare(player));
+            conditions(player).forEach((socket, condition) -> helper.assertTrue(condition >= Lightning.LAST_TENTH - 1e-4,
+                    "strikes wore section " + socket + " to " + condition + ", below the last tenth"));
+            helper.assertTrue(player.isAlive() && player.getHealth() >= Math.min(health, player.getMaxHealth()) - 1e-4f,
+                    "a strike harmed the body's health: " + player.getHealth() + " of " + health);
+
+            player.setOnGround(true);
+            energyAt(player, 1f);
+            Optional<Lightning.Strike> standing = Lightning.strike(earth, player, Vec3.atCenterOf(pos), settings());
+            helper.assertTrue(standing.isPresent() && standing.get().target() == Target.BLOCK && standing.get().body() == null && energyShare(player) == 1f,
+                    "a strike near a standing body hit " + standing.map(found -> found.target() + " " + found.block()).orElse("nothing"));
+            helper.succeed();
+        });
+    }
+
     /**
      * The Thunderstorm strikes by itself: with it active on Earth, every sector untouched and a strike due every second
      * ({@code earth.lightningEvery} 1), strikes come round a player within a few seconds, each from a spot within {@code lightningReach}
@@ -227,6 +319,7 @@ public final class LightningGameTests {
         int reach = Config.LIGHTNING_REACH.get();
         SpireGameTests.forceChunks(earth, pos, 24, true);
         ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setOnGround(true);
         player.addTag(TestEventListeners.NO_LIGHTNING);
         TestEventListeners.LIGHTNING_STRIKES.removeIf(event -> event.getNear() == player);
         Config.LIGHTNING_EVERY.set(1);

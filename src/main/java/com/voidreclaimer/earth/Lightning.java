@@ -5,8 +5,15 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.LightningStrikeEvent;
 import com.voidreclaimer.api.event.LightningStrikeEvent.Target;
+import com.voidreclaimer.body.BodyBoxes;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BoxCollision;
+import com.voidreclaimer.body.Wear;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.shield.Pylons;
 import dev.ryanhcode.sable.companion.SableCompanion;
@@ -45,11 +52,13 @@ import org.joml.Vector3d;
  * {@link #second}: round each player it reaches, about one strike every {@code earth.lightningEvery} (20) seconds in an untouched
  * sector, fewer as the planet heals ({@link EarthAtmosphere#drizzle}), none over a healed sector or off the planet, and none under the
  * Climate Shield. A strike picks a random spot within {@code lightningReach} (64) of the player and hits the highest thing within
- * {@code lightningSeek} (16) of it: a ship's top block, a tall build or the ground ({@link #highest}). A raised Monolith or Shield pylon
+ * {@code lightningSeek} (16) of it: a body in flight, a ship's top block, a tall build or the ground ({@link #highest}). A raised Monolith or Shield pylon
  * within {@code lightningMonolithReach} (48) of that, or failing one a lightning rod ({@code #void_reclaimer:lightning_rods}) within
  * {@code lightningRodReach} (32), on the ground or aboard a ship, takes it instead, harmlessly; a vanilla rod gives its pulse. Otherwise
  * the block struck takes {@code lightningWearStruck} (2) stages of block wear and each block touching it {@code lightningWearTouching}
- * (1), by the cause {@link #CAUSE}. No fire, no power. An addon may change or stop a strike ({@link LightningStrikeEvent}). Each strike
+ * (1), by the cause {@link #CAUSE}; a body struck loses {@code lightningBodySection} (a tenth) of the section hit and
+ * {@code lightningBodyEnergy} (a quarter) of its energy store, neither below the last tenth ({@link #hitBody}): never fatal, no stun.
+ * No fire, no power. An addon may change or stop a strike ({@link LightningStrikeEvent}). Each strike
  * shows as a vanilla bolt that only flashes and thunders.
  */
 public final class Lightning {
@@ -60,9 +69,16 @@ public final class Lightning {
 
     /**
      * What a strike found: what it hits, where its bolt lands in the world, and the block, in its ship's own coordinates when
-     * {@code ship} is set.
+     * {@code ship} is set. For a body struck, {@code body} and the socket of its section hit ({@code section}), and the block it is in.
      */
-    public record Strike(Target target, Vec3 at, BlockPos block, @Nullable ServerSubLevel ship) {}
+    public record Strike(Target target, Vec3 at, BlockPos block, @Nullable ServerSubLevel ship, @Nullable ServerPlayer body, @Nullable String section) {
+        public Strike(Target target, Vec3 at, BlockPos block, @Nullable ServerSubLevel ship) {
+            this(target, at, block, ship, null, null);
+        }
+    }
+
+    /** No strike takes a body's section or its energy below this share of the whole: the last tenth. */
+    public static final float LAST_TENTH = 0.1f;
 
     /**
      * The numbers a strike goes by, from config.
@@ -72,11 +88,19 @@ public final class Lightning {
      * @param monolithReach how far a raised Monolith or pylon takes strikes
      * @param wearStruck    wear stages on the block struck
      * @param wearTouching  wear stages on each block touching it
+     * @param bodySection   the share of a body's section hit that it loses
+     * @param bodyEnergy    the share of a body's energy store that it loses
      */
-    public record Settings(double seek, double rodReach, double monolithReach, int wearStruck, int wearTouching) {
+    public record Settings(double seek, double rodReach, double monolithReach, int wearStruck, int wearTouching, float bodySection, float bodyEnergy) {
+        /** Settings with the default body hit: a tenth of the section and a quarter of the energy. */
+        public Settings(double seek, double rodReach, double monolithReach, int wearStruck, int wearTouching) {
+            this(seek, rodReach, monolithReach, wearStruck, wearTouching, 0.1f, 0.25f);
+        }
+
         public static Settings fromConfig() {
             return new Settings(Config.LIGHTNING_SEEK.get(), Config.LIGHTNING_ROD_REACH.get(), Config.LIGHTNING_MONOLITH_REACH.get(),
-                    Config.LIGHTNING_WEAR_STRUCK.get(), Config.LIGHTNING_WEAR_TOUCHING.get());
+                    Config.LIGHTNING_WEAR_STRUCK.get(), Config.LIGHTNING_WEAR_TOUCHING.get(), Config.LIGHTNING_BODY_SECTION.get().floatValue(),
+                    Config.LIGHTNING_BODY_ENERGY.get().floatValue());
         }
     }
 
@@ -129,13 +153,18 @@ public final class Lightning {
             return found;
         }
         Strike strike = found.get();
-        boolean harmful = strike.target() == Target.BLOCK;
+        boolean block = strike.target() == Target.BLOCK;
+        boolean body = strike.target() == Target.BODY;
         LightningStrikeEvent event = NeoForge.EVENT_BUS.post(new LightningStrikeEvent(level, near, spot, strike.target(), strike.at(), strike.block(),
-                strike.ship() == null ? null : strike.ship().getUniqueId(), harmful ? settings.wearStruck() : 0, harmful ? settings.wearTouching() : 0));
+                strike.ship() == null ? null : strike.ship().getUniqueId(), block ? settings.wearStruck() : 0, block ? settings.wearTouching() : 0,
+                strike.body(), strike.section(), body ? settings.bodySection() : 0f, body ? settings.bodyEnergy() : 0f));
         if (event.isCanceled()) {
             return Optional.empty();
         }
         land(level, strike, event.getWearStruck(), event.getWearTouching());
+        if (body && strike.body() != null) {
+            hitBody(strike.body(), strike.section(), event.getSectionLoss(), event.getEnergyLoss());
+        }
         return found;
     }
 
@@ -156,7 +185,8 @@ public final class Lightning {
 
     /**
      * The highest block within {@code seek} of {@code spot}, across: the top of each loaded column of the world, and every block of each
-     * ship there, by where its middle is in the world. Its bolt lands on the block's top.
+     * ship there, by where its middle is in the world. Its bolt lands on the block's top. A body in flight there ({@link #inFlight}) is
+     * struck when the top of one of its boxes is higher still, on that box's section.
      */
     static Optional<Strike> highest(ServerLevel level, Vec3 spot, double seek) {
         Strike best = null;
@@ -199,7 +229,77 @@ public final class Lightning {
                 best = top[0];
             }
         }
+        for (ServerPlayer body : level.players()) {
+            if (!inFlight(body)) {
+                continue;
+            }
+            for (BodyBoxes.Box box : BoxCollision.footprint(body)) {
+                AABB bounds = box.bounds();
+                Vec3 middle = bounds.getCenter();
+                if (bounds.maxY > bestTop && Mth.square(middle.x - spot.x) + Mth.square(middle.z - spot.z) <= seek * seek) {
+                    bestTop = bounds.maxY;
+                    best = new Strike(Target.BODY, new Vec3(middle.x, bounds.maxY, middle.z), body.blockPosition(), null, body, section(body, box.socket()));
+                }
+            }
+        }
         return Optional.ofNullable(best);
+    }
+
+    /**
+     * Whether {@code body} can be struck: off the ground, not seated, and not in creative or spectating. A body standing or sitting on
+     * something is not the highest thing there, what it stands on is nearly as high, so it is passed over.
+     */
+    static boolean inFlight(ServerPlayer body) {
+        return body.isAlive() && !body.onGround() && !body.isPassenger() && !body.isCreative() && !body.isSpectator();
+    }
+
+    /**
+     * The socket of {@code body}'s section that a strike on its box {@code socket} hits: that one when it is fitted, otherwise (a small
+     * body's one box) one of its sections at random. Null when it has none.
+     */
+    @Nullable
+    static String section(ServerPlayer body, String socket) {
+        List<String> fitted = new ArrayList<>(Bodies.data(body).sections().keySet());
+        if (fitted.contains(socket)) {
+            return socket;
+        }
+        if (fitted.isEmpty()) {
+            return null;
+        }
+        java.util.Collections.sort(fitted);
+        return fitted.get(body.getRandom().nextInt(fitted.size()));
+    }
+
+    /**
+     * A strike on a body: its section on {@code socket} loses {@code sectionLoss} of its condition (less by its wear resistance, through
+     * {@link Wear#hit}), and its energy store {@code energyLoss} of what it holds when full, neither below {@link #LAST_TENTH}. It never
+     * harms the body's health.
+     */
+    public static void hitBody(ServerPlayer body, @Nullable String socket, float sectionLoss, float energyLoss) {
+        if (body.isCreative() || body.isSpectator()) {
+            return;
+        }
+        if (socket != null && sectionLoss > 0f) {
+            Wear.hit(body, socket, sectionLoss, LAST_TENTH);
+        }
+        if (energyLoss > 0f) {
+            EnergyData energy = body.getData(ModAttachments.ENERGY);
+            float left = afterHit(energy.energy(), energy.capacity(), energyLoss);
+            if (left != energy.energy()) {
+                Energy.update(body, new EnergyData(left, energy.capacity(), energy.lowPower()), true);
+            }
+        }
+    }
+
+    /**
+     * What a store holding {@code now} of {@code full} keeps after a strike that takes {@code share} of {@code full}: never below
+     * {@link #LAST_TENTH} of it, and a store already below that keeps what it has. Pure.
+     */
+    public static float afterHit(float now, float full, float share) {
+        if (!(full > 0f) || !(share > 0f)) {
+            return now;
+        }
+        return Math.max(Math.min(now, full * LAST_TENTH), now - share * full);
     }
 
     /** The nearest raised Monolith or Shield pylon within {@code reach} of {@code at}, across: the strike lands on its top. */
