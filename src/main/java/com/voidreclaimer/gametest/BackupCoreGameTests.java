@@ -179,6 +179,40 @@ public final class BackupCoreGameTests {
         });
     }
 
+    /**
+     * A core that charges while its owner lies dead reaches the death screen (n1118g-death-charges): the client has let a dead player's
+     * entity go, where the list's own sync looks for it, so the server sends a dead owner the list itself. Alive, the sync alone does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDeadOwnerIsSentTheirCoresAsOneCharges(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(58_000, 80, 600);
+        NaniteGameTests.inLoadedArea(helper, origin, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            // A body that dies leaves a wreck, which is in the way of the next run.
+            space.getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, new net.minecraft.world.phys.AABB(origin).inflate(128.0)).forEach(com.voidreclaimer.link.BodyHost::discard);
+            try {
+                BlockPos pos = origin.offset(2, 0, 0);
+                Nanites.Result placed = place(player, pos);
+                helper.assertTrue(placed == Nanites.Result.BUILT, "the core was not placed: " + placed + ", at " + space.getBlockState(pos));
+                var told = TestPlayers.record(player, com.voidreclaimer.network.DeathCoresPayload.TYPE);
+                core(space, pos).setCharges(1);
+                helper.assertTrue(told.isEmpty(), "alive, the owner was sent the list besides the sync: " + told);
+                player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+                helper.assertTrue(player.isDeadOrDying(), "player did not die");
+                core(space, pos).setCharges(CoreCharging.MAX_CHARGES);
+                helper.assertTrue(told.size() == 1, "dead, the owner was sent " + told.size() + " lists for one core's change: " + told);
+                var sent = ((com.voidreclaimer.network.DeathCoresPayload) told.get(0)).list();
+                helper.assertTrue(sent.cores().equals(BackupCores.list(player).cores()) && sent.cores().get(0).charges() == CoreCharging.MAX_CHARGES,
+                        "dead, the owner was sent " + sent + " for a core charged to " + CoreCharging.MAX_CHARGES);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+                space.getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, new net.minecraft.world.phys.AABB(origin).inflate(128.0)).forEach(com.voidreclaimer.link.BodyHost::discard);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void deathMarkerClearsOnArrival(GameTestHelper helper) {
         BlockPos origin = new BlockPos(60_064, 80, 0);

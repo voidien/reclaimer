@@ -57,7 +57,8 @@ public final class BlackHoleEdgeGameTests {
 
     /**
      * The main body a black hole takes leaves a death marker at the black hole, named for it and clearing within its reach, in place of
-     * the marker it had (which pointed at a wreck from before); the marker is kept through the respawn, which saves and reads it back.
+     * the marker it had (which pointed at a wreck from before); the marker is kept through the respawn, which saves and reads it back. The
+     * death screen is told nothing came back, for its own line.
      */
     @GameTest(template = "empty", batch = "black_hole_pull")
     public static void aBodyTheBlackHoleTakesIsMarkedAtTheBlackHole(GameTestHelper helper) {
@@ -67,8 +68,13 @@ public final class BlackHoleEdgeGameTests {
         try {
             GlobalPos before = GlobalPos.of(player.level().dimension(), BlockPos.containing(out(hole, 50.0)));
             player.setData(ModAttachments.DEATH_MARKER, new DeathMarker(Optional.of(before), Optional.of(UUID.randomUUID())));
+            var told = TestPlayers.record(player, com.voidreclaimer.network.DeathShellsPayload.TYPE);
             tickAt(player, out(hole, -1.0));
             takenByTheBlackHole(helper, player, "a body a block inside the edge");
+            TestPlayers.stopRecording(player);
+            // The death screen gets its own line: nothing came back (n1118g-bh-death-line).
+            helper.assertTrue(told.size() == 1 && ((com.voidreclaimer.network.DeathShellsPayload) told.get(0)).nothingCameBack(),
+                    "a body the black hole took told the screen " + told);
             DeathMarker marker = player.getData(ModAttachments.DEATH_MARKER);
             GlobalPos centre = GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre()));
             helper.assertTrue(marker.pos().filter(centre::equals).isPresent(), "the marker is not at the black hole: " + marker);

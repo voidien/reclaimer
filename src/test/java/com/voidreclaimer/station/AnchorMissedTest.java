@@ -1,0 +1,82 @@
+package com.voidreclaimer.station;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.network.NoticePayload;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.level.Level;
+import org.junit.jupiter.api.Test;
+
+/** What a Station Anchor's owner is told at login of what happened while they were away (n1118g-anchor-offline), as pure data. */
+class AnchorMissedTest {
+    private static final UUID OWNER = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+    private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+
+    private static AnchorMissed.Line line(int x, boolean ranOut, int percent) {
+        return new AnchorMissed.Line(GlobalPos.of(Level.OVERWORLD, new BlockPos(x, 64, 0)), "Outpost " + x, ranOut, percent);
+    }
+
+    @Test
+    void anAnchorHasOneLineAndItsLaterLineTakesTheEarlierOnesPlace() {
+        AnchorMissed ledger = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, line(2, false, 20)).plus(OWNER, line(1, true, 0));
+        assertEquals(List.of(line(1, true, 0), line(2, false, 20)), ledger.of(OWNER));
+        assertEquals(List.of(), ledger.of(OTHER));
+    }
+
+    @Test
+    void anAnchorThatRanOutDoesNotBecomeLowAgain() {
+        AnchorMissed ran = AnchorMissed.EMPTY.plus(OWNER, line(1, true, 0));
+        assertSame(ran, ran.plus(OWNER, line(1, false, 9)));
+    }
+
+    @Test
+    void anAnchorTakesItsLineBackAndAnEmptyOwnerLeavesNothing() {
+        AnchorMissed ledger = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, line(2, true, 0)).plus(OTHER, line(1, false, 20));
+        assertEquals(List.of(line(2, true, 0)), ledger.without(OWNER, line(1, false, 0).at()).of(OWNER));
+        assertEquals(List.of(line(1, false, 20)), ledger.without(OWNER, line(1, false, 0).at()).of(OTHER));
+        AnchorMissed none = ledger.without(OWNER, line(1, false, 0).at()).without(OWNER, line(2, false, 0).at());
+        assertTrue(none.missed().get(OWNER) == null, "an owner with no lines is not listed");
+        assertSame(ledger, ledger.without(OWNER, line(3, false, 0).at()));
+        assertEquals(List.of(), ledger.without(OWNER).of(OWNER));
+        assertEquals(1, ledger.without(OWNER).of(OTHER).size());
+    }
+
+    @Test
+    void theLedgerIsSavedAndReadBack() {
+        AnchorMissed ledger = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, line(2, true, 0)).plus(OTHER, line(3, false, 7));
+        var json = AnchorMissed.CODEC.encodeStart(JsonOps.INSTANCE, ledger).getOrThrow();
+        AnchorMissed read = AnchorMissed.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(ledger, read);
+    }
+
+    @Test
+    void theOwnerHearsTheAnchorsThatRanOutFirstAndTheRestAreCounted() {
+        List<AnchorMissed.Line> lines = List.of(line(1, false, 20), line(2, false, 10), line(3, true, 0), line(4, false, 5), line(5, true, 0));
+        List<NoticePayload> told = AnchorMissed.notices(lines);
+        assertEquals(AnchorMissed.SHOWN + 1, told.size());
+        assertEquals(List.of("empty_away", "empty_away", "low_away", "more_away"), told.stream().map(AnchorMissedTest::ending).toList());
+        assertEquals(2, ((TranslatableContents) told.get(AnchorMissed.SHOWN).body().getContents()).getArgs()[0]);
+        assertEquals("Outpost 3", told.get(0).title().getString());
+        assertEquals("Outpost 5", told.get(1).title().getString());
+    }
+
+    @Test
+    void fewAnchorsAreToldOneByOneWithNoCount() {
+        assertEquals(List.of("low_away"), AnchorMissed.notices(List.of(line(1, false, 20))).stream().map(AnchorMissedTest::ending).toList());
+        assertEquals(List.of(), AnchorMissed.notices(List.of()));
+        assertEquals(20, ((TranslatableContents) AnchorMissed.notice(line(1, false, 20)).body().getContents()).getArgs()[0]);
+        assertTrue(AnchorMissed.notice(line(1, true, 0)).warning());
+    }
+
+    private static String ending(NoticePayload notice) {
+        String key = ((TranslatableContents) notice.body().getContents()).getKey();
+        return key.substring(key.lastIndexOf('.') + 1);
+    }
+}

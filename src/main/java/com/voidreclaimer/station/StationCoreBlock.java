@@ -65,8 +65,13 @@ public class StationCoreBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player player && level.getBlockEntity(pos) instanceof StationCoreBlockEntity core) {
-            core.setOwner(player.getUUID());
+        if (level.getBlockEntity(pos) instanceof StationCoreBlockEntity core) {
+            if (placer instanceof Player player) {
+                core.setOwner(player.getUUID());
+            }
+            if (!level.isClientSide()) {
+                core.takeNewIdIfHeld();
+            }
         }
     }
 

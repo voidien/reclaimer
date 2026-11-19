@@ -252,6 +252,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
         simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
         simpleBlockItem(ModBlocks.SOLAR_PANEL.get(), panel);
+        // A glass dome over a planted bed (placeholder faces, docs/art/ASSETS.md).
+        var greenhouse = models().cubeBottomTop("greenhouse", modLoc("block/greenhouse_side"), modLoc("block/greenhouse_bottom"), modLoc("block/greenhouse_top"));
+        simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);
+        simpleBlockItem(ModBlocks.GREENHOUSE.get(), greenhouse);
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));
         simpleBlockWithItem(ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), cubeAll(ModBlocks.MAGNETIC_BARREL_NOZZLE.get()));
         simpleBlockWithItem(ModBlocks.PORTAL_FRAME.get(), cubeAll(ModBlocks.PORTAL_FRAME.get()));

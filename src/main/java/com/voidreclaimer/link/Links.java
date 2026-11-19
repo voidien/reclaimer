@@ -255,15 +255,17 @@ public final class Links {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onMainBodyDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
+            boolean gone = false;
             if (!player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
                 if (event.getSource().is(ModTags.LEAVES_NO_WRECK)) {
                     loseForGood(player);
+                    gone = true;
                 } else {
                     leaveWreck(player);
                 }
             }
             WAKE_CHOICES.remove(player.getUUID());
-            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player)));
+            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player), gone));
         }
     }
 
@@ -1099,7 +1101,7 @@ public final class Links {
             return;
         }
         wreck.setEpoch(wreck.epoch() + 1);
-        CompoundTag tag = saved(BodySnapshot.of(wreck), owner);
+        CompoundTag tag = saved(BodySnapshot.of(wreck), owner, "A wreck could not be saved, so {}'s outbox does not hold it as a wreck");
         if (tag != null) {
             owner.setData(ModAttachments.LINK, state(owner).withOutbox(new LinkState.Outbox(wreck.getUUID(), wreck.epoch(), tag, place(wreck), false, true)).withKnown(seen(wreck)));
             Outboxes.settled(wreck.getUUID());
@@ -1115,7 +1117,7 @@ public final class Links {
         if (owner == null) {
             return;
         }
-        CompoundTag tag = saved(BodySnapshot.of(shell), owner);
+        CompoundTag tag = saved(BodySnapshot.of(shell), owner, "A shell could not be saved, so {}'s new shell has no copy in the outbox");
         if (tag != null) {
             owner.setData(ModAttachments.LINK, state(owner).withOutbox(new LinkState.Outbox(shell.getUUID(), shell.epoch(), tag, place(shell), false)));
             Outboxes.settled(shell.getUUID());
@@ -1260,12 +1262,19 @@ public final class Links {
         return target == player.serverLevel() || CommonHooks.onTravelToDimension(player, target.dimension());
     }
 
+    /** A body as its tag, or null when it can't be saved, which a move stops on: the player stays where they are. */
     @Nullable
     private static CompoundTag saved(BodySnapshot body, ServerPlayer player) {
+        return saved(body, player, "A body could not be saved, so {} stays where they are");
+    }
+
+    /** The same, logging {@code failure} (one {@code {}} for the player's name) for a save that moves no one, such as a scrap. */
+    @Nullable
+    private static CompoundTag saved(BodySnapshot body, ServerPlayer player, String failure) {
         try {
             return body.save(player.registryAccess());
         } catch (RuntimeException e) {
-            LOGGER.error("A body could not be saved, so {} stays where they are", player.getScoreboardName(), e);
+            LOGGER.error(failure, player.getScoreboardName(), e);
             return null;
         }
     }

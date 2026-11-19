@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
@@ -254,16 +255,19 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         boolean wasLow = toldLow;
         boolean wasEmpty = toldEmpty;
         if (!assembled || !hold || Config.ANCHOR_LOW_RESERVE.get() <= 0.0 || (!low && !empty)) {
-            // Off, or back above the line: ready to warn again.
+            // Off, or back above the line: ready to warn again, and an owner who was away and has not come back need not hear of it.
+            if ((toldLow || toldEmpty) && owner != null) {
+                AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
+            }
             toldLow = false;
             toldEmpty = false;
         } else {
             if (ranOut && !toldEmpty) {
-                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"));
+                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"), true);
             } else if (low && !toldLow) {
                 int left = Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()));
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
-                        Component.translatable("toast.void_reclaimer.station_anchor." + AnchorRules.timeUnit(left), AnchorRules.inUnit(left))));
+                        Component.translatable("toast.void_reclaimer.station_anchor." + AnchorRules.timeUnit(left), AnchorRules.inUnit(left))), false);
             }
             // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
             toldLow = true;
@@ -274,10 +278,27 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
-    private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line) {
-        net.minecraft.server.level.ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
+    /**
+     * Tells its owner with a toast, or, with the owner offline, writes it in {@link AnchorMissed} for their next login (the owner's
+     * answer to {@code n1118g-anchor-offline}). {@code ranOut}: the line is the reserve running out, not running low.
+     */
+    private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line, boolean ranOut) {
+        if (owner == null) {
+            return;
+        }
+        net.minecraft.server.level.ServerPlayer player = server.getServer().getPlayerList().getPlayer(owner);
         if (player != null) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.NoticePayload(getDisplayName(), line, true));
+        } else {
+            AnchorMissed.write(server.getServer(), owner,
+                    new AnchorMissed.Line(GlobalPos.of(server.dimension(), worldPosition), stationName(), ranOut, ranOut ? 0 : reservePercent()));
+        }
+    }
+
+    /** An Anchor that is broken has nothing left to tell its owner. */
+    void forgetMissed(net.minecraft.server.level.ServerLevel server) {
+        if (owner != null) {
+            AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
         }
     }
 

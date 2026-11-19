@@ -76,11 +76,16 @@ class RecipeRowsTest {
     }
 
     @Test
-    void ctrlEnterIsTheReplicateKey() {
-        assertTrue(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, true));
-        assertTrue(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER, true), "the keypad's Enter too");
-        assertFalse(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, false), "plain Enter only chooses");
-        assertFalse(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R, true), "R closes the screen");
+    void theReplicateBindingQueuesAndCtrlKeypadEnterOnlyWhileItIsUnchanged() {
+        int enter = org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER;
+        int keypad = org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER;
+        assertTrue(RecipeRows.replicateKey(true, true, enter, true), "the binding's own press");
+        assertTrue(RecipeRows.replicateKey(true, false, org.lwjgl.glfw.GLFW.GLFW_KEY_Y, false), "a key the player bound it to");
+        assertTrue(RecipeRows.replicateKey(false, true, keypad, true), "Ctrl and the keypad's Enter while it is Ctrl+Enter");
+        assertFalse(RecipeRows.replicateKey(false, false, keypad, true), "not once the player bound another key");
+        assertFalse(RecipeRows.replicateKey(false, true, keypad, false), "the keypad's Enter alone only chooses");
+        assertFalse(RecipeRows.replicateKey(false, true, enter, false), "plain Enter only chooses");
+        assertFalse(RecipeRows.replicateKey(false, true, org.lwjgl.glfw.GLFW.GLFW_KEY_R, true), "R closes the screen");
     }
 
     @Test

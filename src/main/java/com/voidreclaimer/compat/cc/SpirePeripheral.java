@@ -107,17 +107,18 @@ public final class SpirePeripheral implements GenericPeripheral {
         return spire.chargeProgress();
     }
 
-    /** What one pulse burns: {@code catalysts}, and {@code water} and {@code slurry} in millibuckets. */
+    /** What one pulse burns: {@code catalysts}, and {@code water}, {@code slurry} and {@code oxygen} in millibuckets. */
     @LuaFunction(mainThread = true)
     public final Map<String, Integer> getCost(SpireBlockEntity spire) {
-        return Map.of("catalysts", Config.SPIRE_CATALYSTS.get(), "water", Config.SPIRE_WATER.get(), "slurry", Config.SPIRE_SLURRY.get());
+        return Map.of("catalysts", Config.SPIRE_CATALYSTS.get(), "water", Config.SPIRE_WATER.get(), "slurry", Config.SPIRE_SLURRY.get(), "oxygen",
+                Config.SPIRE_OXYGEN.get());
     }
 
-    /** What is loaded: {@code catalysts}, and {@code water} and {@code slurry} in millibuckets. */
+    /** What is loaded: {@code catalysts}, and {@code water}, {@code slurry} and {@code oxygen} in millibuckets. */
     @LuaFunction(mainThread = true)
     public final Map<String, Integer> getStock(SpireBlockEntity spire) {
         return Map.of("catalysts", spire.catalyst().getStackInSlot(0).getCount(), "water", spire.waterTank().getFluidAmount(),
-                "slurry", spire.slurryTank().getFluidAmount());
+                "slurry", spire.slurryTank().getFluidAmount(), "oxygen", spire.oxygenTank().getFluidAmount());
     }
 
     /** The sector this tower stands in as a table of {@code column}, {@code row} (1 to 4) and {@code restored}; nil off the planet. */

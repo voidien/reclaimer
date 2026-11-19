@@ -1009,6 +1009,7 @@ public final class TestEventListeners {
             event.setCatalysts(0);
             event.setWater(0);
             event.setSlurry(0);
+            event.setOxygen(0);
         }
     }
 

@@ -13,8 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Vanilla travel applies air drag every tick, which would stop zero-G drift. For the local player under thruster
- * flight, travel is replaced by {@link ThrusterFlight#travel}. Covers {@code Player.travel}, which ends in this method. A body held in a
- * ship's frame travels there ({@code space.hold.Holds}).
+ * flight, travel is replaced by {@link ThrusterFlight#travel}, and for one drifting off a deck with its thrusters off by
+ * {@code space.hold.Drift#travel}. Covers {@code Player.travel}, which ends in this method. A body held in a ship's frame travels there
+ * ({@code space.hold.Holds}).
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityTravelMixin {
@@ -41,6 +42,11 @@ abstract class LivingEntityTravelMixin {
                 return;
             }
         }
+        // A player let go off a deck with its thrusters off drifts on, with no drag and no push of its own (space.hold.Drift).
+        if ((Object) this instanceof Player drifting && drifting.isLocalPlayer() && com.voidreclaimer.space.hold.Drift.travel(drifting)) {
+            ci.cancel();
+            return;
+        }
         if ((Object) this instanceof Player player && player.isLocalPlayer() && ThrusterFlight.isActive(player)) {
             ThrusterFlight.travel(player);
             ci.cancel();
@@ -53,6 +59,7 @@ abstract class LivingEntityTravelMixin {
      */
     @ModifyConstant(method = "aiStep", constant = @Constant(doubleValue = 0.003))
     private double void_reclaimer$keepASlowStart(double slowest) {
-        return (Object) this instanceof Player player && ThrusterFlight.isActive(player) ? 0.0 : slowest;
+        return (Object) this instanceof Player player && (ThrusterFlight.isActive(player) || com.voidreclaimer.space.hold.Drift.isDrifting(player))
+                ? 0.0 : slowest;
     }
 }

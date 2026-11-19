@@ -53,6 +53,7 @@
   "client": [
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "DeathScreenAccessor",
     "GuiOverlayAccessor",
     "HeldPickMixin",
     "HeldPushOutMixin",
@@ -60,7 +61,8 @@
     "ParticleEngineAccessor",
     "RenderClassesFirstMixin",
     "SchematicClickMixin",
-    "SchematicLoadMixin"
+    "SchematicLoadMixin",
+    "ScreenRebuildInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

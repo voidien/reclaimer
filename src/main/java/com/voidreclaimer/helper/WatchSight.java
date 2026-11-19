@@ -64,6 +64,20 @@ public final class WatchSight {
         return rock.add(path.scale(along)).distanceToSqr(place) <= range * range;
     }
 
+    /**
+     * The redstone strength a watch drone's pad gives (the watch drone, PR 3, 2026-11-19): 5 while weather forms, 10 under its warning,
+     * 15 while it is here, and 15 while rocks are on course (and through the quiet spell after the last one); 0 when all is calm.
+     */
+    public static int signal(Optional<Kind> stage, boolean rocks) {
+        int weather = stage.map(kind -> switch (kind) {
+            case FORMING -> 5;
+            case WARNING -> 10;
+            case ACTIVE -> 15;
+            default -> 0;
+        }).orElse(0);
+        return rocks ? 15 : weather;
+    }
+
     /** The rocks the watch has told of: whether it has, and the seconds since the last one on course. */
     public record Rocks(boolean told, int quiet) {
         public static final Rocks NONE = new Rocks(false, 0);
