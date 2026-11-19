@@ -306,6 +306,34 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Greenhouse's computer reads what it makes and holds (oxygen, PR 2, 2026-11-19). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theGreenhouseIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(330_608, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.GreenhousePeripheral lua = new com.voidreclaimer.compat.cc.GreenhousePeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var greenhouse = place(level, pos, ModBlocks.GREENHOUSE.get(), com.voidreclaimer.machine.GreenhouseBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Greenhouse", "getOxygenMade", "getRate", "getSunShare", "getWater", "getOxygen", "getCapacity");
+            greenhouse.fluids().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.runAfterDelay(25, () -> {
+                int water = lua.getWater(greenhouse);
+                int oxygen = lua.getOxygen(greenhouse);
+                int made = lua.getOxygenMade(greenhouse);
+                double sun = lua.getSunShare(greenhouse);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(sun == 1.0, "deep space's sun gave the greenhouse " + sun);
+                helper.assertTrue(made == lua.getRate(greenhouse) && made == com.voidreclaimer.Config.GREENHOUSE_OXYGEN.get(), "getOxygenMade " + made);
+                // One second's work or two, by when the test started: each turns as much water into oxygen.
+                helper.assertTrue(oxygen > 0 && oxygen % made == 0 && water == 1000 - oxygen, "getOxygen " + oxygen + ", getWater " + water);
+                helper.assertTrue(lua.getCapacity(greenhouse) == com.voidreclaimer.Config.GREENHOUSE_TANK.get(), "getCapacity " + lua.getCapacity(greenhouse));
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(329_104, 80, 8);

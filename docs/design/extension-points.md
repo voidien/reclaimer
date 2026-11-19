@@ -245,6 +245,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `#void_reclaimer:spire/catalysts` | Item tag | What a Spire tower burns per pulse |
 | `#void_reclaimer:spire/water`, `#void_reclaimer:spire/slurry`, `#void_reclaimer:spire/oxygen` | Fluid tags | What fills a Spire tower's three tanks; `spire/oxygen` holds `#c:oxygen` (2026-11-19) |
 | `#c:oxygen`, `#c:hydrogen` | Fluid tags (common) | Oxygen Gas, and Hydrogen Gas with TFMG's `tfmg:hydrogen` when present: no required mod had these. Anything that takes any oxygen asks `#c:oxygen` |
+| `#void_reclaimer:greenhouse/water` | Fluid tag | What fills a Greenhouse's water tank: plain and Purified Water (2026-11-19) |
 | The player's item handler (`Capabilities.ItemHandler.ENTITY`) | Behaviour of NeoForge's `PlayerMainInvWrapper` (`mixin.PlayerInvLockMixin`) | `insertItem` refuses a locked slot, and the empty hand that holds a tool module while another open slot is empty (`InventoryLock.keepsOut`), as `Inventory#add` does. `giveItemToPlayer` drops what no slot takes; a direct caller gets it back. `setStackInSlot` and `isItemValid` are not covered |
 
 ## The api jar

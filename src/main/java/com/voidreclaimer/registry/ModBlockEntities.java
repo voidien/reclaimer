@@ -41,6 +41,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerBlockEntity::new, ModBlocks.SOLAR_TRACKER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarPanelBlockEntity>> SOLAR_PANEL = BLOCK_ENTITIES.register("solar_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.GreenhouseBlockEntity>> GREENHOUSE = BLOCK_ENTITIES.register("greenhouse",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.GreenhouseBlockEntity::new, ModBlocks.GREENHOUSE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SteamTurbineBlockEntity>> STEAM_TURBINE = BLOCK_ENTITIES.register("steam_turbine",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SteamTurbineBlockEntity::new, ModBlocks.STEAM_TURBINE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerMk2BlockEntity>> SOLAR_TRACKER_MK2 = BLOCK_ENTITIES.register("solar_tracker_mk2",
