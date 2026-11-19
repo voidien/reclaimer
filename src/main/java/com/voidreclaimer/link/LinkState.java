@@ -39,6 +39,18 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
     }
 
     /**
+     * Where on a ship a body was left through its own Uplink (i046): the ship's id and the spot in the ship's frame. The link's {@code from}
+     * is carried along with the ship from it ({@link BodyUplink}), as a seat aboard a ship carries it, so a parked ship that moves later
+     * takes the body with it instead of leaving it floating where the ship was.
+     */
+    public record Aboard(UUID ship, Vec3 local) {
+        static final Codec<Aboard> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.CODEC.fieldOf("ship").forGetter(Aboard::ship),
+                Vec3.CODEC.fieldOf("local").forGetter(Aboard::local)
+        ).apply(instance, Aboard::new));
+    }
+
+    /**
      * A player in a shell.
      *
      * @param shell the shell's entity id, which it keeps when it is put back
@@ -52,9 +64,12 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      *                 it stands again (see {@link Links#seatFound}), which puts this back to 0
      * @param drone    when the body flown is one of the player's helper drones (drone takeover), the drone's whole saved tag as it was
      *                 taken, which every way out makes it again from; empty for a shell, and for a save from before the field
+     * @param aboard   the ship the main body was left on through its own Uplink, and where on it, which carries {@code from} along; empty
+     *                 off a ship, for a seat's link (the seat carries it), and for a save from before the field; a value that can't be read
+     *                 is read as empty too, so a bad one costs only the ride and never the link, which holds the main body
      */
     public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd,
-                       Optional<CompoundTag> drone) {
+                       Optional<CompoundTag> drone, Optional<Aboard> aboard) {
         static final Codec<Link> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Link::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Link::epoch),
@@ -64,7 +79,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since),
                 Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded),
                 Codec.LONG.optionalFieldOf("seat_end", 0L).forGetter(Link::seatEnd),
-                CompoundTag.CODEC.optionalFieldOf("drone").forGetter(Link::drone)
+                CompoundTag.CODEC.optionalFieldOf("drone").forGetter(Link::drone),
+                Aboard.CODEC.lenientOptionalFieldOf("aboard").forGetter(Link::aboard)
         ).apply(instance, Link::new));
 
         public Link(UUID shell, long epoch, CompoundTag home, Place from) {
@@ -87,17 +103,28 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, since, shielded, seatEnd, Optional.empty());
         }
 
+        public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd,
+                    Optional<CompoundTag> drone) {
+            this(shell, epoch, home, from, seat, since, shielded, seatEnd, drone, Optional.empty());
+        }
+
         /** The same link, with the main body carried to {@code position}. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone);
+            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone,
+                    aboard);
+        }
+
+        /** The same link, with the main body left on {@code value}'s ship, or on none. */
+        Link withAboard(Optional<Aboard> value) {
+            return new Link(shell, epoch, home, from, seat, since, shielded, seatEnd, drone, value);
         }
 
         Link withShielded(boolean value) {
-            return new Link(shell, epoch, home, from, seat, since, value, seatEnd, drone);
+            return new Link(shell, epoch, home, from, seat, since, value, seatEnd, drone, aboard);
         }
 
         Link withSeatEnd(long value) {
-            return new Link(shell, epoch, home, from, seat, since, shielded, value, drone);
+            return new Link(shell, epoch, home, from, seat, since, shielded, value, drone, aboard);
         }
 
         /**
@@ -106,7 +133,7 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
          * {@code newHome} is the main body, with anything a drone body left held added to it.
          */
         Link withShell(UUID value, long newEpoch, CompoundTag newHome, Optional<CompoundTag> newDrone) {
-            return new Link(value, newEpoch, newHome, from, seat, since, shielded, seatEnd, newDrone);
+            return new Link(value, newEpoch, newHome, from, seat, since, shielded, seatEnd, newDrone, aboard);
         }
 
         /** Whether the body flown is a helper drone's, not a shell's. */

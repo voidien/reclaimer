@@ -66,7 +66,7 @@ public final class BlackHolePull {
 
     /** The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field, so cheap enough for every vessel, body and loose thing. */
     @Nullable
-    static BlackHoles.Hole nearest(ServerLevel level, double x, double z) {
+    public static BlackHoles.Hole nearest(ServerLevel level, double x, double z) {
         Cached cached = cachedOf(level);
         BlackHoleField.Spot spot = cached.field() == null ? null : cached.field().nearest(x, z, RINGS, cached::in);
         return spot == null ? null : BlackHoles.of(level, spot);
