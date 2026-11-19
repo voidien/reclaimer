@@ -190,6 +190,14 @@ public final class Wear {
     }
 
     /**
+     * A blow to {@code socket}'s section from outside the body (a lightning strike): {@code amount} of its condition, scaled by its wear
+     * resistance, but never below {@code floor}. A section already at or under the floor keeps what it has.
+     */
+    public static void hit(ServerPlayer player, String socket, float amount, float floor) {
+        add(player, socket, amount, floor);
+    }
+
+    /**
      * How much G-force harm the section on {@code socket} can still spare the body (G-force, step 3), as an amount for {@link #addAll}: what
      * takes it down to {@link #FULL_EFFECT}, where it would start to lose effect and the body health, scaled up by how little of an amount
      * it takes ({@link #rate}). 0 when wear is off, for a creative or spectating body, for a socket with no section, and for a section that

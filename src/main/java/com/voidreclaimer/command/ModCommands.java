@@ -1105,6 +1105,7 @@ public final class ModCommands {
                                         .executes(ctx -> linkWake(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("weather")
                         .then(Commands.literal("status").executes(ctx -> weatherStatus(ctx.getSource())))
+                        .then(Commands.literal("lightning").executes(ctx -> com.voidreclaimer.debug.LightningDebug.strike(ctx.getSource())))
                         .then(Commands.literal("stop").executes(ctx -> {
                             com.voidreclaimer.weather.SpaceWeatherTicker.stop(ctx.getSource().getLevel());
                             return 1;

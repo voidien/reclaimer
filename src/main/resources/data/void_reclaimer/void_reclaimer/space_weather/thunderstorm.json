@@ -1,0 +1,11 @@
+{
+  "dimensions": ["void_reclaimer:ruined_earth"],
+  "weight": 3,
+  "warning_seconds": 30,
+  "min_seconds": 120,
+  "max_seconds": 300,
+  "exposure": "void_reclaimer:everywhere",
+  "effects": [{"type": "void_reclaimer:lightning", "strength": 1.0}],
+  "color": 12634879,
+  "name": {"translate": "weather.void_reclaimer.thunderstorm"}
+}
