@@ -123,6 +123,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.ASTEROID_SILICATE.get(), ModBlocks.ASTEROID_ICE.get(),
                 ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         ModBlocks.ASTEROID_STONES.values().forEach(stone -> tag(ModBlocks.ASTEROID_BLOCKS).add(stone.get()));
+        tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
+        tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
         tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
         // The rock a black hole's inner band breaks (blackhole/BlackHoleRock): asteroid rock, not what a player builds in the world.
         tag(com.voidreclaimer.registry.ModTags.TORN_BY_BLACK_HOLES).addTag(ModBlocks.ASTEROID_BLOCKS);
