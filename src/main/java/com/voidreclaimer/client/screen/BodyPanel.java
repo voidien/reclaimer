@@ -11,6 +11,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.body.BodyView;
+import com.voidreclaimer.client.hud.HudPiece;
 import com.voidreclaimer.client.render.body.BodyLook;
 import com.voidreclaimer.client.render.body.BodyRigSpec;
 import com.voidreclaimer.body.Cosmetics;
@@ -72,6 +73,10 @@ final class BodyPanel {
     private static final int FOOTER = 24;
     /** The least room between the tree's summary line and its page counter beside it. */
     private static final int COUNTER_GAP = 8;
+    /** A fitted section's name in its details starts past its icon, this far from the details' text. */
+    static final int NAME_INDENT = 18;
+    /** The least room between a section's name and its [Remove]: a space. */
+    static final int NAME_GAP = 4;
     static final String COLOUR = "narrator.void_reclaimer.body.colour";
     private static final int[] ACCENTS = {0x7FD4FF, 0xF2C14E, 0xFFB347, 0x7CFC8A, 0x5EEAD4, 0xC792EA, 0xFF6B6B, 0xFFFFFF};
 
@@ -366,6 +371,16 @@ final class BodyPanel {
         return 2 + summaryWidth + COUNTER_GAP + counterWidth + 2 > treeWidth;
     }
 
+    /**
+     * The room for a fitted section's name in details {@code rightWidth} wide: from past its icon to a space short of its [Remove]
+     * ({@code removeWidth} wide, drawn 2 px in from the right; 0 when the section can't be removed), or to the right margin. A longer name
+     * is cut with "..." there: "Titan Sensor Array" ran 6 px under [Remove] in the Body tab's 150 px.
+     */
+    static int sectionNameRoom(int rightWidth, int removeWidth) {
+        int end = removeWidth > 0 ? rightWidth - 2 - removeWidth - NAME_GAP : rightWidth - 2;
+        return Math.max(0, end - 2 - NAME_INDENT);
+    }
+
     /** Opens a socket's details, or closes them if they are open: a row's click. */
     private void toggle(String socketId) {
         selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
@@ -467,10 +482,16 @@ final class BodyPanel {
             if (inside(mouseX, mouseY, tx, ty - 2, SLOT, SLOT)) {
                 hover.item(section, tx, ty - 2);
             }
-            graphics.drawString(font, font.plainSubstrByWidth(section.getHoverName().getString(), rightWidth() - 60), tx + 18, ty + 2,
-                    Kit.TEXT, false);
-            if (BodyRules.canRemoveSection(view, socketId) == BodyRules.Check.OK) {
-                Component remove = Component.translatable("body.void_reclaimer.remove");
+            boolean removable = BodyRules.canRemoveSection(view, socketId) == BodyRules.Check.OK;
+            Component remove = Component.translatable("body.void_reclaimer.remove");
+            Component name = section.getHoverName();
+            int nameRoom = sectionNameRoom(rightWidth(), removable ? font.width(remove) : 0);
+            graphics.drawString(font, HudPiece.cut(font, name, nameRoom), tx + NAME_INDENT, ty + 2, Kit.TEXT, false);
+            // A cut name is read whole in the part's own tooltip, as over its icon.
+            if (font.width(name) > nameRoom && inside(mouseX, mouseY, tx + NAME_INDENT, ty + 1, nameRoom, 10)) {
+                hover.item(section, tx + NAME_INDENT, ty - 2);
+            }
+            if (removable) {
                 int rx = rightX() + rightWidth() - font.width(remove) - 2;
                 boolean over = inside(mouseX, mouseY, rx, ty + 1, font.width(remove), 10);
                 graphics.drawString(font, remove, rx, ty + 2, over ? Kit.CAUTION : Kit.DIM, false);

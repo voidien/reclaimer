@@ -2579,6 +2579,50 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * An idle Helm (no pilot, no script, no parking hold) still tells how its vessel drifts and turns, along its own axes, as a script's
+     * {@code getVelocity} and {@code getSpin} read it: it read zero before (the T14's braking test found it, 2026-11-19). The vessel is set
+     * drifting north (the Helm's facing) and up, and turning left about the world's up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void anIdleHelmTellsHowItsVesselDrifts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(441_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var ship = shipNamed(space, pos);
+                if (ship == null) {
+                    helper.fail("lost the ship: " + log);
+                    return;
+                }
+                com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0.0, 0.5, -2.0));
+                com.voidreclaimer.debug.ShipSpeed.spin(ship, new Vec3(0.0, 6.0, 0.0));
+                helper.runAfterDelay(5, () -> {
+                    var helm = helmOf(helper, space, pos);
+                    java.util.Map<String, Double> velocity = peripheral.getVelocity(helm);
+                    java.util.Map<String, Double> spin = peripheral.getSpin(helm);
+                    // No pilot and no parking hold; no script was ever given this Helm.
+                    boolean idle = helm.pilot() == null && !peripheral.isParked(helm);
+                    removeShip(server, space, pos);
+                    String seen = "velocity " + velocity + ", spin " + spin;
+                    if (!idle) {
+                        helper.fail("the Helm is not idle: pilot " + helm.pilot() + ", parked " + peripheral.isParked(helm));
+                    } else if (Math.abs(velocity.get("surge") - 2.0) > 0.1 || Math.abs(velocity.get("heave") - 0.5) > 0.1 || Math.abs(velocity.get("sway")) > 0.15
+                            || Math.abs(velocity.get("speed") - Math.sqrt(4.25)) > 0.1) {
+                        helper.fail("an idle Helm's velocity is not its vessel's drift (2 north, 0.5 up): " + seen);
+                    } else if (Math.abs(spin.get("yawRight") + 6.0) > 0.5 || Math.abs(spin.get("rollRight")) > 0.5 || Math.abs(spin.get("noseUp")) > 0.5) {
+                        helper.fail("an idle Helm's spin is not its vessel's turn (6 degrees a second left): " + seen);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        }));
+    }
+
+    /**
      * n1116z-ap-goggles-waits: the goggles say "A computer has the Helm" while the script flies the vessel, and "A computer waits for the
      * Helm" while a pilot sits at it (the script is there, and not kept). The state the Helm sends the goggles is 3 then, and 1 once the pilot
      * has left.
