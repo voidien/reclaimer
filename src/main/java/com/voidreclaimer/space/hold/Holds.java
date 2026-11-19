@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
@@ -1066,6 +1067,27 @@ public final class Holds {
     }
 
     /**
+     * Whether a held body's box for {@code dimensions} (a pose's, as vanilla's {@code Player.canPlayerFitWithinBlocksAndEntitiesWhen}
+     * asks) fits where it stands: the box along its box's up from its feet, among its frame's blocks and the world's near it, none deeper
+     * than {@link BigBoxes#CLEAR}. Vanilla asks at the world-upright box, and a body rising to a ceiling of world blocks found swimming
+     * fitted on the way up and then nothing did, so it hung there swimming (seen 2026-11-19). Null when not held, or for a parked big body:
+     * vanilla answers. Other entities are not counted.
+     */
+    @Nullable
+    public static Boolean fitsInFrame(Entity entity, EntityDimensions dimensions) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null || hold.big()) {
+            return null;
+        }
+        BodyBoxes.Box box = TurnedSweep.bodyBox(boxUp(hold), hold.feet, dimensions.width(), dimensions.height());
+        AABB around = box.bounds().inflate(0.1);
+        List<BodyBoxes.Box> blocks = new ArrayList<>(parts(entity.level(), around).stream().map(BodyBoxes.Box::of).toList());
+        blocks.addAll(worldNear(entity, hold, around));
+        return blocks.isEmpty() || BodyBoxes.deepest(List.of(box), blocks) <= BigBoxes.CLEAR;
+    }
+
+    /**
      * Whether a held body's eyes are in a block that suffocates, among its ship's own blocks, as vanilla's {@code isInWall} asks of the
      * world's: a thin square across up, 0.8 of its width, at its eyes in the frame. Null when not held, for vanilla to answer.
      */
@@ -1099,6 +1121,16 @@ public final class Holds {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether vanilla's in-a-block screen (the block's texture over the whole view) is wrong for {@code entity}: true when it is held and its
+     * eyes in its frame are clear ({@link #inWall}). Vanilla looks for that block at a body's world-upright eyes, which on a ceiling are in
+     * the ceiling while the body looks into the room below (seen 2026-11-19). False when it is not held, or its eyes in its frame are in a
+     * block: vanilla's screen stands.
+     */
+    public static boolean hidesBlockScreen(Entity entity) {
+        return Boolean.FALSE.equals(inWall(entity));
     }
 
     /** {@link #inWall} for a body off its face's axis (plan step 3.2d): the thin square at its eyes is turned to its box's up. */

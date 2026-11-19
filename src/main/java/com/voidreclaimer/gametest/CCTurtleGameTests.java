@@ -7,6 +7,7 @@ import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.Ships;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
@@ -15,6 +16,10 @@ import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleVerb;
 import dan200.computercraft.api.upgrades.UpgradeData;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -34,6 +39,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
@@ -256,6 +263,76 @@ public final class CCTurtleGameTests {
 
             level.removeBlock(pos, false);
             helper.succeed();
+        });
+    }
+
+    /** Whether {@code turn} and the vessel's own turn are the same turn (a quaternion and its negative are one turn). */
+    private static boolean turnedTo(ServerSubLevel ship, Quaterniond turn) {
+        var now = ship.logicalPose().orientation();
+        return Math.abs(now.x() * turn.x + now.y() * turn.y + now.z() * turn.z + now.w() * turn.w) > 0.9999;
+    }
+
+    /** One way a turtle aboard a vessel is turned: the vessel's turn, the way the turtle faces in the vessel, and what the prospector says. */
+    private record Aboard(Quaterniond turn, Direction faces, String says) {}
+
+    /**
+     * The Ore Prospector's {@code getFacing} on a turtle that is aboard a vessel (known-issues, "The Ore Prospector's facing on a turned vessel
+     * has no GameTest"; the owner's answer of 2026-11-16 made it the way the turtle faces in the world, from the vessel's turn). A real CC turtle
+     * stands on a deck assembled as a vessel, and the deck is turned, the turtle turned in it, and each time the prospector is asked: a vessel
+     * turned a quarter, a half or three quarters about its up turns north to west, south or east (and east to north), one turned 35 degrees
+     * names no way (it lies between two), and one tipped on its side has the turtle point up, which has no compass word. The stand-in tests of
+     * {@code ProspectorReadingsTest} give the words for a way; this is the way the vessel's pose gives.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTurtlesProspectorSaysWhichWayItFacesInTheWorldWhenItsVesselIsTurned(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(522_100, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
+        helper.assertTrue(prospector != null, "CC has no turtle upgrade void_reclaimer:ore_prospector: the datapack entry is not loaded");
+        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "turtle_normal"));
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new Quaterniond(), (at, top) -> at.setBlock(top, block.defaultBlockState(), 3));
+            ServerSubLevel ship = deck.ship();
+            ITurtleAccess turtle = null;
+            try {
+                for (BlockPos at : Ships.blocksOf(level, ship)) {
+                    BlockEntity entity = level.getBlockEntity(at);
+                    if (entity != null && entity.getClass().getName().endsWith("TurtleBlockEntity")) {
+                        turtle = (ITurtleAccess) entity.getClass().getMethod("getAccess").invoke(entity);
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            helper.assertTrue(turtle != null, "no turtle aboard the vessel");
+            ITurtleAccess aboard = turtle;
+            aboard.setUpgrade(TurtleSide.LEFT, UpgradeData.ofDefault(prospector));
+            helper.assertTrue(aboard.getPeripheral(TurtleSide.LEFT) instanceof ProspectorTurtleUpgrade.Peripheral, "the turtle has no prospector: " + aboard.getPeripheral(TurtleSide.LEFT));
+            ProspectorTurtleUpgrade.Peripheral scanner = (ProspectorTurtleUpgrade.Peripheral) aboard.getPeripheral(TurtleSide.LEFT);
+            List<Aboard> cases = List.of(
+                    new Aboard(new Quaterniond(), Direction.NORTH, "north"),
+                    new Aboard(new Quaterniond().rotateY(Math.PI / 2), Direction.NORTH, "west"),
+                    new Aboard(new Quaterniond().rotateY(Math.PI / 2), Direction.EAST, "north"),
+                    new Aboard(new Quaterniond().rotateY(Math.PI), Direction.NORTH, "south"),
+                    new Aboard(new Quaterniond().rotateY(-Math.PI / 2), Direction.NORTH, "east"),
+                    new Aboard(new Quaterniond().rotateY(Math.toRadians(35)), Direction.NORTH, null),
+                    new Aboard(new Quaterniond().rotateX(Math.PI / 2), Direction.NORTH, null));
+            var sequence = helper.startSequence();
+            for (Aboard way : cases) {
+                sequence = sequence
+                        .thenExecute(() -> {
+                            RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), way.turn());
+                            aboard.setDirection(way.faces());
+                        })
+                        .thenExecuteAfter(4, () -> {
+                            helper.assertTrue(turnedTo(ship, way.turn()), "the vessel has not turned to " + way.turn() + ": " + ship.logicalPose().orientation());
+                            helper.assertTrue(aboard.getDirection() == way.faces(), "the turtle faces " + aboard.getDirection() + " in the vessel, not " + way.faces());
+                            helper.assertTrue(java.util.Objects.equals(scanner.getFacing(), way.says()),
+                                    "a turtle facing " + way.faces() + " in a vessel turned " + way.turn() + " says it faces " + scanner.getFacing() + ", not " + way.says());
+                        });
+            }
+            sequence.thenExecute(() -> SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED)).thenSucceed();
         });
     }
 

@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -504,10 +505,114 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * Vanilla's in-a-block screen (the block's texture over the whole view) looks for its block at a player's world-upright eyes. A Mech
+     * standing face down on a ceiling of world blocks, held in the world's frame, has those in the ceiling while its own eyes, along its
+     * frame's up, are in the room below, so the screen goes ({@link Holds#hidesBlockScreen}, which the client's {@code HeldCamera} asks). It
+     * stands for a body whose eyes in its frame are in a block, and for one not held. Seen in the test client on 2026-11-19: the ceiling's
+     * iron covered the whole view of a Mech walking a ceiling under a pushing floor field.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_ceiling")
+    public static void aPlayerOnAWorldCeilingSeesTheRoomBelow(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // A ceiling three blocks thick, its underside at pos.getY() + 3, so the world-upright eyes are in it whatever the pose.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                boolean ceiling = at.getY() >= pos.getY() + 3 && at.getY() <= pos.getY() + 5 && Math.abs(at.getX() - pos.getX()) <= 2
+                        && Math.abs(at.getZ() - pos.getZ()) <= 2;
+                space.setBlock(at, (ceiling ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                Hold hold = Holds.holdInWorld(player, Direction.DOWN, PULL, HoldRule.axis(Direction.DOWN));
+                hold.feet = new Vec3(pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                BlockPos upright = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
+                boolean uprightInCeiling = space.getBlockState(upright).isViewBlocking(space, upright);
+                Vec3 eyes = Holds.eyes(player);
+                boolean hidden = Holds.hidesBlockScreen(player);
+                // Its feet put up into the ceiling, so its eyes in its frame are in the stone.
+                hold.feet = hold.feet.add(0, 2.5, 0);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                Vec3 eyesIn = Holds.eyes(player);
+                boolean hiddenIn = Holds.hidesBlockScreen(player);
+                Holds.release(player);
+                boolean hiddenLetGo = Holds.hidesBlockScreen(player);
+                String facts = String.format(Locale.ROOT, "world-upright eyes at y %.3f in the ceiling %s, eyes in the frame %s, screen hidden %s; "
+                        + "eyes put in the stone %s, hidden %s; let go, hidden %s", upright.getY() + 0.0, uprightInCeiling, eyes, hidden, eyesIn, hiddenIn, hiddenLetGo);
+                VoidReclaimer.LOGGER.info("HOLD ceiling screen: {}", facts);
+                TestPlayers.remove(player);
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 3, -2), pos.offset(2, 5, 2))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.assertTrue(uprightInCeiling && eyes != null && eyes.y < pos.getY() + 3.0, "the case is not the one seen: " + facts);
+                helper.assertTrue(hidden, "the ceiling's screen covers a body that looks into the room: " + facts);
+                helper.assertTrue(!hiddenIn && eyesIn != null && eyesIn.y > pos.getY() + 3.0, "a body whose eyes are in the stone lost its screen: " + facts);
+                helper.assertTrue(!hiddenLetGo, "a body let go lost vanilla's screen: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
     /** Puts the hold rule's switch back after {@link #aHeldPlayerIsToldWhenItsFieldsPullChanges}, even when it failed. */
     @net.minecraft.gametest.framework.AfterBatch(batch = "held_world_pull_told")
     public static void afterPullTold(ServerLevel level) {
         com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+    }
+
+    /**
+     * Vanilla chooses a player's pose by what fits at its world-upright box ({@code Player.updatePlayerPose}): a body rising to a ceiling
+     * of world blocks found swimming fitted on the way up and then nothing did, so it hung on the ceiling swimming, its eyes 0.48 from
+     * its feet (seen in the test client on 2026-11-19). Held, the fit is judged in its frame ({@link Holds#fitsInFrame}): a Mech held
+     * face down under a stone ceiling stands, from swimming, after a tick; with a floor one block below its feet in its frame it swims,
+     * from standing, since neither standing nor crouching fits there. Let go, vanilla judges again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_pose")
+    public static void aPlayerOnAWorldCeilingStandsInItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // The ceiling as in the screen test: three thick, its underside at pos.getY() + 3.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                boolean ceiling = at.getY() >= pos.getY() + 3 && at.getY() <= pos.getY() + 5 && Math.abs(at.getX() - pos.getX()) <= 2
+                        && Math.abs(at.getZ() - pos.getZ()) <= 2;
+                space.setBlock(at, (ceiling ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                Hold hold = Holds.holdInWorld(player, Direction.DOWN, PULL, HoldRule.axis(Direction.DOWN));
+                hold.feet = new Vec3(pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                // As it came up: swimming, the one pose vanilla found room for below the ceiling.
+                player.setPose(Pose.SWIMMING);
+                player.doTick();
+                Pose risen = player.getPose();
+                double eyeHeight = player.getEyeHeight();
+                // A floor in its frame one block below its feet: a stone layer from pos.getY() + 1 to + 2.
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 1, -2), pos.offset(2, 1, 2))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+                }
+                player.setPose(Pose.STANDING);
+                player.doTick();
+                Pose squeezed = player.getPose();
+                boolean stillHeld = Holds.of(player) != null;
+                Holds.release(player);
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 1, -2), pos.offset(2, 5, 2))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                TestPlayers.remove(player);
+                String facts = String.format(Locale.ROOT, "under the ceiling from swimming: %s, eyes %.3f from its feet; with a floor a block below "
+                        + "its feet in its frame, from standing: %s; held through both %s", risen, eyeHeight, squeezed, stillHeld);
+                VoidReclaimer.LOGGER.info("HOLD ceiling pose: {}", facts);
+                helper.assertTrue(stillHeld, "the case is not the one seen, it was let go: " + facts);
+                helper.assertTrue(risen == Pose.STANDING, "a body on a ceiling kept swimming: " + facts);
+                helper.assertTrue(squeezed == Pose.SWIMMING, "a body a block from its floor in its frame stood up into it: " + facts);
+                helper.succeed();
+            });
+        });
     }
 
     /** Ticks {@code player} (a test player ticks only when asked) once a tick for {@code ticks} ticks, then runs {@code then}. */

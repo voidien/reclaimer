@@ -12,6 +12,8 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.link.RelayBlockEntity;
+import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.railgun.CargoRailgunBlockEntity;
@@ -99,6 +101,7 @@ public final class CCRealComputerGameTests {
     private static final int SQUARE_COMPUTER = 5_226_021;
     private static final int DISPATCH_COMPUTER = 5_226_022;
     private static final int DISPATCH_KNOCK_COMPUTER = 5_226_023;
+    private static final int ROLL_CALL_TWO_COMPUTER = 5_226_026;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -349,6 +352,77 @@ public final class CCRealComputerGameTests {
                 level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(seatAt, Blocks.AIR.defaultBlockState(), 3);
             });
+        });
+    }
+
+    /**
+     * The found script {@code roll-call} again, with two real Relays that change in the same tick (the owner's answer of 2026-11-14, n1113v, and the
+     * dispatch finding of 2026-11-18, t1118a-events-lost-in-block-calls: a call to a block is a call into the game, answered on its next tick, and CC
+     * drops an event that comes while a program waits for one). Both Relays are charged in one tick, so each lights and, a few ticks on, goes dark
+     * in one tick; the program calls the seat each time one changes, and a program that heard events in the same thread that calls the seat lost the
+     * second of every pair. The roll must say each Relay answers again and each goes dark, and count down to none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    public static void aRealComputerRunsRollCallBesideTwoRelaysThatChangeInTheSameTickAndHearsBoth(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos firstAt = computerAt.east();
+            BlockPos secondAt = computerAt.north();
+            BlockPos seatAt = computerAt.west();
+            level.setBlock(firstAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            level.setBlock(secondAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            level.setBlock(seatAt, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(firstAt) instanceof RelayBlockEntity && level.getBlockEntity(secondAt) instanceof RelayBlockEntity, "a Relay has no block entity");
+            RelayBlockEntity first = (RelayBlockEntity) level.getBlockEntity(firstAt);
+            RelayBlockEntity second = (RelayBlockEntity) level.getBlockEntity(secondAt);
+            int perTick = Config.LINK_RELAY_FE_PER_TICK.get();
+            WritableMount folder;
+            try {
+                // Stopped once the window has said a Relay went dark and has had a while to say the second: a program that lost it ends the same way.
+                folder = startComputerWith(helper, level, computerAt, ROLL_CALL_TWO_COMPUTER, startupUntil("roll-call", "heldFor(80, shows('went dark'))"), "void_reclaimer/mind/2/roll-call.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        helper.assertTrue(ListeningComputers.count(level, firstAt) == 1 && ListeningComputers.count(level, secondAt) == 1, "the computer does not listen to both Relays yet");
+                    })
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        // Both in one tick, so both events are in CC's queue together; each is lit for a few ticks and then runs out.
+                        first.energy().receiveEnergy(perTick * (RelayPower.RESTART_TICKS + 4), false);
+                        second.energy().receiveEnergy(perTick * (RelayPower.RESTART_TICKS + 4), false);
+                    })
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.size() == 11, "roll-call printed " + lines.size() + " lines, not the roll (6), the listening line and four changes: " + lines);
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        try {
+                            lines = printed(helper, folder);
+                        } finally {
+                            for (BlockPos at : new BlockPos[] {computerAt, firstAt, secondAt, seatAt}) {
+                                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                            }
+                        }
+                        helper.assertTrue(lines.get(0).equals("Roll call: 2 relays.") && lines.get(3).equals("0 of 2 answer.") && lines.get(6).equals("Listening. Hold Ctrl+T to stop."),
+                                "the roll and the listening line: " + lines);
+                        java.util.regex.Pattern on = java.util.regex.Pattern.compile("(front|left) answers again\\. (\\d) of 2 answer\\.");
+                        java.util.regex.Pattern off = java.util.regex.Pattern.compile("(front|left) went dark \\(unpowered\\)\\. (\\d) of 2 answer\\.");
+                        List<java.util.regex.Matcher> changes = lines.subList(7, 11).stream().map(line -> on.matcher(line).matches() ? on.matcher(line) : off.matcher(line)).toList();
+                        helper.assertTrue(changes.stream().allMatch(java.util.regex.Matcher::matches), "the four changes are not two Relays answering and two going dark: " + lines);
+                        helper.assertTrue(lines.get(7).contains("answers again") && lines.get(8).contains("answers again") && lines.get(9).contains("went dark") && lines.get(10).contains("went dark"),
+                                "the Relays did not both answer, then both go dark: " + lines);
+                        helper.assertTrue(changes.get(0).group(2).equals("1") && changes.get(1).group(2).equals("2") && changes.get(2).group(2).equals("1") && changes.get(3).group(2).equals("0"),
+                                "the count did not go up to two and down to none: " + lines);
+                        helper.assertTrue(!changes.get(0).group(1).equals(changes.get(1).group(1)) && !changes.get(2).group(1).equals(changes.get(3).group(1)), "one Relay was heard twice: " + lines);
+                    })
+                    .thenSucceed();
         });
     }
 
@@ -904,10 +978,10 @@ public final class CCRealComputerGameTests {
      * the Helm by the type a real computer lists. The test pins the numbers as the script works them out: the push as the Helm's acceleration
      * over twenty (the step the log tells the player to find), the time and the distance from that push.
      *
-     * <p>The computer takes the Helm first ({@code setDampener(false)} makes it the Helm's script without touching an axis, so the vessel coasts):
-     * a Helm nobody pilots and no script drives reads a zero velocity (it looks at the vessel with a zero velocity, and works the acceleration out
-     * only when asked), so {@code braking} would say "At rest" of a drifting vessel. Making an idle Helm read its vessel's velocity is the game's
-     * to mend, not this test's ({@code docs/progress/braking-gt.md}); a scripted Helm reads it either way.
+     * <p>The Helm is idle: nobody pilots it, no script drives it and no parking hold holds it, so its readout is the one an idle Helm makes. Until
+     * {@code idle-helm-velocity} that readout carried a zero velocity, {@code braking} said "At rest" of a drifting vessel, and this test had the
+     * computer take the Helm first ({@code setDampener(false)}) to read a speed; now the idle Helm reads the vessel's real velocity and the computer
+     * only waits a few ticks for the Helm to look (the readout is a field set on its own tick).
      *
      * <p>The vessel flies by game time while the computer runs on its own thread in real time, so each tick of the test's wait is held to a
      * twentieth of a second ({@link #paceRealTime}), and the test has a batch of its own, as the formation and burn tests do.
@@ -942,7 +1016,6 @@ public final class CCRealComputerGameTests {
                 forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "rest.txt");
                 folder = startComputerWith(helper, space, computerAt, BRAKING_COMPUTER, wrapped("""
                         local function brake()
-                          peripheral.find("void_reclaimer:helm").setDampener(false)
                           sleep(0.3)
                           shell.run("braking")
                         end
