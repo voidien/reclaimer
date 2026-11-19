@@ -174,8 +174,9 @@ public final class PilotHudLayer {
             }
         }
         // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it. While the G-force
-        // meter shows, it takes this line's place: the smallest screen has no room for both (HudSlotsTest), and the reminder can wait.
-        if (!GForceHudLine.shows()) {
+        // meter or the gravity felt shows, it takes this line's place: the smallest screen has room for one (HudSlots.leaveLineShows), and
+        // the reminder can wait.
+        if (HudSlots.leaveLineShows(GForceHudLine.shows(), GravityHudLine.shows(player))) {
             String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
             out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
                     Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
