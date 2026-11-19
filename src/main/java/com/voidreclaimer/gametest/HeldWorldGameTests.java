@@ -504,6 +504,57 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * Vanilla's in-a-block screen (the block's texture over the whole view) looks for its block at a player's world-upright eyes. A Mech
+     * standing face down on a ceiling of world blocks, held in the world's frame, has those in the ceiling while its own eyes, along its
+     * frame's up, are in the room below, so the screen goes ({@link Holds#hidesBlockScreen}, which the client's {@code HeldCamera} asks). It
+     * stands for a body whose eyes in its frame are in a block, and for one not held. Seen in the test client on 2026-11-19: the ceiling's
+     * iron covered the whole view of a Mech walking a ceiling under a pushing floor field.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_ceiling")
+    public static void aPlayerOnAWorldCeilingSeesTheRoomBelow(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // A ceiling three blocks thick, its underside at pos.getY() + 3, so the world-upright eyes are in it whatever the pose.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                boolean ceiling = at.getY() >= pos.getY() + 3 && at.getY() <= pos.getY() + 5 && Math.abs(at.getX() - pos.getX()) <= 2
+                        && Math.abs(at.getZ() - pos.getZ()) <= 2;
+                space.setBlock(at, (ceiling ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                Hold hold = Holds.holdInWorld(player, Direction.DOWN, PULL, HoldRule.axis(Direction.DOWN));
+                hold.feet = new Vec3(pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                BlockPos upright = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
+                boolean uprightInCeiling = space.getBlockState(upright).isViewBlocking(space, upright);
+                Vec3 eyes = Holds.eyes(player);
+                boolean hidden = Holds.hidesBlockScreen(player);
+                // Its feet put up into the ceiling, so its eyes in its frame are in the stone.
+                hold.feet = hold.feet.add(0, 2.5, 0);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                Vec3 eyesIn = Holds.eyes(player);
+                boolean hiddenIn = Holds.hidesBlockScreen(player);
+                Holds.release(player);
+                boolean hiddenLetGo = Holds.hidesBlockScreen(player);
+                String facts = String.format(Locale.ROOT, "world-upright eyes at y %.3f in the ceiling %s, eyes in the frame %s, screen hidden %s; "
+                        + "eyes put in the stone %s, hidden %s; let go, hidden %s", upright.getY() + 0.0, uprightInCeiling, eyes, hidden, eyesIn, hiddenIn, hiddenLetGo);
+                VoidReclaimer.LOGGER.info("HOLD ceiling screen: {}", facts);
+                TestPlayers.remove(player);
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 3, -2), pos.offset(2, 5, 2))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.assertTrue(uprightInCeiling && eyes != null && eyes.y < pos.getY() + 3.0, "the case is not the one seen: " + facts);
+                helper.assertTrue(hidden, "the ceiling's screen covers a body that looks into the room: " + facts);
+                helper.assertTrue(!hiddenIn && eyesIn != null && eyesIn.y > pos.getY() + 3.0, "a body whose eyes are in the stone lost its screen: " + facts);
+                helper.assertTrue(!hiddenLetGo, "a body let go lost vanilla's screen: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
     /** Puts the hold rule's switch back after {@link #aHeldPlayerIsToldWhenItsFieldsPullChanges}, even when it failed. */
     @net.minecraft.gametest.framework.AfterBatch(batch = "held_world_pull_told")
     public static void afterPullTold(ServerLevel level) {

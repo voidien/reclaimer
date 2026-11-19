@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Vector3d;
 
@@ -50,6 +51,17 @@ public final class HeldCamera {
         Vec3 boxUp = Holds.drawnUp(player, hold, partial);
         Vector3d up = frame.orientation().transform(new Vector3d(boxUp.x, boxUp.y, boxUp.z));
         return FrameLook.eyeShift(new Vec3(up.x, up.y, up.z), player.getEyeHeight());
+    }
+
+    /**
+     * Vanilla's in-a-block screen goes by a held body's eyes in its frame, not its world-upright eyes ({@link Holds#hidesBlockScreen}): on a
+     * ceiling of world blocks those are in the ceiling, and its texture covered the whole view. In photo mode too, which draws the screen.
+     */
+    @SubscribeEvent
+    static void onBlockScreen(RenderBlockScreenEffectEvent event) {
+        if (event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.BLOCK && Holds.hidesBlockScreen(event.getPlayer())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
