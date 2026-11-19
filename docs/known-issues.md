@@ -11,7 +11,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## World, flight and dust
 
 - The Dust Sensor's scanner outlines (`client/render/CloudScannerRenderer`) look up the clouds around the camera every frame (`DustField.cloudsAround`); only their shapes are cached. (UI 2.5a, 2026-11-07)
-- Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight. Revisit after play-testing. (Phases list, not rechecked)
+- Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight: the game rule `voidReclaimerStarterNebula` defaults to false in `StarterNebula.RULE`, and the replicator's Scaffold recipe costs 8 silicate (checked 2026-11-19). Revisit after play-testing. (Phases list)
 - Thruster trails are drawn only for the local player: only `ClientBodyController.spawnTrail(LocalPlayer)` makes them (checked 2026-11-19). (Phases list)
 - A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line: `DimensionLock` cancels `EntityTravelToDimensionEvent`, and vanilla's `TeleportCommand` sends its line whatever `teleportTo` returned (checked 2026-11-19; a fix needs a mixin into the command). (Phases list)
 - Opening a world shows vanilla's "Worlds using Experimental Settings" warning (the datapack dimension); no mixin hides it. Harmless. (Phases list)
