@@ -306,6 +306,34 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Greenhouse's computer reads what it makes and holds (oxygen, PR 2, 2026-11-19). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theGreenhouseIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(330_608, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.GreenhousePeripheral lua = new com.voidreclaimer.compat.cc.GreenhousePeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var greenhouse = place(level, pos, ModBlocks.GREENHOUSE.get(), com.voidreclaimer.machine.GreenhouseBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Greenhouse", "getOxygenMade", "getRate", "getSunShare", "getWater", "getOxygen", "getCapacity");
+            greenhouse.fluids().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.runAfterDelay(25, () -> {
+                int water = lua.getWater(greenhouse);
+                int oxygen = lua.getOxygen(greenhouse);
+                int made = lua.getOxygenMade(greenhouse);
+                double sun = lua.getSunShare(greenhouse);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(sun == 1.0, "deep space's sun gave the greenhouse " + sun);
+                helper.assertTrue(made == lua.getRate(greenhouse) && made == com.voidreclaimer.Config.GREENHOUSE_OXYGEN.get(), "getOxygenMade " + made);
+                // One second's work or two, by when the test started: each turns as much water into oxygen.
+                helper.assertTrue(oxygen > 0 && oxygen % made == 0 && water == 1000 - oxygen, "getOxygen " + oxygen + ", getWater " + water);
+                helper.assertTrue(lua.getCapacity(greenhouse) == com.voidreclaimer.Config.GREENHOUSE_TANK.get(), "getCapacity " + lua.getCapacity(greenhouse));
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(329_104, 80, 8);
@@ -417,7 +445,13 @@ public final class CCPeripheralGameTests {
                         net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
                 spire.slurryTank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 4000),
                         net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(lua.getStock(spire).get("catalysts") == 1 && lua.getStock(spire).get("slurry") == 4000, "getStock " + lua.getStock(spire));
+                Object[] noOxygen = lua.pulse(spire).getResult();
+                helper.assertTrue(Boolean.FALSE.equals(noOxygen[0]) && "no_oxygen".equals(noOxygen[1]), "pulse() with no oxygen: " + Arrays.toString(noOxygen));
+                spire.oxygenTank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(),
+                        com.voidreclaimer.Config.SPIRE_OXYGEN.get()), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(lua.getStock(spire).get("catalysts") == 1 && lua.getStock(spire).get("slurry") == 4000
+                        && lua.getStock(spire).get("oxygen").equals(com.voidreclaimer.Config.SPIRE_OXYGEN.get()), "getStock " + lua.getStock(spire));
+                helper.assertTrue(lua.getCost(spire).get("oxygen").equals(com.voidreclaimer.Config.SPIRE_OXYGEN.get()), "getCost " + lua.getCost(spire));
                 Object[] still = lua.pulse(spire).getResult();
                 helper.assertTrue(Boolean.FALSE.equals(still[0]) && "no_rotation".equals(still[1]), "pulse() with no rotation: " + Arrays.toString(still));
                 spire.setSpeed(64f);
@@ -1805,7 +1839,8 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
             var pad = place(level, pos, ModBlocks.CHARGING_PAD.get(), com.voidreclaimer.helper.ChargingPadBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Charging Pad", "getDronesCharging", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            requireMethods(helper, Lookup.of(level, pos), "Charging Pad", "getDronesCharging", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse",
+                    "getWatchSignal");
             helper.assertTrue(lua.getDronesCharging(pad) == 0 && lua.getEnergy(pad) == 0, "a fresh pad reads as running");
             helper.assertTrue(lua.getEnergyCapacity(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_BUFFER.get(), "the pad's buffer reads " + lua.getEnergyCapacity(pad));
             helper.assertTrue(lua.getEnergyUse(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_PER_TICK.get(), "the pad's use reads " + lua.getEnergyUse(pad));

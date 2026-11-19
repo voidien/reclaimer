@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:hydrogen_gas",
+    {
+      "id": "tfmg:hydrogen",
+      "required": false
+    }
+  ]
+}

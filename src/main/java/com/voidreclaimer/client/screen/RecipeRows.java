@@ -42,11 +42,12 @@ public final class RecipeRows {
     private RecipeRows() {}
 
     /**
-     * Whether a key press on a focused design row is the Replicate key (i173, 2026-11-12): Ctrl+Enter, the keypad's Enter too. Plain
-     * Enter only chooses the design, and R is the key that closes the screen.
+     * Whether a key press on a focused design row is the Replicate key (i173, 2026-11-12; a binding since 2026-11-19): the press the
+     * binding matches ({@code bound}), or, while the binding is still Ctrl+Enter ({@code unchanged}), Ctrl and the keypad's Enter too.
+     * Plain Enter only chooses the design, and R is the key that closes the screen.
      */
-    public static boolean replicateKey(int key, boolean control) {
-        return control && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER);
+    public static boolean replicateKey(boolean bound, boolean unchanged, int key, boolean control) {
+        return bound || unchanged && control && key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER;
     }
 
     /**

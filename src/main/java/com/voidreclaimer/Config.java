@@ -134,6 +134,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_HOME_BELOW;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_FULL;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_RANGE;
+    public static final ModConfigSpec.DoubleValue HELPER_WATCH_RANGE;
     public static final ModConfigSpec.DoubleValue HELPER_BATTERY_LOW;
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
@@ -253,6 +254,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_BUFFER;
+    public static final ModConfigSpec.IntValue GREENHOUSE_OXYGEN;
+    public static final ModConfigSpec.IntValue GREENHOUSE_WATER;
+    public static final ModConfigSpec.IntValue GREENHOUSE_TANK;
+    public static final ModConfigSpec.DoubleValue GREENHOUSE_EARTH_RUINED;
+    public static final ModConfigSpec.DoubleValue GREENHOUSE_EARTH_HEALING;
     public static final ModConfigSpec.DoubleValue STEAM_TURBINE_STRESS;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_TANK;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_WATER;
@@ -437,6 +443,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPIRE_PULSE_TICKS;
     public static final ModConfigSpec.IntValue SPIRE_CATALYSTS;
     public static final ModConfigSpec.IntValue SPIRE_WATER;
+    public static final ModConfigSpec.IntValue SPIRE_OXYGEN;
     public static final ModConfigSpec.IntValue SPIRE_SLURRY;
     public static final ModConfigSpec.IntValue SPIRE_TANK;
     public static final ModConfigSpec.IntValue SPIRE_CHARGE_TICKS;
@@ -591,6 +598,7 @@ public final class Config {
         HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
         HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
         HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);
+        HELPER_WATCH_RANGE = BUILDER.comment("How far round its Charging Pad a watch drone watches for debris rocks on course, and how near a player must be to hear it without the relay network, in blocks.").defineInRange("watchRange", 64.0, 8.0, 512.0);
         HELPER_BATTERY_LOW = BUILDER.comment("Share of a full battery below which a drone's speed and work start to fade.").defineInRange("batteryLow", 0.1, 0.01, 1.0);
         HELPER_FLAT_POWER = BUILDER.comment("Share of full speed and work a flat battery still gives, so a drone is never stranded.").defineInRange("flatPower", 0.25, 0.05, 1.0);
         BUILDER.pop();
@@ -932,6 +940,20 @@ public final class Config {
         SOLAR_PANEL_BUFFER = BUILDER.comment("Forge Energy one Solar Panel holds before it has somewhere to push it.").defineInRange("solarPanelBuffer", 4000, 1, 100_000_000);
         BUILDER.pop();
 
+        BUILDER.comment("The Greenhouse: oxygen for the Spires from water and sunlight, with nothing else to run it (the Oxygen Calls page, 2026-11-19).")
+                .push("greenhouse");
+        toggle("greenhouse", "Greenhouses turn water and sunlight into oxygen.");
+        GREENHOUSE_OXYGEN = BUILDER.comment("Millibuckets of oxygen a Greenhouse makes each second in full sun (deep space's sun is full); dimmer light makes less in proportion.")
+                .defineInRange("greenhouseOxygen", 25, 0, 100_000);
+        GREENHOUSE_WATER = BUILDER.comment("Millibuckets of water a Greenhouse uses each second in full sun, less in proportion as it makes less; short of it, it makes nothing.")
+                .defineInRange("greenhouseWater", 25, 0, 100_000);
+        GREENHOUSE_TANK = BUILDER.comment("Capacity in mB of each of a Greenhouse's two tanks, water and oxygen.").defineInRange("greenhouseTank", 8000, 250, 1_000_000);
+        GREENHOUSE_EARTH_RUINED = BUILDER.comment("Share of its output a Greenhouse makes on Ruined Earth while no sector is restored (the ruined sky).")
+                .defineInRange("greenhouseEarthRuined", 0.25, 0.0, 1.0);
+        GREENHOUSE_EARTH_HEALING = BUILDER.comment("Share of its output a Greenhouse makes on Ruined Earth while it heals (some sectors restored); all of it once every sector is.")
+                .defineInRange("greenhouseEarthHealing", 0.5, 0.0, 1.0);
+        BUILDER.pop();
+
         BUILDER.comment("The Steam Turbine: rotation from melted ice and burnt fuel (the owner's answers of 2026-11-08). Placeholder numbers.").push("steamTurbine");
         toggle("steamTurbine", "The Steam Turbine turns while it boils water.");
         STEAM_TURBINE_RPM = BUILDER.comment("Rotation speed a Steam Turbine outputs while it boils.").defineInRange("steamTurbineRpm", 64, 1, 256);
@@ -1172,7 +1194,8 @@ public final class Config {
         SPIRE_CATALYSTS = BUILDER.comment("Items from #void_reclaimer:spire/catalysts one pulse burns.").defineInRange("catalysts", 1, 0, 64);
         SPIRE_WATER = BUILDER.comment("Millibuckets of Purified Water one pulse burns.").defineInRange("water", 8_000, 0, 1_000_000);
         SPIRE_SLURRY = BUILDER.comment("Millibuckets of Bio-Nutrient Slurry one pulse burns.").defineInRange("slurry", 4_000, 0, 1_000_000);
-        SPIRE_TANK = BUILDER.comment("Size of each of the Spire's two tanks, in millibuckets.").defineInRange("tank", 16_000, 1, 1_000_000);
+        SPIRE_OXYGEN = BUILDER.comment("Millibuckets of oxygen (#void_reclaimer:spire/oxygen) one pulse burns.").defineInRange("oxygen", 8_000, 0, 1_000_000);
+        SPIRE_TANK = BUILDER.comment("Size of each of the Spire's three tanks, in millibuckets.").defineInRange("tank", 16_000, 1, 1_000_000);
         SPIRE_CHARGE_TICKS = BUILDER.comment("Ticks a pulse charges for at 64 RPM, shorter when faster.").defineInRange("chargeTicks", 400, 1, 24_000);
         SPIRE_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pulse.").defineInRange("minRpm", 32, 0, 256);
         SPIRE_STRESS = BUILDER.comment("Stress the Spire needs, in SU per RPM.").defineInRange("stress", 32.0, 0.0, 1024.0);

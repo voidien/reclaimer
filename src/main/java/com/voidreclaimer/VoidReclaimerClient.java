@@ -69,12 +69,14 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.KnownBlackHolesPayload.clientHandler = com.voidreclaimer.client.hud.BlackHoleMarkLayer::onKnown;
         com.voidreclaimer.network.BlackHoleSightPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleFar::onSight;
         com.voidreclaimer.network.GravimeterPayload.clientHandler = com.voidreclaimer.client.hud.GravimeterLayer::onReading;
+        com.voidreclaimer.network.GravityFieldsPayload.clientHandler = com.voidreclaimer.client.ClientGravityFields::onFields;
         com.voidreclaimer.blackhole.BlackHoleGravity.clientHole = com.voidreclaimer.client.hud.ClientBlackHole::get;
         com.voidreclaimer.blackhole.BlackHoleGravity.clientHoleMadeUp = com.voidreclaimer.client.hud.ClientBlackHole::madeUp;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
         com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
+        com.voidreclaimer.network.DeathCoresPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onCores;
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
         com.voidreclaimer.network.GhostsPayload.clientHandler = com.voidreclaimer.client.render.WearGhostRenderer::onGhosts;
         com.voidreclaimer.network.BlueprintFilePayload.Data.clientHandler = com.voidreclaimer.client.render.BlueprintHolograms::onData;

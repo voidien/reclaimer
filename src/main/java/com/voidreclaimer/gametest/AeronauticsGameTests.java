@@ -2623,6 +2623,56 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1118c-helm-getg: a computer reads the G-force its vessel's blocks feel, in g: {@code getG()} gives the reading, the load and the
+     * limit. A vessel at rest reads 0 and 0 with the config's limit; one spun at 3 radians a second reads what {@link ShipG#of} reads of
+     * it, above 0, with a load above 0 and the same limit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aScriptReadsTheVesselsGForce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(442_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var ship = shipNamed(space, pos);
+                if (ship == null) {
+                    helper.fail("lost the ship: " + log);
+                    return;
+                }
+                var helm = helmOf(helper, space, pos);
+                java.util.Map<String, Double> rest = peripheral.getG(helm);
+                double limit = com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.get() ? com.voidreclaimer.Config.BLOCK_WEAR_G_LIMIT.get() : 0.0;
+                if (rest.get("reading") != 0.0 || rest.get("load") != 0.0 || rest.get("limit") != limit) {
+                    removeShip(server, space, pos);
+                    helper.fail("a vessel at rest should read {reading 0, load 0, limit " + limit + "}: " + rest);
+                    return;
+                }
+                com.voidreclaimer.debug.ShipSpeed.spin(ship, new Vec3(0.0, Math.toDegrees(3.0), 0.0));
+                helper.runAfterDelay(40, () -> {
+                    java.util.Map<String, Double> seen = peripheral.getG(helm);
+                    var read = com.voidreclaimer.ship.motion.ShipG.of(space, ship.getUniqueId());
+                    double reading = read == null ? -1.0 : read.reading();
+                    double load = read == null ? -1.0 : read.load();
+                    removeShip(server, space, pos);
+                    if (read == null || !(reading > 0.0)) {
+                        helper.fail("the spinning vessel was not read by ShipG: " + read + ", getG says " + seen);
+                    } else if (!(seen.get("reading") > 0.0) || Math.abs(seen.get("reading") - reading) > 0.05 * reading + 1.0e-6) {
+                        helper.fail("getG reads " + seen + " of a vessel ShipG reads at " + reading + " g");
+                    } else if (!(seen.get("load") > 0.0) || Math.abs(seen.get("load") - load) > 0.05 * load + 1.0e-6) {
+                        helper.fail("getG's load is " + seen.get("load") + ", ShipG's is " + load);
+                    } else if (seen.get("limit") != limit) {
+                        helper.fail("getG's limit is " + seen.get("limit") + ", the config's is " + limit);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        }));
+    }
+
+    /**
      * n1116z-ap-goggles-waits: the goggles say "A computer has the Helm" while the script flies the vessel, and "A computer waits for the
      * Helm" while a pilot sits at it (the script is there, and not kept). The state the Helm sends the goggles is 3 then, and 1 once the pilot
      * has left.
@@ -4191,7 +4241,7 @@ public final class AeronauticsGameTests {
     }
 
     /** The real computer aboard the vessel in {@link #aRealComputerDockedHearsOfTheDockAfterItsRestart}: its folder is {@code computercraft/computer/<id>}. */
-    private static final int REAL_DOCK_COMPUTER = 5_226_020;
+    private static final int REAL_DOCK_COMPUTER = 5_226_028;
 
     /**
      * PROGRESS 4815, n1112n with a real computer: the two tests above stand a script in for CC, so none showed that CC really starts a

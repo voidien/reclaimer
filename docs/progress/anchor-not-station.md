@@ -8,7 +8,7 @@ Known issue closed: an Anchor built into a ship assembled some other way (a Helm
 - **Generated.** `src/generated/.../en_us.json` was edited by hand to what `runData` writes (three keys, sorted); the ship's verify runs datagen and fails if it differs.
 - Closes: n1118g-anchor-not-station
 - **Faults seen to fail.** 5 of 5, `tools/fault.py` (log `rc-fault.log`). On `AnchorStateTest`: the two cases in `state` swapped; `NOT_ITS_STATION` set to 0; the use-line's key not chosen for state 4. On `StationAnchorScreenTest`: the amber branch removed. On the GameTest `anAnchorHoldsOnlyItsOwnStation`: `state()` told it is not aboard.
-- Not seen in a client yet: the new screen line, its colour and the hover (rule: text that states a rule is looked at in the test client).
+- Not seen in a client: the new screen line, its colour and the hover (rule: text that states a rule is looked at in the test client).
 
 ## Decisions pending (for the owner)
 - (n1119-anchor-amber) **The new state reads amber, not grey.** The page chose the state, not its colour. Default taken: amber (`Kit.CAUTION`), because it is a fault the player can fix by building the Anchor on the station's own vessel, where "Not a station yet" is a normal first step and stays grey. To change it, one line in `StationAnchorScreen.colour`.
