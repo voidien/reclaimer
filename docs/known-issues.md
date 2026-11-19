@@ -168,7 +168,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force wear's "furthest" is from the centre of mass, not the spin's axis: on a spinning vessel a block far along the axis wears before one on the rim that feels more. (wear-g, 2026-11-18, accepted)
 - A vessel's G-force load is not saved: one unloaded mid-turn starts again at none. (wear-g, 2026-11-18)
 - The wear readout names a missing block from its id, so a Hull Plate reads "Hull plating": its lines are English made on the server, which knows no block's name (Running row `n1118c-wear-holo-lines`). (drone-waiting-for, 2026-11-18, seen in a client)
-- `debug shipspin` and `debug shipspeed` say "Ship null" for a vessel with no name. (drone-waiting-for, 2026-11-18)
 
 ## CC: Tweaked
 
