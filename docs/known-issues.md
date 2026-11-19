@@ -157,6 +157,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Earth (`earth/`, `terraform/`)
 
+- A healed sector gets vanilla rain and thunder, with vanilla lightning and its fire, whenever the overworld storms: Earth's level follows the overworld's weather (it has skylight), the overworld's weather cycles though nobody is there, a healed sector becomes `minecraft:plains`, which has rain, and `RuinedEarthEffects` draws vanilla rain. A ruined sector gets none (its biome has no precipitation). Seen in a throwaway GameTest on 2026-11-19 (Earth raining and thundering at full strength, a plains column raining, a ruined one not); the Lightning Calls page's row `n1119h-light-vanilla` asks whether to switch it off. (watchdog-clock, 2026-11-19)
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
 
 ## UI and HUD
@@ -184,7 +185,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - `quick.sh scale N` leaves JEI's item list where it was until the screen reopens, and `quick.sh scale 4` does nothing at 1280 x 720. (UI 4.2b, 2026-11-07; Probe screen, 2026-11-12)
 - A level has one attractor, so a GameTest that sets one must stay beyond its reach (160 blocks for edge 8) from every other test. (A test black hole, 2026-11-08)
 - `tools/fault.py`: in a chain of six faults the last passed as if the code were good, and was caught when run alone; cause not found. Until it is, a fault not caught in a chain is run again alone. (A black hole's inner band, 2026-11-14. Not reproduced 2026-11-19: three unit faults in a row on one file, `core/RespawnCards.java`, were all caught; the fault missed on 2026-11-14 was a GameTest fault following another on its file, so the cause may lie in the GameTest path.)
-- The GameTest watchdog's clock starts when the mod loads, 15 to 20 s after the wrapper's, so a merely slow server is ended too; its dump has no timestamp. (A GameTest server ends itself, i031, 2026-11-12)
 - `debug use <pos>` runs only the server's half of a use, so a screen opened on the client alone shows nothing. (i174, 2026-11-12)
 - `debug lookups` traps only `getChunk` (not `getChunkFuture`); a lookup re-run on the main thread for another thread is recorded only on return; its GameTest scans from the far end of Sable's plot region. (i019, 2026-11-13)
 - `tools/ci_due.py` matches by words: `LevelChunk`/`ChunkAccess` named in a change and a datapack codec gaining a field both read as "due". (i019; ci_due counts a codec field, 2026-11-13) (accepted)
