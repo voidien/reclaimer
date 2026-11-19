@@ -419,6 +419,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue LIGHTNING_MONOLITH_REACH;
     public static final ModConfigSpec.IntValue LIGHTNING_WEAR_STRUCK;
     public static final ModConfigSpec.IntValue LIGHTNING_WEAR_TOUCHING;
+    public static final ModConfigSpec.DoubleValue LIGHTNING_BODY_SECTION;
+    public static final ModConfigSpec.DoubleValue LIGHTNING_BODY_ENERGY;
     public static final ModConfigSpec.IntValue MONOLITH_FE_PER_TICK;
     public static final ModConfigSpec.IntValue MONOLITH_FE_BUFFER;
     public static final ModConfigSpec.IntValue MONOLITH_LOGS;
@@ -810,6 +812,10 @@ public final class Config {
                 .defineInRange("lightningMonolithReach", 48, 0, 256);
         LIGHTNING_WEAR_STRUCK = BUILDER.comment("Wear stages a strike gives the block it hits, through block wear: a block without wear takes none.").defineInRange("lightningWearStruck", 2, 0, 8);
         LIGHTNING_WEAR_TOUCHING = BUILDER.comment("Wear stages a strike gives each block touching the one it hits.").defineInRange("lightningWearTouching", 1, 0, 8);
+        LIGHTNING_BODY_SECTION = BUILDER.comment("The share of its condition that a body's section loses when lightning strikes it in flight, less by its wear resistance; never below a tenth.")
+                .defineInRange("lightningBodySection", 0.1, 0.0, 1.0);
+        LIGHTNING_BODY_ENERGY = BUILDER.comment("The share of a full energy store that a body loses when lightning strikes it in flight; never below a tenth.")
+                .defineInRange("lightningBodyEnergy", 0.25, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("Dust Sensor and Vessel Sensor.").push("sensor");

@@ -12,7 +12,8 @@ import net.neoforged.bus.api.ICancellableEvent;
 /**
  * Lightning is about to strike during a Thunderstorm on ruined Earth (the Lightning Calls page, answered as recommended 2026-11-19), on the
  * game bus and the server side, after the strike has found what it hits and before anything happens. Cancel it and nothing happens: no
- * flash, no wear. Change the wear to make the strike harder or softer; a rod or a raised Monolith takes it with none.
+ * flash, no wear, no harm. Change the wear, or what a body struck loses, to make the strike harder or softer; a rod or a raised Monolith
+ * takes it with none.
  */
 public final class LightningStrikeEvent extends Event implements ICancellableEvent {
     /** What the strike hits. A fixed set: these are the things a strike can find. */
@@ -22,7 +23,9 @@ public final class LightningStrikeEvent extends Event implements ICancellableEve
         /** A lightning rod (`#void_reclaimer:lightning_rods`), on the ground or on a ship: it takes the strike, harmlessly. */
         ROD,
         /** A raised Monolith or Shield pylon: it takes the strike, harmlessly. */
-        MONOLITH
+        MONOLITH,
+        /** A body in flight ({@link #getBody}): its section hit and its energy take a share, never below the last tenth. */
+        BODY
     }
 
     private final ServerLevel level;
@@ -35,9 +38,24 @@ public final class LightningStrikeEvent extends Event implements ICancellableEve
     private final UUID ship;
     private int wearStruck;
     private int wearTouching;
+    @Nullable
+    private final ServerPlayer body;
+    @Nullable
+    private final String section;
+    private float sectionLoss;
+    private float energyLoss;
 
     public LightningStrikeEvent(ServerLevel level, ServerPlayer near, Vec3 spot, Target target, Vec3 at, BlockPos block, @Nullable UUID ship,
             int wearStruck, int wearTouching) {
+        this(level, near, spot, target, at, block, ship, wearStruck, wearTouching, null, null, 0f, 0f);
+    }
+
+    public LightningStrikeEvent(ServerLevel level, ServerPlayer near, Vec3 spot, Target target, Vec3 at, BlockPos block, @Nullable UUID ship,
+            int wearStruck, int wearTouching, @Nullable ServerPlayer body, @Nullable String section, float sectionLoss, float energyLoss) {
+        this.body = body;
+        this.section = section;
+        this.sectionLoss = Math.max(0f, sectionLoss);
+        this.energyLoss = Math.max(0f, energyLoss);
         this.level = level;
         this.near = near;
         this.spot = spot;
@@ -72,7 +90,7 @@ public final class LightningStrikeEvent extends Event implements ICancellableEve
         return at;
     }
 
-    /** The block struck: in the world, or in its ship's own space when {@link #getShip} is set. */
+    /** The block struck: in the world, or in its ship's own space when {@link #getShip} is set; for a body, the block it is in. */
     public BlockPos getBlock() {
         return block;
     }
@@ -99,5 +117,35 @@ public final class LightningStrikeEvent extends Event implements ICancellableEve
 
     public void setWearTouching(int wearTouching) {
         this.wearTouching = Math.max(0, wearTouching);
+    }
+
+    /** The body struck, for {@link Target#BODY}; null otherwise. */
+    @Nullable
+    public ServerPlayer getBody() {
+        return body;
+    }
+
+    /** The socket of the body's section hit, for {@link Target#BODY}; null otherwise, or for a body with no section. */
+    @Nullable
+    public String getSection() {
+        return section;
+    }
+
+    /** The share of its condition the body's section hit loses (0.1 by default; less by its wear resistance), never below the last tenth. */
+    public float getSectionLoss() {
+        return sectionLoss;
+    }
+
+    public void setSectionLoss(float sectionLoss) {
+        this.sectionLoss = Math.max(0f, sectionLoss);
+    }
+
+    /** The share of a full energy store the body struck loses (0.25 by default), never below the last tenth. */
+    public float getEnergyLoss() {
+        return energyLoss;
+    }
+
+    public void setEnergyLoss(float energyLoss) {
+        this.energyLoss = Math.max(0f, energyLoss);
     }
 }
