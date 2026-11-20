@@ -286,6 +286,16 @@ public final class ModBlocks {
 
     /** Every asteroid block: only the Mechanical Drill and the Matter Harvester break them. */
     public static final TagKey<Block> ASTEROID_BLOCKS = BlockTags.create(VoidReclaimer.id("asteroid_blocks"));
+    /**
+     * The blocks a drifting rock may be made of (asteroid/DriftingRocks): a small rock with any other block in it, or one beside it, stays
+     * where it is. Every asteroid block, at first.
+     */
+    public static final TagKey<Block> DRIFTING_ROCK = BlockTags.create(VoidReclaimer.id("drifting_rock"));
+    /**
+     * The blocks a drifting rock carries off when they touch it (asteroid/DriftingRocks), where any other block beside it keeps it still:
+     * snow layers, which settle on rocks high in deep space while it rains, at first.
+     */
+    public static final TagKey<Block> DRIFTS_ALONG = BlockTags.create(VoidReclaimer.id("drifts_along"));
 
     public static final DeferredBlock<AsteroidBlock> ASTEROID_SILICATE = asteroid("asteroid_silicate", DustKinds.SILICATE, MapColor.STONE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ICE = asteroid("asteroid_ice", DustKinds.ICE, MapColor.ICE);
