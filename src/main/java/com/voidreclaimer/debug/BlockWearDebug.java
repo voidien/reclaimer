@@ -14,12 +14,69 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code /void_reclaimer debug blockwear <pos> [set <stage> | wear <stages>]} (block wear, build order step 7): what stage a block is
  * at; {@code set} puts it at a stage straight away (no event, nothing breaks); {@code wear} wears it as anything else does, through
  * {@link BlockWearStage#wear} and its event, as the cause {@code void_reclaimer:command}. Aboard a vessel, the position is in the
- * vessel's own blocks.
+ * vessel's own blocks. With no position, each acts on the block the player looks at ({@link #looked}), aboard a vessel too, and
+ * {@code area <radius> <stage|random>} sets every block that wears round it ({@link #area}; the owner's idea n1117k-blockwear-look).
  */
 public final class BlockWearDebug {
     private static final String[] NAMES = {"whole", "worn", "damaged", "failing"};
+    /** How far the forms with no position look for a block, in blocks. */
+    public static final double LOOK_REACH = 64.0;
+    /** The widest {@code area}, in blocks round the looked-at block. */
+    public static final int MOST_RADIUS = 8;
+    /** {@link #area}'s stage for a stage of each block's own, picked at random. */
+    public static final int RANDOM = -1;
 
     private BlockWearDebug() {}
+
+    /**
+     * The block the command's player looks at, within {@link #LOOK_REACH}. Aboard a vessel Sable hands the hit back in the vessel's own
+     * blocks, the position the other forms take. Empty, with the reason sent, when the source is no player or the look meets no block.
+     */
+    public static java.util.Optional<BlockPos> looked(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
+            source.sendFailure(Component.literal("only a player looks at a block: give its position"));
+            return java.util.Optional.empty();
+        }
+        net.minecraft.world.phys.HitResult hit = player.pick(LOOK_REACH, 1f, false);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("look at a block within " + (int) LOOK_REACH + " blocks, or give its position"));
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(block.getBlockPos());
+    }
+
+    /**
+     * {@code debug blockwear area <radius> <stage|random>}: puts every block that wears within {@code radius} of {@code middle} (a ball,
+     * in the vessel's own blocks aboard one) at {@code stage}, or with {@link #RANDOM} each at a stage of its own from {@code random}, as
+     * {@link #set} does: no event, and nothing breaks. A block in a chunk that isn't loaded is passed over. Returns how many it set.
+     */
+    public static int area(CommandSourceStack source, BlockPos middle, int radius, int stage, net.minecraft.util.RandomSource random) {
+        ServerLevel level = source.getLevel();
+        int[] atStage = new int[BlockWearStage.FAILING + 1];
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-radius, -radius, -radius), middle.offset(radius, radius, radius))) {
+            if (pos.distSqr(middle) > (double) radius * radius || !level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (!BlockWearStage.wears(state)) {
+                continue;
+            }
+            int to = stage == RANDOM ? random.nextInt(BlockWearStage.FAILING + 1) : stage;
+            level.setBlock(pos, state.setValue(BlockWearStage.STAGE, to), Block.UPDATE_ALL);
+            atStage[to]++;
+        }
+        int set = java.util.Arrays.stream(atStage).sum();
+        StringBuilder line = new StringBuilder(set + " blocks that wear within " + radius + " of " + middle.toShortString() + " set");
+        if (set > 0) {
+            line.append(":");
+            for (int each = 0; each < atStage.length; each++) {
+                line.append(each == 0 ? " " : ", ").append(atStage[each]).append(" ").append(NAMES[each]);
+            }
+        }
+        String said = line.toString();
+        source.sendSuccess(() -> Component.literal(said), true);
+        return set;
+    }
 
     /** The block's stage; 0 for one that doesn't wear. */
     public static int show(CommandSourceStack source, BlockPos pos) {
