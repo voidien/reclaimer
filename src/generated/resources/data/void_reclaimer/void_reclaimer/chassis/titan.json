@@ -4,6 +4,9 @@
     "up": 0.5
   },
   "core_socket": "saucer",
+  "docks": [
+    "void_reclaimer:mech"
+  ],
   "size_class": "void_reclaimer:titan",
   "sockets": [
     {

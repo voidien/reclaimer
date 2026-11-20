@@ -101,10 +101,4 @@ public final class StationPeripheral implements GenericPeripheral {
     public final int getChestSize(StationCoreBlockEntity core) {
         return core.chestSlots();
     }
-
-    /** What the station's chest holds: slot number to {name, count}, empty slots left out. */
-    @LuaFunction(mainThread = true)
-    public final Map<Integer, Map<String, Object>> list(StationCoreBlockEntity core) {
-        return LuaValues.items(core.chest());
-    }
 }

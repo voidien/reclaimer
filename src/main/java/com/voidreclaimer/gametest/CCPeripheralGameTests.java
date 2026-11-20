@@ -1996,12 +1996,12 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize", "list");
+            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize");
             lua.setName(core, "Relay Nine");
             helper.assertTrue("Relay Nine".equals(lua.getName(core)) && !lua.isAssembled(core) && lua.getFilledSlots(core) == 0, "a fresh core reads wrongly");
             core.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
-            helper.assertTrue(lua.getChestSize(core) == com.voidreclaimer.Config.CORE_CHEST_SLOTS.get() && lua.list(core).size() == 1
-                    && Integer.valueOf(4).equals(lua.list(core).get(3).get("count")), "the core's chest by CC: " + lua.getChestSize(core) + " slots, " + lua.list(core));
+            helper.assertTrue(lua.getChestSize(core) == com.voidreclaimer.Config.CORE_CHEST_SLOTS.get() && ChestRead.filled(core.chest()).size() == 1
+                    && ChestRead.filled(core.chest()).get(3).getCount() == 4, "the core's chest by CC: " + lua.getChestSize(core) + " slots, " + ChestRead.filled(core.chest()));
             core.clearContent();
             helper.assertTrue(lua.getPosition(core).get("x") == pos.getX() + 0.5, "position " + lua.getPosition(core));
             var preview = lua.preview(core);
@@ -2022,7 +2022,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview",
-                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize", "list");
+                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize");
             anchor.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(anchor) == 500 && lua.getEnergyCapacity(anchor) == com.voidreclaimer.Config.ANCHOR_FE_BUFFER.get()
                     && lua.getEnergyUse(anchor) == com.voidreclaimer.Config.ANCHOR_FE_UPKEEP.get(), "the reserve reads " + lua.getEnergy(anchor) + " of " + lua.getEnergyCapacity(anchor) + ", use " + lua.getEnergyUse(anchor));

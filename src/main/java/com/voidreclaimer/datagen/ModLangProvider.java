@@ -1050,6 +1050,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.weather.strength", "%s, strength %s%%");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");
+        add("weather.void_reclaimer.thunderstorm", "Thunderstorm");
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
@@ -1344,6 +1345,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
+        add("goggles.void_reclaimer.station.not_its_station", "Not its station: %s blocks");
         add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");

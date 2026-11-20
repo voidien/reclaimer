@@ -22,14 +22,24 @@ public final class StationGoggles {
     /** Ticks a station's block count is kept before it is counted again: counting reads every cell of the station's box. */
     static final int COUNT_TICKS = 200;
 
-    /** What the goggles show. {@code blocks} is the station's count, 0 while the heart sits in the world. */
-    record State(String name, boolean assembled, int blocks, int max, double speed, double range) {
+    /**
+     * What the goggles show. {@code assembled}: the heart is built into a vessel; {@code itsStation}: that vessel is a station
+     * ({@link StationAssembly#isStation}), which an Anchor set on the hull of a Helm's vessel is not. {@code blocks} is the vessel's
+     * count, 0 while the heart sits in the world.
+     */
+    record State(String name, boolean assembled, boolean itsStation, int blocks, int max, double speed, double range) {
         static final State NONE = new State("", false, 0, 0, 1.0, 0.0);
+
+        /** A heart that is aboard a vessel is aboard its station, unless said otherwise. */
+        State(String name, boolean assembled, int blocks, int max, double speed, double range) {
+            this(name, assembled, assembled, blocks, max, speed, range);
+        }
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("name", name);
             tag.putBoolean("assembled", assembled);
+            tag.putBoolean("its_station", itsStation);
             tag.putInt("blocks", blocks);
             tag.putInt("max", max);
             tag.putDouble("speed", speed);
@@ -38,15 +48,19 @@ public final class StationGoggles {
         }
 
         static State read(CompoundTag tag) {
-            return new State(tag.getString("name"), tag.getBoolean("assembled"), tag.getInt("blocks"), tag.getInt("max"),
-                    tag.contains("speed") ? tag.getDouble("speed") : 1.0, tag.getDouble("range"));
+            boolean assembled = tag.getBoolean("assembled");
+            return new State(tag.getString("name"), assembled, tag.contains("its_station") ? tag.getBoolean("its_station") : assembled,
+                    tag.getInt("blocks"), tag.getInt("max"), tag.contains("speed") ? tag.getDouble("speed") : 1.0, tag.getDouble("range"));
         }
 
         void lines(List<Component> lines) {
             if (!name.isBlank()) {
                 MachineGoggles.say(lines, ChatFormatting.AQUA, "station.name", name);
             }
-            if (assembled) {
+            if (assembled && !itsStation) {
+                // Aboard a vessel that no heart assembled as a station (an Anchor set on a Helm's hull): the count is the vessel's, the limit is not its.
+                MachineGoggles.say(lines, ChatFormatting.GOLD, "station.not_its_station", blocks);
+            } else if (assembled) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.assembled", blocks, max);
             } else {
                 // Two short lines, not one long one: Jade sizes its box to the longest line, and at GUI 427 wide one line ran off the screen.
@@ -94,7 +108,8 @@ public final class StationGoggles {
         }
         ServerSubLevel ship = heart.ship();
         int blocks = blocks(heart);
-        return new State(heart.stationName(), ship != null, blocks, heart.maxBlocks(), heart.replicatorSpeed(), Config.STATION_RANGE.get());
+        return new State(heart.stationName(), ship != null, ship != null && StationAssembly.isStation(ship), blocks, heart.maxBlocks(),
+                heart.replicatorSpeed(), Config.STATION_RANGE.get());
     }
 
     /** Once a second on the server: tells the client when what the goggles say has changed. */

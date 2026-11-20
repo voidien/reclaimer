@@ -99,6 +99,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());
+        // Vanilla's rod takes a Thunderstorm's strikes, on the ground and aboard a ship (earth/Lightning).
+        tag(ModBlocks.LIGHTNING_RODS).add(net.minecraft.world.level.block.Blocks.LIGHTNING_ROD);
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

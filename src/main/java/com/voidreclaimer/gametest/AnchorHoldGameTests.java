@@ -162,6 +162,9 @@ public final class AnchorHoldGameTests {
                 try {
                     helper.assertTrue(speed(deck) > 0.9 && !anchor.holds() && !anchor.holding() && eventsOf(deck).isEmpty(), "an Anchor held a ship it did not assemble: " + facts);
                     helper.assertTrue(anchor.state() == AnchorRules.NOT_ITS_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
+                    String says = ClimateShieldGameTests.goggles(anchor::addMachineLines);
+                    helper.assertTrue(says.contains("Not its station: ") && says.contains(" blocks") && !says.contains("Assembled"),
+                            "the goggles on an Anchor aboard a vessel that is not its station said: " + says);
                 } catch (RuntimeException failed) {
                     deck.remove(space);
                     throw failed;
@@ -174,13 +177,61 @@ public final class AnchorHoldGameTests {
                     double left = speed(deck);
                     boolean holds = anchor.holds();
                     int state = anchor.state();
+                    String says = ClimateShieldGameTests.goggles(anchor::addMachineLines);
                     deck.remove(space);
                     helper.assertTrue(left == 0.0 && holds && state == AnchorRules.HOLDING && events.equals(List.of("anchored " + deck.ship().getUniqueId())),
                             "an Anchor did not hold a station another heart assembled: " + after);
+                    helper.assertTrue(says.contains("Assembled: ") && !says.contains("Not its station"), "the goggles on an Anchor of a station said: " + says);
                     helper.succeed();
                 });
             });
         });
+    }
+
+    /**
+     * A break that cuts a station in two leaves its heart's part the station (the owner's answer of 2026-11-19, {@code t1119d-station-split-heart}).
+     * Sable gives the vessel it keeps the station's user data and the piece none, whichever part the heart is on, so the test makes the state a
+     * split leaves directly: an Anchor aboard a vessel that is no station ("not its station"), and another vessel, a station that names this
+     * Anchor's id as the heart that assembled it with none aboard. Within the station lists' refresh the Anchor's vessel is the station: it holds,
+     * and the other vessel stays a station too, as an Anchor may hold a station whose heart is gone (the owner's answer of 2026-11-12).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_split_heart")
+    public static void aHeartCutOffFromItsStationMakesItsOwnVesselTheStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(8_200, 230, 0);
+        withDeck(helper, pos, false, (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            HeldDecks.Deck left = HeldDecks.build(space, pos.east(20), 2, new Quaterniond(), (level, top) -> { });
+            try {
+                helper.assertTrue(!StationAssembly.isStation(deck.ship()) && anchor.state() == AnchorRules.NOT_ITS_STATION,
+                        "the Anchor's vessel was a station before the cut: state " + anchor.state());
+                StationAssembly.mark(left.ship(), anchor);
+            } catch (RuntimeException failed) {
+                left.remove(space);
+                deck.remove(space);
+                throw failed;
+            }
+            waitForStation(helper, space, deck, left, anchor, 0);
+        });
+    }
+
+    private static void waitForStation(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, HeldDecks.Deck left, StationAnchorBlockEntity anchor, int waited) {
+        if (StationAssembly.isStation(deck.ship())) {
+            boolean named = anchor.id().equals(StationAssembly.heartOf(deck.ship()));
+            int state = anchor.state();
+            boolean leftStays = StationAssembly.isStation(left.ship());
+            left.remove(space);
+            deck.remove(space);
+            helper.assertTrue(named, "the vessel is a station, but not of the Anchor's id");
+            helper.assertTrue(state != AnchorRules.NOT_ITS_STATION && state != AnchorRules.NOT_A_STATION, "the Anchor on its own station reads state " + state);
+            helper.assertTrue(leftStays, "the other vessel stopped being a station");
+            helper.succeed();
+        } else if (waited >= 120) {
+            left.remove(space);
+            deck.remove(space);
+            helper.fail("the Anchor's vessel is no station 120 ticks after a station named the Anchor as its heart: state " + anchor.state());
+        } else {
+            helper.runAfterDelay(1, () -> waitForStation(helper, space, deck, left, anchor, waited + 1));
+        }
     }
 
     /**
