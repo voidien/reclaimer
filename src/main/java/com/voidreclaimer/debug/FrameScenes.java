@@ -16,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -26,7 +25,7 @@ import org.joml.Vector3d;
  * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. The decks'
  * fields reach 24 blocks, so a Shuttle fits in one and parks, and the decks stand 40 and 96 blocks east of the cube, clear of each other's fields. Each generator has
  * an endless FE source behind it, so the fields stay on. The hold rule needs config {@code gravity.holdBodies}
- * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three.
+ * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three, and takes any old copy of them, and their pigs, wherever they drifted to.
  */
 public final class FrameScenes {
     public static final String PREFIX = "Frames ";
@@ -43,7 +42,7 @@ public final class FrameScenes {
     /** How far east of the cube each deck is: far enough apart that no field of radius {@link #DECK_FIELD} reaches the cube's or the other deck's. */
     public static final int DECK_AT = 40;
     public static final int SPINNER_AT = 96;
-    /** How far from the cube's origin anything of the scene may be: its pigs are looked for this far out. */
+    /** How far from the cube's origin anything of the scene is built; a test looks for its pigs this far out (a rebuild looks everywhere). */
     public static final int REACH = 140;
 
     private FrameScenes() {}
@@ -57,15 +56,25 @@ public final class FrameScenes {
         return new TestScenes.View(Vec3.atCenterOf(origin).add(SPINNER_AT / 2.0, 14, -70), 0f, 15f);
     }
 
-    private static void remove(ServerLevel level, BlockPos origin) {
+    /**
+     * Takes down the scene's ships and its pigs: every ship named for the scene wherever it drifted to, and every tagged pig in the level
+     * (a pig stays where it stood when its deck went, so it is looked for everywhere and not within {@link #REACH} of the cube, the owner's
+     * idea n1119o-scene-pileup), then clears the blocks the scene stands on.
+     */
+    public static void remove(ServerLevel level, BlockPos origin) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         for (var ship : List.copyOf(container.getAllSubLevels())) {
             if (!ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(PREFIX)) {
                 container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
             }
         }
-        AABB area = new AABB(origin).inflate(REACH);
-        for (Entity entity : level.getEntities((Entity) null, area, e -> e.getTags().contains(TAG))) {
+        List<Entity> pigs = new java.util.ArrayList<>();
+        for (Entity entity : level.getAllEntities()) {
+            if (entity.getTags().contains(TAG)) {
+                pigs.add(entity);
+            }
+        }
+        for (Entity entity : pigs) {
             com.voidreclaimer.space.hold.Holds.release(entity);
             entity.discard();
         }

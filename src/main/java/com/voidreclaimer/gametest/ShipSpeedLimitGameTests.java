@@ -1089,6 +1089,15 @@ public final class ShipSpeedLimitGameTests {
                             passed.append(String.format(Locale.ROOT, " wall %d off: %.2f past its far face in %d ticks read, turned back at %.2f of its spin, "
                                     + "kept %.2f of it;", wallOff, deepest, samples.size(), reversed, kept));
                         }
+                        // n1117a-sweep-turn-lines: the turn stop is in the sweep's trace, taking the spin about y down and its energy with it.
+                        var traced = com.voidreclaimer.ship.motion.ShipSweeper.trace(beam);
+                        var turns = traced == null ? java.util.List.<com.voidreclaimer.debug.SweepTrace.Turned>of() : traced.steps().stream()
+                                .flatMap(step -> step.events.stream()).filter(event -> event instanceof com.voidreclaimer.debug.SweepTrace.Turned)
+                                .map(event -> (com.voidreclaimer.debug.SweepTrace.Turned) event).toList();
+                        if (turns.isEmpty() || !turns.stream().allMatch(turn -> turn.with().equals("the world") && turn.y() < 0.0 && turn.closing() > 0.0
+                                && turn.energyAfter() < turn.energyBefore())) {
+                            passed.append(String.format(Locale.ROOT, " wall %d off: its trace holds %d turn stops, %s;", wallOff, turns.size(), turns));
+                        }
                         var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(beam);
                         VoidReclaimer.LOGGER.info("SPINWALL {}", String.format(Locale.ROOT, "%d long at %.0f deg/s, wall %d off, %d steps a tick, %d ticks read: "
                                         + "at most %.2f past its far face, turned back at %.3f of its spin, kept %.3f of it; swept %s", 2 * half + 1, degrees,
@@ -1102,7 +1111,7 @@ public final class ShipSpeedLimitGameTests {
                             space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
                         }
                         if (++done[0] == SPIN_WALLS.length) {
-                            helper.assertTrue(passed.isEmpty(), "a spinning deck passed a wall, kept its turn into it or bounced back:" + passed);
+                            helper.assertTrue(passed.isEmpty(), "a spinning deck passed a wall, kept its turn into it, bounced back or left no turn stop in its trace:" + passed);
                             helper.succeed();
                         }
                     });

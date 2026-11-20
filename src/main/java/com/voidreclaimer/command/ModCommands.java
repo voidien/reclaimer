@@ -267,6 +267,28 @@ public final class ModCommands {
     }
 
     /** {@code debug jumpplaces}: a player's marks and known jump places, each with how far it is from them (or its dimension, elsewhere). */
+    /** {@code debug jumpgo}: starts {@code player}'s jump to a place they know, with the vessel they are aboard, as a pilot would. */
+    private static int jumpGo(CommandSourceStack source, ServerPlayer player, String place) {
+        var refusal = com.voidreclaimer.ship.jump.Jumps.startFor(player, place);
+        if (refusal != null) {
+            source.sendFailure(Component.literal("Refused: " + refusal.key()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Spooling for " + place), false);
+        return 1;
+    }
+
+    /** {@code debug jumpstop}: cancels the spool of the vessel {@code player} is aboard; nothing is paid. */
+    private static int jumpStop(CommandSourceStack source, ServerPlayer player) {
+        var ship = com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(player);
+        if (ship == null || !com.voidreclaimer.ship.jump.Jumps.cancel(player.server, ship.getUniqueId())) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + "'s vessel is not spooling"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Cancelled"), false);
+        return 1;
+    }
+
     private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
         var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
         source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
@@ -990,6 +1012,13 @@ public final class ModCommands {
                         .then(Commands.literal("jumpplaces")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("jumpgo")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpGo(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "place"))))))
+                        .then(Commands.literal("jumpstop")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> jumpStop(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
