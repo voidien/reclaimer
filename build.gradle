@@ -321,7 +321,7 @@ tasks.register('fastTest', Test) {
     exclude '**/ConfigConditionTest.class', '**/ItemsMadeCriterionTest.class', '**/LinkStateTest.class',
             '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class',
             '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class',
-            '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
+            '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/BodySplitTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
             '**/FabricatorJobTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class'
 }
 
