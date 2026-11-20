@@ -213,6 +213,28 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> SHUTTLE_NACELLE = section("shuttle_nacelle", BuiltinBodies.SHUTTLE_NACELLE, 3,
             s -> s.mass(0.4f).turn(0.2f).mount(ModuleKind.THRUSTER, 2));
 
+    // ---- Colossus sections (tier 3; the torso is the core section; the Mech's limbs fill the rest) ---------
+
+    /**
+     * The Colossus's core section. With the Mech's limbs on the other sockets, a basic body comes to the Calls' numbers (health 40, mass 8 with its modules,
+     * budget 12; row n1119m-colossus-numbers). The heavy pieces weigh 3.84 in all and the limbs 0.86, so the half turn of row n1119m-colossus-turn is
+     * turn 0.2 over mass 8: 60 degrees a second (3 s), see {@code BodyHeading}. Its reach is the +6 of row n1119m-colossus-reach (10.5 with the player's 4.5; the Mech's arms
+     * it keeps add 1 more).
+     */
+    public static final DeferredItem<SectionItem> COLOSSUS_TORSO = section("colossus_torso", BuiltinBodies.COLOSSUS_TORSO, 3,
+            s -> s.mass(1.7f).budget(6f).health(12f).reach(6f).intake(2f).rows(3).turn(0.05f).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 2)
+                    .mount(ModuleKind.STORAGE, 2).mount(ModuleKind.COSMETIC, 1).chassis(BuiltinBodies.COLOSSUS));
+    public static final DeferredItem<SectionItem> COLOSSUS_PELVIS = section("colossus_pelvis", BuiltinBodies.COLOSSUS_PELVIS, 3,
+            s -> s.mass(0.7f).budget(2f).health(6f).stability(0.2f).turn(0.05f).mount(ModuleKind.COSMETIC, 1));
+    public static final DeferredItem<SectionItem> COLOSSUS_HEAD = section("colossus_head", BuiltinBodies.COLOSSUS_HEAD, 3,
+            s -> s.mass(0.4f).health(4f).mount(ModuleKind.SENSOR, 3));
+    /** Two tool mounts a hand: the builder's (row n1119m-colossus-storage). */
+    public static final DeferredItem<SectionItem> COLOSSUS_HAND = section("colossus_hand", BuiltinBodies.COLOSSUS_HAND, 3,
+            s -> s.mass(0.25f).health(2f).mount(ModuleKind.TOOL, 2));
+    /** The jetpack and a second pair of storage mounts: what the hauler carries on its back. */
+    public static final DeferredItem<SectionItem> COLOSSUS_BACK_FRAME = section("colossus_back_frame", BuiltinBodies.COLOSSUS_BACK_FRAME, 3,
+            s -> s.mass(0.54f).budget(3f).health(6f).turn(0.1f).mount(ModuleKind.STORAGE, 2).mount(ModuleKind.THRUSTER, 1));
+
     // ---- Titan sections (tier 4; the saucer is the core section) -----------------------------------------
 
     public static final DeferredItem<SectionItem> TITAN_SAUCER = section("titan_saucer", BuiltinBodies.TITAN_SAUCER, 4,

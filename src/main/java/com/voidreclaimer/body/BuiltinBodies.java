@@ -27,9 +27,13 @@ public final class BuiltinBodies {
     public static final ResourceKey<SizeClass> SHIP_SIZE = sizeKey("ship");
     public static final ResourceKey<SizeClass> SHUTTLE_SIZE = sizeKey("shuttle");
     public static final ResourceKey<SizeClass> TITAN_SIZE = sizeKey("titan");
+    /** The Mech's shape at scale 5, about 9 blocks tall; the owner's answers of 2026-11-11 and the Colossus Calls of 2026-11-19 (`docs/design/body.md`, "Colossus"). */
+    public static final ResourceKey<SizeClass> COLOSSUS_SIZE = sizeKey("colossus");
 
     /** The same pods hold four times as much on a Titan, so it holds the most by a large margin: 5,000 of each dust with Mk II pods. */
     private static final double TITAN_STORAGE = 4.0;
+    /** The Colossus, a hauler on legs, holds twice what a Mech does with the same pods (the Calls, row n1119m-colossus-storage). */
+    private static final double COLOSSUS_STORAGE = 2.0;
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
             DRONE_SIZE, new SizeClass(0.4, 0),
@@ -38,7 +42,9 @@ public final class BuiltinBodies {
             // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
             // The Titan model is 7.7 blocks long at scale 1: at 8 it is about 61 blocks, and its flames reach 67.
-            TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking());
+            TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking(),
+            // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard and it can go down to Earth.
+            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE));
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
 
@@ -70,6 +76,13 @@ public final class BuiltinBodies {
     public static final ResourceLocation DORSAL_SPINE = id("dorsal_spine");
     public static final ResourceLocation VENTRAL_FIN = id("ventral_fin");
 
+    /** The Colossus's five heavy pieces (tier 3); every other socket takes the Mech's piece ({@link #PELVIS}, {@link #HEAD} and the rest, as well as these). */
+    public static final ResourceLocation COLOSSUS_TORSO = id("colossus_torso");
+    public static final ResourceLocation COLOSSUS_PELVIS = id("colossus_pelvis");
+    public static final ResourceLocation COLOSSUS_HEAD = id("colossus_head");
+    public static final ResourceLocation COLOSSUS_HAND = id("colossus_hand");
+    public static final ResourceLocation COLOSSUS_BACK_FRAME = id("colossus_back_frame");
+
     public static final ResourceLocation TITAN_SAUCER = id("titan_saucer");
     public static final ResourceLocation TITAN_NECK = id("titan_neck");
     public static final ResourceLocation TITAN_BRIDGE = id("titan_bridge");
@@ -92,6 +105,8 @@ public final class BuiltinBodies {
 
     public static final ResourceKey<Chassis> DRONE = chassisKey("drone");
     public static final ResourceKey<Chassis> MECH = chassisKey("mech");
+    /** The Mech's 16 sockets at scale 5, each taking a heavy piece or the Mech's own (the Colossus Calls, row n1119m-colossus-sockets). */
+    public static final ResourceKey<Chassis> COLOSSUS = chassisKey("colossus");
     public static final ResourceKey<Chassis> SHIP = chassisKey("ship");
     public static final ResourceKey<Chassis> TITAN = chassisKey("titan");
     /** A Titan's drive half on its own: the neck and all that hangs from it, flying apart from the saucer. */
@@ -148,6 +163,23 @@ public final class BuiltinBodies {
             mech.add(socket(side + "_foot", side + "_shin", 0, -6, 0, "legs", FOOT));
         }
         map.put(MECH, new Chassis(MECH_SIZE, "torso", List.copyOf(mech)).withWalks(true).withoutTrim().withDocks(List.of(DRONE)));
+
+        // The Mech's tree, the same ids and joints, so a Mech that takes a Colossus torso keeps every limb: a socket takes its heavy piece or the Mech's.
+        // It takes no docked body: the Mech's dock pairs are the modular body's (the Omen's), and the Calls did not ask for one.
+        List<Socket> colossus = new ArrayList<>();
+        for (Socket socket : mech) {
+            List<ResourceLocation> accepts = new ArrayList<>(socket.accepts());
+            switch (socket.id()) {
+                case "torso" -> accepts.set(0, COLOSSUS_TORSO);
+                case "head" -> accepts.add(COLOSSUS_HEAD);
+                case "pelvis" -> accepts.add(COLOSSUS_PELVIS);
+                case "back" -> accepts.add(COLOSSUS_BACK_FRAME);
+                case "left_hand", "right_hand" -> accepts.add(COLOSSUS_HAND);
+                default -> {}
+            }
+            colossus.add(new Socket(socket.id(), List.copyOf(accepts), socket.required(), socket.parent(), socket.pivot(), socket.area()));
+        }
+        map.put(COLOSSUS, new Chassis(COLOSSUS_SIZE, "torso", List.copyOf(colossus)).withWalks(true).withoutTrim());
 
         List<Socket> ship = new ArrayList<>();
         ship.add(root("keel", SHIP_KEEL, "core").withBoxes(shipBox(0, 2.815, -2.44, 3, 1.35, 10.88)));

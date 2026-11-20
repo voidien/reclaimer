@@ -74,8 +74,8 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too** (the owner, 2026-11-19, the ideas page): It mends bodies; the Swarm mends blocks from stock.
 - (t1119a-bridge-shows-g) **The `bridge` board shows the vessel's G, and `braking` warns of a burn over the limit** (the owner, 2026-11-19, the ideas page): The T14's. Both found scripts are older than the Helm's `getG()` (today).
 - (n1119l-shipg-reset) **A ship's G reading is reset after a deliberate teleport** (the owner, 2026-11-19, the ideas page): A debug teleport that changes a ship's speed may read as a G spike and wear blocks; not measured.
-- (n1119o-cc-off-by-one) **A found script whose count is one off (log 7's fourth broken script)** (the owner, 2026-11-19, the ideas page): Three kinds of broken found script exist; "a count is the only honest thing to leave behind".
-- (n1119o-cc-no-yield) **A found script that never waits (the fifth kind)** (the owner, 2026-11-19, the ideas page): The last kind from your first list: a loop with no `os.pullEvent`, which CC kills after a few seconds.
+- ~~(n1119o-cc-off-by-one) **A found script whose count is one off (log 7's fourth broken script)** (the owner, 2026-11-19, the ideas page).~~ **Already built (2026-11-17, `t1117f-stowage-built` on the Running page, merged as `1900f8d45`):** the fourth broken found script is `stowage`, an off-by-one at its loop's end.
+- (n1119o-cc-no-yield) **A found script that never waits (the fifth kind)** (the owner, 2026-11-19, the ideas page): The last kind from your first list: a loop with no `os.pullEvent`, which CC kills after a few seconds. **Held (the T14, 2026-11-20):** the Running page answered `t1117f-no-yield-script` "Leave it out" on 2026-11-17, and this "yes" came after it, so the two conflict; nothing is built until the owner says which stands (`docs/progress/colossus-pieces.md`, "Decisions pending").
 
 ### Tests and CI
 

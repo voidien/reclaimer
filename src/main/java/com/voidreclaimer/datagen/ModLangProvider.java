@@ -2149,6 +2149,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
         add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
         add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
+        add(ModItems.COLOSSUS_TORSO.get(), "Colossus Torso");
+        add(ModItems.COLOSSUS_PELVIS.get(), "Colossus Pelvis");
+        add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
+        add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
+        add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
+        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
         add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
         add(ModItems.TITAN_NECK.get(), "Titan Neck");
         add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
@@ -2189,6 +2195,9 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
                 java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
                 java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
+                java.util.Map.entry("colossus_torso", "Colossus torso"), java.util.Map.entry("colossus_pelvis", "Colossus pelvis"),
+                java.util.Map.entry("colossus_head", "Colossus head"), java.util.Map.entry("colossus_hand", "Colossus hand"),
+                java.util.Map.entry("colossus_back_frame", "Colossus back frame"),
                 java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
                 java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
                 java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
@@ -2200,6 +2209,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.chassis.ship", "Frigate");
         add("body.void_reclaimer.chassis.titan", "Titan");
         add("body.void_reclaimer.chassis.shuttle", "Shuttle");
+        add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
         add("body.void_reclaimer.area.core", "Core");
         add("body.void_reclaimer.area.sensors", "Sensors");
@@ -2237,6 +2247,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.size.mech", "Mech");
         add("body.void_reclaimer.size.ship", "Frigate");
         add("body.void_reclaimer.size.shuttle", "Shuttle");
+        add("body.void_reclaimer.size.colossus", "Colossus");
         add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
         add("body.void_reclaimer.casing.brass", "Brass");
