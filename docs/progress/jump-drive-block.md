@@ -13,6 +13,8 @@ Build order step 8, the jump drive (the Jump Drive page, rows `n1119l-jump-*`: "
 
 Seen to fail (`tools/fault.py`): with the tick's cap counted per call, with the drives aboard a deck not pooled, with a cable able to drain a drive, and with the charge not saved, the test fails all four times.
 
+Not seen in a client: the right-click readout, the goggles line and the placeholder texture; a look is planned in this stretch's client session (with `jade-sable-dev`).
+
 ## Decisions pending (for the owner)
 - (n1120l-jump-drive-price) **The Jump Drive's price and mass.** The page named the inputs, not the numbers. Default taken: 4 Superconductors, 8 Void Alloy and a Dense Core, dust 60 of each kind, 200 FE a tick for 60 s in the Fabricator; mass 2 (a Hull Battery's is 1.2). Placeholders, to tune with the jump's cost (`n1120i-jump-numbers`).
 
