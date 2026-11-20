@@ -3,8 +3,11 @@ package com.voidreclaimer.client;
 import com.mojang.brigadier.context.CommandContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.GravityFieldsPayload;
+import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravitySync;
+import com.voidreclaimer.space.NaturalFields;
+import com.voidreclaimer.space.SpinFields;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -119,7 +123,8 @@ public final class ClientGravityFields {
     /**
      * {@code /vrphoto fields}: the server's list beside the one this game's own loaded generators would make for the same place (the
      * placed sources whose fields come within {@link GravitySync#NEAR} blocks of the player), each field only one of them has, and
-     * which of the two flight reads, in chat and the log.
+     * which of the two flight reads, in chat and the log; then the pull each list gives at the player, and a spinning vessel's throw
+     * (the owner, 2026-11-19, n1119f-fields-pull).
      */
     private static int compare(CommandContext<CommandSourceStack> context) {
         Minecraft mc = Minecraft.getInstance();
@@ -128,6 +133,18 @@ public final class ClientGravityFields {
         }
         List<String> lines = new ArrayList<>(lines(sent, GravitySync.near(GravityFields.ownFields(mc.level), mc.player.position())));
         lines.add(forLevel(mc.level) != null ? "Flight reads the server's fields." : "Flight reads your game's own fields: no list from the server for this dimension yet.");
+        Vec3 at = mc.player.position();
+        Vec3 own = Vec3.ZERO;
+        for (GravityFields.Field field : GravityFields.ownFields(mc.level)) {
+            if (field.holds(at)) {
+                own = GravityField.add(own, field.pull(at));
+            }
+        }
+        for (GravityFields.Field field : NaturalFields.at(mc.level, at)) {
+            own = GravityField.add(own, field.pull(at));
+        }
+        lines.addAll(pullLines(forLevel(mc.level) != null ? GravityFields.fieldsOnly(mc.level, at) : null, own, SpinFields.pull(mc.level, at),
+                GravityFields.pull(mc.level, at)));
         for (String line : lines) {
             mc.gui.getChat().addMessage(Component.literal(line));
             VoidReclaimer.LOGGER.info("[fields] {}", line);
@@ -146,6 +163,26 @@ public final class ClientGravityFields {
         onlyServer.forEach(field -> out.add("  server only: " + describe(field)));
         onlyOwn.forEach(field -> out.add("  yours only: " + describe(field)));
         return out;
+    }
+
+    /**
+     * The pull lines of {@code /vrphoto fields}: what the server's fields ({@code server}, null with no list for here) and this game's own
+     * give at the player, a spinning vessel's throw there, and what flight feels of them all, each as a share of normal gravity and the
+     * way it pulls.
+     */
+    static List<String> pullLines(@Nullable Vec3 server, Vec3 own, Vec3 spin, Vec3 felt) {
+        return List.of("Pull at you, fields only: the server's " + (server == null ? "unknown (no list yet)" : pull(server)) + "; yours "
+                + pull(own), "Spin throw at you: " + pull(spin) + "; flight feels " + pull(felt));
+    }
+
+    /** A pull as "0.5 g toward (0.00, -1.00, 0.00)", or "none" where nothing can be felt ({@link GravityField#shown}). */
+    static String pull(Vec3 pull) {
+        String shown = GravityField.shown(pull);
+        if (shown == null) {
+            return "none";
+        }
+        Vec3 way = pull.normalize();
+        return String.format(Locale.ROOT, "%s g toward (%.2f, %.2f, %.2f)", shown, way.x, way.y, way.z);
     }
 
     private static String describe(GravitySync.Sent field) {
