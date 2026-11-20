@@ -59,6 +59,8 @@ public final class FarScreensFabricatorGameTests {
     private static final UUID SYNC_FAR_ROW = new UUID(178_540L, 2L);
     private static final UUID MINE_NEAR_ROW = new UUID(178_580L, 1L);
     private static final UUID MINE_FAR_ROW = new UUID(178_580L, 2L);
+    private static final UUID PAY_NEAR_ROW = new UUID(178_620L, 1L);
+    private static final UUID PAY_FAR_ROW = new UUID(178_620L, 2L);
     /** One iron ingot makes iron bars, behind the Restoration milestone ({@code gametest_pack}). */
     private static final ResourceLocation LOCKED = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/locked");
     /** Two iron ingots and five Metallic dust make two chains, with no milestone ({@code gametest_pack}). */
@@ -199,6 +201,93 @@ public final class FarScreensFabricatorGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /**
+     * A job queued from afar is paid from the storage alone, so a Fabricator set to pay from the body has nothing to pay it with: the action bar says
+     * so (for a recipe and for a tree), where "You haven't what that takes" would send the player looking for items. Set to anything else it still
+     * says what it always said, and at the block, where the body does pay, so does the body-only setting ({@code n1117i-far-body-pay-line}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aFarJobAtAFabricatorThatPaysFromTheBodyIsToldWhy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(178_620, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(at).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_620, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(PAY_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(PAY_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            try {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
+                // Two planks in the chest and four in the body: a stick takes two, so with the chest to pay from it is made.
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 2));
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 4));
+                fabricator.savePattern(ResourceLocation.withDefaultNamespace("oak_planks"), 16);
+                fabricator.savePattern(CHEST, 16);
+
+                GlobalPos place = GlobalPos.of(level.dimension(), at);
+                FarScreenPlaces.note(player, place);
+                Component refusal = FarMenus.open(player, place);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof FabricatorMenu, "the Fabricator did not open from afar: " + key(refusal));
+
+                fabricator.setPay(PayFrom.BODY);
+                said.clear();
+                helper.assertTrue(!FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().isEmpty(),
+                        "a far stick job was queued with the Fabricator set to pay from the body: " + fabricator.jobs().size() + " jobs");
+                helper.assertTrue(toldLast(said).equals("message.void_reclaimer.fabricator.far_pay_body"),
+                        "a far job refused for a body-only Fabricator was told as " + toldLast(said));
+                said.clear();
+                helper.assertTrue(!FabricatorActionPayload.queueTree(at, CHEST, 1).apply(player) && fabricator.jobs().isEmpty(),
+                        "a far tree was queued with the Fabricator set to pay from the body: " + fabricator.jobs().size() + " jobs");
+                helper.assertTrue(toldLast(said).equals("message.void_reclaimer.fabricator.far_pay_body"),
+                        "a far tree refused for a body-only Fabricator was told as " + toldLast(said));
+
+                // Set to pay from the storage, with too little in it, the refusal is the plain one: the body is not what is wrong.
+                fabricator.setPay(PayFrom.STORAGE);
+                chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 1));
+                said.clear();
+                helper.assertTrue(!FabricatorActionPayload.queue(at, STICK, 1).apply(player), "a stick job was queued with one plank in the chest");
+                helper.assertTrue(toldLast(said).equals("message.void_reclaimer.fabricator.missing_items"),
+                        "a far job short of planks was told as " + toldLast(said));
+
+                // The storage in reach again: queued, and told so.
+                chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+                fabricator.setPay(PayFrom.BOTH);
+                said.clear();
+                helper.assertTrue(FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().size() == 1,
+                        "a far stick job with two planks in the chest was not queued");
+                helper.assertTrue(toldLast(said).equals("message.void_reclaimer.fabricator.queued"), "a queued far job was told as " + toldLast(said));
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(PAY_NEAR_ROW).without(PAY_FAR_ROW));
+                player.closeContainer();
+                if (level.getBlockEntity(at.east()) instanceof ChestBlockEntity chest && level.getBlockEntity(at) instanceof FabricatorBlockEntity fabricator) {
+                    emptied(chest, fabricator);
+                }
+                level.removeBlock(at.east(), false);
+                level.removeBlock(at, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** The key of the last action-bar line the server sent, or what it was if it was not a translated one. */
+    private static String toldLast(java.util.List<net.minecraft.network.protocol.Packet<?>> said) {
+        for (int i = said.size() - 1; i >= 0; i--) {
+            if (said.get(i) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && chat.overlay()) {
+                return key(chat.content());
+            }
+        }
+        return "nothing";
     }
 
     /**

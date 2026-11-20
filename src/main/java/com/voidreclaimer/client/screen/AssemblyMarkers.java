@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.client.render.body.BoneProbe;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -12,7 +13,8 @@ import javax.annotation.Nullable;
 /**
  * Which of a body's attachment points the assembly view shows, and which one a click lands on. Sockets show first, and a selected
  * socket adds its mounts; a socket with no point of its own, as on rigs whose sections are not separate bones, shows its mounts
- * straight away. A point on the far side of the body is hidden, so you turn the model to reach it. Pure.
+ * straight away, and so do a frame's core mounts while a body is docked in it, since its core runs the frame from there. A point on the
+ * far side of the body is hidden, so you turn the model to reach it. Pure.
  */
 final class AssemblyMarkers {
     private AssemblyMarkers() {}
@@ -26,6 +28,15 @@ final class AssemblyMarkers {
      * @param farLimit a point with a smaller z is on the far side
      */
     static List<BoneProbe.Point> visible(List<BoneProbe.Point> all, @Nullable String selected, Predicate<String> inFilter, float farLimit) {
+        return visible(all, selected, inFilter, farLimit, false);
+    }
+
+    /**
+     * The points to show, with the core mounts shown at once when {@code docked}: a body is docked in this frame as its core (the
+     * modular body, PR 3e).
+     */
+    static List<BoneProbe.Point> visible(List<BoneProbe.Point> all, @Nullable String selected, Predicate<String> inFilter, float farLimit,
+                                         boolean docked) {
         Set<String> withPoint = new HashSet<>();
         for (BoneProbe.Point point : all) {
             if (point.kind() == BoneProbe.Kind.SOCKET) {
@@ -34,12 +45,18 @@ final class AssemblyMarkers {
         }
         List<BoneProbe.Point> shown = new ArrayList<>();
         for (BoneProbe.Point point : all) {
-            boolean relevant = point.kind() == BoneProbe.Kind.SOCKET || point.socket().equals(selected) || !withPoint.contains(point.socket());
+            boolean relevant = point.kind() == BoneProbe.Kind.SOCKET || point.socket().equals(selected) || !withPoint.contains(point.socket())
+                    || (docked && coreMount(point));
             if (relevant && inFilter.test(point.socket()) && point.at().z() >= farLimit) {
                 shown.add(point);
             }
         }
         return shown;
+    }
+
+    /** Whether {@code point} is a core module's mount: where a docked body sits as the frame's core. */
+    static boolean coreMount(BoneProbe.Point point) {
+        return point.mount() != null && point.mount().kind() == ModuleKind.CORE;
     }
 
     /** The point a click lands on: the closest within {@code radius} GUI pixels, the nearest to the viewer on a tie. */

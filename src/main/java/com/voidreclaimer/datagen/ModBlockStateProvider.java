@@ -219,6 +219,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         wearingCube(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()), modLoc("block/gondola_hull"));
         simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), cubeAll(ModBlocks.WIRED_HULL_PLATE.get()));
         simpleBlockWithItem(ModBlocks.HULL_BATTERY.get(), cubeAll(ModBlocks.HULL_BATTERY.get()));
+        simpleBlockWithItem(ModBlocks.JUMP_DRIVE.get(), cubeAll(ModBlocks.JUMP_DRIVE.get()));
         wiredConduit();
         storageLinkCable();
         var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));

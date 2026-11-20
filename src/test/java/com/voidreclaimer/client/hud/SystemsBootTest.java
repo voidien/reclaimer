@@ -32,6 +32,15 @@ class SystemsBootTest {
     }
 
     @Test
+    void aDockBootsEachTimeButNotAtTheFirstLook() {
+        assertTrue(SystemsBoot.docked(false, true), "a dock boots the frame");
+        assertFalse(SystemsBoot.docked(null, true), "a player who joins already docked");
+        assertFalse(SystemsBoot.docked(true, true), "still docked boots once");
+        assertFalse(SystemsBoot.docked(true, false), "an undock boots nothing");
+        assertFalse(SystemsBoot.docked(false, false));
+    }
+
+    @Test
     void theScanLineCrossesTheScreenInTheFirstHalfWhileTheWordsBlink() {
         assertEquals(0.0, SystemsBoot.at(0.0, false, 0).scan(), EPS);
         assertEquals(0.5, SystemsBoot.at(0.25, false, 5).scan(), EPS);

@@ -46,6 +46,7 @@
     "ChunkSerializerMixin",
     "ClickBreakReachMixin",
     "ClickUseReachMixin",
+    "FarMenuClickMixin",
     "ScreenReachMixin",
     "ScreenStillValidMixin",
     "PropulsionThrusterAccessor",

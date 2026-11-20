@@ -1,0 +1,16 @@
+## Jump drive PR 2b: the places a player can jump to, saved (2026-11-20)
+
+Build order step 8, the jump drive (the Jump Drive page, rows `n1119l-jump-*`: "Places: 'Mark here' points (named, per player, about 32) and points made by themselves"). The plan's PR 2b, first half: the saved list and the marks. The places that make themselves known (stations, Relays, Backup Cores, once a body of yours has been near) come next, as PR 2c.
+
+- `ship/jump/JumpPlaces`, pure: a player's marks (named, in the order made, a name once, ignoring case) and the places known to them (a kind, an id, a dimension, a name and where last seen, each kind and id once). A mark past the most is refused, never one dropped for it; a mark of a name already taken moves it and keeps its spot in the list. A kind no mod knows now is kept as saved, and a row that can't be read costs that row alone (`ModCodecs.eachOnItsOwn`).
+- `ship/jump/JumpMarks`: the player attachment `void_reclaimer:jump_places`, saved and kept on death, and "Mark here": at the middle of the vessel the body is aboard as the rest of the game counts it (`BlackHoleShips.vesselOf`: at its Helm or on a seat on it, standing on it, or held in its frame), else at the body's own spot. Config `jump.mostMarks`, 32. A name is kept clean (`JumpPlaces.cleanName`: no formatting codes or control characters, no spaces at the ends, at most 50 characters, an anvil's); one empty once clean is refused. A mark that can't be read is kept as saved and written back (`ModCodecs.keepingUnread`), as the player named it by hand; a known place that can't be read is dropped, as a body coming near makes it known again.
+- Debug: `debug jumpmark <player> <name>`, `debug jumpunmark <player> <name>` and `debug jumpplaces <player>` (the marks and the known places, with how far each is).
+- Tests: `JumpPlacesTest` (a mark past the most, a taken name, a known place kept once and moved, the save with a gone mod's kind, a bad mark kept and a bad known row dropped, the names kept clean), `JumpPlacesGameTests.aMarkAboardIsTheVesselsMiddleAndMarksOutliveADeath`, `aMarkAtAHelmIsItsVesselsMiddle`.
+- Docs: `docs/design/ships-and-stations.md` (the plan: PR 2b built, 2c next), `docs/debug-commands.md`.
+
+Reviewed (the reviewer agent, saved data): no serious finding; fixed from it: names cleaned and capped (a name past 65,535 bytes would have stopped the player's save), "aboard" as `vesselOf` counts it (a seat or a deck too), unread marks kept, and tests for the Helm, a bad known row and the names.
+
+Seen to fail (`tools/fault.py`): with a mark past the most let in, with the attachment not kept on death, and with a mark made aboard put at the player rather than the vessel's middle, the tests fail all three times; and with a seated pilot's Helm not counted, with a blank name let in, and with an unread mark not written back, three more.
+
+## Decisions pending (for the owner)
+- (n1120j-jump-place-tag) **A block tag for addons' place-makers.** The page's answer names a block tag for what makes a jump place, but the places the game knows come from lists kept by block entity (stations, Relays, Backup Cores), not by block. Default taken: no tag; a known place has an open kind (an id), so a later PR can let an addon add one by an event (`JumpPlaceEvent`, planned) rather than a tag. Reversible: a tag can be added beside it.
