@@ -234,7 +234,7 @@ public final class LinkWreckGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aWreckCannotBeBrokenByAccident(GameTestHelper helper) {
-        beside(helper, new BlockPos(81_500, 80, 0), (player, shell) -> {
+        beside(helper, new BlockPos(566_000, 80, 0), (player, shell) -> {
             ServerLevel level = player.serverLevel();
             shell.kill();
             // After the moment a hit leaves anything immune to the next.

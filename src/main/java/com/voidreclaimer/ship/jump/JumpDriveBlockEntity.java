@@ -1,0 +1,171 @@
+package com.voidreclaimer.ship.jump;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.registry.ModBlockEntities;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+/**
+ * A Jump Drive's charge (jump drive PR 3; the Jump Drive page, rows {@code n1119l-jump-*}): Forge Energy taken from any side, at most
+ * {@code jump.chargeRate} a tick, up to {@code jump.buffer}, saved with the block and filling only while its chunk is loaded. It gives none
+ * back: cables can't drain it. The drives on one vessel pool what they hold for a jump ({@link JumpDrives}); the jump itself comes in PR 4.
+ */
+public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+    private static final String CHARGE = "charge";
+    /** Ticks between checks of what the client's goggles show. */
+    private static final int REFRESH_TICKS = 20;
+
+    private final IEnergyStorage energy = new Energy();
+    private long stored;
+    /** The game tick {@link #takenInTick} counts for, so every source together gives at most the charge rate in one tick. */
+    private long tickOf = Long.MIN_VALUE;
+    private long takenInTick;
+    /** What the client was last sent for the goggles, so an unchanged drive sends nothing. */
+    private long sent = -1;
+
+    public JumpDriveBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.JUMP_DRIVE.get(), pos, state);
+    }
+
+    /** Forge Energy in, from any side, at most {@link #chargeRate()} a tick from every source together; none out. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    /** What it holds, in FE. */
+    public long stored() {
+        return stored;
+    }
+
+    /** The most it holds, in FE: config {@code jump.buffer}. */
+    public long capacity() {
+        return Config.JUMP_BUFFER.get();
+    }
+
+    /** The most it takes in a tick, in FE: config {@code jump.chargeRate}. */
+    public long chargeRate() {
+        return Config.JUMP_CHARGE_RATE.get();
+    }
+
+    /** Takes {@code amount} FE out for a jump, at most what it holds; what it took. */
+    public long spend(long amount) {
+        long taken = Math.max(0L, Math.min(amount, stored));
+        if (taken > 0) {
+            stored -= taken;
+            setChanged();
+        }
+        return taken;
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, JumpDriveBlockEntity drive) {
+        if (level.getGameTime() % REFRESH_TICKS == 0) {
+            long shown = drive.stored / 1000;
+            if (shown != drive.sent) {
+                drive.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** What the drives that jump with this one hold together: every drive aboard its vessel, or just this one off a vessel. */
+    public JumpDrives.Pool pool() {
+        return level instanceof net.minecraft.server.level.ServerLevel server ? JumpDrives.pool(server, worldPosition) : new JumpDrives.Pool(1, stored, capacity());
+    }
+
+    /** What a right-click says: this drive's charge, and the vessel's, the drives aboard it pooled. */
+    public Component readout() {
+        JumpDrives.Pool pool = pool();
+        return Component.translatable("message.void_reclaimer.jump_drive.charge", stored, capacity(), chargeRate(), pool.drives(), pool.stored(), pool.capacity());
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        lines.add(com.voidreclaimer.energy.EnergyLine.goggles(clamp(stored), clamp(capacity())));
+        lines.add(Component.translatable("goggles.void_reclaimer.jump_drive.rate", chargeRate()).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static int clamp(long fe) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, fe));
+    }
+
+    /** The client gets what the goggles show: what it holds. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putLong(CHARGE, stored);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0L, tag.getLong(CHARGE));
+    }
+
+    /** Takes up to the charge rate a tick from every source together, from any side, never past the buffer; gives nothing. */
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            long now = level == null ? 0L : level.getGameTime();
+            long taken = now == tickOf ? takenInTick : 0L;
+            long room = Math.max(0L, Math.min(capacity() - stored, chargeRate() - taken));
+            int accepted = (int) Math.max(0L, Math.min(maxReceive, room));
+            if (!simulate && accepted > 0) {
+                tickOf = now;
+                takenInTick = taken + accepted;
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return clamp(stored);
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return clamp(capacity());
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+}

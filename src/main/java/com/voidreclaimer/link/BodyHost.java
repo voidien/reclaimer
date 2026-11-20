@@ -4,6 +4,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModEntities;
+import com.voidreclaimer.registry.ModTags;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -229,7 +230,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
     @Override
     public void die(DamageSource source) {
         // What leaves no wreck (a black hole's edge) ends a shell as a wreck's death does: removed as killed, so the list marks it gone.
-        if (!level().isClientSide && role() == HostRole.SHELL && !source.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_WRECK)) {
+        if (!level().isClientSide && role() == HostRole.SHELL && !source.is(ModTags.LEAVES_NO_WRECK)) {
             Wrecks.make(this);
             // A new generation, as after a scrap: the list now says wreck, and the next thing to save it must not leave a chunk's shell under it.
             Links.salvaged(this);
@@ -249,10 +250,19 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
-    /** Whether a right-click is for this body: a wreck to salvage, or a shell to scrap with sneak held. */
+    /**
+     * Whether a right-click is for this body: a wreck to salvage, a shell to scrap with sneak held, or a parked frame to dock into whose chassis
+     * takes the body the player flies (modular body PR 3b), unless the player's active tool works on bodies ({@code #void_reclaimer:shell_tools},
+     * the Repair Arm), which keeps the click. Whose frame it is, is the server's to say: the client does not know a shell's owner.
+     */
     @Override
     public boolean usedByHand(Player player) {
-        return role() == HostRole.WRECK || role() == HostRole.SHELL && player.isSecondaryUseActive();
+        return role() == HostRole.WRECK || role() == HostRole.SHELL && (player.isSecondaryUseActive() || docksBy(player));
+    }
+
+    private boolean docksBy(Player player) {
+        return !Bodies.activeTool(player).is(ModTags.SHELL_TOOLS)
+                && Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(this).chassis()::takes).isPresent();
     }
 
     @Override
@@ -264,6 +274,8 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         if (player instanceof ServerPlayer server && !isDeadOrDying() && !Links.stale(this)) {
             if (scrap) {
                 Wrecks.scrap(server, this);
+            } else if (role() == HostRole.SHELL) {
+                Docks.say(server, Docks.dock(server, this));
             } else {
                 Wrecks.salvage(server, this);
             }

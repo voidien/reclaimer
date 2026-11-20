@@ -44,6 +44,15 @@ public final class SystemsBoot {
         return newest;
     }
 
+    /**
+     * Whether the body has just docked into a frame, which boots as a frame does ("Mech frame online", the Modular Body page, rows
+     * {@code n1119k-body-*}): it holds a docked body now and did not at the last look. Nothing at the first look ({@code before} null), when a
+     * player joins or comes back already docked. Each dock boots; only a frame's first time ever is a Journal row.
+     */
+    public static boolean docked(@Nullable Boolean before, boolean now) {
+        return before != null && !before && now;
+    }
+
     /** The text of a frame's Journal row when it has no line of its own. */
     public static final String FRAME_LOG = "hud.void_reclaimer.boot.log.frame";
 
