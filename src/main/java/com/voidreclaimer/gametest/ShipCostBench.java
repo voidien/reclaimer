@@ -1,8 +1,12 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.asteroid.DriftingRocks;
 import com.voidreclaimer.debug.HeavyShips;
 import com.voidreclaimer.debug.ShipCost;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,8 +14,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -89,6 +96,43 @@ public final class ShipCostBench {
         scaled(helper, "station 96", new BlockPos(304_000, 230, 3_000), level -> List.of(HeavyShips.station(level, new BlockPos(304_000, 230, 3_000), 96)));
     }
 
+    /**
+     * Drifting asteroids, plan PR 1 (build order step 8): 12 and 24 small rocks of the world's own sizes (3 to 8 blocks in radius),
+     * lifted by {@link DriftingRocks#lift} and drifting at its pushes and tumbles: what the page's "at most 12 round a player" costs, and
+     * twice that.
+     */
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "bench_8_drift_12")
+    public static void twelveDriftingRocksBench(GameTestHelper helper) {
+        scaled(helper, "drift 12", new BlockPos(347_000, 230, 11_000), level -> driftingRocks(level, new BlockPos(347_000, 230, 11_000), 12));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "bench_8_drift_24")
+    public static void twentyFourDriftingRocksBench(GameTestHelper helper) {
+        scaled(helper, "drift 24", new BlockPos(348_000, 230, 11_000), level -> driftingRocks(level, new BlockPos(348_000, 230, 11_000), 24));
+    }
+
+    /** {@code count} small rocks shaped as the field shapes them, 24 blocks apart in rows of six, each lifted and set drifting. */
+    private static List<?> driftingRocks(ServerLevel level, BlockPos at, int count) {
+        RandomSource random = RandomSource.create(at.asLong());
+        List<Object> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Vec3 center = Vec3.atCenterOf(at.offset((i % 6) * 24 - 60, 0, (i / 6) * 24 - 36));
+            double r = Mth.lerp(random.nextDouble(), 3, 8);
+            AsteroidBody body = new AsteroidBody(center, r, r * Mth.lerp(random.nextDouble(), 0.7, 1.0), r * Mth.lerp(random.nextDouble(), 0.7, 1.0),
+                    DustKinds.SILICATE, random.nextLong(), AsteroidBody.Size.SMALL);
+            List<BlockPos> blocks = DriftingRocks.blocksOf(body);
+            int reach = Mth.ceil(body.maxExtent()) + 1;
+            clear(level, BlockPos.containing(center), reach, reach, reach);
+            blocks.forEach(pos -> level.setBlock(pos, AsteroidChunkGenerator.blockFor(body.kind()), 2));
+            var ship = DriftingRocks.lift(level, blocks, DriftingRocks.motion(random));
+            if (ship == null) {
+                throw new IllegalStateException("Sable would not lift drifting rock " + i + " at " + center);
+            }
+            out.add(ship);
+        }
+        return out;
+    }
+
     private static void scaled(GameTestHelper helper, String name, BlockPos at, java.util.function.Function<ServerLevel, List<?>> build) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         List<ChunkPos> held = hold(space, at, 5);
@@ -126,6 +170,7 @@ public final class ShipCostBench {
                 VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
             }
             HeavyShips.removeAll(space);
+            DriftingRocks.drifting(space).forEach(ship -> DriftingRockGameTests.remove(space, ship));
             held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
             helper.succeed();
         });

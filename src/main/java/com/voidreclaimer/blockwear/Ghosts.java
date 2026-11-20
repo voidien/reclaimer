@@ -176,6 +176,24 @@ public final class Ghosts {
         data.setDirty();
     }
 
+    /** A ghost that stands and is shown. */
+    public static final String STANDING = "standing";
+    /** A ghost whose place is filled: the next look drops it. */
+    public static final String FILLED = "its place is filled, so the next look drops it";
+    /** A ghost that reaches no block of its vessel: the next look drops it. */
+    public static final String CUT_OFF = "it reaches no block of its ship, so the next look drops it";
+    /** A ghost where its vessel isn't loaded, or isn't now: kept, not judged and not shown. */
+    public static final String UNSEEN = "its ship isn't loaded there: kept, not shown";
+    /** A ghost whose block can't be read (its mod is gone): kept as saved, not shown. */
+    public static final String UNREAD = "its block can't be read: kept, not shown";
+
+    /** What a look makes of one ghost ({@link #STANDING}, {@link #FILLED}, ...), and its block when it stands. */
+    public record Verdict(BlockPos pos, String verdict, @Nullable BlockState state) {
+        public boolean standing() {
+            return state != null;
+        }
+    }
+
     /**
      * The ghosts of {@code vessel} still standing, by place, in the order they were left. A ghost whose place is filled goes; so does one
      * that no longer reaches a block of the vessel, touching one or through other ghosts that do (a split off part's ghosts, or a hole
@@ -183,27 +201,42 @@ public final class Ghosts {
      * whose block can't be read (its mod is gone).
      */
     public static Map<BlockPos, BlockState> of(ServerLevel level, UUID vessel) {
+        Map<BlockPos, BlockState> standing = new LinkedHashMap<>();
+        for (Verdict ghost : judge(level, vessel, true)) {
+            if (ghost.standing()) {
+                standing.put(ghost.pos(), ghost.state());
+            }
+        }
+        return standing;
+    }
+
+    /**
+     * Every ghost {@code vessel} keeps, in the order they were left, with what {@link #of} makes of it, none dropped: for
+     * {@code debug ghosts}, which so shows why a ghost goes before it goes.
+     */
+    public static java.util.List<Verdict> verdicts(ServerLevel level, UUID vessel) {
+        return judge(level, vessel, false);
+    }
+
+    /** Each ghost's verdict; with {@code drop}, the filled and the cut off go, as {@link #of} does. */
+    private static java.util.List<Verdict> judge(ServerLevel level, UUID vessel, boolean drop) {
         Data data = data(level);
         LinkedHashMap<Long, CompoundTag> ghosts = data.byVessel.get(vessel);
-        Map<BlockPos, BlockState> standing = new LinkedHashMap<>();
+        java.util.List<Verdict> verdicts = new java.util.ArrayList<>();
         if (ghosts == null) {
-            return standing;
+            return verdicts;
         }
         // Whose blocks each chunk holds, looked up once a chunk: a ghost is judged only where its own vessel is loaded.
         Map<Long, Optional<UUID>> owners = new HashMap<>();
-        // The open places: the vessel's, and still empty. A filled place's ghost goes now.
+        // The open places: the vessel's, and still empty. A filled place's ghost goes.
         Set<Long> open = new java.util.HashSet<>();
-        for (Iterator<Map.Entry<Long, CompoundTag>> it = ghosts.entrySet().iterator(); it.hasNext(); ) {
-            BlockPos pos = BlockPos.of(it.next().getKey());
+        Set<Long> filled = new java.util.HashSet<>();
+        for (long place : ghosts.keySet()) {
+            BlockPos pos = BlockPos.of(place);
             if (!vessel.equals(owner(level, pos, owners))) {
                 continue;
             }
-            if (!level.getBlockState(pos).isAir()) {
-                it.remove();
-                data.setDirty();
-            } else {
-                open.add(pos.asLong());
-            }
+            (level.getBlockState(pos).isAir() ? open : filled).add(place);
         }
         // Those that reach a block of the vessel: from each one touching a block, on through the open places beside it.
         Set<Long> reached = new java.util.HashSet<>();
@@ -226,23 +259,28 @@ public final class Ghosts {
         var blocks = level.holderLookup(Registries.BLOCK);
         for (Iterator<Map.Entry<Long, CompoundTag>> it = ghosts.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, CompoundTag> ghost = it.next();
-            if (!open.contains(ghost.getKey())) {
-                continue;
+            BlockPos pos = BlockPos.of(ghost.getKey());
+            String verdict;
+            BlockState state = null;
+            if (filled.contains(ghost.getKey()) || open.contains(ghost.getKey()) && !reached.contains(ghost.getKey())) {
+                verdict = filled.contains(ghost.getKey()) ? FILLED : CUT_OFF;
+                if (drop) {
+                    it.remove();
+                    data.setDirty();
+                }
+            } else if (!open.contains(ghost.getKey())) {
+                verdict = UNSEEN;
+            } else {
+                BlockState read = read(blocks, ghost.getValue());
+                state = read != null && !read.isAir() ? read : null;
+                verdict = state != null ? STANDING : UNREAD;
             }
-            if (!reached.contains(ghost.getKey())) {
-                it.remove();
-                data.setDirty();
-                continue;
-            }
-            BlockState state = read(blocks, ghost.getValue());
-            if (state != null && !state.isAir()) {
-                standing.put(BlockPos.of(ghost.getKey()), state);
-            }
+            verdicts.add(new Verdict(pos, verdict, state));
         }
-        if (ghosts.isEmpty()) {
+        if (drop && ghosts.isEmpty()) {
             data.byVessel.remove(vessel);
         }
-        return standing;
+        return verdicts;
     }
 
     /** The vessel whose blocks hold {@code pos}'s chunk, or null (the world, a plot no vessel holds now, or one not loaded). */

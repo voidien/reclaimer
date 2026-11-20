@@ -10,7 +10,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * Fired on the game bus (server side) when a watch drone (a Helper Drone set to watch from a Charging Pad) is about to warn of something:
- * the weather of its level changing, or debris rocks on course for the place it watches. Cancel it and nobody is told: no line on anyone's
+ * the weather of its level changing, or rocks on course for the place it watches: debris, and drifting rocks coming nearer. Cancel it and nobody is told: no line on anyone's
  * screen and no computer event at the pad. It fires once per change, not every second.
  */
 public class WatchDroneWarningEvent extends Event implements ICancellableEvent {
@@ -24,7 +24,7 @@ public class WatchDroneWarningEvent extends Event implements ICancellableEvent {
         ACTIVE,
         /** The storm warned of is over. */
         OVER,
-        /** Debris rocks are on course for the place watched: {@link #getRocks} of them. */
+        /** Rocks are on course for the place watched, debris and drifting rocks together: {@link #getRocks} of them. */
         ROCKS
     }
 
