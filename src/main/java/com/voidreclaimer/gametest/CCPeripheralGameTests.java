@@ -1622,6 +1622,58 @@ public final class CCPeripheralGameTests {
     }
 
     /**
+     * A computer listening to a Mag Clamp hears vr_mag_locked with the held vessel's id when the clamp holds one, and vr_mag_let_go with
+     * why and the id when it lets go; nothing for the lock about to be made ({@code MagClampEvent.Lock}), for a broken clamp, which has no
+     * computer left, for a computer not listening or one that stopped (n1117d-clamp-cc-event). The events are posted as the clamp posts
+     * them; MagClampGameTests has the clamp post them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void listeningComputersHearAMagClampHoldAndLetGoOfAVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_450, 80, 200);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
+            Lookup atClamp = Lookup.whole(level, pos);
+            TestComputer listening = new TestComputer("back");
+            TestComputer deaf = new TestComputer("left");
+            TestComputer stopped = new TestComputer("right");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(listening, "listen")[0]), "the clamp's listen() did not answer true");
+                helper.assertTrue(Boolean.FALSE.equals(atClamp.call(listening, "listen")[0]), "a second listen() did not answer false");
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(stopped, "listen")[0]), "the second computer's listen() did not answer true");
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(stopped, "stopListening")[0]), "stopListening() did not answer true");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            java.util.UUID vessel = java.util.UUID.randomUUID();
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.Lock(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel));
+            helper.assertTrue(listening.events.isEmpty(), "the lock about to be made was told: " + describe(listening));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.Locked(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.RELEASED));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.LOST));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.BROKEN));
+            helper.assertTrue(listening.events.size() == 3, "the clamp's computer got " + describe(listening));
+            Object[] locked = listening.events.get(0);
+            Object[] released = listening.events.get(1);
+            Object[] lost = listening.events.get(2);
+            helper.assertTrue(locked.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.MAG_LOCKED.equals(locked[0]) && "vr_mag_locked".equals(locked[0])
+                    && "back".equals(locked[1]) && vessel.toString().equals(locked[2]), "the lock reads " + describe(listening));
+            helper.assertTrue(released.length == 4 && "vr_mag_let_go".equals(released[0]) && "back".equals(released[1]) && "released".equals(released[2])
+                    && vessel.toString().equals(released[3]), "the letting go reads " + describe(listening));
+            helper.assertTrue(lost.length == 4 && "vr_mag_let_go".equals(lost[0]) && "lost".equals(lost[2]) && vessel.toString().equals(lost[3]),
+                    "the loss reads " + describe(listening));
+            helper.assertTrue(deaf.events.isEmpty() && stopped.events.isEmpty(), "a computer that was not listening heard: " + describe(deaf) + describe(stopped));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
      * CC events, PR 2: a computer listening to a Cargo Railgun gets vr_railgun_fired when it fires, with its Catcher's place and how
      * many stacks went, and one listening to the Catcher gets vr_railgun_arrived when the crate is caught. A shot an addon refused
      * queues nothing, and neither end hears the other's event.

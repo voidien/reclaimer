@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.Optional;
+import java.util.List;
 import java.util.Map;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModDataComponents;
@@ -387,5 +388,77 @@ public final class ExtensionGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * {@code ShipCrashEvent} says what the hit would do to its block (the owner's yes of 2026-11-19, {@code n1117k-crash-event-stages}),
+     * as the test listener hears it: a whole gondola hull (hardness 1.5) hit at 1.6 would wear one stage and stay, at 3.3 three and stay,
+     * with no limit four (past failing) and break; a failing one hit at 0.4 would wear one stage and still break; stone, which does not
+     * wear, has no stages and breaks. The stages are the hit's own, before a {@code BlockWearEvent} listener changes them: a block
+     * whose wear an addon doubles is told one stage and stays, and then wears two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrashEventSaysWhetherTheHitWearsItsBlockOrBreaksIt(GameTestHelper helper) {
+        net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(405_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 5, () -> {
+            net.minecraft.server.level.ServerLevel space = TestPlayers.deepSpace(helper);
+            net.minecraft.core.BlockPos hit16 = at;
+            net.minecraft.core.BlockPos hit33 = at.east(2);
+            net.minecraft.core.BlockPos hitAll = at.east(4);
+            net.minecraft.core.BlockPos failing = at.west(2);
+            net.minecraft.core.BlockPos stone = at.west(4);
+            net.minecraft.core.BlockPos doubled = at.north(2);
+            java.util.List<net.minecraft.core.BlockPos> tracked = java.util.List.of(hit16, hit33, hitAll, failing, stone, doubled);
+            try {
+                net.minecraft.world.level.block.state.BlockState whole = com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get().defaultBlockState();
+                for (net.minecraft.core.BlockPos pos : tracked) {
+                    TestEventListeners.CRASH_TOLD.put(pos.immutable(), new java.util.concurrent.CopyOnWriteArrayList<>());
+                }
+                TestEventListeners.WEAR_DOUBLED.add(doubled);
+                for (net.minecraft.core.BlockPos pos : List.of(hit16, hit33, hitAll, doubled)) {
+                    space.setBlock(pos, whole, 3);
+                }
+                space.setBlock(failing, whole.setValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, com.voidreclaimer.api.blockwear.BlockWearStage.FAILING), 3);
+                space.setBlock(stone, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+
+                com.voidreclaimer.ship.ShipCrash.hit(space, hit16, 10.0, 1.6);
+                com.voidreclaimer.ship.ShipCrash.hit(space, hit33, 10.0, 3.3);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, hitAll, 10.0);
+                com.voidreclaimer.ship.ShipCrash.hit(space, failing, 10.0, 0.4);
+                com.voidreclaimer.ship.ShipCrash.hit(space, stone, 10.0, 10.0);
+                com.voidreclaimer.ship.ShipCrash.hit(space, doubled, 10.0, 1.6);
+
+                helper.assertTrue(told(hit16).equals(List.of("1 stays")) && stageOf(space, hit16) == com.voidreclaimer.api.blockwear.BlockWearStage.WORN,
+                        "a hit of 1.6 on a whole hull was told " + told(hit16) + " and left " + space.getBlockState(hit16));
+                helper.assertTrue(told(hit33).equals(List.of("3 stays")) && stageOf(space, hit33) == com.voidreclaimer.api.blockwear.BlockWearStage.FAILING,
+                        "a hit of 3.3 on a whole hull was told " + told(hit33) + " and left " + space.getBlockState(hit33));
+                helper.assertTrue(told(hitAll).equals(List.of("4 breaks")) && space.getBlockState(hitAll).isAir(),
+                        "a hit with no limit on a whole hull was told " + told(hitAll) + " and left " + space.getBlockState(hitAll));
+                helper.assertTrue(told(failing).equals(List.of("1 breaks")) && space.getBlockState(failing).isAir(),
+                        "a hit of 0.4 on a failing hull was told " + told(failing) + " and left " + space.getBlockState(failing));
+                helper.assertTrue(told(stone).equals(List.of("0 breaks")) && space.getBlockState(stone).isAir(),
+                        "a hit on stone was told " + told(stone) + " and left " + space.getBlockState(stone));
+                helper.assertTrue(told(doubled).equals(List.of("1 stays")) && stageOf(space, doubled) == com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED,
+                        "a hit on a block whose wear an addon doubles was told " + told(doubled) + " and left " + space.getBlockState(doubled));
+                helper.succeed();
+            } finally {
+                TestEventListeners.WEAR_DOUBLED.remove(doubled);
+                tracked.forEach(TestEventListeners.CRASH_TOLD::remove);
+                for (net.minecraft.core.BlockPos pos : tracked) {
+                    space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+                space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(8))
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        });
+    }
+
+    /** What the test listener heard of the crashes at {@code pos}: see {@code TestEventListeners.CRASH_TOLD}. */
+    private static List<String> told(net.minecraft.core.BlockPos pos) {
+        return List.copyOf(TestEventListeners.CRASH_TOLD.get(pos));
+    }
+
+    private static int stageOf(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return com.voidreclaimer.api.blockwear.BlockWearStage.of(level.getBlockState(pos));
     }
 }
