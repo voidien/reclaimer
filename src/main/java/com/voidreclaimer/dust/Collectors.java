@@ -56,8 +56,8 @@ public final class Collectors {
         if (!Config.COLLECTOR_ENABLED.get() || dustGain <= 0f || !Energy.canPowerSystems(player)) {
             return;
         }
-        for (ItemStack module : Bodies.data(player).modules().values()) {
-            ModuleStats stats = Parts.module(module);
+        for (com.voidreclaimer.body.Docking.Fitted fitted : com.voidreclaimer.body.Docking.working(Bodies.data(player))) {
+            ModuleStats stats = Parts.module(fitted.stack());
             ResourceLocation output = stats == null || stats.collector().isEmpty() ? null : stats.collector().get().outputs().get(kind);
             if (output == null || !hasRoom(player)) {
                 continue;

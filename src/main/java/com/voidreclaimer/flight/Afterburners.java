@@ -8,7 +8,6 @@ import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -49,8 +48,8 @@ public final class Afterburners {
     /** The strongest Afterburner on the body; two don't add up. */
     private static ModuleStats.Afterburner best(ServerPlayer player) {
         ModuleStats.Afterburner best = null;
-        for (ItemStack stack : Bodies.data(player).modules().values()) {
-            ModuleStats module = Parts.module(stack);
+        for (com.voidreclaimer.body.Docking.Fitted fitted : com.voidreclaimer.body.Docking.working(Bodies.data(player))) {
+            ModuleStats module = Parts.module(fitted.stack());
             if (module != null && module.afterburner().isPresent() && (best == null || module.afterburner().get().speedFactor() > best.speedFactor())) {
                 best = module.afterburner().get();
             }

@@ -3,12 +3,9 @@ package com.voidreclaimer.flight;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.body.Parts;
-import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * A Mag Boots module's work (held bodies plan step 4.2): a body without legs that carries one on a section that still works has
@@ -23,9 +20,9 @@ public final class BootModules {
     public static ModuleStats.MagBoots of(Player player) {
         BodyData body = Bodies.data(player);
         ModuleStats.MagBoots best = null;
-        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
-            ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.magBoots().isPresent() && Wear.effect(body, entry.getKey()) > 0f
+        for (com.voidreclaimer.body.Docking.Fitted entry : com.voidreclaimer.body.Docking.working(body)) {
+            ModuleStats module = Parts.module(entry.stack());
+            if (module != null && module.magBoots().isPresent() && entry.effect() > 0f
                     && (best == null || module.magBoots().get().energyFactor() < best.energyFactor())) {
                 best = module.magBoots().get();
             }

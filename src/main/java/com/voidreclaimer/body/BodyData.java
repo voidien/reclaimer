@@ -396,14 +396,18 @@ public final class BodyData implements BodyParts {
         return modules.values();
     }
 
+    /** Whether a module of {@code kind} that passes {@code test} works in this body: with a body docked, as {@link Docking#working} says. */
     @Override
     public boolean hasInstalled(ModuleKind kind, Predicate<ItemStack> test) {
-        for (Map.Entry<Mount, ItemStack> entry : modules.entrySet()) {
-            if (entry.getKey().kind() == kind && test.test(entry.getValue())) {
-                return true;
+        if (docked == null) {
+            for (Map.Entry<Mount, ItemStack> entry : modules.entrySet()) {
+                if (entry.getKey().kind() == kind && test.test(entry.getValue())) {
+                    return true;
+                }
             }
+            return false;
         }
-        return false;
+        return Docking.working(this).stream().anyMatch(fitted -> fitted.mount().kind() == kind && test.test(fitted.stack()));
     }
 
     // ---- stats cache --------------------------------------------------------------------------------------
