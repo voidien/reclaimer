@@ -2,10 +2,13 @@ package com.voidreclaimer.ship.jump;
 
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -16,7 +19,15 @@ public final class JumpDrives {
     private JumpDrives() {}
 
     /** What the drives of one vessel hold together, in FE. */
-    public record Pool(int drives, long stored, long capacity) {}
+    public record Pool(int drives, long stored, long capacity) {
+        /** No drives: what a list read from no vessel shows. */
+        public static final Pool NONE = new Pool(0, 0L, 0L);
+        public static final StreamCodec<ByteBuf, Pool> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Pool::drives,
+                ByteBufCodecs.VAR_LONG, Pool::stored,
+                ByteBufCodecs.VAR_LONG, Pool::capacity,
+                Pool::new);
+    }
 
     /** The drives aboard the vessel the block at {@code pos} is part of, in a fixed order; just the one at {@code pos} off a vessel. */
     public static List<JumpDriveBlockEntity> with(ServerLevel level, BlockPos pos) {

@@ -122,7 +122,7 @@ public final class JumpList {
         }
         List<Row> rows = rows(placesOf(player), Jumps.lookAt(level, ship));
         if (ship == null) {
-            return new JumpListPayload(rows, false, 0, 0L, 0L, "", 0);
+            return new JumpListPayload(rows, false, JumpDrives.Pool.NONE, "", 0, Optional.ofNullable(drive));
         }
         ServerSubLevel seat = Jumps.seatedAt(player);
         if (seat == null || !seat.getUniqueId().equals(ship.getUniqueId())) {
@@ -130,10 +130,9 @@ public final class JumpList {
             rows = rows.stream().map(row -> row.ready() ? new Row(row.name(), row.kind(), row.distance(), row.cost(), JumpRefusal.NOT_SEATED.key()) : row)
                     .toList();
         }
-        JumpDrives.Pool pool = JumpDrives.pool(level, ship);
         Jumps.Spool spool = Jumps.spooling(ship.getUniqueId());
-        return new JumpListPayload(rows, true, pool.drives(), pool.stored(), pool.capacity(), spool == null ? "" : spool.place(),
-                spool == null ? 0 : (int) Math.min(Integer.MAX_VALUE, spool.ticksLeft(level.getGameTime())));
+        return new JumpListPayload(rows, true, JumpDrives.pool(level, ship), spool == null ? "" : spool.place(),
+                spool == null ? 0 : (int) Math.min(Integer.MAX_VALUE, spool.ticksLeft(level.getGameTime())), Optional.ofNullable(drive));
     }
 
     /** A choice from the list: {@code player} jumps the vessel they are aboard to {@code place}, or with {@code cancel} stops its spool. */

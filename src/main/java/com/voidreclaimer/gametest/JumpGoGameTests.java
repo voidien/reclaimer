@@ -364,7 +364,7 @@ public final class JumpGoGameTests {
                 away.setData(ModAttachments.JUMP_PLACES, places);
                 try {
                     var list = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
-                    helper.assertTrue(list.aboard() && list.drives() == 1 && list.stored() == buffer && list.spool().isEmpty(), "the list's vessel reads " + list);
+                    helper.assertTrue(list.aboard() && list.pool().drives() == 1 && list.pool().stored() == buffer && list.spool().isEmpty(), "the list's vessel reads " + list);
                     helper.assertTrue(list.rows().size() == 2 && list.rows().get(0).name().equals("Near") && list.rows().get(0).ready()
                             && Math.abs(list.rows().get(0).distance() - 600) < 0.01 && list.rows().get(0).cost() > 0
                             && list.rows().get(1).reason().equals("too_far"), "the rows read " + list.rows());
