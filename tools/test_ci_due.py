@@ -96,20 +96,21 @@ class Due(unittest.TestCase):
         self.write(JAVA + "body/Body.java", "class Body { void save(CompoundTag tag) {} }\n")
         self.commit("save")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge may touch saved data (Body.java: CompoundTag)", line)
+        self.assertIn("due now: this merge may touch saved data (Body.java: CompoundTag;", line)
+        self.assertTrue(line.endswith("(Body.java: CompoundTag; 4 of 10 game-code merges)."), line)
         self.assertIn("Code merges since: 4.", handoff)
 
     def test_a_codec_field_is_saved_data(self):
         self.write(JAVA + "replicator/Job.java", "class Job { Codec<Job> C = r.group(Codec.INT.optionalFieldOf(\"id\", 0).forGetter(Job::id)); }\n")
         self.commit("a field")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge may touch saved data (Job.java: optionalFieldOf)", line)
+        self.assertIn("due now: this merge may touch saved data (Job.java: optionalFieldOf;", line)
         self.assertIn("Code merges since: 4.", handoff)
         self.git("branch", "-f", "base")
         self.write(JAVA + "replicator/Order.java", "class Order { Codec<Order> C = r.group(Codec.INT.fieldOf(\"id\").forGetter(Order::id)); }\n")
         self.commit("a required field")
         line, _ = self.run_tool()
-        self.assertIn("may touch saved data (Order.java: fieldOf)", line)
+        self.assertIn("may touch saved data (Order.java: fieldOf;", line)
 
     def test_a_codec_field_in_a_gametest_is_not_saved_data(self):
         self.write(JAVA + "gametest/JobGameTests.java", "class JobGameTests { Object c = Codec.INT.fieldOf(\"id\"); }\n")
@@ -123,23 +124,44 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn("not due", line)
 
+    def test_nbt_in_a_network_payload_or_client_code_is_not_saved_data(self):
+        self.write(JAVA + "network/ShellListPayload.java", "record ShellListPayload(CompoundTag shells) {}\n")
+        self.write(JAVA + "client/screen/ShellPickerScreen.java", "class ShellPickerScreen { void read(CompoundTag tag, ListTag rows) {} }\n")
+        self.commit("a payload and its screen")
+        line, handoff = self.run_tool("--bump")
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+        self.assertIn("Code merges since: 4.", handoff)
+
+    def test_a_stored_word_in_a_payload_is_still_saved_data(self):
+        self.write(JAVA + "network/SavePayload.java", "class SavePayload { void handle() { new SavedData(); } }\n")
+        self.commit("a payload that stores")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (SavePayload.java: SavedData;", line)
+
+    def test_a_restart_test_line_says_the_count(self):
+        self.write(JAVA + "gametest/RestartGameTests.java", "class RestartGameTests {}\n")
+        self.write(JAVA + "body/Body.java", "class Body { int mass; }\n")
+        self.commit("restart and code")
+        line, _ = self.run_tool()
+        self.assertTrue(line.endswith("(RestartGameTests.java; 4 of 10 game-code merges)."), line)
+
     def test_a_stored_word_in_a_debug_command_is_still_saved_data(self):
         self.write(JAVA + "debug/DebugLog.java", "class DebugLog extends SavedData {}\n")
         self.commit("debug store")
         line, _ = self.run_tool()
-        self.assertIn("may touch saved data (DebugLog.java: SavedData)", line)
+        self.assertIn("may touch saved data (DebugLog.java: SavedData;", line)
 
     def test_chunk_handling_is_due_now(self):
         self.write(JAVA + "space/Tickets.java", "class Tickets { TicketType<?> t; }\n")
         self.commit("chunks")
         line, _ = self.run_tool()
-        self.assertIn("may touch chunk handling (Tickets.java: TicketType)", line)
+        self.assertIn("may touch chunk handling (Tickets.java: TicketType;", line)
 
     def test_a_restart_test_is_due_now_though_it_is_a_test(self):
         self.write(JAVA + "gametest/RestartGameTests.java", "class RestartGameTests {}\n")
         self.commit("restart")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge changes a restart test (RestartGameTests.java)", line)
+        self.assertIn("due now: this merge changes a restart test (RestartGameTests.java;", line)
         self.assertIn("Code merges since: 3.", handoff)
 
     # A restart pair can live in any GameTest class (seven held them on 2026-11-15): helm-restart-hold's, in AeronauticsGameTests,
@@ -166,7 +188,7 @@ class Due(unittest.TestCase):
                    "}\n")
         self.commit("restart pair")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java)", line)
+        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java;", line)
         self.assertIn("Code merges since: 3.", handoff)
 
     def test_a_change_inside_a_restart_tests_body_is_due_now(self):
@@ -174,7 +196,7 @@ class Due(unittest.TestCase):
         self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS.replace("        int speed = 1;\n    }\n}", "        int speed = 2;\n    }\n}"))
         self.commit("restart body")
         line, _ = self.run_tool()
-        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java)", line)
+        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java;", line)
 
     def test_a_change_beside_a_restart_test_is_not_due(self):
         self.ship_tests()
@@ -190,7 +212,7 @@ class Due(unittest.TestCase):
         self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
         self.commit("listed")
         line, _ = self.run_tool()
-        self.assertIn("due now: this merge changes a restart test (build.yml)", line)
+        self.assertIn("due now: this merge changes a restart test (build.yml;", line)
         self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    # Each on its own machine.\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
         self.commit("a comment")
         self.git("branch", "-f", "base", "HEAD~1")
