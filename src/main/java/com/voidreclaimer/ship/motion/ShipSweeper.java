@@ -524,7 +524,10 @@ public final class ShipSweeper {
                         // that part of itself, a dead stop with no bounce; what turns it away or along the wall is kept.
                         double turned = pointClosing(moving, null, at, into);
                         Vector3d arm = new Vector3d(at).sub(moving.centre.x, moving.centre.y, moving.centre.z);
-                        Vector3d change = ShipStops.turnStop(moving.spin, arm, into, turned, moving.inverseInertia());
+                        Matrix3d inverse = moving.inverseInertia();
+                        double energyBefore = ShipStops.turnEnergy(moving.spin, inverse);
+                        ShipStops.TurnStop turnStop = ShipStops.turnStopBy(moving.spin, arm, into, turned, inverse);
+                        Vector3d change = turnStop.change();
                         if (change.lengthSquared() > 0.0) {
                             moving.turn(change);
                             stopped.add(moving);
@@ -533,14 +536,17 @@ public final class ShipSweeper {
                             // Measured at the ship's reach, not the touching point: a stop on a short arm swings its tips the more
                             // (the second review's re-check).
                             double swing = change.length() * moving.reach();
-                            changed |= swing > ShipStops.SETTLED;
+                            boolean again = swing > ShipStops.SETTLED;
+                            changed |= again;
                             acted = true;
                             // Only a stop that changes some block's speed past the crash's gate counts as one for the crash: a
                             // straight hit's leftover from a slight yaw is no turn stop (the second review's re-check).
-                            turnStopped |= swing > Config.CRASH_SAFE_SPEED.get();
+                            boolean crashes = swing > Config.CRASH_SAFE_SPEED.get();
+                            turnStopped |= crashes;
                             sweeps.stopped++;
                             sweeps.lastTime = 0.0;
-                            traced.events.add(new SweepTrace.Stopped(pass + 1, WORLD + " (its turn)", turned, change.length() * arm.length()));
+                            traced.events.add(new SweepTrace.Turned(pass + 1, WORLD, turned, change.x, change.y, change.z, energyBefore,
+                                    ShipStops.turnEnergy(moving.spin, inverse), swing, turnStop.weighed(), again, crashes));
                         }
                         if (acted) {
                             // A crash goes by how fast the point that touched closed, its turn included, not the slower middle's.

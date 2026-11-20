@@ -336,6 +336,7 @@ class ShipStopsTest {
     @Test
     void theTurnStopTakesOffOnlyTheTurnIntoTheWall() {
         Random random = new Random(20261117L);
+        int weighed = 0;
         for (int i = 0; i < TURN_STOPS; i++) {
             Vector3d spin = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
             Vector3d arm = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
@@ -345,7 +346,9 @@ class ShipStopsTest {
             double own = spin.dot(u);
             int pick = random.nextInt(3);
             double asked = pick == 0 ? own : pick == 1 ? own * random.nextDouble() : own * (1.0 + 3.0 * random.nextDouble());
-            Vector3d change = ShipStops.turnStop(spin, arm, way, asked, inverse);
+            ShipStops.TurnStop stop = ShipStops.turnStopBy(spin, arm, way, asked, inverse);
+            Vector3d change = stop.change();
+            assertEquals(0.0, change.distance(ShipStops.turnStop(spin, arm, way, asked, inverse)), 0.0, "turnStop is not what turnStopBy changed");
             Vector3d after = new Vector3d(spin).add(change);
             String what = String.format(Locale.ROOT, "spin %s arm %s way %s asked %.6f inverse %s", spin, arm, way, asked, inverse);
             if (asked <= ShipStops.NOT_CLOSING || own <= 0.0 || u.lengthSquared() < 1.0E-12) {
@@ -358,12 +361,40 @@ class ShipStopsTest {
             boolean smallest = new Vector3d(change).cross(u).length() <= 1.0E-9 * change.length() * u.length() + 1.0E-15;
             boolean push = new Vector3d(change).cross(pushed).length() <= 1.0E-9 * change.length() * pushed.length() + 1.0E-15;
             assertTrue(smallest || push, "it turned another way than the smallest change or a push: " + what);
+            assertTrue(stop.weighed() ? push : smallest, "it says " + (stop.weighed() ? "weighed" : "the smallest change") + " but did the other: " + what);
+            weighed += stop.weighed() ? 1 : 0;
             assertTrue(after.dot(u) >= -1.0E-9 * scale, "it bounced the turn back out: " + what);
             Matrix3d inertia = inverse == null ? new Matrix3d() : new Matrix3d(inverse).invert();
             double before = spin.dot(inertia.transform(spin, new Vector3d()));
             double now = after.dot(inertia.transform(after, new Vector3d()));
             assertTrue(now <= before * (1.0 + 1.0E-9) + 1.0E-12, "the turn gained energy, " + before + " to " + now + ": " + what);
         }
+        assertTrue(weighed > TURN_STOPS / 100 && weighed < TURN_STOPS / 2, "the weighed change was taken " + weighed + " times of " + TURN_STOPS + ": one branch is never or always taken");
+    }
+
+    /** n1117a-sweep-branch: the review's deck is the weighed branch, and a ship that turns alike every way never is. */
+    @Test
+    void aTurnStopSaysWhetherItWasWeighedByTheInertia() {
+        double mass = 41 * 9;
+        Matrix3d inverse = new Matrix3d().scaling(12.0 / (mass * (1 + 81)), 12.0 / (mass * (41 * 41 + 81)), 12.0 / (mass * (41 * 41 + 1)));
+        Vector3d spin = new Vector3d(2, 0, 0);
+        Vector3d way = new Vector3d(0, -1, 0);
+        Vector3d corner = new Vector3d(20.5, -0.5, 4.5);
+        double closing = new Vector3d(spin).cross(corner).dot(way);
+        assertTrue(ShipStops.turnStopBy(spin, corner, way, closing, inverse).weighed(), "the deck rolled onto a floor is not weighed");
+        assertTrue(!ShipStops.turnStopBy(spin, corner, way, closing, null).weighed(), "a ship with no inertia was weighed by it");
+        assertTrue(!ShipStops.turnStopBy(spin, corner, way, 0.0, inverse).weighed(), "a stop of nothing was weighed");
+    }
+
+    /** n1117a-sweep-turn-lines: a turn's energy is half its spin through the inertia, and nothing without one. */
+    @Test
+    void aTurnsEnergyIsHalfItsSpinThroughTheInertia() {
+        Matrix3d inverse = new Matrix3d().scaling(0.5, 0.25, 0.125);
+        // The inertia is 2, 4 and 8 about x, y and z: 0.5 * (2 * 9 + 4 * 4 + 8 * 1).
+        assertEquals(21.0, ShipStops.turnEnergy(new Vector3d(3, 2, 1), inverse), 1.0E-9);
+        assertEquals(0.0, ShipStops.turnEnergy(new Vector3d(), inverse), 0.0);
+        assertTrue(Double.isNaN(ShipStops.turnEnergy(new Vector3d(3, 2, 1), null)), "an energy with no inertia");
+        assertTrue(Double.isNaN(ShipStops.turnEnergy(new Vector3d(3, 2, 1), new Matrix3d().zero())), "an energy with an inertia that cannot be inverted");
     }
 
     /**
