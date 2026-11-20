@@ -1084,6 +1084,7 @@
   "link.void_reclaimer.result.already_linked": "you are in a shell already, so wake first",
   "link.void_reclaimer.result.cancelled": "something stopped it",
   "link.void_reclaimer.result.cannot_reach": "you cannot go where it is",
+  "link.void_reclaimer.result.cargo_unreadable": "that drone carries something that can't be read (a missing mod?), so it stays a drone",
   "link.void_reclaimer.result.failed": "something went wrong, and the move was undone",
   "link.void_reclaimer.result.home_unreadable": "your main body could not be read, so you stay in the shell",
   "link.void_reclaimer.result.linked": "linked",

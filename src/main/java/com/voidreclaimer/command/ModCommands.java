@@ -96,12 +96,13 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Builds a test scene in deep space and puts the player where it can be seen. */
+    /** How the player's link stands, and for a body left through its own Uplink, the vessel it rides (debug/UplinkRideReadout). */
     private static int linkStatus(CommandSourceStack source, ServerPlayer player) {
         var state = com.voidreclaimer.link.Links.state(player);
         source.sendSuccess(() -> state.link().map(link -> Component.translatable("commands.void_reclaimer.link.status.linked",
                 link.shell().toString(), link.epoch(), link.from().dimension().location().toString(), link.from().position().toString()))
                 .orElse(Component.translatable("commands.void_reclaimer.link.status.home")), false);
+        com.voidreclaimer.debug.UplinkRideReadout.line(player).ifPresent(line -> source.sendSuccess(() -> Component.literal(line), false));
         return state.linked() ? 1 : 0;
     }
 
@@ -1160,6 +1161,12 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("shell", EntityArgument.entity())
                                                 .executes(ctx -> linkForce(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), EntityArgument.getEntity(ctx, "shell"))))))
+                        .then(Commands.literal("break-home")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.HomeBreak.breakHome(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("mend-home")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.HomeBreak.mendHome(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("wake")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> linkWake(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
