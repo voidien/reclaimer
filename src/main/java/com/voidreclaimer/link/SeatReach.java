@@ -32,8 +32,14 @@ public final class SeatReach {
         return distanceSqr(box, seatCenter) <= reach * reach;
     }
 
-    /** Whether {@code player}'s box, which follows its body's scale, is within {@link #USE_DISTANCE} blocks of the seat at {@code seat}. */
+    /**
+     * Whether {@code player}'s box, which follows its body's scale, is within {@link #USE_DISTANCE} blocks of the seat at {@code seat}.
+     * A seat aboard a ship is at a place in the ship's plot, far from where the ship is, so its middle is taken out of the ship into the
+     * world first, as Sable does for {@code Entity.distanceToSqr}, which this replaces: without it the first ship verify failed
+     * {@code aSeatAboardAShipHoldsItAndWakesYouByIt} ("the seat made no link").
+     */
     public static boolean inReach(Entity player, BlockPos seat) {
-        return inReach(player.getBoundingBox(), seat.getCenter(), USE_DISTANCE);
+        Vec3 centre = dev.ryanhcode.sable.Sable.HELPER.projectOutOfSubLevel(player.level(), seat.getCenter());
+        return inReach(player.getBoundingBox(), centre, USE_DISTANCE);
     }
 }
