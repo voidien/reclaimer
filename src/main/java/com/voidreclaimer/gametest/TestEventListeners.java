@@ -414,8 +414,18 @@ public final class TestEventListeners {
     /** A crash at a block in this set makes the listener throw, as a broken addon's would. */
     static final java.util.Set<net.minecraft.core.BlockPos> CRASH_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * A place put in this map gets one line from each crash there, in the order they were heard: the stages its {@code ShipCrashEvent} said
+     * the hit would wear the block, and "breaks" or "stays" as the event said of it.
+     */
+    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> CRASH_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onShipCrash(com.voidreclaimer.api.event.ShipCrashEvent event) {
+        java.util.List<String> told = CRASH_TOLD.get(event.getPos());
+        if (told != null) {
+            told.add(event.getStages() + (event.isBreak() ? " breaks" : " stays"));
+        }
         if (CRASH_THROWS.contains(event.getPos())) {
             throw new IllegalStateException("a broken addon's crash listener (test)");
         }
@@ -467,8 +477,19 @@ public final class TestEventListeners {
     /** A place put in this map with any value gets the cause of the last wear there, as its {@code BlockWearEvent} said it. */
     static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> WEAR_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * A place put in this map gets one line from each wear there, in the order they were heard: "asked" with the stages, cause and vessel
+     * its {@code BlockWearEvent} said (the vessel's id, or "world"), and "worn" with the stages it went from and to, the cause, the
+     * vessel and whether the block had already changed in the level when {@code BlockWornEvent} came, as an addon's listener would read it.
+     */
+    static final Map<net.minecraft.core.BlockPos, List<String>> WEAR_TOLD = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onBlockWear(com.voidreclaimer.api.event.BlockWearEvent event) {
+        List<String> told = WEAR_TOLD.get(event.getPos());
+        if (told != null) {
+            told.add("asked " + event.getStages() + " by " + event.getCause().getPath() + " on " + (event.getShip() == null ? "world" : event.getShip()));
+        }
         if (WEAR_CAUSES.containsKey(event.getPos())) {
             WEAR_CAUSES.put(event.getPos().immutable(), event.getCause());
         }
@@ -485,6 +506,16 @@ public final class TestEventListeners {
             event.setCanceled(true);
         } else if (WEAR_DOUBLED.contains(event.getPos())) {
             event.setStages(event.getStages() * 2);
+        }
+    }
+
+    @SubscribeEvent
+    static void onBlockWorn(com.voidreclaimer.api.event.BlockWornEvent event) {
+        List<String> told = WEAR_TOLD.get(event.getPos());
+        if (told != null) {
+            boolean changed = event.getLevel().getBlockState(event.getPos()) != event.getState();
+            told.add("worn " + event.getFrom() + ">" + event.getTo() + (event.isBroken() ? " broken" : "") + " by " + event.getCause().getPath()
+                    + " on " + (event.getShip() == null ? "world" : event.getShip()) + (changed ? " after" : " before"));
         }
     }
 
@@ -1118,7 +1149,7 @@ public final class TestEventListeners {
 
     /** A Mag Clamp built into a ship of this name is kept from locking to anything ({@code MagClampEvent.Lock} cancelled). */
     public static final String REFUSE_MAG_LOCK = "vr_test_refuse_mag_lock";
-    /** Every lock and letting go ({@code MagClampEvent}) of Mag Clamps on ships whose names start {@code vr_test_}, in order, for the tests to read. */
+    /** Every lock, hold made and letting go ({@code MagClampEvent}) of Mag Clamps on ships whose names start {@code vr_test_}, in order, for the tests to read. */
     public static final java.util.List<com.voidreclaimer.api.event.MagClampEvent> MAG_CLAMPS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
@@ -1128,6 +1159,13 @@ public final class TestEventListeners {
             if (REFUSE_MAG_LOCK.equals(com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getClamp()).getName())) {
                 event.setCanceled(true);
             }
+        }
+    }
+
+    @SubscribeEvent
+    static void onMagLocked(com.voidreclaimer.api.event.MagClampEvent.Locked event) {
+        if (testShip(event.getLevel(), event.getClamp())) {
+            MAG_CLAMPS.add(event);
         }
     }
 

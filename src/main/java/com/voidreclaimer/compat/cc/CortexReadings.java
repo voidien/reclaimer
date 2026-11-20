@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,9 +64,10 @@ public final class CortexReadings {
      * What the body is made of, from its stats: {@code size} (the size class's id), {@code scale}, {@code mass} and {@code massBudget}
      * with {@code overloaded}, {@code coreTier}, {@code maxHealth}, {@code energyCapacity}, {@code dustCapacity} (extra, from storage
      * parts), {@code slots} (inventory slots in use), and its flight: {@code maxSpeed} (blocks a second) and {@code acceleration}
-     * (blocks a second, each second).
+     * (blocks a second, each second); and {@code docked}, the size class of the body docked in it as its core (the modular body), only
+     * while one is: a frame's stats are the two's, run on the docked core.
      */
-    static Map<String, Object> body(BodyStats stats) {
+    static Map<String, Object> body(BodyStats stats, @Nullable ResourceLocation docked) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("size", stats.size().location().toString());
         out.put("scale", stats.scale());
@@ -80,7 +82,15 @@ public final class CortexReadings {
         FlightStats flight = stats.flight();
         out.put("maxSpeed", flight == null ? 0.0 : flight.maxSpeed() * FlightStats.TICKS_PER_SECOND);
         out.put("acceleration", flight == null ? 0.0 : flight.acceleration() * FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
+        if (docked != null) {
+            out.put("docked", docked.toString());
+        }
         return out;
+    }
+
+    /** {@link #body(BodyStats, ResourceLocation)} with nothing docked. */
+    static Map<String, Object> body(BodyStats stats) {
+        return body(stats, null);
     }
 
     /**

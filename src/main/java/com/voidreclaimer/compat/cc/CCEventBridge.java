@@ -6,6 +6,7 @@ import com.voidreclaimer.api.event.BlockWearEvent;
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
 import com.voidreclaimer.api.event.HelmAutopilotEndedEvent;
 import com.voidreclaimer.api.event.HelmPilotEvent;
+import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.api.event.MassDriverLaunchEvent;
 import com.voidreclaimer.api.event.MonolithRaisedEvent;
 import com.voidreclaimer.api.event.ProbeFiredEvent;
@@ -155,6 +156,15 @@ public final class CCEventBridge {
     public static final String ROCK_KEPT = "vr_rock_kept";
     /** A Docking Clamp let its kept rock go: why, {@code "released"} or {@code "lost"}. Not told for a clamp that was broken. */
     public static final String ROCK_LET_GO = "vr_rock_let_go";
+
+    /** A Mag Clamp locked to a vessel and holds it: the vessel's id, as text. Told once per lock, not when a hold is made again after a load. */
+    public static final String MAG_LOCKED = "vr_mag_locked";
+    /**
+     * A Mag Clamp let its vessel go: why, {@code "released"} (turned off) or {@code "lost"} (it drifted off while one of them was not
+     * loaded, was removed for good, or the clamp was carried to another level), then the vessel's id as text. Not told for a clamp that
+     * was broken, which has no computer left.
+     */
+    public static final String MAG_LET_GO = "vr_mag_let_go";
 
     /** A Relay has gone dark: why, which is always {@link #UNPOWERED} today. */
     public static final String RELAY_OFFLINE = "vr_relay_offline";
@@ -466,6 +476,19 @@ public final class CCEventBridge {
     static void onRockLetGo(RockKeptEvent.LetGo event) {
         if (event.getReason() != RockKeptEvent.LetGo.Reason.BROKEN) {
             ListeningComputers.queue(event.getLevel(), event.getClamp(), ROCK_LET_GO, event.getReason().name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    @SubscribeEvent
+    static void onMagLocked(MagClampEvent.Locked event) {
+        ListeningComputers.queue(event.getLevel(), event.getClamp(), MAG_LOCKED, event.getHeld().toString());
+    }
+
+    @SubscribeEvent
+    static void onMagLetGo(MagClampEvent.LetGo event) {
+        if (event.getReason() != MagClampEvent.LetGo.Reason.BROKEN) {
+            ListeningComputers.queue(event.getLevel(), event.getClamp(), MAG_LET_GO, event.getReason().name().toLowerCase(java.util.Locale.ROOT),
+                    event.getHeld().toString());
         }
     }
 

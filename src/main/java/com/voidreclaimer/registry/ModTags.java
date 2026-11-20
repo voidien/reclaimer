@@ -13,6 +13,8 @@ public final class ModTags {
     /** Installed in a sensor slot, these items work as a Dust Sensor (cloud readout, pulse, hum, scanner). */
     /** Blocks the Nanite Swarm builds with from the inventory when the offhand holds none: Scaffold by default. Only block items count. */
     public static final TagKey<Item> NANITE_FILL = ItemTags.create(VoidReclaimer.id("nanite_fill"));
+    /** Tool modules that work on a body (the Repair Arm): a right-click on a parked frame goes to the tool, not a dock (modular body PR 3b). */
+    public static final TagKey<Item> SHELL_TOOLS = ItemTags.create(VoidReclaimer.id("shell_tools"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */

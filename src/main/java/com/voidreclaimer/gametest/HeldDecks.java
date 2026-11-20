@@ -50,12 +50,26 @@ final class HeldDecks {
 
     private HeldDecks() {}
 
+    /** How far past the deck's own half-width {@link #build} clears each way when it is not told: room for a deck turned a little. */
+    static final int CLEAR = 4;
+
     /**
      * Clears around {@code pos}, lays a deck {@code 2 * half + 1} blocks square on it (and whatever {@code extra} adds on its top, at
-     * offsets from the middle block above it), assembles it and turns it by {@code turn} about its middle.
+     * offsets from the middle block above it), assembles it and turns it by {@code turn} about its middle. Clears {@link #CLEAR} blocks
+     * past the deck's half-width each way, up and down too.
      */
     static Deck build(ServerLevel level, BlockPos pos, int half, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
-        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-half - 4, -half - 4, -half - 4), pos.offset(half + 4, half + 4, half + 4))) {
+        return build(level, pos, half, CLEAR, turn, extra);
+    }
+
+    /**
+     * As {@link #build(ServerLevel, BlockPos, int, Quaterniond, BiConsumer)}, clearing {@code clear} blocks past the deck's half-width each
+     * way, up and down too, for a deck that turns to swing its corners further (a turned deck under a Titan's own reach): the default four
+     * leaves whatever the world holds beyond it for the corners to run into (n1117f-heldecks-clear-height).
+     */
+    static Deck build(ServerLevel level, BlockPos pos, int half, int clear, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
+        int reach = half + clear;
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-reach, -reach, -reach), pos.offset(reach, reach, reach))) {
             if (!level.getBlockState(at).isAir()) {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
             }

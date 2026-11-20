@@ -440,6 +440,9 @@ public final class ModBlocks {
     /** A vessel's store of Forge Energy: filled from any side, it feeds everything it touches, wired plates included (i099). */
     public static final DeferredBlock<com.voidreclaimer.hull.HullBatteryBlock> HULL_BATTERY = BLOCKS.registerBlock("hull_battery",
             com.voidreclaimer.hull.HullBatteryBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
+    /** A ship block that charges with Forge Energy for a jump to a known place; the drives aboard one vessel pool their charge (jump drive PR 3). */
+    public static final DeferredBlock<com.voidreclaimer.ship.jump.JumpDriveBlock> JUMP_DRIVE = BLOCKS.registerBlock("jump_drive",
+            com.voidreclaimer.ship.jump.JumpDriveBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
 
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)

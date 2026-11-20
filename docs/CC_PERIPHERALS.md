@@ -331,6 +331,25 @@ What redstone does, and what it holds.
 | `isPulling()` | whether the clamp is pulling another ship in, one whose solid block lies in front of its face within reach (config `magClamp.range`, 4 blocks) |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and how much it holds: the pull takes config `magClamp.pullFePerTick` (10) each tick it pulls; holding takes none |
 | `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `nothing_there` (no other ship's solid block in front of its face within reach), `pulling`, `no_energy` (a ship to pull, but too little energy), `stalled` (the pull brought it no closer for 5 seconds: it stops and pays nothing until turned off and on), `locked`, `released`, `lost` (the held ship drifted off while one of them was not loaded, or was removed for good), `failed`, `refused` (an addon or a datapack's script kept it from locking on: `MagClampEvent.Lock` cancelled) |
+| `listen()`, `stopListening()` | starts and ends this computer's events from the clamp (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_mag_locked` | the held vessel's id, as text (`"<uuid>"`) | the clamp holds a vessel: the joint is made. Told once per lock: not for a lock an addon refused, nor a look at a clamp already holding, nor a hold made again after a load |
+| `vr_mag_let_go` | why: `"released"` (turned off) or `"lost"` (the vessel drifted off while one of them was not loaded, was removed for good, or the clamp was carried to another level); then the vessel's id | the clamp has let its vessel go, which drifts on as it was. A broken clamp lets go too, with no computer left to tell |
+
+```lua
+-- Waits for the clamp to catch something, then says what let go of it.
+local clamp = peripheral.find("void_reclaimer:mag_clamp")
+clamp.listen()
+clamp.setOn(true)
+local _, _, vessel = os.pullEvent("vr_mag_locked")
+print("Holding " .. vessel)
+local _, _, why = os.pullEvent("vr_mag_let_go")
+print("Let go: " .. why)
+```
 
 ```lua
 -- Locks the clamp, and says whether it caught anything.
@@ -525,6 +544,16 @@ A vessel's store of Forge Energy: charged from any side, it feeds everything it 
 |---|---|
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and the most it stores |
 | `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
+
+## Jump Drive (`JumpDrivePeripheral`)
+A ship block that charges with Forge Energy for a jump (jump drive PR 3). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. Jumping, cancelling, the places and the events come with the jump itself.
+
+| Function | Returns |
+|---|---|
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy this drive holds, and the most it holds |
+| `getChargeRate()` | the most it takes in a tick |
+| `getVesselEnergy()`, `getVesselCapacity()` | what the drives aboard its vessel hold together, and the most they hold |
+| `getDrives()` | how many drives are aboard its vessel, this one included |
 
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
@@ -983,7 +1012,7 @@ end
 | `getDust()` | `{ kinds, total, capacity }`: `kinds` maps each kind's id to how much the body holds (0 for a kind it holds none of; a kind an addon took away is kept), `capacity` is the most one kind holds |
 | `getPosition()` | `{ x, y, z }`: where the body is in the world; on a vessel, the vessel's place in the world. `nil` in a vessel's plot with no vessel loaded there |
 | `getCloud()` | the Sky Sensor's cloud table for the body's place: `{ inside, kind, density }` (`kind` only when inside) |
-| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration }`: `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
+| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration, docked }` (`docked`, the size class of the body docked in it as its core, only while one is): `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
 | `getWeather()` | the Sky Sensor's weather table for the dimension the body is in: `{ state, id, strength, secondsLeft }` (`state` is `"calm"`, `"warning"` or `"active"`; a calm sky has only `strength = 0` and `secondsLeft = 0`; `secondsLeft` counts to the start while it warns, to the end once it is here) |
 | `getParts()` | what is fitted to the body, by item id: `{ coreSocket, sections, modules, activeTool }`: `sections` maps each socket's id to its section's item id, `modules` is a list of `{ socket, kind, index, item }` (an empty mount is left out; sorted by socket, then kind, then index), `activeTool` is the index of the tool module in use. Which parts there are, not what they do |
 

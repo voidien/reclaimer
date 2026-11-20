@@ -105,6 +105,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
         add("message.void_reclaimer.separate.no_room", "The whole body won't fit where the other half is parked.");
         add("message.void_reclaimer.separate.refused", "The body can't do that now.");
+        add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
+        add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
+        add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         add("message.void_reclaimer.scanner_off", "Cloud scanner: OFF");
@@ -288,6 +291,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_BATTERY.get(), "Hull Battery");
         add("message.void_reclaimer.hull_battery.energy", "Hull Battery: %s / %s FE, takes and hands on up to %s FE a tick");
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
+        add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
+        add("message.void_reclaimer.jump_drive.charge", "Jump Drive: %s / %s FE, takes up to %s FE a tick. %s drives aboard hold %s / %s FE");
+        add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
@@ -1504,6 +1510,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.assembly", "3D view");
         add("assembly.void_reclaimer.title", "Body assembly");
         add("assembly.void_reclaimer.back", "Back");
+        add("assembly.void_reclaimer.docked", "%s docked here: its core runs this frame");
         add("body.void_reclaimer.pair_hint", "Shift-click: both sides");
         add("body.void_reclaimer.can_queue", "Queue in the Replicator:");
         add("body.void_reclaimer.click_queue", "Click to queue in the Replicator");

@@ -3,6 +3,7 @@ package com.voidreclaimer.blockwear;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.BlockWearEvent;
+import com.voidreclaimer.api.event.BlockWornEvent;
 import com.voidreclaimer.ship.motion.ShipEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -93,13 +94,26 @@ public final class BlockWear {
 
     /** {@link #crash(ServerLevel, BlockPos, double)}, by {@code by} (a body that rams it): a block worn past failing is broken by it. */
     public static boolean crash(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
-        BlockState state = level.getBlockState(pos);
-        if (!wearsNow(state)) {
+        int stages = crashWear(level, pos, hardest);
+        if (stages == 0) {
             return false;
         }
-        double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
-        wear(level, pos, Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get())), BlockWearStage.CRASH, by);
+        wear(level, pos, stages, BlockWearStage.CRASH, by);
         return true;
+    }
+
+    /**
+     * The stages a crash as hard as {@code hardest} wears the block at {@code pos}, which it breaks (the caller has checked): none when
+     * the block does not wear now (the crash breaks it outright), else at least one ({@link #crashStages}). What {@link #crash} wears by,
+     * and what {@code ShipCrashEvent} tells an addon before any {@code BlockWearEvent} listener changes it.
+     */
+    public static int crashWear(ServerLevel level, BlockPos pos, double hardest) {
+        BlockState state = level.getBlockState(pos);
+        if (!wearsNow(state)) {
+            return 0;
+        }
+        double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
+        return Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get()));
     }
 
     /** {@code state} at {@link BlockWearStage#WHOLE}: what a printer prints, whatever stage a plan saved (a print is new). */
@@ -152,7 +166,8 @@ public final class BlockWear {
             return BlockWearStage.NOT_WORN;
         }
         // A handler that throws is logged once and the block wears as if no addon had answered: a crash or a storm goes on.
-        BlockWearEvent event = ShipEvents.ask(new BlockWearEvent(level, pos.immutable(), state, cause, stages), "the block wears as asked");
+        java.util.UUID ship = com.voidreclaimer.ship.Ships.idAt(level, pos);
+        BlockWearEvent event = ShipEvents.ask(new BlockWearEvent(level, pos.immutable(), state, cause, stages, ship), "the block wears as asked");
         // A listener that changed the block (broke it, swapped it) took over: wearing the old state on top would undo what it did.
         if (level.getBlockState(pos) != state) {
             return BlockWearStage.NOT_WORN;
@@ -165,9 +180,11 @@ public final class BlockWear {
         if (next == BlockWearStage.BROKEN) {
             // Aboard a vessel it leaves its ghost, whole, to be put back (PR 6a).
             Ghosts.breakLeaving(level, pos, true, by);
-            return BlockWearStage.BROKEN;
+        } else {
+            level.setBlock(pos, state.setValue(BlockWearStage.STAGE, next), Block.UPDATE_ALL);
         }
-        level.setBlock(pos, state.setValue(BlockWearStage.STAGE, next), Block.UPDATE_ALL);
+        // What came of it, told: a handler that throws is logged once and the wear has been done.
+        ShipEvents.ask(new BlockWornEvent(level, pos.immutable(), state, cause, ship, stage, next), "the wear is already done");
         return next;
     }
 }

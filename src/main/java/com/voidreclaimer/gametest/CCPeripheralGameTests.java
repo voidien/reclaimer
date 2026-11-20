@@ -945,6 +945,28 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Jump Drive reads its charge, its size, its rate and the pool of the drives that jump with it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theJumpDriveIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_250, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
+            var drive = place(level, pos, ModBlocks.JUMP_DRIVE.get(), com.voidreclaimer.ship.jump.JumpDriveBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Jump drive", "getEnergy", "getEnergyCapacity", "getChargeRate", "getVesselEnergy",
+                    "getVesselCapacity", "getDrives");
+            helper.assertTrue(lua.getEnergy(drive) == 0, "a new drive reads charged");
+            drive.energy().receiveEnergy(150, false);
+            helper.assertTrue(lua.getEnergy(drive) == 150 && lua.getVesselEnergy(drive) == 150 && lua.getDrives(drive) == 1,
+                    "its charge reads " + lua.getEnergy(drive) + ", its pool " + lua.getVesselEnergy(drive) + " in " + lua.getDrives(drive));
+            helper.assertTrue(lua.getEnergyCapacity(drive) == com.voidreclaimer.Config.JUMP_BUFFER.get()
+                    && lua.getVesselCapacity(drive) == com.voidreclaimer.Config.JUMP_BUFFER.get()
+                    && lua.getChargeRate(drive) == com.voidreclaimer.Config.JUMP_CHARGE_RATE.get(), "capacity and rate: " + lua.getEnergyCapacity(drive) + ", " + lua.getChargeRate(drive));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired conduit is the plate's block entity, so it is the same peripheral: it reads its power as a plate does. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {
@@ -1616,6 +1638,58 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(kept.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.ROCK_KEPT.equals(kept[0]) && "vr_rock_kept".equals(kept[0])
                     && "back".equals(kept[1]) && Integer.valueOf(27).equals(kept[2]), "the keeping reads " + describe(listening));
             helper.assertTrue(letGo.length == 3 && "vr_rock_let_go".equals(letGo[0]) && "back".equals(letGo[1]) && "released".equals(letGo[2]), "the letting go reads " + describe(listening));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer listening to a Mag Clamp hears vr_mag_locked with the held vessel's id when the clamp holds one, and vr_mag_let_go with
+     * why and the id when it lets go; nothing for the lock about to be made ({@code MagClampEvent.Lock}), for a broken clamp, which has no
+     * computer left, for a computer not listening or one that stopped (n1117d-clamp-cc-event). The events are posted as the clamp posts
+     * them; MagClampGameTests has the clamp post them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void listeningComputersHearAMagClampHoldAndLetGoOfAVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_450, 80, 200);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
+            Lookup atClamp = Lookup.whole(level, pos);
+            TestComputer listening = new TestComputer("back");
+            TestComputer deaf = new TestComputer("left");
+            TestComputer stopped = new TestComputer("right");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(listening, "listen")[0]), "the clamp's listen() did not answer true");
+                helper.assertTrue(Boolean.FALSE.equals(atClamp.call(listening, "listen")[0]), "a second listen() did not answer false");
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(stopped, "listen")[0]), "the second computer's listen() did not answer true");
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(stopped, "stopListening")[0]), "stopListening() did not answer true");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            java.util.UUID vessel = java.util.UUID.randomUUID();
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.Lock(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel));
+            helper.assertTrue(listening.events.isEmpty(), "the lock about to be made was told: " + describe(listening));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.Locked(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.RELEASED));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.LOST));
+            bus.post(new com.voidreclaimer.api.event.MagClampEvent.LetGo(level, pos, com.voidreclaimer.api.event.MagClampEvent.NO_SHIP, vessel,
+                    com.voidreclaimer.api.event.MagClampEvent.LetGo.Reason.BROKEN));
+            helper.assertTrue(listening.events.size() == 3, "the clamp's computer got " + describe(listening));
+            Object[] locked = listening.events.get(0);
+            Object[] released = listening.events.get(1);
+            Object[] lost = listening.events.get(2);
+            helper.assertTrue(locked.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.MAG_LOCKED.equals(locked[0]) && "vr_mag_locked".equals(locked[0])
+                    && "back".equals(locked[1]) && vessel.toString().equals(locked[2]), "the lock reads " + describe(listening));
+            helper.assertTrue(released.length == 4 && "vr_mag_let_go".equals(released[0]) && "back".equals(released[1]) && "released".equals(released[2])
+                    && vessel.toString().equals(released[3]), "the letting go reads " + describe(listening));
+            helper.assertTrue(lost.length == 4 && "vr_mag_let_go".equals(lost[0]) && "lost".equals(lost[2]) && vessel.toString().equals(lost[3]),
+                    "the loss reads " + describe(listening));
+            helper.assertTrue(deaf.events.isEmpty() && stopped.events.isEmpty(), "a computer that was not listening heard: " + describe(deaf) + describe(stopped));
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
