@@ -41,9 +41,26 @@ public final class SpinFields {
      * ship's turning from Sable; the player's client goes by what the server sent ({@link SpinSync}).
      */
     public static Vec3 pull(Level level, Vec3 at) {
+        return total(at(level, at));
+    }
+
+    /** Ships in the order of their ids, whatever order a side finds them in. */
+    private static final java.util.Comparator<Spun> BY_SHIP = java.util.Comparator.comparing(Spun::ship);
+
+    /**
+     * Pulls added up in the order of their ships' ids, to no more than normal gravity after each: Sable lists the ships at a place in its own
+     * order, which is not the same on the server and a client, and the cap after each makes the sum depend on the order (a small centrifuge
+     * inside a turning ring).
+     */
+    static Vec3 total(java.util.List<Spun> spun) {
+        java.util.List<Spun> ordered = spun;
+        if (spun.size() > 1) {
+            ordered = new java.util.ArrayList<>(spun);
+            ordered.sort(BY_SHIP);
+        }
         Vec3 total = Vec3.ZERO;
-        for (Spun spun : at(level, at)) {
-            total = GravityField.add(total, spun.pull());
+        for (Spun one : ordered) {
+            total = GravityField.add(total, one.pull());
         }
         return total;
     }

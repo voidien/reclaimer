@@ -13,7 +13,13 @@ so one tools/heavy.sh holds the lock for them all. Every fault is checked agains
 under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0.
 
 The first argument is what to run: "main FILTER" or "aero FILTER" for tools/gametest.sh, "restart main NAME" or "restart aero NAME" for
-tools/restart-test.sh, and "unit FILTER" for ./gradlew test --tests. Each old text has to be in its file exactly once, and the new text
+tools/restart-test.sh, "unit FILTER" for ./gradlew test --tests, and "tool CMD [ARG...]" for a tool's own test, any command that
+exits 0 when it passes (`"tool python3 tools/test_fault.py"`; its words are split at spaces). A tool's run is read from its exit status
+and its traceback: a SyntaxError, IndentationError or TabError is a fault that proved nothing, as a Java compile error is. Python keeps a
+compiled .pyc beside its source and trusts it while the source's size and modification second are what it recorded, so a fault written in
+the same second as the code before it, at the same size (a 2 for a 1), would run as the good code, and the good code put back would run
+as the fault. A tool's run therefore drops the __pycache__ of every folder a fault touches before the run and after the restore, and
+runs with PYTHONDONTWRITEBYTECODE set. Each old text has to be in its file exactly once, and the new text
 can be empty. Files go back afterwards, whatever happens: an error, its timeout, or SIGTERM, SIGINT or SIGHUP (a Bash timeout sends
 one), which also stops the run it started. Before the fault goes in, the files are written to .fault-backup.json, so even a SIGKILL
 loses nothing: `tools/fault.py --restore` puts them back, and tools/ship.sh and tools/verify.sh refuse to run while that file is there.
@@ -34,6 +40,7 @@ import json
 import os
 import re
 import signal
+import shutil
 import subprocess
 import sys
 import time
@@ -87,7 +94,11 @@ def command(target, warm=False):
         # --rerun: a fault in a file the test task doesn't track (a doc a test reads) would otherwise leave the test "up to date",
         # and the run would prove nothing.
         return ["./gradlew", "test", "-q", "--rerun", "--tests", target[1]]
-    fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME' or 'unit FILTER'.", 2)
+    if kind == "tool" and len(target) >= 2:
+        if not (shutil.which(target[1]) or (ROOT / target[1]).is_file()):
+            fail(f"tool: there is no command {target[1]!r} to run.", 2)
+        return target[1:]
+    fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME', 'unit FILTER' or 'tool CMD [ARG...]'.", 2)
 
 
 def warm_suite(target, warm):
@@ -149,14 +160,31 @@ def _stop(signum, frame):
     raise SystemExit(128 + signum)
 
 
-def run_faulted(run, changes, backup=BACKUP, timeout=TIMEOUT_SECONDS):
+def drop_pycache(changes):
+    """Takes away the compiled Python beside each file a fault touches. Python trusts a .pyc while its source's size and modification
+    second are what the .pyc recorded, so a fault written in the same second as the code before it, at the same size, would run as the
+    good code, and the good code put back would run as the fault (n1119t-fault-tools)."""
+    for folder in {path.parent for path in changes}:
+        shutil.rmtree(folder / "__pycache__", ignore_errors=True)
+
+
+def tool_env():
+    """What a tool's run is given: the usual, and no compiled Python written by it."""
+    return {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def run_faulted(run, changes, backup=BACKUP, timeout=TIMEOUT_SECONDS, env=None, clean=None):
     """Puts the fault in, runs `run` in its own process group and puts the code back, whatever happens. Returns the run's output and
-    its exit code, None if it ran out of time. A signal stops the whole group (Gradle under a shell script too) and exits 128 + its number, after the restore."""
+    its exit code, None if it ran out of time. A signal stops the whole group (Gradle under a shell script too) and exits 128 + its number, after the restore.
+    `clean`, if given, is called with the changes once the fault is in and before the run, and again once the code is back; `env`
+    is the run's environment."""
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, _stop)
     apply(changes, backup)
     try:
-        process = subprocess.Popen(run, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        if clean:
+            clean(changes)
+        process = subprocess.Popen(run, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         try:
             out, err = process.communicate(timeout=timeout)
             return out + err, process.returncode
@@ -169,6 +197,8 @@ def run_faulted(run, changes, backup=BACKUP, timeout=TIMEOUT_SECONDS):
             raise
     finally:
         left = restore(backup)
+        if clean:
+            clean(changes)
         if left:
             print(f"Changed since the fault went in, so left alone: {', '.join(left)}. Put them right by hand from {backup}, "
                   "then delete it.", file=sys.stderr)
@@ -194,6 +224,34 @@ def unit_results(since, folder=ROOT / "build" / "test-results" / "test"):
                 message = (bad.get("message") or bad.get("type") or "").split("Error: ", 1)[-1]
                 failures.append(f"{case.get('classname', '').rsplit('.', 1)[-1]}.{case.get('name')}: {message}")
     return ran, failures
+
+
+TOOL_EXCEPTION = re.compile(r"^(?:[\w.]+\.)?(\w*(?:Error|Exception))\b.*$", re.M)
+TOOL_BROKEN = ("SyntaxError", "IndentationError", "TabError")
+TOOL_FAILURE = re.compile(r"^(?:[\w.]+\.)?\w*(?:Error|Exception)\b.*$|^(?:FAIL|ERROR): .*$|^FAILED .*$", re.M)
+TOOL_NO_TESTS = re.compile(r"\bRan 0 tests\b|\bno tests ran\b")
+TOOL_NOT_RUN = re.compile(r"can't open file")
+
+
+def tool_verdict(output, code):
+    """What a tool's run says of its fault: ("caught", the failure lines), ("passed", []) for a fault nothing noticed, or ("nothing", why)
+    for a run that proved nothing: Python that didn't compile, no test run, a command that could not start or ran out of time (code None)."""
+    if code is None:
+        return "nothing", ["it ran out of time"]
+    # The last exception decides, not any one in the output: a tool's own test may print a SyntaxError it was written to provoke.
+    last = TOOL_EXCEPTION.findall(output)[-1:]
+    if last and last[0] in TOOL_BROKEN:
+        return "nothing", ["the code didn't compile with this fault"]
+    if code in (126, 127):
+        return "nothing", ["the command could not be run"]
+    if TOOL_NO_TESTS.search(output):
+        return "nothing", ["no test ran"]
+    if code == 2 and TOOL_NOT_RUN.search(output):  # Python's own exit status for a script it cannot open
+        return "nothing", ["the command could not be run"]
+    if code == 0:
+        return "passed", []
+    found = [line.strip()[:LINE] for line in TOOL_FAILURE.findall(output)]
+    return "caught", found or [line.strip()[:LINE] for line in output.splitlines()[-3:] if line.strip()]
 
 
 def read(output):
@@ -241,14 +299,30 @@ def main():
     sys.exit(worst(codes))
 
 
-def one(target, edits, warm=False):
+def one_tool(run, changes, backup):
+    """One fault in a tool, read from its exit status and traceback (`tool_verdict`). Returns 0 caught, 1 not caught, 3 proved nothing."""
+    output, code = run_faulted(run, changes, backup, env=tool_env(), clean=drop_pycache)
+    verdict, lines = tool_verdict(output, code)
+    if verdict == "nothing":
+        return say(f"Proved nothing: {lines[0]}. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+    for line in lines:
+        print(line)
+    if verdict == "caught":
+        print(f"Caught: {len(lines)} failed.", flush=True)
+        return 0
+    return say("NOT caught: the tool's test passed with the fault in.", 1)
+
+
+def one(target, edits, warm=False, backup=BACKUP):
     """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing."""
     run = command(target, warm)
     changes = plan(edits)
+    if target[0] == "tool":
+        return one_tool(run, changes, backup)
     started = time.time()
     suite = warm_suite(target, warm)
     try:
-        output, code = run_faulted(run, changes)
+        output, code = run_faulted(run, changes, backup)
     finally:
         # The files are back, but the running server still holds the fault until the good classes are swapped in again.
         if suite and subprocess.run(["tools/gametest-warm.sh", "swap", suite], cwd=ROOT, capture_output=True).returncode != 0:
