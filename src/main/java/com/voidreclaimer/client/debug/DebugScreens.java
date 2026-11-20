@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.client.screen.JumpListScreen;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
 import com.voidreclaimer.client.screen.BackupCoreScreen;
@@ -224,7 +225,7 @@ public final class DebugScreens {
         rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Ruined Earth gate", mark, 3_000, 300_000, "other_dimension"));
         rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Old wreck", "some_mod:wreck", 990, 99_000, ready));
         rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Last mark", mark, 12_000, 1_200_000, ready));
-        return new com.voidreclaimer.client.screen.JumpListScreen(new com.voidreclaimer.network.JumpListPayload(rows, true,
+        return new JumpListScreen(new com.voidreclaimer.network.JumpListPayload(rows, true,
                 new com.voidreclaimer.ship.jump.JumpDrives.Pool(2, 1_850_000, 4_000_000), spooling ? "Home" : "", spooling ? 140 : 0, java.util.Optional.empty()));
     }
 
