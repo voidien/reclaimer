@@ -237,6 +237,31 @@ public final class DroneHopGameTests {
         }));
     }
 
+    /**
+     * A drone carrying what can't be read (a gone mod's item) has no slot in a body to put it in, so it stays a drone (the owner's idea
+     * n1117e-drone-results): a hop to it and a link to it are each refused with that reason, not "not a shell", and nothing changes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDroneCarryingWhatCannotBeReadStaysADrone(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(165_400, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            HelperDrone drone = drone(scene, Vec3.atCenterOf(scene.seat()).add(-4.0, 2.0, 0.0), player.getUUID(), 4);
+            CompoundTag saved = drone.saveWithoutId(new CompoundTag());
+            saved.put("carried", com.voidreclaimer.debug.UnreadReadout.unreadableItem(false));
+            drone.load(saved);
+            helper.assertTrue(drone.unreadCargo().isPresent(), "the drone's stack can be read, so the test shows nothing");
+            LinkState before = Links.state(player);
+            Links.Result hop = Links.hop(player, drone);
+            helper.assertTrue(hop == Links.Result.CARGO_UNREADABLE, "a hop to the drone ended " + hop);
+            helper.assertTrue(Links.state(player).equals(before) && !drone.isRemoved(), "the refused hop changed the link, or took the drone");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            Links.Result link = Links.link(player, drone);
+            helper.assertTrue(link == Links.Result.CARGO_UNREADABLE, "a link to the drone ended " + link);
+            helper.assertTrue(!Links.state(player).linked() && !drone.isRemoved(), "the refused link was made, or took the drone");
+            finish(helper, scene);
+        }));
+    }
+
     private static final UUID RESTART_PLAYER = new UUID(0x7E57L, 0xD20E4L);
     private static final BlockPos RESTART_SPOT = new BlockPos(164_200, 80, 0);
 
