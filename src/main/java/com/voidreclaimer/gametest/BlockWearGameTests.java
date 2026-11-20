@@ -436,12 +436,26 @@ public final class BlockWearGameTests {
                         "worn past failing, the hull left " + ghosts + " (the glass's ghost should stay, reaching the iron through the hull's)");
 
                 space.setBlock(hull, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                // debug ghosts reads without dropping, and says why a ghost would go.
+                var said = com.voidreclaimer.blockwear.Ghosts.verdicts(space, vessel);
+                final BlockPos filledHull = hull;
+                helper.assertTrue(said.stream().anyMatch(ghost -> ghost.pos().equals(filledHull) && ghost.verdict().equals(com.voidreclaimer.blockwear.Ghosts.FILLED))
+                                && com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 3,
+                        "reading the verdicts dropped a ghost or didn't say the hull's place is filled: " + said);
+                String counted = com.voidreclaimer.debug.BlockWearDebug.ghostLines("ship", said).get(0);
+                helper.assertTrue(counted.equals("ship ship: 3 ghosts kept: 2 standing, 1 filled, 0 cut off, 0 where the ship isn't loaded, 0 that can't be read"),
+                        "debug ghosts counts " + counted);
                 ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
                 helper.assertTrue(ghosts.size() == 2 && ghosts.containsKey(glass) && ghosts.containsKey(tinted), "after the hull's place was filled the ghosts are " + ghosts);
 
                 // A ghost reaching no block of the vessel, as a split off part's would: it goes at the next look.
                 com.voidreclaimer.blockwear.Ghosts.leave(space, vessel, glass.east(3), Blocks.GLASS.defaultBlockState());
                 helper.assertTrue(com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 3, "a ghost left by hand was not kept");
+                said = com.voidreclaimer.blockwear.Ghosts.verdicts(space, vessel);
+                final BlockPos cutOff = glass.east(3);
+                helper.assertTrue(said.stream().anyMatch(ghost -> ghost.pos().equals(cutOff) && ghost.verdict().equals(com.voidreclaimer.blockwear.Ghosts.CUT_OFF))
+                                && com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 3,
+                        "reading the verdicts dropped a ghost or didn't say the one left by hand is cut off: " + said);
                 ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
                 helper.assertTrue(ghosts.size() == 2 && ghosts.containsKey(glass) && com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 2,
                         "a ghost cut off from the vessel stayed: " + ghosts);
@@ -695,6 +709,9 @@ public final class BlockWearGameTests {
             CompoundTag gone = new CompoundTag();
             gone.putString("Name", "gone_mod:hull");
             com.voidreclaimer.blockwear.Ghosts.leaveSaved(space, vessel, at.east(3), gone);
+            var said = com.voidreclaimer.blockwear.Ghosts.verdicts(space, vessel);
+            helper.assertTrue(said.size() == 3 && said.stream().allMatch(ghost -> ghost.verdict().equals(com.voidreclaimer.blockwear.Ghosts.UNSEEN)),
+                    "where no vessel is, the verdicts are " + said);
             var standing = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
             kept = com.voidreclaimer.blockwear.Ghosts.raw(space, vessel);
             helper.assertTrue(standing.isEmpty() && kept.size() == 3 && kept.get(at.east(3)).getString("Name").equals("gone_mod:hull"),

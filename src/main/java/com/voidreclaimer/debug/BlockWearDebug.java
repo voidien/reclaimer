@@ -87,14 +87,38 @@ public final class BlockWearDebug {
         }
         int all = 0;
         for (var vessel : counts.keySet()) {
-            var standing = com.voidreclaimer.blockwear.Ghosts.of(level, vessel);
-            all += standing.size();
-            StringBuilder line = new StringBuilder("ship " + vessel.toString().substring(0, 8) + ": " + standing.size() + " ghosts (" + counts.get(vessel) + " kept)");
-            standing.entrySet().stream().limit(4).forEach(ghost -> line.append(", ").append(ghost.getKey().toShortString()).append(' ')
-                    .append(BuiltInRegistries.BLOCK.getKey(ghost.getValue().getBlock())));
-            source.sendSuccess(() -> Component.literal(line.toString()), false);
+            // Read only: what a look would drop is said, not dropped, so why a ghost goes can be seen before it goes.
+            var verdicts = com.voidreclaimer.blockwear.Ghosts.verdicts(level, vessel);
+            for (String line : ghostLines(vessel.toString().substring(0, 8), verdicts)) {
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
+            all += (int) verdicts.stream().filter(com.voidreclaimer.blockwear.Ghosts.Verdict::standing).count();
         }
         return all;
+    }
+
+    /** The most ghosts a ship's lines name one by one. */
+    static final int GHOSTS_NAMED = 6;
+
+    /**
+     * {@code debug ghosts}' lines for one ship: how many ghosts of each verdict and how many kept, then the first {@link #GHOSTS_NAMED},
+     * each with its place, its block when it stands, and its verdict.
+     */
+    public static java.util.List<String> ghostLines(String ship, java.util.List<com.voidreclaimer.blockwear.Ghosts.Verdict> verdicts) {
+        java.util.Map<String, Integer> byVerdict = new java.util.LinkedHashMap<>();
+        for (String verdict : java.util.List.of(com.voidreclaimer.blockwear.Ghosts.STANDING, com.voidreclaimer.blockwear.Ghosts.FILLED,
+                com.voidreclaimer.blockwear.Ghosts.CUT_OFF, com.voidreclaimer.blockwear.Ghosts.UNSEEN, com.voidreclaimer.blockwear.Ghosts.UNREAD)) {
+            byVerdict.put(verdict, 0);
+        }
+        verdicts.forEach(ghost -> byVerdict.merge(ghost.verdict(), 1, Integer::sum));
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        lines.add("ship " + ship + ": " + verdicts.size() + " ghosts kept: " + byVerdict.get(com.voidreclaimer.blockwear.Ghosts.STANDING) + " standing, "
+                + byVerdict.get(com.voidreclaimer.blockwear.Ghosts.FILLED) + " filled, " + byVerdict.get(com.voidreclaimer.blockwear.Ghosts.CUT_OFF)
+                + " cut off, " + byVerdict.get(com.voidreclaimer.blockwear.Ghosts.UNSEEN) + " where the ship isn't loaded, "
+                + byVerdict.get(com.voidreclaimer.blockwear.Ghosts.UNREAD) + " that can't be read");
+        verdicts.stream().limit(GHOSTS_NAMED).forEach(ghost -> lines.add("  " + ghost.pos().toShortString()
+                + (ghost.standing() ? " " + BuiltInRegistries.BLOCK.getKey(ghost.state().getBlock()) : "") + ": " + ghost.verdict()));
+        return lines;
     }
 
     /** {@code debug ghosts clear}: forgets every ghost of every vessel in this level. */
