@@ -278,10 +278,52 @@ public final class DebugMenusGameTests {
         });
     }
 
+    /** A fourth far spot, 64 blocks past the third. */
+    private static final BlockPos TALL_PICKER_SPOT = new BlockPos(140_192, 230, 0);
+
+    /**
+     * {@code debug screen shell_picker} for a Titan's tall body (the owner's idea n1119o-picker-big-body; a Shuttle's eyes, about 3.2 blocks up, keep the usual spot in reach): three blocks along the gaze from
+     * its eyes is past the picker's reach of its feet, so the seat goes just past its side, level with its feet, where its picker stays open
+     * and a pick is taken; a body of the usual height still gets the seat three blocks along its gaze.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "debug_screen")
+    public static void debugScreenShellPickerForATallBodyPutsTheSeatInReach(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, TALL_PICKER_SPOT, 12, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, TALL_PICKER_SPOT.getX() + 0.5, TALL_PICKER_SPOT.getY() + 1, TALL_PICKER_SPOT.getZ() + 0.5);
+            var entry = DebugMenus.find("shell_picker").orElseThrow();
+            boolean usual = DebugMenus.defaultPos(player, entry).equals(DebugMenus.defaultPos(player));
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            // A player's eyes and box follow a new scale in its own tick, which a test player does not run: refreshed here, as a real one is.
+            player.refreshDimensions();
+            helper.runAfterDelay(5, () -> {
+                double reach = com.voidreclaimer.network.PickShellPayload.USE_DISTANCE;
+                BlockPos gaze = DebugMenus.defaultPos(player);
+                boolean gazeOut = player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(gaze)) > reach * reach;
+                List<CustomPacketPayload> sent = TestPlayers.record(player, ShellListPayload.TYPE);
+                int result = DebugMenus.command(player.createCommandSourceStack(), player, "shell_picker", null);
+                BlockPos seat = sent.size() == 1 && sent.get(0) instanceof ShellListPayload list ? list.seat().orElse(null) : null;
+                double away = seat == null ? Double.NaN : Math.sqrt(player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(seat)));
+                boolean placed = seat != null && space.getBlockEntity(seat) instanceof UplinkSeatBlockEntity;
+                boolean outside = seat != null && !player.getBoundingBox().intersects(new AABB(seat));
+                pickerCleanUp(space, player, TALL_PICKER_SPOT);
+                helper.assertTrue(usual, "a body of the usual height did not get the seat three blocks along its gaze");
+                helper.assertTrue(gazeOut, "the Titan's eyes are not so high that the usual spot is out of the picker's reach: the test proves nothing");
+                helper.assertTrue(result == 1 && placed, "no seat was placed and its list sent (result " + result + ", lists " + sent.size() + ")");
+                helper.assertTrue(away <= reach && outside, "the seat is " + away + " blocks from the feet, " + (outside ? "outside" : "inside") + " the body");
+                helper.succeed();
+            });
+        });
+    }
+
     /** The shells, the seat's mirror and the seat go, the player's list is emptied, and the player leaves. */
     private static void pickerCleanUp(ServerLevel space, ServerPlayer player) {
-        space.getEntitiesOfClass(BodyHost.class, new AABB(PICKER_SPOT).inflate(24.0)).forEach(BodyHost::discard);
-        BlockPos.betweenClosed(PICKER_SPOT.offset(-8, -8, -8), PICKER_SPOT.offset(8, 8, 8)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+        pickerCleanUp(space, player, PICKER_SPOT);
+    }
+
+    private static void pickerCleanUp(ServerLevel space, ServerPlayer player, BlockPos spot) {
+        space.getEntitiesOfClass(BodyHost.class, new AABB(spot).inflate(24.0)).forEach(BodyHost::discard);
+        BlockPos.betweenClosed(spot.offset(-8, -8, -8), spot.offset(8, 8, 8)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
         player.setData(ModAttachments.LINK, LinkState.NONE);
         TestPlayers.remove(player);
     }

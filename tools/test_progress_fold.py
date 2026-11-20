@@ -191,6 +191,26 @@ class MainTest(unittest.TestCase):
         self.assertTrue(bad.exists())
         self.untouched()
 
+    def test_check_reads_the_notes_named_and_folds_nothing(self):
+        bad = self.root / "docs" / "progress" / "b.md"
+        bad.write_text("## B: done\n- B.\n\n### Ideas for the owner\n- An idea.\n")
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(0, main(["--check", str(self.note)], self.root))
+            self.assertEqual(1, main(["--check", str(self.note), str(bad)], self.root))
+        self.assertIn("b.md", said.getvalue())
+        self.assertIn("would refuse", said.getvalue())
+        self.assertNotIn("a.md", said.getvalue())
+        self.assertTrue(bad.exists())
+        self.untouched()
+
+    def test_check_refuses_no_note_or_a_missing_one(self):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(2, main(["--check"], self.root))
+            self.assertEqual(2, main(["--check", str(self.root / "docs" / "progress" / "gone.md")], self.root))
+        self.untouched()
+
     def test_no_arguments_folds(self):
         self.assertEqual(0, main([], self.root))
         self.assertFalse(self.note.exists())

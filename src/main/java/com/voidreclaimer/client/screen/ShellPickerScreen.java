@@ -26,7 +26,7 @@ public final class ShellPickerScreen extends Screen {
     private static final int ROWS_ON_A_PAGE = ShellRow.ON_A_PAGE;
     private static final int TOP_MARGIN = 24;
     private static final int BOTTOM_MARGIN = 28;
-    private static final double SEAT_DISTANCE_SQR = 64.0;
+    private static final double SEAT_DISTANCE_SQR = com.voidreclaimer.network.PickShellPayload.USE_DISTANCE * com.voidreclaimer.network.PickShellPayload.USE_DISTANCE;
     /** One button of a row's orders. */
     private static final int ORDER_WIDTH = 18;
     /** The column left of the rows where a drone's row has the Helper Drone's icon (drone takeover). */

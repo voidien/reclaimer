@@ -19,6 +19,7 @@ printf '#!/bin/sh\nexit 0\n' > gradlew
 printf '#!/bin/sh\necho "verify ran"\n' > tools/verify.sh
 printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $1 with $(cat "$3")"\n' > tools/land.sh
 printf 'print("ok")\n' > tools/progression.py
+cp "$here/progress_fold.py" tools/progress_fold.py
 chmod +x gradlew tools/*.sh
 printf 'build/\n' > .gitignore
 mkdir build
@@ -104,8 +105,21 @@ out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "a docs ship: $out"
 grep -q "not due: no game code changed (3 of 10" <<< "$out" || fail "a docs ship says it does not count: $out"
 grep -q "Code merges since: 3." HANDOFF.md || fail "a docs ship moved the counter: $(cat HANDOFF.md)"
 
-# SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay.
-printf 'import pathlib\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
+# A note whose headings the fold would refuse stops the ship, not a fold hours later (owner, 2026-11-19, n1119o-notes-at-ship); fixed,
+# it lands.
+git checkout -q -b bad-note origin/main
+mkdir -p docs/progress
+printf '## A: done\n- A.\n\n### Ideas for the owner\n- An idea.\n' > docs/progress/bad.md
+out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a ship with a note the fold refuses went on: $out"
+grep -q "bad.md.*would refuse" <<< "$out" || fail "the refused note is named: $out"
+grep -q "landed bad-note" <<< "$out" && fail "a refused note landed: $out"
+printf '## A: done\n- A.\n\n## Ideas for the owner\n- An idea.\n' > docs/progress/bad.md
+out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "a ship with the note fixed: $out"
+grep -q "landed bad-note" <<< "$out" || fail "the fixed note lands: $out"
+git checkout -q uncounted
+
+# SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay. The stand-in fold reads no note.
+printf 'import pathlib, sys\nif sys.argv[1:2] == ["--check"]:\n    sys.exit(0)\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
 mkdir -p docs/progress
 echo "## A note" > docs/progress/one.md
 out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with a note: $out"
