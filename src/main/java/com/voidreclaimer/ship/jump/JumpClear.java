@@ -5,6 +5,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -44,21 +45,30 @@ public final class JumpClear {
 
     /**
      * The first clear spot for {@code ship}'s middle near {@code target}, or null. {@code box} is the vessel's hull box in the world now
-     * and {@code middle} its middle (its pose's place); each spot is that box moved by the same offset.
+     * and {@code middle} its middle (its pose's place); each spot is that box moved by the same offset. Only spots {@code allowed} says
+     * may be landed on are tried (in range, out of a black hole's pull), and {@code taken} are the boxes of vessels that arrived this tick,
+     * whose own boxes may not show it yet.
      */
     @Nullable
-    public static Vec3 find(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 middle, Vec3 target, double margin, double reach) {
+    public static Vec3 find(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 middle, Vec3 target, double margin, double reach,
+                            Predicate<Vec3> allowed, List<AABB> taken) {
         double size = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) + 2.0 * margin;
         for (Vec3 spot : candidates(target, size, reach)) {
+            if (!allowed.test(spot)) {
+                continue;
+            }
             AABB moved = box.move(spot.subtract(middle)).inflate(margin);
-            if (clear(level, ship, moved)) {
+            if (taken.stream().noneMatch(moved::intersects) && clear(level, ship, moved)) {
                 return spot;
             }
         }
         return null;
     }
 
-    /** Whether {@code box} lies in loaded chunks, inside the world's height, and touches no block and no vessel but {@code self}. */
+    /**
+     * Whether {@code box} lies in chunks loaded now (not only asked for: a chunk is never loaded here, so the server thread never waits),
+     * inside the world's height, and touches no block and no vessel but {@code self}.
+     */
     static boolean clear(ServerLevel level, ServerSubLevel self, AABB box) {
         int minX = (int) Math.floor(box.minX);
         int minY = (int) Math.floor(box.minY);
@@ -66,7 +76,7 @@ public final class JumpClear {
         int maxX = (int) Math.floor(box.maxX);
         int maxY = (int) Math.floor(box.maxY);
         int maxZ = (int) Math.floor(box.maxZ);
-        if (minY < level.getMinBuildHeight() || maxY >= level.getMaxBuildHeight() || !level.hasChunksAt(minX, minZ, maxX, maxZ)) {
+        if (minY < level.getMinBuildHeight() || maxY >= level.getMaxBuildHeight() || !loaded(level, minX, minZ, maxX, maxZ)) {
             return false;
         }
         for (ServerSubLevel other : SubLevelContainer.getContainer(level).getAllSubLevels()) {
@@ -77,7 +87,10 @@ public final class JumpClear {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int sx = SectionPos.blockToSectionCoord(minX); sx <= SectionPos.blockToSectionCoord(maxX); sx++) {
             for (int sz = SectionPos.blockToSectionCoord(minZ); sz <= SectionPos.blockToSectionCoord(maxZ); sz++) {
-                LevelChunk chunk = level.getChunk(sx, sz);
+                LevelChunk chunk = level.getChunkSource().getChunkNow(sx, sz);
+                if (chunk == null) {
+                    return false;
+                }
                 for (int sy = SectionPos.blockToSectionCoord(minY); sy <= SectionPos.blockToSectionCoord(maxY); sy++) {
                     LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
                     if (section.hasOnlyAir()) {
@@ -92,6 +105,18 @@ public final class JumpClear {
                             }
                         }
                     }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether every chunk under the blocks {@code minX..maxX}, {@code minZ..maxZ} is loaded now. */
+    static boolean loaded(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
+        for (int cx = SectionPos.blockToSectionCoord(minX); cx <= SectionPos.blockToSectionCoord(maxX); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(minZ); cz <= SectionPos.blockToSectionCoord(maxZ); cz++) {
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+                    return false;
                 }
             }
         }

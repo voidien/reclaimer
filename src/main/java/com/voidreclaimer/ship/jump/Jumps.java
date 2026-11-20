@@ -4,18 +4,27 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipJumpEvent;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
+import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.link.SignalMath;
+import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.MagClampBlockEntity;
+import com.voidreclaimer.ship.MagClamps;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.station.DockingClampBlockEntity;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -43,7 +52,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Quaterniond;
@@ -69,6 +77,8 @@ public final class Jumps {
     private static final int LOOK_TICKS = 10;
     /** Every vessel spooling now, by its id, in the order they started. */
     private static final Map<UUID, Spool> SPOOLS = new LinkedHashMap<>();
+    /** The hull boxes of the vessels that arrived this tick, at their arrival: Sable may not have moved their own boxes yet. */
+    private static final List<AABB> ARRIVED = new ArrayList<>();
 
     private Jumps() {}
 
@@ -97,15 +107,15 @@ public final class Jumps {
     }
 
     /**
-     * Starts {@code pilot}'s jump to the place they know by {@code name} (a mark or a known place), with the vessel they are held in or
-     * seated at the Helm of. The pilot is told what came of it. Null when it spools.
+     * Starts {@code pilot}'s jump to the place they know by {@code name} (a mark or a known place), with the vessel whose Helm they sit at:
+     * a jump is started by a seated pilot or a computer (the Jump Drive page). The pilot is told what came of it. Null when it spools.
      */
     @Nullable
     public static JumpRefusal startFor(ServerPlayer pilot, String name) {
-        ServerSubLevel ship = JumpMarks.aboard(pilot);
+        ServerSubLevel ship = seatedAt(pilot);
         JumpRefusal refusal;
         if (ship == null) {
-            refusal = JumpRefusal.NO_VESSEL;
+            refusal = JumpRefusal.NOT_SEATED;
         } else {
             Optional<JumpPlaces.Target> target = JumpMarks.of(pilot).named(name);
             refusal = target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE
@@ -115,6 +125,13 @@ public final class Jumps {
             pilot.displayClientMessage(refused(refusal), true);
         }
         return refusal;
+    }
+
+    /** The vessel whose Helm {@code pilot} sits at, or null. */
+    @Nullable
+    static ServerSubLevel seatedAt(ServerPlayer pilot) {
+        ServerSubLevel ship = pilot.getVehicle() instanceof HelmSeat seat ? Ships.shipAt(pilot.serverLevel(), seat.helmPos()) : null;
+        return ship == null || ship.isRemoved() ? null : ship;
     }
 
     /**
@@ -132,8 +149,8 @@ public final class Jumps {
             return JumpRefusal.SPOOLING;
         }
         Vec3 from = middle(ship);
-        ShipJumpEvent.Pre pre = new ShipJumpEvent.Pre(level, id, pilot, from, target, place);
-        if (NeoForge.EVENT_BUS.post(pre).isCanceled()) {
+        ShipJumpEvent.Pre pre = ShipEvents.ask(new ShipJumpEvent.Pre(level, id, pilot, from, target, place), "the jump is refused");
+        if (pre == null || pre.isCanceled()) {
             return JumpRefusal.CANCELLED;
         }
         Vec3 to = pre.getTarget();
@@ -182,14 +199,17 @@ public final class Jumps {
                 inPull(level, from), inPull(level, target), stored, cost(ship, distance));
     }
 
-    /** What {@code ship} pays to jump {@code distance} blocks, at its mass now. */
+    /** What {@code ship} pays to jump {@code distance} blocks, at its mass now; more than any drive holds while its mass is not known. */
     public static long cost(ServerSubLevel ship, double distance) {
-        double mass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
-        return JumpMath.fromConfig().cost(mass, distance);
+        if (ship.getMassTracker() == null) {
+            return Long.MAX_VALUE;
+        }
+        return JumpMath.fromConfig().cost(ship.getMassTracker().getMass(), distance);
     }
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        ARRIVED.clear();
         if (SPOOLS.isEmpty()) {
             return;
         }
@@ -210,6 +230,7 @@ public final class Jumps {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         SPOOLS.clear();
+        ARRIVED.clear();
     }
 
     /** A spool's look: its rules again, its far end held, and the jump once it is due and the far end has a clear spot. */
@@ -228,12 +249,15 @@ public final class Jumps {
             return null;
         }
         boolean late = now >= spool.givesUpAt();
-        if (!level.hasChunkAt(BlockPos.containing(spool.target()))) {
+        BlockPos target = BlockPos.containing(spool.target());
+        if (level.getChunkSource().getChunkNow(target.getX() >> 4, target.getZ() >> 4) == null) {
             return late ? JumpRefusal.FAR_END_NOT_LOADED : null;
         }
         Vec3 from = middle(ship);
         AABB box = box(ship.boundingBox());
-        Vec3 spot = JumpClear.find(level, ship, box, from, spool.target(), Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get());
+        double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
+        Vec3 spot = JumpClear.find(level, ship, box, from, spool.target(), Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get(),
+                at -> from.distanceTo(at) <= range && !inPull(level, at), ARRIVED);
         if (spot == null) {
             return late ? JumpRefusal.NO_CLEAR_SPOT : null;
         }
@@ -252,8 +276,9 @@ public final class Jumps {
             owed -= drive.spend(owed);
         }
         int riders = jump(level, ship, box, from, spot);
+        ARRIVED.add(box.move(spot.subtract(from)));
         ServerPlayer pilot = spool.pilot() == null ? null : level.getServer().getPlayerList().getPlayer(spool.pilot());
-        NeoForge.EVENT_BUS.post(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, cost, riders));
+        ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, cost, riders), "the jump stands");
         tell(level.getServer(), spool, Component.translatable("message.void_reclaimer.jump.jumped", Math.round(from.distanceTo(spot)), spool.place()));
         return null;
     }
@@ -263,12 +288,13 @@ public final class Jumps {
      * {@code box}: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
      */
     private static int jump(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 to) {
-        List<Entity> riders = level.getEntities((Entity) null, box, Jumps::loose);
+        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
+        List<Vec3> before = riders.stream().map(Entity::position).toList();
         Vec3 by = to.subtract(from);
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
-        for (Entity rider : riders) {
-            move(rider, by);
+        for (int i = 0; i < riders.size(); i++) {
+            move(riders.get(i), before.get(i).add(by));
         }
         flash(level, from);
         flash(level, to);
@@ -277,21 +303,29 @@ public final class Jumps {
     }
 
     /**
-     * Whether {@code entity} is a loose thing a jump moves itself: alive, no spectator, riding nothing and ridden by nothing, and held to no
-     * vessel (one held to this one Sable carries with it, and one held to another stays with that one). A seat with someone in it, a
-     * Helm's among them, goes with its block, and its rider with it.
+     * Whether {@code entity} is a loose thing a jump of {@code ship} moves itself: alive, no spectator, riding nothing (what it rides takes
+     * it along), not of a kind the jump leaves ({@code #void_reclaimer:jump_ignores}: what is fixed to world blocks, and the Helm's seat,
+     * which goes with its Helm, its pilot in it), held to no vessel (one held to this one Sable carries with it, and one held to another
+     * stays with that one), and standing on no other vessel.
      */
-    private static boolean loose(Entity entity) {
-        return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && !entity.isVehicle() && Holds.of(entity) == null;
+    private static boolean loose(Entity entity, ServerSubLevel ship) {
+        if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.getType().is(ModTags.JUMP_IGNORES) || Holds.of(entity) != null) {
+            return false;
+        }
+        SubLevel on = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
+        return on == null || on == ship;
     }
 
-    /** Moves {@code entity} by {@code by}, keeping its speed and the way it faces; a player's own client is moved relative, so it keeps its drift. */
-    private static void move(Entity entity, Vec3 by) {
+    /**
+     * Puts {@code entity} at {@code at}, keeping its speed and the way it faces, whether or not Sable took it some way already; what it
+     * carries comes too. A player's own client is moved relative, so it keeps its drift.
+     */
+    private static void move(Entity entity, Vec3 at) {
         Vec3 speed = entity.getDeltaMovement();
         if (entity instanceof ServerPlayer player) {
-            player.connection.teleport(by.x, by.y, by.z, 0f, 0f, EnumSet.allOf(RelativeMovement.class));
+            player.connection.teleport(at.x, at.y, at.z, player.getYRot(), player.getXRot(), EnumSet.allOf(RelativeMovement.class));
         } else {
-            entity.teleportTo(entity.getX() + by.x, entity.getY() + by.y, entity.getZ() + by.z);
+            entity.teleportTo(at.x, at.y, at.z);
             entity.setDeltaMovement(speed);
             if (entity.level() instanceof ServerLevel server) {
                 server.getChunkSource().broadcast(entity, new ClientboundSetEntityMotionPacket(entity));
@@ -310,11 +344,20 @@ public final class Jumps {
         level.getChunkSource().addRegionTicket(FAR_END, chunk, Config.JUMP_FAR_CHUNKS.get(), chunk);
     }
 
-    /** Whether {@code ship} carries a Mag Clamp locked to something, or a tug holding a rock. */
+    /**
+     * Whether {@code ship} is held, or holds something, by a joint a jump would stretch: a Mag Clamp aboard locked to something, a tug
+     * aboard holding a rock or a Docking Clamp aboard keeping one; or a clamp or tug of another vessel (or the world) holding it, or a
+     * Docking Clamp keeping it.
+     */
     private static boolean holding(ServerLevel level, ServerSubLevel ship) {
+        UUID id = ship.getUniqueId();
+        if (MagClamps.isHeld(id) || TowedRocks.isTowed(id) || TowedRocks.isKept(id)) {
+            return true;
+        }
         for (BlockPos pos : Ships.blocksOf(level, ship)) {
             var entity = level.getBlockEntity(pos);
-            if (entity instanceof MagClampBlockEntity clamp && clamp.isLocked() || entity instanceof AsteroidTugBlockEntity tug && tug.isHolding()) {
+            if (entity instanceof MagClampBlockEntity clamp && clamp.isLocked() || entity instanceof AsteroidTugBlockEntity tug && tug.isHolding()
+                    || entity instanceof DockingClampBlockEntity dock && dock.keptRock() != null) {
                 return true;
             }
         }

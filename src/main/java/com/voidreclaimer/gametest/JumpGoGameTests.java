@@ -64,68 +64,84 @@ public final class JumpGoGameTests {
 
     /**
      * A drifting deck with a charged Jump Drive and its pilot at the Helm jumps 900 blocks to the pilot's mark: it arrives there, still
-     * drifting, with the pilot still seated, and the item and the pig floating loose inside its hull come with it; the drive pays the
-     * cost and the addon event hears what it paid and what it carried.
+     * drifting, with the pilot still seated, and the item, the pig and the player floating loose inside its hull come with it, the player
+     * facing as it did; the drive pays the cost and the addon event hears what it paid and what it carried. The far end was let go and
+     * unloaded first, so only the spool's own hold on it loads it.
      */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aChargedDeckJumpsToAMarkWithWhatFloatsInsideItAndPaysForIt(GameTestHelper helper) {
         Config.JUMP_SPOOL_TICKS.set(SPOOL);
         ServerLevel space = space(helper);
         BlockPos far = GO.offset(0, 0, 900);
         NaniteGameTests.inEntityTickingArea(helper, space, GO, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 3, () -> {
             clear(space, far, 13);
-            HeldDecks.Deck deck = HeldDecks.build(space, GO, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
-            helper.runAfterDelay(5, () -> {
-                UUID id = deck.ship().getUniqueId();
-                TestEventListeners.JUMPS.remove(id);
-                JumpDriveBlockEntity drive = driveOn(space, deck);
-                long buffer = Config.JUMP_BUFFER.get();
-                charge(space, drive, buffer);
-                ServerPlayer pilot = seatedAt(helper, space, deck);
-                Vec3 start = middle(deck);
-                Vec3 target = start.add(0, 0, 900);
-                pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Far", space.dimension(), target), 32).orElseThrow());
-                ItemEntity item = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), deck.world(deck.local(1.0, 0.3, -1.0)));
-                item.setNeverPickUp();
-                Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
-                pig.setNoAi(true);
-                Vec3 itemBefore = item.position();
-                Vec3 pigBefore = pig.position();
-                HeldDecks.setMoving(deck, 0.0, new Vec3(0.5, 0, 0));
-                helper.runAfterDelay(2, () -> {
-                    Vec3 speedBefore = speed(deck);
-                    JumpRules.Facts facts = Jumps.facts(space, deck.ship(), space.dimension(), target, false);
-                    JumpRefusal refused = Jumps.startFor(pilot, "far");
-                    helper.assertTrue(refused == null && Jumps.spooling(id) != null, "the jump did not spool: " + refused + ", " + facts);
-                    waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
-                        Vec3 now = middle(deck);
-                        Vec3 speedAfter = speed(deck);
-                        List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
-                        String seen = String.format(Locale.ROOT,
-                                "deck at %.2f from the mark, speed %.3f then %.3f, item moved %.2f, pig moved %.2f, drive holds %d of %d, heard %s, pilot rides %s",
-                                now.distanceTo(target), speedBefore.length(), speedAfter.length(), item.position().subtract(itemBefore).z,
-                                pig.position().subtract(pigBefore).z, drive.stored(), buffer, heard, pilot.getVehicle());
-                        VoidReclaimer.LOGGER.info("JUMPGO: {}", seen);
-                        try {
-                            helper.assertTrue(now.distanceTo(target) < 2.0, "the deck is not at the mark: " + seen);
-                            helper.assertTrue(speedBefore.length() > 0.3 && Math.abs(speedAfter.length() - speedBefore.length()) < 0.05,
-                                    "the jump changed the deck's drift: " + seen);
-                            helper.assertTrue(pilot.getVehicle() instanceof HelmSeat, "the pilot was left behind: " + seen);
-                            helper.assertTrue(item.isAlive() && Math.abs(item.position().subtract(itemBefore).z - 900) < 2.0,
-                                    "the loose item did not come along: " + seen);
-                            helper.assertTrue(pig.isAlive() && Math.abs(pig.position().subtract(pigBefore).z - 900) < 2.0,
-                                    "the loose pig did not come along: " + seen);
-                            long paid = buffer - drive.stored();
-                            helper.assertTrue(paid >= 900 && heard.equals(List.of("paid " + paid + " riders 2")),
-                                    "the drive did not pay, or the event did not hear it: " + seen);
-                            helper.succeed();
-                        } finally {
-                            pilot.stopRiding();
-                            item.discard();
-                            pig.discard();
-                            deck.remove(space);
-                            TestPlayers.remove(pilot);
-                        }
+            letGo(space, far);
+            waitUntil(helper, 300, () -> space.getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null, () -> {
+                HeldDecks.Deck deck = HeldDecks.build(space, GO, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+                helper.runAfterDelay(5, () -> {
+                    UUID id = deck.ship().getUniqueId();
+                    TestEventListeners.JUMPS.remove(id);
+                    JumpDriveBlockEntity drive = driveOn(space, deck);
+                    long buffer = Config.JUMP_BUFFER.get();
+                    charge(space, drive, buffer);
+                    ServerPlayer pilot = seatedAt(helper, space, deck);
+                    Vec3 start = middle(deck);
+                    Vec3 target = start.add(0, 0, 900);
+                    pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Far", space.dimension(), target), 32).orElseThrow());
+                    ItemEntity item = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), deck.world(deck.local(1.0, 0.3, -1.0)));
+                    item.setNeverPickUp();
+                    Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
+                    pig.setNoAi(true);
+                    Vec3 floating = deck.world(deck.local(-1.0, 0.1, 1.0));
+                    ServerPlayer crew = TestPlayers.survivalInDeepSpace(helper, floating.x, floating.y, floating.z);
+                    crew.setYRot(37.0f);
+                    crew.setDeltaMovement(Vec3.ZERO);
+                    Vec3 itemBefore = item.position();
+                    Vec3 pigBefore = pig.position();
+                    Vec3 crewBefore = crew.position();
+                    Vec3 pilotBefore = pilot.position();
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(0.5, 0, 0));
+                    helper.runAfterDelay(2, () -> {
+                        Vec3 speedBefore = speed(deck);
+                        JumpRules.Facts facts = Jumps.facts(space, deck.ship(), space.dimension(), target, false);
+                        JumpRefusal refused = Jumps.startFor(pilot, "far");
+                        helper.assertTrue(refused == null && Jumps.spooling(id) != null, "the jump did not spool: " + refused + ", " + facts);
+                        waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                            Vec3 now = middle(deck);
+                            Vec3 speedAfter = speed(deck);
+                            List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
+                            String seen = String.format(Locale.ROOT,
+                                    "deck at %.2f from the mark, speed %.3f then %.3f, item moved %.2f, pig moved %.2f, player moved %.2f facing %.1f, "
+                                            + "pilot moved %.2f riding %s, drive holds %d of %d, heard %s",
+                                    now.distanceTo(target), speedBefore.length(), speedAfter.length(), item.position().subtract(itemBefore).z,
+                                    pig.position().subtract(pigBefore).z, crew.position().subtract(crewBefore).z, crew.getYRot(),
+                                    pilot.position().subtract(pilotBefore).z, pilot.getVehicle(), drive.stored(), buffer, heard);
+                            VoidReclaimer.LOGGER.info("JUMPGO: {}", seen);
+                            try {
+                                helper.assertTrue(now.distanceTo(target) < 2.0, "the deck is not at the mark: " + seen);
+                                helper.assertTrue(speedBefore.length() > 0.3 && Math.abs(speedAfter.length() - speedBefore.length()) < 0.05,
+                                        "the jump changed the deck's drift: " + seen);
+                                helper.assertTrue(pilot.getVehicle() instanceof HelmSeat && Math.abs(pilot.position().subtract(pilotBefore).z - 900) < 2.0,
+                                        "the pilot was left behind: " + seen);
+                                helper.assertTrue(item.isAlive() && Math.abs(item.position().subtract(itemBefore).z - 900) < 2.0,
+                                        "the loose item did not come along: " + seen);
+                                helper.assertTrue(pig.isAlive() && Math.abs(pig.position().subtract(pigBefore).z - 900) < 2.0,
+                                        "the loose pig did not come along: " + seen);
+                                helper.assertTrue(crew.position().distanceTo(crewBefore.add(0, 0, 900)) < 2.0 && Math.abs(crew.getYRot() - 37.0f) < 0.5f,
+                                        "the loose player did not come along, or not facing as it did: " + seen);
+                                long paid = buffer - drive.stored();
+                                helper.assertTrue(paid >= 900 && heard.equals(List.of("paid " + paid + " riders 3")),
+                                        "the drive did not pay, or the event did not hear it: " + seen);
+                                helper.succeed();
+                            } finally {
+                                pilot.stopRiding();
+                                item.discard();
+                                pig.discard();
+                                deck.remove(space);
+                                TestPlayers.remove(pilot);
+                                TestPlayers.remove(crew);
+                            }
+                        });
                     });
                 });
             });
@@ -133,7 +149,7 @@ public final class JumpGoGameTests {
     }
 
     /**
-     * Each rule refuses on its own: aboard no vessel, a place not known, out of range, not charged, an addon's no, spooling already; a
+     * Each rule refuses on its own: at no Helm, a place not known, out of range, not charged, an addon's no, spooling already; a
      * spool can be cancelled, and one whose charge is drained is stopped at its next look, before it is due, and goes nowhere. A black
      * hole's middle is seen as a target in its pull.
      */
@@ -153,7 +169,7 @@ public final class JumpGoGameTests {
                         .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow();
                 pilot.setData(ModAttachments.JUMP_PLACES, places);
                 try {
-                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NO_VESSEL, "a pilot aboard nothing was not refused");
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NOT_SEATED, "a pilot at no Helm was not refused");
                     pilot.teleportTo(start.x, start.y + 2, start.z);
                     seat(helper, space, deck, pilot);
                     helper.assertTrue(Jumps.startFor(pilot, "Nowhere") == JumpRefusal.UNKNOWN_PLACE, "a place not known was not refused");
@@ -311,6 +327,15 @@ public final class JumpGoGameTests {
         entity.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(entity);
         return entity;
+    }
+
+    /** Lets go of the chunks {@link NaniteGameTests#inEntityTickingArea} forced round {@code at}, so they unload. */
+    private static void letGo(ServerLevel level, BlockPos at) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                level.setChunkForced((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz, false);
+            }
+        }
     }
 
     private static void clear(ServerLevel level, BlockPos middle, int reach) {

@@ -12,6 +12,8 @@ public enum JumpRefusal {
     NOT_DEEP_SPACE,
     /** The player is aboard no vessel, or the vessel is gone. */
     NO_VESSEL,
+    /** A pilot starts a jump only seated at a Helm of the vessel. */
+    NOT_SEATED,
     /** The player knows no place by that name. */
     UNKNOWN_PLACE,
     /** The vessel carries no Jump Drive. */
@@ -22,7 +24,7 @@ public enum JumpRefusal {
     OTHER_DIMENSION,
     /** The place is farther than the vessel's range at the Dyson tier reached. */
     TOO_FAR,
-    /** A Mag Clamp or a tug aboard holds another vessel or a rock. */
+    /** A Mag Clamp, a tug or a Docking Clamp aboard holds another vessel or a rock, or one aboard another vessel holds this one. */
     HOLDING,
     /** The vessel is inside a black hole's pull. */
     IN_PULL,

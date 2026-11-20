@@ -298,12 +298,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.jumped", "Jumped %s blocks to %s");
         add("message.void_reclaimer.jump.not_deep_space", "Jump refused: jumps are made in deep space only");
         add("message.void_reclaimer.jump.no_vessel", "Jump refused: you are aboard no vessel");
+        add("message.void_reclaimer.jump.not_seated", "Jump refused: sit at the vessel's Helm to jump");
         add("message.void_reclaimer.jump.unknown_place", "Jump refused: you know no place by that name");
         add("message.void_reclaimer.jump.no_drive", "Jump refused: this vessel carries no Jump Drive");
         add("message.void_reclaimer.jump.spooling", "Jump refused: this vessel is spooling already");
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
-        add("message.void_reclaimer.jump.holding", "Jump refused: a Mag Clamp or a tug aboard is holding something");
+        add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
         add("message.void_reclaimer.jump.not_charged", "Jump refused: the drives aboard hold too little charge");
