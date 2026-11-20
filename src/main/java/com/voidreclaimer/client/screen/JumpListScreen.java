@@ -137,7 +137,7 @@ public final class JumpListScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
         Component vessel = list.aboard()
-                ? Component.translatable(KEY + "vessel", list.drives(), number(list.stored()), number(list.capacity()))
+                ? Component.translatable(KEY + "vessel", list.pool().drives(), number(list.pool().stored()), number(list.pool().capacity()))
                 : Component.translatable(KEY + "no_vessel");
         Kit.label(graphics, font, vessel, left + 10, top + 20, Kit.DIM);
         if (!list.spool().isEmpty()) {
