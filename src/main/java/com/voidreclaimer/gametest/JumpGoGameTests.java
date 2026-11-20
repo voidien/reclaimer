@@ -301,7 +301,10 @@ public final class JumpGoGameTests {
                 try {
                     helper.assertTrue(lua.getPlaces(drive).isEmpty() && "unknown_place".equals(lua.canJump(drive, "Far").getResult()[1]),
                             "a drive with no owner knows places");
-                    drive.setOwner(owner.getUUID());
+                    BlockPos drivePos = drive.getBlockPos();
+                    space.getBlockState(drivePos).useWithoutItem(space, owner, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(drivePos),
+                            net.minecraft.core.Direction.UP, drivePos, false));
+                    helper.assertTrue(drive.owner().equals(java.util.Optional.of(owner.getUUID())), "a right-click did not claim a drive no one owned");
                     List<java.util.Map<String, Object>> places = lua.getPlaces(drive);
                     helper.assertTrue(places.size() == 2 && "Far".equals(places.get(0).get("name")) && "mark".equals(places.get(0).get("kind"))
                             && !places.get(0).containsKey("reason") && Math.abs((double) places.get(0).get("distance") - 700) < 0.01
