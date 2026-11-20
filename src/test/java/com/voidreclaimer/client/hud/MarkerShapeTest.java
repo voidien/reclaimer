@@ -65,4 +65,15 @@ class MarkerShapeTest {
     private static long key(int x, int y) {
         return ((long) x << 32) | (y & 0xFFFFFFFFL);
     }
+
+    /** A debris rock's mark is the full five pixels across and down, not the three-pixel dot it was (n1119j-rock-mark-size). */
+    @Test
+    void aRockMarkIsTheFullFivePixels() {
+        List<String> rows = MarkerShape.ROCK.rows();
+        assertEquals("#####", rows.get(MarkerShape.HALF), "a rock mark's middle row is not five pixels across");
+        for (String row : rows) {
+            assertEquals('#', row.charAt(MarkerShape.HALF), "a rock mark's middle column is not five pixels down: " + rows);
+        }
+        assertNotEquals(0xFF000000 & MarkerShape.OUTLINE, 0, "the outline round a rock mark is see-through");
+    }
 }

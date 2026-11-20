@@ -128,7 +128,11 @@ public final class DebugMarkers {
             ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), HudFov.current(),
                     width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
-            spot.shape().draw(graphics, point.x(), point.y(), look.colour());
+            if (spot.shape() == MarkerShape.ROCK) {
+                spot.shape().drawOutlined(graphics, point.x(), point.y(), look.colour(), MarkerShape.OUTLINE);
+            } else {
+                spot.shape().draw(graphics, point.x(), point.y(), look.colour());
+            }
             if (look.label() != null) {
                 int textWidth = mc.font.width(look.label());
                 int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
