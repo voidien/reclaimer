@@ -41,7 +41,7 @@ public final class RockMarkerLayer {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), rock.subtract(eyes).normalize(),
                     HudFov.current(), graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
-            MarkerShape.ROCK.draw(graphics, point.x(), point.y(), COLOR);
+            MarkerShape.ROCK.drawOutlined(graphics, point.x(), point.y(), COLOR, MarkerShape.OUTLINE);
         }
     }
 

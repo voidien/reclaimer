@@ -21,9 +21,16 @@ public final class MarkerShape {
     public static final MarkerShape CROSS = of("cross", "#...#", ".#.#.", "..#..", ".#.#.", "#...#");
     public static final MarkerShape TRIANGLE = of("triangle", "..#..", "..#..", ".###.", ".###.", "#####");
     public static final MarkerShape BARS = of("bars", ".#.#.", ".#.#.", ".#.#.", ".#.#.", ".#.#.");
+    public static final MarkerShape BLOB = of("blob", ".###.", "#####", "#####", "#####", ".###.");
 
-    /** A debris rock (Storm Scanner): small, since there are many. */
-    public static final MarkerShape ROCK = DOT;
+    /**
+     * A debris rock (Storm Scanner, a watch drone): the full five pixels, drawn with a dark outline ({@link #drawOutlined}), as it is often
+     * one among the stars at the screen's edge. It was a three-pixel dot, hard to find at GUI scale 2 (the owner, 2026-11-19,
+     * n1119j-rock-mark-size).
+     */
+    public static final MarkerShape ROCK = BLOB;
+    /** The outline round a mark drawn with {@link #drawOutlined}: opaque, so where its four copies overlap it stays one shade. */
+    public static final int OUTLINE = 0xFF141414;
     /** An ore the Ore Prospector found. */
     public static final MarkerShape ORE = SQUARE;
     /** A dust cloud the Dust Sensor found. */
@@ -106,6 +113,15 @@ public final class MarkerShape {
         for (int[] span : spans) {
             graphics.fill(x + span[0], y + span[1], x + span[2], y + span[1] + 1, argb);
         }
+    }
+
+    /** Draws the shape centred on (x, y) inside a one-pixel ring of {@code outline}: the shape a pixel off each way, then the shape. */
+    public void drawOutlined(GuiGraphics graphics, int x, int y, int argb, int outline) {
+        draw(graphics, x - 1, y, outline);
+        draw(graphics, x + 1, y, outline);
+        draw(graphics, x, y - 1, outline);
+        draw(graphics, x, y + 1, outline);
+        draw(graphics, x, y, argb);
     }
 
     @Override

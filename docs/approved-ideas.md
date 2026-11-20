@@ -96,7 +96,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### UI and HUD
 
 - (n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit** (the owner, 2026-11-19, the ideas page): A body's G-force meter warns; a pilot sees nothing before the ship's blocks wear.
-- (n1119j-rock-mark-size) **A bigger debris rock mark on the HUD** (the owner, 2026-11-19, the ideas page): The Storm Scanner's and watch drone's rock mark is 3 GUI pixels, light orange, and hard to find at GUI scale 2.
 
 ### Workflow and tools
 
