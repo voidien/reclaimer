@@ -1,0 +1,10 @@
+## `/vrphoto fields` says the pull each list gives at the player (2026-11-19)
+
+The approved idea `n1119f-fields-pull` (the owner, 2026-11-19, the ideas page): `/vrphoto fields` listed the server's fields and the client's own, but not what pull either gives where the player stands.
+
+- `client/ClientGravityFields`: after the lists and the "Flight reads ..." line, `/vrphoto fields` adds two lines. "Pull at you, fields only: the server's X; yours Y" sets the pull of the server's fields (`GravityFields.fieldsOnly`, "unknown (no list yet)" before a list for this dimension comes) beside the pull this game's own loaded generators give (`ownFields`, each field that holds the player), each with big rocks' own gravity (`NaturalFields`). "Spin throw at you: Z; flight feels W" gives a spinning vessel's throw (`SpinFields.pull`) and the whole pull flight reads (`GravityFields.pull`).
+- Each pull reads as a share of normal gravity, to two places as the HUD shows it (`GravityField.shown`), and the way it pulls: "0.5 g toward (0.00, -1.00, 0.00)", or "none" where nothing can be felt. The words are pure (`pullLines`, `pull`).
+- Test: `ClientGravityFieldsTest.fieldsSaysThePullEachListGivesAtThePlayer` (the two lines, the server's unknown before a list, a sideways pull's way and share).
+- Seen to fail: 5 of 5 faults caught, by hand through the `fastTest` filter (each file copied aside, broken, tested and put back): a weak pull said as "0 g", the server's missing list said as "none", the way left unscaled, the server's pull shown as yours, the spin and the felt pull swapped. The gathering in `compare` (which fields, at which place) is client glue no unit test reaches.
+- Not seen in a client: no client run fit the end of the stretch; the two lines are what `pullLines` prints, and it is unit-tested. To look: stand in a Gravity Generator's field, and then on a spinning vessel, and run `/vrphoto fields`.
+- Docs: `docs/debug-commands.md` (the `fields` row); `docs/approved-ideas.md` drops the row.
