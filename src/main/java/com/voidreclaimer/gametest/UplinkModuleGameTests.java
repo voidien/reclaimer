@@ -143,6 +143,35 @@ public final class UplinkModuleGameTests {
         });
     }
 
+    /** Runs {@code link status} for the player and returns each line it sends, as read. */
+    private static java.util.List<String> linkStatus(ServerPlayer player) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                lines.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer link status " + player.getScoreboardName());
+        return lines;
+    }
+
     /**
      * A body left on a parked ship rides it: when the ship moves later (here 20 blocks and a quarter turn), the link's place and the
      * same mirror go where the body's spot on the deck went, and waking puts the player there, not where the deck was (the known issue
@@ -188,6 +217,16 @@ public final class UplinkModuleGameTests {
                             helper.assertTrue(from.distanceTo(now) < 0.01, "the body stayed at " + from + " and its spot on the deck is at " + now);
                             helper.assertTrue(space.getEntity(mirror[0]) instanceof BodyHost shown && !shown.isRemoved() && shown.position().distanceTo(now) < 0.01,
                                     "the mirror did not go with the deck to " + now);
+                        })
+                        .thenExecute(() -> {
+                            // link status names the vessel ridden and where the spot on it is now (n1119n-link-status-aboard).
+                            Vec3 now = deck.world(spot);
+                            String line = linkStatus(player).stream().filter(said -> said.startsWith("Rides vessel")).findFirst().orElse(String.join(" / ", linkStatus(player)));
+                            String id = deck.ship().getUniqueId().toString().substring(0, 8);
+                            var said = java.util.regex.Pattern.compile("now at (\\S+) (\\S+) (\\S+)\\.$").matcher(line);
+                            helper.assertTrue(line.startsWith("Rides vessel " + id) && said.find()
+                                            && new Vec3(Double.parseDouble(said.group(1)), Double.parseDouble(said.group(2)), Double.parseDouble(said.group(3))).distanceTo(now) < 0.1,
+                                    "link status says \"" + line + "\", not vessel " + id + " now at " + now);
                         })
                         .thenExecute(() -> {
                             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");

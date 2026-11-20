@@ -120,7 +120,7 @@ Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`).
 | Command | What it does |
 |---|---|
 | `link spawn <body>`, `link spawn <body> full` | A shell ahead of you, without crafting one |
-| `link status <player>` | How the player's link stands |
+| `link status <player>` | How the player's link stands; for a main body left through its own Uplink, a second line: the vessel it rides (the first eight characters of its id), its spot in the vessel's own blocks and where that spot is now, or that the vessel isn't loaded, or that the spot is in a black hole's pull, where the body waits outside (`debug/UplinkRideReadout`) |
 | `link shells <player>` | Every shell the player has owned, where it was last seen and how it stands; their helper drones are listed too, as "a helper drone" (drone takeover, PR 1) |
 | `link force <player> <shell>` | Links to a shell, or one of the player's helper drones (drone takeover), by selector, with no seat or signal |
 | `link reach <player> <shell>` | Links by shell id (a helper drone's too), wherever it is, loading its chunks first |

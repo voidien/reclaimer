@@ -96,12 +96,13 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Builds a test scene in deep space and puts the player where it can be seen. */
+    /** How the player's link stands, and for a body left through its own Uplink, the vessel it rides (debug/UplinkRideReadout). */
     private static int linkStatus(CommandSourceStack source, ServerPlayer player) {
         var state = com.voidreclaimer.link.Links.state(player);
         source.sendSuccess(() -> state.link().map(link -> Component.translatable("commands.void_reclaimer.link.status.linked",
                 link.shell().toString(), link.epoch(), link.from().dimension().location().toString(), link.from().position().toString()))
                 .orElse(Component.translatable("commands.void_reclaimer.link.status.home")), false);
+        com.voidreclaimer.debug.UplinkRideReadout.line(player).ifPresent(line -> source.sendSuccess(() -> Component.literal(line), false));
         return state.linked() ? 1 : 0;
     }
 
