@@ -9,3 +9,5 @@ Build order step 8, the jump drive (the Jump Drive page, rows `n1119l-jump-range
 
 ## Decisions pending (for the owner)
 - (n1120i-jump-numbers) **The jump drive's numbers.** Placeholders: at least 1,000 blocks, else a Relay's reach at the Dyson tier (at tier 3 about 285,000 blocks); 1 FE for each unit of mass carried a block (a hull block is 0.3 to 1.2, so a 176-block shuttle of about 100 mass jumping 10,000 blocks costs 1,000,000 FE); 200 FE a tick a drive, so that jump charges in about four minutes on one drive; a drive holds 2,000,000 FE. My default: keep them until a jump in the game says otherwise. On the Running page.
+
+Seen to fail (`tools/fault.py`): with no least range, with the cost not rounded up (and not held at the most a long holds), and with the ticks to charge rounded down, the test fails all three times.
