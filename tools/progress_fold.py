@@ -22,6 +22,11 @@ p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as
 "Faults seen to fail", "Faults (", "Reviewer" or "Review (" (not "The reviewer asked ...", which is an idea). A bullet takes its
 lines up to the next bullet or blank line; a bare label line takes everything up to the next blank line. A note with no entry
 keeps the paragraph where it was, said on stderr.
+
+A note's known issues each also get a line in docs/known-issues.md ending with the note's slug, its file name less ".md" (rule 6).
+The fold and --check count a note's known issues (the bullets under a "## Known issues" heading, or a bold "**Known issue:**"
+label's text or bullets, less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
+slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-feeds).
 """
 import pathlib
 import re
@@ -41,6 +46,11 @@ REPORT = re.compile(r"^(- )?(\*\*)?(Seen to fail|Faults caught|Faults seen to fa
 # The two lists written as a lower heading ("### Ideas for the owner"): the fold would take it for a line of the entry and leave
 # its bullets there, not in PROGRESS.md's two lists at the top (found 2026-11-17 in eight notes; `progress-fold-guard`).
 LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", re.IGNORECASE)
+# A note's known issues (unread()): the bullets under a "## Known issues" heading (any level from 2 to 4), or a bold label
+# "**Known issue:** ..." or "**Known issues.**", as a bullet or a paragraph, with the bullets under it (n1118c-ki-fold-feeds).
+KI_HEADING = re.compile(r"^#{2,4}\s+Known issues?\s*[.:]?\s*$", re.IGNORECASE)
+KI_LABEL = re.compile(r"^(\s*)(- )?\*\*Known issues?(?:\s*\([^)]*\))?\s*[.:]?\s*\*\*\s*[.:]?\s*(.*)$", re.IGNORECASE)
+NOT_AN_ISSUE = re.compile(r"^(- )?(\*\*)?none\b", re.IGNORECASE)
 
 
 def sections(text):
@@ -172,9 +182,68 @@ def fold(progress, fragments, warn=lambda message: print(message, file=sys.stder
     return "\n".join(lines) + "\n"
 
 
+def known_issues(text):
+    """The known issues a note lists, the first line of each: each bullet under a Known issues heading (or its one paragraph
+    if it has no bullets), and each bold Known issue label, whose bullets count one each, else its own text counts one.
+    "None." and "- None ..." are not issues."""
+    lines = text.splitlines()
+    found = []
+    at = 0
+    while at < len(lines):
+        line = lines[at]
+        if KI_HEADING.match(line):
+            end = at + 1
+            while end < len(lines) and not lines[end].startswith("#"):
+                end += 1
+            body = [entry for entry in lines[at + 1:end] if entry.strip()]
+            bullets = [entry for entry in body if entry.startswith("- ")]
+            found.extend(entry.strip() for entry in (bullets or body[:1]) if not NOT_AN_ISSUE.match(entry.strip()))
+            at = end
+            continue
+        label = KI_LABEL.match(line)
+        if label:
+            indent, bullet, rest = label.group(1), label.group(2), label.group(3) or ""
+            end = at + 1
+            under = []
+            while end < len(lines) and lines[end].strip() and not lines[end].startswith("#"):
+                deeper = len(lines[end]) - len(lines[end].lstrip()) > len(indent)
+                if bullet and not deeper and lines[end].lstrip().startswith("- "):
+                    break
+                if lines[end].lstrip().startswith("- "):
+                    under.append(lines[end].strip())
+                end += 1
+            if under:
+                found.extend(entry for entry in under if not NOT_AN_ISSUE.match(entry))
+            elif rest.strip() and not NOT_AN_ISSUE.match(rest.strip()):
+                found.append(line.strip())
+            at = end
+            continue
+        at += 1
+    return found
+
+
+def unread(note, text):
+    """A warning when the note lists more known issues than docs/known-issues.md (beside its folder) has lines naming its slug
+    (rule 6, docs/progress/README.md), else None. It only warns, never refuses: the count can't tell an issue moved there in
+    other words from one forgotten, and a fold or a ship stopped on a wording would cost more than the line (n1118c-ki-fold-feeds)."""
+    note = pathlib.Path(note)
+    listed = note.parent.parent / "known-issues.md"
+    issues = known_issues(text)
+    if not issues or not listed.is_file():
+        return None
+    slug = note.stem
+    named = sum(1 for line in listed.read_text().splitlines() if slug in line)
+    if named >= len(issues):
+        return None
+    return (f"progress_fold: {note.name} lists {len(issues)} known issue(s), and docs/known-issues.md has {named} line(s) naming "
+            f"\"{slug}\": each known issue also gets a line there, in its area, ending with ({slug}, its date). First: "
+            f"{issues[0][:80]}")
+
+
 def check(paths):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
-    no note or one that isn't there, else 0."""
+    no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
+    (unread()), and not refused."""
     if not paths:
         print("progress_fold.py --check takes the notes to read", file=sys.stderr)
         return 2
@@ -183,11 +252,15 @@ def check(paths):
         if not path.is_file():
             print(f"progress_fold: {path}: no such note", file=sys.stderr)
             return 2
+        text = path.read_text()
         try:
-            sections(path.read_text())
+            sections(text)
         except ValueError as e:
             print(f"progress_fold: {path.name}: {e}. The fold would refuse it.", file=sys.stderr)
             bad = 1
+        warning = unread(path, text)
+        if warning:
+            print(warning, file=sys.stderr)
     return bad
 
 
@@ -217,6 +290,10 @@ def main(argv=None, root=None):
         except ValueError as e:
             print(f"progress_fold: {f.name}: {e}. Nothing was folded.", file=sys.stderr)
             return 1
+    for f, text in zip(files, texts):
+        warning = unread(f, text)
+        if warning:
+            print(warning, file=sys.stderr)
     target.write_text(fold(target.read_text(), texts))
     for f in files:
         f.unlink()

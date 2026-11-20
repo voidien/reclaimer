@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import fold, main, sections
+from progress_fold import fold, known_issues, main, sections, unread
 
 PROGRESS = """# Progress
 
@@ -153,6 +153,50 @@ class Reports(unittest.TestCase):
         self.assertIn("no entry", said[0])
 
 
+class KnownIssues(unittest.TestCase):
+    """A note's known issues, as the fold counts them against docs/known-issues.md (n1118c-ki-fold-feeds)."""
+
+    def test_each_bullet_under_a_known_issues_heading_counts_and_none_does_not(self):
+        self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\n## Known issues\n- One.\n- Two.\n- None else.\n"))
+        self.assertEqual(["- One."], known_issues("## A: done\n- A.\n### Known issues\n- One.\n\n## Ideas for the owner\n- An idea.\n"))
+        self.assertEqual([], known_issues("## A: done\n- A.\n\n## Known issues\n- None.\n"))
+        self.assertEqual([], known_issues("## A: done\n- A.\n\n## Known issues\nNone.\n"))
+
+    def test_a_heading_with_a_paragraph_and_no_bullets_counts_one(self):
+        self.assertEqual(["It drifts."], known_issues("## Known issues\nIt drifts.\nAt night.\n"))
+
+    def test_a_bold_label_counts_its_text_or_each_bullet_under_it(self):
+        self.assertEqual(["- **Known issue:** it drifts."], known_issues("## A: done\n- A.\n- **Known issue:** it drifts.\n- B.\n"))
+        self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- **Known issues:**\n  - One.\n  - Two.\n- Not one.\n"))
+        self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\n**Known issues.**\n- One.\n- Two.\n\n- Not one.\n"))
+        self.assertEqual([], known_issues("## A: done\n- **Known issues:** none.\n- **Known issues:** None known.\n"))
+
+    def test_a_plain_mention_is_not_an_issue(self):
+        self.assertEqual([], known_issues("## A: done\n- Known issue: a body is never struck yet (`docs/known-issues.md`).\n"
+                                          "- The known issue \"X\" is gone from `docs/known-issues.md`.\n"))
+
+    def scratch(self, listed):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / "progress").mkdir()
+        if listed is not None:
+            (root / "known-issues.md").write_text(listed)
+        return root / "progress" / "drift-warn.md"
+
+    def test_a_note_with_more_issues_than_lines_naming_it_is_said(self):
+        note = self.scratch("# Known issues\n- Other. (drift-lift, 2026-11-19)\n- One. (drift-warn, 2026-11-19)\n")
+        said = unread(note, "## Drift: done\n## Known issues\n- One.\n- Two.\n")
+        self.assertIn("drift-warn.md lists 2 known issue(s)", said)
+        self.assertIn("has 1 line(s)", said)
+
+    def test_a_note_whose_issues_are_all_listed_or_with_none_is_not_said(self):
+        note = self.scratch("# Known issues\n- One. (drift-warn, 2026-11-19)\n- Two. (drift-warn, 2026-11-19)\n")
+        self.assertIsNone(unread(note, "## Drift: done\n## Known issues\n- One.\n- Two.\n"))
+        self.assertIsNone(unread(self.scratch(""), "## Drift: done\n## Known issues\n- None.\n"))
+        self.assertIsNone(unread(self.scratch(None), "## Drift: done\n## Known issues\n- One.\n"))
+
+
 class MainTest(unittest.TestCase):
     """main() run on a scratch repository, never on this one."""
 
@@ -210,6 +254,21 @@ class MainTest(unittest.TestCase):
             self.assertEqual(2, main(["--check"], self.root))
             self.assertEqual(2, main(["--check", str(self.root / "docs" / "progress" / "gone.md")], self.root))
         self.untouched()
+
+    def test_known_issues_not_in_the_list_are_said_and_neither_check_nor_fold_refuses(self):
+        (self.root / "docs" / "known-issues.md").write_text("# Known issues\n- Other. (b, 2026-11-19)\n")
+        self.note.write_text("## A: done\n- A.\n\n## Known issues\n- It drifts.\n")
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(0, main(["--check", str(self.note)], self.root))
+            self.assertIn("a.md lists 1 known issue(s)", said.getvalue())
+            self.assertTrue(self.note.exists())
+            said.seek(0)
+            said.truncate()
+            self.assertEqual(0, main([], self.root))
+        self.assertIn("a.md lists 1 known issue(s)", said.getvalue())
+        self.assertFalse(self.note.exists())
+        self.assertIn("- It drifts.", (self.root / "PROGRESS.md").read_text())
 
     def test_no_arguments_folds(self):
         self.assertEqual(0, main([], self.root))
