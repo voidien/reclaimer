@@ -3,6 +3,7 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.BodyUplink;
 import com.voidreclaimer.link.ShellOrder;
+import com.voidreclaimer.link.SeatReach;
 import com.voidreclaimer.link.ShellOrders;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import io.netty.buffer.ByteBuf;
@@ -24,8 +25,6 @@ public record OrderShellPayload(Optional<BlockPos> seat, UUID shell, ShellOrder 
             UUIDUtil.STREAM_CODEC, OrderShellPayload::shell,
             ShellOrder.STREAM_CODEC, OrderShellPayload::order,
             OrderShellPayload::new);
-    /** As far as a Backup Core's screen stays open. */
-    private static final double USE_DISTANCE = 8.0;
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -40,7 +39,7 @@ public record OrderShellPayload(Optional<BlockPos> seat, UUID shell, ShellOrder 
 
     /** A client can send anything: the seat must be there and in reach, or the body must carry one, and {@link ShellOrders} checks the rest. */
     public static void apply(ServerPlayer player, OrderShellPayload payload) {
-        boolean seated = payload.seat().filter(seat -> player.distanceToSqr(seat.getCenter()) <= USE_DISTANCE * USE_DISTANCE
+        boolean seated = payload.seat().filter(seat -> SeatReach.inReach(player, seat)
                 && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity).isPresent();
         if (seated || payload.seat().isEmpty() && BodyUplink.has(player)) {
             ShellOrders.give(player, payload.shell(), payload.order());
