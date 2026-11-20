@@ -7,6 +7,7 @@
     "FallingBlockMixin",
     "PointedDripstoneMixin",
     "EarthWeatherMixin",
+    "DeepSpaceFrostMixin",
     "CreateBlockBreakMixin",
     "LivingEntityTravelMixin",
     "GameTestServerMixin",
