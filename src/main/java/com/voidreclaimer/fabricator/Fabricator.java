@@ -591,11 +591,31 @@ public final class Fabricator {
 
     /** What a queue (or a batch of {@code queued} jobs making {@code made}) came to, on the action bar: what was queued, or why nothing was. */
     public static void tell(ServerPlayer player, FabricatorRules.Result last, ItemStack made, int queued) {
+        tell(player, last, made, queued, false, PayFrom.BOTH);
+    }
+
+    /** As {@link #tell(ServerPlayer, FabricatorRules.Result, ItemStack, int)}, for a queue from a far screen ({@code far}) at a Fabricator set to {@code pay}. */
+    public static void tell(ServerPlayer player, FabricatorRules.Result last, ItemStack made, int queued, boolean far, PayFrom pay) {
         Component line = queued > 1 ? Component.translatable("message.void_reclaimer.fabricator.queued_many", made.getHoverName(), queued)
                 : queued == 1 ? Component.translatable("message.void_reclaimer.fabricator.queued", made.getHoverName())
-                : Component.translatable("message.void_reclaimer.fabricator." + last.name().toLowerCase(Locale.ROOT));
+                : Component.translatable(refusalKey(last, far, pay));
         player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
     }
+
+    /**
+     * The lang key of the line a refused queue is told with. From afar a job is paid from the storage alone, so a Fabricator set to pay from
+     * the body ({@link PayFrom#BODY}) has nothing to pay with: "missing items" there would send the player looking for items, when what
+     * is wrong is the switch ({@code n1117i-far-body-pay-line}). Every other refusal keeps its own line.
+     */
+    public static String refusalKey(FabricatorRules.Result why, boolean far, PayFrom pay) {
+        if (far && pay == PayFrom.BODY && why == FabricatorRules.Result.MISSING_ITEMS) {
+            return FAR_PAY_BODY;
+        }
+        return "message.void_reclaimer.fabricator." + why.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The line for a job from afar at a Fabricator set to pay from the body ({@link #refusalKey}). */
+    public static final String FAR_PAY_BODY = "message.void_reclaimer.fabricator.far_pay_body";
 
     /**
      * What a crafting table does for an item when it's taken, done when a job puts {@code made} into the output, for its owner if they're
@@ -731,12 +751,20 @@ public final class Fabricator {
 
     /** What came of a request for a tree, on the action bar. */
     public static void tellTree(ServerPlayer player, TreeOutcome outcome) {
+        tellTree(player, outcome, false, PayFrom.BOTH);
+    }
+
+    /** As {@link #tellTree(ServerPlayer, TreeOutcome)}, for a request from a far screen ({@code far}) at a Fabricator set to {@code pay}. */
+    public static void tellTree(ServerPlayer player, TreeOutcome outcome, boolean far, PayFrom pay) {
         Component line = switch (outcome) {
             case TreeOutcome.Queued queued -> Component.translatable("message.void_reclaimer.fabricator.tree.queued", queued.plan().count(),
                     queued.made().getHoverName(), queued.plan().runs());
-            case TreeOutcome.Refused refused -> Component.translatable("message.void_reclaimer.fabricator." + refused.reason().name().toLowerCase(Locale.ROOT));
+            case TreeOutcome.Refused refused -> Component.translatable(refusalKey(refused.reason(), far, pay));
             case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");
-            case TreeOutcome.Cannot cannot -> cannotText(cannot.why());
+            // From afar at a Fabricator set to pay from the body nothing is there to pay with, so the planner finds every raw item short and says
+            // "no saved pattern makes it": true of the pattern list it was given, but not why the tree can't be made.
+            case TreeOutcome.Cannot cannot -> far && pay == PayFrom.BODY && cannot.why() instanceof TreePlanner.Result.NoPattern ? Component.translatable(FAR_PAY_BODY)
+                    : cannotText(cannot.why());
         };
         player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
     }
