@@ -194,7 +194,8 @@ public final class DebugMenus {
      * Where {@code entry} goes with no place given: {@link #defaultPos(ServerPlayer)}, except an Uplink Seat that would be further from the
      * feet than its picker stays open ({@link com.voidreclaimer.network.PickShellPayload#USE_DISTANCE}), as for a Titan's or a Shuttle's
      * tall body, whose picker shut the moment it opened (the owner's idea n1119o-picker-big-body). That one goes just past the body's
-     * side the way it faces, level with its feet.
+     * side the way it faces, level with its feet. Since {@link com.voidreclaimer.link.SeatReach} measures from the body's box, not its
+     * feet (n1119s-big-body-seat-reach), the usual spot would do too; this stays as the more careful of the two.
      */
     public static BlockPos defaultPos(ServerPlayer player, Entry entry) {
         BlockPos pos = defaultPos(player);
