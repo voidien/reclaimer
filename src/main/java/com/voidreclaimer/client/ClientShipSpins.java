@@ -22,7 +22,7 @@ public final class ClientShipSpins {
     private static ResourceKey<Level> sentFor;
 
     static {
-        ClientResets.register("ship spins from the server", () -> sent.size(), () -> {
+        ClientResets.registerSent("ship spins from the server", () -> sent.size(), () -> ClientGravityFields.waiting(sentFor == null ? null : sentFor.location(), ClientGravityFields.here()), () -> {
             sent = Map.of();
             sentFor = null;
         });
