@@ -16,6 +16,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModMenus;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.weather.WeatherState;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -27,13 +28,17 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -139,6 +144,21 @@ public final class FarScreensApiGameTests {
                         "a menu made by hand, outside a far open, was taken as far");
 
                 helper.assertTrue(menu.stillValid(player), "the addon's far screen closed at once");
+
+                // A far screen is controls only, whatever its addon did about a click: the server runs none for it (the owner's idea
+                // n1117k-far-click-guard). Its machine slot is picked up by a real click packet, which would carry the stack to the player.
+                helper.assertTrue(menu.shelf.getItem(0).getCount() == 5, "the addon's machine slot did not start with its stack");
+                click(player, menu);
+                helper.assertTrue(menu.clicks == 0 && menu.getCarried().isEmpty() && menu.shelf.getItem(0).getCount() == 5,
+                        "a click on an addon's far screen reached its menu (" + menu.clicks + " clicks, " + menu.getCarried() + " on the cursor)");
+                // The same menu opened by hand takes the click, so the guard is no blanket refusal.
+                player.teleportTo(at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+                player.containerMenu = byHand;
+                click(player, byHand);
+                helper.assertTrue(byHand.clicks == 1 && !byHand.getCarried().isEmpty(),
+                        "a click on the same menu opened by hand did not reach it (" + byHand.clicks + " clicks)");
+                player.containerMenu = menu;
+
                 level.removeBlock(at, false);
                 helper.assertTrue(!menu.stillValid(player), "the addon's far screen stayed open with its block gone");
                 boolean[] handedNothing = {false};
@@ -200,13 +220,24 @@ public final class FarScreensApiGameTests {
         }
     }
 
-    /** That machine's menu: no slots, so nothing to move; open by hand while near, from afar while the check says so. */
+    /** A pick-up click on the menu's first slot, as the client sends it and the server reads it. */
+    private static void click(ServerPlayer player, AbstractContainerMenu menu) {
+        player.connection.handleContainerClick(new ServerboundContainerClickPacket(menu.containerId, menu.getStateId(), 0, 0,
+                ClickType.PICKUP, ItemStack.EMPTY, new Int2ObjectOpenHashMap<>()));
+    }
+
+    /**
+     * That machine's menu: one machine slot and none of the body's, so a careless addon's menu that takes every click would hand its stack
+     * to the player; open by hand while near, from afar while the check says so. It counts the clicks it is given.
+     */
     private static final class TestMenu extends AbstractContainerMenu implements FarScreenMenu {
         @Nullable
         private final TestHost host;
         private final BlockPos pos;
         @Nullable
         private final FarScreenCheck far;
+        private final SimpleContainer shelf = new SimpleContainer(1);
+        private int clicks;
 
         /** On the server. */
         private TestMenu(int id, Player player, TestHost host) {
@@ -214,6 +245,8 @@ public final class FarScreensApiGameTests {
             this.host = host;
             this.pos = host.getBlockPos();
             this.far = FarScreenMenu.opening(player);
+            shelf.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+            addSlot(new Slot(shelf, 0, 80, 20));
             if (host.bodySlots) {
                 addSlot(new Slot(player.getInventory(), 0, 8, 84));
             }
@@ -225,6 +258,13 @@ public final class FarScreensApiGameTests {
             this.host = null;
             this.pos = buffer.readBlockPos();
             this.far = FarScreenMenu.read(buffer);
+            addSlot(new Slot(shelf, 0, 80, 20));
+        }
+
+        @Override
+        public void clicked(int slot, int button, ClickType type, Player player) {
+            clicks++;
+            super.clicked(slot, button, type, player);
         }
 
         @Nullable
