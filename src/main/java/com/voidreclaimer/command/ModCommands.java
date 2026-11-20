@@ -96,12 +96,13 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Builds a test scene in deep space and puts the player where it can be seen. */
+    /** How the player's link stands, and for a body left through its own Uplink, the vessel it rides (debug/UplinkRideReadout). */
     private static int linkStatus(CommandSourceStack source, ServerPlayer player) {
         var state = com.voidreclaimer.link.Links.state(player);
         source.sendSuccess(() -> state.link().map(link -> Component.translatable("commands.void_reclaimer.link.status.linked",
                 link.shell().toString(), link.epoch(), link.from().dimension().location().toString(), link.from().position().toString()))
                 .orElse(Component.translatable("commands.void_reclaimer.link.status.home")), false);
+        com.voidreclaimer.debug.UplinkRideReadout.line(player).ifPresent(line -> source.sendSuccess(() -> Component.literal(line), false));
         return state.linked() ? 1 : 0;
     }
 
@@ -176,13 +177,20 @@ public final class ModCommands {
         return rows.size();
     }
 
-    /** Counts everything the player carries and the items near them, lying or in a Fabricator, and says what changed since the last count. The result is the total. */
+    /**
+     * Counts everything the player carries, the items near them, lying or in a Fabricator, and the main body waiting in the link while
+     * they fly a shell or a drone, and says what changed since the last count. The result is the total.
+     */
     private static int census(CommandSourceStack source, ServerPlayer player) {
         var carried = com.voidreclaimer.debug.ItemCensus.of(player);
         var nearby = com.voidreclaimer.debug.ItemCensus.nearby(player, CENSUS_RANGE);
-        var total = carried.plus(nearby);
+        var inLink = com.voidreclaimer.debug.ItemCensus.inLink(player);
+        var total = carried.plus(nearby).plus(inLink);
         var last = LAST_CENSUS.put(player.getUUID(), total);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.census", carried.total(), nearby.total()), false);
+        if (com.voidreclaimer.link.Links.state(player).linked()) {
+            source.sendSuccess(() -> Component.literal("In the main body, waiting in the link: " + inLink.total() + " items."), false);
+        }
         if (last != null) {
             var changes = total.since(last);
             source.sendSuccess(() -> changes.isEmpty() ? Component.translatable("commands.void_reclaimer.link.census.same")
