@@ -297,6 +297,106 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * The extension points {@code BlockWearEvent.getShip} and {@code BlockWornEvent} (the owner's yes of 2026-11-19,
+     * {@code n1117k-wear-event-ship}): the test listener writes down what each event said at the places it is given. In the normal world
+     * the wear asks "on world" and, once the block has changed, is told what came of it (stages from and to, the cause). A wear an
+     * addon cancels, or one an addon's listener broke the block for, is asked and never told. A block worn past failing is told as
+     * broken. Aboard a vessel the same two events name the vessel by its id, for a worn block and for a broken one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWearIsToldWithItsVesselAndWhatCameOfIt(GameTestHelper helper) {
+        BlockPos at = new BlockPos(181_600, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 6, () -> {
+            ServerSubLevel ship = null;
+            BlockPos row = at.south(4);
+            BlockPos plain = row.west(1);
+            BlockPos refused = row.west(3);
+            BlockPos taken = row.west(5);
+            BlockPos failing = row.east(2);
+            List<BlockPos> tracked = new java.util.ArrayList<>(List.of(plain, refused, taken, failing));
+            try {
+                BlockState whole = ModBlocks.GONDOLA_HULL.get().defaultBlockState();
+                BlockState atFailing = whole.setValue(BlockWearStage.STAGE, BlockWearStage.FAILING);
+                for (BlockPos pos : tracked) {
+                    TestEventListeners.WEAR_TOLD.put(pos.immutable(), new java.util.concurrent.CopyOnWriteArrayList<>());
+                }
+                TestEventListeners.WEAR_REFUSED.add(refused);
+                TestEventListeners.WEAR_BREAKS.add(taken);
+                for (BlockPos pos : List.of(plain, refused, taken)) {
+                    space.setBlock(pos, whole, 3);
+                }
+                space.setBlock(failing, atFailing, 3);
+
+                // In the normal world: asked "on world", then told after the block changed.
+                helper.assertTrue(BlockWearStage.wear(space, plain, 2, BlockWearStage.DEBRIS) == BlockWearStage.DAMAGED, "the plain hull did not wear to damaged");
+                helper.assertTrue(told(plain).equals(List.of("asked 2 by debris on world", "worn 0>2 by debris on world after")),
+                        "a wear in the normal world was heard as " + told(plain));
+                // Cancelled: asked, never told. A listener that broke the block itself: the same.
+                helper.assertTrue(BlockWearStage.wear(space, refused, 1, BlockWearStage.DEBRIS) == BlockWearStage.NOT_WORN, "a cancelled wear wore the hull");
+                helper.assertTrue(told(refused).equals(List.of("asked 1 by debris on world")), "a cancelled wear was heard as " + told(refused));
+                helper.assertTrue(BlockWearStage.wear(space, taken, 1, BlockWearStage.DEBRIS) == BlockWearStage.NOT_WORN && space.getBlockState(taken).isAir(),
+                        "the listener's own break was not left to it: " + space.getBlockState(taken));
+                helper.assertTrue(told(taken).equals(List.of("asked 1 by debris on world")), "a wear a listener took over was heard as " + told(taken));
+                // Past failing: told as broken, to the stage past the last.
+                helper.assertTrue(BlockWearStage.wear(space, failing, 1, BlockWearStage.COMMAND) == BlockWearStage.BROKEN && space.getBlockState(failing).isAir(),
+                        "the failing hull did not break");
+                helper.assertTrue(told(failing).equals(List.of("asked 1 by command on world", "worn 3>4 broken by command on world after")),
+                        "a block worn past failing was heard as " + told(failing));
+
+                // Aboard a vessel: the same events, naming the vessel.
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(), whole, 2);
+                space.setBlock(at.east(2), atFailing, 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                String vessel = ship.getUniqueId().toString();
+                BlockPos hull = null;
+                BlockPos last = null;
+                for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                    BlockState here = space.getBlockState(pos);
+                    if (here.is(ModBlocks.GONDOLA_HULL.get())) {
+                        if (BlockWearStage.of(here) == BlockWearStage.FAILING) {
+                            last = pos.immutable();
+                        } else {
+                            hull = pos.immutable();
+                        }
+                    }
+                }
+                helper.assertTrue(hull != null && last != null, "the vessel lacks a hull: whole " + hull + ", failing " + last);
+                TestEventListeners.WEAR_TOLD.put(hull, new java.util.concurrent.CopyOnWriteArrayList<>());
+                TestEventListeners.WEAR_TOLD.put(last, new java.util.concurrent.CopyOnWriteArrayList<>());
+                tracked.add(hull);
+                tracked.add(last);
+                helper.assertTrue(BlockWearStage.wear(space, hull, 1, BlockWearStage.CRASH) == BlockWearStage.WORN, "the whole hull aboard did not wear");
+                helper.assertTrue(told(hull).equals(List.of("asked 1 by crash on " + vessel, "worn 0>1 by crash on " + vessel + " after")),
+                        "a wear aboard a vessel was heard as " + told(hull) + ", the vessel being " + vessel);
+                helper.assertTrue(BlockWearStage.wear(space, last, 1, BlockWearStage.COMMAND) == BlockWearStage.BROKEN, "the failing hull aboard did not break");
+                helper.assertTrue(told(last).equals(List.of("asked 1 by command on " + vessel, "worn 3>4 broken by command on " + vessel + " after")),
+                        "a break aboard a vessel was heard as " + told(last) + ", the vessel being " + vessel);
+                helper.succeed();
+            } finally {
+                TestEventListeners.WEAR_REFUSED.remove(refused);
+                TestEventListeners.WEAR_BREAKS.remove(taken);
+                tracked.forEach(TestEventListeners.WEAR_TOLD::remove);
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                for (BlockPos pos : List.of(plain, refused, taken, failing, at, at.east(), at.east(2))) {
+                    space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+                space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(8)).forEach(ItemEntity::discard);
+            }
+        });
+    }
+
+    /** What the test listener heard at {@code pos}: see {@code TestEventListeners.WEAR_TOLD}. */
+    private static List<String> told(BlockPos pos) {
+        return List.copyOf(TestEventListeners.WEAR_TOLD.get(pos));
+    }
+
+    /**
      * With {@code blockWear.enabled} off in the config nothing wears a block: the call returns "not worn" and the stage it has stays as it
      * is (its own batch, so the switch is put back after it whatever happens).
      */

@@ -481,6 +481,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue JUMP_FE_PER_MASS_BLOCK;
     public static final ModConfigSpec.LongValue JUMP_CHARGE_RATE;
     public static final ModConfigSpec.LongValue JUMP_BUFFER;
+    public static final ModConfigSpec.IntValue JUMP_MOST_MARKS;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1281,6 +1282,8 @@ public final class Config {
                 .defineInRange("chargeRate", 200L, 1L, 1_000_000_000L);
         JUMP_BUFFER = BUILDER.comment("Forge Energy one Jump Drive holds. The drives on one vessel pool what they hold.")
                 .defineInRange("buffer", 2_000_000L, 1L, 1_000_000_000_000L);
+        JUMP_MOST_MARKS = BUILDER.comment("Places one player may mark and name to jump to. A new mark past the last is refused; marking a name again moves it.")
+                .defineInRange("mostMarks", 32, 0, 1_000);
         BUILDER.pop();
     }
 
