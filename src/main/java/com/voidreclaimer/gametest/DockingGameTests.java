@@ -16,6 +16,7 @@ import com.voidreclaimer.link.Docks;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.network.SeparateBodyPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import java.util.UUID;
@@ -287,6 +288,44 @@ public final class DockingGameTests {
             if (player.serverLevel().getEntity(mech.getUUID()) instanceof BodyHost back) {
                 back.discard();
             }
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos KEY = new BlockPos(399_600, 300, 0);
+
+    /**
+     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it is the
+     * separation key as before; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSeparationKeyDocksIntoTheNearestFrameAndUndocks(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, KEY, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, KEY.getX() + 0.5, KEY.getY(), KEY.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            Bodies.store(player, droneMk3());
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF, "the key did something with no frame near");
+            BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF && !far.isRemoved() && !small.isRemoved(),
+                    "the key docked into a Mech 12 blocks off or into a Drone");
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost nearer = frame(player, player.position().add(0.0, 0.0, 2.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID id = nearer.getUUID();
+            nearer.xo = nearer.getX() - 0.5;
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.SPEEDS_DIFFER, "the key docked into a Mech going 10 blocks a second");
+            nearer.setOldPosAndRot();
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.DOCKED, "the key did not dock");
+            helper.assertTrue(nearer.isRemoved() && !mech.isRemoved() && Links.state(player).docks().size() == 1
+                    && Links.state(player).docks().get(0).frame().equals(id), "the key did not dock into the nearer Mech");
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.UNDOCKED && level.getEntity(id) instanceof BodyHost
+                    && Bodies.data(player).docked() == null, "the key did not undock");
+            if (level.getEntity(id) instanceof BodyHost back) {
+                back.discard();
+            }
+            far.discard();
+            small.discard();
+            mech.discard();
             helper.succeed();
         });
     }

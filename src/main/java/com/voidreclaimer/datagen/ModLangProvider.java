@@ -105,6 +105,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
         add("message.void_reclaimer.separate.no_room", "The whole body won't fit where the other half is parked.");
         add("message.void_reclaimer.separate.refused", "The body can't do that now.");
+        add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
+        add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
+        add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         add("message.void_reclaimer.scanner_off", "Cloud scanner: OFF");

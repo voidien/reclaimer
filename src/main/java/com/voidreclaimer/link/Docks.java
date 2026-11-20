@@ -290,6 +290,31 @@ public final class Docks {
         return true;
     }
 
+    /**
+     * The separation key's dock or undock (modular body PR 3): a main body with a body docked in it undocks, innermost first; one near a parked
+     * frame of its own that takes it docks into the nearest; otherwise nothing, and the key goes on to come apart or join as before. A player
+     * flying a shell has nothing to dock.
+     */
+    public static Optional<Links.Result> byKey(ServerPlayer player) {
+        if (Links.state(player).linked()) {
+            return Optional.empty();
+        }
+        if (Bodies.data(player).docked() != null) {
+            return Optional.of(undock(player));
+        }
+        return nearest(player).map(frame -> dock(player, frame));
+    }
+
+    /** The nearest parked frame of {@code player}'s within {@code link.dockReach}, box to box, whose chassis takes the player's body. */
+    static Optional<BodyHost> nearest(ServerPlayer player) {
+        double reach = Config.LINK_DOCK_REACH.get();
+        AABB box = player.getBoundingBox();
+        return Bodies.chassisKey(Bodies.data(player)).flatMap(mine -> player.level().getEntitiesOfClass(BodyHost.class, box.inflate(reach),
+                        host -> host.role() == HostRole.SHELL && player.getUUID().equals(host.owner()) && !host.isRemoved() && !Links.stale(host)
+                                && Bodies.view(host).chassis().takes(mine) && gap(box, host.getBoundingBox()) <= reach)
+                .stream().min(java.util.Comparator.comparingDouble(host -> gap(box, host.getBoundingBox()))));
+    }
+
     /** Whether {@code body} holds a docked body, one that can't be read included. */
     private static boolean holdsOne(BodyData body) {
         return body.docked() != null || !body.unread().docked().isEmpty();
