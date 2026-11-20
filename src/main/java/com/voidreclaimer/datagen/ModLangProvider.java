@@ -2066,7 +2066,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.kind.void_reclaimer.station", "Station");
         add("screen.void_reclaimer.jump_list.kind.void_reclaimer.relay", "Relay");
         add("screen.void_reclaimer.jump_list.cancel", "Cancel");
-        add("screen.void_reclaimer.jump_list.vessel", "%s drives aboard hold %s / %s FE");
+        add("screen.void_reclaimer.jump_list.vessel", "Jump Drives aboard: %s, holding %s / %s FE");
         add("screen.void_reclaimer.jump_list.no_vessel", "Read from no vessel: sit at a Helm, or stand by a Jump Drive");
         add("screen.void_reclaimer.jump_list.spooling", "Spooling for %s: jumping in %s s");
         add("screen.void_reclaimer.jump_list.empty", "No places yet. Fly near a station or a Relay and it joins this list; your own Backup Cores are always on it.");
