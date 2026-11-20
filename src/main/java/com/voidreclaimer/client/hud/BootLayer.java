@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.SystemKind;
+import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.OnlineSystems;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.OrderedRegistry;
@@ -28,7 +29,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * "Systems online": for a second after the body takes a frame of a new size class, or a sensor not fitted before this session, a scan line
+ * "Systems online": for a second after the body takes a frame of a new size class, or a sensor not fitted before this session, or docks into a
+ * frame (each time: "Mech frame online"), a scan line
  * lights the HUD from top to bottom and the screen says what came online (docs/design/ui.md, "Systems online"). With flashing reduced, the
  * words fade in and out instead. Nothing at joining or coming back: the body was already there. When it plays is {@link SystemsBoot}'s.
  * The AI's line about it is a row in the Codex's Journal, from the server's log ({@link #row}), not a chat line.
@@ -49,6 +51,9 @@ public final class BootLayer {
 
     /** The player the last look was at: a new one (joined, came back, changed dimension) is a first look. */
     private static LocalPlayer watched;
+    /** Whether {@link #watched}'s body held a docked body at the last look, null before the first. */
+    @Nullable
+    private static Boolean docked;
     /** How many entries the server's log of systems online had at the last look, -1 before one. */
     private static int logged = -1;
     /** Ticks of the boot left, and what came online. */
@@ -64,6 +69,7 @@ public final class BootLayer {
 
     private static void forget() {
         watched = null;
+        docked = null;
         logged = -1;
         left = 0;
         what = Component.empty();
@@ -83,18 +89,23 @@ public final class BootLayer {
         // The boot follows the server's log of systems online, first time ever, so it plays exactly when a Journal row is written (i005).
         List<OnlineSystems.Entry> log = player.getData(ModAttachments.ONLINE_SYSTEMS).online();
         OnlineSystems.Entry entry = SystemsBoot.grown(player == watched ? logged : -1, log, online -> online.kind() == SystemKind.FRAME);
+        // A dock boots the frame the body docked into, each time (modular body PR 3c); the log has it only the first time ever.
+        boolean dockedNow = Bodies.data(player).docked() != null;
+        boolean justDocked = SystemsBoot.docked(player == watched ? docked : null, dockedNow);
         watched = player;
+        docked = dockedNow;
         logged = log.size();
         if (entry != null) {
             start(name(player.registryAccess(), entry));
+        } else if (justDocked) {
+            start(frame(player.registryAccess(), Bodies.view(player).chassis().sizeClass().location()));
         }
     }
 
     /** What came online, as the boot and the Journal name it: "Mech frame", "Wreck Finder"; the bare id for one no pack has any more. */
     static Component name(RegistryAccess access, OnlineSystems.Entry entry) {
         if (entry.kind() == SystemKind.FRAME) {
-            SizeClass size = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, ResourceKey.create(VoidReclaimerRegistries.SIZE_CLASS, entry.id()));
-            return Component.translatable("hud.void_reclaimer.boot.frame", size == null ? Component.literal(entry.id().getPath()) : size.displayName(entry.id()));
+            return frame(access, entry.id());
         }
         // A defaulted registry gives air for an id it doesn't have: ask for the id itself.
         return BuiltInRegistries.ITEM.containsKey(entry.id()) ? new ItemStack(BuiltInRegistries.ITEM.get(entry.id())).getHoverName()
@@ -132,6 +143,12 @@ public final class BootLayer {
         }
         String key = SystemsBoot.rowKey(entry.kind(), descriptionId, I18n::exists);
         return key == null ? null : new Row(name, Component.translatable(key, SystemsBoot.keys(key).stream().map(Component::keybind).toArray()));
+    }
+
+    /** A frame of the size class {@code size}, as the boot names it: "Mech frame". */
+    static Component frame(RegistryAccess access, ResourceLocation size) {
+        SizeClass sizeClass = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, ResourceKey.create(VoidReclaimerRegistries.SIZE_CLASS, size));
+        return Component.translatable("hud.void_reclaimer.boot.frame", sizeClass == null ? Component.literal(size.getPath()) : sizeClass.displayName(size));
     }
 
     /** Plays the boot for {@code online} from its start. */
