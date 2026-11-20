@@ -216,7 +216,7 @@ Runs on the client, as `/vrphoto` does.
 
 | Command | What it does |
 |---|---|
-| `/vrclient statics` | Every piece of client state kept for the world you are in, by name, with how many things each holds (`client/ClientResets`): "gravity previews shown: 2". Leaving a world empties them all, so join a second world and read it again: a count that is not 0 straight after joining is a leak from the last world. A client class registers its state from its static initializer, so a class the game has not used yet is not listed |
+| `/vrclient statics` | Every piece of client state kept for the world you are in, by name, with how many things each holds (`client/ClientResets`): "gravity previews shown: 2". Leaving a world empties them all, so join a second world and read it again: a count that is not 0 straight after joining is a leak from the last world. The lists the server sends on joining (gravity fields, ship spins) are marked "(sent by the server)" and kept out of that count (the first line gives them apart: "3 held, and 2 in the lists the server sends"), and one that has not come reads "no list yet" (or "no list yet for this dimension" while the last was for another), not 0, which is an empty list that came (2026-11-19, `n1119i-statics-sent`, `n1119f-statics-no-list`). A client class registers its state from its static initializer, so a class the game has not used yet is not listed |
 
 ## Keys
 
