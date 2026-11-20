@@ -43,9 +43,10 @@ WORKFLOW = ".github/workflows/build.yml"
 WORKFLOW_LINE = re.compile(r"restart-test\.sh|^\s*- [a-z][A-Za-z0-9]*\s*$")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf)\b")
-# Debug commands (debug/) use NBT only to fill a placed block or read a screen, never to keep it: only the words that store
-# something count there.
-DEBUG = re.compile(r"^src/main/java/com/voidreclaimer/debug/")
+# Debug commands (debug/) use NBT only to fill a placed block or read a screen, network payloads (network/) only to carry a tag
+# that is never saved, and client code (client/) only to read what the server sent: none of them keeps it, so only the words
+# that store something count there (the owner's idea n1117j-ci-due-payload: a payload's CompoundTag made it "due now").
+NOT_KEPT = re.compile(r"^src/main/java/com/voidreclaimer/(debug|network|client)/")
 STORED = re.compile(r"\b(SavedData|saveAdditional|loadAdditional|AttachmentType)\b")
 CHUNKS = re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
 
@@ -65,7 +66,7 @@ def hits(base, head="HEAD"):
             continue
         if not file or TESTS.search(file) or file in seen or line[:1] not in "+-":
             continue
-        saved = (STORED if DEBUG.search(file) else SAVED).search(line)
+        saved = (STORED if NOT_KEPT.search(file) else SAVED).search(line)
         found = saved or CHUNKS.search(line)
         if found:
             seen.add(file)
@@ -129,12 +130,14 @@ def decide(files, found, count, own=None, restarts=()):
     game = [f for f in files if GAME.search(f) and not TESTS.search(f)]
     restart = [f for f in files if RESTART.search(f)] + list(restarts)
     after = count + 1 if game else count
+    # A due-now line for a restart test or saved data says the count too, so it is not lost from a ship's output.
+    tally = f"{after} of {EVERY} game-code merges"
     if restart:
-        return f"Full CI: due now: this merge changes a restart test ({pathlib.Path(restart[0]).name}).", bool(game), after
+        return f"Full CI: due now: this merge changes a restart test ({pathlib.Path(restart[0]).name}; {tally}).", bool(game), after
     if found:
         name, word, kind = found[0]
         more = f" and {len(found) - 1} more file{'s' if len(found) > 2 else ''}" if len(found) > 1 else ""
-        return f"Full CI: due now: this merge may touch {kind} ({name}: {word}{more}).", bool(game), after
+        return f"Full CI: due now: this merge may touch {kind} ({name}: {word}{more}; {tally}).", bool(game), after
     if not game:
         if own is not None and own < count:
             return f"Full CI: not due: no game code changed; this merge sets the count back to {own} of {EVERY}.", False, own

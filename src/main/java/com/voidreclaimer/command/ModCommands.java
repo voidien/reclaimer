@@ -177,6 +177,13 @@ public final class ModCommands {
         return rows.size();
     }
 
+    /** Each of the player's helper drones as the link state holds it, beside the live drone (debug/DroneTagReadout). Returns how many lines. */
+    private static int linkDrone(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.DroneTagReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /**
      * Counts everything the player carries, the items near them, lying or in a Fabricator, and the main body waiting in the link while
      * they fly a shell or a drone, and says what changed since the last count. The result is the total.
@@ -679,6 +686,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug gravsync [<player>]}: what the server last sent each of {@code players} about gravity fields. Returns how many were sent any. */
+    private static int gravsync(CommandSourceStack source, java.util.Collection<ServerPlayer> players) {
+        int sent = 0;
+        for (ServerPlayer player : players) {
+            com.voidreclaimer.debug.GravSyncReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+            sent += com.voidreclaimer.space.GravitySync.told(player.getUUID()).isPresent() ? 1 : 0;
+        }
+        if (players.isEmpty()) {
+            source.sendFailure(Component.literal("No player is here to have been sent gravity fields"));
+        }
+        return sent;
+    }
+
     /** {@code debug thrusters on|off}: the thruster switch (X on foot) set without a key, for client checks and scripts. */
     private static int thrusters(CommandSourceStack source, boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
@@ -991,6 +1011,10 @@ public final class ModCommands {
                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
                         .then(Commands.literal("drone")
                                 .executes(ctx -> com.voidreclaimer.debug.DroneDebug.show(ctx.getSource())))
+                        .then(Commands.literal("gravsync")
+                                .executes(ctx -> gravsync(ctx.getSource(), ctx.getSource().getServer().getPlayerList().getPlayers()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> gravsync(ctx.getSource(), java.util.List.of(EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());
@@ -1124,6 +1148,9 @@ public final class ModCommands {
                         .then(Commands.literal("outboxes")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> outboxes(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("drone")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkDrone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("body", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(

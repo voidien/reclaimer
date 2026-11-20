@@ -1,6 +1,6 @@
 ---
 name: new-block
-description: Add a block or block item to Void Reclaimer with all its registration, datagen, recipe, lang, CC peripheral, docs and tests. Use whenever a new block is added.
+description: Add a block or block item to Void Reclaimer with all its registration, datagen, recipe, lang, CC peripheral, far screen, docs and tests. Use whenever a new block is added.
 ---
 
 Every step below is a file a real block needed (see the Docking Clamp, commit 46791da). Follow the block nearest yours and match it. Skip a step only when it truly does not apply, and say so in the PR.
@@ -20,6 +20,8 @@ Every step below is a file a real block needed (see the Docking Clamp, commit 46
 **Art:** placeholder textures are allowed: add them to `docs/art/ASSETS.md` with `python3 tools/art/asset_list.py`.
 
 **A screen** (follow `FabricatorMenu`): the block entity writes its own position in `writeClientSideData` and returns no menu for a spectator (a spectator's right-click skips the block's own code and sends no extra data, which crashes the client); the server menu keeps the block entity and `stillValid` checks it is that very one, in reach by `player.canInteractWithBlock`, which Sable patches for blocks on a ship (a plot's coordinates are millions of blocks off). `StationGameTests.ourScreensStayOpenAboardAStation` finds every screen aboard by itself.
+
+**A far screen** (any block with a screen; the owner's idea n1117k-new-block-far): decide whether a player may open it from afar over the network, as our seven machines with screens can, and say which in the progress note. If yes: the block goes in `#void_reclaimer:far_screens` (`ModBlockTagsProvider`), its block entity is an `api.link.FarScreenHost` (`farRefusal()` says why it can't open now, as a right-click would, or null) and its menu an `api.link.FarScreenMenu`: the server constructor keeps `FarScreenMenu.opening(player)`, `writeClientSideData` calls `FarScreenMenu.write(menu, buffer)` after the position, the client constructor keeps `FarScreenMenu.read(buffer)`, and `stillValid` asks `far()` when it is not null. From afar the menu is controls only (no body slots, no slot click, no shift-click) and finds its block through itself, never `player.level()`. A GameTest opens it from afar (`FarScreensGameTests`). The contract in full: `docs/design/extension-points.md`, the `api.link.FarScreenHost` row.
 
 **Reach** (any server check that the player is near the block, not only a menu's): `player.canInteractWithBlock(pos, extra)`. Sable corrects `Entity.distanceToSqr(Vec3)` for a block on a ship, but not `Vec3.distanceTo` or `player.position()` against `pos.getCenter()`: those measure to the plot, millions of blocks off (a fault check found it, 2026-11-06).
 

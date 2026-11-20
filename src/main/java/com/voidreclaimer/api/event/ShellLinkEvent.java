@@ -7,15 +7,22 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * Remote control, on the game bus and the server side: a player linking to a shell, hopping to another, and coming back from one. A
- * link to one of the player's own helper drones (drone takeover) fires the same events, with the drone's id as the shell's.
+ * link to one of the player's own helper drones (drone takeover) fires the same events, with the drone's id as the shell's, and
+ * {@link #isDrone()} says which it is.
  */
 public abstract class ShellLinkEvent extends Event {
     private final ServerPlayer player;
     private final UUID shell;
+    private final boolean drone;
 
     protected ShellLinkEvent(ServerPlayer player, UUID shell) {
+        this(player, shell, false);
+    }
+
+    protected ShellLinkEvent(ServerPlayer player, UUID shell, boolean drone) {
         this.player = player;
         this.shell = shell;
+        this.drone = drone;
     }
 
     public ServerPlayer getPlayer() {
@@ -27,10 +34,23 @@ public abstract class ShellLinkEvent extends Event {
         return shell;
     }
 
+    /**
+     * Whether the body is one of the player's helper drones (drone takeover), not a shell: for a {@link Hopped}, the body hopped to
+     * ({@link Hopped#isLeftDrone()} for the one left). Since 2026-11-19 (the owner's idea n1117e-link-event-drone); an event made with a
+     * constructor without it says false.
+     */
+    public boolean isDrone() {
+        return drone;
+    }
+
     /** Before anything changes, for a link and for a hop alike. Cancel to refuse it: nothing moves, and it ends {@code CANCELLED}. */
     public static class Pre extends ShellLinkEvent implements ICancellableEvent {
         public Pre(ServerPlayer player, UUID shell) {
             super(player, shell);
+        }
+
+        public Pre(ServerPlayer player, UUID shell, boolean drone) {
+            super(player, shell, drone);
         }
     }
 
@@ -44,6 +64,10 @@ public abstract class ShellLinkEvent extends Event {
         public Started(ServerPlayer player, UUID shell) {
             super(player, shell);
         }
+
+        public Started(ServerPlayer player, UUID shell, boolean drone) {
+            super(player, shell, drone);
+        }
     }
 
     /**
@@ -54,15 +78,26 @@ public abstract class ShellLinkEvent extends Event {
      */
     public static class Hopped extends Started {
         private final UUID left;
+        private final boolean leftDrone;
 
         public Hopped(ServerPlayer player, UUID shell, UUID left) {
-            super(player, shell);
+            this(player, shell, false, left, false);
+        }
+
+        public Hopped(ServerPlayer player, UUID shell, boolean drone, UUID left, boolean leftDrone) {
+            super(player, shell, drone);
             this.left = left;
+            this.leftDrone = leftDrone;
         }
 
         /** The shell or drone the player left, the same id as ever. */
         public UUID getLeft() {
             return left;
+        }
+
+        /** Whether the body left ({@link #getLeft()}) is one of the player's helper drones, back at its job, not a dormant shell. */
+        public boolean isLeftDrone() {
+            return leftDrone;
         }
     }
 
@@ -76,7 +111,11 @@ public abstract class ShellLinkEvent extends Event {
         }
 
         public Ended(ServerPlayer player, UUID shell, Reason reason, boolean gone) {
-            super(player, shell);
+            this(player, shell, reason, gone, false);
+        }
+
+        public Ended(ServerPlayer player, UUID shell, Reason reason, boolean gone, boolean drone) {
+            super(player, shell, drone);
             this.reason = reason;
             this.gone = gone;
         }

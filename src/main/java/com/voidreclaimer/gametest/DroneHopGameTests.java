@@ -133,6 +133,34 @@ public final class DroneHopGameTests {
     }
 
     /**
+     * Every link event says whether its body is a drone or a shell (the owner's ideas n1117e-link-event-drone and n1117h-hop-event-drone):
+     * a link to a shell, a hop on to a drone and back to the shell, each hop saying which kind it left too, a wake from the shell, then a
+     * link straight to the drone and a wake from it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void eachLinkEventSaysWhetherItsBodyIsADrone(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(165_800, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            List<String> heard = TestEventListeners.LINK_DRONES.getOrDefault(player.getUUID(), List.of());
+            helper.assertTrue(heard.equals(List.of("pre shell", "started shell")), "the link to a shell reported " + heard);
+            HelperDrone drone = drone(scene, Vec3.atCenterOf(scene.seat()).add(-4.0, 2.0, 0.0), player.getUUID(), 4);
+            UUID id = drone.getUUID();
+            helper.assertTrue(Links.hop(player, drone) == Links.Result.LINKED, "no hop to the drone");
+            helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.LINKED, "no hop back to the shell");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake from the shell");
+            helper.assertTrue(level.getEntity(id) instanceof HelperDrone, "the drone is not back in the world");
+            helper.assertTrue(Links.link(player, (HelperDrone) level.getEntity(id)) == Links.Result.LINKED, "no link to the drone");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake from the drone");
+            heard = TestEventListeners.LINK_DRONES.getOrDefault(player.getUUID(), List.of());
+            helper.assertTrue(heard.equals(List.of("pre shell", "started shell", "pre drone", "hopped drone from shell", "pre shell", "hopped shell from drone",
+                    "ended shell", "pre drone", "started drone", "ended drone")), "reported " + heard);
+            TestEventListeners.LINK_DRONES.remove(player.getUUID());
+            finish(helper, scene);
+        }));
+    }
+
+    /**
      * A hop to a drone someone else owns is refused. A failure partway through a hop from a drone body is undone: the player stays in it
      * where they were, with its stack, no copy of the drone stands in the world or the outbox, the shell is untouched, and nothing more
      * is reported. The hop can then be made.
