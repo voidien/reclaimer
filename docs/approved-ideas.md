@@ -76,6 +76,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (n1119l-shipg-reset) **A ship's G reading is reset after a deliberate teleport** (the owner, 2026-11-19, the ideas page): A debug teleport that changes a ship's speed may read as a G spike and wear blocks; not measured.
 - (n1119o-cc-off-by-one) **A found script whose count is one off (log 7's fourth broken script)** (the owner, 2026-11-19, the ideas page): Three kinds of broken found script exist; "a count is the only honest thing to leave behind".
 - (n1119o-cc-no-yield) **A found script that never waits (the fifth kind)** (the owner, 2026-11-19, the ideas page): The last kind from your first list: a loop with no `os.pullEvent`, which CC kills after a few seconds.
+- (n1119s-big-body-seat-reach) **Measure a seat's 8 blocks from a tall body's nearest point, not its feet** (the owner, 2026-11-20, the stretch briefing): a Titan or Shuttle that clicks an Uplink Seat at its eye height is still measured from its feet, so its picker can shut at once and its pick, order or recovery be refused, saying nothing (`ShellPickerScreen`, `PickShellPayload`, `OrderShellPayload`, `RecoverShellPayload`).
 
 ### Tests and CI
 
@@ -107,6 +108,8 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - ~~(b1116-client-look) **`tools/ship.sh` warns** when a branch adds player text (`en_us.json` lines) and its progress note has neither a `Client look:` line nor a `Not seen in a client:` line with a reason (the owner, 2026-11-16).~~ **Built 2026-11-16 (ship-client-look).**
 - ~~(b1116-prune-lists) **The fold leaves out "None new." lines** as it does a bare "- None." (the owner, 2026-11-16); and the two top lists of `PROGRESS.md` are pruned, built, answered and noise lines moving word for word to `docs/history/`.~~ **Built (2026-11-16):** the fold drops "None new." (`tools/progress_fold.py`, `NONE`), and `prune-owner-lists` (1f69d4974) moved 149 entries word for word to `docs/history/ideas-pruned-2026-11-16.md`; marked here 2026-11-18.
 - ~~(b1116-known-issues) **`docs/known-issues.md`, by area** (the owner, 2026-11-16): one triage of the Known issues sections in `PROGRESS.md` into a file of open issues, each closed by the PR that fixes it.~~ **Built (2026-11-18, `known-issues`):** 189 open issues in 15 areas plus a "Still to look at in a running game" list, and 119 fixed since, each with its fix; about 250 lines of noise left out. A new known issue gets a line there too (`CLAUDE.md` rule 6, `docs/progress/README.md`).
+- (n1119t-fault-tools) **`tools/fault.py` for tool tests too** (the owner, 2026-11-20, the stretch briefing): it runs GameTests and unit tests only, so a tool's faults are run by hand, and a hand fault in a Python module can be put back in the same second at the same size, when Python keeps the fault's `.pyc`. A "tool CMD..." kind that drops `__pycache__` before and after each fault, with the same restore guarantees.
+- (n1119v-jade-sable-dev) **Jade Sable Compat in the dev runs only (`localRuntime`), never a dependency** (the owner, 2026-11-20, the stretch briefing): Jade sees a vessel's blocks only with that add-on (MIT, client only), so the wear line and the machine lines can be looked at on a vessel. Players still add it themselves.
 
 ## Waiting on the owner
 

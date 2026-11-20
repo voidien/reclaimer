@@ -218,11 +218,11 @@ public final class Bodies {
     public static float healthUnderPlating(LivingEntity entity) {
         float plating = 0f;
         BodyData body = data(entity);
-        for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
-            ModuleStats stats = Parts.module(module.getValue());
+        for (Docking.Fitted module : Docking.working(body)) {
+            ModuleStats stats = Parts.module(module.stack());
             if (stats != null && stats.plating().isPresent()) {
                 // Worn plating adds less to the body's health (BodyStatsMath.computeWorn), so it takes less away here too.
-                plating += stats.plating().get().health() * Wear.effect(body, module.getKey());
+                plating += stats.plating().get().health() * module.effect();
             }
         }
         return Math.max(entity.getMaxHealth() - plating, 1f);
@@ -247,13 +247,40 @@ public final class Bodies {
             }
         }
         List<BodyStatsMath.Installed<ModuleStats>> modules = new ArrayList<>();
-        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
-            ModuleStats module = Parts.module(entry.getValue());
+        for (Docking.Fitted fitted : Docking.working(body)) {
+            ModuleStats module = Parts.module(fitted.stack());
             if (module != null) {
-                modules.add(new BodyStatsMath.Installed<>(module, Wear.effect(body, entry.getKey())));
+                modules.add(new BodyStatsMath.Installed<>(module, fitted.effect()));
             }
         }
-        return BodyStatsMath.computeWorn(chassis.sizeClass(), size, sections, modules);
+        // A body docked inside is carried: all of it weighs, though only what Docking.working names works. Its own idle core is in the frame's mass.
+        float carried = body.docked() == null ? 0f : compute(body.docked(), access).mass() - workingMass(body.docked());
+        float idle = body.docked() == null ? 0f : idleMass(body);
+        return BodyStatsMath.computeWorn(chassis.sizeClass(), size, sections, modules, carried + idle);
+    }
+
+    /** The mass of {@code body}'s modules that work in the frame it is docked in: they are counted among the frame's modules already. */
+    private static float workingMass(BodyData docked) {
+        float mass = 0f;
+        for (Docking.Fitted fitted : Docking.working(docked)) {
+            ModuleStats module = Parts.module(fitted.stack());
+            if (module != null && Docking.ADDS.contains(fitted.mount().kind())) {
+                mass += module.mass();
+            }
+        }
+        return mass;
+    }
+
+    /** The mass of the frame's own idle cores, which {@link Docking#working} leaves out but the frame still carries. */
+    private static float idleMass(BodyData frame) {
+        float mass = 0f;
+        for (Map.Entry<BodyData.Mount, ItemStack> entry : frame.modules().entrySet()) {
+            ModuleStats module = Parts.module(entry.getValue());
+            if (module != null && entry.getKey().kind() == com.voidreclaimer.api.body.ModuleKind.CORE) {
+                mass += module.mass();
+            }
+        }
+        return mass;
     }
 
     /** Whether the body has legs: where gravity is back it walks and fires thrusters only when asked (see {@code Chassis.walks}). */

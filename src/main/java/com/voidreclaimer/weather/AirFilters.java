@@ -7,11 +7,9 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.body.Parts;
-import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -46,10 +44,10 @@ public final class AirFilters {
     @Nullable
     private static ModuleStats.AirFilter of(ServerPlayer player, ResourceLocation weather) {
         BodyData body = Bodies.data(player);
-        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
-            ModuleStats module = Parts.module(entry.getValue());
+        for (com.voidreclaimer.body.Docking.Fitted entry : com.voidreclaimer.body.Docking.working(body)) {
+            ModuleStats module = Parts.module(entry.stack());
             if (module != null && module.airFilter().filter(filter -> filter.weather().contains(weather)).isPresent()
-                    && Wear.effect(body, entry.getKey()) > 0f) {
+                    && entry.effect() > 0f) {
                 return module.airFilter().get();
             }
         }
