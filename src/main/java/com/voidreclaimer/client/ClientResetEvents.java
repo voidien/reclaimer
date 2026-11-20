@@ -10,7 +10,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
-/** Empties {@link ClientResets} when the player leaves a world, and answers {@code /vrclient statics}. */
+/**
+ * Empties {@link ClientResets} when the player leaves a world, and answers {@code /vrclient statics}, whose count (and result) leaves out
+ * the lists the server sends, so a count straight after joining a world is a leak from the last one.
+ */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientResetEvents {
     private ClientResetEvents() {}
@@ -27,8 +30,7 @@ public final class ClientResetEvents {
     static void onRegisterCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
-            c.getSource().sendSuccess(() -> Component.literal("Client state kept for this world: " + lines.size() + " kinds, "
-                    + ClientResets.held() + " held"), false);
+            c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);
             for (String line : lines) {
                 c.getSource().sendSuccess(() -> Component.literal("  " + line), false);
             }
