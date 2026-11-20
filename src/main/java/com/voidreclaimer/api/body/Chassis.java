@@ -33,9 +33,13 @@ import net.minecraft.world.item.ItemStack;
  *                   is the sections it has, with no core section to name it, so it goes by the section in {@code coreSocket}
  * @param basicBody  the body a Remote Shell of this chassis unfolds into. The Mech and any chassis a datapack adds declare it here (a datapack's
  *                   shells stay folded without one); the other built-in chassis have theirs in code
+ * @param docks      the chassis of the smaller bodies that may dock into a body on this one as its core (the modular body; the Modular Body
+ *                   page, row {@code n1119k-body-pairs}): the Mech takes the Drone, and the Frigate, the Shuttle and the Titan take the Mech.
+ *                   A datapack names its own pairs here; an id no chassis has is kept and matches nothing
  */
 public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
-                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim, Optional<BasicBody> basicBody) {
+                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim, Optional<BasicBody> basicBody,
+                      List<ResourceKey<Chassis>> docks) {
     /**
      * First-person camera offset from the eyes, in blocks at scale 1 (multiplied by the body's scale): {@code forward} along the view,
      * {@code up} and {@code right} across it. A chassis with a cockpit also hides the first-person hand.
@@ -97,8 +101,19 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
             Codec.BOOL.optionalFieldOf("walks", false).forGetter(Chassis::walks),
             Codec.STRING.optionalFieldOf("half_of").forGetter(Chassis::halfOf),
             Codec.BOOL.optionalFieldOf("trim", true).forGetter(Chassis::trim),
-            BasicBody.CODEC.optionalFieldOf("basic_body").forGetter(Chassis::basicBody)
+            BasicBody.CODEC.optionalFieldOf("basic_body").forGetter(Chassis::basicBody),
+            ModCodecs.key(VoidReclaimerRegistries.CHASSIS).listOf().optionalFieldOf("docks", List.of()).forGetter(Chassis::docks)
     ).apply(instance, Chassis::new)).validate(Chassis::validate);
+
+    public Chassis {
+        docks = List.copyOf(docks);
+    }
+
+    /** A chassis that takes no docked body; the constructor addons have used since {@code basic_body}. */
+    public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
+                   Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim, Optional<BasicBody> basicBody) {
+        this(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, basicBody, List.of());
+    }
 
     /** A chassis with no basic body declared; the constructor addons have used since {@code trim}. */
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
@@ -114,12 +129,12 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
 
     /** The same layout as a part of a body drawn with the rig {@code rig}. */
     public Chassis asHalfOf(String rig) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig), trim, basicBody);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig), trim, basicBody, docks);
     }
 
     /** The same chassis with nowhere to show trim: a body drawn as one whole model has no part of its own to put it on. */
     public Chassis withoutTrim() {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, false, basicBody);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, false, basicBody, docks);
     }
 
     /** A chassis that flies on thrusters all the time (the form before {@code walks} existed). */
@@ -130,12 +145,22 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
 
     /** The same chassis declaring the body its Remote Shell unfolds into. */
     public Chassis withBasicBody(BasicBody body) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, Optional.of(body));
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, Optional.of(body), docks);
     }
 
     /** The same chassis with legs. */
     public Chassis withWalks(boolean value) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, value, halfOf, trim, basicBody);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, value, halfOf, trim, basicBody, docks);
+    }
+
+    /** The same chassis taking bodies on {@code chassis} docked as its core. */
+    public Chassis withDocks(List<ResourceKey<Chassis>> chassis) {
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, basicBody, chassis);
+    }
+
+    /** Whether a body on {@code chassis} may dock into a body on this one as its core: this chassis names it in {@link #docks}. */
+    public boolean takes(ResourceKey<Chassis> chassis) {
+        return docks.contains(chassis);
     }
 
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets) {

@@ -119,6 +119,7 @@ public final class Stations {
         if (!fresh.equals(before)) {
             level.setData(ModAttachments.STATIONS, fresh);
         }
+        StationSplit.sweep(level, hearts(level));
     }
 
     @SubscribeEvent

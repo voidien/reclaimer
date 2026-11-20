@@ -4,6 +4,9 @@
     "up": -0.3
   },
   "core_socket": "keel",
+  "docks": [
+    "void_reclaimer:mech"
+  ],
   "size_class": "void_reclaimer:ship",
   "sockets": [
     {
