@@ -954,7 +954,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
             var drive = place(level, pos, ModBlocks.JUMP_DRIVE.get(), com.voidreclaimer.ship.jump.JumpDriveBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Jump drive", "getEnergy", "getEnergyCapacity", "getChargeRate", "getVesselEnergy",
-                    "getVesselCapacity", "getDrives");
+                    "getVesselCapacity", "getDrives", "getPlaces", "canJump", "jump", "cancel", "getSpool", "listen", "stopListening");
             helper.assertTrue(lua.getEnergy(drive) == 0, "a new drive reads charged");
             drive.energy().receiveEnergy(150, false);
             helper.assertTrue(lua.getEnergy(drive) == 150 && lua.getVesselEnergy(drive) == 150 && lua.getDrives(drive) == 1,

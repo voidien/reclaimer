@@ -290,36 +290,60 @@ public final class ShipStops {
      * the sweep takes for a face's touch, a little off its middle, would set it rolling in place of stopping its turn.
      */
     public static Vector3d turnStop(Vector3dc spin, Vector3dc arm, Vector3dc way, double closing, @Nullable Matrix3dc inverseInertia) {
+        return turnStopBy(spin, arm, way, closing, inverseInertia).change();
+    }
+
+    /** What {@link #turnStopBy} did: the change of spin, and whether it is the push's change, weighed by the inertia, in place of the smallest one. */
+    public record TurnStop(Vector3d change, boolean weighed) {}
+
+    /** {@link #turnStop}, and which of its two changes it took (n1117a-sweep-branch: {@code debug sweep} says). */
+    public static TurnStop turnStopBy(Vector3dc spin, Vector3dc arm, Vector3dc way, double closing, @Nullable Matrix3dc inverseInertia) {
         // The spin's closing at the point is (spin x arm) . way = spin . (arm x way): taking closing / |u|^2 times u = arm x way off the
         // spin takes exactly that much off, the smallest change of spin that does.
         Vector3d u = new Vector3d(arm).cross(way);
         double lengthSquared = u.lengthSquared();
         if (closing <= NOT_CLOSING || lengthSquared < 1.0E-12) {
-            return new Vector3d();
+            return new TurnStop(new Vector3d(), false);
         }
         double own = spin.dot(u);
         // Never more than the turn's own closing: what the middles' stop already took off is not taken twice.
         double taken = Math.min(closing, Math.max(0.0, own));
         Vector3d smallest = new Vector3d(u).mul(-taken / lengthSquared);
         if (inverseInertia == null || taken <= 0.0) {
-            return smallest;
+            return new TurnStop(smallest, false);
         }
         Matrix3d inertia = new Matrix3d(inverseInertia);
         double determinant = inertia.determinant();
         if (!(Math.abs(determinant) > 0.0) || !Double.isFinite(determinant)) {
-            return smallest;
+            return new TurnStop(smallest, false);
         }
         inertia.invert();
         // Energy twice over: (spin + change) I (spin + change) - spin I spin = change I (2 spin + change).
         Vector3d twice = new Vector3d(spin).mul(2.0).add(smallest);
         if (smallest.dot(inertia.transform(twice, new Vector3d())) <= 0.0) {
-            return smallest;
+            return new TurnStop(smallest, false);
         }
         // A push p on the point along the way out turns the ship by -p M u, M the inverse inertia, which takes p (u . M u) off the closing
         // and changes the energy by p (p (u . M u) / 2 - spin . u): never up while p (u . M u) is at most the turn's own closing.
         Vector3d weighed = inverseInertia.transform(u, new Vector3d());
         double weight = u.dot(weighed);
-        return weight > 0.0 && Double.isFinite(weight) ? weighed.mul(-taken / weight) : new Vector3d();
+        return weight > 0.0 && Double.isFinite(weight) ? new TurnStop(weighed.mul(-taken / weight), true) : new TurnStop(new Vector3d(), false);
+    }
+
+    /**
+     * A ship's turning energy, half its spin through its inertia (about the world's axes, from {@code inverseInertia}), in Sable's mass units;
+     * NaN for a ship with none, or one that cannot be inverted: with no mass tracker every axis turns alike and there is no number to give.
+     */
+    public static double turnEnergy(Vector3dc spin, @Nullable Matrix3dc inverseInertia) {
+        if (inverseInertia == null) {
+            return Double.NaN;
+        }
+        Matrix3d inertia = new Matrix3d(inverseInertia);
+        double determinant = inertia.determinant();
+        if (!(Math.abs(determinant) > 0.0) || !Double.isFinite(determinant)) {
+            return Double.NaN;
+        }
+        return 0.5 * spin.dot(inertia.invert().transform(spin, new Vector3d()));
     }
 
     /** Takes off what takes the held {@code body} away from its wall; how much. */

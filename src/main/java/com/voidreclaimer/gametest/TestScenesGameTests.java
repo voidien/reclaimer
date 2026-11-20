@@ -457,6 +457,31 @@ public final class TestScenesGameTests {
         });
     }
 
+    /**
+     * n1119o-scene-pileup: building the frames scene again takes its pigs wherever they are, not only within the scene's reach of the cube:
+     * a pig tagged for it 560,000 blocks off goes, and one that is not tagged stays. Its own batch, since taking the scene down takes the
+     * ships of a scene another test is building.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "scene_pileup")
+    public static void aRebuiltFramesSceneTakesAPigThatDriftedFarFromIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos far = new BlockPos(560_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, far, 2, () -> {
+            var drifted = net.minecraft.world.entity.EntityType.PIG.create(space);
+            drifted.moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5, 0f, 0f);
+            drifted.addTag(com.voidreclaimer.debug.FrameScenes.TAG);
+            space.addFreshEntity(drifted);
+            var bystander = net.minecraft.world.entity.EntityType.PIG.create(space);
+            bystander.moveTo(far.getX() + 2.5, far.getY(), far.getZ() + 0.5, 0f, 0f);
+            space.addFreshEntity(bystander);
+            com.voidreclaimer.debug.FrameScenes.remove(space, TestScenes.origin(TestScenes.Scene.FRAMES));
+            helper.assertTrue(drifted.isRemoved(), "a pig of the scene, far from it, stayed when the scene was rebuilt");
+            helper.assertTrue(!bystander.isRemoved(), "a pig of no scene was taken with them");
+            bystander.discard();
+            helper.succeed();
+        });
+    }
+
     /** The frames scene builds a cube station and two decks, and with holding on every pig on them is held in a ship's frame and stands. */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_frames")
     public static void theFramesSceneHoldsItsPigs(GameTestHelper helper) {

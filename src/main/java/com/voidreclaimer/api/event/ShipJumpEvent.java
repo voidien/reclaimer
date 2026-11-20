@@ -1,0 +1,190 @@
+package com.voidreclaimer.api.event;
+
+import java.util.Objects;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
+
+/**
+ * A vessel's jump (the jump drive, {@code ship/jump}): about to start spooling for one ({@link Pre}), spooling ({@link Spooling}), stopped
+ * with no jump ({@link Stopped}), or just jumped ({@link Post}), on the
+ * game bus and the server side. A vessel jumps with its Jump Drives' pooled charge to a place its pilot knows, turned and moving as it
+ * was, and everything aboard and floating loose inside its hull's box goes with it.
+ */
+public abstract class ShipJumpEvent extends Event {
+    private final ServerLevel level;
+    private final UUID ship;
+    @Nullable
+    private final ServerPlayer pilot;
+    private final Vec3 from;
+
+    protected ShipJumpEvent(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from) {
+        this.level = level;
+        this.ship = ship;
+        this.pilot = pilot;
+        this.from = from;
+    }
+
+    /** The level the vessel jumps in: deep space. */
+    public ServerLevel getLevel() {
+        return level;
+    }
+
+    /** The vessel, by Sable's id for it. */
+    public UUID getShip() {
+        return ship;
+    }
+
+    /** The player who started the jump, or null for a computer or the server. */
+    @Nullable
+    public ServerPlayer getPilot() {
+        return pilot;
+    }
+
+    /** Where the vessel's middle was as the jump was asked for. */
+    public Vec3 getFrom() {
+        return from;
+    }
+
+    /**
+     * About to start spooling for a jump to {@link #getTarget()}, before the jump's own checks. Cancel and nothing spools: the jump is
+     * refused as {@code cancelled}. Change the target and the checks (range, the pulls, the charge for the new distance) are made for the
+     * new one; the place's name stays as it was.
+     */
+    public static final class Pre extends ShipJumpEvent implements ICancellableEvent {
+        private Vec3 target;
+        private final String place;
+
+        public Pre(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 target, String place) {
+            super(level, ship, pilot, from);
+            this.target = target;
+            this.place = place;
+        }
+
+        /** Where the vessel's middle is to arrive, before a clear spot is looked for round it. */
+        public Vec3 getTarget() {
+            return target;
+        }
+
+        public void setTarget(Vec3 target) {
+            this.target = Objects.requireNonNull(target, "target");
+        }
+
+        /** The name of the place jumped to, as the pilot or computer chose it. */
+        public String getPlace() {
+            return place;
+        }
+    }
+
+    /**
+     * The checks passed and the vessel has started spooling for {@link #getTo()}: it jumps in {@link #getTicks()} ticks if nothing stops
+     * it then (a {@link Stopped} says what did). Not cancellable: cancel {@link Pre}, or call the jump's cancel.
+     */
+    public static final class Spooling extends ShipJumpEvent {
+        private final Vec3 to;
+        private final String place;
+        private final int ticks;
+        private final long cost;
+
+        public Spooling(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 to, String place, int ticks, long cost) {
+            super(level, ship, pilot, from);
+            this.to = to;
+            this.place = place;
+            this.ticks = ticks;
+            this.cost = cost;
+        }
+
+        /** Where the vessel's middle is to arrive, before a clear spot is looked for round it. */
+        public Vec3 getTo() {
+            return to;
+        }
+
+        /** The name of the place jumped to. */
+        public String getPlace() {
+            return place;
+        }
+
+        /** Ticks it spools for. */
+        public int getTicks() {
+            return ticks;
+        }
+
+        /** FE the jump would cost to the target from where it is now; the spot found pays its own. */
+        public long getCost() {
+            return cost;
+        }
+    }
+
+    /**
+     * A spool ended with no jump: cancelled, or a rule broken while it spooled (the charge drained, a pull reached, a clamp locked), or the
+     * far end not loaded or clear in time. {@link #getReason()} is the reason's name as a computer reads it, such as {@code cancelled},
+     * {@code not_charged} or {@code no_clear_spot}. Nothing was paid.
+     */
+    public static final class Stopped extends ShipJumpEvent {
+        private final Vec3 to;
+        private final String place;
+        private final String reason;
+
+        public Stopped(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 to, String place, String reason) {
+            super(level, ship, pilot, from);
+            this.to = to;
+            this.place = place;
+            this.reason = reason;
+        }
+
+        /** Where it was to arrive. */
+        public Vec3 getTo() {
+            return to;
+        }
+
+        /** The name of the place it was to jump to. */
+        public String getPlace() {
+            return place;
+        }
+
+        /** Why it stopped, lower case. */
+        public String getReason() {
+            return reason;
+        }
+    }
+
+    /** The vessel has just jumped: it is at {@link #getTo()}, the drives have paid {@link #getCost()}, its riders have come along. */
+    public static final class Post extends ShipJumpEvent {
+        private final Vec3 to;
+        private final String place;
+        private final long cost;
+        private final int riders;
+
+        public Post(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 to, String place, long cost, int riders) {
+            super(level, ship, pilot, from);
+            this.to = to;
+            this.place = place;
+            this.cost = cost;
+            this.riders = riders;
+        }
+
+        /** The name of the place jumped to. */
+        public String getPlace() {
+            return place;
+        }
+
+        /** Where the vessel's middle arrived: the clear spot found at or near the target. */
+        public Vec3 getTo() {
+            return to;
+        }
+
+        /** FE the drives aboard paid. */
+        public long getCost() {
+            return cost;
+        }
+
+        /** How many loose things inside the hull's box were moved with the vessel (what Sable carries itself is not counted). */
+        public int getRiders() {
+            return riders;
+        }
+    }
+}

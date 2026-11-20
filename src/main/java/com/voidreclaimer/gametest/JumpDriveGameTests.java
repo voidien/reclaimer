@@ -74,10 +74,16 @@ public final class JumpDriveGameTests {
                     helper.assertTrue(first.spend(10 * rate) == 2 * rate && first.stored() == 0, "it spent more than it held: " + first.stored());
                     second.energy().receiveEnergy(Integer.MAX_VALUE, false);
                     long held = second.stored();
+                    java.util.UUID owner = java.util.UUID.fromString("5a1e0000-0000-4000-8000-00000000c0de");
+                    second.setOwner(owner);
                     CompoundTag saved = second.saveWithFullMetadata(space.registryAccess());
                     JumpDriveBlockEntity loaded = new JumpDriveBlockEntity(second.getBlockPos(), second.getBlockState());
                     loaded.loadWithComponents(saved, space.registryAccess());
                     helper.assertTrue(held == 2 * rate && loaded.stored() == held, "a save kept " + loaded.stored() + " of " + held);
+                    helper.assertTrue(loaded.owner().equals(java.util.Optional.of(owner)), "a save kept the owner as " + loaded.owner());
+                    JumpDriveBlockEntity unowned = new JumpDriveBlockEntity(first.getBlockPos(), first.getBlockState());
+                    unowned.loadWithComponents(first.saveWithFullMetadata(space.registryAccess()), space.registryAccess());
+                    helper.assertTrue(unowned.owner().isEmpty(), "a drive no one placed loaded with an owner: " + unowned.owner());
                     space.removeBlock(alone, false);
                     deck.remove(space);
                     helper.succeed();
