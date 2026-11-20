@@ -366,6 +366,17 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.SHUTTLE_NOSE.get())), DustCost.of(130, 98, 64, 85),
                 Take.none().plates(10).cells(1).circuits(2), 270, parts, starship);
 
+        // Colossus pieces (tier 3), opened at the Starship milestone beside the Frigate and the Shuttle (the Colossus Calls page, 2026-11-19).
+        // The kit's price and takes are the Calls'; the pieces' own are placeholders that add up to a little more than the kit, as the Shuttle's do.
+        replicator(output, "colossus_torso", ModItems.COLOSSUS_TORSO.get(), 1, DustCost.of(70, 55, 32, 48), Take.none().plates(6).cells(1), 180, parts, starship);
+        replicator(output, "colossus_pelvis", ModItems.COLOSSUS_PELVIS.get(), 1, DustCost.of(40, 30, 18, 26), Take.none().plates(4), 90, parts, starship);
+        replicator(output, "colossus_head", ModItems.COLOSSUS_HEAD.get(), 1, DustCost.of(36, 27, 16, 24), Take.none().circuits(2), 90, parts, starship);
+        replicator(output, "colossus_hand", ModItems.COLOSSUS_HAND.get(), 1, DustCost.of(14, 10, 6, 9), Take.none().plates(2), 40, parts, starship);
+        replicator(output, "colossus_back_frame", ModItems.COLOSSUS_BACK_FRAME.get(), 1, DustCost.of(28, 22, 12, 18), Take.none().plates(3).circuits(1), 70, parts, starship);
+        kit(output, "colossus_core_kit", List.of(new ItemStack(ModItems.COLOSSUS_TORSO.get()), new ItemStack(ModItems.COLOSSUS_PELVIS.get()),
+                new ItemStack(ModItems.COLOSSUS_HEAD.get())), DustCost.of(130, 100, 60, 90),
+                Take.none().plates(10).cells(1).circuits(2), 270, parts, starship);
+
         // Titan sections: about ten times the Ship's, since the Titan is over 60 blocks long. Placeholder prices.
         alloyed(output, "titan_saucer", ModItems.TITAN_SAUCER.get(), 8, DustCost.of(1200, 900, 600, 800), 900, parts);
         alloyed(output, "titan_neck", ModItems.TITAN_NECK.get(), 2, DustCost.of(280, 200, 140, 180), 300, parts);

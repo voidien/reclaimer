@@ -71,6 +71,73 @@ public final class BodyPresetGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
+    public static void colossusPresetIsComplete(GameTestHelper helper) {
+        check(helper, BuiltinBodies.COLOSSUS, 89_180.5, false);
+        check(helper, BuiltinBodies.COLOSSUS, 89_190.5, true);
+    }
+
+    /**
+     * The Colossus Calls (2026-11-19): a body comes to health 40, mass about 8 with its modules and a budget of 12, and reaches 6 blocks more than a
+     * Mech (10.5 in all with the player's 4.5), and is the Mech's shape at scale 5 with twice the speed and storage.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aColossusHasTheCallsNumbers(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var basic = Bodies.preview(Bodies.preset(BuiltinBodies.COLOSSUS), access).stats();
+        helper.assertTrue(Math.abs(basic.mass() - 8f) <= 0.3f, "the basic body weighs " + basic.mass() + ", not about 8");
+        var stats = Bodies.preview(Bodies.preset(BuiltinBodies.COLOSSUS, true), access).stats();
+        String facts = String.format(java.util.Locale.ROOT, "health %.2f mass %.2f budget %.2f reach %.2f rows %d turn %.3f capacity %.1f", stats.maxHealth(), stats.mass(),
+                stats.massBudget(), stats.reach(), stats.rows(), stats.turnRate(), stats.dustCapacity());
+        helper.assertTrue(Math.abs(stats.maxHealth() - 40f) <= 4f, "health " + facts);
+        helper.assertTrue(stats.mass() < stats.massBudget(), "mass " + facts);
+        helper.assertTrue(Math.abs(stats.massBudget() - 12f) <= 1f, "budget " + facts);
+        helper.assertTrue(!stats.overloaded(), "over its budget: " + facts);
+        helper.assertTrue(stats.scale() == 5.0 && stats.sizeRank() == 2, "scale or rank " + facts);
+        helper.assertTrue(stats.rows() == 3, "rows " + facts);
+        var mech = Bodies.preview(Bodies.preset(BuiltinBodies.MECH, true), access).stats();
+        helper.assertTrue(Math.abs(stats.reach() - (mech.reach() + 6f)) < 1e-3, "reach is the Mech's and 6 more: " + facts + ", Mech " + mech.reach());
+        helper.assertTrue(stats.dustCapacity() >= mech.dustCapacity() * 2f, "it holds less than twice a Mech: " + facts + ", Mech " + mech.dustCapacity());
+        helper.succeed();
+    }
+
+    /** The five heavy pieces take their sockets, the Mech's pieces still do, and a Mech's own limbs stay on when it takes the heavy torso. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aMechThatTakesAColossusTorsoKeepsItsLimbs(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        // The heavy pieces are tier 3: a Mech with its Mk II core must get a Mk III before it takes one.
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
+        var core = mech.modules().keySet().stream().filter(m -> m.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
+        var lowCore = Bodies.preview(mech, access);
+        var torso = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.COLOSSUS_TORSO.get());
+        helper.assertTrue(BodyRules.canInstallSection(lowCore, "torso", torso) == BodyRules.Check.TIER_TOO_HIGH, "a Mk II core let a tier-3 torso on");
+        mech = mech.withModule(core, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
+        var view = Bodies.preview(mech, access);
+        helper.assertTrue(BodyRules.canInstallSection(view, "torso", torso) == BodyRules.Check.OK, "the Mech will not take a Colossus torso: " + BodyRules.canInstallSection(view, "torso", torso));
+        BodyRules.Change change = BodyRules.installSection(view, "torso", torso);
+        helper.assertTrue(change.returned().size() == 1 && change.returned().get(0).is(com.voidreclaimer.registry.ModItems.MECH_TORSO.get()),
+                "only the old torso should come off, not the limbs: " + change.returned());
+        var grown = Bodies.preview(change.body(), access);
+        helper.assertTrue(grown.chassis().sizeClass().equals(BuiltinBodies.COLOSSUS_SIZE), "it is still a " + grown.chassis().sizeClass());
+        for (String socket : BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).sockets().stream().map(com.voidreclaimer.api.body.Socket::id).toList()) {
+            if (!socket.equals("torso")) {
+                helper.assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(change.body().section(socket), mech.section(socket)), socket + " changed");
+            }
+        }
+        // Each heavy piece goes where it belongs, and the Colossus's own torso goes nowhere else.
+        BodyData colossus = Bodies.preset(BuiltinBodies.COLOSSUS);
+        var colossusView = Bodies.preview(colossus, access);
+        for (var heavy : java.util.Map.of("head", com.voidreclaimer.registry.ModItems.COLOSSUS_HEAD, "pelvis", com.voidreclaimer.registry.ModItems.COLOSSUS_PELVIS,
+                "left_hand", com.voidreclaimer.registry.ModItems.COLOSSUS_HAND, "back", com.voidreclaimer.registry.ModItems.COLOSSUS_BACK_FRAME).entrySet()) {
+            helper.assertTrue(BodyRules.canInstallSection(colossusView, heavy.getKey(), new net.minecraft.world.item.ItemStack(heavy.getValue().get())) == BodyRules.Check.OK,
+                    heavy.getKey() + " will not take its heavy piece");
+        }
+        helper.assertTrue(BodyRules.canInstallSection(colossusView, "head", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.MECH_HEAD.get())) == BodyRules.Check.OK,
+                "a Colossus will not take a Mech's head");
+        helper.assertTrue(BodyRules.canInstallSection(colossusView, "head", torso) != BodyRules.Check.OK, "a torso went on a head");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void titanPresetIsComplete(GameTestHelper helper) {
         check(helper, BuiltinBodies.TITAN, 89_080.5, false);
     }
@@ -224,7 +291,7 @@ public final class BodyPresetGameTests {
         java.util.Set<String> expected = java.util.Set.of("dust_sensor", "mechanical_drill", "matter_harvester", "salvage_tool",
                 "nanite_swarm", "core_mk2", "core_mk3", "core_mk4", "storage_mk1", "storage_mk2");
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS, BuiltinBodies.TITAN)) {
             BodyData preset = Bodies.preset(key, true);
             helper.assertTrue(BodyRules.normalize(preset, BuiltinBodies.CHASSIS.get(key)).returned().isEmpty(),
                     key.location() + " full preset has parts that don't fit");

@@ -16,7 +16,7 @@ import software.bernie.geckolib.cache.object.GeoBone;
  */
 public final class BodyLook {
     /** The body rigs the art drop provides (geo/body/NAME.geo.json). */
-    public static final Set<String> RIGS = Set.of("drone", "mech", "ship", "titan", "shuttle");
+    public static final Set<String> RIGS = Set.of("drone", "mech", "ship", "titan", "shuttle", "colossus");
     public static final String DEFAULT_RIG = "drone";
 
     /** Side of the casing swatch in the top-left corner of every body and section texture. */
@@ -40,9 +40,14 @@ public final class BodyLook {
         return chassis.halfOf().orElseGet(() -> rig(core == null ? null : core.chassis().orElse(null)));
     }
 
-    /** Whether the rig turns with the look pitch (flyers nose up and down; the upright Mech only turns). */
+    /** Whether the rig turns with the look pitch (flyers nose up and down; the upright Mech and Colossus only turn). */
     public static boolean pitches(String rig) {
-        return !"mech".equals(rig);
+        return !upright(rig);
+    }
+
+    /** The rigs of the bodies that stand and walk, with their origin at the pelvis: the Mech, and the Colossus that is its shape at scale 5. */
+    public static boolean upright(String rig) {
+        return "mech".equals(rig) || "colossus".equals(rig);
     }
 
     /** Name of the bone a module sits on in the body rig: {@code mount_core_1} on the core, {@code head__mount_sensor_1} elsewhere. */

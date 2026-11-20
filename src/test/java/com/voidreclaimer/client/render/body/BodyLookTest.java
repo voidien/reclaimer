@@ -20,6 +20,7 @@ class BodyLookTest {
         assertEquals("drone", BodyLook.rig(BuiltinBodies.DRONE));
         assertEquals("mech", BodyLook.rig(BuiltinBodies.MECH));
         assertEquals("ship", BodyLook.rig(BuiltinBodies.SHIP));
+        assertEquals("colossus", BodyLook.rig(BuiltinBodies.COLOSSUS));
     }
 
     @Test
@@ -29,10 +30,11 @@ class BodyLookTest {
     }
 
     @Test
-    void onlyTheMechStaysUpright() {
+    void onlyTheMechAndTheColossusStayUpright() {
         assertTrue(BodyLook.pitches("drone"));
         assertTrue(BodyLook.pitches("ship"));
         assertFalse(BodyLook.pitches("mech"));
+        assertFalse(BodyLook.pitches("colossus"));
     }
 
     @Test

@@ -64,6 +64,11 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. The first two checked 2026-11-19: vanilla's `AbstractHorse.causeFallDamage` (camels take it) and `Llama`'s own never call NeoForge's `onLivingFall`, and `GForceMeter.movedHere` leaves out whatever a player's client steers. (G-force 3b, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
+- Docking: one body docks into one frame for now, no chains (a Drone in a Mech in a Frigate); the save holds them, `Docks` refuses them (`ONE_DOCK`). The Running page row `n1120a-dock-chains`. (dock-server, 2026-11-20)
+- Docking: an older jar of the mod ignores a docked body (save format 2) and drops it at its next save. (dock-server, 2026-11-20)
+- Docking: the escape pod throws the docked body clear by setting its speed from the server, which the client's own flight may soften; an escape has no `Undock` event before it, so an addon cannot stop one (it can call off the death itself, first in line). (dock-escape, 2026-11-20)
+- Docking: a frame's effects and tether state are not kept through a dock; the two take the frame's yaw and pitch by a teleport, not its body heading; an undock on a deck puts the frame back where the two stood with no hold, as a Titan's split does (untested on a deck). (dock-server, 2026-11-20)
+- Docking: the speed check reads the player's last five server ticks (`FlightTracker.motion`) and the frame's last tick, so a server hitch that bunches a client's moves can refuse a dock once. (dock-server, 2026-11-20)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
@@ -203,6 +208,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12)
 - A played survival run from spawn to the Starship. (The Solar Tracker, 2026-11-08)
+- The Colossus at scale 5 in a client: its placeholder model (the Mech's rig), the Assembly view and the third-person camera. `/void_reclaimer body preset <player> colossus full`. (Colossus pieces, 2026-11-20)
 
 ## Fixed since (for the record)
 
