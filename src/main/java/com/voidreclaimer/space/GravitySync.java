@@ -193,13 +193,21 @@ public final class GravitySync {
         }
     }
 
-    /** What a player was last sent, and in which dimension. */
-    private record Told(ResourceKey<Level> dimension, Set<Sent> fields, Map<UUID, Far> far) {}
+    /**
+     * What a player was last sent, and in which dimension; on which server tick it went, the tick of the first send since the player came,
+     * and how many sends that makes ({@code debug gravsync}, the owner's idea n1119f-debug-gravsync).
+     */
+    public record Told(ResourceKey<Level> dimension, Set<Sent> fields, Map<UUID, Far> far, long tick, long firstTick, int sends) {}
 
     /** What each player was last sent. Server thread only. */
     private static final Map<UUID, Told> TOLD = new HashMap<>();
 
     private GravitySync() {}
+
+    /** What {@code player} was last sent, or empty while it has been sent nothing since it came. Server thread only. */
+    public static Optional<Told> told(UUID player) {
+        return Optional.ofNullable(TOLD.get(player));
+    }
 
     /** Those of {@code fields} whose shape comes within {@link #NEAR} blocks of {@code at}, as sent. */
     public static List<Sent> near(List<GravityFields.Field> fields, Vec3 at) {
@@ -321,7 +329,8 @@ public final class GravitySync {
         if (!needsSending(was == null ? null : was.dimension(), was == null ? null : was.fields(), here, now) && !farMoved(was.far(), far, now)) {
             return false;
         }
-        TOLD.put(player.getUUID(), new Told(here, now, far));
+        long tick = player.server.getTickCount();
+        TOLD.put(player.getUUID(), new Told(here, now, far, tick, was == null ? tick : was.firstTick(), was == null ? 1 : was.sends() + 1));
         PacketDistributor.sendToPlayer(player, new GravityFieldsPayload(List.copyOf(now), List.copyOf(far.values())));
         return true;
     }
