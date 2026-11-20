@@ -27,7 +27,10 @@ public interface BodyParts {
     /** Every module fitted, of any kind: an unmodifiable collection (a change throws) of the body's own stacks, not copies; read them, never change them. */
     Collection<ItemStack> fittedModules();
 
-    /** Whether a module of {@code kind} that passes {@code test} is fitted. */
+    /**
+     * Whether a module of {@code kind} that passes {@code test} is fitted. In a frame with a smaller body docked as its core, the frame's own
+     * cores are idle, and the docked body's cores, sensors and utility modules count as fitted (the modular body).
+     */
     boolean hasInstalled(ModuleKind kind, Predicate<ItemStack> test);
 
     /** Index of the tool module in use. */

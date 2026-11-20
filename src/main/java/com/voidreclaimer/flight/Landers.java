@@ -5,12 +5,9 @@ import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Parts;
-import com.voidreclaimer.body.Wear;
-import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,9 +26,9 @@ public final class Landers {
     public static ModuleStats.Lander of(Player player) {
         BodyData body = Bodies.data(player);
         ModuleStats.Lander best = null;
-        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
-            ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.lander().isPresent() && Wear.effect(body, entry.getKey()) > 0f
+        for (com.voidreclaimer.body.Docking.Fitted entry : com.voidreclaimer.body.Docking.working(body)) {
+            ModuleStats module = Parts.module(entry.stack());
+            if (module != null && module.lander().isPresent() && entry.effect() > 0f
                     && (best == null || module.lander().get().brakeHeight() > best.brakeHeight())) {
                 best = module.lander().get();
             }

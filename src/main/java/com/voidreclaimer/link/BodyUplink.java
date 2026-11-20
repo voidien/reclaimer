@@ -6,7 +6,6 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.api.event.ShellLinkEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
@@ -63,8 +62,8 @@ public final class BodyUplink {
     /** Whether {@code body} carries a seat that works: one on a section worn right out does nothing until it is repaired. */
     public static boolean has(LivingEntity body) {
         BodyData data = Bodies.data(body);
-        return data.modules().entrySet().stream().anyMatch(entry -> entry.getValue().is(ModTags.UPLINK_MODULES)
-                && Wear.effect(data, entry.getKey()) > 0f);
+        return com.voidreclaimer.body.Docking.working(data).stream().anyMatch(entry -> entry.stack().is(ModTags.UPLINK_MODULES)
+                && entry.effect() > 0f);
     }
 
     /**

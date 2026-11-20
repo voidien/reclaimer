@@ -4,11 +4,9 @@ import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Parts;
-import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -23,9 +21,9 @@ public final class IonShields {
     public static double of(Player player) {
         BodyData body = Bodies.data(player);
         double best = 0.0;
-        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
-            ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.ionShield().isPresent() && Wear.effect(body, entry.getKey()) > 0f) {
+        for (com.voidreclaimer.body.Docking.Fitted entry : com.voidreclaimer.body.Docking.working(body)) {
+            ModuleStats module = Parts.module(entry.stack());
+            if (module != null && module.ionShield().isPresent() && entry.effect() > 0f) {
                 best = Math.max(best, module.ionShield().get().share());
             }
         }

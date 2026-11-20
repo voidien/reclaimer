@@ -48,7 +48,16 @@ public final class BodyStatsMath {
      */
     public static BodyStats computeWorn(ResourceKey<SizeClass> sizeKey, SizeClass size, List<Installed<SectionStats>> sections,
                                         List<Installed<ModuleStats>> modules) {
-        float mass = 0f;
+        return computeWorn(sizeKey, size, sections, modules, 0f);
+    }
+
+    /**
+     * As {@link #computeWorn(ResourceKey, SizeClass, List, List)}, carrying {@code carriedMass} more that adds nothing else: a body docked
+     * inside as the core, but for its parts that work in the frame (they are among {@code modules}), and the frame's idle cores.
+     */
+    public static BodyStats computeWorn(ResourceKey<SizeClass> sizeKey, SizeClass size, List<Installed<SectionStats>> sections,
+                                        List<Installed<ModuleStats>> modules, float carriedMass) {
+        float mass = carriedMass;
         float budget = 0f;
         float health = 0f;
         float reach = 0f;
