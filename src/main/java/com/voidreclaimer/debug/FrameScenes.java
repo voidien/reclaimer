@@ -143,6 +143,7 @@ public final class FrameScenes {
         if (spin != 0.0) {
             Vec3 up = ship.logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
             handle.addLinearAndAngularVelocity(new Vector3d(), new Vector3d(up.x, up.y, up.z).mul(spin));
+            com.voidreclaimer.ship.motion.ShipG.reset(ship);
         }
         // Dropped from a block and a half above the deck, as the turned deck has it.
         for (Vec3 local : List.of(topMiddle.add(1.5, 1.5, 1.5), topMiddle.add(-1.5, 1.5, 2.0))) {

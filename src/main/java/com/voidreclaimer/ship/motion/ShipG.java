@@ -30,7 +30,8 @@ import org.joml.Vector3d;
  * load follows the reading as a body's does ({@link GForce#load}, config {@code gforce.riseSeconds} and {@code fallSeconds}), so a crash's
  * one tick barely moves it and a long hard turn does. Kept while the ship is loaded, never saved: {@code debug gforce ship} shows it, and
  * a ship's peak is logged when it goes (at debug level, {@code [shipg]}), which is how normal flight, docking and the autopilot were
- * measured.
+ * measured. A speed or spin given on purpose ({@link #reset}: the debug commands and scenes, which set one in a tick) is not read as a
+ * push: a ship given 20 blocks a second from rest would read 12 g for a tick.
  */
 public final class ShipG {
     /** One g in blocks a second squared: {@link GForce#G} is in blocks a tick squared. */
@@ -89,6 +90,10 @@ public final class ShipG {
     private static final Map<LevelAccessor, Map<UUID, Reading>> LEVELS = new ConcurrentHashMap<>();
     /** What fields gave each ship's every block this tick, in blocks a second, from the ship layer's steps; taken as it is read. */
     private static final Map<LevelAccessor, Map<UUID, Vec3>> FIELDS = new WeakHashMap<>();
+    /** How many ticks after a speed or spin set on purpose nothing is read: Sable's physics gives a ship the new speed a tick or two later. */
+    static final int RESET_TICKS = 3;
+    /** The last game tick each ship set on purpose is read as still, by Sable's id: its change of speed is not a push. */
+    private static final Map<LevelAccessor, Map<UUID, Long>> RESETS = new WeakHashMap<>();
 
     private ShipG() {}
 
@@ -98,6 +103,31 @@ public final class ShipG {
             return;
         }
         FIELDS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).merge(ship.getUniqueId(), change, Vec3::add);
+    }
+
+    /**
+     * {@code ship} was just given a speed or spin on purpose (a debug command or scene): its change of speed over the next few ticks is not
+     * a push on its blocks, so its reading stays 0 for them and its load runs down as it does with no push. A real hit in those ticks is
+     * not read either: this is for the debug tools only.
+     */
+    public static synchronized void reset(ServerSubLevel ship) {
+        if (ship.getLevel() instanceof ServerLevel level) {
+            RESETS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).put(ship.getUniqueId(), level.getGameTime() + RESET_TICKS);
+        }
+    }
+
+    /** Whether {@code id} was set on purpose within the last {@link #RESET_TICKS} ticks of {@code tick}; a spent one is forgotten. */
+    private static synchronized boolean setOnPurpose(ServerLevel level, UUID id, long tick) {
+        Map<UUID, Long> resets = RESETS.get(level);
+        Long until = resets == null ? null : resets.get(id);
+        if (until == null) {
+            return false;
+        }
+        if (tick > until) {
+            resets.remove(id);
+            return false;
+        }
+        return true;
     }
 
     private static synchronized Map<UUID, Vec3> takeFields(ServerLevel level) {
@@ -140,8 +170,9 @@ public final class ShipG {
                 read.reach = reach(ship, now.centreOfMass());
                 read.reachTick = tick;
             }
-            double pull = ShipKinematics.furthestPull(before.linear(), now.linear(), before.angular(), now.angular(),
-                    fields.getOrDefault(id, Vec3.ZERO), 1.0 / ShipKinematics.TICKS_PER_SECOND, read.reach);
+            double pull = setOnPurpose(level, id, tick) ? 0.0
+                    : ShipKinematics.furthestPull(before.linear(), now.linear(), before.angular(), now.angular(),
+                            fields.getOrDefault(id, Vec3.ZERO), 1.0 / ShipKinematics.TICKS_PER_SECOND, read.reach);
             read.reading = pull / G_PER_SECOND_SQUARED;
             read.load = GForce.load(read.load, read.reading, rise, fall);
             read.peakReading = Math.max(read.peakReading, read.reading);
@@ -217,6 +248,7 @@ public final class ShipG {
         }
         synchronized (ShipG.class) {
             FIELDS.remove(level);
+            RESETS.remove(level);
         }
     }
 }
