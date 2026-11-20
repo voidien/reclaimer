@@ -107,7 +107,8 @@ public final class JumpList {
 
     /**
      * {@code player}'s list, read from the vessel they are aboard, or else from the one carrying the Jump Drive at {@code drive} when it
-     * is within {@link #DRIVE_REACH} of their eyes; from no vessel when neither.
+     * is within {@link #DRIVE_REACH} of their eyes; from no vessel when neither. A row a jump could start for reads {@code not_seated}
+     * unless the player sits at that vessel's Helm, since only then does a choice start it.
      */
     public static JumpListPayload payloadFor(ServerPlayer player, @Nullable BlockPos drive) {
         ServerLevel level = player.serverLevel();
@@ -122,6 +123,12 @@ public final class JumpList {
         List<Row> rows = rows(placesOf(player), Jumps.lookAt(level, ship));
         if (ship == null) {
             return new JumpListPayload(rows, false, 0, 0L, 0L, "", 0);
+        }
+        ServerSubLevel seat = Jumps.seatedAt(player);
+        if (seat == null || !seat.getUniqueId().equals(ship.getUniqueId())) {
+            // Only the pilot at this vessel's Helm may start a jump from the list, so a row is lit only for them.
+            rows = rows.stream().map(row -> row.ready() ? new Row(row.name(), row.kind(), row.distance(), row.cost(), JumpRefusal.NOT_SEATED.key()) : row)
+                    .toList();
         }
         JumpDrives.Pool pool = JumpDrives.pool(level, ship);
         Jumps.Spool spool = Jumps.spooling(ship.getUniqueId());

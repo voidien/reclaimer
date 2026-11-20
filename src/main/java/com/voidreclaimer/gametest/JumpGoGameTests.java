@@ -370,6 +370,11 @@ public final class JumpGoGameTests {
                             && list.rows().get(1).reason().equals("too_far"), "the rows read " + list.rows());
                     var far = com.voidreclaimer.ship.jump.JumpList.payloadFor(away, drive.getBlockPos());
                     helper.assertTrue(!far.aboard() && far.rows().get(0).reason().equals("no_vessel"), "a player out of reach read the vessel: " + far);
+                    Vec3 atDrive = com.voidreclaimer.ship.Ships.worldCentre(space, drive.getBlockPos());
+                    away.teleportTo(atDrive.x, atDrive.y + 2, atDrive.z);
+                    var beside = com.voidreclaimer.ship.jump.JumpList.payloadFor(away, drive.getBlockPos());
+                    helper.assertTrue(beside.aboard() && beside.rows().get(0).reason().equals("not_seated") && beside.rows().get(1).reason().equals("too_far"),
+                            "a player beside the drive, not at its Helm, read " + beside.rows());
                     com.voidreclaimer.ship.jump.JumpList.choose(pilot, "near", false);
                     var spooling = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
                     helper.assertTrue(Jumps.spooling(id) != null && spooling.spool().equals("Near") && spooling.spoolTicks() > 0
