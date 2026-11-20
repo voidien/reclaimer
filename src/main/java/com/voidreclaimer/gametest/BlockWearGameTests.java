@@ -552,6 +552,59 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * {@code debug blockwear}'s crash line and {@code hit} (the owner's idea n1117k-blockwear-hit), on a vessel of two whole gondola
+     * hulls: the line gives the hull's crash hardness, the ladder up to "breaks it" and this vessel's speeds; a crash softer than the hull
+     * does nothing; the command's hit just past the ladder's second rung wears it two stages, to damaged; one past the damaged hull's last
+     * rung breaks it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugBlockwearSaysHowHardACrashWearsABlockAndTriesOne(GameTestHelper helper) {
+        BlockPos at = new BlockPos(188_800, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            try {
+                space.setBlock(at, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+                space.setBlock(at.east(), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                BlockPos hull = StationAssembly.blocksOf(space, ship).iterator().next().immutable();
+                BlockState whole = space.getBlockState(hull);
+                float own = whole.getDestroySpeed(space, hull);
+                double step = com.voidreclaimer.Config.BLOCK_WEAR_CRASH_STEP.get();
+                double hardness = com.voidreclaimer.blockwear.BlockWear.crashHardness(whole, own);
+                double[] ladder = com.voidreclaimer.blockwear.BlockWear.crashLadder(hardness, BlockWearStage.WHOLE, step);
+                String line = com.voidreclaimer.debug.BlockWearDebug.crashLine(space, hull, whole);
+                helper.assertTrue(hardness > 0.0 && ladder.length == 4
+                                && line.startsWith(String.format(java.util.Locale.ROOT, "To a crash: hardness %.2f", hardness))
+                                && line.contains(String.format(java.util.Locale.ROOT, "%.2f wears it 2 stages", ladder[1]))
+                                && line.contains(String.format(java.util.Locale.ROOT, "%.2f breaks it", ladder[3])) && line.contains("blocks a second"),
+                        "the crash line reads " + line);
+                var source = space.getServer().createCommandSourceStack().withLevel(space).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+                helper.assertTrue(com.voidreclaimer.debug.BlockWearDebug.hit(source, hull, hardness * 0.5) == 0 && space.getBlockState(hull) == whole,
+                        "a crash softer than the hull left it " + space.getBlockState(hull));
+                space.getServer().getCommands().performPrefixedCommand(source,
+                        "void_reclaimer debug blockwear " + hull.getX() + " " + hull.getY() + " " + hull.getZ() + " hit " + (ladder[1] + 0.01));
+                helper.assertTrue(BlockWearStage.of(space.getBlockState(hull)) == BlockWearStage.DAMAGED,
+                        "a crash past the second rung, " + (ladder[1] + 0.01) + ", left the hull " + space.getBlockState(hull));
+                double[] left = com.voidreclaimer.blockwear.BlockWear.crashLadder(
+                        com.voidreclaimer.blockwear.BlockWear.crashHardness(space.getBlockState(hull), own), BlockWearStage.DAMAGED, step);
+                helper.assertTrue(com.voidreclaimer.debug.BlockWearDebug.hit(source, hull, left[left.length - 1] + 0.01) == 1 && space.getBlockState(hull).isAir(),
+                        "a crash past the damaged hull's last rung left it " + space.getBlockState(hull));
+                space.getEntitiesOfClass(ItemEntity.class, new AABB(hull).inflate(8)).forEach(ItemEntity::discard);
+                helper.succeed();
+            } finally {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+    }
+
+    /**
      * Ghosts told to a client (block wear PR 6b, {@code blockwear/GhostSync}): a player beside a vessel is sent its ghosts once, each place
      * with its block; not again while nothing changes; again with two when a second block breaks aboard; and an empty list once out of
      * reach, so the client forgets them. The payload comes back whole over the wire.
