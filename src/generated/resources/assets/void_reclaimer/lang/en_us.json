@@ -2792,6 +2792,8 @@
   "void_reclaimer.configuration.jump.tooltip": "Jump Drive: how far a vessel jumps and what a jump costs.",
   "void_reclaimer.configuration.keepMoving": "Keep moving",
   "void_reclaimer.configuration.keepMoving.tooltip": "Whether a slow vessel keeps moving. Sable stops a vessel slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.",
+  "void_reclaimer.configuration.knownReach": "Known reach",
+  "void_reclaimer.configuration.knownReach.tooltip": "How near, in blocks, a body of yours (you, or a shell of yours) must come to a station or a Relay for your jump drives to know it as a place.\nDefault: 64.0",
   "void_reclaimer.configuration.laserEnergy": "Laser energy",
   "void_reclaimer.configuration.laserEnergy.tooltip": "Energy a Mining Laser uses for each block it breaks.\nDefault: 1.5",
   "void_reclaimer.configuration.laserReach": "Laser reach",
