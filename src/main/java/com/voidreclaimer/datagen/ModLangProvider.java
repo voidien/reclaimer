@@ -291,6 +291,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_BATTERY.get(), "Hull Battery");
         add("message.void_reclaimer.hull_battery.energy", "Hull Battery: %s / %s FE, takes and hands on up to %s FE a tick");
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
+        add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
+        add("message.void_reclaimer.jump_drive.charge", "Jump Drive: %s / %s FE, takes up to %s FE a tick. %s drives aboard hold %s / %s FE");
+        add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");

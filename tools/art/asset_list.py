@@ -341,6 +341,7 @@ block('wired_hull_plate', 'block/wired_hull_plate.png', 'a dark hull plate with 
 block('wired_conduit', 'block/wired_conduit.png', 'dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
 block('storage_link_cable', 'block/storage_link_cable.png', 'a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL)', tile='yes')
 block('hull_battery', 'block/hull_battery.png', 'a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on)', tile='no')
+block('jump_drive', 'block/jump_drive.png', 'a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on)', tile='no')
 block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: steel plate with a dim band across the middle', tile='yes')
 block('light_strip_on', 'block/light_strip_on.png', 'the same light panel lit: the band glows pale cyan-white', tile='yes')
 block('pylon_stone', 'block/pylon_stone.png', 'pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon')
