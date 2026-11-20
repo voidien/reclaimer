@@ -54,6 +54,7 @@ public final class JumpGoGameTests {
     private static final BlockPos GO = new BlockPos(559_000, 230, 0);
     private static final BlockPos RULES = new BlockPos(561_000, 230, 0);
     private static final BlockPos BLOCKED = new BlockPos(563_000, 230, 0);
+    private static final BlockPos COMPUTER = new BlockPos(565_000, 230, 0);
 
     private JumpGoGameTests() {}
 
@@ -268,6 +269,66 @@ public final class JumpGoGameTests {
                         space.removeBlock(rock, false);
                         other.remove(space);
                         deck.remove(space);
+                    }
+                });
+            });
+        }));
+    }
+
+    /**
+     * A computer at a drive jumps to its owner's places (jump drive PR 4b): it lists them with their distance, cost and why not, asks
+     * whether it can jump, starts, is refused a second start, cancels, starts again and jumps; it hears the spool, the stop and the jump.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aComputerJumpsToItsOwnersPlaceAndHearsHowItWent(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        BlockPos far = COMPUTER.offset(0, 0, 700);
+        NaniteGameTests.inEntityTickingArea(helper, space, COMPUTER, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 3, () -> {
+            clear(space, far, 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, COMPUTER, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                JumpDriveBlockEntity drive = driveOn(space, deck);
+                charge(space, drive, Config.JUMP_BUFFER.get());
+                Vec3 start = middle(deck);
+                ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, start.x + 30, start.y, start.z);
+                owner.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY
+                        .withMark(new JumpPlaces.Mark("Far", space.dimension(), start.add(0, 0, 700)), 32).orElseThrow()
+                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow());
+                var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
+                var computer = new CCPeripheralGameTests.TestComputer("top");
+                try {
+                    helper.assertTrue(lua.getPlaces(drive).isEmpty() && "unknown_place".equals(lua.canJump(drive, "Far").getResult()[1]),
+                            "a drive with no owner knows places");
+                    drive.setOwner(owner.getUUID());
+                    List<java.util.Map<String, Object>> places = lua.getPlaces(drive);
+                    helper.assertTrue(places.size() == 2 && "Far".equals(places.get(0).get("name")) && "mark".equals(places.get(0).get("kind"))
+                            && !places.get(0).containsKey("reason") && Math.abs((double) places.get(0).get("distance") - 700) < 0.01
+                            && (long) places.get(0).get("cost") > 0 && "too_far".equals(places.get(1).get("reason")), "the places read " + places);
+                    helper.assertTrue(Boolean.TRUE.equals(lua.canJump(drive, "far").getResult()[0]), "a charged drive cannot jump to its owner's mark");
+                    helper.assertTrue("too_far".equals(lua.canJump(drive, "Beyond").getResult()[1]), "a place out of range was not refused");
+                    helper.assertTrue(lua.listen(drive, computer), "the computer could not listen to the drive");
+                    helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]) && "spooling".equals(lua.jump(drive, "Far").getResult()[1]),
+                            "the jump did not start, or started twice");
+                    helper.assertTrue(lua.getSpool(drive) != null && "Far".equals(lua.getSpool(drive).get("place")), "the spool reads " + lua.getSpool(drive));
+                    helper.assertTrue(lua.cancel(drive) && !lua.cancel(drive) && lua.getSpool(drive) == null, "the spool was not cancelled once");
+                    helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]), "the jump did not start again");
+                } catch (RuntimeException e) {
+                    tidy(space, deck, owner);
+                    throw e;
+                }
+                waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                    try {
+                        List<String> heard = computer.events.stream().map(event -> java.util.Arrays.toString(event)).toList();
+                        helper.assertTrue(heard.size() == 4 && heard.get(0).startsWith("[vr_jump_spooling, top, Far, 1.0, ")
+                                && heard.get(1).equals("[vr_jump_stopped, top, Far, cancelled]") && heard.get(2).startsWith("[vr_jump_spooling, top, Far, ")
+                                && heard.get(3).startsWith("[vr_jumped, top, Far, ") && Math.abs(((Number) computer.events.get(3)[3]).doubleValue() - 700) < 0.5,
+                                "the computer heard " + heard);
+                        helper.assertTrue(middle(deck).distanceTo(start.add(0, 0, 700)) < 2.0, "the deck is not at the mark: " + middle(deck));
+                        helper.succeed();
+                    } finally {
+                        tidy(space, deck, owner);
                     }
                 });
             });

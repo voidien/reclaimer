@@ -87,13 +87,14 @@ public final class Jumps {
      *
      * @param ship      the vessel, by Sable's id
      * @param level     its level
+     * @param from      where its middle was as the spool started
      * @param target    where its middle is to arrive, before a clear spot is looked for round it
      * @param place     the place's name, as the pilot chose it
      * @param pilot     who started it, or null for a computer or the server
      * @param jumpsAt   the game tick it jumps on, once the far end is loaded and clear
      * @param givesUpAt the game tick it stops waiting for the far end
      */
-    public record Spool(UUID ship, ResourceKey<Level> level, Vec3 target, String place, @Nullable UUID pilot, long jumpsAt, long givesUpAt) {
+    public record Spool(UUID ship, ResourceKey<Level> level, Vec3 from, Vec3 target, String place, @Nullable UUID pilot, long jumpsAt, long givesUpAt) {
         /** Ticks to the jump from {@code now}; 0 once it waits only for the far end. */
         public long ticksLeft(long now) {
             return Math.max(0L, jumpsAt - now);
@@ -160,24 +161,105 @@ public final class Jumps {
         }
         long now = level.getGameTime();
         long jumpsAt = now + Config.JUMP_SPOOL_TICKS.get();
-        Spool spool = new Spool(id, level.dimension(), to, place, pilot == null ? null : pilot.getUUID(), jumpsAt, jumpsAt + Config.JUMP_FAR_END_TICKS.get());
+        Spool spool = new Spool(id, level.dimension(), from, to, place, pilot == null ? null : pilot.getUUID(), jumpsAt,
+                jumpsAt + Config.JUMP_FAR_END_TICKS.get());
         SPOOLS.put(id, spool);
         holdFarEnd(level, to);
         level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 4.0f, 0.6f);
+        long cost = cost(ship, from.distanceTo(to));
         if (pilot != null) {
             pilot.displayClientMessage(Component.translatable("message.void_reclaimer.jump.spool_started", place, Math.round(from.distanceTo(to)),
-                    cost(ship, from.distanceTo(to)), (int) Math.ceil(Config.JUMP_SPOOL_TICKS.get() / 20.0)), true);
+                    cost, (int) Math.ceil(Config.JUMP_SPOOL_TICKS.get() / 20.0)), true);
         }
+        ShipEvents.ask(new ShipJumpEvent.Spooling(level, id, pilot, from, to, place, Config.JUMP_SPOOL_TICKS.get(), cost), "the spool goes on");
         return null;
+    }
+
+    /**
+     * Starts the jump of the vessel carrying {@code drive} to the place the drive's owner knows by {@code name}: a computer's start (jump
+     * drive PR 4b), with no pilot. Null when it spools.
+     */
+    @Nullable
+    public static JumpRefusal startByComputer(ServerLevel level, JumpDriveBlockEntity drive, String name) {
+        ServerSubLevel ship = Ships.shipAt(level, drive.getBlockPos());
+        if (ship == null || ship.isRemoved()) {
+            return JumpRefusal.NO_VESSEL;
+        }
+        Optional<JumpPlaces.Target> target = placesOf(level.getServer(), drive).flatMap(places -> places.named(name));
+        return target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE
+                : start(level, ship, target.get().dimension(), target.get().at(), target.get().name(), null);
+    }
+
+    /**
+     * A computer's look from the vessel carrying a drive: what a jump would meet, gathered once (the drives, the clamps and tugs aboard, the
+     * range, the pull where it is) and asked of many places, each worked out for its own distance, pull and cost. Fires no event.
+     */
+    public static final class Look {
+        private final ServerLevel level;
+        @Nullable
+        private final ServerSubLevel ship;
+        @Nullable
+        private final Vec3 middle;
+        @Nullable
+        private final JumpRules.Facts here;
+
+        private Look(ServerLevel level, @Nullable ServerSubLevel ship) {
+            this.level = level;
+            this.ship = ship == null || ship.isRemoved() ? null : ship;
+            this.middle = this.ship == null ? null : middle(this.ship);
+            this.here = this.ship == null ? null : facts(level, this.ship, level.dimension(), this.middle, false);
+        }
+
+        /** Whether the drive is aboard a vessel. */
+        public boolean aboard() {
+            return ship != null;
+        }
+
+        /** Blocks from the vessel's middle to {@code at}; NaN off a vessel. */
+        public double distance(Vec3 at) {
+            return middle == null ? Double.NaN : middle.distanceTo(at);
+        }
+
+        /** FE a jump to {@code at} costs from here; -1 off a vessel. */
+        public long cost(Vec3 at) {
+            return ship == null ? -1L : Jumps.cost(ship, distance(at));
+        }
+
+        /** What would refuse a jump to {@code at} in {@code dimension} now; null when it could start. */
+        @Nullable
+        public JumpRefusal refusal(ResourceKey<Level> dimension, Vec3 at) {
+            if (ship == null || here == null) {
+                return JumpRefusal.NO_VESSEL;
+            }
+            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.drives(),
+                    distance(at), here.range(), here.holding(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
+        }
+    }
+
+    /** A look from the vessel carrying {@code drive}, for a computer. */
+    public static Look lookFrom(ServerLevel level, JumpDriveBlockEntity drive) {
+        return new Look(level, Ships.shipAt(level, drive.getBlockPos()));
+    }
+
+    /** The places the owner of {@code drive} knows, while they are online; empty for a drive with no owner or one who is away. */
+    public static Optional<JumpPlaces> placesOf(MinecraftServer server, JumpDriveBlockEntity drive) {
+        return drive.owner().map(server.getPlayerList()::getPlayer).map(JumpMarks::of);
+    }
+
+    /** The spool of the vessel carrying {@code drive}, or null. */
+    @Nullable
+    public static Spool spoolOf(ServerLevel level, JumpDriveBlockEntity drive) {
+        ServerSubLevel ship = Ships.shipAt(level, drive.getBlockPos());
+        return ship == null ? null : SPOOLS.get(ship.getUniqueId());
     }
 
     /** Stops {@code ship}'s spool; nothing was paid. Whether it was spooling. */
     public static boolean cancel(MinecraftServer server, UUID ship) {
-        Spool spool = SPOOLS.remove(ship);
+        Spool spool = SPOOLS.get(ship);
         if (spool == null) {
             return false;
         }
-        tell(server, spool, refused(JumpRefusal.CANCELLED));
+        stop(server, spool, JumpRefusal.CANCELLED);
         return true;
     }
 
@@ -221,8 +303,7 @@ public final class Jumps {
             }
             JumpRefusal refusal = look(level, spool);
             if (refusal != null) {
-                SPOOLS.remove(spool.ship());
-                tell(server, spool, refused(refusal));
+                stop(server, spool, refusal);
             }
         }
     }
@@ -278,7 +359,7 @@ public final class Jumps {
         int riders = jump(level, ship, box, from, spot);
         ARRIVED.add(box.move(spot.subtract(from)));
         ServerPlayer pilot = spool.pilot() == null ? null : level.getServer().getPlayerList().getPlayer(spool.pilot());
-        ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, cost, riders), "the jump stands");
+        ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, spool.place(), cost, riders), "the jump stands");
         tell(level.getServer(), spool, Component.translatable("message.void_reclaimer.jump.jumped", Math.round(from.distanceTo(spot)), spool.place()));
         return null;
     }
@@ -377,6 +458,17 @@ public final class Jumps {
 
     private static AABB box(BoundingBox3dc box) {
         return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+    }
+
+    /** Ends {@code spool} without a jump, for {@code why}: the pilot is told, and {@link ShipJumpEvent.Stopped} is posted. */
+    private static void stop(MinecraftServer server, Spool spool, JumpRefusal why) {
+        SPOOLS.remove(spool.ship());
+        tell(server, spool, refused(why));
+        ServerLevel level = server.getLevel(spool.level());
+        if (level != null) {
+            ServerPlayer pilot = spool.pilot() == null ? null : server.getPlayerList().getPlayer(spool.pilot());
+            ShipEvents.ask(new ShipJumpEvent.Stopped(level, spool.ship(), pilot, spool.from(), spool.target(), spool.place(), why.key()), "the spool stops");
+        }
     }
 
     private static Component refused(JumpRefusal refusal) {

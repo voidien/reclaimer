@@ -22,11 +22,15 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String CHARGE = "charge";
+    private static final String OWNER = "owner";
     /** Ticks between checks of what the client's goggles show. */
     private static final int REFRESH_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
     private long stored;
+    /** Who placed it: whose places a computer at it jumps to (jump drive PR 4b). */
+    @javax.annotation.Nullable
+    private java.util.UUID owner;
     /** The game tick {@link #takenInTick} counts for, so every source together gives at most the charge rate in one tick. */
     private long tickOf = Long.MIN_VALUE;
     private long takenInTick;
@@ -40,6 +44,16 @@ public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.cr
     /** Forge Energy in, from any side, at most {@link #chargeRate()} a tick from every source together; none out. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    /** Who placed it, whose marks and known places a computer at it jumps to; empty for one a machine placed. */
+    public java.util.Optional<java.util.UUID> owner() {
+        return java.util.Optional.ofNullable(owner);
+    }
+
+    public void setOwner(@javax.annotation.Nullable java.util.UUID id) {
+        owner = id;
+        setChanged();
     }
 
     /** What it holds, in FE. */
@@ -118,12 +132,16 @@ public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.cr
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLong(CHARGE, stored);
+        if (owner != null) {
+            tag.putUUID(OWNER, owner);
+        }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0L, tag.getLong(CHARGE));
+        owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
     }
 
     /** Takes up to the charge rate a tick from every source together, from any side, never past the buffer; gives nothing. */
