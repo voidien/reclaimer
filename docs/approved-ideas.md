@@ -72,7 +72,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (n1117d-clamp-cc-event) **CC events for the Mag Clamp: `vr_mag_locked`, `vr_mag_let_go`** (the owner, 2026-11-19, the ideas page): A docking script polls `getStatus`.
 - (n1117k-wear-event-ship) **`BlockWearEvent` gets the vessel, and a told-only `BlockWornEvent`** (the owner, 2026-11-19, the ideas page): Addons hear a block about to wear, but not which vessel it is on or what came of it.
 - (n1117k-crash-event-stages) **`ShipCrashEvent` says the stages it is about to wear** (the owner, 2026-11-19, the ideas page): An addon can't tell a wear from a break.
-- (n1117k-wear-jade) **A Jade line "condition: worn" on a worn block** (the owner, 2026-11-19, the ideas page): The cracks are drawn since block wear PR 4; Jade says nothing.
 - (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too** (the owner, 2026-11-19, the ideas page): It mends bodies; the Swarm mends blocks from stock.
 - (t1119a-bridge-shows-g) **The `bridge` board shows the vessel's G, and `braking` warns of a burn over the limit** (the owner, 2026-11-19, the ideas page): The T14's. Both found scripts are older than the Helm's `getG()` (today).
 - (n1119l-shipg-reset) **A ship's G reading is reset after a deliberate teleport** (the owner, 2026-11-19, the ideas page): A debug teleport that changes a ship's speed may read as a G spike and wear blocks; not measured.
