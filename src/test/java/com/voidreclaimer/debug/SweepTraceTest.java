@@ -82,6 +82,25 @@ class SweepTraceTest {
         assertTrue(lines.get(2).contains("RAN OUT of passes in 1 steps"), text);
     }
 
+    /** n1117a-sweep-turn-lines and n1117a-sweep-branch: a turn stop is its own line, with the spin it changed, its energy and the way it was done. */
+    @Test
+    void aTurnStopSaysWhatItChangedAndWhichWayItWasDone() {
+        SweepTrace trace = new SweepTrace();
+        SweepTrace.Step weighed = open(70, 0);
+        weighed.events.add(new SweepTrace.Turned(1, "the world", 8.9, Math.toRadians(-90.0), 0.0, Math.toRadians(30.0), 812.0, 301.5, 5.4, true, true, false));
+        trace.record(weighed);
+        SweepTrace.Step smallest = open(70, 1);
+        smallest.events.add(new SweepTrace.Turned(1, "the world", 2.0, 0.0, Math.toRadians(12.0), 0.0, Double.NaN, Double.NaN, 0.04, false, false, true));
+        trace.record(smallest);
+        List<String> lines = trace.lines("deck", 2);
+        String text = String.join("\n", lines);
+        assertTrue(lines.get(1).contains("pass 1 turn-stopped against the world, closing 8.9, spin changed by x -90.0, y 0.0, z 30.0 °/s, turning energy 812.0 to 301.5"), text);
+        assertTrue(lines.get(1).contains("weighed by its inertia (the smallest change would have added energy), its furthest block swung 5.4 b/s: looked at again, under the crash's gate"), text);
+        assertTrue(lines.get(2).contains("spin changed by x 0.0, y 12.0, z 0.0 °/s; the smallest change of spin, its furthest block swung 0.0 b/s: settled, counts as a turn stop for the crash"), text);
+        assertTrue(!lines.get(2).contains("turning energy"), "no energy without a mass tracker: " + text);
+        assertTrue(lines.get(3).contains("2 turn stops"), text);
+    }
+
     @Test
     void anEmptyTraceSaysSo() {
         assertTrue(new SweepTrace().lines("deck", 2).get(0).contains("no fast step kept"));
