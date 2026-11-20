@@ -1380,6 +1380,7 @@
   "message.void_reclaimer.jump.not_charged": "Jump refused: the drives aboard hold too little charge",
   "message.void_reclaimer.jump.not_deep_space": "Jump refused: jumps are made in deep space only",
   "message.void_reclaimer.jump.not_seated": "Jump refused: sit at the vessel's Helm to jump",
+  "message.void_reclaimer.jump.nothing_to_cancel": "Nothing to cancel: this vessel is not spooling",
   "message.void_reclaimer.jump.other_dimension": "Jump refused: that place is in another dimension",
   "message.void_reclaimer.jump.spool_started": "Jump drive spooling for %s: %s blocks, %s FE. Jumping in %s s",
   "message.void_reclaimer.jump.spooling": "Jump refused: this vessel is spooling already",

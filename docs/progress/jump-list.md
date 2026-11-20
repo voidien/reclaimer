@@ -8,4 +8,5 @@ Build order step 8, the jump drive (the Jump Drive page, rows `n1119l-jump-*`: "
 - `Jumps.startFor`, `startByComputer` and the CC `getPlaces`/`canJump`/`jump` now read the places from `JumpList`, so Backup Cores are places for a computer too. `Jumps.lookAt(level, ship)`; `JumpDrives.pool(level, ship)`. 4a's `JumpPlaces.named` and `Target` are gone, `JumpList.named` in their place.
 - Tests: `JumpGoGameTests.aPilotsListShowsEachPlaceWithItsDistanceCostAndWhyNot`; `JumpListTest` (by name, ignoring case, the first in the list's order) in place of `JumpTargetsTest`.
 - Docs: `docs/design/ships-and-stations.md` (the plan: 5a built; 5b the screen, 5c a Helm key).
+- Seen to fail: 4 of 4 (`tools/fault.py`, cold): every row lit for a player not at the Helm ("a player beside the drive, not at its Helm, read ..."); the drive's reach not looked at ("a player out of reach read the vessel"); a choice that starts nothing ("the choice did not spool"); a name found only in its own case (`JumpListTest`, no place found).
 - Not seen in a client: nothing a player sees yet; the screen (5b) comes next, and right-clicking a drive still shows its readout.
