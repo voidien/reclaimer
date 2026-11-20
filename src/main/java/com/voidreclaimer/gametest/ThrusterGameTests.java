@@ -176,7 +176,7 @@ public final class ThrusterGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void onlyFuelsGoInTheTank(GameTestHelper helper) {
-        withThruster(helper, new BlockPos(61_000, 80, 0), thruster -> {
+        withThruster(helper, new BlockPos(561_000, 80, 0), thruster -> {
             helper.assertTrue(thruster.fluids().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE) == 0, "water went in");
             int filled = thruster.fluids().fill(new FluidStack(ModFluids.NEBULITE_PROPELLANT.source().get(), 1000), IFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue(filled == 1000, "Nebulite Propellant did not go in: " + filled);

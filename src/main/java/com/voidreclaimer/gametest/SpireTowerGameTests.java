@@ -157,7 +157,7 @@ public final class SpireTowerGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenFrameSetsTheTowerDownAndAMissingColumnBlockGrowsBack(GameTestHelper helper) {
-        inArea(helper, 130_104, (level, pos) -> {
+        inArea(helper, 563_000, (level, pos) -> {
             SpireBlockEntity spire = build(helper, level, pos);
             BlockPos hole = SpireTower.cell(pos, FACING, -1, 3, 4);
             level.setBlock(hole, Blocks.AIR.defaultBlockState(), 3);
@@ -207,7 +207,7 @@ public final class SpireTowerGameTests {
     /** The frame and column are found from the facing, so a wrench must leave a standing tower alone; a lone Spire turns. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aWrenchCannotTurnAStandingTower(GameTestHelper helper) {
-        inArea(helper, 130_200, (level, pos) -> {
+        inArea(helper, 562_000, (level, pos) -> {
             SpireBlockEntity spire = build(helper, level, pos);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 1.5);
             try {

@@ -87,6 +87,13 @@ class CortexReadingsTest {
     }
 
     @Test
+    void aFrameWithABodyDockedNamesItsSizeAndOneWithoutLeavesItOut() {
+        Map<String, Object> docked = CortexReadings.body(stats(5f, 8f, null), VoidReclaimer.id("drone"));
+        assertEquals("void_reclaimer:drone", docked.get("docked"));
+        assertFalse(CortexReadings.body(stats(5f, 8f, null)).containsKey("docked"), "a body with nothing docked has no docked key");
+    }
+
+    @Test
     void aBodyOverItsMassBudgetSaysSo() {
         assertTrue((Boolean) CortexReadings.body(stats(9f, 8f, new FlightStats(9.0, 0.01, 0.01, 0.1))).get("overloaded"));
         assertFalse((Boolean) CortexReadings.body(stats(8f, 8f, new FlightStats(8.0, 0.01, 0.01, 0.1))).get("overloaded"));

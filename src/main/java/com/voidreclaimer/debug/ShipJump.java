@@ -1,0 +1,48 @@
+package com.voidreclaimer.debug;
+
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/**
+ * Moves a vessel far in one step, the way the jump drive will (the Jump Drive page, rows {@code n1119l-jump-*}), to try a jump before
+ * the drive exists: in its own level, turned and moving as it was ({@code n1119l-jump-motion}: a jump keeps the speed it had). Sable's
+ * in-level teleport keeps the vessel's id, blocks and contents, and the bodies held in its frame or seated on it come along (the spikes of
+ * 2026-11-19); what stands loose on its deck stays behind until the jump itself carries it.
+ */
+public final class ShipJump {
+    private ShipJump() {}
+
+    /** What a jump did: where the vessel's middle was and went, and its speed in blocks a second before and just after. */
+    public record Result(Vec3 from, Vec3 to, Vec3 speedBefore, Vec3 speedAfter) {
+        /** How far the vessel went, in blocks. */
+        public double distance() {
+            return from.distanceTo(to);
+        }
+    }
+
+    /** Puts {@code ship}'s middle (its pose's place) at {@code to}, turned and moving as it was. */
+    public static Result jump(ServerSubLevel ship, Vec3 to) {
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        var pose = ship.logicalPose();
+        Vector3dc at = pose.position();
+        Vec3 from = new Vec3(at.x(), at.y(), at.z());
+        Vec3 before = speed(handle);
+        handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
+        return new Result(from, to, before, speed(handle));
+    }
+
+    /** Moves {@code ship} by {@code by} from where it is. */
+    public static Result jumpBy(ServerSubLevel ship, Vec3 by) {
+        Vector3dc at = ship.logicalPose().position();
+        return jump(ship, new Vec3(at.x() + by.x, at.y() + by.y, at.z() + by.z));
+    }
+
+    private static Vec3 speed(RigidBodyHandle handle) {
+        Vector3d speed = handle.getLinearVelocity(new Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+}

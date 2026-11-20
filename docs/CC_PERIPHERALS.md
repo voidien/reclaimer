@@ -545,6 +545,16 @@ A vessel's store of Forge Energy: charged from any side, it feeds everything it 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and the most it stores |
 | `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
 
+## Jump Drive (`JumpDrivePeripheral`)
+A ship block that charges with Forge Energy for a jump (jump drive PR 3). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. Jumping, cancelling, the places and the events come with the jump itself.
+
+| Function | Returns |
+|---|---|
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy this drive holds, and the most it holds |
+| `getChargeRate()` | the most it takes in a tick |
+| `getVesselEnergy()`, `getVesselCapacity()` | what the drives aboard its vessel hold together, and the most they hold |
+| `getDrives()` | how many drives are aboard its vessel, this one included |
+
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
 |---|---|
@@ -1002,7 +1012,7 @@ end
 | `getDust()` | `{ kinds, total, capacity }`: `kinds` maps each kind's id to how much the body holds (0 for a kind it holds none of; a kind an addon took away is kept), `capacity` is the most one kind holds |
 | `getPosition()` | `{ x, y, z }`: where the body is in the world; on a vessel, the vessel's place in the world. `nil` in a vessel's plot with no vessel loaded there |
 | `getCloud()` | the Sky Sensor's cloud table for the body's place: `{ inside, kind, density }` (`kind` only when inside) |
-| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration }`: `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
+| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration, docked }` (`docked`, the size class of the body docked in it as its core, only while one is): `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
 | `getWeather()` | the Sky Sensor's weather table for the dimension the body is in: `{ state, id, strength, secondsLeft }` (`state` is `"calm"`, `"warning"` or `"active"`; a calm sky has only `strength = 0` and `secondsLeft = 0`; `secondsLeft` counts to the start while it warns, to the end once it is here) |
 | `getParts()` | what is fitted to the body, by item id: `{ coreSocket, sections, modules, activeTool }`: `sections` maps each socket's id to its section's item id, `modules` is a list of `{ socket, kind, index, item }` (an empty mount is left out; sorted by socket, then kind, then index), `activeTool` is the index of the tool module in use. Which parts there are, not what they do |
 

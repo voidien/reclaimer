@@ -305,6 +305,16 @@ public final class Docks {
         return nearest(player).map(frame -> dock(player, frame));
     }
 
+    /** Tells {@code player} on the action bar what a dock or an undock by key or by hand did: done, or "Can't:" and why. */
+    public static void say(ServerPlayer player, Links.Result result) {
+        Component message = switch (result) {
+            case DOCKED -> Component.translatable("message.void_reclaimer.separate.docked");
+            case UNDOCKED -> Component.translatable("message.void_reclaimer.separate.undocked");
+            default -> Component.translatable("message.void_reclaimer.separate.dock_refused", result.text());
+        };
+        player.displayClientMessage(message, true);
+    }
+
     /** The nearest parked frame of {@code player}'s within {@code link.dockReach}, box to box, whose chassis takes the player's body. */
     static Optional<BodyHost> nearest(ServerPlayer player) {
         double reach = Config.LINK_DOCK_REACH.get();

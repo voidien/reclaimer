@@ -13,6 +13,8 @@ public final class ModTags {
     /** Installed in a sensor slot, these items work as a Dust Sensor (cloud readout, pulse, hum, scanner). */
     /** Blocks the Nanite Swarm builds with from the inventory when the offhand holds none: Scaffold by default. Only block items count. */
     public static final TagKey<Item> NANITE_FILL = ItemTags.create(VoidReclaimer.id("nanite_fill"));
+    /** Tool modules that work on a body (the Repair Arm): a right-click on a parked frame goes to the tool, not a dock (modular body PR 3b). */
+    public static final TagKey<Item> SHELL_TOOLS = ItemTags.create(VoidReclaimer.id("shell_tools"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
@@ -118,6 +120,13 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_BLACK_HOLES =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_black_holes"));
+    /**
+     * Entities a vessel's jump does not move itself, though they float inside its hull's box: those fixed to world blocks (frames, paintings,
+     * leash knots, Create's glue, contraptions and seats), the parts of a build, and a Helm's seat, which goes with its Helm. A pack adds its
+     * own anchored entities.
+     */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> JUMP_IGNORES =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("jump_ignores"));
     /**
      * Entities a black hole's edge leaves alone though they cross it (black holes Phase 2, {@code blackhole/BlackHoleLoose}): markers, the
      * display and interaction entities a build is made of, a Helm's seat (its ship decides), and a railgun's cargo crate, whose own saved rows

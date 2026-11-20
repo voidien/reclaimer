@@ -105,6 +105,9 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Asteroid tug: a rock grabbed off centre makes the ship yaw as it pushes (the Helm's autopilot is not told of the rock); a creative player is kept from breaking a held rock too; fire and explosions are not counted as mining. (Asteroid tug PRs 1 and 2, 2026-11-13) (accepted)
 - Asteroid tug: a station through the Atmospheric Portal leaves a kept rock behind; a rock removed for good while its tug or clamp is unloaded is not heard; a tug whose ship is set down keeps waiting; a ship built onto a let-go or kept rock keeps the rock's name, so a tug could take it; how Sable treats a joint with one side unloaded is not known. (Asteroid tug PRs 4, review fixes, 2026-11-13, not rechecked)
 - Mag Clamp: no GameTest flies a Helm with working thrusters against a pull, nor an Anchor-held station's pull, two clamps on one pair, the held-aboard skip or the stall rule; a target asleep in Sable may not wake; the reach line ignores the world's blocks, so a clamp can aim through rock (the stall rule stops it paying after 5 s). (The Mag Clamp part 2, 2026-11-16)
+- Jump drive: a jump due with no clear spot found runs the whole search again at each look (every 10 ticks, up to 20 times by default), each spot a scan of the margin-grown box in every section that is not all air: a Titan-size hull in a crowded field could read many blocks in one tick. Not measured. (jump-go, 2026-11-20)
+- Jump drive: a spool starts and cancels at no cost, so it can hold any known place's far end loaded for nothing (`n1120v-jump-spool-loader`, the owner's call). (jump-go, 2026-11-20)
+- Jump drive: whether Sable has loaded the vessels stored in a far end the spool just loaded, before the clear-spot search reads their boxes, is not seen; the spool's 10 s gives it time. (jump-go, 2026-11-20)
 
 ## Remote control and helper drones (`link/`, `helper/`)
 
