@@ -379,8 +379,18 @@ public final class TestEventListeners {
     /** A crash at a block in this set makes the listener throw, as a broken addon's would. */
     static final java.util.Set<net.minecraft.core.BlockPos> CRASH_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * A place put in this map gets one line from each crash there, in the order they were heard: the stages its {@code ShipCrashEvent} said
+     * the hit would wear the block, and "breaks" or "stays" as the event said of it.
+     */
+    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> CRASH_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onShipCrash(com.voidreclaimer.api.event.ShipCrashEvent event) {
+        java.util.List<String> told = CRASH_TOLD.get(event.getPos());
+        if (told != null) {
+            told.add(event.getStages() + (event.isBreak() ? " breaks" : " stays"));
+        }
         if (CRASH_THROWS.contains(event.getPos())) {
             throw new IllegalStateException("a broken addon's crash listener (test)");
         }
