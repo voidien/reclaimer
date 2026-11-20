@@ -361,53 +361,28 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1116z-debug-anchor-look) **`debug anchor` by the block you look at** (mine): today it takes the Anchor's own position, in its station's plot, as `debug helm at` does; a look-at form would save finding it.
 - (n1116z-fuzz-every-menu) **Run the menu fuzzer on every menu of ours** (mine): the Fabricator, the Dust Tank, the Replicator's screens and the Station Core's storage to come; each is a few lines with `MenuFuzz.fuzz`, and any page or closed-slot rule gets the same check the Anchor's chest has.
 - (n1116z-speed-helper-gone) **Test helpers that read a ship's speed say when the ship is gone** (mine): `HeldPlayerGameTests.speedAlong` threw "Body has been removed" when a fault drove the deck out of its chunks, so the failure did not say what the test checks. A removed deck could read as "driven away".
-- (n1117a-debug-farscreen) **`debug farscreen <pos>`:** runs a far open for the player and prints the body's reading (strength, hops, which node reached the body, storm loss). Nothing in a client sends the open until PR 3, so today the server half can't be tried in game at all.
-- (n1117a-menu-round-trip) **One round-trip test for every menu:** each menu's `writeClientSideData` read by its client constructor, by hand and from afar, same slots and every byte read. PR 2b adds the far flag to the paged chests, and `/vrphoto` broke on exactly this.
-- (n1117a-sweep-turn-lines) `debug sweep` lines for turn stops: the change of spin split into roll, pitch and yaw, and the turning energy before and after; it would have shown the second review's finding 1 at once.
 - (n1117a-one-contact-rule) One contact rule: the straight-line stop and the turn stop as one rigid-body push, `j = closing / (1/m + u·M u)`, which can't add energy by construction and, shared by effective mass, gives a turn stop against another ship too (finding 5).
-- (n1117a-turn-chain-fuzz) A "turn chain" fuzz beside `ShipStopsTest`'s chains: random inertia and several contacts on one face, checking energy and that passes settle (finding 3's case).
 - (n1117a-scene-roll) A `scene roll`: a long deck pitched 2° rolling at 2 rad/s onto a floor, read with `debug sweep` and `debug crash`.
-- (n1117a-sweep-branch) `debug sweep` says which branch each turn stop took (smallest change or push), with the change of spin times the reach beside it: whether a stop on a short arm swung the tips, and whether the crash's flag came from a real turn stop.
-- (n1117e-link-drone-readout) **A `link drone <player>` debug readout:** the link's or outbox's drone tag (number, stack, battery, job, dimension) beside the live drone's place and the outbox's. From 2b's review; three of its findings would have shown at a glance.
-- (n1117e-drone-results) **Own results for "this drone carries something that can't be read" and "a hop from a drone body", in place of "not a shell"**, so the player reads the real reason. From 2b's review.
-- (n1117e-link-event-drone) **`ShellLinkEvent.isDrone()`,** so an addon tells a drone link from a shell link without reading `LinkState`. From 2b's review.
-- (n1117d-clamp-cc-event) **A CC event for the Mag Clamp, `vr_mag_locked` and `vr_mag_let_go` (with the reason)**, beside the game-bus events built in `mag-clamp-events`. A docking script could then wait for the lock instead of polling `getStatus`, as the Cargo Railgun's `listen()` lets a script wait for a shot.
 - (n1117d-drone-recall-key) **After drone takeover: a key in a drone body that sends it home to its Charging Pad as you leave it**, so a drone flown far off with a low battery is not left to drift. It would reuse the drone's own home trip (`helper/HomeTrip`).
-- (n1117f-heldecks-clear-height) **`HeldDecks.build` could take how high to clear,** so a test can turn a deck under a Titan: today it clears its half width plus 4 each way, and a turned deck swings a Titan's far corners past that, into whatever the world holds there.
 - **A fourth kind of break: an off-by-one in a count.** For log 7 beside `manifest` ("a count is the only honest thing to leave behind"): a count of the helper drones in reach that is one too many or too few, because a list is walked from 0 or its length is read before it is filtered. Not built.
-- (n1117h-census-counts-link) **`link census` should count what the link holds**: the main body in the link and its pending items, a drone's tag in the link or an outbox (its stack), and the outbox bodies. Today a hop out of a drone body looks as if its second stack were lost, though it waits in the main body in the link; counted, every hop, wake and crash would show no change. The link package is where most item bugs have been found. (From the reviewer.)
-- (n1117h-break-home-debug) **A debug pair `link break-home <player>` / `link mend-home <player>`** to damage and mend the main body in the link, so the `HOME_UNREADABLE` refusals (wake, hop, a Titan's rejoin) can be checked in the game; each test builds a damaged tag by hand today. (From the reviewer.)
-- (n1117h-stuck-drone-body) **A player can be stuck in a drone body**: with a main body in the link that can't be read, they can neither wake nor hop out of the drone body, and its locked slots keep them from dropping what it holds. It needs a broken save to happen. Ways out: let the drone body's other things ride into the next body's pending when the hop is to a shell, or open the locked slots while the main body can't be read. (From the reviewer.)
 - (n1117h-hop-event-drone) **`ShellLinkEvent.Hopped` and `Started` could say whether a body is a drone** (`leftWasDrone()`, `isDrone()`), so an addon need not read the player's link to tell. (From the reviewer.)
-- (n1117k-far-click-guard) Hold "controls only" in one place: a guard on the container-click packet for any menu `FarMenus.far` says is far, instead of in each of our seven menus and every addon's. It would hold even when a menu gets it wrong. (The far-api reviewer.)
-- (n1117k-new-block-far) The `new-block` skill could ask "a far screen host, and in `#void_reclaimer:far_screens`?" for a new block with a screen, the way it asks for the CC peripheral. (The far-api reviewer.)
 - The reviewer also asked for a `debug far <pos>` that walks each gate of `FarMenus.open` (listed, loaded, reach, tag, host, refusal, opening read), since "not a host" and "its menu did not read `opening`" both say `cannot_open`: that is n1117i-debug-far again, now with an addon maker as the reason.
-- (n1117i-debug-far) **A `debug far [n]` command** that lists the far screens rows as `FarMenus.rows` sees them and opens row n from chat, so a far screen can be checked in a client without binding the far list's key. `docs/debug-commands.md` has nothing for far screens yet. (From the reviewer.)
-- (n1117i-far-body-pay-line) **Say why a Fabricator set to pay from the body can't make anything from afar** ("it pays from the body only, so from afar it has nothing to pay with") instead of "missing items". (From the reviewer.)
 - **Check the waiting notes at ship time, not only at the fold.** The guard stops a bad heading at the fold, which is hours or days after the note was written. A test in `tools/test_progress_fold.py` that runs `sections()` over every file in `docs/progress/` would fail in the PR that writes the note (verify runs that test when `docs/progress/` changes). It could not land with the guard: the nine notes above were bad, and any PR that touched `docs/progress/` would have failed until the fold. It can now, as its own small PR. Not built.
 - **An off-by-one in a count for log 7.** A found script that tells how many drones the pad reaches, one too many or too few, for a fourth kind of broken script ("a count is the only honest thing to leave behind"). Not built.
 - **Where the jobs come from.** A plan file is the simplest start; the next step is a plan that is a disk: a data disk with `rota.txt` on it in a drive beside the computer, so a plan can be handed to another computer like a log. Not built.
 - **A fifth kind: a loop that never waits.** The one kind left from the owner's first list. A real computer's `sleep` and a Helm call both yield, so the break has to be a loop with neither (an event loop with a `while true do` and no `os.pullEvent`), which CC kills with "Too long without yielding": a script that works for two seconds and then dies. Not built.
-- (n1117j-ci-due-payload) **`tools/ci_due.py` reads a network payload's `CompoundTag` as saved data.** On `far-fabricator-view` it said "Full CI: due now" for the S2C update tag a far screen is sent (`network/`, the menu, the debug screen), which is never saved. It also leaves the merge counter alone on a "due now", so a false hit both asks for a CI that isn't owed and undercounts by one. It could skip `network/` and `client/` files for the NBT words, and count a merge whether or not it is due. Worth it because each false "due now" costs a person a check, or a 21-minute CI.
 - n1117k-wear-free-repair: mining a worn block drops it whole, so breaking and placing it again is a free repair that undercuts the Swarm's paid mend (PR 6). Options: a damaged or failing block drops scrap or a plate; or the item carries its stage. Kept for now: it drops whole (a Running page row).
 - n1117k-blockwear-look: `debug blockwear` with no position acts on the block looked at (a server-side pick that reaches blocks aboard vessels), and `debug blockwear area <radius> <stage|random>` wears a whole patch for the repair PRs 4 and 5.
 - n1117k-wear-event-ship: `BlockWearEvent` gets the vessel's id (none in the world), and a told-only `BlockWornEvent` carries the result, for particles, sounds and the CC events of PR 8.
 - n1117k-wear-jade: a Jade line "condition: worn" on a worn block, before the crack art exists, so a player can see the stage.
 - n1117k-blockwear-hit: `debug blockwear` also prints the looked-at block's crash hardness at its stage and, for a mass, the ship speeds that wear it and break it (`CrashRules.speedFor` exists); `debug blockwear hit <hardness>` calls `ShipCrash.hit` so `softerPerStage` and `crashStageStep` can be tuned without flying decks.
 - n1117k-crash-event-stages: `ShipCrashEvent` tells the stages it is about to wear (or whether it wears), so an addon can tell a wear from a break.
-- (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too.** `plans.md` ("Tools") once planned it for ship blocks, and its own doc says they had no condition to mend; now they do. The Swarm mends from stock (PR 5b); the Arm could mend at the same cost without the Swarm's build-ahead aim.
-- (t1118a-core-own-list-shadowed) **The Core's own `list()` (and the Anchor's, its twin) is never reached on a real computer: CC's generic one answers, with the same shape.** A script cannot tell, so nothing is wrong now, but the rows `list()` in `docs/CC_PERIPHERALS.md` (lines 270 and 292) promise a method that does not run, and a change to the Core's `list()` (for example to hide the closed slots) would do nothing. Either delete the Core's and the Anchor's own `list()` and say in the docs that CC's inventory `list()` is the one, or keep them for a computer without CC's generic methods and teach CC to prefer them. Why it helps: no dead code, and the docs say what runs. Not built (rule 10).
-- (n1118c-ki-fold-feeds) **The fold feeds `docs/known-issues.md`**: `tools/progress_fold.py` copies each note's Known issues into an "Untriaged" list there, or a test fails when a note's known issue has no line there. Today it is by hand (rule 6), which is easy to forget. (The triage agent's idea.)
-- (n1118c-config-stale) **Warn about config values left over from an old default**: three times a config file kept an old value after its default changed (the spin numbers, `coreChestSlots`, `veinRicherMost`). A startup log line, or a `debug config` listing the values that differ from today's defaults, would catch it on any install, yours included. (The triage agent's idea.)
-- (n1118c-vrphoto-state) **`/vrphoto screen NAME STATE`**: a state argument would cover the many "the picture shows one state" gaps (the Backup Core's dark line, the Probe Launcher's Blind state, the Fabricator's idle and "Output full", the Monolith's archive lines). (The triage agent's idea.)
-- (n1118c-look-script) **One look script for the owed checks**: a `quick.sh` script that walks the 21 "Still to look at" items, so a stretch's end clears most of them at once instead of one at a time. (The triage agent's idea.)
 - (n1118c-split-test) **One GameTest that measures what Sable's split keeps**: the ship's id, its user data, its ghosts. The block wear drone test saw a vessel split when an inner block broke, and three open lines turn on it: the black hole's inner band could cut a necked hull in two, ghosts may move to the piece that broke away, and an Anchor on a split-off piece may stop holding. (The triage agent's idea.)
 - (t1118a-unique-computer-ids) **A fastTest that no two real-computer ids repeat within one suite.** `AeronauticsGameTests.REAL_DOCK_COMPUTER` and `CCRealComputerGameTests.MANIFEST_COMPUTER` are both 5 226 020. It is harmless today, because the main and the aero suites run in separate worlds (`run/` and `run-aero/`), but two tests in one world with one id would share a computer folder and a file such as `out.txt` or `stop`, and fail only sometimes. `GameTestSpotsTest` already does the same for spots; this would read the `5_226_` constants of the test classes and fail on a repeat within a suite.
 - **`scene frames` with a box field** (from the 2026-11-19 looks): its decks' generators are plane fields of radius 24, spheres, so the "box field on a turned ship" look needs a `/fill ... replace` trick to turn one into a box. A third deck, or `scene frames box`, with a 9 x 5 x 9 box on the 45° deck would make that look one command, and a GameTest beside it would cover what only the world-ground `aBoxFieldPullsOnlyInsideItsBox` covers now.
 - **Test scenes that drift away pile up in a reused world** (the same looks): a rebuilt `scene frames` clears only within 140 blocks of its spot, so decks that drifted farther in an earlier run stay, and the test world held two of each deck. A rebuild could also take every ship of its own name prefix in the level, wherever it is.
 - (n1118g-ox-co2) **The greenhouse could breathe TFMG's carbon dioxide** (from the oxygen research agent): the agent says TFMG makes carbon dioxide (not checked here); a greenhouse that takes it in and gives oxygen out would tie the two mods' chains together. For after the Oxygen Calls page.
 - (n1118g-ox-feed) **Greenhouse crops that feed the slurry chains** (the same agent): a crop grown under the dome as an input to the Silicon-Carbide Slurry or the Bio Engine's fuel, so the greenhouse is more than an oxygen tap.
-- (n1118g-ox-seed-vault) **A Seed Vault log as the greenhouse's story hook** (the same agent): the Seed Vault is already an item with its own log ("Schematic: Seed Vault"); the greenhouse could open from that log, or the Vault's words could name it.
 - **`debug screen shell_picker` for a big body** (from the weak-signal look): the seat goes three blocks along the gaze from the eyes, and the picker closes itself when the player's feet are more than eight blocks from it, so with a Titan (or a Shuttle) body the picker shuts the moment it opens, with nothing said. The opener could set the seat by the feet for a body that tall, or say "too far from the seat for this body". The same may hold for other `debug screen` blocks whose screens check reach.
 - **A body that walks off a deck with its thrusters off stops dead** (from the Mag Boots look of 2026-11-19): vanilla's air drag takes its speed in under a second, so a Drone that walked off a hull deck's edge hangs 3.5 blocks past it, going nowhere until X switches its thrusters on. In zero-G it could keep the speed it stepped off with and drift on (Space Engineers' magboots let go with the body's momentum), which would make stepping off a deck feel like space; the risk is a body drifting away from its ship with no way back but its thrusters, which it has.
 - **`GameTestSpotsTest` did not flag the clash.** The two cubes overlap: same batch, 12 blocks apart, 10 each way. The net missed it, and why is still to be found. It may be how it reads one of the two calls. Worth a look so it catches the next one.
@@ -415,37 +390,24 @@ From the reviewer:
 - **A debug readout of a repair drone's work** in the logistics overlay or `debug drone`: the place in hand, mend or put back, ticks worked, and what it passed over and why. Today a stuck or idle repair drone looks the same as one with nothing to do.
 - **Say what a repair drone is short of**, on its mark or in CC ("wants hull plating", "no dust"), as the Swarm's message does. This fits PR 8, the readout.
 - **Balance:** on Ruined Earth, weather wears blocks all the time, so a repair drone with a full tank is a steady dust drain. Blocks no recipe here makes are mended for nothing but battery. Worth a look before PR 9.
-- (n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit**, as a body's G-force meter warns: a pilot sees the wear coming. Client work, a plan step of its own.
-- (n1118a-ghosts-debug-verdicts) **`debug ghosts` reads without dropping**, with each ghost's verdict (standing, filled, unreachable, not loaded, unreadable) and `prune` as its own word: now a look drops what it finds gone, which makes the reach rule hard to see. (From the reviewer.)
-- (n1118a-ghosts-show) **`debug ghosts show`**: particles at each standing ghost's place in the world, to check 6a in a game before 6b draws them. (From the reviewer.)
 - (n1118a-ghosts-in-vessel) **Keep a vessel's ghosts in the vessel's own saved tag** rather than the level's, so they load, unload, travel through the portal and go with it, with no observer. Splits would need measuring first. (From the reviewer.)
 - (t1119b-anchor-sound) **A sound with the toast an Anchor's owner gets**, at login for what they missed and in play for a low reserve, once there is a place for the mod's own sounds (the old known-issues line also said no sound plays). Not built (rule 10).
-- (n1119j-rock-mark-size) **A bigger rock mark.** The Storm Scanner's and the watch drone's rock mark is a square 3 GUI pixels across, in light orange; at GUI scale 2 in the client look it was hard to find on the screen's edge among the stars. A mark of 5 or 6 pixels with a dark outline, or the marker shapes' size, would read at a glance. Not built (rule 10).
-- (n1119i-near-sender) From the reviewer: `GravitySync` and `SpinSync` are two copies of one per-player sender (who was told what, in which dimension, the first send, logout, stop, the keep band), and a third would come with sending vessel poses (`n1119f-grav-unseen-vessel`). One shared "near-player sync" helper would keep them alike and give a new sender its band and tests for nothing.
-- (n1119i-statics-sent) From the reviewer: `/vrclient statics` calls a count that is not 0 right after joining a leak, but the server's lists (fields, spins) now arrive on joining, so it reports one beside any field or spinning vessel. Marking the server-sent entries there keeps the leak check useful.
-- (n1119i-spin-order) From the reviewer: overlapping spinning vessels (a small centrifuge inside a turning ring) add their pulls in whatever order Sable lists them, capped after each, so the client's and the server's totals can still differ by order. A fixed order by vessel id on both sides, as PR 2 gave the fields, would close it.
-- (n1119f-debug-spins) A client command `/vrphoto spins`, the twin of `/vrphoto fields`: each vessel near you with the spin the server sent beside the one this game reads from the poses, and which the pull goes by. It would show at a glance whether a client's spin gravity is the server's, the check this PR's GameTest can make only on the server.
-- (n1119f-fields-pull) **`/vrphoto fields` prints the pull, not only the lists** (the reviewer's): the pull at the player from the server's list as placed here and from the game's own generators, and their difference in g. A jitter comes from a pull that differs, and a list that differs does not always make one.
-- (n1119f-statics-no-list) **`/vrclient statics` tells "no list yet" from "an empty list"** for the gravity fields and the ship spins from the server (the reviewer's): both read 0 today, and the first is the state the review's main finding lived in.
-- (n1119f-debug-gravsync) **A read-only `debug gravsync`:** for each player, what the server last sent it, on which tick, and how many sends in the last minute, so a field flapping at the edge, and PR 2 and 3, show in the headless client. From the reviewer.
 - (n1119f-overlay-two-colours) **The field overlay in two colours once PR 2 lands:** the server's fields and the client's own, so a mismatch shows as a ghost box rather than a number in chat. From the reviewer.
-- (t1119a-bridge-shows-g) **The `bridge` board could show the vessel's G beside its speed** (`reading` and `load` over `limit`, from the new `getG()`), and `braking` could say when its burn would pull more than the limit. Both are small edits to found scripts; not built without your yes (rule 10).
 - (n1119k-dock-debug) **`body dock <player> [shell]` and `body undock <player>` debug commands**, beside `body separate`, and `body get` printing a docked body and its core tier: tests and client checks of docking then need no flying, and a nested save is otherwise hard to see. (The modular body research agent.)
 - (n1119k-titan-bay) **The Titan's unused `bay_open` animation and `bay_door` socket (and the Shuttle's `hatch_open`) for a later Frigate- or Shuttle-into-Titan dock**: the art is already there. (The modular body research agent.)
 - (n1119k-come-back-dock) **"Come back" plus auto-dock**: a recalled parked Mech flies to you and docks on arrival, built from the shell orders. (The modular body research agent.)
-- (n1119k-join-mix-test) **A pure test that `BodySplit.canJoin` never mixes a docked body's parts** (it checks only socket-name overlap), guarding both the Titan's join and docking. (The modular body research agent.)
 - (n1119l-ship-jump-debug) **`debug shipjump <x y z>` and `debug jumppoints`**, running the drive's own code path with no charge, and **a far-teleport spike before any jump drive code** (a crewed ship moved 50,000 blocks, saved and restarted): Sable's keeping of a ship moved far is untested. (The jump drive research agent.)
 - (n1119l-waypoints-first) **"Mark here" as plain HUD waypoints first**: no player waypoints exist, and they help navigation long before a jump drive. (The jump drive research agent.)
 - (n1119l-joined-rule) **One joined-vessels rule for the portal and the jump drive** (refuse, or carry along): it would also settle the known issue of a station leaving its kept rock behind at the portal. (The jump drive research agent.)
-- (n1119l-shipg-reset) **A `ShipG.jumped(ship)` reset like `GForceTrack.jumped()`**: a deliberate teleport that changes a ship's speed (debug commands, exhibits) may read as a false G spike and wear blocks; not measured. (The jump drive research agent.)
-- (n1119m-walk-poses) **Walk and run poses for walkers**: the Mech model's `menace_walk` and `menace_run` animations exist and are unused; mapped to new `walk` and `run` pose keys, a 9-block Colossus wouldn't slide on its idle, and the Mech gains too. (The Colossus research agent.)
 - (n1119m-handling-walker) **Walker lines in `/vrphoto handling`**: eye height, reach to the ground ahead, step height, walk speed and half-turn time; the Colossus page's numbers are tuned by exactly these, and no readout shows them. (The Colossus research agent.)
 - (n1119m-showcase) **`showcase kit colossus`, a Colossus shell exhibit and a "Colossus frame online" Journal line**, as the other bodies have. (The Colossus research agent.)
 - (n1119m-tall-deck) **A tall-deck scene for walker checks** if `scene frames` and `scene boots` have under 10 blocks of headroom (not measured). (The Colossus research agent.)
-- (n1119m-arm-culling) **Check that a big body's parts reaching past its box aren't culled** when the box is off screen: not checked, and a Colossus's arms reach 1.5 blocks past its 3-wide box. (The Colossus research agent.)
-- (n1119n-link-status-aboard) **`link status` prints the ship a body rides**: its id, the spot on it and whether that ship is loaded, so a ride or a lost ship can be checked in the game without guessing from the mirror (the reviewer).
 - (n1119n-mirror-in-ship) **The Uplink's mirror stands in the ship's own blocks**, at the spot the link keeps, as a seat's mirror does: Sable would carry and draw it with the ship's turn, which ends the per-tick move, the trailing a fast ship would show (the mirror is sent every 2 ticks) and the wrong facing (the reviewer).
-- (t1119c-anchor-goggles-assembled) **An Anchor aboard a vessel that is not its station says "Assembled: 24 of 2000 blocks" in the goggles and Jade**, while its screen says it can't hold: `StationGoggles.State.assembled` is `heart.ship() != null`, not `station() != null`. Showing "Not assembled" there would invite the preview, which that vessel cannot be made into a station by; hiding the line, or saying "Not its station: 24 blocks", would fit the new state. The Replicator line beside it is right (any heart gives the bonus, `StationList.fastest` never looks at `assembled`). Not built (rule 10).
+- (t1119e-ledger-debug) **A `debug ledger anchor_missed|cores_gone [player] [clear]` command.** It would show what an absent owner will be told at login without a second account, the one step neither offline PR could be looked at in a client (`docs/debug-commands.md` has none). Not built (rule 10).
+- (t1119f-bad-entry-test) **One unit test for every saved codec: write NBT with one bad entry, assert the others survive.** Today's round-trip tests use `JsonOps` and only well-formed data, which is how both ledgers passed. Not built (rule 10).
+- (t1119g-attachment-wipe-doc) **Say in `docs/design/extension-points.md` (or an area `CLAUDE.md`) that a level attachment that fails to read is written over empty at the next save.** It is the reason an attachment codec reads each entry on its own. Not built (rule 10).
+- (n1119t-fault-tools) **`tools/fault.py` for tool tests too**: it runs GameTests and unit tests only, so a tool's faults are run by hand, and a hand fault in a Python module can be put back in the same second at the same size, when Python keeps the fault's `.pyc` (notes-at-ship's first ship ran one). A "tool CMD..." kind that drops `__pycache__` before and after each fault would make the tool faults one command with the same restore guarantees.
+- (n1119s-big-body-seat-reach) **Measure a seat's 8 blocks from a tall body's nearest point, not its feet**: a real Titan or Shuttle that clicks an Uplink Seat at its eye height (its reach is scaled) is still measured from its feet, so its picker can shut at once and its pick, order or recovery be refused, saying nothing (`ShellPickerScreen`, `PickShellPayload`, `OrderShellPayload`, `RecoverShellPayload`). Not measured in a client; found building n1119o-picker-big-body.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -545,6 +507,8 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - **The wear readout shows a condition share, the counts and the three blocks most missing** (Running row `n1118c-wear-holo-lines`). The share says at a glance how a vessel stands, and the missing names are what to bring. The other ways: the counts alone; or every missing kind, which fills the eight lines.
 - **Off any vessel it says "Not aboard a vessel"** rather than going blank as a machine readout does with no machine (Running row `n1118c-wear-holo-off`). A blank projector reads as broken. The other way: blank.
 - (n1119-anchor-amber) **The new state reads amber, not grey.** The page chose the state, not its colour. Default taken: amber (`Kit.CAUTION`), because it is a fault the player can fix by building the Anchor on the station's own vessel, where "Not a station yet" is a normal first step and stays grey. To change it, one line in `StationAnchorScreen.colour`.
+- (n1119u-ki-warn-not-refuse) **The known-issues check warns, never refuses** (my default, 2026-11-19 solo stretch). Refusing would stop a ship, or the whole fold, on a wording miss: the count can't tell an issue moved to `docs/known-issues.md` in other words, or under another slug, from one forgotten. A warning on stderr at the ship's `--check` is seen while the branch is still open. Say if a ship should stop on it instead (one line in `check()`).
+- (n1119-anchor-out-forgotten) **An Anchor that ran out and then recovered a little forgets that it drifted.** With the owner offline, an Anchor runs out and writes its "ran out" line. A trickle of charge lifts it back over the low line, which takes the line back and clears its told marks (`StationAnchorBlockEntity.warn`). If it later falls low again it writes a "low" line, so at login the owner hears "ran low at N%" and never that the station drifted. The `anchor-offline` note says both that a line is taken back once it "no longer holds" and that a later "low" line never takes the place of a "ran out" one: the two rules do not agree on this case. **Default: leave as it is** (a recovered Anchor needs no word). The other way: keep a "ran out" line until the owner has heard it, whatever the reserve does after.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -12434,6 +12398,709 @@ A known issue from "Two Anchors share one upkeep" (2026-11-12): each heart count
 - **Faults seen to fail.** 6 of 6, `tools/fault.py` (log `sc-fault.log`). On the GameTest: the cache made per heart again (the old behaviour, `COUNTS` not static); the cache made new on every read (no keeping). On `StationCountsTest`: the keeping always counting again (4 tests failed); the clock-went-back clause removed; every station reading the first one's count; the keeping one tick too long (`>` for `>=`).
 - **Docs.** `docs/design/ships-and-stations.md` ("Done, Station Anchor A2, the hold"); the ten-second clause is gone from the line in `docs/known-issues.md`.
 - Not seen in a client: nothing on a screen changes.
+
+## What an Anchor wrote for its absent owner outlives a crash (2026-11-19)
+The reviewer's check of `anchor-offline` and `core-gone-offline` found no test that took the ledger through a real save and a real load: the unit tests use `JsonOps`, and the GameTests never restart. A new restart pair does, and answers the reviewer's suspected finding (an Anchor reads "not on a ship" on its first tick after its chunk loads, and takes its pending line back).
+
+- **Test.** `RestartGameTests.anAnchorsMissedLineOutlivesACrashBeforeRestart` and `...AfterRestart` (spot 82_700, batch `anchor_missed_crash`, listed in the `restart:` matrix of `build.yml`). Before: an Anchor holding its own station, its owner away (an account that is never online), a reserve of a tenth of its capacity (under the low share); it writes its "low" line in `AnchorMissed`, the world is saved and the JVM halts. After: the ship is back and the Anchor has ticked for 40 ticks; the ledger holds the one line as it was saved (not "ran out", the station's name, a percent between 1 and 25); then the owner logs in and is shown it (`toast.void_reclaimer.station_anchor.low_away`, titled with the station's name) and the ledger is empty after.
+- **Found.** It passed the first time, so the suspected erase did not happen on the GameTest server: the Anchor found its ship at its first tick, or did not tick before it. The `docs/known-issues.md` row says so, and stays (a real server's load order may differ).
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught, log `amr-fault.log`): the ledger read as empty (`AnchorMissed.CODEC`'s `xmap`: the After half, "the absent owner's line did not come back as saved"); `StationAnchorBlockEntity.warn` reading the Anchor as not assembled (the Before half: no line is written, so this pins the write, not the erase after a reload); the login flush leaving the line in the ledger ("the ledger still held ..."); the login flush sending no toast ("the owner who came back was shown []"). Not faulted: the erase after a reload, which no code path of today does (that is what the test shows).
+
+Restart matrix: one line added to `.github/workflows/build.yml`, so a full CI is owed after this merge (the Omen batches it).
+
+## Docs: the ideas page of 2026-11-19 answered, 55 rows to `docs/approved-ideas.md` (2026-11-19)
+The owner answered every row of the ideas page (https://claude.ai/artifact/LCwouU6MHqvGBRCjYpiRSr, 77 ideas from 2026-11-17 to 2026-11-19) on 2026-11-19, all as recommended and with no notes.
+
+- **Build it (55):** each is now a line in `docs/approved-ideas.md`'s "Build it", under its area, with its id. Four had their own answers: `n1117h-stuck-drone-body` (let its things ride into the next body on a hop to a shell), and the T14's `t1118a-core-own-list-shadowed` (delete ours and document CC's), `t1119c-anchor-goggles-assembled` (say "Not its station: N blocks") and `t1119d-station-split-heart` (the heart's part stays the station); with `t1119a-bridge-shows-g` those four go to the T14.
+- **No (2):** `n1118a-ghosts-show` (`debug ghosts show`) and `n1118c-look-script` (one look script for the owed checks) leave the Ideas list.
+- **Later (20), staying in the Ideas list:** `n1117a-scene-roll`, `n1119f-overlay-two-colours`, `n1119k-dock-debug`, `n1119l-ship-jump-debug`, `n1119m-handling-walker`, `n1117a-one-contact-rule`, `n1119m-tall-deck`, `n1117d-drone-recall-key`, `n1119n-mirror-in-ship`, `n1118a-ghosts-in-vessel`, `n1119l-joined-rule`, `n1119l-waypoints-first`, `t1119b-anchor-sound`, `n1119k-titan-bay`, `n1119k-come-back-dock`, `n1119m-showcase`, `n1118g-ox-co2`, `n1118g-ox-feed`, `n1119o-rota-disk`, `n1119o-earth-repair-drain`.
+- The ideas page's own ids for 14 rows are not on their lines in the Ideas list (the page minted the `n1119o-*` ones, and the rest carry a shorter id or none): `n1117k-blockwear-look`, `n1117k-blockwear-hit`, `n1119o-picker-big-body`, `n1119o-spots-clash`, `n1119o-scene-box-field`, `n1119o-scene-pileup`, `n1119o-notes-at-ship`, `t1119d-station-split-heart`, `n1117k-wear-event-ship`, `n1117k-crash-event-stages`, `n1117k-wear-jade`, `n1119o-cc-off-by-one`, `n1119o-cc-no-yield`, `n1119o-repair-readout`. Their lines stay until the next prune; the ones answered Build it are in `docs/approved-ideas.md` all the same.
+- Closes: n1117a-debug-farscreen, n1117i-debug-far, n1117e-link-drone-readout, n1117h-census-counts-link, n1117h-break-home-debug, n1119n-link-status-aboard, n1117a-sweep-turn-lines, n1117a-sweep-branch, n1119f-debug-gravsync, n1119f-fields-pull, n1119f-debug-spins, n1119f-statics-no-list, n1119i-statics-sent, n1118c-vrphoto-state, n1118a-ghosts-debug-verdicts, n1118c-config-stale, n1117a-menu-round-trip, n1117a-turn-chain-fuzz, n1119k-join-mix-test, n1117f-heldecks-clear-height, n1119m-arm-culling, n1117j-ci-due-payload, n1118c-ki-fold-feeds, n1117k-new-block-far, t1118a-core-own-list-shadowed, n1117e-drone-results, n1117e-link-event-drone, n1117h-stuck-drone-body, n1117i-far-body-pay-line, n1117k-far-click-guard, t1119c-anchor-goggles-assembled, n1117d-clamp-cc-event, n1118a-repair-arm-blocks, n1118c-hud-ship-g, t1119a-bridge-shows-g, n1119l-shipg-reset, n1119j-rock-mark-size, n1119i-near-sender, n1119i-spin-order, n1119m-walk-poses, n1118g-ox-seed-vault, n1118a-ghosts-show, n1118c-look-script
+  - Closed idea, word for word: (n1117a-debug-farscreen) **`debug farscreen <pos>`:** runs a far open for the player and prints the body's reading (strength, hops, which node reached the body, storm loss). Nothing in a client sends the open until PR 3, so today the server half can't be tried in game at all.
+  - Closed idea, word for word: (n1117i-debug-far) **A `debug far [n]` command** that lists the far screens rows as `FarMenus.rows` sees them and opens row n from chat, so a far screen can be checked in a client without binding the far list's key. `docs/debug-commands.md` has nothing for far screens yet. (From the reviewer.)
+  - Closed idea, word for word: (n1117e-link-drone-readout) **A `link drone <player>` debug readout:** the link's or outbox's drone tag (number, stack, battery, job, dimension) beside the live drone's place and the outbox's. From 2b's review; three of its findings would have shown at a glance.
+  - Closed idea, word for word: (n1117h-census-counts-link) **`link census` should count what the link holds**: the main body in the link and its pending items, a drone's tag in the link or an outbox (its stack), and the outbox bodies. Today a hop out of a drone body looks as if its second stack were lost, though it waits in the main body in the link; counted, every hop, wake and crash would show no change. The link package is where most item bugs have been found. (From the reviewer.)
+  - Closed idea, word for word: (n1117h-break-home-debug) **A debug pair `link break-home <player>` / `link mend-home <player>`** to damage and mend the main body in the link, so the `HOME_UNREADABLE` refusals (wake, hop, a Titan's rejoin) can be checked in the game; each test builds a damaged tag by hand today. (From the reviewer.)
+  - Closed idea, word for word: (n1119n-link-status-aboard) **`link status` prints the ship a body rides**: its id, the spot on it and whether that ship is loaded, so a ride or a lost ship can be checked in the game without guessing from the mirror (the reviewer).
+  - Closed idea, word for word: (n1117a-sweep-turn-lines) `debug sweep` lines for turn stops: the change of spin split into roll, pitch and yaw, and the turning energy before and after; it would have shown the second review's finding 1 at once.
+  - Closed idea, word for word: (n1117a-sweep-branch) `debug sweep` says which branch each turn stop took (smallest change or push), with the change of spin times the reach beside it: whether a stop on a short arm swung the tips, and whether the crash's flag came from a real turn stop.
+  - Closed idea, word for word: (n1119f-debug-gravsync) **A read-only `debug gravsync`:** for each player, what the server last sent it, on which tick, and how many sends in the last minute, so a field flapping at the edge, and PR 2 and 3, show in the headless client. From the reviewer.
+  - Closed idea, word for word: (n1119f-fields-pull) **`/vrphoto fields` prints the pull, not only the lists** (the reviewer's): the pull at the player from the server's list as placed here and from the game's own generators, and their difference in g. A jitter comes from a pull that differs, and a list that differs does not always make one.
+  - Closed idea, word for word: (n1119f-debug-spins) A client command `/vrphoto spins`, the twin of `/vrphoto fields`: each vessel near you with the spin the server sent beside the one this game reads from the poses, and which the pull goes by. It would show at a glance whether a client's spin gravity is the server's, the check this PR's GameTest can make only on the server.
+  - Closed idea, word for word: (n1119f-statics-no-list) **`/vrclient statics` tells "no list yet" from "an empty list"** for the gravity fields and the ship spins from the server (the reviewer's): both read 0 today, and the first is the state the review's main finding lived in.
+  - Closed idea, word for word: (n1119i-statics-sent) From the reviewer: `/vrclient statics` calls a count that is not 0 right after joining a leak, but the server's lists (fields, spins) now arrive on joining, so it reports one beside any field or spinning vessel. Marking the server-sent entries there keeps the leak check useful.
+  - Closed idea, word for word: (n1118c-vrphoto-state) **`/vrphoto screen NAME STATE`**: a state argument would cover the many "the picture shows one state" gaps (the Backup Core's dark line, the Probe Launcher's Blind state, the Fabricator's idle and "Output full", the Monolith's archive lines). (The triage agent's idea.)
+  - Closed idea, word for word: (n1118a-ghosts-debug-verdicts) **`debug ghosts` reads without dropping**, with each ghost's verdict (standing, filled, unreachable, not loaded, unreadable) and `prune` as its own word: now a look drops what it finds gone, which makes the reach rule hard to see. (From the reviewer.)
+  - Closed idea, word for word: (n1118c-config-stale) **Warn about config values left over from an old default**: three times a config file kept an old value after its default changed (the spin numbers, `coreChestSlots`, `veinRicherMost`). A startup log line, or a `debug config` listing the values that differ from today's defaults, would catch it on any install, yours included. (The triage agent's idea.)
+  - Closed idea, word for word: (n1117a-menu-round-trip) **One round-trip test for every menu:** each menu's `writeClientSideData` read by its client constructor, by hand and from afar, same slots and every byte read. PR 2b adds the far flag to the paged chests, and `/vrphoto` broke on exactly this.
+  - Closed idea, word for word: (n1117a-turn-chain-fuzz) A "turn chain" fuzz beside `ShipStopsTest`'s chains: random inertia and several contacts on one face, checking energy and that passes settle (finding 3's case).
+  - Closed idea, word for word: (n1119k-join-mix-test) **A pure test that `BodySplit.canJoin` never mixes a docked body's parts** (it checks only socket-name overlap), guarding both the Titan's join and docking. (The modular body research agent.)
+  - Closed idea, word for word: (n1117f-heldecks-clear-height) **`HeldDecks.build` could take how high to clear,** so a test can turn a deck under a Titan: today it clears its half width plus 4 each way, and a turned deck swings a Titan's far corners past that, into whatever the world holds there.
+  - Closed idea, word for word: (n1119m-arm-culling) **Check that a big body's parts reaching past its box aren't culled** when the box is off screen: not checked, and a Colossus's arms reach 1.5 blocks past its 3-wide box. (The Colossus research agent.)
+  - Closed idea, word for word: (n1117j-ci-due-payload) **`tools/ci_due.py` reads a network payload's `CompoundTag` as saved data.** On `far-fabricator-view` it said "Full CI: due now" for the S2C update tag a far screen is sent (`network/`, the menu, the debug screen), which is never saved. It also leaves the merge counter alone on a "due now", so a false hit both asks for a CI that isn't owed and undercounts by one. It could skip `network/` and `client/` files for the NBT words, and count a merge whether or not it is due. Worth it because each false "due now" costs a person a check, or a 21-minute CI.
+  - Closed idea, word for word: (n1118c-ki-fold-feeds) **The fold feeds `docs/known-issues.md`**: `tools/progress_fold.py` copies each note's Known issues into an "Untriaged" list there, or a test fails when a note's known issue has no line there. Today it is by hand (rule 6), which is easy to forget. (The triage agent's idea.)
+  - Closed idea, word for word: (n1117k-new-block-far) The `new-block` skill could ask "a far screen host, and in `#void_reclaimer:far_screens`?" for a new block with a screen, the way it asks for the CC peripheral. (The far-api reviewer.)
+  - Closed idea, word for word: (t1118a-core-own-list-shadowed) **The Core's own `list()` (and the Anchor's, its twin) is never reached on a real computer: CC's generic one answers, with the same shape.** A script cannot tell, so nothing is wrong now, but the rows `list()` in `docs/CC_PERIPHERALS.md` (lines 270 and 292) promise a method that does not run, and a change to the Core's `list()` (for example to hide the closed slots) would do nothing. Either delete the Core's and the Anchor's own `list()` and say in the docs that CC's inventory `list()` is the one, or keep them for a computer without CC's generic methods and teach CC to prefer them. Why it helps: no dead code, and the docs say what runs. Not built (rule 10).
+  - Closed idea, word for word: (n1117e-drone-results) **Own results for "this drone carries something that can't be read" and "a hop from a drone body", in place of "not a shell"**, so the player reads the real reason. From 2b's review.
+  - Closed idea, word for word: (n1117e-link-event-drone) **`ShellLinkEvent.isDrone()`,** so an addon tells a drone link from a shell link without reading `LinkState`. From 2b's review.
+  - Closed idea, word for word: (n1117h-stuck-drone-body) **A player can be stuck in a drone body**: with a main body in the link that can't be read, they can neither wake nor hop out of the drone body, and its locked slots keep them from dropping what it holds. It needs a broken save to happen. Ways out: let the drone body's other things ride into the next body's pending when the hop is to a shell, or open the locked slots while the main body can't be read. (From the reviewer.)
+  - Closed idea, word for word: (n1117i-far-body-pay-line) **Say why a Fabricator set to pay from the body can't make anything from afar** ("it pays from the body only, so from afar it has nothing to pay with") instead of "missing items". (From the reviewer.)
+  - Closed idea, word for word: (n1117k-far-click-guard) Hold "controls only" in one place: a guard on the container-click packet for any menu `FarMenus.far` says is far, instead of in each of our seven menus and every addon's. It would hold even when a menu gets it wrong. (The far-api reviewer.)
+  - Closed idea, word for word: (t1119c-anchor-goggles-assembled) **An Anchor aboard a vessel that is not its station says "Assembled: 24 of 2000 blocks" in the goggles and Jade**, while its screen says it can't hold: `StationGoggles.State.assembled` is `heart.ship() != null`, not `station() != null`. Showing "Not assembled" there would invite the preview, which that vessel cannot be made into a station by; hiding the line, or saying "Not its station: 24 blocks", would fit the new state. The Replicator line beside it is right (any heart gives the bonus, `StationList.fastest` never looks at `assembled`). Not built (rule 10).
+  - Closed idea, word for word: (n1117d-clamp-cc-event) **A CC event for the Mag Clamp, `vr_mag_locked` and `vr_mag_let_go` (with the reason)**, beside the game-bus events built in `mag-clamp-events`. A docking script could then wait for the lock instead of polling `getStatus`, as the Cargo Railgun's `listen()` lets a script wait for a shot.
+  - Closed idea, word for word: (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too.** `plans.md` ("Tools") once planned it for ship blocks, and its own doc says they had no condition to mend; now they do. The Swarm mends from stock (PR 5b); the Arm could mend at the same cost without the Swarm's build-ahead aim.
+  - Closed idea, word for word: (n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit**, as a body's G-force meter warns: a pilot sees the wear coming. Client work, a plan step of its own.
+  - Closed idea, word for word: (t1119a-bridge-shows-g) **The `bridge` board could show the vessel's G beside its speed** (`reading` and `load` over `limit`, from the new `getG()`), and `braking` could say when its burn would pull more than the limit. Both are small edits to found scripts; not built without your yes (rule 10).
+  - Closed idea, word for word: (n1119l-shipg-reset) **A `ShipG.jumped(ship)` reset like `GForceTrack.jumped()`**: a deliberate teleport that changes a ship's speed (debug commands, exhibits) may read as a false G spike and wear blocks; not measured. (The jump drive research agent.)
+  - Closed idea, word for word: (n1119j-rock-mark-size) **A bigger rock mark.** The Storm Scanner's and the watch drone's rock mark is a square 3 GUI pixels across, in light orange; at GUI scale 2 in the client look it was hard to find on the screen's edge among the stars. A mark of 5 or 6 pixels with a dark outline, or the marker shapes' size, would read at a glance. Not built (rule 10).
+  - Closed idea, word for word: (n1119i-near-sender) From the reviewer: `GravitySync` and `SpinSync` are two copies of one per-player sender (who was told what, in which dimension, the first send, logout, stop, the keep band), and a third would come with sending vessel poses (`n1119f-grav-unseen-vessel`). One shared "near-player sync" helper would keep them alike and give a new sender its band and tests for nothing.
+  - Closed idea, word for word: (n1119i-spin-order) From the reviewer: overlapping spinning vessels (a small centrifuge inside a turning ring) add their pulls in whatever order Sable lists them, capped after each, so the client's and the server's totals can still differ by order. A fixed order by vessel id on both sides, as PR 2 gave the fields, would close it.
+  - Closed idea, word for word: (n1119m-walk-poses) **Walk and run poses for walkers**: the Mech model's `menace_walk` and `menace_run` animations exist and are unused; mapped to new `walk` and `run` pose keys, a 9-block Colossus wouldn't slide on its idle, and the Mech gains too. (The Colossus research agent.)
+  - Closed idea, word for word: (n1118g-ox-seed-vault) **A Seed Vault log as the greenhouse's story hook** (the same agent): the Seed Vault is already an item with its own log ("Schematic: Seed Vault"); the greenhouse could open from that log, or the Vault's words could name it.
+  - Closed idea, word for word: (n1118a-ghosts-show) **`debug ghosts show`**: particles at each standing ghost's place in the world, to check 6a in a game before 6b draws them. (From the reviewer.)
+  - Closed idea, word for word: (n1118c-look-script) **One look script for the owed checks**: a `quick.sh` script that walks the 21 "Still to look at" items, so a stretch's end clears most of them at once instead of one at a time. (The triage agent's idea.)
+
+## `debug blockwear` says how hard a crash wears a block, and `debug blockwear hit` tries one (2026-11-19)
+The approved idea `n1117k-blockwear-hit` (the owner, 2026-11-19, the ideas page). The crash wear numbers (`blockWear.softerPerStage`, `blockWear.crashStageStep`) could only be tuned by flying decks into each other.
+
+- `debug blockwear` (at a position or the looked-at block) prints a second line (`BlockWearDebug.crashLine`): the block's hardness to a crash at its stage, its own hardness and how much softer a stage makes it, then how hard a crash must be to wear it one stage, two, and so on, the last breaking it (`BlockWear.crashLadder`, a pure function beside `crashStages`). With wear off in the config, one rung: the crash that breaks it. An unbreakable block, or one in `#void_reclaimer:crash_proof`, says so.
+- Aboard a vessel the line also gives the speed, in blocks a second, at which that vessel, at its mass, must hit something for each rung (`CrashRules.speedFor`, past `crash.safeSpeed`): a vessel's crash wears its own blocks as hard as what it meets.
+- `debug blockwear [<pos>] hit <hardness>` hits the block with a crash that hard, through `ShipCrash.hit` as a vessel's crash does: the `ShipCrashEvent` (with speed 0), then a block that wears wears by `crashStages`, and any other breaks. A crash softer than the block does nothing, as in a real crash, which never reaches it; it says what came of it (the new stage, broken, or kept by a listener).
+- Tests:
+  - unit test `BlockWearTest.theLadderSaysHowHardACrashWearsABlockEachStageUntilItBreaks`: each rung wears a block by exactly its count and just under it by one fewer; a damaged block has two rungs; an unbreakable one none;
+  - GameTest `BlockWearGameTests.debugBlockwearSaysHowHardACrashWearsABlockAndTriesOne`, on a vessel of two gondola hulls: the line's hardness, its second and last rungs and the vessel's speeds; a crash softer than the hull does nothing; the command's `hit` just past the second rung wears it to damaged; one past the damaged hull's last rung breaks it.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): the ladder's last rung one step too high, a damaged block's ladder as long as a whole one's, a crash softer than the block that wears it anyway, the vessel's speeds left off, the last rung not saying it breaks.
+- Not seen in a client: chat lines only, their text and the crash's wear checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`debug blockwear`); `docs/approved-ideas.md` drops the row, and the row of `n1118a-ghosts-debug-verdicts`, built in `ghosts-verdicts`.
+
+## `debug blockwear` on the looked-at block, and `debug blockwear area` (2026-11-19)
+The approved idea `n1117k-blockwear-look` (the owner, 2026-11-19, the ideas page). `debug blockwear` needed a position, which is hard to give for a block aboard a moving vessel, and it wore one block at a time.
+
+- With no position, `debug blockwear`, `debug blockwear set <stage>` and `debug blockwear wear <stages>` act on the block the player looks at, within 64 blocks (`BlockWearDebug.looked`, a `player.pick` as `showcase what` does). Aboard a vessel, Sable hands the look's hit back in the vessel's own blocks, which is the position the commands take, so nothing is typed for a block of a moving vessel. A source that is no player, or a look that meets no block, is told to give a position.
+- `debug blockwear area <radius> <stage|random>` (radius 1 to 8): every block that wears within that ball round the looked-at block is put at the stage (0 to 3), or each at a stage of its own at random, as `set` does: no event, nothing breaks. It says how many it set at each stage (`BlockWearDebug.area`).
+- The forms with a position are as before.
+- Test: GameTest `BlockWearGameTests.debugBlockwearActsOnTheLookedAtBlockAboardAVesselAndRoundIt`. A player looks at a vessel of four gondola hulls in a row, and a fifth on top of the third, from its west end:
+  - the looked-at block is the vessel's west hull, in its own blocks (the look waits 10 ticks: Sable's pick meets a vessel only after it has had a tick);
+  - the command `debug blockwear wear 1` wears that hull;
+  - `debug blockwear area 2 3` puts the three hulls within two of it at failing and leaves the fourth and the one on top whole (that one stands inside the box round the ball, root 5 away, so a wrong distance check shows);
+  - `area` at random sets all five, not all to one stage.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`): the look one block east, the ball one wider (the hull on top caught it), random always failing, `wear` on the block above the look.
+- Not seen in a client: chat lines only; the look and the area are checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`debug blockwear`); `docs/approved-ideas.md` drops the row, and notes that `n1119o-repair-readout` is mostly built already (`debug drone` since block wear PR 8d, and `repair-status-line`): only what a repair drone is short of, shown on its mark, is left.
+
+## Modular body PR 1a: which body docks into which, as chassis data (2026-11-19)
+Build order step 8, the modular body, first PR. The Modular Body page was answered on 2026-11-19, all 16 rows as recommended (`n1119k-body-*`). Its row `n1119k-body-pairs` says: pairs are named per frame in datapacks, a Drone docks into a Mech, and a Mech docks into a Frigate, Shuttle or Titan. The plan's PR 1 (the saved docked body and the pure rules) is split in two. This part has no saved data. PR 1b adds the docked body to the body's save, with the reviewer and a full CI after it.
+
+- `api/body/Chassis` gains a tenth field, `docks`: the chassis of the smaller bodies that may dock into a body on this one as its core. In a chassis file it is an optional list of chassis ids, none by default, so existing files and addons' chassis read as before. A bare id is ours, and an id no chassis has is kept and matches nothing.
+- The old nine-field constructor still works and takes none.
+- New `withDocks` and `takes`. Every `with...` keeps the pairs.
+- Built-ins (`BuiltinBodies`, regenerated chassis files): the Mech takes the Drone. The Frigate (`ship`), the Shuttle and the Titan take the Mech.
+- Unit test `ChassisDocksTest` (4) checks:
+  - the built-in pairs;
+  - that a Frigate does not take a Drone straight away;
+  - the round trip;
+  - that a file with no `docks` key takes none, and that a Drone writes no key;
+  - that a bare id is ours and an unknown one is kept;
+  - that the old constructor takes none.
+- Docs:
+  - `docs/design/body.md`: a new "Modular body: docking" with the page's answers, the PR plan and the traps PR 1b must mind;
+  - the `void_reclaimer:chassis` row in `docs/design/extension-points.md`.
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught):
+- the Mech's pair left out: "void_reclaimer:mech ==> expected: <[...drone]> but was: <[]>";
+- `takes` true for any chassis with pairs: "a Drone docks into a Mech, not straight into a Frigate";
+- `docks` a required key: "no docks key for a chassis that takes none, so existing files stay as they are".
+
+Not seen in a client: data only, with nothing a player sees or does yet.
+
+## Modular body PR 1b: a docked body is saved whole inside its frame (2026-11-19)
+Build order step 8, the Modular Body page (rows `n1119k-body-*`, all 16 answered as recommended on 2026-11-19). The plan is in `docs/design/body.md`, "Modular body: docking". This PR adds the saved data only: nothing docks yet. PR 2 docks and undocks on the server.
+
+- `BodyData.docked()` is the body docked in a frame as its core, or none. It may hold one of its own: a Drone in a Mech in a Frigate. `bodies()` lists the body and every body docked inside it, outermost first. `withDocked` sets it.
+- **Saved** whole inside the frame's body, under a `docked` list, written only when something is docked. The save format is 2 (`BodyData.FORMAT`). A body saved before reads with nothing docked, as it did. The format asserts in `BodyGameTests` now say 2.
+- **Kept as saved:** a docked body that can't be read is kept and written back, in the new `BodyData.Unread.docked` (extensibility rule 9). So is a second readable one, which only a hand edit makes (`ModCodecs.keepingFirst`: the first entry that reads is the value). A single body saved where the list goes (the natural hand edit of one body) is read as one entry, as `ModCodecs.entriesOf` reads such a tag, and written back in a list. `BodyData.savedItems` reads the items out of such a tag as they were saved: each section's and module's item, each waiting item, and those of the bodies docked in it.
+- **Passed on** by everything that makes a body from another body:
+  - the withers;
+  - `BodyRules` (fit, take off, normalize);
+  - `withCoresFilled`;
+  - `BodySplit`: the body the player stays in keeps it; a join keeps the rest's, or else the half's.
+
+  The 7-argument constructor is gone, so every site had to choose; a new body uses the 6-argument one, with nothing docked. `BodySplit.canJoin` refuses two halves that each hold a docked body, as a frame holds one.
+- **The client** is sent the docked bodies with the body attachment's sync, for the Assembly marker of PR 3, but never the entries kept unread. `STREAM_CODEC` is now `StreamCodec.recursive` over the old 6-field composite, which is full.
+- **A wreck** (`link/Wrecks.make`) takes every docked body's parts, and the items of one kept as saved, into its loot. Its body, only a look, then keeps nothing docked, or they would be two. PR 2 changes a death: the docked body is thrown out alive first (the escape pod), so a wreck holds a docked body only when a parked shell with one is scrapped or destroyed.
+  The wreck's cleared body is synced to the client (`syncData`), which is sent the docked body.
+- `debug/ItemCensus` counts the docked bodies' items. An item of a docked body kept as saved that can be read is counted as that item, as the wreck's loot counts it, so a census across a wreck shows no false change.
+- `link/DroneBodies.back`: a drone body that goes home (a wake, or its death) hands back every body docked in it. A readable docked body's parts and waiting items go home as items, with its own kept-unread parts as saved. Of a docked body kept as saved, the items that can be read go home as items and the rest as saved. `back` and `Back` are public for their GameTest.
+- `body get` counts kept docked bodies on its "Unread parts kept" line, and then prints a line for each docked body: how deep it is docked, its core socket, what it holds and its own unread parts (`UnreadReadout.docked`). `debug issued` counts the issued parts of the docked bodies too (`IssuedParts.countLines`).
+- `equals` and `hashCode` include the docked body.
+
+Defaults taken alone, on the Running page:
+- `n1119r-dock-second`: a second readable docked body (a hand edit) is kept as saved, not handed back.
+- `n1119r-dock-join`: two halves that each hold a docked body don't join.
+- `n1119r-dock-wreck`: until PR 2, a wreck takes the docked bodies' parts into its loot.
+
+Tests:
+- Unit test `body/BodyDockedTest`, which needs the bootstrap, so it is left out of `fastTest` like `WithersKeepUnreadTest`:
+  - a Frigate holding a Mech holding a Drone is saved, format 2, and read back the same;
+  - a format 1 body reads with nothing docked;
+  - an unreadable docked body is kept and written back the same, and a second docked body is kept;
+  - `savedItems` reads them, nested ones too;
+  - the client's copy has the docked bodies and not what is kept unread;
+  - a docked body saved alone, not in a list, is read, and a docked value that is no body is kept;
+  - a readable docked body wearing a gone mod's arm keeps the arm as saved and writes it back; `body get`'s lines for it and for a body docked two deep.
+- `WithersKeepUnreadTest.everyMethodThatMakesABodyFromABodyKeepsItsDockedBody`: every public method of `BodyData` that returns a body keeps its docked body, found by reflection. `docked()` is left out of both reflection tests, as it hands out the body inside rather than making one.
+- `UnreadReadoutTest`: the docked count.
+- GameTest `BodyGameTests.aDockedBodyGoesWhereverItsFrameGoes`, with real parts: a Titan holding a Mech holding a Drone through a save, a core fitted again, a section taken off, a normalize, a split and a join (both ways), and a link's move. Two halves with a docked body each don't join.
+- GameTest `LinkWreckGameTests.aWreckHoldsTheBodiesDockedInIt`: a shell holding a Mech holding a Drone, and one more docked body kept as saved with two emeralds. The census counts them all, the readable emeralds as emeralds, and its wreck's loot holds them all; its look holds nothing docked.
+- GameTest `LinkWreckGameTests.aDroneBodyHandsBackTheBodiesDockedInIt`: a drone body holding a Mech holding a Drone, and a docked body kept as saved with two emeralds and a gone mod's item, goes home: every docked part and the emeralds as items, the gone mod's item as saved.
+
+Review (the reviewer agent, saved data): nothing blocking, seven findings. Fixed here: a readable docked body was lost when a drone body went home; a docked body saved as one value, not a list, was dropped; the wreck's cleared body was not synced; the census counted readable items of a kept docked body as unread; `body get` and `debug issued` did not look inside docked bodies; three test gaps. Not changed: `BodyData.hashCode` builds maps on each call and the client's body bounds hash the body each frame, now once more per docked body. The reviewer's traps for PR 2 are in `docs/design/body.md`.
+
+Seen to fail (`tools/fault.py`, 13 of 13, then 6 of 6 after the review's fixes):
+- the frame writing no docked body: "the Mech is not saved inside the Frigate"; reading none back: "the frame read back is another";
+- the docked body's own kept-unread entries dropped on read: "the second is not kept as saved";
+- `keepingFirst` reading every entry: "the second is not kept as saved"; reading only a list: "a docked body saved on its own, not in a list (a hand edit), was not read";
+- the client sent no docked body: "the client's body is another";
+- `withActiveTool` dropping the docked body: `everyMethodThatMakesABodyFromABodyKeepsItsDockedBody` names `BodyData.withActiveTool`;
+- the unread line not counting docked bodies: "... 1 docked body ..." expected; `body get`'s docked line saying "in it" at every depth: "body get's line for a Drone docked in the Mech";
+- `BodyRules` dropping it: "taking off the neck lost the docked Mech"; a join keeping only the rest's: "a docked body on the half that came back was lost in the join"; `canJoin` not refusing two: "two halves that each hold a docked body may join, and one would be lost";
+- a wreck taking only the frame's parts: "the wreck holds 22 items of the 59 carried"; not the kept docked body's: "57 items of the 59 carried";
+- the census not walking the docked bodies: "the census counts 2 of the docked bodies' 37 parts and 2 emeralds"; counting a kept docked body's readable items as unread: "the census counts the readable emeralds as {...}";
+- a drone body handing back only its own body: "home went 2 items, 2 emeralds, of the docked bodies' 37 parts and 2 emeralds"; a kept docked body's readable items going home as saved: "home went 37 items, 0 emeralds".
+
+Not seen in a client: saved data, read by the unit tests and GameTests. The wreck's sync (`syncData`) and `debug issued`'s docked parts have no test of their own.
+
+## `braking` warns when its burn would pull the blocks past the load they hold (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended), the second half of `t1119a-bridge-shows-g` (`bridge-shows-g` was the first): the found script `braking` (the ship kind's log 6, "Last Burn", the one broken on purpose) says, after its three lines, `Warning: that burn pulls 5.0 g at the most, over the 4 g the blocks hold. Ease off.` when the most the thrusters can push, in g (one g is 32 blocks per second each second: `GForce.G` is 0.08 blocks a tick squared), is over `getG().limit`; nothing when the limit is 0 (G-force wear off) or the pull is at or under it.
+
+- Closes: t1119a-bridge-shows-g
+- **The puzzle is left alone.** The warning is worked out from the script's own `push`, the one the slip divides by 20, so the file as found stays quiet where the mended one warns (its pull is a twentieth too), and mending the one line still mends everything. The mend is still deleting exactly `" / 20"` (`LuaProgramsTest` pins it, and the unfixed output is exactly as before). The file's header says what the warning is for.
+- **Tests.** `LuaProgramsTest.brakingSaysWhenTheBurnWouldPullTheBlocksPastTheLoadTheyHoldAndOnlyOnceMended` on CC's VM: over the limit (two limits, two pulls), under it, exactly at it, with wear off, and the unfixed file quiet. The Helm stand-in gained `getG`. `FoundScriptsShippedTest` pins the Helm calls (now with `getG`). The real-computer braking test (`CCRealComputerGameTests`, a held vessel) is unchanged: its unfixed push is far under any limit, so its lines are the same.
+- Docs: the `braking` row of `docs/CC_PERIPHERALS.md`.
+- Not seen in a client: the lines are asserted on CC's VM.
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught, all by `LuaProgramsTest`, log `brg-fault.log`): `pull >= limit` (a pull exactly at the limit warns); the pull worked out from `helm.getAcceleration()` and not from `push` (the unfixed file warns, which the puzzle must not); the `limit > 0` check dropped (wear off warns); the push divided by 20 and not 32.
+
+## `link break-home` and `link mend-home` (2026-11-19)
+The approved idea `n1117h-break-home-debug` (the owner, 2026-11-19, the ideas page). The refusals for a main body that can't be read (the wake, a hop out of a drone body, a Titan's rejoin) were tested with a damaged tag built by hand and couldn't be seen in the game.
+
+- `link break-home <player>` (`debug/HomeBreak`) moves the main body's `body` out of the way, under `vr_debug_broken_body` in the same tag, which `BodySnapshot.load` refuses as it refuses a body it can't read; `link mend-home <player>` moves it back and says whether it reads again. The rest of the link is kept as it was. The tag stays in the player file, so a break outlives a restart and nothing is lost. Each refuses a player with no link, and what is already so (breaking a broken main body, mending one not broken by it).
+- Test: GameTest `LinkSwapGameTests.breakHomeAndMendHomeMakeTheMainBodyUnreadableAndBack`: no link, nothing to do; broken, the main body can't be read, the rest of the link is the same and the wake refuses it; a second break and a mend of an unbroken one are refused; mended, it is the same tag again and wakes; a main body damaged by other means, with no body at all, is left alone.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`): `break-home` leaving the body readable, `mend-home` leaving the copy set aside in the tag, the guard for a home with no body cut (the command then fails on the missing body instead of saying so), the link's number changed by the rebuild.
+- Not seen in a client: chat lines and a tag in the player file, checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`link break-home`, `link mend-home`); `docs/approved-ideas.md` drops the row.
+
+## The bridge board shows the hull's G (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended) for the first half of `t1119a-bridge-shows-g`: the found script `bridge` (the ship kind's log 5, "The Lots") writes the vessel's G-force on its board, from `getG()` (`helm-getg`). A new line right under the thrusters, `G 2.3, load 1.2 of 10`: the pull this tick, the load that wears the blocks, and the load they hold before they wear (`blockWear.gLimit`); `, ease off` is added once the load is four fifths of the limit; with G-force wear off (limit 0) it is `G 4.0, load 3.0` with no `of`; and it is left off while both numbers are under a twentieth of a g, so a vessel that is not pulling says nothing, like the lines after it. It stays ahead of the autopilot line, so a full board cuts the dock line first, as before.
+
+- Closes: (nothing yet: `t1119a-bridge-shows-g` also asks `braking` to warn of a burn over the limit; that is the next PR, `braking-g`, and closes it.)
+- **Tests.** On CC's own Lua VM (`LuaProgramsTest`, the Helm stand-in has `getG` now): the line for a pull under the line, over four fifths of the limit, with wear off, and for a load still cooling after the pull; nothing under a twentieth; the line's place ahead of the autopilot line. `FoundScriptsShippedTest` pins that `bridge.lua` calls `getG` and reads only `reading`, `load` and `limit`, the keys `getG` names. A real computer reads the same `getG` that `aScriptReadsTheVesselsGForce` pins; the existing real-computer bridge test falls freely into a black hole, which reads no G, so its board is unchanged.
+- Docs: the `bridge` row of `docs/CC_PERIPHERALS.md`.
+- Not seen in a client: the board's text is asserted on CC's VM; the Holo Projector draws whatever lines it is given.
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught, all by `LuaProgramsTest`, log `bg-fault.log`): the "nothing under a twentieth of a g" check removed (a G line on every board, ten tests); "ease off" switched off; the wear-off case printing "of 0"; the G line moved behind the dock line.
+
+## `link census` counts the main body waiting in the link (2026-11-19)
+The approved idea `n1117h-census-counts-link` (the owner, 2026-11-19, the ideas page). `link census` counted the world and the player only, so a link, a hop or a wake looked as if the main body's items were lost while they waited in the link.
+
+- `ItemCensus.inLink(player)`: the main body in the link's home tag, counted as a body snapshot is; nothing when the player isn't linked. A main body that can't be read is still counted, from its saved items (the inventory list and `BodyData.savedItems` of the body): each that can be read by kind, the rest behind `unread `.
+- `link census` adds it to the total it keeps and compares, and prints it on a line of its own while the player is linked ("In the main body, waiting in the link: N items."), a literal debug line beside the translated first one.
+- `LinkSwapGameTests` drops its own `homeCensus` helper for `ItemCensus.inLink`.
+- Test: GameTest `LinkSwapGameTests.theCensusCountsTheMainBodyWaitingInTheLink`: nothing in the link before it; linked, the command's total is what it was before plus the shell's body; a main body made unreadable (a wrong `active_tool`) with a gone mod's item added counts the same plus that item behind `unread `; after the wake the total is what it was before the link. `aLinkAndAWakeSwapTheBodiesAndNothingIsLost` now checks through `inLink`.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`): `inLink` counting nothing for a readable main body (both GameTests), the command leaving the link out of its total, the unreadable body's own items left out, a gone mod's item left out.
+- Not seen in a client: a chat line only, its total checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`link census` and the census paragraph); `docs/approved-ideas.md` drops the row.
+
+## `tools/ci_due.py` stops reading network payloads and client code as saved data (2026-11-19)
+The approved idea `n1117j-ci-due-payload` (the owner, 2026-11-19, the ideas page), with `n1117k-new-block-far` riding along (a skill's text only).
+
+- `tools/ci_due.py`: code in `network/` and `client/` now counts only the words that store something (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`), as `debug/` already did: a payload carries a `CompoundTag` and a screen reads one, and neither keeps it, so a payload's tag no longer says "Full CI: due now". A due-now line for saved data, chunk handling or a restart test now says the count too ("...; 4 of 10 game-code merges)."), so the count is not lost from a ship's output on those merges.
+- `.claude/skills/new-block/SKILL.md`: a new block with a screen is asked whether it is a far screen host, with the contract (the `#void_reclaimer:far_screens` tag, `FarScreenHost`, `FarScreenMenu`, controls only from afar) and a GameTest that opens it from afar.
+- Tests: `tools/test_ci_due.py` (27, three new: a payload's and a screen's NBT is not saved data, a stored word in a payload still is, and a restart test's line says the count; the due-now checks now expect the count after the word).
+- Seen to fail: 6 of 6 faults caught by hand (`tools/ci_due.py` changed, the tests run, the file put back): `network/` and `client/` both cut from the rule, `client/` cut, `network/` cut, the rule cut for `debug/` too, the count left out of the saved-data line, the count left out of the restart-test line.
+- Not seen in a client: tools and a skill only.
+- Docs: `docs/debug-commands.md` (the `ci_due.py` row); `docs/approved-ideas.md` drops both rows.
+
+## The goggles line and the Anchor's login toasts, looked at in the test client (2026-11-19)
+Two things the Anchor PRs of 2026-11-19 said they had "not seen in a client" were looked at on `main` (`df77d1eec`) with `tools/client-test/quick.sh`. Nothing in the code changed; this note is the record, and it takes over from the "Not seen in a client" lines of `goggles-not-station.md` and `anchor-offline.md` for these two.
+
+Client look: the goggles line of `goggles-not-station` (86d4a406d). A Station Anchor set on a deck that `sable assemble connected` had made into a vessel (28 blocks, no station), Engineer's Goggles on the head, the crosshair on the Anchor. Create's goggle overlay and Jade's box both read "Not its station: 28 blocks" in gold, under "Station: Mintaka Anchor", above "Replicator 1.5x within 8 blocks"; Jade also shows the Anchor's own state line, "Can't hold: not its station". Nothing runs past a box. The gold is vanilla's `ChatFormatting.GOLD`, a little paler than the orange of the box titles, which is the mod's `Kit.CAUTION`; they read as the same family, so no decision is raised. In the dev client the two boxes (Jade's and Create's) draw on top of each other near the crosshair; that is how the two mods stack, not something this PR changed.
+
+Client look: the three login toasts of `anchor-offline` (fed3f1bcf) and `ledger-bad-entry`, `AnchorMissed.notice` and `AnchorMissed.more`. The same payloads the server sends at login were handed to `NoticeToast` by a throwaway call (never committed): "Its reserve ran low while you were away, at 10%. Feed it Forge Energy or the station drifts." under the amber title "Mintaka Anchor"; "Its reserve ran out while you were away. The station drifts until the Anchor has charge." under a three-line title ("A Very Long Station Name That Wraps: Deep Orbital Foundry Complex"); and, once the first had gone, "3 more Anchors ran low or out while you were away." under "Station Anchors". Each card grows to its wrapped lines, the amber title and the white body both fit, and nothing is clipped. What this does not show is the login itself (the ledger being read at a join): `RestartGameTests.anAnchorsMissedLineOutlivesACrash` covers that with the real join.
+
+- Docs only: no code, no lang, no test.
+
+Client look: the hover on the Anchor screen's state line, which `anchor-state-fit` left open (looked at later the same day). The Anchor's screen on a 26-block deck built the same way: the amber "Can't hold: not its station" sits inside the panel, and hovering it shows, wrapped in six lines inside its box: "Station Anchor of Anchor Psi: built into a vessel that was not assembled as a station (a Helm's vessel, say), so it can't hold it. Set the Anchor in the world and Left Shift + Right Button it to assemble a station of its own, up to 2000 blocks." Nothing is cut. (In the test client the player drifts about 1.4 blocks a second after a teleport, a known issue, so the screen has to be opened straight after the `tp`; and a vessel left in the saved world from an earlier run overlaps a new one built in the same place and throws it off, so `/sable remove @e` first.)
+- Not seen in a client: the login itself as a second join (the restart test covers it).
+
+## Nothing in Sable or Aeronautics collects a Core's components (2026-11-19)
+A known issue from the Station Core's 512-slot chest (2026-11-12): while an item's components are collected the Core hands out a copy of its first 256 slots, "whether Sable or Aeronautics collect components off the server thread is not checked". It is now. The class files of Sable 2.0.6, Aeronautics 1.3.2 and Simulated 1.3.2 were searched for `collectComponents` and `collectImplicitComponents`: none names either. Sable's `SubLevelAssemblyHelper` (and its sticker mixins) copy a block entity with `saveWithFullMetadata`, which writes the components the block entity holds and collects none, so a Core carried onto a vessel never sets the flag. Only what collects a block's item does: loot that copies components, and pick-block. No code changed: the flag is not a race with anything known.
+
+- Docs: the `docs/known-issues.md` row says what was checked and what is still not known (another mod that collects off the server thread).
+- Not a test: a test of "no class names it" would only go stale at the next Sable version. The check is `grep -a` over the unpacked jars (the shell's `grep` skips binary files).
+
+## The Core's and the Anchor's own `list()` are gone, CC's is the one (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended): "delete ours and document CC's `list()`". `StationPeripheral` (the Station Core) and `StationAnchorPeripheral` each had a `@LuaFunction list()` that a real computer never reached, since CC: Tweaked's generic inventory `list()` is named the same, answers first and gives the same shape (`{ name, count }` for each filled slot, 1-based). A change to the Core's own would have done nothing. They are deleted, so the code says what runs.
+
+- Closes: t1118a-core-own-list-shadowed
+- **What a script sees is unchanged:** `peripheral.call(name, "list")` is CC's, as it was; the real-computer tests `CCRealComputerGameTests` (`docs/progress/core-list-gt.md`, `anchor-list-gt.md`) already printed `list()` on a real computer beside these peripherals.
+- **Tests.** Three GameTests read the chest through the peripheral's `list(core)` or `list(anchor)` (`AnchorChestGameTests.theAnchorsChestOpensOnlyItsSlotsAndTurnsItsPages`, `CoreChestGameTests.theCoresChestOpensOnlyItsSlotsAndTurnsItsPages`, `CCPeripheralGameTests.theStationCoreIsAPeripheral`): they read the chest handler through a new test helper `gametest/ChestRead.filled` (slot number to stack, empty slots out, 1-based like CC's) instead, with the same numbers asserted.
+- **Docs.** `docs/CC_PERIPHERALS.md`: the two `list()` rows are gone, and the paragraph under each table says `list()` is CC's own.
+- No saved data, no new player text, no extension point.
+
+Seen to fail (`tools/fault.py`, 1 of 1 caught, log `cl-fault.log`): `ChestRead.filled` reading the empty slots instead of the filled ones (`AnchorChestGameTests.theAnchorsChestOpensOnlyItsSlotsAndTurnsItsPages`: "the open slots did not fill and no more ... CC lists {4=0 minecraft:air, ...}"). A first run of the tests found `CCPeripheralGameTests.theStationCoreIsAPeripheral` and `theStationAnchorIsAPeripheral` still listing `list` among the methods each peripheral must have, which the deletion removed: both lists lose it.
+
+## `debug far` and `debug far N`: the far screens list, and a row opened from afar gate by gate (2026-11-19)
+The approved idea `n1117i-debug-far` (the owner, 2026-11-19, the ideas page), and most of `n1117a-debug-farscreen`. Nothing in `docs/debug-commands.md` covered far screens, and a far open that several gates refuse says only "can't be opened from afar".
+
+- `link/FarMenus.attempt(player, place)`: `open` as it was, saying which of `FarMenus.GATES` it stopped at (`Opened`: the refusal, or null, and the gate). The checks and their order are unchanged; the tag check and the host check, one `if` before, are two now, and a menu that did not read `FarScreenMenu.opening` is told from one that kept the body's slots. `open` returns `attempt(...).refusal()`, so the player's messages are the same.
+- `debug far` (`debug/FarScreenReadout`): the player's list as the server reads it (`FarMenus.rows`), numbered: machine, place, distance, status and signal. `debug far N` opens row N from afar for real: the network's reading from the body (reaches it or not, strength, nodes on the chain), each gate passed and the one it stopped at, with what the player is told. Which node reached the body and what a storm took are not read (`RelayGraph.Reading` keeps neither): the rest of `n1117a-debug-farscreen`, left on its row.
+- Tests: GameTest `FarScreensGameTests.debugFarWalksEachGateAndOpensARowFromAfar` (its own batch, `far_screens_debug`) runs the command: an empty list, a listed launcher stopped at the network after three gates, the list and a real far open past all nine with relays, and a row that is not there. `FarScreensApiGameTests.anAddonsMachineOpensFromAfarThroughTheApi` now checks the gate each refusal names: a tagged block that is no host (new), the host's own refusal, a far menu with the body's slots, and the open.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): a passed gate left off the list (by the debug GameTest), the tag and host checks one gate again and the two menu gates one again (by the API test), a network that does not reach read as reaching (by the debug GameTest), and a row past the list's end read as one (the command threw; by the debug GameTest).
+- Not seen in a client: chat lines from a server command, their text checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`debug far`); `docs/approved-ideas.md` drops `n1117i-debug-far` and says what is left of `n1117a-debug-farscreen`.
+
+## `debug gravsync`: what the server last sent each player about gravity fields (2026-11-19)
+The approved idea `n1119f-debug-gravsync` (the owner, 2026-11-19, the ideas page). Gravity sync is built (PRs 1 to 3), but what the server sent, on which tick and how often, was not readable anywhere; `/vrphoto fields` shows only the client's side.
+
+- `space/GravitySync` keeps, beside each player's last list, the server tick it went on, the tick of the first list since the player came, and how many lists that makes (`Told`, now public, read through `GravitySync.told(id)`). A logout still forgets it.
+- `debug gravsync [<player>]` (`debug/GravSyncReadout`): for each player online, or the one named, a first line (the last list's tick and how many ticks ago, its dimension, how many fields and far vessel places, how many lists since the first and the mean ticks between them), then a line for each field as sent (point or plane, its source in its vessel's own blocks or the world's, facing, reach or box, pull) and each far vessel's place. A player not yet sent anything is told so.
+- Tests:
+  - unit test `GravSyncReadoutTest`: the "nothing sent" line, the first line with one list and with five, and a field in the world, a box field aboard a vessel and a far place each on its line;
+  - GameTest `GravityGameTests.debugGravsyncSaysWhatAPlayerWasLastSent`, through the real command: "nothing sent" before the player's first tick; after the empty list on coming and the one a Dense Core's field brings, two lists, the last a few ticks ago and after the first, holding the core's field where the core is.
+- Seen to fail: 6 of 6 faults caught (`tools/fault.py`): the count of lists stuck at one, the first list's tick moved to each send's, the command printing nothing, the field's reach printed as its pull (by the GameTest), the ticks ago printed as the tick, the far places left off (by the unit test).
+- Not seen in a client: chat lines only, their text checked by the tests.
+- Docs: `docs/debug-commands.md` (`debug gravsync`); `docs/approved-ideas.md` drops the row.
+
+## Drifting asteroids PR 2: chosen small rocks drift by themselves when a player comes near (2026-11-19)
+Build order step 8, the second of three drift PRs (the Drifting Asteroids Calls page, rows `n1119g-drift-*`, all answered as recommended on 2026-11-19). PR 1 (`drift-lift`) built the lift and `debug drift lift`; this one decides which rocks lift and when.
+
+- `asteroid/DriftingRocks.look`, once a second for each player in deep space (a `LevelTickEvent` subscriber). It looks at the small rocks within `asteroids.driftApproach` (96) of the player, nearest first. A rock lifts when all of these hold:
+  - it is chosen by a hash of its `noiseSeed` (`DriftingRocks.chosen`, `driftShare` 0.25): the same rocks in every world of a seed, whoever comes near first;
+  - it lies at least `driftClearOfSpawn` (1,000) from the spawn;
+  - it is untouched, as PR 1 defined it (snow on it drifts along), and not big enough to pull: a rock that pulls never drifts, so the one-in-four share is of the rocks that may drift (PR 1's `mayDrift`, in `smallNear`);
+  - no addon cancels the new `api.event.AsteroidDriftEvent`, which can also change the push and the tumble.
+- The cap: nothing lifts while the player has `driftMostNear` (12) drifting rocks within 256 blocks, and one look lifts at most two. So a field met at speed lifts over a few seconds, not in one tick.
+- The push and tumble come from `driftSlowest`, `driftFastest` (0.2 to 1 block a second) and `driftMostTumble` (one turn a minute). `asteroids.drift` turns it all off.
+- No saved data. A lifted rock's blocks are gone from where they were generated, so it is never untouched again, and that makes "once" free.
+  - A chosen rock that is touched, cancelled, or refused by Sable waits a minute before it is looked at again. The wait is kept by its seed, in memory only.
+  - A rock not all loaded is looked at again at the next look.
+  - A rock passed over for the cap is not marked, so it can still lift while the player stays near.
+- The field comes from the level's `asteroid_seed`, as natural gravity's does, so a datapack's own generator gets no drift (`DriftingRocks.field` is now null there; `debug drift lift` says so).
+- `debug drift` adds a line with whether the drift by itself is on and its numbers. `debug drift lift` uses the config's speeds and still lifts any untouched small rock, chosen or not, firing no event.
+- On the GameTest server the drift by itself is paused (`DriftingRocks.pause`, set in `TestEventListeners.onServerStarted`). A test world's rocks lie anywhere and its test players fly about them, so a rock lifted there would be a ship no test made. The tests call `look` with their own numbers, so no test sets config and none needs a batch of its own.
+- Tests:
+  - Unit tests in `DriftingRocksTest` (2 new): about one rock in four is chosen, always the same ones, a share of 0 or 1 holds, and a rock chosen at a tenth is chosen at a quarter; the push and tumble keep to the config's numbers, and a fastest set below the slowest gives the slowest.
+  - GameTest `DriftingRockGameTests.aLookLiftsTheChosenRockNearAPlayerAndLeavesTheOther`: of two untouched rocks near a player, the chosen one lifts whole and the other keeps every block; addons are told of the right rock once; a push an addon set (2 blocks a second east) is the one it drifts at; a second look lifts nothing.
+  - GameTest `aLookLiftsNothingPastTheMostNearTheSpawnOrWhenAnAddonSaysNo`: a chosen, untouched rock stays while the player already has its most drifting rocks round it, while it lies 500 blocks from the spawn, and when an addon cancels; once cancelled, it is not lifted at the next look either.
+  - Each uses its own chosen seed and forgets any wait an earlier run left for it, since tests in one batch run side by side.
+- Docs:
+  - `docs/design/machines-and-materials.md` ("Drifting rocks": what PR 2 built);
+  - `docs/design/extension-points.md` (the `AsteroidDriftEvent` row);
+  - `docs/debug-commands.md` (`debug drift`).
+- Seen to fail (8 of 8, `tools/fault.py`): every rock chosen (a look lifted both rocks and told addons of 2); the cap dropped (a rock lifted with the player's most drifting rocks round it); the spawn check off (a rock 500 blocks from the spawn lifted); the cancel ignored (an addon's no: 1 lifted); the minute's wait ignored (a rock an addon said no to lifted at the next look); the push taken from the rock's own motion, not the event's (0.223 east in 20 ticks, not 2 blocks a second); in `DriftingRocksTest`, the seed's hash mix removed (0 of seeds 1 to 1,000 chosen) and the fastest-below-slowest guard removed (1.57 for a slowest of 2).
+- `debug drift why` now says for each rock that may drift whether the drift by itself would lift it: "chosen to drift by itself", "not one of the 25% that drift by themselves", or chosen but too near the spawn (`DriftDebug.byItself`). Without it, a real world's look that lifted nothing could not tell chance from a fault.
+- Fixed with it: `debug drift` listed every drifting rock as "0 blocks". It counted `Ships.blocksOf`, which holds only block entities, and a rock has none. It counts `StationAssembly.blocksOf` now, every block. drift-lift's readout had it too.
+- Client look: w17's vrtest world, real rocks at 2873 528 -3503.
+  - At 25%, none of the 6 rocks that may drift there lifted in 50 s. About one time in five that is chance, and `why` could not say which. The why line above was added for this.
+  - At 100% (`driftShare = 1.0` in the run's config for this look, set back after), the 6 rocks lifted by themselves as the player came within 96, 2 of them at login. All 6 drift at 0.22 to 0.83 b/s, tumbling 0.05 to 0.90 turns a minute, and the client saw each where the server had it (0.0 off, 1 tick behind).
+  - `why` afterwards read "chosen to drift by itself" for each, its places air, with 0 blocks round it.
+  - The rocks render with their snow on (photos `dauto2-15`, `dauto2-35`), at 118 fps.
+  - The "0 blocks" in `debug drift` showed in this look; the fix came after it and was not seen in a client.
+  - The snow had grown, 18 to 33 blocks on one rock, as w17 did not yet have space-snow.
+- Next, PR 3: the watch drone warns of drifting rocks on course too.
+
+## Drifting asteroids PR 1: a small rock lifts whole and drifts, by hand, measured (2026-11-19)
+Build order step 8, first item. The Drifting Asteroids Calls page was answered as recommended (2026-11-19, rows `n1119g-drift-*`), and its plan starts with "measure first": the lift and a way to try it by hand, with its cost read before anything lifts a rock by itself.
+
+- New `asteroid/DriftingRocks`:
+  - `blocksOf(body)`: a small rock's blocks as the generator places them.
+  - `untouched(level, body, blocks)`: all of these hold: its chunks are loaded, every block is in the new block tag `#void_reclaimer:drifting_rock` (by default `#void_reclaimer:asteroid_blocks`), and nothing else is within a block of it. So a rock that was mined or built on stays still.
+  - `motion(random)`: 0.2 to 1 block a second, tumbling at up to one turn a minute.
+  - `lift(level, blocks, motion)`: one Sable ship named `void_reclaimer:drifting_rock`, given its push and tumble.
+  - `drifting(level)`, `field(level)`, `smallNear(...)`.
+- After the lift it is an ordinary ship. The ship layer's keeper keeps a slow drift going after Sable puts it to sleep.
+- `debug drift` lists the drifting rocks. `debug drift lift [count]` lifts the nearest untouched small rocks within 256 blocks, 1 to 64 of them (`debug/DriftDebug`, `[drift]` lines in the log; in `docs/debug-commands.md`).
+- Tests:
+  - Unit test `DriftingRocksTest` (4: also a rock that pulls never drifts, and `smallNear` passes over every one that pulls in the places of a real seed that have both).
+  - GameTest `DriftingRockGameTests.aSmallRockLiftsWholeAndDriftsOff`:
+    - a test rock of about 240 blocks is untouched as placed;
+    - it is not untouched with a plank built on top, with its top block mined out, or with that block swapped for a plank;
+    - once lifted, no block of it is left in the world, and the ship is named and listed as drifting;
+    - 40 ticks later it has gone 1.2 to 2 blocks east at 0.8 a second and spins at 0.1 about up.
+  - Bench cases `ShipCostBench.twelveDriftingRocksBench` and `twentyFourDriftingRocksBench`: 12 and 24 rocks of the field's own sizes (radius 3 to 8), lifted and drifting.
+- Docs:
+  - `docs/design/machines-and-materials.md` ("Drifting rocks": what is built and what PR 2 and PR 3 add);
+  - the tag row in `docs/design/extension-points.md`.
+- Found by the first client looks: in a real world no small rock lifted. `debug drift why` (new, `DriftingRocks.why`) told why:
+  - Every real small rock high in deep space had snow layers (`minecraft:snow`) on its top faces. They come from vanilla: while it rains, `ServerLevel.tickPrecipitation` lays snow wherever `Biome.shouldSnow` holds, which ignores `has_precipitation: false` and cools `deep_space`'s temperature of 0.5 with height, below freezing above about y 360. So a new block tag `#void_reclaimer:drifts_along` (`minecraft:snow`): such a block touching a face of the rock does not keep it still, and `lift` takes it along (`DriftingRocks.along`).
+  - Rocks of 500 blocks and up (about 40% of small rocks, radius about 4.9 to 8) pull, and hold a Dense Core. Their field stays where they were generated, so they never drift (`DriftingRocks.mayDrift`, by the natural gravity rules); `smallNear` passes over them. A default taken alone (Running page, `n1119p-drift-pulling`).
+  - The GameTests never saw either: their rock is about 240 blocks and placed by hand. The GameTest now puts a snow layer on its rock, which lifts with it.
+- Nothing lifts a rock by itself yet. PR 2 adds that, as the page answered: one rock in four, on a player's first approach within 96 blocks, at most 12 round a player, none within 1,000 blocks of the spawn, with config and a cancellable event.
+
+Bench (GameTest server, the Omen, `tools/gametest.sh main twelvedriftingrocksbench,twentyfourdriftingrocksbench`, `BENCH drift` lines):
+
+| Rocks | Blocks | Tick mean (max) | Sable | Ship layer |
+|---|---|---|---|---|
+| 12 | 7,152 | 0.94 ms (2.59) | 0.31 ms | 0.133 ms |
+| 24 | 17,884 | 1.42 ms (5.77) | 0.46 ms | 0.260 ms |
+
+So PR 2's cap of 12 drifting rocks round a player costs about a millisecond of a 50 ms tick. The save size goes in the client look below: a GameTest run writes no chunk saves.
+
+Seen to fail (`tools/fault.py`, 8 of 8 caught):
+- the check for a block beside the rock dropped: "a rock with a block built on it may lift";
+- the `#void_reclaimer:drifting_rock` tag check dropped: "a rock with a block of another kind in it may lift";
+- the tumble zeroed: "the rock tumbles at 0.000, 0.000, 0.000";
+- the ship's name left unset: "the lifted rock is named null".
+- snow beside the rock not let through: "a rock with snow settled on it is not untouched";
+- the snow not lifted along: "the snow on the rock stayed in the world as Block{minecraft:snow}[layers=1]";
+- `smallNear` without `mayDrift`: "near (-3584.0, 512.0, -2560.0), the rocks that may drift are not the small ones that do not pull";
+- `mayDrift` always true: "a rock that pulls, with its field and Dense Core where it was generated, may drift".
+
+Client look: a real world's rock field at 2937 478 -3552, 2026-11-19 (`drift-client3`, 117 to 119 fps throughout).
+- Before the lift, `debug drift why` said: 12 small rocks within 256 blocks, 6 of them pull and never drift. The other 6 were "untouched, it may lift", each with 2 to 8 snow blocks drifting along on it. Before the fix, all 12 had read "not untouched".
+- `debug drift lift 12` lifted all 6 and skipped none. All 6 were still drifting 20 s later, and a drifting rock was in the photo.
+- `debug drift why` after the lift: every lifted rock's place was air, with nothing left round it, so the snow went along.
+- The level's `sublevels` directory went from 217,856 bytes in 45 files to 247,296 bytes in 46 files. So the 6 rocks (about 1,500 blocks) add about 29 KB to the save.
+
+## Drifting asteroids PR 3: a watch drone warns of drifting rocks coming for its pad (2026-11-19)
+Build order step 8, the last of the three drift PRs. The Drifting Asteroids Calls page (row `n1119g-drift-warn`, answered as recommended on 2026-11-19) asked that the watch drone warn of drifting rocks on course too.
+
+- `helper/WatchWarnings.driftingOnCourse` counts the level's loaded drifting rocks (`DriftingRocks.drifting`, so it loads nothing) that are on course for the pad (`WatchSight.driftOnCourse`). A rock counts when both hold:
+  - it is coming nearer at 0.05 blocks a second or more;
+  - its straight path within the Storm Scanner's lead (`StormScanner.LEAD_SECONDS`, 300 s) passes within `helper.watchRange` (64) of the pad. So it is warned of as early as the drone warns of weather.
+- These rocks are added to the debris rocks on course. The warning, the `vr_watch` event's count, the redstone signal (15) and `WatchDroneWarningEvent` (`ROCKS`) carry them together.
+- How a drifting rock differs from a debris rock: a drifting rock already within reach counts only while it comes nearer. A debris rock lives for seconds, so one within reach always counts; a drifting rock drifts on for good, so a still one, or one going away, is no news.
+- The warning line now reads "N rocks on course", not "N debris rocks"; the `watchRange` config comment says the same.
+- The HUD rock marks (`helper/WatchMarks`) still mark only debris rocks. A drifting rock is a ship the player can already see.
+- Tests:
+  - Unit test `WatchSightTest.aDriftingRockIsOnCourseOnlyWhileItComesNearerWithinTheLead`: a rock 200 blocks out at half a block a second is on course within 500 s but not within 200 s; one passing 50 blocks to the side is on course within 64 but not within 32; within reach, a coming rock counts but a rock going away, a still one and one slower than a drift do not, though a debris rock going away would.
+  - GameTest `CCDroneJobGameTests.aWatchDroneTellsOfADriftingRockComingButNotOfOneGoingAwayOrStill`: with a watch drone at its pad, a rock drifting away and a still rock, both 12 blocks off, are not told in 2 s; a third rock coming over the pad is told once, as one rock. It reads only `rocks` events, since a test beside it may change the level's weather.
+- Docs:
+  - `docs/CC_PERIPHERALS.md` (`setWatch`, `vr_watch`);
+  - `docs/design/extension-points.md` (the `WatchDroneWarningEvent` row);
+  - `docs/design/machines-and-materials.md` ("Drifting rocks").
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught):
+- the drifting rocks left out of the count (`+ driftingOnCourse(level, place, range)` taken out): the GameTest fails with "a drifting rock coming over the pad was told 0 times, last null";
+- a rock within reach counted whether it comes nearer or not: the unit test fails with "a rock going away was on course";
+- a rock counted however slowly it drifts: the unit test fails with "a rock slower than a drift was on course".
+
+Not seen in a client: the warning is a chat line and a `vr_watch` event, read by the GameTest; the HUD rock marks, the one part a player sees, are as they were.
+
+## A drone that carries what can't be read says so (2026-11-19)
+The approved idea `n1117e-drone-results` (the owner, 2026-11-19, the ideas page): "this drone carries something that can't be read" and "a hop from a drone body" both said "not a shell".
+
+- A new `Links.Result.CARGO_UNREADABLE` ("that drone carries something that can't be read (a missing mod?), so it stays a drone"): a link or a hop to a helper drone whose stack can't be read is refused with it, where it said `NOT_A_SHELL`. A gone, removed or stale drone still says `NOT_A_SHELL`.
+- The second half is built already: a hop from a drone body has been allowed since drone takeover 2c, and one with a main body that can't be read says `HOME_UNREADABLE`, as the wake does (`DroneHopGameTests.aHopFromADroneWithAnUnreadableMainBodyIsRefused`). Nothing in a hop from a drone body says "not a shell" now.
+- Test: GameTest `DroneHopGameTests.aDroneCarryingWhatCannotBeReadStaysADrone`: a hop to such a drone and, after the wake, a link to it are each refused with `CARGO_UNREADABLE`, the link unchanged and the drone left in the world. `LinkResultWordsTest` holds the words.
+- Seen to fail: 2 of 2 faults caught (`tools/fault.py`): the link's check for an unreadable stack cut (the link went through), the hop's cut (the hop went through).
+- Not seen in a client: one line of chat, its words checked by `LinkResultWordsTest`.
+- Docs: `docs/approved-ideas.md` drops the row.
+
+## `/vrphoto fields` says the pull each list gives at the player (2026-11-19)
+The approved idea `n1119f-fields-pull` (the owner, 2026-11-19, the ideas page): `/vrphoto fields` listed the server's fields and the client's own, but not what pull either gives where the player stands.
+
+- `client/ClientGravityFields`: after the lists and the "Flight reads ..." line, `/vrphoto fields` adds two lines. "Pull at you, fields only: the server's X; yours Y" sets the pull of the server's fields (`GravityFields.fieldsOnly`, "unknown (no list yet)" before a list for this dimension comes) beside the pull this game's own loaded generators give (`ownFields`, each field that holds the player), each with big rocks' own gravity (`NaturalFields`). "Spin throw at you: Z; flight feels W" gives a spinning vessel's throw (`SpinFields.pull`) and the whole pull flight reads (`GravityFields.pull`).
+- Each pull reads as a share of normal gravity, to two places as the HUD shows it (`GravityField.shown`), and the way it pulls: "0.5 g toward (0.00, -1.00, 0.00)", or "none" where nothing can be felt. The words are pure (`pullLines`, `pull`).
+- Test: `ClientGravityFieldsTest.fieldsSaysThePullEachListGivesAtThePlayer` (the two lines, the server's unknown before a list, a sideways pull's way and share).
+- Seen to fail: 5 of 5 faults caught, by hand through the `fastTest` filter (each file copied aside, broken, tested and put back): a weak pull said as "0 g", the server's missing list said as "none", the way left unscaled, the server's pull shown as yours, the spin and the felt pull swapped. The gathering in `compare` (which fields, at which place) is client glue no unit test reaches.
+- Not seen in a client: no client run fit the end of the stretch; the two lines are what `pullLines` prints, and it is unit-tested. To look: stand in a Gravity Generator's field, and then on a spinning vessel, and run `/vrphoto fields`.
+- Docs: `docs/debug-commands.md` (the `fields` row); `docs/approved-ideas.md` drops the row.
+
+## `debug ghosts` reads without dropping, with each ghost's verdict (2026-11-19)
+The approved idea `n1118a-ghosts-debug-verdicts` (the owner, 2026-11-19, the ideas page). Before, looking at a vessel's ghosts also dropped the ones found gone, which hid why a ghost was dropped.
+
+- `blockwear/Ghosts.of` is now a judge (`judge`) that gives every ghost a verdict:
+  - `STANDING`;
+  - `FILLED`: its place is filled, so the next look drops it;
+  - `CUT_OFF`: it reaches no block of its ship, so the next look drops it;
+  - `UNSEEN`: its ship isn't loaded there; kept, not shown;
+  - `UNREAD`: its block can't be read; kept as saved, not shown.
+
+  `of` drops the filled and the cut off as before; its result is unchanged. The new `Ghosts.verdicts` returns every ghost with its verdict and drops nothing.
+- `debug ghosts` reads the verdicts. Per ship: how many ghosts it keeps and how many of each verdict, then the first six, each with its place, its block when standing, and its verdict (`BlockWearDebug.ghostLines`). `debug ghosts clear` is as before.
+- The verdicts are plain strings, not an enum, as a debug readout's words.
+- Tests: `BlockWearGameTests.aBlockBrokenAboardAVesselLeavesAGhostUntilFilled` now reads the verdicts before each drop:
+  - the filled hull's ghost is said to be filled, and the count line reads "2 standing, 1 filled";
+  - the ghost left by hand far off is said to be cut off;
+  - both stay kept until `of` looks.
+
+  `ghostsKeepTheNewestAndWhatCantBeJudged` checks that where no vessel is, every ghost is "where the ship isn't loaded".
+- Docs: `docs/debug-commands.md` (`debug ghosts`).
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught):
+- `verdicts` dropping as `of` does: "reading the verdicts dropped a ghost or didn't say the hull's place is filled";
+- every gone ghost called cut off, never filled: the same message;
+- a ghost whose ship isn't loaded called unreadable: "where no vessel is, the verdicts are [... its block can't be read ...]";
+- `debug ghosts` not counting the verdicts: "debug ghosts counts ... 0 standing, 0 filled, 0 cut off ...".
+
+Not seen in a client: chat lines only, their text checked by the GameTest.
+
+## The goggles and Jade say "Not its station" on a heart aboard a vessel that is not its station (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended): the goggles said "Assembled: N of M blocks" on an Anchor set on the hull of a Helm's vessel, because `StationGoggles.State.assembled` was "built into a vessel", not "built into its station". Now `StationGoggles.State` also carries `itsStation` (the vessel is a station, `StationAssembly.isStation`), and a heart aboard a vessel that is none says "Not its station: N blocks" (the vessel's count, in gold) in the place of the assembled line. Jade draws the same lines, so it says it too. The Replicator line beside it is unchanged (it never looked at the station).
+
+- Closes: t1119c-anchor-goggles-assembled
+- **What changed.** `station/StationGoggles.State` (a new `itsStation` component, a 6-argument constructor that defaults it to `assembled`, saved in the heart's update tag as `its_station`, an old tag without it reads as aboard its station), the lang key `goggles.void_reclaimer.station.not_its_station`, and `docs/design/ships-and-stations.md` (the goggles line). A Station Core aboard a vessel that is not a station says it too.
+- **Tests.** `StationGogglesTest` (the lines for each case, the tag read back, an old tag), and `AnchorHoldGameTests.anAnchorHoldsOnlyItsOwnStation` now also reads the real goggles lines on the Anchor aboard the non-station deck ("Not its station: N blocks", no "Assembled") and once another heart has made it a station ("Assembled: ", no "Not its station").
+- Not seen in a client: the lines are asserted as text in a GameTest; the gold colour is vanilla's `ChatFormatting.GOLD` and the screen's own amber is the mod's `Kit.CAUTION`, so the two ambers are near, not the same.
+- No saved data (the update tag is sent, not saved), no extension point.
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught, log `gn-fault.log`): the state's `itsStation` made `ship != null` again (`AnchorHoldGameTests.anAnchorHoldsOnlyItsOwnStation`: "the goggles on an Anchor aboard a vessel that is not its station said: [Station: Merope Anchor, Assembled: 26 of 2000 blocks, ...]"); the new line switched off (`StationGogglesTest`); an old tag without `its_station` read as not its station (`StationGogglesTest`).
+
+## Gravity sync: a field on a vessel the client hasn't got comes with the vessel's place (2026-11-19)
+The owner's answer of 2026-11-19 on the Running page (row `n1119f-grav-unseen-vessel`, as recommended): "Send the vessel's place too". Before, a field on a vessel the client had no `SubLevel` for (one far off with a long reach) was left out on that client: `GravityFields.placed` placed each sent field by the client's own view of its vessel, and it had none.
+
+- `GravitySync.Far` (new record, with its stream codec): a vessel's id and its pose (position, orientation, rotation point, scale).
+  - The server's list now carries, beside the fields, the place of each vessel with a field in it whose middle is not surely among the chunks the player is sent: `GravitySync.FAR_MARGIN` (2) chunks inside its view, the 3 x 3 round it at least (`surelyHas`, from `ServerPlayer.getChunkTrackingView`).
+  - A chunk just come into the view is sent a little later, and its vessels after that, so near the edge the place goes too. A game that has the vessel goes by its own view of it, so an extra place costs only bytes.
+- Resent only when it matters (`GravitySync.farMoved`):
+  - a far vessel's place goes again once it has moved `GravitySync.FAR_MOVE` (0.25 blocks) from the place last sent;
+  - or it has turned enough that a field's middle moves that much: `FAR_TURN` (1 degree) at most, less on a big vessel whose field lies far from the point it turns on (`turnEnough`, `lever`);
+  - or the set of far vessels changed.
+  - The turn is read the same whichever sign the orientation is written with, and from orientations a hair off unit length.
+  - A still vessel is sent once.
+- `GravityFieldsPayload` is now `(fields, far)`. `client/ClientGravityFields` keeps the far places with the list and drops them with it; `GravityFields.poseOf` places a field by the client's own pose of its vessel first, and by the sent place only when it has none (installed from `VoidReclaimerClient` as `GravityFields.clientFarPose`).
+- Tests: `GravitySyncTest.aFarVesselsPlaceIsItsPose`, `aFarVesselIsSentAgainOnlyOnceItHasMovedOrTurnedEnough`, `aFarVesselsTurnCountsByHowFarItsFieldLiesFromTheTurnAndNotByHowTheTurnIsWritten`; `GravityFieldsPlaceTest.aFieldOnAVesselThisGameHasNotGotIsPlacedByThePlaceTheServerSent`; `GravityFieldsPayloadTest` round-trips the far places; GameTest `GravityGameTests.aFieldOnAFarVesselComesWithTheVesselsPlace` (a ship with a generator of reach 8, a test player 68 blocks east, outside its 2-chunk view: the place is sent, not again while the ship is still for 10 ticks, again after a 3-block move, not after two creeps of a tenth of a block a tick but again after the third, and not at all once the player stands beside the ship). Every wait in it only asserts, so a timeout fails it rather than throwing on a removed ship, and a new `@AfterBatch` of `gravity_on_a_ship` takes away its player and both of the batch's ships whatever happened.
+- Reviewed (an independent reviewer, as a networking change). Applied from it:
+  - the margin inside the view;
+  - the turn by the field's lever;
+  - the orientation's sign and length;
+  - the test's waits, the creep step and the batch's clean-up;
+  - the docs below.
+  Not applied, and why:
+  - Its finding that Sable's client may hold a vessel out of view and stop moving it can't be checked without a client. It is a new known issue.
+- Docs:
+  - `docs/design/world-and-dust.md` ("Gravity sync");
+  - `docs/debug-commands.md` (`/vrphoto fields`);
+  - `docs/design/plans.md` (PR 1's review note (a)).
+- Known issues: this PR deletes the line about a vessel the client hasn't got, and adds the unchecked one above.
+- Ideas from the review (for the owner, in the stretch report):
+  - `/vrphoto fields` saying, for each vessel, whether its field was placed by the game's own view, by the sent place (and how far apart the two are), or left out.
+  - A client message naming the vessels in the server's list it has no ship for, so the server sends the places of exactly those.
+  - Speed and spin sent with the place, so a client runs a far vessel on between sends.
+  - The shared per-player "near" sender (row `n1119i-near-sender`): fields, spins and now places make three.
+
+Seen to fail (`tools/fault.py`, 7 of 7 caught):
+- No far vessel's place sent: the GameTest's first wait failed with only the field sent.
+- The last place stored every tick, even without a send: it failed at the creep step, after 0.3 blocks crept with no new place sent.
+- No moved place sent again: it failed at the 3-block move.
+- The sent place ignored on a client: `GravityFieldsPlaceTest` failed, the field had no pose.
+- The lever ignored: `aFarVesselsTurnCountsBy...` failed at half a degree with a field 100 blocks out.
+- No division by the orientations' lengths: it failed on the turn a hair short of unit length.
+- No `Math.abs` on the dot product: it failed on the same turn with the other sign.
+
+Not seen in a client: the sent place is used only for a vessel the game hasn't got. That takes a render distance of 2 to 4, or a generator 80 or more blocks off its vessel's middle. The look that would settle the review's unchecked point is in the new known issue: `/vrphoto fields` saying which pose placed each field. It is listed as an idea, not built.
+
+## A test that a join never mixes two bodies' parts (2026-11-19)
+The approved idea `n1119k-join-mix-test` (the owner, 2026-11-19, the ideas page): `BodySplit.canJoin` checks only that the two bodies share no socket and don't both hold a docked body, and the Titan's join and docking both lean on it.
+
+- `src/test/java/com/voidreclaimer/body/BodySplitTest.java`, a pure unit test (vanilla items stand in for parts, one item per body, so each part's owner can be told from the part):
+  - `aTitansHalfComesBackBesideItsDockedMechWithNothingMixed`: a frame with a docked Mech whose sockets have the half's names; after the join every section and module is its owner's, the Mech is docked unchanged and none of its parts are in the frame, from either side of the join.
+  - `aJoinIsRefusedWhereAPartOrADockedBodyWouldBeLost`: a shared socket, or a docked body on both sides, is refused; a half that brings the only docked body joins.
+  - `randomJoinsNeverMixParts`: 2,000 random pairs (seed 1119), a third with a docked body on either side using the same socket names; `canJoin` is exactly "no shared socket, not both docked", and every pair it lets through joins with nothing lost, overwritten or mixed (sections, modules, what is waiting, the docked body).
+- `build.gradle`: `fastTest` leaves it out, as it does `BodyDockedTest`: it needs Minecraft's bootstrap, which runs under `test` only.
+- No game code changed. Modules are not checked by `canJoin` apart from sections; the test builds bodies whose modules sit on their own sections, as `BodyRules` keeps them, so a module on a socket its body has no section on is not tried.
+- Seen to fail: 6 of 6 faults caught with `tools/fault.py` (unit), each failing 2 tests: `canJoin` without the docked check, `canJoin` without the socket check, `join` keeping only the frame's docked body (the half's Mech lost), `join` putting the docked bodies' sections into the frame, `join` dropping the half's modules, `join` dropping what the half had waiting.
+- Not seen in a client: a unit test only.
+- Docs: `docs/design/body.md` (the modular body plan line names the test); `docs/approved-ideas.md` drops the row.
+
+## The fold says a note's known issues `docs/known-issues.md` hasn't got (2026-11-19)
+The approved idea `n1118c-ki-fold-feeds` (the owner, 2026-11-19, the ideas page): a note's known issues are copied to `docs/known-issues.md` by hand (rule 6), which is easy to forget.
+
+- `tools/progress_fold.py`: `known_issues(text)` finds a note's known issues: each bullet under a `## Known issues` heading (`###` and `####` too; its one paragraph if it has no bullets), and each bold `**Known issue:**` / `**Known issues.**` label, as a bullet or a paragraph, whose bullets count one each, else its own text counts one. "None." and "- None ..." are not issues, nor is a plain mention ("- Known issue: ... (`docs/known-issues.md`)", "The known issue ... is gone"), which notes write when they point at a line already there.
+- `unread(note, text)`: when the note lists more known issues than `docs/known-issues.md` (beside its folder) has lines containing its slug (the file name less `.md`), a warning naming the note, both counts and the first issue. Nothing when the list file isn't there.
+- Both `--check NOTE...` (which `tools/ship.sh` runs on a branch's notes) and the fold print it on stderr and carry on: the check still returns 0 for such a note, and the fold still folds and deletes it.
+- Read against `PROGRESS.md`'s 1,385 entries: 223 have known issues by this reading, 435 in all, and a sample of eight read right. None of the 36 notes waiting in `docs/progress/` lists one, so nothing is said today.
+- Tests: `tools/test_progress_fold.py`, 7 new (34 in all): heading bullets and None, a heading's lone paragraph, bold labels with their text or their bullets, a plain mention not counted, a warning with one line short, none with all lines there or no list file, and `main()` saying it at `--check` and at the fold without refusing either.
+- Seen to fail: 9 of 9 faults caught, by hand (`tools/fault.py` runs only GameTests and unit tests; each fault through the scratch helper that drops `__pycache__` before and after): "None" counted, a label's bullets ignored, a bullet label running into the next bullet, the count one short (`named + 1`), `--check` never warning, the fold never warning, `--check` refusing, a plain "Known issue:" counted, a missing list file warning. The plain-mention fault was first written with the closing `**` still required, changed nothing, and was run again as a real break.
+- Not seen in a client: tools only.
+- Docs: the head of `tools/progress_fold.py`, `docs/progress/README.md` (the known-issues paragraph), `docs/debug-commands.md` (the `progress_fold.py` paragraph); `docs/approved-ideas.md` drops the row.
+
+## The two offline ledgers lose one bad entry, not all of them (2026-11-19)
+The reviewer agent read the two saved-data PRs of this stretch, `anchor-offline` (`AnchorMissed`, what an away Anchor owner missed) and `core-gone-offline` (`CoresGone`, the Backup Core places that went while their owner was away). Its first finding, checked here: both ledgers were read with a plain `Codec.unboundedMap(UUIDUtil.STRING_CODEC, ….listOf())`. Such a codec fails as a whole at one entry it cannot read (an owner key that is no UUID, a line with a wrong field type, a place that is no place), and an attachment on the overworld that fails to read comes back empty. The reviewer read NeoForge's side: the next autosave writes the empty ledger over the good one (not re-read here). So one bad entry could cost every owner their pending lines. Both are now read one owner and one line at a time with `ModCodecs.eachEntryOnItsOwn` and `ModCodecs.eachOnItsOwn`, as `FabricatorJob`, `LinkState` and `RelayList` already are. **The written format is unchanged**: only the read is looser, so a save made before this PR reads as it did.
+
+- **Tests.** `AnchorMissedTest.oneBadEntryCostsThatEntryAndNotTheLedger` and `CoresGoneTest.oneBadEntryCostsThatEntryAndNotTheLedger` write a good ledger through `NbtOps` (as the game saves it, not `JsonOps`, which the older round-trip tests use), add an owner key that is no UUID and one bad line or place under a real owner, and assert the read equals the good ledger.
+- Docs: `docs/known-issues.md` has the reviewer's two other code findings (below).
+
+Seen to fail (`tools/fault.py`, 2 of 4 caught, log `lbe-fault.log`): the plain `Codec.unboundedMap` put back in `AnchorMissed.CODEC` and in `CoresGone.CODEC` (both caught: the read fails as a whole). **Not caught, and not catchable:** the plain `.listOf()` put back for the inner list in each. DFU's `listOf` already returns the entries it could read as a partial result, and the outer `eachEntryOnItsOwn` keeps a partial, so the outer codec alone saves the good lines. The inner `eachOnItsOwn` stays: it reads and logs each line by itself ("a Station Anchor's missed line cannot be read and is dropped"), and does not depend on how a list reports a partial.
+
+## Lightning PR 3: a body in flight is struck (2026-11-19)
+Build order step 8, lightning, last PR (the Lightning Calls page, row `n1119h-light-body`, answered as recommended on 2026-11-19: "a body loses a tenth of a section and a quarter of its energy, never fatal, no stun"; row `n1119h-light-target`: "the highest thing near a random spot: ships, bodies in flight, tall builds").
+
+- `earth/Lightning.highest` now also looks at each body in flight within `earth.lightningSeek` (16) of the strike's spot (`Lightning.inFlight`: alive, off the ground, not seated, not creative or spectating). The top of each of its boxes (`BoxCollision.footprint`: a big body's hit boxes, or the one box of any other) counts as a block's top does, and a body higher than everything else there is struck (`Target.BODY`). A body standing or sitting on something is passed over: what it stands on is nearly as high. A raised Monolith or a lightning rod near the body still takes the strike first, so a rod guards a body as it guards a ship.
+- The section hit is the one whose box was highest; a body with one box (a Drone, a Mech) is hit on one of its sections at random. It loses `earth.lightningBodySection` (0.1) of its condition, less by its wear resistance (new `Wear.hit`), and the body loses `earth.lightningBodyEnergy` (0.25) of a full energy store (`Lightning.afterHit`, pure). Neither goes below the last tenth (`Lightning.LAST_TENTH`), and what is already below it stays. The body's health is not touched, and nothing stuns it.
+- `LightningStrikeEvent` gains `Target.BODY`, `getBody()`, `getSection()`, and settable `sectionLoss` and `energyLoss` (0 for anything but a body).
+- `/void_reclaimer weather lightning` says whose section it hit; a survival body in flight that calls it is the highest thing there and is struck.
+- Tests:
+  - Unit test `LightningBodyTest`: a quarter of a full store goes; never below the last tenth, even at a share of 1; a store already under it keeps what it has; no share or no store takes nothing.
+  - GameTest `LightningGameTests.aBodyInFlightIsStruckOnASectionAndLosesEnergyButNeverTheLastTenth`: a body in flight over a column is struck, not the column: one section loses up to a tenth and no other, the energy goes from full to three quarters; from 0.12 condition and a fifth of the energy, four strikes leave every section and the energy at the last tenth and the body alive and unhurt; standing, the body is passed over for the column; an addon that cancels is told of the body, its section and the losses, and nothing happens.
+  - The light-storm GameTests' test player now counts as standing, so their strikes still find the blocks they test.
+- Docs: `docs/design/earth.md` (the Lightning bullet), `docs/design/extension-points.md` (`LightningStrikeEvent`, `Target` in Fixed sets), `docs/debug-commands.md` (`weather lightning`), and the known issue "A body is never struck by lightning yet" is gone from `docs/known-issues.md`.
+
+Seen to fail (`tools/fault.py`, 6 of 6 caught):
+- `inFlight` without the ground check: "a strike near a standing body hit BODY";
+- the event's cancel ignored: "a strike an addon cancelled still harmed the body";
+- no body looked at: "the addon was told [BLOCK null 0.0/0.0]";
+- the section's floor at 0 instead of the last tenth: "strikes wore section rotor_back_left to 0.019999996, below the last tenth";
+- no `Wear.hit`: "the section hit, sensor_dome, is at 1.0";
+- `afterHit` without its floor: `LightningBodyTest` failed.
+
+Not seen in a client yet: the strike is server-side and its only new text is two config comments and the `weather lightning` line, which the GameTests read. A client look at a strike on a body in flight on Earth (the bolt, the HUD energy drop) follows on `main` with the drift client look, for this and light-storm together.
+
+## Lightning PR 2: the Thunderstorm strikes the highest thing near a player (2026-11-19)
+Build order step 8, lightning, second PR (the Lightning Calls page, rows `n1119h-light-*`, all answered as recommended on 2026-11-19).
+
+- New weather kind `thunderstorm` (a data file: ruined Earth only, weight 3, 30 s warning, 2 to 5 minutes, everywhere), effect `void_reclaimer:lightning` (`earth/Lightning.second`), so the usual warning, HUD and watch drone tell of it and the Climate Shield ends it.
+- Each second of a storm, each player on Earth has a chance of a strike of strength times the ruin left over `earth.lightningEvery` (20 s at full ruin); none over a restored sector or off the planet (`Lightning.strikesAt`, `chance`, both pure).
+- A strike picks a spot within `earth.lightningReach` (64) and hits the highest thing within `earth.lightningSeek` (16): the top of each loaded column, or any block of a vessel there, by where it is in the world. A raised Monolith or Shield pylon within `lightningMonolithReach` (48) takes it first, then the nearest rod (`#void_reclaimer:lightning_rods`, vanilla's) within `lightningRodReach` (32), on the ground or aboard a vessel, harmlessly; a vanilla rod gives its pulse.
+- The block struck loses `lightningWearStruck` (2) wear stages and each block touching it `lightningWearTouching` (1), through block wear (cause `void_reclaimer:lightning`). The bolt is vanilla's, visual only: flash and thunder, no fire.
+- `LightningStrikeEvent` (`api.event`, cancellable): what it hits (`Target`, a fixed set), where, the block, the vessel's UUID; the wear can be changed.
+- Debug: `/void_reclaimer weather lightning`, one strike from where you stand.
+- Tests:
+  - Unit test `LightningTest`: the chance grows with strength and ruin, and is none with no ruin, strength or wait; a strike lands only over the ruined planet; a spot lies within reach, across, at its height, out to the edge.
+  - GameTests `LightningGameTests`: the highest block is struck and worn with what touches it, and a cancelled strike does nothing but tell; a rod, and before it a raised Monolith, takes the strike harmlessly; a vessel's top block is struck by where it is in the world, and a rod aboard takes the next (three ticks after the vessel is made: Sable finds a vessel by place only once it has ticked); a Thunderstorm strikes round a player by itself.
+- Seen to fail (11 of 11, `tools/fault.py`): vessels ignored (a strike over a vessel hit the ground column); the first column taken, not the highest (a strike near a rod went to the ground at y 67); the Monolith skipped (went to the rod); the rod skipped (went to the column); the touching wear removed (the block under it at stage 0); the cancel ignored (a cancelled strike landed); the rods aboard vessels skipped (went to the vessel's block); the storm's strike check off (0 strikes in 6 seconds); in `LightningTest`, the ruin left out of the chance (0.05, not 0.0125), restored sectors not checked (a restored sector stormed), spots kept to half the reach (none past 32).
+- Not seen in a client yet: the client look (flash, thunder, the rod's pulse, wear cracks) comes with lightning PR 3, by `/void_reclaimer weather lightning`.
+- Known issue: a body is never struck yet (`docs/known-issues.md`); lightning PR 3 adds it.
+- Docs: `docs/design/earth.md` (Lightning), `docs/design/extension-points.md` (event, tag, weather effect, `Target` in Fixed sets), `docs/debug-commands.md` (`weather lightning`), `docs/known-issues.md`.
+
+## Lightning PR 1: no vanilla rain or thunder on Earth (2026-11-19)
+Build order step 8, lightning, first PR. The Lightning Calls page (rows `n1119h-light-*`, all answered as recommended on 2026-11-19) asked first to check whether vanilla weather reaches Earth and, if it does, to switch it off, so the coming Thunderstorm is Earth's only lightning and a healed sector stays safe ground (row `n1119h-light-vanilla`). A throwaway GameTest had shown it does: Earth's level has skylight, so it follows the overworld's weather, which cycles though nobody is there, and a healed sector, being plains, got vanilla rain, vanilla lightning and its fire.
+
+- New `mixin/EarthWeatherMixin`: on ruined Earth, `ServerLevel.advanceWeatherCycle` holds the level's rain and thunder at none and does nothing else. So `isRaining()` and `isThundering()` read false there, vanilla spawns no bolt and no snow, and no rain packet goes to Earth's players. Other levels are as before.
+- GameTest `AcidDrizzleGameTests.vanillaRainAndThunderNeverReachEarthWhenTheOverworldStorms` (batch `earth_weather`, alone, as the overworld's storm reaches every test plot): the overworld storms for 120 ticks, which the test checks, and Earth's rain and thunder stay at 0.
+- The known issue "A healed sector gets vanilla rain and thunder…" is gone from `docs/known-issues.md`; `docs/design/earth.md` ("Weather") says why.
+- Next: the Thunderstorm itself (rows where, target, rate, blocks, rod, monolith, body, warn, data).
+- Seen to fail (1 of 1, `tools/fault.py`): with the mixin's Earth check off (`if (false)`), the GameTest failed with "Earth followed the overworld's storm: rain 1.00, thunder 1.00".
+- Not seen in a client: server weather only, which the GameTest reads directly; nothing a player sees changed but the vanilla rain that no longer falls.
+
+## `link drone <player>`: the drone tags the link keeps beside the live drone (2026-11-19)
+The approved idea `n1117e-link-drone-readout` (the owner, 2026-11-19, the ideas page). A taken-over drone's tag (number, stack, battery, job, place) was only seen by reading the player file; the drone takeover's review found three bugs that this would have shown at a glance.
+
+- `link drone <player>` (`debug/DroneTagReadout`): the drone tag the link took while a drone is flown; then for each drone row its number, place and whether it is flown, its outbox's tag if it has one, and the live drone where the row's level has it loaded. Each tag and the live drone read as the same five things (link number, stack, battery, job, place), so a copy that disagrees with the drone shows. A stack the drone can't read shows by id. Read only: nothing is loaded for it. With no drone: "No helper drone in the link state."
+- Tests: unit test `DroneTagReadoutTest` (a saved drone's five things, and a tag without them reading as a drone's defaults); GameTest `DroneTakeoverGameTests.linkDroneShowsTheTagsTheLinkKeepsBesideTheLiveDrone` runs the command with no drone, flying one (the tag taken, its row, no live drone) and after the wake (its row, its outbox's tag and the live drone, each at link 1 with the same stack, battery and job).
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): the live drone's number off by one, the row's "flown now" left off, the outbox line left out (by the GameTest), a saved tag's number read as 0, a tag with no battery read as empty (by the unit test).
+- Not seen in a client: chat lines only, their text checked by the tests.
+- Docs: `docs/debug-commands.md` (`link drone`); `docs/approved-ideas.md` drops the row.
+
+## Every `ShellLinkEvent` says whether its body is a drone (2026-11-19)
+The approved ideas `n1117e-link-event-drone` and the reviewer's twin `n1117h-hop-event-drone` (the owner, 2026-11-19, the ideas page), one change. An addon could tell a drone link from a shell link only by reading the player's link state.
+
+- `ShellLinkEvent.isDrone()` (`api/event`): whether the body is one of the player's helper drones (drone takeover), not a shell; for a `Hopped`, the body hopped to. `Hopped.isLeftDrone()`: whether the body left is a drone.
+- New constructors `Pre(player, shell, drone)`, `Started(player, shell, drone)`, `Hopped(player, shell, drone, left, leftDrone)` and `Ended(player, shell, reason, gone, drone)`; the old ones are kept and say false, so an addon that makes these events still builds.
+- `Links` passes the flag at each post: false for a link to a shell, true for a link to a drone, the target's kind for a hop's `Pre` and `Hopped`, and the link's own (`flyingADrone`) for the body left and for `Ended`.
+- Tests: GameTest `DroneHopGameTests.eachLinkEventSaysWhetherItsBodyIsADrone`: a link from a seat to a shell, a hop on to a drone and back to the shell, a wake, a link straight to the drone and a wake, heard by `TestEventListeners.LINK_DRONES` (a map of its own; the `LINK_EVENTS` lines other tests read are unchanged) as `pre shell, started shell, pre drone, hopped drone from shell, pre shell, hopped shell from drone, ended shell, pre drone, started drone, ended drone`.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): a link to a drone's `Started` saying shell, a hop's `isLeftDrone` always false, a hop's `isDrone` always false, `Ended` always saying shell, a hop's `Pre` always saying shell.
+- Not seen in a client: event fields only, with nothing on screen.
+- Docs: `docs/design/extension-points.md` (the `ShellLinkEvent` rows); `docs/approved-ideas.md` drops the row (it held the twin too).
+
+## `link status` names the vessel a body left through its Uplink rides (2026-11-19)
+The approved idea `n1119n-link-status-aboard` (the owner, 2026-11-19, the ideas page). A body left on a parked ship through its own Uplink rides it (uplink-rides-ship), but which vessel and where on it was only in the player file.
+
+- `link status <player>` prints a second line for a link through the body's own Uplink (`debug/UplinkRideReadout`): the vessel ridden, by the first eight characters of its id as `debug ghosts` names one, the spot in the vessel's own blocks, and where that spot is now in the world, read as `BodyUplink`'s ride reads it. A vessel that isn't loaded says the body waits where it was last carried; a spot in a black hole's pull says the body waits at its last spot outside. A body left on no vessel says it stays where it was left. A shell's seat link has no such line.
+- Tests: unit test `UplinkRideReadoutTest` (each of the four lines); the GameTest `UplinkModuleGameTests.aBodyLeftOnAParkedShipRidesItWhenItMoves` now runs `link status` after the deck moved and checks the line names the deck and its spot's new place.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`): the spot not carried by the vessel's pose, the command not printing the line (both by the GameTest), the black hole's pull line never chosen, a shorter vessel id (by the unit test).
+- Not seen in a client: a chat line only, its text checked by the tests.
+- Docs: `docs/debug-commands.md` (`link status`); `docs/approved-ideas.md` drops the row.
+
+## `tools/ship.sh` reads a branch's progress notes as the fold will (2026-11-19)
+The approved idea `n1119o-notes-at-ship` (the owner, 2026-11-19, the ideas page): the fold's guard stopped a bad heading (a list under `###`, text before the first `## `) hours or days after the note was written, at the fold.
+
+- `python3 tools/progress_fold.py --check NOTE...` reads each note named as the fold will (`sections()`) and folds nothing: 1 naming each note it would refuse, 2 for no note or one that isn't there, else 0. With no arguments the fold folds, as before; any other argument is still refused.
+- `tools/ship.sh` runs it on the notes the branch adds or changes (`docs/progress/*.md` but the README), after the commit and before anything is merged, and stops on a note the fold would refuse, saying how to fix it.
+- Tests: `tools/test_progress_fold.py` (`--check` passes a good note and names a bad one, touching nothing; refuses no note and a missing one); `tools/test_ship.sh` (a ship with a list under `###` stops naming the note, and lands once the heading is fixed; the harness now carries the real fold, and the stand-in fold of the `SHIP_FOLD` cases reads no note).
+- Seen to fail: 4 of 4 faults caught, by hand (`tools/fault.py` runs only GameTests and unit tests; each file was copied aside, broken, tested and put back): the ship's check cut, `--check` passing a bad note, `--check` passing a missing note, the ship carrying on after a refused note. A fifth, the ship's pathspec widened to `docs/*.md`, changed nothing (git's `*` crosses `/`), so it was dropped. The first ship stopped in verify: `test_progress_fold` read `--check` on a missing note as 0, from a fault's `.pyc` (`return 0` for `return 2`, the same size, put back in the same second, so Python's whole-second mtime and size check kept the fault's bytecode); the four were run again with the module's bytecode dropped before and after each, all caught, and the tests pass.
+- Not seen in a client: a tool, no game change.
+- Docs: `docs/progress/README.md`, the head of `tools/ship.sh`; `docs/approved-ideas.md` drops the row.
+
+## `debug screen shell_picker` for a Titan or a Shuttle (2026-11-19)
+The approved idea `n1119o-picker-big-body` (the owner, 2026-11-19, the ideas page). The debug opener set the seat three blocks along the gaze from the eyes, and the picker shuts when the feet are more than 8 blocks from the seat, so with a tall body it shut the moment it opened, saying nothing.
+
+- `DebugMenus.defaultPos(player, entry)`: an Uplink Seat whose usual spot is past the picker's reach of the feet goes just past the body's side the way it faces (half its width and a block and a half out, never past 7 blocks), level with its feet. Every other screen, and a seat for a body of the usual height, keeps the usual spot.
+- The picker's 8 blocks are one constant now, `PickShellPayload.USE_DISTANCE`, which `ShellPickerScreen` reads too (the order and recovery payloads keep their own 8).
+- Test: GameTest `DebugMenusGameTests.debugScreenShellPickerForATallBodyPutsTheSeatInReach`: for a body of the usual height the spot is the usual one; with a Titan's body (a Shuttle's eyes, about 3.2 blocks up at scale 2, keep the usual spot in reach when it looks level) the usual spot is out of reach (else the test proves nothing; the test player's eyes and box follow the Titan's scale only once `refreshDimensions()` runs, which a real player's own tick does and a test player's does not, so the first two runs proved nothing), and the seat placed, its list sent, is within the picker's reach of the feet and outside the body.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`): the command left on the old `defaultPos(player)` (the seat 12.85 blocks from the feet), the reach check cut (a body of the usual height moved too), the seat 1.5 blocks out (2.06 from the feet, inside the Titan's box), the seat at eye height (13.12 from the feet).
+- Not seen in a client: the screen's own check is unchanged but for reading the constant; the seat's place, the list sent and its distance are checked by the GameTest.
+- Docs: `docs/debug-commands.md` (`debug screen`); `docs/approved-ideas.md` drops the row.
+
+## No snow and no ice from the weather in deep space (2026-11-19)
+Found while fixing drifting rocks: `debug drift why` showed snow layers on the top of every small rock of a real world high in deep space, and none lifted. The cause is vanilla:
+- Deep space has skylight, so its level follows the overworld's rain.
+- While it rains, `ServerLevel.tickPrecipitation` lays snow wherever `Biome.shouldSnow` holds. That ignores the biome's `has_precipitation: false`, and `deep_space`'s temperature of 0.5 falls below freezing with height, above about y 360.
+- The same tick freezes open water there, rain or not (`Biome.shouldFreeze`). So a station's open water high up turned to ice and its roof gathered snow.
+
+- New `mixin/DeepSpaceFrostMixin`: in deep space `tickPrecipitation` does nothing. Snow already laid stays, and a drifting rock carries it along (`#void_reclaimer:drifts_along`, drift-lift). Other levels are as before; Earth keeps its own weather (light-vanilla).
+- GameTest `SpaceGameTests.noSnowSettlesAndNoWaterFreezesHighInDeepSpace`: at y 2000, where the test first checks the biome is cold enough for both, the weather tick is called 20 times on a rock's top and on open water while it rains, and leaves neither snow nor ice.
+- Docs: `docs/design/world-and-dust.md` (deep space).
+- A default taken alone, on the Running page (`n1119q-space-snow`): the deep space weather tick is off, not just its snow.
+
+Seen to fail (`tools/fault.py`, 1 of 1 caught): with the mixin's deep space check made `if (false)`, the GameTest fails with "snow settled on a rock high in deep space".
+
+Not seen in a client: a server weather tick only, read by the GameTest at y 2000.
+
+## What Sable does to a station a break cuts in two (2026-11-19)
+A known issue from Station Anchor "its own station" (2026-11-12), checked at last: "whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding". A throwaway GameTest measured it (a 9-block bar of stone with an Anchor, assembled, marked a station, one block cut out), then this PR pins what it found. No game code changed.
+
+- **What Sable does.** It splits the vessel by itself, within a tick of the break. The vessel that stays the original keeps its user data (the station tag and the heart's id); the piece that breaks off has none (`getUserDataTag()` is null), so it is no station.
+- **Which part stays the original is not the larger.** A first reading looked as if the larger part stayed (the data was on the 6-block part in both cuts), but identifying the original object showed otherwise: with the cut 2 blocks from the Anchor the original was the 6-block part without the Anchor, with the cut 6 blocks from it the original was the 2-block part without the Anchor, and an earlier run had the Anchor's part as the original. It was not worked out (not size, and the runs did not all agree on a side); a test must not rely on it.
+- **What that does to an Anchor.** On the piece it reads state 4 ("Can't hold: not its station", the new state of `anchor-not-station`) and holds nothing; the Anchor on the original part still holds the station. A station whose only heart was on the piece is a vessel marked a station with no heart aboard.
+- **Test.** `StationGameTests.aPieceSableSplitsOffAStationIsNoStationSoItsAnchorSaysSo` (spot 100_900, batch `station_split`, aero suite): an Anchor at each end of the bar, so whichever part Sable keeps has one; after the cut the original is a station (its heart is the west Anchor), the piece is not, the Anchor on the original is not "not its station" and the one on the piece is.
+- Docs: the known-issues line is now the measured fact; `docs/design/ships-and-stations.md` ("Sable facts") says it.
+
+Seen to fail (`tools/fault.py`, 4 of 4 caught, log `spl-fault.log`): `StationAnchorBlockEntity.station()` without its `anchored` check (the piece's Anchor reads as holding); `StationAssembly.isStation` true for a vessel with no data (the piece is a station); `StationAssembly.mark` without the station tag (the original is no station); `AnchorRules.state` without `NOT_ITS_STATION` (the piece's Anchor reads "not a station yet").
+
+## `/vrclient statics` marks the server's lists and tells "no list yet" from an empty one (2026-11-19)
+The approved ideas `n1119i-statics-sent` and `n1119f-statics-no-list` (the owner, 2026-11-19, the ideas page), one change: both are about the lists the server sends.
+
+- `client/ClientResets.registerSent(name, held, waiting, reset)`: a list the server sends. Its line reads "gravity fields from the server: 2 (sent by the server)", or "...: no list yet (sent by the server)" before one comes, where it read 0 as an empty list does; `held()`, the leak count `/vrclient statics` gives and returns, leaves these lists out, since they arrive on joining, and `sentHeld()` counts them; the first line says them apart: "Client state kept for this world: N kinds, 0 held, and 2 in the lists the server sends".
+- `ClientGravityFields` and `ClientShipSpins` register that way, with `ClientGravityFields.waiting`: "no list yet" before the first list, "no list yet for this dimension (the last was for void_reclaimer:deep_space)" while the last came for another dimension, as the levels' own flight (`goesBy`) reads it. The other client state the server feeds (the marks, the gravimeter, black holes in sight) stays counted as before: the rows named only the field and spin lists, which come on joining; whether any of the others also comes on joining was not checked.
+- Tests: unit tests `ClientResetsTest.aListTheServerSendsIsMarkedSaysWhenNoneCameAndIsNoLeak` and `ClientGravityFieldsTest.staticsSaysWhenNoListCameForHere`.
+- Seen to fail: 6 of 6 faults caught by hand (the file changed, `fastTest` filtered to the two classes, the file put back; each "5 tests completed, 1 failed"): the sent lists counted as held, "no list yet" never shown, the mark left off, no list read as a list, a list for another dimension read as here's, the heading's sent count left out. Not caught by a unit test: a list registered with `register` rather than `registerSent` (only a client shows that).
+- Not seen in a client: the heavy queue was full this stretch; the lines are checked by the unit tests, and a headless client's `/vrclient statics` after joining a world with a spinning vessel would show the mark (the `client-test` skill).
+- Docs: `docs/debug-commands.md` (`/vrclient statics`); `docs/approved-ideas.md` drops both rows.
+
+## The heart's part stays the station when a break cuts a station in two (2026-11-19)
+Built from the owner's answer of 2026-11-19 (the ideas page, as recommended): "The heart's part stays the station." Sable splits a vessel by itself and gives the user data (a station's tag and the id of the heart that assembled it) to whichever part it keeps as the original, not the larger part and not the heart's part (`docs/progress/split-pin.md`, 98e19b46e), so a heart could end up on a piece that was "not its station" while the other part stayed a station nobody held. Now `station/StationSplit` looks once in `Stations.REFRESH_TICKS` (20 ticks, with the station lists' refresh): a heart (Core or Anchor) on a vessel that is no station, whose id a loaded station vessel names as its heart with no heart of that id aboard it, calls `StationAssembly.mark` on its own vessel. Nothing else makes that state, so it is how a split is known, since Sable sends no event.
+
+- Closes: t1119d-station-split-heart
+  - Closed idea, word for word: (t1119d-station-split-heart) **A station split by a break could stay a station where its heart is.** Today the piece that carries the heart can be the one with no station data, so the heart reads "not its station" while the other part stays a station with nobody aboard to hold it, and the owner decides nothing: it depends on which part Sable keeps. If the owner wants the heart's part to be the station, the Anchor or Core could mark the vessel it finds itself on when its heart id is the one the other part was marked with (Sable says nothing of a split, so it would be a poll, as `Ghosts` already does for its own reason). If the station should not survive being cut, the other part could be unmarked instead. Not built (rule 10).
+- **What happens to the part left behind.** It stays a station with the old mark. The owner's answer of 2026-11-12 is that an Anchor holds any station whether or not its assembling heart is still aboard, so un-marking it would let go of a station another Anchor holds. Two vessels then name one heart id; nothing but tests reads `heartOf`.
+- **What does not change.** An Anchor set on a Helm's hull still reads "Can't hold: not its station", since no station names its id. A split with a heart on each part: only the heart that assembled the station moves its mark; the other stays "not its station" if it is on the piece.
+- **Saved data.** The mark is the vessel's user data (`void_reclaimer_station`, `station_core`), saved with the vessel as before; this adds a second writer of it, not a new field. No new extension point (stations fire no event on assembly, and `ShipAnchoredEvent` is for the hold).
+- **Tests.** `StationSplitTest` (the rule, and which stations are waiting for a heart), `AnchorHoldGameTests.aHeartCutOffFromItsStationMakesItsOwnVesselTheStation` (a station vessel that names an Anchor's id with none aboard makes the Anchor's own vessel the station, the other stays one), and `StationGameTests.aHeartOnAPieceSableSplitsOffStillHasItsStation` (the real split of a bar with an Anchor at each end: the part with the west Anchor, the heart, is a station of its id within 80 ticks whichever part Sable kept). The old test of that name pinned "the piece is no station", which is now false after a refresh, and was rewritten.
+- **Seen to fail** (`tools/fault.py`, 4 of 4 caught): the sweep call in `Stations` taken out fails both GameTests ("the Anchor's vessel is no station 120 ticks after a station named the Anchor as its heart", and "the part with the heart is no station of the heart's id 80 ticks after the split: null"); `StationSplit.cutOff` without its "is on a vessel that is no station" test fails `aHeartOnAStationAlreadyOrNamedByNoStationIsNotCutOff`; `orphaned` counting every named heart whether or not it is aboard fails `aStationNamesAnOrphanedHeartOnlyWhenNoHeartOfThatIdIsAboardIt`. The real-split GameTest passed 3 of 3 runs (Sable's choice of which part stays the original varies between runs; the test checks the part with the heart, not the part Sable kept).
+- Docs: the known-issues row for a break that cuts a station in two, the "Sable facts" line of `docs/design/ships-and-stations.md`.
+- Not seen in a client: nothing the player reads changed.
+
+## An Uplink body off the deck when its link is made rides no ship (2026-11-19)
+A test the Uplink's review left owed (`docs/known-issues.md`, the Uplink line): the check that a body left through its own Uplink still stands on the ship when the link is made (`BodyUplink.standsOn`, from `leftOn` in the link's callback) was tested only by itself.
+
+- New GameTest `UplinkModuleGameTests.aBodyOffTheDeckWhenTheLinkIsMadeIsLeftOnNoShip`: a body held to a parked deck asks for a link and, in the same tick, is let go and moved 8 blocks over the deck; the link is made at the end of the tick from where the body went, and notes no ship. The known-issues clause now says only the far shell's chunk wait is not driven (it calls the same callback later).
+
+Seen to fail: with `leftOn` noting the ship whether or not the body stands on it, the test failed ("a body that went off the deck before the link was made was left on the ship").
+
+Not seen in a client: a test-only change.
+
+## UI: a Module Wheel saved on Left Alt moves to the key under Esc once (2026-11-19)
+The owner's answer of 2026-11-19 on the Running page (row `n1119j-wheel-alt`, as recommended): "Move a saved Left Alt to the key under Esc once, at start".
+
+- The Module Wheel moved from Left Alt to the key under Esc on 2026-11-13 (48ba51d2b), but a game's `options.txt` keeps the key it saved, so anyone who played before kept the wheel on Left Alt, where its screen stops the body's Free Look on any body with tool mounts.
+- New `client/input/KeyMoves`: on the first client tick, a Module Wheel still on Left Alt with no modifier moves to its default (the key under Esc), the options are saved, and the key lookup is rebuilt, as the Codex's Controls page does. A line in the log says so.
+- Once per game folder: the moves done are lines in `config/void_reclaimer-key-moves.txt`, and a move is marked done whether or not it changed anything, so a player who picks Left Alt again later keeps it, and a player who chose another key is never touched. Not a client config value, so it doesn't show on the config screen.
+- Unit test `KeyMovesTest` (4): the old key moves the first time, never again once done, never from another key or with a modifier, and the file's blank lines and comments are skipped.
+- `docs/design/ui.md` ("Keys") says so; the known-issues line about a saved Left Alt is gone.
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught):
+- With the "not done before" check dropped, `aMoveDoneBeforeIsNotDoneAgain` failed: a player who put the wheel back on Left Alt after the move would lose it again.
+- With the modifier check dropped, `anotherKeyOrAModifierIsLeftAlone` failed: Ctrl+Left Alt, a key the player chose, would move.
+- With the comment skip dropped, `theFileSkipsBlankLinesAndComments` failed: the file's `#` line came back as a move done.
+
+Client look (w13's own test client, 2026-11-19):
+- With `options.txt` holding the wheel on `key.keyboard.left.alt` and no `config/void_reclaimer-key-moves.txt`, the game logged "Moved the Module Wheel from Left Alt, its key before 2026-11-13, to key.keyboard.grave.accent" on its first tick.
+- `options.txt` was saved with the new key, and the file listed `module_wheel_off_left_alt`.
+- Left Alt was then put back by hand and the game started again. The wheel stayed on Left Alt and no move was logged.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
