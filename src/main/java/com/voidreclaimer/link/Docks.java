@@ -2,6 +2,7 @@ package com.voidreclaimer.link;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.event.BodyDockEvent;
 import com.voidreclaimer.body.BodyData;
@@ -11,6 +12,7 @@ import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.tether.TetherData;
@@ -20,14 +22,20 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.ICancellableEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import org.slf4j.Logger;
 
 /**
@@ -42,13 +50,18 @@ import org.slf4j.Logger;
  * <p>An undock is the split: the frame goes into the outbox before it is put back in the world, under its own id, list row and picker
  * number at a newer link number, so any older copy on disk stays a stale one. It takes the inventory rows the docked body does not open, and
  * its charge back; the docked body takes its health back.
+ *
+ * <p>A death is an undock too, the escape pod ({@link #onDeath}): the frame is left a wreck where the two died, and the docked body flies on.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Docks {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Ticks in a second, for {@code link.dockMostSpeed}. */
     private static final double TICKS_PER_SECOND = 20.0;
     /** The main inventory's size: the slots above it (armor, the offhand) stay with the player on an undock. */
     private static final int MAIN = 36;
+    /** How fast the escape pod throws the docked body clear of its wrecked frame, in blocks a tick: five blocks a second. */
+    private static final double THROWN = 0.25;
 
     private Docks() {}
 
@@ -146,7 +159,7 @@ public final class Docks {
         if (Bodies.data(player).docked() == null) {
             return Links.Result.NOT_DOCKED;
         }
-        Optional<LinkState.Dock> dock = state.docks().isEmpty() ? Optional.empty() : Optional.of(state.docks().get(state.docks().size() - 1));
+        Optional<LinkState.Dock> dock = innermost(state);
         if (dock.isEmpty()) {
             LOGGER.warn("{}'s docked body has no dock on the list, so its frame leaves as a new shell", player.getScoreboardName());
         }
@@ -154,6 +167,60 @@ public final class Docks {
         if (cancelled(player, new BodyDockEvent.Undock(player, id))) {
             return Links.Result.CANCELLED;
         }
+        return part(player, state, dock, id, false) ? Links.Result.UNDOCKED : Links.Result.FAILED;
+    }
+
+    /**
+     * The escape pod (the Modular Body page, {@code n1119k-body-*}; modular body PR 2c): a main body with a body docked in it dies, and the
+     * docked body gets out alive while the frame is left a wreck, with the inventory rows the docked body does not open. Not when the player
+     * flies a shell ({@link Links#onDeath} has that), keeps its inventory by the game rule (the whole body is kept then), or dies the way a
+     * black hole's edge kills ({@code #void_reclaimer:leaves_no_wreck}: everything is gone). First in line, with {@link Links#onDeath}, so
+     * the death is called off before anything else hears of it: no items fall, no death marker is set and no Backup Core charge is spent.
+     * If the frame can't be saved, the death goes on as one: the two are one wreck.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator() && !player.isRemoved() && !player.hasDisconnected()
+                && !Links.state(player).linked() && Bodies.data(player).docked() != null
+                && !player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)
+                && !event.getSource().is(ModTags.LEAVES_NO_WRECK)) {
+            // Standing, so the snapshot puts an open crafting grid back in the inventory rather than on the floor.
+            player.setHealth(1f);
+            if (escape(player)) {
+                event.setCanceled(true);
+            } else {
+                player.setHealth(0f);
+            }
+        }
+    }
+
+    /** The escape pod's undock: as {@link #undock}, asking no one (a death is not an addon's to call off here), and the frame is left a wreck. */
+    static boolean escape(ServerPlayer player) {
+        LinkState state = Links.state(player);
+        Optional<LinkState.Dock> dock = innermost(state);
+        if (dock.isEmpty()) {
+            LOGGER.warn("{}'s docked body has no dock on the list, so its frame is left a wreck as a new shell", player.getScoreboardName());
+        }
+        boolean out = part(player, state, dock, dock.map(LinkState.Dock::frame).orElseGet(UUID::randomUUID), true);
+        if (out) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.body.escaped"), false);
+        }
+        return out;
+    }
+
+    /** The innermost dock on the list, the one an undock ends. */
+    private static Optional<LinkState.Dock> innermost(LinkState state) {
+        return state.docks().isEmpty() ? Optional.empty() : Optional.of(state.docks().get(state.docks().size() - 1));
+    }
+
+    /**
+     * What an undock and the escape pod share: the frame, with the inventory rows the docked body does not open (armor and the offhand stay),
+     * goes into the outbox and back on its row, under {@code id} at the next link number, before it is put back in the world where the two
+     * stood; then the player wears the docked body with its own health back. A {@code wrecked} frame is a wreck on its row and in the world,
+     * keeping everything it carried and was built from, issued parts too: the player goes on in the docked body, not a new starter one. False,
+     * with nothing changed, if the frame can't be saved.
+     */
+    private static boolean part(ServerPlayer player, LinkState state, Optional<LinkState.Dock> dock, UUID id, boolean wrecked) {
         BodySnapshot.take(player);
         BodyData whole = Bodies.data(player);
         BodyData inner = whole.docked();
@@ -178,7 +245,7 @@ public final class Docks {
                 left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), new ListTag());
         CompoundTag tag = Links.saved(frame, player);
         if (tag == null) {
-            return Links.Result.FAILED;
+            return false;
         }
         // Read again: a listener of the event, or the snapshot tidying the cursor, may have changed the list since.
         state = Links.state(player);
@@ -189,9 +256,19 @@ public final class Docks {
         LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
         // The row keeps its place on the list, so the frame keeps its picker number.
         player.setData(ModAttachments.LINK, state.withoutInnermostDock().withOutbox(new LinkState.Outbox(id, epoch, tag, at, false))
-                .withKnown(new LinkState.KnownShell(id, epoch, at, false, false).withRelays(RangeModule.carries(frame))));
+                .withKnown(new LinkState.KnownShell(id, epoch, at, wrecked, false).withRelays(RangeModule.carries(frame))));
         // One the level won't take stays in the outbox, and is looked for again, though an earlier put-back this session settled its id.
-        Links.restored(player.serverLevel(), at, id, epoch, frame, player).ifPresentOrElse(host -> Outboxes.settled(id), () -> Outboxes.lookAgain(id));
+        Optional<BodyHost> back = Links.restored(player.serverLevel(), at, id, epoch, frame, player);
+        back.ifPresentOrElse(host -> {
+            Outboxes.settled(id);
+            if (wrecked) {
+                Wrecks.make(host);
+                Wrecks.setDrifting(host);
+                // The wreck as made, in the outbox at a newer link number, as after a scrap: a crash brings it back as it is, issued parts
+                // and all, where the shell's copy above would come back with them left out, as a main body's wreck has them.
+                Links.salvaged(host);
+            }
+        }, () -> Outboxes.lookAgain(id));
         for (int slot : leaving) {
             inventory.setItem(slot, ItemStack.EMPTY);
         }
@@ -202,9 +279,15 @@ public final class Docks {
         player.inventoryMenu.sendAllDataToRemote();
         // At rest, as any body that arrives: the speed check must not hold the docked body to the speed the frame's thrusters flew.
         Links.settle(player);
+        if (wrecked) {
+            // Thrown out, away from the way the wreck drifts, so the two come apart.
+            Vec3 drift = back.map(BodyHost::driftSpeed).filter(way -> way.lengthSqr() > 0.0).orElse(new Vec3(0.0, 1.0, 0.0));
+            player.setDeltaMovement(drift.normalize().scale(-THROWN));
+            player.hurtMarked = true;
+        }
         Links.saveNow(player.server);
-        Links.tell(new BodyDockEvent.Undocked(player, id));
-        return Links.Result.UNDOCKED;
+        Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
+        return true;
     }
 
     /** Whether {@code body} holds a docked body, one that can't be read included. */

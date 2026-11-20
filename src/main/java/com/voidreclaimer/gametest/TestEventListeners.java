@@ -375,7 +375,7 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onUndocked(com.voidreclaimer.api.event.BodyDockEvent.Undocked event) {
-        dockEvent(event, "undocked");
+        dockEvent(event, event.isWrecked() ? "escaped" : "undocked");
     }
 
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */

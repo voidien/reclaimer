@@ -171,6 +171,11 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         drift = speed;
     }
 
+    /** How fast a wreck drifts, in blocks a tick; none for a shell. */
+    Vec3 driftSpeed() {
+        return drift;
+    }
+
     /** The void takes nothing with a body in it, or a parked body could be lost for good. It is held at the bottom of the world. */
     @Override
     protected void onBelowWorld() {
