@@ -39,6 +39,18 @@ class AssemblyMarkersTest {
     }
 
     @Test
+    void aDockedBodyShowsTheFramesCoreMountWithoutItsSocketChosen() {
+        BoneProbe.Point core = new BoneProbe.Point("torso__core", BoneProbe.Kind.MOUNT, true, new Vector3f(1, 0, 10), "torso",
+                new BodyData.Mount("torso", ModuleKind.CORE, 0));
+        List<BoneProbe.Point> all = List.of(socket("torso", 0, 10), core, mount("torso", 2, 10), socket("leg", 3, 10));
+        assertEquals(List.of("torso", "leg"), names(AssemblyMarkers.visible(all, null, s -> true, 0f, false)));
+        assertEquals(List.of("torso", "torso__core", "leg"), names(AssemblyMarkers.visible(all, null, s -> true, 0f, true)),
+                "docked: the core mount shows at once, the other mounts still wait for their socket");
+        assertEquals(List.of("leg"), names(AssemblyMarkers.visible(all, null, s -> s.equals("leg"), 0f, true)), "the area filter still holds");
+        assertTrue(AssemblyMarkers.coreMount(core));
+    }
+
+    @Test
     void theFarSideIsHiddenUntilTheModelTurns() {
         List<BoneProbe.Point> all = List.of(socket("front", 0, 20), socket("back", 0, -20));
         assertEquals(List.of("front"), names(AssemblyMarkers.visible(all, null, s -> true, 0f)));
