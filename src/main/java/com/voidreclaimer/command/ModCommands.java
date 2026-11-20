@@ -666,7 +666,8 @@ public final class ModCommands {
         return 1;
     }
 
-    private static int scene(CommandSourceStack source, String name) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    /** Builds a test scene; {@code box} asks for its box-field variant, which only {@code frames} has. */
+    private static int scene(CommandSourceStack source, String name, boolean box) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var scene = java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).filter(s -> s.id().equals(name)).findFirst();
         if (scene.isEmpty()) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.unknown", name));
@@ -677,7 +678,12 @@ public final class ModCommands {
         if (space == null) {
             return 0;
         }
-        var view = com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
+        if (box && scene.get() != com.voidreclaimer.debug.TestScenes.Scene.FRAMES) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.scene.no_box", name));
+            return 0;
+        }
+        var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, com.voidreclaimer.debug.TestScenes.origin(scene.get()), true)
+                : com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
         player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
         if ((scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
@@ -1291,7 +1297,9 @@ public final class ModCommands {
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                         java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).map(com.voidreclaimer.debug.TestScenes.Scene::id), builder))
-                                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name")))))
+                                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false))
+                                .then(Commands.literal("box")
+                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))))
                 .then(Commands.literal("energy")
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())

@@ -506,6 +506,52 @@ public final class TestScenesGameTests {
     }
 
     /**
+     * The frames scene's box variant (n1119o-scene-box-field): the 45° deck's generator makes a box field in the deck's middle, the two
+     * pigs in the box are pulled flat onto the turned deck and stand there held, and the third, on the deck's rim past the box's side,
+     * is outside the field and feels nothing: the box's side on a turned ship, which only a {@code /fill} trick showed before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_frames_box")
+    public static void theFramesSceneCanMakeABoxFieldOnItsTurnedDeck(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.FRAMES);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0), 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.SPINNER_AT, 0, 0), 2, () -> {
+            com.voidreclaimer.debug.FrameScenes.build(space, origin, true);
+            helper.runAfterDelay(100, () -> {
+                BlockPos deckAt = origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0);
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(deckAt).inflate(12),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.FrameScenes.TAG));
+                var rim = pigs.stream().filter(pig -> pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG)).toList();
+                var inside = pigs.stream().filter(pig -> !pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG)).toList();
+                String each = pigs.stream().map(pig -> {
+                    var hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                    return String.format(java.util.Locale.ROOT, "%s (%.1f %.1f %.1f) pull %s, %s", pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG) ? "rim" : "in",
+                            pig.getX() - deckAt.getX(), pig.getY() - deckAt.getY(), pig.getZ() - deckAt.getZ(), com.voidreclaimer.space.ZeroGravity.pullOn(pig),
+                            hold == null ? "not held" : (hold.grounded ? "standing" : "in the air"));
+                }).toList().toString();
+                helper.assertTrue(com.voidreclaimer.debug.FrameScenes.ships(space).size() == 3, "the scene built " + com.voidreclaimer.debug.FrameScenes.ships(space).size() + " ships, not 3");
+                java.util.List<com.voidreclaimer.station.GravityGeneratorBlockEntity> boxes = new java.util.ArrayList<>();
+                for (var ship : com.voidreclaimer.debug.FrameScenes.ships(space)) {
+                    for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                        if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator && generator.isBox()) {
+                            boxes.add(generator);
+                        }
+                    }
+                }
+                helper.assertTrue(boxes.size() == 1 && boxes.get(0).width() == com.voidreclaimer.debug.FrameScenes.BOX_ACROSS && boxes.get(0).height() == com.voidreclaimer.debug.FrameScenes.BOX_HEIGHT
+                        && boxes.get(0).depth() == com.voidreclaimer.debug.FrameScenes.BOX_ALONG, "the scene's one box field is not the box it says: " + boxes.size() + " boxes");
+                helper.assertTrue(pigs.size() == 3 && rim.size() == 1 && inside.size() == 2, "the 45° deck has " + pigs.size() + " pigs, " + rim.size() + " on its rim: " + each);
+                helper.assertTrue(inside.stream().allMatch(pig -> com.voidreclaimer.space.ZeroGravity.pullOn(pig).lengthSqr() > 0.0 && com.voidreclaimer.space.hold.Holds.of(pig) != null
+                        && com.voidreclaimer.space.hold.Holds.of(pig).grounded), "a pig in the box is not pulled onto the deck and standing: " + each);
+                helper.assertTrue(com.voidreclaimer.space.ZeroGravity.pullOn(rim.get(0)).lengthSqr() == 0.0, "the rim pig is pulled though it stands outside the box: " + each);
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                helper.succeed();
+            });
+        })));
+    }
+
+    /**
      * The boots scene builds its deck, its wall and its ring, twice over still three; the deck has its stone strip, Viewport and iron
      * where the scene says; the ring keeps its spin, and with holding on its pig drifts out to the rim and is held there by the spin.
      */

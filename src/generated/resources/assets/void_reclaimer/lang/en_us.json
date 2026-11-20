@@ -413,6 +413,7 @@
   "commands.void_reclaimer.milestone.revoked": "Revoked %s from %s",
   "commands.void_reclaimer.milestone.unknown": "Unknown milestone: %s",
   "commands.void_reclaimer.scene.built": "Built test scene %s",
+  "commands.void_reclaimer.scene.no_box": "The test scene %s has no box variant: only frames has",
   "commands.void_reclaimer.scene.unknown": "No test scene called %s",
   "commands.void_reclaimer.sky.era.get": "Ruined Earth sky era: %s",
   "commands.void_reclaimer.sky.era.no_dimension": "The ruined_earth dimension is not loaded",

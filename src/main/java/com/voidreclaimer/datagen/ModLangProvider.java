@@ -1507,6 +1507,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.status.linked", "In shell %s, link %s; main body in %s at %s");
         add("commands.void_reclaimer.scene.built", "Built test scene %s");
         add("commands.void_reclaimer.scene.unknown", "No test scene called %s");
+        add("commands.void_reclaimer.scene.no_box", "The test scene %s has no box variant: only frames has");
         add("replicator.void_reclaimer.assembly", "3D view");
         add("assembly.void_reclaimer.title", "Body assembly");
         add("assembly.void_reclaimer.back", "Back");
