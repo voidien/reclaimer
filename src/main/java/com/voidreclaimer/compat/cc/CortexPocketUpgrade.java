@@ -133,11 +133,15 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
         /**
          * What the body is made of: {@code size}, {@code scale}, {@code mass} and {@code massBudget} with {@code overloaded},
          * {@code coreTier}, {@code maxHealth}, {@code energyCapacity}, {@code dustCapacity}, {@code slots}, and its flight,
-         * {@code maxSpeed} (blocks a second) and {@code acceleration} (blocks a second, each second).
+         * {@code maxSpeed} (blocks a second) and {@code acceleration} (blocks a second, each second); and {@code docked}, the size class of
+         * the body docked in it as its core, only while one is (the modular body).
          */
         @LuaFunction(mainThread = true)
         public final Map<String, Object> getBody() throws LuaException {
-            return CortexReadings.body(Bodies.stats(body()));
+            ServerPlayer player = body();
+            BodyData docked = Bodies.data(player).docked();
+            return CortexReadings.body(Bodies.stats(player),
+                    docked == null ? null : Bodies.preview(docked, player.registryAccess()).stats().size().location());
         }
 
         /**

@@ -94,13 +94,26 @@ public final class BlockWear {
 
     /** {@link #crash(ServerLevel, BlockPos, double)}, by {@code by} (a body that rams it): a block worn past failing is broken by it. */
     public static boolean crash(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
-        BlockState state = level.getBlockState(pos);
-        if (!wearsNow(state)) {
+        int stages = crashWear(level, pos, hardest);
+        if (stages == 0) {
             return false;
         }
-        double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
-        wear(level, pos, Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get())), BlockWearStage.CRASH, by);
+        wear(level, pos, stages, BlockWearStage.CRASH, by);
         return true;
+    }
+
+    /**
+     * The stages a crash as hard as {@code hardest} wears the block at {@code pos}, which it breaks (the caller has checked): none when
+     * the block does not wear now (the crash breaks it outright), else at least one ({@link #crashStages}). What {@link #crash} wears by,
+     * and what {@code ShipCrashEvent} tells an addon before any {@code BlockWearEvent} listener changes it.
+     */
+    public static int crashWear(ServerLevel level, BlockPos pos, double hardest) {
+        BlockState state = level.getBlockState(pos);
+        if (!wearsNow(state)) {
+            return 0;
+        }
+        double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
+        return Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get()));
     }
 
     /** {@code state} at {@link BlockWearStage#WHOLE}: what a printer prints, whatever stage a plan saved (a print is new). */

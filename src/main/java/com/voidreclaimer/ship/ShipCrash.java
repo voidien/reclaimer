@@ -505,7 +505,11 @@ public final class ShipCrash {
      * so one bad handler can't end the tick that works out the crash. Public for the tests.
      */
     public static void hit(ServerLevel level, BlockPos pos, double speed, double hardest) {
-        ShipCrashEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(new ShipCrashEvent(level, pos, speed),
+        // What the hit does to the block, told to the addon before it answers: a wear by so many stages, or a break.
+        int stages = BlockWear.crashWear(level, pos, hardest);
+        boolean breaks = stages == 0 || BlockWear.after(com.voidreclaimer.api.blockwear.BlockWearStage.of(level.getBlockState(pos)), stages)
+                == com.voidreclaimer.api.blockwear.BlockWearStage.BROKEN;
+        ShipCrashEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(new ShipCrashEvent(level, pos, speed, stages, breaks),
                 "the block is hit as if no addon had answered");
         if ((asked == null || !asked.isCanceled()) && !BlockWear.crash(level, pos, hardest)) {
             com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, pos, true, null);

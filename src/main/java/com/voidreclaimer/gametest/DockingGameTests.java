@@ -16,6 +16,7 @@ import com.voidreclaimer.link.Docks;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.network.SeparateBodyPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import java.util.UUID;
@@ -287,6 +288,84 @@ public final class DockingGameTests {
             if (player.serverLevel().getEntity(mech.getUUID()) instanceof BodyHost back) {
                 back.discard();
             }
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos KEY = new BlockPos(399_600, 300, 0);
+
+    /**
+     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it is the
+     * separation key as before; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSeparationKeyDocksIntoTheNearestFrameAndUndocks(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, KEY, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, KEY.getX() + 0.5, KEY.getY(), KEY.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            Bodies.store(player, droneMk3());
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF, "the key did something with no frame near");
+            BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF && !far.isRemoved() && !small.isRemoved(),
+                    "the key docked into a Mech 12 blocks off or into a Drone");
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost nearer = frame(player, player.position().add(0.0, 0.0, 2.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID id = nearer.getUUID();
+            nearer.xo = nearer.getX() - 0.5;
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.SPEEDS_DIFFER, "the key docked into a Mech going 10 blocks a second");
+            nearer.setOldPosAndRot();
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.DOCKED, "the key did not dock");
+            helper.assertTrue(nearer.isRemoved() && !mech.isRemoved() && Links.state(player).docks().size() == 1
+                    && Links.state(player).docks().get(0).frame().equals(id), "the key did not dock into the nearer Mech");
+            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.UNDOCKED && level.getEntity(id) instanceof BodyHost
+                    && Bodies.data(player).docked() == null, "the key did not undock");
+            if (level.getEntity(id) instanceof BodyHost back) {
+                back.discard();
+            }
+            far.discard();
+            small.discard();
+            mech.discard();
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos CLICK = new BlockPos(399_800, 300, 0);
+
+    /**
+     * A right-click on a parked Mech of the player's docks a Drone into it (modular body PR 3b); a Drone frame does not take the click, a
+     * sneaking one still scraps, and a Repair Arm made active keeps the click for itself ({@code #void_reclaimer:shell_tools}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRightClickOnAParkedFrameDocksIntoIt(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, CLICK, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLICK.getX() + 0.5, CLICK.getY(), CLICK.getZ() + 0.5);
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(!small.usedByHand(player), "a Drone frame takes a right-click from a Drone");
+            helper.assertTrue(mech.usedByHand(player), "a Mech does not take a right-click from a Drone");
+
+            var view = Bodies.view(player);
+            String socket = drone.sections().keySet().stream().filter(each -> view.section(each) != null && view.section(each).mounts(ModuleKind.TOOL) > 0)
+                    .findFirst().orElseThrow();
+            BodyData.Mount arm = new BodyData.Mount(socket, ModuleKind.TOOL, 0);
+            Bodies.store(player, drone.withModule(arm, new ItemStack(ModItems.REPAIR_ARM.get())));
+            Bodies.store(player, Bodies.data(player).withActiveTool(Bodies.view(player).toolMounts().indexOf(arm)));
+            helper.assertTrue(Bodies.activeTool(player).is(ModItems.REPAIR_ARM.get()), "the Repair Arm is not the active tool");
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active docks instead of mending");
+            Bodies.store(player, drone);
+
+            UUID id = mech.getUUID();
+            mech.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1
+                    && Links.state(player).docks().get(0).frame().equals(id), "the right-click did not dock into the Mech");
+            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock");
+            if (player.serverLevel().getEntity(id) instanceof BodyHost back) {
+                back.discard();
+            }
+            small.discard();
             helper.succeed();
         });
     }
