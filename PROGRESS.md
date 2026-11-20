@@ -408,6 +408,7 @@ From the reviewer:
 - (t1119g-attachment-wipe-doc) **Say in `docs/design/extension-points.md` (or an area `CLAUDE.md`) that a level attachment that fails to read is written over empty at the next save.** It is the reason an attachment codec reads each entry on its own. Not built (rule 10).
 - (n1119t-fault-tools) **`tools/fault.py` for tool tests too**: it runs GameTests and unit tests only, so a tool's faults are run by hand, and a hand fault in a Python module can be put back in the same second at the same size, when Python keeps the fault's `.pyc` (notes-at-ship's first ship ran one). A "tool CMD..." kind that drops `__pycache__` before and after each fault would make the tool faults one command with the same restore guarantees.
 - (n1119s-big-body-seat-reach) **Measure a seat's 8 blocks from a tall body's nearest point, not its feet**: a real Titan or Shuttle that clicks an Uplink Seat at its eye height (its reach is scaled) is still measured from its feet, so its picker can shut at once and its pick, order or recovery be refused, saying nothing (`ShellPickerScreen`, `PickShellPayload`, `OrderShellPayload`, `RecoverShellPayload`). Not measured in a client; found building n1119o-picker-big-body.
+- (n1119v-jade-sable-dev) **Jade Sable Compat in the dev runs only (`localRuntime`), never a dependency**: worn blocks and most machines stand on vessels, and Jade sees a vessel's blocks only with that add-on (MIT, client only), so wear-jade's line and the machine lines could only be looked at on a world block. Players still add it themselves, as `docs/design/ships-and-stations.md` says. Not built (rule 10): it is a mod to install, which the owner does.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -13101,6 +13102,49 @@ Client look (w13's own test client, 2026-11-19):
 - With `options.txt` holding the wheel on `key.keyboard.left.alt` and no `config/void_reclaimer-key-moves.txt`, the game logged "Moved the Module Wheel from Left Alt, its key before 2026-11-13, to key.keyboard.grave.accent" on its first tick.
 - `options.txt` was saved with the new key, and the file listed `module_wheel_off_left_alt`.
 - Left Alt was then put back by hand and the game started again. The wheel stayed on Left Alt and no move was logged.
+
+## The log names a config value left from an old default (2026-11-19)
+The approved idea `n1118c-config-stale` (the owner, 2026-11-19, the ideas page): three times a config file kept a value after its default changed (the spin numbers, `coreChestSlots`, `veinRicherMost`), on the owner's machine too, since NeoForge leaves a value already in the file.
+
+- `ConfigStale` (a mod-bus subscriber): when `void_reclaimer-common.toml` loads, and each time it is reloaded, each option still at an old default that is not today's gets a warning in the log, such as "Config spin.spinThreshold is 0.1, its default before 2026-11-10; the default now is 0.25. Delete its line in void_reclaimer-common.toml to take the new one." `ConfigStale.changed()` lists the old defaults: `spinThreshold` 0.1 and `spinHoldShare` 0.1 (2026-11-10), `coreChestSlots` 27 and `coreChestMaxSlots` 256 (2026-11-11), `veinRicherMost` 2.0 (2026-11-16). A default that changes from now on adds its old value there.
+- Only the log, never chat: a player who set a value to the old default on purpose is told on each load and can ignore it.
+- Tests: `ConfigStaleTest.aValueLeftAtAnOldDefaultIsNamedWithTheNewOne` and `.everyOldDefaultListedDiffersFromTodays`.
+- Seen to fail: 4 of 4 faults caught, by hand through the `fastTest` filter: a default changed back still warned, a value of the player's own warned, a whole number printed as "27.0", an old default listed equal to today's.
+- Seen in a real load: the test client started with `veinRicherMost = 2.0` in its file logged "Config asteroids.veinRicherMost is 2, its default before 2026-11-16; the default now is 3. Delete its line in void_reclaimer-common.toml to take the new one." at mod loading.
+- Docs: `docs/known-issues.md` (the kept config values: still kept, now named in the log), `docs/design/structure.md`; `docs/approved-ideas.md` drops the row.
+
+## `/vrphoto spins`: each nearby vessel's spin as the server sent it beside the poses' (2026-11-19)
+The approved idea `n1119f-debug-spins` (the owner, 2026-11-19, the ideas page): spin gravity has been synced from the server since today, and only a server-side GameTest checked it.
+
+- `client/ClientShipSpins`: `/vrphoto spins` (registered beside `/vrphoto fields` in `ClientGravityFields`). For each vessel within 72 blocks (`SpinSync.NEAR` + `KEEP`) that the server sent a spin for, or whose poses this game sees turning faster than the spin gravity threshold: the server's spin and the poses' (`ShipMotion.spin`), each in rad/s about its axis with the point it turns on in the world, and the pull each gives at the player (`SpinFields.fromSent`, `fromPoses`). Then which one flight reads and the spin throw flight feels (`SpinFields.pull`). In chat and the log (`[spins]`).
+- Test: `ClientShipSpinsTest.spinsSaysEachVesselsSpinAsTheServerSentItAndAsThePosesShowIt` (a vessel both sent and seen, one seen with none sent, one sent that this game hasn't got, a still spin, the header).
+- Seen to fail: 6 of 6 faults caught, by hand through the `fastTest` filter: the two pulls swapped, the still threshold raised, the unplaced centre placed, the reach without `KEEP`, the axis not normalised, the none-sent test reading the poses.
+- Not looked at in a client: the readings come from the same `SpinFields` functions flight uses, and only the text is unit-tested.
+- Docs: `docs/debug-commands.md` (the `spins` row); `docs/approved-ideas.md` drops the row.
+
+## The 2026-11-19 stretch's last fold (2026-11-19)
+A docs-only fold at the end of the stretch: the notes of rock-mark-size, debug-spins, wear-jade and config-stale go into `PROGRESS.md`, and one idea from wear-jade's client look is recorded.
+
+## A bigger debris rock mark on the HUD (2026-11-19)
+The approved idea `n1119j-rock-mark-size` (the owner, 2026-11-19, the ideas page): the Storm Scanner's and the watch drone's rock mark was a three-pixel dot in light orange, hard to find at GUI scale 2 on the screen's edge among the stars.
+
+- `client/hud/MarkerShape`: a new shape, `BLOB` (the full five pixels, corners cut), is now `ROCK`, and `drawOutlined` draws a shape inside a one-pixel ring (the shape a pixel off each way in `OUTLINE`, an opaque near-black, then the shape). Every kind still has a shape of its own.
+- `RockMarkerLayer` and `DebugMarkers` (so `/vrphoto markers` shows the real look) draw the rock mark outlined.
+- Test: `MarkerShapeTest.aRockMarkIsTheFullFivePixels` (the middle row and column five pixels, the outline opaque).
+- Seen to fail: 2 of 2 faults caught, by hand through the `fastTest` filter: the rock mark back to the dot, the outline see-through.
+- Client look: `quick.sh hud rockmark markers` (the debug markers at all eight GUI sizes), on main a94b0168b plus this branch: each rock mark is 21 orange pixels at GUI scale 1 (the 5 x 5 blob less its corners) and 84 at 2, a round mark with a dark ring that reads at once against black space and against the station deck, in view and pinned to the edge.
+- Docs: `docs/design/ui.md` ("Marker shapes"); `docs/approved-ideas.md` drops the row.
+
+## Jade says a worn block's condition (2026-11-19)
+The approved idea `n1117k-wear-jade` (the owner, 2026-11-19, the ideas page): the cracks are drawn since block wear PR 4, and Jade said nothing.
+
+- `compat/jade/VoidReclaimerJadePlugin`: a third provider, `WearLine` (uid `void_reclaimer:wear`, on every block), adds "Condition: worn" (yellow), "Condition: damaged" (gold) or "Condition: failing" (red) under a block's name, read from its state's `BlockWearStage.STAGE`, so an addon's block that wears gets it too; a whole block, or one that doesn't wear, says nothing. The words and colours are in `compat/jade/WearCondition`, apart from Jade's classes.
+- Lang (datagen): `jade.void_reclaimer.wear.worn`, `.damaged`, `.failing`, and the Jade config switch `config.jade.plugin_void_reclaimer.wear`.
+- Test: `WearConditionTest.jadeSaysEachStageOfWearAndNothingOnAWholeBlock`.
+- Seen to fail: 4 of 4 faults caught, by hand through the `fastTest` filter: worn given the damaged key, a whole block given a line, damaged in yellow, failing given no line.
+- Client look: `quick.sh` in deep space, a Dark Hull Plate set with `/setblock ... [wear=N]` at eye level: "Condition: failing" in red and "Condition: worn" in yellow under "Dark Hull Plate", and no line at wear 0.
+- Jade sees a block on a Sable vessel only with the separate Jade Sable Compat add-on, as for the machine lines; not looked at on a vessel.
+- Docs: `docs/design/plans.md` (block wear, "Seeing it"), `docs/design/extension-points.md` (the Jade providers), `docs/design/structure.md`; `docs/approved-ideas.md` drops the row.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
