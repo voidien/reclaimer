@@ -220,6 +220,7 @@ public class MagClampBlockEntity extends BlockEntity {
         heldLevel = server.dimension();
         MagClamps.hold(held, worldPosition);
         setChanged();
+        NeoForge.EVENT_BUS.post(new MagClampEvent.Locked(server, worldPosition, own.getUniqueId(), other.getUniqueId()));
         return set(Status.LOCKED);
     }
 

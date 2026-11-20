@@ -191,8 +191,9 @@ public final class MagClampGameTests {
     }
 
     /**
-     * A clamp tells the game bus as it locks and lets go ({@code MagClampEvent}); a listener that cancels the lock keeps the two apart and
-     * the clamp reads refused (the test listener refuses every clamp on a ship named {@code vr_test_refuse_mag_lock}).
+     * A clamp tells the game bus as it locks, holds and lets go ({@code MagClampEvent}: Lock, then Locked once the joint is made, then
+     * LetGo); a listener that cancels the lock keeps the two apart, the clamp reads refused and no Locked is told (the test listener refuses
+     * every clamp on a ship named {@code vr_test_refuse_mag_lock}). A look at a clamp already holding tells nothing.
      */
     @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
     public static void aMagClampTellsOfItsLocksAndAListenerCanRefuseOne(GameTestHelper helper) {
@@ -210,14 +211,21 @@ public final class MagClampGameTests {
             helper.assertTrue(locked == Status.LOCKED && clamp.jointHolds(), "the lock let through: " + locked);
             helper.assertTrue(clamp.release() == Status.RELEASED, "letting go: " + clamp.status());
             told = told(ship);
-            helper.assertTrue(told.size() == 3 && told.get(1) instanceof MagClampEvent.Lock && told.get(2) instanceof MagClampEvent.LetGo letGo
+            // The lock, then the hold it made (Locked, told only), then the let-go. The refused lock told no Locked.
+            helper.assertTrue(told.size() == 4 && told.get(1) instanceof MagClampEvent.Lock && told.get(2) instanceof MagClampEvent.Locked made
+                    && other.getUniqueId().equals(made.getHeld()) && ship.getUniqueId().equals(made.getClampShip()) && made.getClamp().equals(clamp.getBlockPos())
+                    && told.get(3) instanceof MagClampEvent.LetGo letGo
                     && letGo.getReason() == MagClampEvent.LetGo.Reason.RELEASED && !letGo.isLost() && other.getUniqueId().equals(letGo.getHeld()),
-                    "told of the lock and the let-go: " + told);
-            // Locked again, then broken while it holds: it lets go and says why.
+                    "told of the lock, the hold and the let-go: " + told);
+            // Locked again, then looked at again while it holds: one more Locked, none for the second look, and then broken it lets go and says why.
             helper.assertTrue(clamp.lock() == Status.LOCKED, "locked again: " + clamp.status());
+            helper.assertTrue(clamp.lock() == Status.LOCKED, "looked at again: " + clamp.status());
+            told = told(ship);
+            helper.assertTrue(told.size() == 6 && told.get(4) instanceof MagClampEvent.Lock && told.get(5) instanceof MagClampEvent.Locked,
+                    "told once of the second hold, and not of a look at a clamp already holding: " + told);
             space.destroyBlock(clamp.getBlockPos(), false);
             told = told(ship);
-            helper.assertTrue(told.size() == 5 && told.get(4) instanceof MagClampEvent.LetGo broken && broken.getReason() == MagClampEvent.LetGo.Reason.BROKEN
+            helper.assertTrue(told.size() == 7 && told.get(6) instanceof MagClampEvent.LetGo broken && broken.getReason() == MagClampEvent.LetGo.Reason.BROKEN
                     && other.getUniqueId().equals(broken.getHeld()), "told of the let-go of a broken clamp: " + told);
             helper.succeed();
         });
