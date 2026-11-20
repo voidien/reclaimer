@@ -482,6 +482,7 @@ public final class Config {
     public static final ModConfigSpec.LongValue JUMP_CHARGE_RATE;
     public static final ModConfigSpec.LongValue JUMP_BUFFER;
     public static final ModConfigSpec.IntValue JUMP_MOST_MARKS;
+    public static final ModConfigSpec.DoubleValue JUMP_KNOWN_REACH;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1284,6 +1285,8 @@ public final class Config {
                 .defineInRange("buffer", 2_000_000L, 1L, 1_000_000_000_000L);
         JUMP_MOST_MARKS = BUILDER.comment("Places one player may mark and name to jump to. A new mark past the last is refused; marking a name again moves it.")
                 .defineInRange("mostMarks", 32, 0, 1_000);
+        JUMP_KNOWN_REACH = BUILDER.comment("How near, in blocks, a body of yours (you, or a shell of yours) must come to a station or a Relay for your jump drives to know it as a place.")
+                .defineInRange("knownReach", 64.0, 0.0, 100_000.0);
         BUILDER.pop();
     }
 

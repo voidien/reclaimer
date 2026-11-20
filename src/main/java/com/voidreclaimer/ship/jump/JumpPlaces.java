@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -157,6 +158,23 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
         }
         next.add(place);
         return new JumpPlaces(marks, next, unreadMarks);
+    }
+
+    /**
+     * After a look round: each of {@code near}, the places a body of the player's is near now, becomes known, and each place known
+     * already that {@code listed} (the level's lists) still has takes its name and place from there. The same object when nothing changed.
+     */
+    public JumpPlaces seen(Collection<Known> near, Collection<Known> listed) {
+        JumpPlaces next = this;
+        for (Known place : listed) {
+            if (next.known.stream().anyMatch(place::same)) {
+                next = next.withKnown(place);
+            }
+        }
+        for (Known place : near) {
+            next = next.withKnown(place);
+        }
+        return next;
     }
 
     private int indexOf(String name) {
