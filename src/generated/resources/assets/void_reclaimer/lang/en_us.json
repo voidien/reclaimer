@@ -1287,6 +1287,7 @@
   "message.void_reclaimer.fabricator.cancelled": "Cancelled: %s. Its items are back",
   "message.void_reclaimer.fabricator.dust_back": "A Fabricator job's dust came back to you.",
   "message.void_reclaimer.fabricator.far_cancel_refused": "Can't cancel from afar: the output has no room for what the job took, a body's dust paid for it, or no Dust Tank has room for its dust.",
+  "message.void_reclaimer.fabricator.far_pay_body": "From afar a job is paid from the storage, but this Fabricator pays from the body alone.",
   "message.void_reclaimer.fabricator.locked": "You haven't learned that recipe yet.",
   "message.void_reclaimer.fabricator.locked_until": "That opens at %s.",
   "message.void_reclaimer.fabricator.low_power": "Not enough energy to fabricate.",

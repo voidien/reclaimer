@@ -1170,6 +1170,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.low_power", "Not enough energy to fabricate.");
         add("message.void_reclaimer.fabricator.missing_items", "You haven't what that takes.");
         add("message.void_reclaimer.fabricator.missing_dust", "You haven't the dust that takes.");
+        add("message.void_reclaimer.fabricator.far_pay_body", "From afar a job is paid from the storage, but this Fabricator pays from the body alone.");
         add("message.void_reclaimer.fabricator.refused", "Something stopped that job.");
         add("message.void_reclaimer.fabricator.locked_until", "That opens at %s.");
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");

@@ -141,7 +141,8 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                     queued++;
                 }
                 var jobs = fabricator.jobs();
-                Fabricator.tell(player, last, queued > 0 ? jobs.get(jobs.size() - 1).result() : net.minecraft.world.item.ItemStack.EMPTY, queued);
+                Fabricator.tell(player, last, queued > 0 ? jobs.get(jobs.size() - 1).result() : net.minecraft.world.item.ItemStack.EMPTY, queued, far,
+                        fabricator.pay());
                 return queued > 0;
             }).orElse(false);
             case CANCEL -> {
@@ -189,7 +190,7 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                     return Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued;
                 }
                 Fabricator.TreeOutcome outcome = StorageCrafting.queueTree(level, fabricator, item, Math.max(1, number), player);
-                Fabricator.tellTree(player, outcome);
+                Fabricator.tellTree(player, outcome, true, fabricator.pay());
                 return outcome instanceof Fabricator.TreeOutcome.Queued;
             }).orElse(false);
             // Nothing is told to the player either: the screen reads the orders it is sent, and greys its Keep button while the list is full.
