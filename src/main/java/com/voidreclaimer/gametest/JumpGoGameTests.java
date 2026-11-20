@@ -149,9 +149,9 @@ public final class JumpGoGameTests {
     }
 
     /**
-     * Each rule refuses on its own: at no Helm, a place not known, out of range, not charged, an addon's no, spooling already; a
-     * spool can be cancelled, and one whose charge is drained is stopped at its next look, before it is due, and goes nowhere. A black
-     * hole's middle is seen as a target in its pull.
+     * Each rule refuses on its own: at no Helm, a place not known, out of range, not charged, held from elsewhere, an addon's no,
+     * spooling already; a spool can be cancelled, and one whose charge is drained is stopped at its next look, before it is due, and goes
+     * nowhere. A black hole's middle is seen as a target in its pull.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aJumpIsRefusedUnlessItsRulesHoldBeforeAndWhileItSpools(GameTestHelper helper) {
@@ -176,6 +176,12 @@ public final class JumpGoGameTests {
                     helper.assertTrue(Jumps.startFor(pilot, "Beyond") == JumpRefusal.TOO_FAR, "a place out of range was not refused");
                     helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NOT_CHARGED, "an empty drive was not refused");
                     charge(space, drive, Config.JUMP_BUFFER.get());
+                    com.voidreclaimer.asteroid.TowedRocks.keep(id, RULES);
+                    try {
+                        helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.HOLDING, "a vessel held from elsewhere, by a Docking Clamp, was not refused");
+                    } finally {
+                        com.voidreclaimer.asteroid.TowedRocks.unkeep(id, RULES);
+                    }
                     pilot.addTag(TestEventListeners.REFUSE_JUMP);
                     helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.CANCELLED, "the addon's no was not heard");
                     pilot.removeTag(TestEventListeners.REFUSE_JUMP);
