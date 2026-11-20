@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests how tools/fault.py reads a unit run (from JUnit's XML, as Gradle's -q prints no test names; old files don't count), and that
-its fault never outlives it: a backup goes down first, a SIGTERM puts the code back and stops the run, and --restore mends a SIGKILL."""
+its fault never outlives it: a backup goes down first, a SIGTERM puts the code back and stops the run, and --restore mends a SIGKILL;
+and how it runs and reads a tool's own test (`tool CMD`), with the compiled Python dropped around each fault."""
 import os
 import sys
 import tempfile
@@ -109,4 +110,90 @@ with tempfile.TemporaryDirectory() as root:
     assert fault.unswappable([edit(root / 'src' / 'generated' / 'resources' / 'recipe.json')], root) == ['recipe.json'], 'generated data is not'
     assert fault.unswappable([edit(root / 'src' / 'test' / 'java' / 'ATest.java')], root) == ['ATest.java'], 'a unit test is not'
     assert fault.unswappable([edit(root / 'src' / 'main' / 'java' / 'data.json')], root) == ['data.json'], 'only Java'
+
+# "tool CMD [ARG...]": a tool's own test, run as its command, read from its exit status and traceback (n1119t-fault-tools).
+assert fault.command(['tool', sys.executable, 'a.py', '--x']) == [sys.executable, 'a.py', '--x'], 'a tool is run as its words'
+assert fault.command(['tool', sys.executable], warm=True) == [sys.executable], 'a tool is never warm'
+assert fault.warm_suite(['tool', sys.executable], True) is None, 'a tool is never on the warm server'
+try:
+    fault.command(['tool', 'no-such-command-anywhere'])
+    raise AssertionError('a command that is not there was accepted')
+except SystemExit as refused:
+    assert refused.code == 2, refused.code
+try:
+    fault.command(['tool'])
+    raise AssertionError('"tool" with no command was accepted')
+except SystemExit as refused:
+    assert refused.code == 2, refused.code
+target, edits = fault.parse([f'tool {sys.executable} check.py', 'mod.py', 'a', 'b'])
+assert target == ['tool', sys.executable, 'check.py'] and len(edits) == 1, 'a tool fault parses as the others do'
+
+# A tool's verdict: only a failure that is not a compile error, a missing test or a missing command counts as caught.
+assert fault.tool_verdict('', 0) == ('passed', []), 'a pass with the fault in is not caught'
+assert fault.tool_verdict('OK\n', 0)[0] == 'passed'
+assert fault.tool_verdict('Traceback (most recent call last):\n  File "x.py", line 3\nAssertionError: it broke\n', 1) == (
+    'caught', ['AssertionError: it broke']), 'an assertion is a catch'
+assert fault.tool_verdict('FAIL: test_a (t.A.test_a)\nAssertionError: 1 != 2\n', 1)[0] == 'caught', 'unittest output is a catch'
+assert fault.tool_verdict('boom\nsomething went wrong\n', 1) == ('caught', ['boom', 'something went wrong']), 'a failure with no named error shows its last lines'
+for broken in ('  File "m.py", line 2\n    a +\n       ^\nSyntaxError: invalid syntax\n',
+               'IndentationError: unexpected indent\n', 'TabError: inconsistent use of tabs and spaces in indentation\n'):
+    assert fault.tool_verdict(broken, 1)[0] == 'nothing', 'Python that did not compile proves nothing: ' + broken.splitlines()[-1]
+assert fault.tool_verdict('Ran 0 tests in 0.000s\n\nOK\n', 0)[0] == 'nothing', 'no test run proves nothing'
+assert fault.tool_verdict('  File "m.py", line 2\n    a +\n       ^\nSyntaxError: invalid syntax\nAssertionError: the test saw it\n', 1)[0] == 'caught', (
+    'a SyntaxError a test printed, with its own failure after it, is a catch')
+assert fault.tool_verdict('Traceback (most recent call last):\n  File "t.py", line 1, in <module>\n    import m\n  File "m.py", line 2\n    a +\nSyntaxError: invalid syntax\n\nRan 1 test in 0.0s\n\nFAILED (errors=1)\n', 1)[0] == 'nothing', (
+    'a module that does not compile, then unittest\'s summary, proves nothing')
+assert fault.tool_verdict('', 127)[0] == 'nothing' and fault.tool_verdict('', 126)[0] == 'nothing', 'a command that could not start proves nothing'
+assert fault.tool_verdict('', None)[0] == 'nothing', 'a run that ran out of time proves nothing'
+assert fault.tool_verdict('AssertionError: x\n', 127)[0] == 'nothing', 'a missing command outweighs any text'
+assert fault.tool_verdict("/usr/bin/python3: can't open file '/x/missing.py': [Errno 2] No such file or directory\n", 2)[0] == 'nothing', 'a script that is not there proves nothing, not a catch'
+assert fault.tool_verdict("can't open file 'x.py'\nAssertionError: a test printed it\n", 1)[0] == 'caught', 'a test that prints the words and fails is a catch'
+
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    mod = root / 'mod.py'
+    check = root / 'check.py'
+    mod.write_text('def add(a, b):\n    return a + b\n')
+    check.write_text('import sys, os\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport mod\nassert mod.add(1, 2) == 3, "add is wrong"\n')
+    backup = root / 'backup.json'
+    run = [sys.executable, str(check)]
+
+    # drop_pycache takes away the compiled code beside each edited file, and only there.
+    (root / '__pycache__').mkdir()
+    (root / '__pycache__' / 'mod.cpython-0.pyc').write_bytes(b'x')
+    other = root / 'other'
+    (other / '__pycache__').mkdir(parents=True)
+    fault.drop_pycache({mod: ('a', 'b')})
+    assert not (root / '__pycache__').exists(), 'the compiled code beside the edited file stayed'
+    assert (other / '__pycache__').exists(), 'a folder no fault touched lost its compiled code'
+    fault.drop_pycache({mod: ('a', 'b')})  # none to drop is no error
+
+    # run_faulted: the clean call comes once with the fault in, before the run, and once with the code back, and the run gets the env.
+    seen = []
+    changes = fault.plan([(mod, 'a + b', 'a - b')])
+    output, code = fault.run_faulted(run, changes, backup, env=fault.tool_env(), clean=lambda ch: seen.append(mod.read_text()))
+    assert seen == ['def add(a, b):\n    return a - b\n', 'def add(a, b):\n    return a + b\n'], seen
+    assert code != 0 and 'add is wrong' in output, (code, output)
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n' and not backup.exists(), 'the code went back'
+    probe = [sys.executable, '-c', 'import os, sys; sys.exit(0 if os.environ.get("PYTHONDONTWRITEBYTECODE") == "1" else 5)']
+    assert fault.run_faulted(probe, fault.plan([(mod, 'a + b', 'a - b')]), backup, env=fault.tool_env())[1] == 0, 'a tool run writes no bytecode'
+    assert fault.tool_env()['PATH'] == os.environ['PATH'], 'a tool run keeps the usual environment'
+
+    # End to end through fault.one: 0 caught, 1 not caught, 3 proved nothing; the code is back after each.
+    assert fault.one(['tool', *run], [(mod, 'a + b', 'a - b')], backup=backup) == 0, 'a wrong sum is caught'
+    assert fault.one(['tool', *run], [(mod, 'a + b', 'b + a')], backup=backup) == 1, 'a fault the check cannot see is not caught'
+    assert fault.one(['tool', *run], [(mod, 'a + b', 'a +')], backup=backup) == 3, 'a syntax error proves nothing'
+    envcheck = root / 'envcheck.py'
+    envcheck.write_text('import os, sys\nsys.exit(0 if os.environ.get("PYTHONDONTWRITEBYTECODE") == "1" else 1)\n')
+    # Without the variable in this process, or the check would pass on what an outer fault.py run (this very test, run as a tool) already set.
+    inherited = os.environ.pop('PYTHONDONTWRITEBYTECODE', None)
+    try:
+        assert fault.one(['tool', sys.executable, str(envcheck)], [(mod, 'a + b', 'a - b')], backup=backup) == 1, 'fault.one gave the tool run no PYTHONDONTWRITEBYTECODE'
+    finally:
+        if inherited is not None:
+            os.environ['PYTHONDONTWRITEBYTECODE'] = inherited
+    assert fault.one(['tool', sys.executable, str(root / 'missing.py')], [(mod, 'a + b', 'a - b')], backup=backup) == 3, 'a script that is not there proves nothing'
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n' and not backup.exists(), 'every fault was put back'
+    assert not (root / '__pycache__').exists(), 'a tool run left compiled code behind'
+
 print('ok fault.py')
