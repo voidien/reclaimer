@@ -122,7 +122,26 @@ public final class Links {
         NOT_AT_STATION,
         /** A hop to the shell the player is in already. */
         SAME_SHELL,
-        /** An addon said no ({@link ShellLinkEvent.Pre}). */
+        /** A body docked into its parked frame as its core (the modular body, {@link Docks}). */
+        DOCKED,
+        /** A docked body left its frame, which is a parked shell again. */
+        UNDOCKED,
+        /** Nothing is docked in this body. */
+        NOT_DOCKED,
+        /** That frame does not take a body of this kind as its core ({@code Chassis.docks}). */
+        WRONG_FRAME,
+        /** The frame is too far off to dock into ({@code link.dockReach}, box to box), or in another level. */
+        FRAME_TOO_FAR,
+        /** The body moves too fast against its frame to dock ({@code link.dockMostSpeed}). */
+        SPEEDS_DIFFER,
+        /** The body's core can't run the frame's parts (the Modular Body page, row {@code n1119k-body-tier}). */
+        CORE_TOO_WEAK,
+        /**
+         * One body docks into one frame for now: the frame holds a docked body already (one that can't be read too), or this body does. The
+         * save holds chains (a Drone in a Mech in a Frigate); docking them is not built yet.
+         */
+        ONE_DOCK,
+        /** An addon said no ({@link ShellLinkEvent.Pre}, {@code BodyDockEvent}). */
         CANCELLED,
         /** Something threw part way, and the move was undone. */
         FAILED;
@@ -145,7 +164,7 @@ public final class Links {
     /** Who picked a shell on the death screen. Lives on the server thread. */
     private static final Map<UUID, UUID> WAKE_CHOICES = new HashMap<>();
     /** The link number of a wreck that has never been a shell. */
-    private static final long FIRST_EPOCH = 1L;
+    static final long FIRST_EPOCH = 1L;
 
     private Links() {}
 
@@ -387,9 +406,10 @@ public final class Links {
         tell(new com.voidreclaimer.api.event.MainBodyGoneEvent(player));
     }
 
-    /** The player goes on in a new starter body, with an empty inventory, no tether and a full charge. */
+    /** The player goes on in a new starter body, with an empty inventory, no tether and a full charge, and nothing docked. */
     private static void startOver(ServerPlayer player) {
         player.getInventory().clearContent();
+        player.setData(ModAttachments.LINK, state(player).withoutDocks());
         player.setData(ModAttachments.TETHER, TetherData.NONE);
         player.syncData(ModAttachments.TETHER);
         // A new starter body, under the next issue number: parts of the old one put away before this don't fit it (body.IssuedParts).
@@ -501,6 +521,11 @@ public final class Links {
         if (!BodySplit.canJoin(Bodies.data(player), half.body())) {
             return Result.PARTS_IN_THE_WAY;
         }
+        // A frame with a body docked in it runs on the docked core, which must run the half's parts too, as at a dock (Docks.dock).
+        BodyData whole = BodySplit.join(Bodies.data(player), half.body());
+        if (whole.docked() != null && !com.voidreclaimer.body.BodyRules.coreRuns(Bodies.preview(whole, player.registryAccess()).stats().coreTier(), whole)) {
+            return Result.CORE_TOO_WEAK;
+        }
         com.voidreclaimer.space.hold.Hold halfHold = com.voidreclaimer.space.hold.Holds.of(shell);
         Vec3 spot = null;
         if (halfHold != null && halfHold.big()) {
@@ -534,7 +559,7 @@ public final class Links {
     }
 
     /** {@code place}, or the nearest spot in the world if a body fell out of the bottom of it: a wreck has to be somewhere it can be reached. */
-    private static LinkState.Place inWorld(ServerLevel level, LinkState.Place place) {
+    static LinkState.Place inWorld(ServerLevel level, LinkState.Place place) {
         Vec3 at = place.position();
         return at.y >= level.getMinBuildHeight() ? place : new LinkState.Place(place.dimension(), new Vec3(at.x, level.getMinBuildHeight(), at.z), place.yaw(), place.pitch());
     }
@@ -1031,7 +1056,7 @@ public final class Links {
     }
 
     /** The move is done and saved: an addon that throws now must not take the server down with it. */
-    private static void tell(net.neoforged.bus.api.Event event) {
+    static void tell(net.neoforged.bus.api.Event event) {
         try {
             NeoForge.EVENT_BUS.post(event);
         } catch (RuntimeException e) {
@@ -1055,7 +1080,7 @@ public final class Links {
     }
 
     /** A body back in the world, or empty if the level won't take it or an addon throws: it stays in the outbox then, and comes back from there. */
-    private static Optional<BodyHost> restored(ServerLevel level, LinkState.Place at, UUID id, long epoch, BodySnapshot body, ServerPlayer player) {
+    static Optional<BodyHost> restored(ServerLevel level, LinkState.Place at, UUID id, long epoch, BodySnapshot body, ServerPlayer player) {
         try {
             return BodyHost.restore(level, at, id, epoch, body, player.getUUID());
         } catch (RuntimeException e) {
@@ -1276,7 +1301,7 @@ public final class Links {
     }
 
     /** Whether there is still a living player here to move: a stale object or a corpse would take a body with it. */
-    private static boolean present(ServerPlayer player) {
+    static boolean present(ServerPlayer player) {
         return !player.isRemoved() && !player.hasDisconnected() && player.isAlive();
     }
 
@@ -1287,7 +1312,7 @@ public final class Links {
 
     /** A body as its tag, or null when it can't be saved, which a move stops on: the player stays where they are. */
     @Nullable
-    private static CompoundTag saved(BodySnapshot body, ServerPlayer player) {
+    static CompoundTag saved(BodySnapshot body, ServerPlayer player) {
         return saved(body, player, "A body could not be saved, so {} stays where they are");
     }
 
@@ -1303,7 +1328,7 @@ public final class Links {
     }
 
     /** Takes the player there; false if they did not get there. A move out of a Helm seat is part of this. */
-    private static boolean arrive(ServerPlayer player, ServerLevel level, Vec3 position, float yaw, float pitch) {
+    static boolean arrive(ServerPlayer player, ServerLevel level, Vec3 position, float yaw, float pitch) {
         player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, pitch);
         return player.serverLevel() == level;
     }
@@ -1327,7 +1352,7 @@ public final class Links {
      * What belongs to neither body starts fresh: the speed check, a held recall, a fall. A body arrives at rest: flight runs on the
      * client, so the server has no speed to hand over. Held keys stay, because the client only reports a change.
      */
-    private static void settle(ServerPlayer player) {
+    static void settle(ServerPlayer player) {
         player.getData(ModAttachments.FLIGHT_TRACKER).clear();
         player.removeData(ModAttachments.RECALL_STATE);
         player.resetFallDistance();

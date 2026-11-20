@@ -113,6 +113,7 @@ jobs:
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
+          - aDockAndAnUndockOutliveACrash
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
           - aFabricatorsOrdersAndPatternsOutliveACrash

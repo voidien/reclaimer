@@ -300,6 +300,15 @@ public final class Bodies {
         return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
     }
 
+    /**
+     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular body). A
+     * half of a bigger body names none.
+     */
+    public static java.util.Optional<ResourceKey<Chassis>> chassisKey(BodyData body) {
+        SectionStats core = Parts.section(body.core());
+        return core == null ? java.util.Optional.empty() : core.chassis();
+    }
+
     /** The part that can fly apart from {@code body}, if a body of its kind has one. */
     public static java.util.Optional<Chassis> half(RegistryAccess access, BodyData body) {
         com.voidreclaimer.api.body.SectionStats core = Parts.section(body.section(body.coreSocket()));
