@@ -441,6 +441,53 @@ public final class LinkSwapGameTests {
         });
     }
 
+    /**
+     * {@code link break-home} and {@code link mend-home} (the owner's idea n1117h-break-home-debug): broken, the main body in the link
+     * can't be read and the wake refuses it, the rest of the link as it was; mended, it is the same tag again and wakes. Neither acts on
+     * a player with no link, and each refuses what is already so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void breakHomeAndMendHomeMakeTheMainBodyUnreadableAndBack(GameTestHelper helper) {
+        withShell(helper, new BlockPos(76_600, 80, 0), (player, shell) -> {
+            var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+            var dispatcher = player.getServer().getCommands().getDispatcher();
+            String breakHome = "void_reclaimer link break-home " + player.getScoreboardName();
+            String mendHome = "void_reclaimer link mend-home " + player.getScoreboardName();
+            try {
+                helper.assertTrue(dispatcher.execute(breakHome, source) == 0, "broke a main body with no link");
+                helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+                LinkState.Link link = Links.state(player).link().orElseThrow();
+                helper.assertTrue(dispatcher.execute(mendHome, source) == 0, "mended a main body that was not broken");
+                helper.assertTrue(dispatcher.execute(breakHome, source) == 1, "break-home refused");
+                LinkState.Link broken = Links.state(player).link().orElseThrow();
+                helper.assertTrue(BodySnapshot.load(broken.home(), player.registryAccess()).isEmpty(), "the broken main body can still be read");
+                helper.assertTrue(broken.shell().equals(link.shell()) && broken.epoch() == link.epoch() && broken.from().equals(link.from())
+                        && broken.seat().equals(link.seat()) && broken.drone().equals(link.drone()), "break-home changed the link besides its main body");
+                helper.assertTrue(dispatcher.execute(breakHome, source) == 0, "broke it twice");
+                Vec3 at = player.position();
+                helper.assertTrue(Links.wake(player) == Links.Result.HOME_UNREADABLE, "woke into a broken main body");
+                helper.assertTrue(player.position().distanceTo(at) < 0.01, "the player moved");
+                helper.assertTrue(dispatcher.execute(mendHome, source) == 1, "mend-home refused");
+                helper.assertTrue(Links.state(player).link().orElseThrow().home().equals(link.home()), "the mended main body is not the one broken");
+                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the mended main body did not wake");
+                // One damaged by other means, with no body at all, is left alone: there is nothing to move aside.
+                BodyHost back = player.serverLevel().getEntity(shell.getUUID()) instanceof BodyHost found ? found : null;
+                helper.assertTrue(back != null && Links.link(player, back) == Links.Result.LINKED, "no second link");
+                LinkState.Link again = Links.state(player).link().orElseThrow();
+                CompoundTag damaged = again.home().copy();
+                damaged.remove("body");
+                player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(again.shell(), again.epoch(), damaged, again.from())));
+                helper.assertTrue(dispatcher.execute(breakHome, source) == 0 && Links.state(player).link().orElseThrow().home().equals(damaged),
+                        "break-home acted on a main body with no body");
+                player.setData(ModAttachments.LINK, Links.state(player).withLink(again));
+                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the second link did not wake");
+                helper.succeed();
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                helper.fail("the command did not parse: " + e.getMessage());
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aRelogWhileLinkedKeepsTheMainBody(GameTestHelper helper) {
         withShell(helper, new BlockPos(78_500, 80, 0), (player, shell) -> {
