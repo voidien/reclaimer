@@ -60,7 +60,7 @@ public final class IssuedParts {
         return refusal(player, stack) == null;
     }
 
-    /** Why {@code stack} may not go into the body {@code player} is in, or null when it may. */
+    /** Why {@code stack} may not go into the body {@code player} is in, or null when it may: not a shell, nor a frame with a body docked in it. */
     @javax.annotation.Nullable
     public static BodyRules.Check refusal(Player player, ItemStack stack) {
         Integer issue = stack.get(ModDataComponents.ISSUED.get());
@@ -70,7 +70,8 @@ public final class IssuedParts {
         if (issue != current(player)) {
             return BodyRules.Check.OLD_ISSUE;
         }
-        return inShell(player) ? BodyRules.Check.NOT_MAIN_BODY : null;
+        // A frame with a body docked in it is a shell again once the body undocks, so it takes none either (the reviewer, dock-server).
+        return inShell(player) || Bodies.data(player).docked() != null ? BodyRules.Check.NOT_MAIN_BODY : null;
     }
 
     /** Whether {@code player} is linked into a shell: the link on a server; on a client, the home dust cap, which is set only while linked. */

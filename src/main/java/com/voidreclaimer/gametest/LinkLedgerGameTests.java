@@ -213,7 +213,7 @@ public final class LinkLedgerGameTests {
         LinkOutboxGameTests.woken(helper, new BlockPos(143_600, 80, 0), (player, id) -> {
             ServerLevel level = player.serverLevel();
             LinkState state = Links.state(player);
-            player.setData(ModAttachments.LINK, new LinkState(state.link(), state.outboxes(), List.of()));
+            player.setData(ModAttachments.LINK, new LinkState(state.link(), state.outboxes(), List.of(), state.docks()));
             level.save(null, false, false);
             level.save(null, false, false);
             helper.assertTrue(Links.state(player).outbox(id).isEmpty(), "two saves should end the outbox");

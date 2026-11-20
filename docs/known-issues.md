@@ -64,6 +64,11 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. The first two checked 2026-11-19: vanilla's `AbstractHorse.causeFallDamage` (camels take it) and `Llama`'s own never call NeoForge's `onLivingFall`, and `GForceMeter.movedHere` leaves out whatever a player's client steers. (G-force 3b, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
+- Docking: one body docks into one frame for now, no chains (a Drone in a Mech in a Frigate); the save holds them, `Docks` refuses them (`ONE_DOCK`). The Running page row `n1120a-dock-chains`. (dock-server, 2026-11-20)
+- Docking: an older jar of the mod ignores a docked body (save format 2) and drops it at its next save. (dock-server, 2026-11-20)
+- Docking: until the escape pod (modular body PR 2c), a docked main body that dies leaves the frame and the docked body as one wreck. (dock-server, 2026-11-20)
+- Docking: a frame's effects and tether state are not kept through a dock; the two take the frame's yaw and pitch by a teleport, not its body heading; an undock on a deck puts the frame back where the two stood with no hold, as a Titan's split does (untested on a deck). (dock-server, 2026-11-20)
+- Docking: the speed check reads the player's last five server ticks (`FlightTracker.motion`) and the frame's last tick, so a server hitch that bunches a client's moves can refuse a dock once. (dock-server, 2026-11-20)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 

@@ -52,6 +52,7 @@ public final class ServerFlightHandler {
             return;
         }
         FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
+        tracker.saw(player.position());
         if (!ThrusterFlight.isActive(player)) {
             tracker.clear();
             return;
@@ -85,6 +86,7 @@ public final class ServerFlightHandler {
     static void onTeleport(EntityTeleportEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             player.getData(ModAttachments.FLIGHT_TRACKER).clear();
+            player.getData(ModAttachments.FLIGHT_TRACKER).forgetSeen();
         }
     }
 

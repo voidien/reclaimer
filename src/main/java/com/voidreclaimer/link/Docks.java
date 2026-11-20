@@ -1,0 +1,242 @@
+package com.voidreclaimer.link;
+
+import com.mojang.logging.LogUtils;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.body.BodyStats;
+import com.voidreclaimer.api.event.BodyDockEvent;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.tether.TetherData;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.ICancellableEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
+/**
+ * A body docks into a bigger frame of its own and becomes its core, and leaves it again (the modular body; the Modular Body page, rows
+ * {@code n1119k-body-*}; {@code docs/design/body.md}). The main body only, one body in one frame for now ({@link Links.Result#ONE_DOCK}).
+ *
+ * <p>A dock is {@link Links}'s join, and for the same reason: the frame's row on the list says gone in the same write that puts its body
+ * and items on the player, and the player file is saved first, so a copy of the frame a crash leaves on disk gives way. Its items join the
+ * body's, among the waiting items, and its own charge and the docked body's own health wait in the list ({@link LinkState.Dock}): the two
+ * run on the docked core and fly on the frame's health. What else a parked frame holds (an effect on it, a tether's state) is not kept.
+ *
+ * <p>An undock is the split: the frame goes into the outbox before it is put back in the world, under its own id, list row and picker
+ * number at a newer link number, so any older copy on disk stays a stale one. It takes the inventory rows the docked body does not open, and
+ * its charge back; the docked body takes its health back.
+ */
+public final class Docks {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    /** Ticks in a second, for {@code link.dockMostSpeed}. */
+    private static final double TICKS_PER_SECOND = 20.0;
+    /** The main inventory's size: the slots above it (armor, the offhand) stay with the player on an undock. */
+    private static final int MAIN = 36;
+
+    private Docks() {}
+
+    /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
+    public static Links.Result dock(ServerPlayer player, BodyHost frame) {
+        if (!Links.present(player)) {
+            return Links.Result.PLAYER_GONE;
+        }
+        LinkState state = Links.state(player);
+        if (state.linked()) {
+            return Links.Result.ALREADY_LINKED;
+        }
+        if (frame.isRemoved() || frame.isDeadOrDying() || frame.role() != HostRole.SHELL || Links.stale(frame)) {
+            return Links.Result.NOT_A_SHELL;
+        }
+        if (!player.getUUID().equals(frame.owner())) {
+            return Links.Result.NOT_YOURS;
+        }
+        BodyData body = Bodies.data(player);
+        BodyData frameBody = Bodies.data(frame);
+        if (holdsOne(body) || holdsOne(frameBody)) {
+            return Links.Result.ONE_DOCK;
+        }
+        if (!Bodies.chassisKey(body).filter(Bodies.view(frame).chassis()::takes).isPresent()) {
+            return Links.Result.WRONG_FRAME;
+        }
+        if (frame.level() != player.level() || gap(player.getBoundingBox(), frame.getBoundingBox()) > Config.LINK_DOCK_REACH.get()) {
+            return Links.Result.FRAME_TOO_FAR;
+        }
+        if (speedAgainst(player, frame) > Config.LINK_DOCK_MOST_SPEED.get()) {
+            return Links.Result.SPEEDS_DIFFER;
+        }
+        var whole = Bodies.preview(frameBody.withDocked(body), player.registryAccess());
+        if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
+            return Links.Result.CORE_TOO_WEAK;
+        }
+        // A frame parked on a deck gives the two its place there, still parked, as a half does when a body joins up.
+        Hold hold = Holds.of(frame);
+        Vec3 spot = null;
+        if (hold != null && hold.big()) {
+            spot = Holds.parkSpotFor(frame, whole);
+            if (spot == null) {
+                return Links.Result.NO_ROOM;
+            }
+        }
+        if (cancelled(player, new BodyDockEvent.Dock(player, frame.getUUID()))) {
+            return Links.Result.CANCELLED;
+        }
+        BodySnapshot.take(player);
+        BodySnapshot parked = BodySnapshot.of(frame);
+        ModCodecs.Kept<ItemStack> carried = parked.stacks(player.registryAccess());
+        BodyData inner = Bodies.data(player);
+        // Only the outer body's waiting items are handed out, so the docked body's wait with the frame's.
+        BodyData.Unread innerUnread = inner.unread();
+        BodyData docked = frameBody.withDocked(inner.withPending(List.of())
+                        .withUnread(new BodyData.Unread(innerUnread.sections(), innerUnread.modules(), List.of(), innerUnread.docked())))
+                .plusPending(inner.pending()).plusUnreadPending(innerUnread.pending())
+                .plusPending(carried.read()).plusUnreadPending(carried.unread());
+        UUID id = frame.getUUID();
+        // Read again: a listener of the event, or the snapshot tidying the cursor, may have changed the list since.
+        LinkState now = Links.state(player);
+        LinkState.KnownShell known = now.known(id).orElseGet(() -> Links.seen(frame));
+        // A dock left on the list by a body replaced around it (a debug reset) has nothing docked to go back to: one body in one frame.
+        player.setData(ModAttachments.LINK, now.withoutDocks().withoutOutbox(id).withKnown(known.destroyed())
+                .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy())));
+        Bodies.store(player, docked);
+        player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
+        if (spot != null) {
+            // Before the frame goes, whose hold it takes; and before the save, so the player file has the two where they stand.
+            Holds.parkInPlaceOf(player, frame, spot);
+        } else {
+            Links.arrive(player, (ServerLevel) frame.level(), frame.position(), frame.getYRot(), frame.getXRot());
+        }
+        frame.discard();
+        Links.settle(player);
+        Links.saveNow(player.server);
+        Links.tell(new BodyDockEvent.Docked(player, id));
+        return Links.Result.DOCKED;
+    }
+
+    /**
+     * Takes {@code player}'s docked body out of its frame: the frame is a parked shell again where the two stood, with the inventory rows the
+     * docked body does not open, and the player flies the docked body.
+     */
+    public static Links.Result undock(ServerPlayer player) {
+        if (!Links.present(player)) {
+            return Links.Result.PLAYER_GONE;
+        }
+        LinkState state = Links.state(player);
+        if (state.linked()) {
+            return Links.Result.ALREADY_LINKED;
+        }
+        if (Bodies.data(player).docked() == null) {
+            return Links.Result.NOT_DOCKED;
+        }
+        Optional<LinkState.Dock> dock = state.docks().isEmpty() ? Optional.empty() : Optional.of(state.docks().get(state.docks().size() - 1));
+        if (dock.isEmpty()) {
+            LOGGER.warn("{}'s docked body has no dock on the list, so its frame leaves as a new shell", player.getScoreboardName());
+        }
+        UUID id = dock.map(LinkState.Dock::frame).orElseGet(UUID::randomUUID);
+        if (cancelled(player, new BodyDockEvent.Undock(player, id))) {
+            return Links.Result.CANCELLED;
+        }
+        BodySnapshot.take(player);
+        BodyData whole = Bodies.data(player);
+        BodyData inner = whole.docked();
+        BodyData frameBody = whole.withDocked(null);
+        BodyStats innerStats = Bodies.preview(inner, player.registryAccess()).stats();
+        BodyStats frameStats = Bodies.preview(frameBody, player.registryAccess()).stats();
+        int open = innerStats.inventorySlots();
+        Inventory inventory = player.getInventory();
+        ListTag all = new ListTag();
+        inventory.save(all);
+        ListTag left = new ListTag();
+        List<Integer> leaving = new java.util.ArrayList<>();
+        for (Tag entry : all) {
+            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
+            if (slot >= open && slot < MAIN) {
+                left.add(entry.copy());
+                leaving.add(slot);
+            }
+        }
+        float frameEnergy = Math.min(dock.map(LinkState.Dock::frameEnergy).orElse(0f), frameStats.energyCapacity());
+        BodySnapshot frame = new BodySnapshot(frameBody, new EnergyData(frameEnergy, frameStats.energyCapacity(), frameEnergy <= 0f), TetherData.NONE,
+                left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), new ListTag());
+        CompoundTag tag = Links.saved(frame, player);
+        if (tag == null) {
+            return Links.Result.FAILED;
+        }
+        // Read again: a listener of the event, or the snapshot tidying the cursor, may have changed the list since.
+        state = Links.state(player);
+        // The newer of the dock's and the row's: a row that could not be read is dropped from the list, and a copy on disk must still give way.
+        long epoch = dock.isPresent() ? Math.max(dock.get().epoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1 : Links.FIRST_EPOCH;
+        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+        LinkState.Place here = Links.place(player);
+        LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
+        // The row keeps its place on the list, so the frame keeps its picker number.
+        player.setData(ModAttachments.LINK, state.withoutInnermostDock().withOutbox(new LinkState.Outbox(id, epoch, tag, at, false))
+                .withKnown(new LinkState.KnownShell(id, epoch, at, false, false).withRelays(RangeModule.carries(frame))));
+        // One the level won't take stays in the outbox, and is looked for again, though an earlier put-back this session settled its id.
+        Links.restored(player.serverLevel(), at, id, epoch, frame, player).ifPresentOrElse(host -> Outboxes.settled(id), () -> Outboxes.lookAgain(id));
+        for (int slot : leaving) {
+            inventory.setItem(slot, ItemStack.EMPTY);
+        }
+        Bodies.store(player, inner);
+        player.setHealth(Math.max(1f, Math.min(dock.map(LinkState.Dock::health).orElse(player.getMaxHealth()), player.getMaxHealth())));
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
+        player.inventoryMenu.sendAllDataToRemote();
+        // At rest, as any body that arrives: the speed check must not hold the docked body to the speed the frame's thrusters flew.
+        Links.settle(player);
+        Links.saveNow(player.server);
+        Links.tell(new BodyDockEvent.Undocked(player, id));
+        return Links.Result.UNDOCKED;
+    }
+
+    /** Whether {@code body} holds a docked body, one that can't be read included. */
+    private static boolean holdsOne(BodyData body) {
+        return body.docked() != null || !body.unread().docked().isEmpty();
+    }
+
+    /** The shortest way between two boxes, 0 where they touch or overlap. */
+    static double gap(AABB a, AABB b) {
+        double x = Math.max(0.0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+        double y = Math.max(0.0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+        double z = Math.max(0.0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+        return Math.sqrt(x * x + y * y + z * z);
+    }
+
+    /**
+     * How fast {@code player} moves against {@code frame}, in blocks a second: the player as the server has seen it over the last few ticks
+     * ({@code FlightTracker.motion}), the frame over its last tick. Both in the world, so a ship carrying the two carries no speed between them.
+     */
+    static double speedAgainst(ServerPlayer player, BodyHost frame) {
+        Vec3 own = player.getData(ModAttachments.FLIGHT_TRACKER).motion();
+        Vec3 its = frame.position().subtract(frame.xo, frame.yo, frame.zo);
+        return own.subtract(its).length() * TICKS_PER_SECOND;
+    }
+
+    /** An addon's listener that throws counts as a no: nothing has changed yet. */
+    private static <T extends BodyDockEvent & ICancellableEvent> boolean cancelled(ServerPlayer player, T event) {
+        try {
+            return NeoForge.EVENT_BUS.post(event).isCanceled();
+        } catch (RuntimeException e) {
+            LOGGER.error("A listener threw before {} could dock or undock", player.getScoreboardName(), e);
+            return true;
+        }
+    }
+}
