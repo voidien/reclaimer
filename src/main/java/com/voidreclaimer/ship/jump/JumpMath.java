@@ -23,7 +23,7 @@ public record JumpMath(double leastRange, double fePerMassBlock, long chargeRate
 
     /** How far a jump may go at {@code dysonTier}: a Relay's reach there, never under {@link #leastRange}. */
     public double range(SignalMath signal, int dysonTier) {
-        return Math.max(leastRange, signal.relayRange() + signal.dysonBonus(dysonTier));
+        return Math.max(leastRange, signal.relayRange(dysonTier));
     }
 
     /** What a jump of {@code distance} blocks costs a vessel of {@code mass}, in FE, rounded up; nothing for no distance. */
