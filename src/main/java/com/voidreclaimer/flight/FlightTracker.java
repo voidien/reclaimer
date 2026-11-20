@@ -19,6 +19,12 @@ public final class FlightTracker {
     private BodyHeading settled;
     /** What the speed check has made of this player since the tracker began: {@link #clear()} forgets the window, not this. */
     private final SpeedCheckStats stats = new SpeedCheckStats();
+    /**
+     * Where the player was at each of the last few ticks, thrusters or not and a ship's carrying included: what {@link #motion} is read
+     * from. {@link #clear()} keeps it, as it runs each tick off thrusters; a teleport forgets it.
+     */
+    private final ArrayDeque<Vec3> seen = new ArrayDeque<>();
+    private static final int SEEN_TICKS = 5;
 
     public SpeedCheckStats stats() {
         return stats;
@@ -47,6 +53,27 @@ public final class FlightTracker {
         while (positions.size() > window) {
             positions.removeFirst();
         }
+    }
+
+    /** Notes where the player is this tick, flying or not. */
+    void saw(Vec3 position) {
+        seen.addLast(position);
+        while (seen.size() > SEEN_TICKS) {
+            seen.removeFirst();
+        }
+    }
+
+    /** Forgets where the player was seen: a teleport is not a move. */
+    void forgetSeen() {
+        seen.clear();
+    }
+
+    /**
+     * How far the player went a tick, in the world, on average over the last few ticks (a client's moves can come in bunches): zero until two
+     * ticks are seen. What a dock reads the speed against the frame from ({@code link.Docks}).
+     */
+    public Vec3 motion() {
+        return seen.size() < 2 ? Vec3.ZERO : seen.peekLast().subtract(seen.peekFirst()).scale(1.0 / (seen.size() - 1));
     }
 
     public int size() {

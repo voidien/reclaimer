@@ -251,6 +251,38 @@ class ComponentPricesTest {
     }
 
     /**
+     * The Colossus's five pieces and its Core Kit take their components, and pay the rest (Colossus PR 1b). The kit is the Calls' price
+     * (130/100/60/90 dust, 10 plates, a power cell and 2 circuits, 270 s) and takes what its three sections, the torso, the pelvis and the
+     * head, take together, for no more dust than they do.
+     */
+    @Test
+    void theColossusPiecesAndKitTakeTheirComponentsAndPayTheRest() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("colossus_torso", new Priced(70, 55, 32, 48, Map.of("plate", 6, "power_cell", 1))),
+                Map.entry("colossus_pelvis", new Priced(40, 30, 18, 26, Map.of("plate", 4))),
+                Map.entry("colossus_head", new Priced(36, 27, 16, 24, Map.of("circuit", 2))),
+                Map.entry("colossus_hand", new Priced(14, 10, 6, 9, Map.of("plate", 2))),
+                Map.entry("colossus_back_frame", new Priced(28, 22, 12, 18, Map.of("plate", 3, "circuit", 1))),
+                Map.entry("colossus_core_kit", new Priced(130, 100, 60, 90, Map.of("plate", 10, "power_cell", 1, "circuit", 2))));
+        assertPriced(table);
+        assertEquals(270 * 20, recipe("replicator/colossus_core_kit").get("ticks").getAsInt(), "the kit takes 270 s, as the Calls said");
+
+        List<String> parts = List.of("colossus_torso", "colossus_pelvis", "colossus_head");
+        Map<String, Integer> sum = new java.util.TreeMap<>();
+        for (String part : parts) {
+            takenBy(recipe("replicator/" + part)).forEach((kind, count) -> sum.merge(kind, count, Integer::sum));
+        }
+        assertEquals(sum, takenBy(recipe("replicator/colossus_core_kit")), "the kit takes what its three sections take");
+        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+            float singly = 0;
+            for (String part : parts) {
+                singly += dust(recipe("replicator/" + part).getAsJsonObject("cost"), dust);
+            }
+            assertTrue(dust(recipe("replicator/colossus_core_kit").getAsJsonObject("cost"), dust) <= singly, "the kit costs no more " + dust.getPath() + " than its sections");
+        }
+    }
+
+    /**
      * The machines (step 4e) take their components and pay the rest: the Charging Pad and Solar Core Mk II at Expansion, the Launch
      * Controller at the Starship, and the Fabricator's Solar Tracker Mk II (its items first, then a motor and a circuit, no milestone).
      */
