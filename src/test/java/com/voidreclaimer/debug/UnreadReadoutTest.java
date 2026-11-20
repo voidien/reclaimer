@@ -20,6 +20,8 @@ class UnreadReadoutTest {
     void aBodysLineCountsEachKindOfUnreadEntry() {
         BodyData.Unread unread = new BodyData.Unread(List.of(ENTRY), List.of(ENTRY, ENTRY), List.of());
         assertEquals("Unread parts kept: 3 (1 section, 2 modules, 0 items to hand back); a missing addon?", UnreadReadout.body(unread));
+        BodyData.Unread docked = new BodyData.Unread(List.of(), List.of(), List.of(ENTRY), List.of(ENTRY));
+        assertEquals("Unread parts kept: 2 (0 sections, 0 modules, 1 item to hand back, 1 docked body); a missing addon?", UnreadReadout.body(docked));
     }
 
     @Test

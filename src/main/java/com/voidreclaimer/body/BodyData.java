@@ -30,6 +30,10 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Saves from before body sections (a {@code frame} and {@code parts} per kind) migrate on load
  * ({@link BodyMigration}).
+ *
+ * <p>A smaller body docked into this frame as its core ({@link #docked()}, the Modular Body page, rows {@code n1119k-body-*}) is saved
+ * whole inside it, under {@code docked}, and may hold one of its own: a Drone in a Mech in a Frigate. Whatever makes a body from another
+ * body passes it on, as it does the entries kept unread.
  */
 public final class BodyData implements BodyParts {
     /** A module position: mount {@code index} of {@code kind} on the section in {@code socket}. */
@@ -80,6 +84,9 @@ public final class BodyData implements BodyParts {
             Cosmetics.CODEC.lenientOptionalFieldOf("cosmetics", Cosmetics.DEFAULT).forGetter(BodyData::cosmetics),
             ModCodecs.keepingUnread(ItemStack.OPTIONAL_CODEC, "an item a body was handing back").lenientOptionalFieldOf("pending", ModCodecs.Kept.none())
                     .forGetter(data -> new ModCodecs.Kept<>(data.pending, data.unread.pending())),
+            // Since FORMAT 2. Lazy, as it is this codec.
+            ModCodecs.keepingFirst(Codec.lazyInitialized(() -> BodyData.CODEC), "a docked body").lenientOptionalFieldOf("docked", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.docked == null ? List.of() : List.of(data.docked), data.unread.docked())),
             // Pre-section saves. Never written (defaults are omitted).
             ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("frame", ItemStack.EMPTY).forGetter(data -> ItemStack.EMPTY),
             Codec.unboundedMap(ModuleKind.CODEC, ItemStack.OPTIONAL_CODEC.listOf()).lenientOptionalFieldOf("parts", Map.of())
@@ -88,7 +95,8 @@ public final class BodyData implements BodyParts {
             Codec.INT.optionalFieldOf("format", 0).forGetter(data -> BodyData.FORMAT)
     ).apply(instance, BodyData::decode));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, BodyData> STREAM_CODEC = StreamCodec.composite(
+    /** The body without what is docked in it: a composite takes six fields at most. */
+    private static final StreamCodec<RegistryFriendlyByteBuf, BodyData> OWN_STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, BodyData::coreSocket,
             SectionEntry.STREAM_CODEC.apply(ByteBufCodecs.list()), BodyData::sectionEntries,
             ModuleEntry.STREAM_CODEC.apply(ByteBufCodecs.list()), BodyData::moduleEntries,
@@ -97,30 +105,45 @@ public final class BodyData implements BodyParts {
             ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()), BodyData::pending,
             (core, sections, modules, tool, looks, pending) -> new BodyData(core, toSectionMap(sections), toModuleMap(modules), tool, looks, pending));
 
+    /** To the client (the body attachment's sync): the body and what is docked in it, without the entries kept unread. */
+    public static final StreamCodec<RegistryFriendlyByteBuf, BodyData> STREAM_CODEC = StreamCodec.recursive(self -> StreamCodec.composite(
+            OWN_STREAM_CODEC, body -> body,
+            ByteBufCodecs.optional(self), body -> java.util.Optional.ofNullable(body.docked),
+            (body, docked) -> body.withDocked(docked.orElse(null))));
+
     public static final BodyData EMPTY = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of());
 
     /**
      * The save format. 1 since a Titan's neck took a second core mount (the owner's answer, 2026-11-12): a body saved before it has that
-     * mount empty, which a core mount never is, so {@link #withCoresFilled} puts a Core Mk I there once, as it loads.
+     * mount empty, which a core mount never is, so {@link #withCoresFilled} puts a Core Mk I there once, as it loads. 2 since a body can
+     * hold a docked one ({@code docked}); a body saved before has nothing docked, and reads as it did.
      */
-    static final int FORMAT = 1;
+    static final int FORMAT = 2;
 
     /**
      * Saved entries that couldn't be read, such as parts from a mod that has gone, each as it was saved: kept and written back, so they
-     * come back when their mod does (extensibility rule 9). Nothing in the game sees them, and the client never gets them.
+     * come back when their mod does (extensibility rule 9). Nothing in the game sees them, and the client never gets them. {@code docked}
+     * holds a docked body that can't be read, or one more than the one docked (a hand edit).
      */
-    public record Unread(List<Tag> sections, List<Tag> modules, List<Tag> pending) {
-        public static final Unread NONE = new Unread(List.of(), List.of(), List.of());
+    public record Unread(List<Tag> sections, List<Tag> modules, List<Tag> pending, List<Tag> docked) {
+        public static final Unread NONE = new Unread(List.of(), List.of(), List.of(), List.of());
 
         public Unread {
             sections = sections.stream().map(Tag::copy).toList();
             modules = modules.stream().map(Tag::copy).toList();
             pending = pending.stream().map(Tag::copy).toList();
+            docked = docked.stream().map(Tag::copy).toList();
+        }
+
+        /** With no docked body kept. */
+        public Unread(List<Tag> sections, List<Tag> modules, List<Tag> pending) {
+            this(sections, modules, pending, List.of());
         }
 
         /** Both bodies' unread entries, as when a body's halves join again. */
         public Unread plus(Unread other) {
-            return new Unread(both(sections, other.sections), both(modules, other.modules), both(pending, other.pending));
+            return new Unread(both(sections, other.sections), both(modules, other.modules), both(pending, other.pending),
+                    both(docked, other.docked));
         }
 
         private static List<Tag> both(List<Tag> a, List<Tag> b) {
@@ -138,18 +161,25 @@ public final class BodyData implements BodyParts {
     private final List<ItemStack> pending;
     private final Unread unread;
     @Nullable
+    private final BodyData docked;
+    @Nullable
     private volatile BodyStats stats;
 
+    /** A new body: nothing kept unread, nothing docked. */
     public BodyData(String coreSocket, Map<String, ItemStack> sections, Map<Mount, ItemStack> modules, int activeTool,
                     Cosmetics cosmetics, List<ItemStack> pending) {
-        this(coreSocket, sections, modules, activeTool, cosmetics, pending, Unread.NONE);
+        this(coreSocket, sections, modules, activeTool, cosmetics, pending, Unread.NONE, null);
     }
 
-    /** With {@code unread}, entries kept as saved: whatever makes a body from another body passes them on, or they go. */
+    /**
+     * With {@code unread}, entries kept as saved, and {@code docked}, the body docked in this one: whatever makes a body from another body
+     * passes both on, or they go.
+     */
     public BodyData(String coreSocket, Map<String, ItemStack> sections, Map<Mount, ItemStack> modules, int activeTool,
-                    Cosmetics cosmetics, List<ItemStack> pending, Unread unread) {
+                    Cosmetics cosmetics, List<ItemStack> pending, Unread unread, @Nullable BodyData docked) {
         this.coreSocket = coreSocket;
         this.unread = unread;
+        this.docked = docked;
         Map<String, ItemStack> s = new LinkedHashMap<>();
         sections.forEach((socket, stack) -> {
             if (!stack.isEmpty()) {
@@ -170,10 +200,13 @@ public final class BodyData implements BodyParts {
     }
 
     private static BodyData decode(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
-                                   int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ItemStack legacyFrame,
-                                   Map<ModuleKind, List<ItemStack>> legacyParts, int format) {
+                                   int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ModCodecs.Kept<BodyData> docked,
+                                   ItemStack legacyFrame, Map<ModuleKind, List<ItemStack>> legacyParts, int format) {
         BodyData body = read(coreSocket, sections, modules, activeTool, cosmetics, pending, legacyFrame, legacyParts);
-        return format < 1 ? withCoresFilled(body) : body;
+        body = format < 1 ? withCoresFilled(body) : body;
+        Unread unread = body.unread;
+        return new BodyData(body.coreSocket, body.sections, body.modules, body.activeTool, body.cosmetics, body.pending,
+                new Unread(unread.sections, unread.modules, unread.pending, docked.unread()), docked.read().isEmpty() ? null : docked.read().get(0));
     }
 
     private static BodyData read(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
@@ -202,7 +235,7 @@ public final class BodyData implements BodyParts {
             }
         });
         return new BodyData(coreSocket, sectionMap, moduleMap, activeTool, cosmetics, handBack,
-                new Unread(sections.unread(), modules.unread(), pending.unread()));
+                new Unread(sections.unread(), modules.unread(), pending.unread()), null);
     }
 
     /**
@@ -233,7 +266,7 @@ public final class BodyData implements BodyParts {
             }
         });
         return modules.size() == body.modules.size() ? body
-                : new BodyData(body.coreSocket, body.sections, modules, body.activeTool, body.cosmetics, body.pending, body.unread);
+                : new BodyData(body.coreSocket, body.sections, modules, body.activeTool, body.cosmetics, body.pending, body.unread, body.docked);
     }
 
     private static Map<String, ItemStack> toSectionMap(List<SectionEntry> entries) {
@@ -251,6 +284,50 @@ public final class BodyData implements BodyParts {
     /** Saved entries that couldn't be read, kept as saved. */
     public Unread unread() {
         return unread;
+    }
+
+    /** The body docked in this frame as its core, or {@code null}. It may hold one of its own. */
+    @Nullable
+    public BodyData docked() {
+        return docked;
+    }
+
+    /**
+     * This body and every body docked inside it, outermost first: what holds a body's items (a wreck, the item census) walks them all,
+     * as each holds its own.
+     */
+    public List<BodyData> bodies() {
+        List<BodyData> all = new ArrayList<>();
+        for (BodyData body = this; body != null; body = body.docked) {
+            all.add(body);
+        }
+        return all;
+    }
+
+    /**
+     * The items saved in {@code body}, the tag of a body that can't be read (as {@link Unread#docked} keeps one), as they were saved: each
+     * section's and module's {@code item}, each waiting item, and those of the bodies docked in it, so a wreck or a drone that takes such a
+     * body's things takes them whole. Anything that isn't a body's shape gives none.
+     */
+    public static List<Tag> savedItems(Tag body) {
+        List<Tag> items = new ArrayList<>();
+        if (body instanceof net.minecraft.nbt.CompoundTag compound) {
+            for (String key : List.of("sections", "modules")) {
+                ModCodecs.entriesOf(compound.get(key)).forEach(entry -> {
+                    if (entry instanceof net.minecraft.nbt.CompoundTag inEntry && inEntry.get("item") instanceof net.minecraft.nbt.CompoundTag item
+                            && !item.isEmpty()) {
+                        items.add(item.copy());
+                    }
+                });
+            }
+            ModCodecs.entriesOf(compound.get("pending")).forEach(entry -> {
+                if (entry instanceof net.minecraft.nbt.CompoundTag item && !item.isEmpty()) {
+                    items.add(item.copy());
+                }
+            });
+            ModCodecs.entriesOf(compound.get("docked")).forEach(inner -> items.addAll(savedItems(inner)));
+        }
+        return items;
     }
 
     private List<SectionEntry> sectionEntries() {
@@ -345,34 +422,34 @@ public final class BodyData implements BodyParts {
     public BodyData withSection(String socket, ItemStack stack) {
         Map<String, ItemStack> copy = new LinkedHashMap<>(sections);
         copy.put(socket, com.voidreclaimer.relic.Artifact.seen(stack));
-        return new BodyData(coreSocket, copy, modules, activeTool, cosmetics, pending, unread);
+        return new BodyData(coreSocket, copy, modules, activeTool, cosmetics, pending, unread, docked);
     }
 
     public BodyData withCoreSocket(String socket) {
-        return new BodyData(socket, sections, modules, activeTool, cosmetics, pending, unread);
+        return new BodyData(socket, sections, modules, activeTool, cosmetics, pending, unread, docked);
     }
 
     public BodyData withModule(Mount mount, ItemStack stack) {
         Map<Mount, ItemStack> copy = new LinkedHashMap<>(modules);
         copy.put(mount, com.voidreclaimer.relic.Artifact.seen(stack));
-        return new BodyData(coreSocket, sections, copy, activeTool, cosmetics, pending, unread);
+        return new BodyData(coreSocket, sections, copy, activeTool, cosmetics, pending, unread, docked);
     }
 
     public BodyData withActiveTool(int index) {
-        return new BodyData(coreSocket, sections, modules, index, cosmetics, pending, unread);
+        return new BodyData(coreSocket, sections, modules, index, cosmetics, pending, unread, docked);
     }
 
     public BodyData withCosmetics(Cosmetics value) {
-        return new BodyData(coreSocket, sections, modules, activeTool, value, pending, unread);
+        return new BodyData(coreSocket, sections, modules, activeTool, value, pending, unread, docked);
     }
 
     public BodyData withPending(List<ItemStack> value) {
-        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, value, unread);
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, value, unread, docked);
     }
 
     /** With {@code value} as the entries kept as saved, as when a wreck takes them into its loot. */
     public BodyData withUnread(Unread value) {
-        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, value);
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, value, docked);
     }
 
     /** With {@code more} kept as saved among what it hands back: items that can't be read whole (a mod gone), which come back with their mod. */
@@ -386,7 +463,12 @@ public final class BodyData implements BodyParts {
         return withPending(all);
     }
 
-    /** Same content (item stacks compared by item, count and components). */
+    /** With {@code value} docked in this frame as its core ({@code null}: nothing docked). What was docked before is the caller's to keep. */
+    public BodyData withDocked(@Nullable BodyData value) {
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, unread, value);
+    }
+
+    /** Same content (item stacks compared by item, count and components), and the same body docked in it. */
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -397,7 +479,7 @@ public final class BodyData implements BodyParts {
         }
         return coreSocket.equals(other.coreSocket) && activeTool == other.activeTool && cosmetics.equals(other.cosmetics)
                 && sameStacks(sections, other.sections) && sameStacks(modules, other.modules)
-                && ItemStack.listMatches(pending, other.pending) && unread.equals(other.unread);
+                && ItemStack.listMatches(pending, other.pending) && unread.equals(other.unread) && java.util.Objects.equals(docked, other.docked);
     }
 
     private static <K> boolean sameStacks(Map<K, ItemStack> a, Map<K, ItemStack> b) {
@@ -414,6 +496,7 @@ public final class BodyData implements BodyParts {
 
     @Override
     public int hashCode() {
-        return new HashMap<>(Map.of("core", coreSocket, "sections", sections.keySet(), "modules", modules.keySet())).hashCode();
+        return 31 * new HashMap<>(Map.of("core", coreSocket, "sections", sections.keySet(), "modules", modules.keySet())).hashCode()
+                + java.util.Objects.hashCode(docked);
     }
 }
