@@ -2308,6 +2308,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
+        add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");

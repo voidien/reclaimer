@@ -66,7 +66,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
 - Docking: one body docks into one frame for now, no chains (a Drone in a Mech in a Frigate); the save holds them, `Docks` refuses them (`ONE_DOCK`). The Running page row `n1120a-dock-chains`. (dock-server, 2026-11-20)
 - Docking: an older jar of the mod ignores a docked body (save format 2) and drops it at its next save. (dock-server, 2026-11-20)
-- Docking: until the escape pod (modular body PR 2c), a docked main body that dies leaves the frame and the docked body as one wreck. (dock-server, 2026-11-20)
+- Docking: the escape pod throws the docked body clear by setting its speed from the server, which the client's own flight may soften; an escape has no `Undock` event before it, so an addon cannot stop one (it can call off the death itself, first in line). (dock-escape, 2026-11-20)
 - Docking: a frame's effects and tether state are not kept through a dock; the two take the frame's yaw and pitch by a teleport, not its body heading; an undock on a deck puts the frame back where the two stood with no hold, as a Titan's split does (untested on a deck). (dock-server, 2026-11-20)
 - Docking: the speed check reads the player's last five server ticks (`FlightTracker.motion`) and the frame's last tick, so a server hitch that bunches a client's moves can refuse a dock once. (dock-server, 2026-11-20)
 
