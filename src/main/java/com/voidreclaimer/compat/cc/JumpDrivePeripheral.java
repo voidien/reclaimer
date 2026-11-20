@@ -2,7 +2,7 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
-import com.voidreclaimer.ship.jump.JumpPlaces;
+import com.voidreclaimer.ship.jump.JumpList;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -95,16 +95,13 @@ public final class JumpDrivePeripheral implements GenericPeripheral {
         if (!(drive.getLevel() instanceof ServerLevel level)) {
             return out;
         }
-        Optional<JumpPlaces> places = Jumps.placesOf(level.getServer(), drive);
+        List<JumpList.Place> places = Jumps.placesOf(level.getServer(), drive);
         if (places.isEmpty()) {
             return out;
         }
         Jumps.Look look = Jumps.lookFrom(level, drive);
-        for (JumpPlaces.Mark mark : places.get().marks()) {
-            out.add(describe(look, mark.name(), "mark", mark.dimension(), mark.at()));
-        }
-        for (JumpPlaces.Known known : places.get().known()) {
-            out.add(describe(look, known.name(), known.kind().toString(), known.dimension(), known.lastSeen()));
+        for (JumpList.Place place : places) {
+            out.add(describe(look, place.name(), place.kind(), place.dimension(), place.at()));
         }
         return out;
     }
@@ -118,7 +115,7 @@ public final class JumpDrivePeripheral implements GenericPeripheral {
         if (!(drive.getLevel() instanceof ServerLevel level)) {
             return MethodResult.of(false, JumpRefusal.NO_VESSEL.key());
         }
-        Optional<JumpPlaces.Target> target = Jumps.placesOf(level.getServer(), drive).flatMap(places -> places.named(name));
+        Optional<JumpList.Place> target = JumpList.named(Jumps.placesOf(level.getServer(), drive), name);
         JumpRefusal refusal = target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE : Jumps.lookFrom(level, drive).refusal(target.get().dimension(), target.get().at());
         return answer(refusal);
     }

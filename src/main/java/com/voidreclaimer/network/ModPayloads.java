@@ -49,6 +49,8 @@ public final class ModPayloads {
         registrar.playToServer(PickShellPayload.TYPE, PickShellPayload.STREAM_CODEC, PickShellPayload::handle);
         registrar.playToServer(OpenFarScreenPayload.TYPE, OpenFarScreenPayload.STREAM_CODEC, OpenFarScreenPayload::handle);
         registrar.playToServer(AskFarScreensPayload.TYPE, AskFarScreensPayload.STREAM_CODEC, AskFarScreensPayload::handle);
+        registrar.playToServer(AskJumpListPayload.TYPE, AskJumpListPayload.STREAM_CODEC, AskJumpListPayload::handle);
+        registrar.playToServer(ChooseJumpPayload.TYPE, ChooseJumpPayload.STREAM_CODEC, ChooseJumpPayload::handle);
         registrar.playToServer(HopShellPayload.TYPE, HopShellPayload.STREAM_CODEC, HopShellPayload::handle);
         registrar.playToServer(RecoverShellPayload.TYPE, RecoverShellPayload.STREAM_CODEC, RecoverShellPayload::handle);
         registrar.playToClient(LaunchStreakPayload.TYPE, LaunchStreakPayload.STREAM_CODEC, LaunchStreakPayload::handle);
@@ -74,6 +76,7 @@ public final class ModPayloads {
         registrar.playToClient(RelicScanPayload.Result.TYPE, RelicScanPayload.Result.STREAM_CODEC, RelicScanPayload.Result::handle);
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
+        registrar.playToClient(JumpListPayload.TYPE, JumpListPayload.STREAM_CODEC, JumpListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
         registrar.playToClient(DeathCoresPayload.TYPE, DeathCoresPayload.STREAM_CODEC, DeathCoresPayload::handle);
         registrar.playToServer(BlueprintFilePayload.TYPE, BlueprintFilePayload.STREAM_CODEC, BlueprintFilePayload::handle);

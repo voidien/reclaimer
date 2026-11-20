@@ -55,6 +55,7 @@ public final class JumpGoGameTests {
     private static final BlockPos RULES = new BlockPos(561_000, 230, 0);
     private static final BlockPos BLOCKED = new BlockPos(563_000, 230, 0);
     private static final BlockPos COMPUTER = new BlockPos(565_000, 230, 0);
+    private static final BlockPos LIST = new BlockPos(567_000, 230, 0);
 
     private JumpGoGameTests() {}
 
@@ -336,6 +337,57 @@ public final class JumpGoGameTests {
                 });
             });
         }));
+    }
+
+    /**
+     * The pilot's list (jump drive PR 5): read aboard, each place with its distance, cost and why not, and the vessel's drives; a choice
+     * from it spools and the list shows the spool; a cancel from it stops it. Off the vessel and out of the drive's reach it reads no vessel.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aPilotsListShowsEachPlaceWithItsDistanceCostAndWhyNot(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, LIST, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, LIST, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                JumpDriveBlockEntity drive = driveOn(space, deck);
+                long buffer = Config.JUMP_BUFFER.get();
+                charge(space, drive, buffer);
+                ServerPlayer pilot = seatedAt(helper, space, deck);
+                ServerPlayer away = TestPlayers.survivalInDeepSpace(helper, LIST.getX() + 40.5, LIST.getY(), LIST.getZ() + 0.5);
+                Vec3 start = middle(deck);
+                JumpPlaces places = JumpPlaces.EMPTY
+                        .withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 600)), 32).orElseThrow()
+                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow();
+                pilot.setData(ModAttachments.JUMP_PLACES, places);
+                away.setData(ModAttachments.JUMP_PLACES, places);
+                try {
+                    var list = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
+                    helper.assertTrue(list.aboard() && list.pool().drives() == 1 && list.pool().stored() == buffer && list.spool().isEmpty(), "the list's vessel reads " + list);
+                    helper.assertTrue(list.rows().size() == 2 && list.rows().get(0).name().equals("Near") && list.rows().get(0).ready()
+                            && Math.abs(list.rows().get(0).distance() - 600) < 0.01 && list.rows().get(0).cost() > 0
+                            && list.rows().get(1).reason().equals("too_far"), "the rows read " + list.rows());
+                    var far = com.voidreclaimer.ship.jump.JumpList.payloadFor(away, drive.getBlockPos());
+                    helper.assertTrue(!far.aboard() && far.rows().get(0).reason().equals("no_vessel"), "a player out of reach read the vessel: " + far);
+                    Vec3 atDrive = com.voidreclaimer.ship.Ships.worldCentre(space, drive.getBlockPos());
+                    away.teleportTo(atDrive.x, atDrive.y + 2, atDrive.z);
+                    var beside = com.voidreclaimer.ship.jump.JumpList.payloadFor(away, drive.getBlockPos());
+                    helper.assertTrue(beside.aboard() && beside.rows().get(0).reason().equals("not_seated") && beside.rows().get(1).reason().equals("too_far"),
+                            "a player beside the drive, not at its Helm, read " + beside.rows());
+                    com.voidreclaimer.ship.jump.JumpList.choose(pilot, "near", false);
+                    var spooling = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
+                    helper.assertTrue(Jumps.spooling(id) != null && spooling.spool().equals("Near") && spooling.spoolTicks() > 0
+                            && spooling.rows().get(0).reason().equals("spooling"), "the choice did not spool: " + spooling);
+                    com.voidreclaimer.ship.jump.JumpList.choose(pilot, "", true);
+                    helper.assertTrue(Jumps.spooling(id) == null, "the cancel did not stop the spool");
+                    helper.succeed();
+                } finally {
+                    tidy(space, deck, pilot);
+                    TestPlayers.remove(away);
+                }
+            });
+        });
     }
 
     private static ServerLevel space(GameTestHelper helper) {
