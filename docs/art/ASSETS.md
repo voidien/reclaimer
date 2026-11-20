@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 155 | 144 | 0 | 3 | 8 | 0 |
+| Blocks | 156 | 145 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -293,7 +293,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (155)
+### Blocks (156)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -362,6 +362,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
 | storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | placeholder | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL) |  |
 | hull_battery | `block/hull_battery.png` | 16x16 | no | placeholder | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on) |  |
+| jump_drive | `block/jump_drive.png` | 16x16 | no | placeholder | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on) |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | placeholder | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |

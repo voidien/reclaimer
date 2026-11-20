@@ -16,7 +16,7 @@ public final class SweepTrace {
     public static final int STEPS = 40;
 
     /** Something a step did to the ship. */
-    public sealed interface Event permits Slowed, Stopped, Pushed {
+    public sealed interface Event permits Slowed, Stopped, Pushed, Turned {
         /** The pass of the step it came in, from 1. */
         int pass();
     }
@@ -29,6 +29,16 @@ public final class SweepTrace {
 
     /** Another ship, {@code by}, stopped against it and gave it {@code given} blocks a second. */
     public record Pushed(int pass, String by, double given) implements Event {}
+
+    /**
+     * Its turn drove the touching point into {@code with} at {@code closing} blocks a second, and the turn stop took {@code x}, {@code y} and
+     * {@code z} off its spin (radians a second about the world's axes, the one change), so its turning energy went from {@code energyBefore}
+     * to {@code energyAfter} (NaN with no mass tracker). {@code weighed} is whether that change was the push's, weighed by its inertia, and
+     * not the smallest change of spin; {@code swing} is how fast the change moves its furthest block, in blocks a second, and {@code again}
+     * and {@code crash} whether that was past what the sweep looks at again and past what counts as a turn stop for the crash.
+     */
+    public record Turned(int pass, String with, double closing, double x, double y, double z, double energyBefore, double energyAfter, double swing,
+                         boolean weighed, boolean again, boolean crash) implements Event {}
 
     /** One physics step. Filled in while the step is swept, and after it with what was given back. */
     public static final class Step {
@@ -111,6 +121,7 @@ public final class SweepTrace {
         int slowed = 0;
         int stopped = 0;
         int pushed = 0;
+        int turned = 0;
         int unchanged = 0;
         int passes = 0;
         int fast = 0;
@@ -126,6 +137,7 @@ public final class SweepTrace {
                     case Slowed s -> slowed++;
                     case Stopped s -> stopped++;
                     case Pushed p -> pushed++;
+                    case Turned t -> turned++;
                 }
             }
             unchanged += step.unchanged;
@@ -140,7 +152,8 @@ public final class SweepTrace {
         }
         return String.format(Locale.ROOT, "In all: %d fast, slowed %d (to %.3f of a step at least), stopped %d, pushed %d, %d met with no change, "
                         + "passes up to %d, %.0f µs a fast step; given back %.1f b/s, a contact took %.1f", fast, slowed, least, stopped, pushed, unchanged,
-                passes, fast == 0 ? 0.0 : (double) micros / fast, given, took) + (ranOut > 0 ? "; RAN OUT of passes in " + ranOut + " steps" : "");
+                passes, fast == 0 ? 0.0 : (double) micros / fast, given, took) + (ranOut > 0 ? "; RAN OUT of passes in " + ranOut + " steps" : "")
+                + (turned > 0 ? "; " + turned + " turn " + (turned == 1 ? "stop" : "stops") : "");
     }
 
     private static void quietLine(List<Step> quiet, List<String> lines) {
@@ -171,6 +184,7 @@ public final class SweepTrace {
                 case Slowed s -> String.format(Locale.ROOT, "pass %d met %s %.2f through, goes %.3f of its step", s.pass(), s.with(), s.time(), s.share());
                 case Stopped s -> String.format(Locale.ROOT, "pass %d stopped against %s, closing %.1f, lost %.1f", s.pass(), s.with(), s.closing(), s.taken());
                 case Pushed p -> String.format(Locale.ROOT, "pass %d pushed by %s, %.1f", p.pass(), p.by(), p.given());
+                case Turned t -> turned(t);
             });
         }
         if (step.unchanged > 0) {
@@ -189,6 +203,16 @@ public final class SweepTrace {
             line.append(String.format(Locale.ROOT, "; after: %.1f held back, %.1f given back, a contact took %.1f", step.held, step.given, step.took));
         }
         return line.toString();
+    }
+
+    /** A turn stop: the change of spin about each world axis in degrees a second, the energy before and after, and which way it was done. */
+    private static String turned(Turned t) {
+        String energy = Double.isNaN(t.energyBefore()) || Double.isNaN(t.energyAfter()) ? ""
+                : String.format(Locale.ROOT, ", turning energy %.1f to %.1f", t.energyBefore(), t.energyAfter());
+        return String.format(Locale.ROOT, "pass %d turn-stopped against %s, closing %.1f, spin changed by x %.1f, y %.1f, z %.1f °/s%s; %s, its furthest block "
+                        + "swung %.1f b/s: %s, %s", t.pass(), t.with(), t.closing(), Math.toDegrees(t.x()), Math.toDegrees(t.y()), Math.toDegrees(t.z()),
+                energy, t.weighed() ? "weighed by its inertia (the smallest change would have added energy)" : "the smallest change of spin", t.swing(),
+                t.again() ? "looked at again" : "settled", t.crash() ? "counts as a turn stop for the crash" : "under the crash's gate");
     }
 
     private static String when(Step step) {

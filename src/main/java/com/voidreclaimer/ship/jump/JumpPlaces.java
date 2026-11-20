@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -112,6 +113,19 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
         return marks.stream().filter(mark -> mark.name().equalsIgnoreCase(name)).findFirst();
     }
 
+    /** A place to jump to: its name as the player knows it, its level and its point. */
+    public record Target(String name, ResourceKey<Level> dimension, Vec3 at) {}
+
+    /** The place named {@code name}, ignoring case: a mark of the player's first, then a known place, the first listed of either. */
+    public Optional<Target> named(String name) {
+        Optional<Target> marked = mark(name).map(mark -> new Target(mark.name(), mark.dimension(), mark.at()));
+        if (marked.isPresent()) {
+            return marked;
+        }
+        return known.stream().filter(place -> place.name().equalsIgnoreCase(name)).findFirst()
+                .map(place -> new Target(place.name(), place.dimension(), place.lastSeen()));
+    }
+
     /**
      * With {@code mark} added, or put in place of the one with its name; empty when that would be more than {@code most} marks, so a
      * new mark past the last is refused, never one dropped for it. Empty too for a mark whose name is empty once clean.
@@ -157,6 +171,23 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
         }
         next.add(place);
         return new JumpPlaces(marks, next, unreadMarks);
+    }
+
+    /**
+     * After a look round: each of {@code near}, the places a body of the player's is near now, becomes known, and each place known
+     * already that {@code listed} (the level's lists) still has takes its name and place from there. The same object when nothing changed.
+     */
+    public JumpPlaces seen(Collection<Known> near, Collection<Known> listed) {
+        JumpPlaces next = this;
+        for (Known place : listed) {
+            if (next.known.stream().anyMatch(place::same)) {
+                next = next.withKnown(place);
+            }
+        }
+        for (Known place : near) {
+            next = next.withKnown(place);
+        }
+        return next;
     }
 
     private int indexOf(String name) {

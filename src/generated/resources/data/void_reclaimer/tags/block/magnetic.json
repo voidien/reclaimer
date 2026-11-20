@@ -22,6 +22,7 @@
     "void_reclaimer:wired_hull_plate",
     "void_reclaimer:wired_conduit",
     "void_reclaimer:hull_battery",
+    "void_reclaimer:jump_drive",
     {
       "id": "create:adjustable_chain_gearshift",
       "required": false

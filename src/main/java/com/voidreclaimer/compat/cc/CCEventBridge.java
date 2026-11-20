@@ -19,6 +19,7 @@ import com.voidreclaimer.api.event.ShipCrashEvent;
 import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipHitEvent;
+import com.voidreclaimer.api.event.ShipJumpEvent;
 import com.voidreclaimer.api.event.ShipRestedEvent;
 import com.voidreclaimer.api.event.ShipResumeEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
@@ -29,6 +30,7 @@ import com.voidreclaimer.api.event.VillagerArrivedEvent;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -178,6 +180,12 @@ public final class CCEventBridge {
     public static final String VESSEL_LEFT = "vr_vessel_left";
     /** A listening Vessel Sensor could not pay for a check: what a check takes and what it has, in Forge Energy. Told once until a check goes through. */
     public static final String VESSEL_SENSOR_UNPOWERED = "vr_vessel_sensor_unpowered";
+    /** This Jump Drive's vessel started spooling for a jump (jump drive PR 4b): the place's name, the seconds to the jump and its cost in FE. */
+    public static final String JUMP_SPOOLING = "vr_jump_spooling";
+    /** This Jump Drive's vessel's spool ended with no jump: the place's name and why ({@code cancelled}, {@code not_charged}, ...). */
+    public static final String JUMP_STOPPED = "vr_jump_stopped";
+    /** This Jump Drive's vessel jumped: the place's name, the blocks it went and the FE it paid. */
+    public static final String JUMPED = "vr_jumped";
 
     /** The crashes of this tick that are still to tell, by ship, in the order they began. The server's thread only. */
     private static final Map<UUID, Crash> CRASHES = new LinkedHashMap<>();
@@ -504,6 +512,27 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         CRASHES.clear();
+    }
+
+    @SubscribeEvent
+    static void onJumpSpooling(ShipJumpEvent.Spooling event) {
+        toDrives(event.getLevel(), event.getShip(), JUMP_SPOOLING, event.getPlace(), event.getTicks() / 20.0, event.getCost());
+    }
+
+    @SubscribeEvent
+    static void onJumpStopped(ShipJumpEvent.Stopped event) {
+        toDrives(event.getLevel(), event.getShip(), JUMP_STOPPED, event.getPlace(), event.getReason());
+    }
+
+    @SubscribeEvent
+    static void onJumped(ShipJumpEvent.Post event) {
+        toDrives(event.getLevel(), event.getShip(), JUMPED, event.getPlace(), event.getFrom().distanceTo(event.getTo()), event.getCost());
+    }
+
+    /** Queues {@code event} on every computer listening to a Jump Drive built into {@code ship}. */
+    private static int toDrives(ServerLevel level, UUID ship, String event, Object... values) {
+        return ListeningComputers.queueWhere(level, pos -> ship.equals(Ships.idAt(level, pos)) && level.getBlockEntity(pos) instanceof JumpDriveBlockEntity,
+                event, values);
     }
 
     /** Queues {@code event} on every computer listening to a Helm built into {@code ship}. */
