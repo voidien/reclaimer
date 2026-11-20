@@ -277,12 +277,12 @@ public final class Jumps {
     }
 
     /**
-     * Whether {@code entity} is a loose thing a jump moves itself: alive, no spectator, riding nothing, and held to no vessel (one held to
-     * this one Sable carries with it, and one held to another stays with that one). Seated riders and the seats live in the ship's plot,
-     * never in its box.
+     * Whether {@code entity} is a loose thing a jump moves itself: alive, no spectator, riding nothing and ridden by nothing, and held to no
+     * vessel (one held to this one Sable carries with it, and one held to another stays with that one). A seat with someone in it, a
+     * Helm's among them, goes with its block, and its rider with it.
      */
     private static boolean loose(Entity entity) {
-        return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && Holds.of(entity) == null;
+        return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && !entity.isVehicle() && Holds.of(entity) == null;
     }
 
     /** Moves {@code entity} by {@code by}, keeping its speed and the way it faces; a player's own client is moved relative, so it keeps its drift. */
