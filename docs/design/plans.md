@@ -182,7 +182,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Causes:** crashes (wear before breaking), debris near a player, Earth weather, and G-force on a ship pulling hard.
   - **Effects:** the wreck art's worn look, breaking sooner in a crash, and a failing machine stopping.
   - **Repair:** helper drones on their own within range, and the Nanite Swarm from stock. It costs components and a share of the block's recipe.
-  - **Seeing it:** cracks on the block, and a holo-display or CC readout.
+  - **Seeing it:** cracks on the block, and a holo-display or CC readout. With Jade, a line under the block's name, "Condition: worn" (yellow), "damaged" (gold) or "failing" (red), on any block with the wear property, an addon's too (`compat/jade`, n1117k-wear-jade); Jade sees a block on a vessel only with the Jade Sable Compat add-on.
 - **G-force:**
   - **Measured like an accelerometer:** a deck reads 1 g, falling reads 0.
   - **Crash damage folds into it as an impact spike:** a hit counts the speed lost as if over a twentieth of a tick, so a 5 blocks a second crash reads about 60 g.
