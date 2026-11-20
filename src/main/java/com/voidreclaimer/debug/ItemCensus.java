@@ -73,6 +73,30 @@ public record ItemCensus(Map<String, Integer> counts) {
     }
 
     /**
+     * What waits in the main body while the player is in a shell or a drone (the owner's idea n1117h-census-counts-link): a link, a
+     * hop or a wake moves items between the body flown and that one, so a count of the player alone shows them vanish. Nothing when
+     * the player isn't linked. A main body that can't be read is still counted, from its saved items: each that can be read by kind,
+     * the rest behind {@link #UNREAD}, as a docked body kept unread is.
+     */
+    public static ItemCensus inLink(ServerPlayer player) {
+        var link = player.getData(com.voidreclaimer.registry.ModAttachments.LINK).link();
+        if (link.isEmpty()) {
+            return new ItemCensus(Map.of());
+        }
+        HolderLookup.Provider registries = player.registryAccess();
+        CompoundTag home = link.get().home();
+        var snapshot = BodySnapshot.load(home, registries);
+        if (snapshot.isPresent()) {
+            return of(snapshot.get(), registries);
+        }
+        Map<String, Integer> counts = new HashMap<>();
+        List<Tag> saved = new java.util.ArrayList<>(home.getList("items", Tag.TAG_COMPOUND));
+        saved.addAll(BodyData.savedItems(home.get("body")));
+        saved.forEach(item -> ItemStack.parse(registries, item).ifPresentOrElse(stack -> add(counts, stack), () -> addUnread(counts, item)));
+        return new ItemCensus(counts);
+    }
+
+    /**
      * Items within {@code range} blocks of {@code player}: a stack on the floor has not vanished, nor has one in a Fabricator, whose
      * queued jobs took it or whose output holds it (readable or not, as {@link #of(ServerPlayer)} counts the Replicator). Entity
      * lookups only see ticking chunks; a Fabricator is counted in any chunk already loaded, and none is loaded for it. One aboard a
