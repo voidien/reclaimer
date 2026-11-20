@@ -20,6 +20,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -41,7 +42,7 @@ public final class ClientGravityFields {
     private static ResourceKey<Level> sentFor;
 
     static {
-        ClientResets.register("gravity fields from the server", () -> sent.size() + far.size(), () -> {
+        ClientResets.registerSent("gravity fields from the server", () -> sent.size() + far.size(), () -> waiting(sentFor == null ? null : sentFor.location(), here()), () -> {
             sent = List.of();
             far = Map.of();
             sentFor = null;
@@ -83,6 +84,26 @@ public final class ClientGravityFields {
     /** Whether a level flies by the list the server sent for {@code sentFor} (null: none came yet): the player's own, in that dimension. */
     static <D> boolean goesBy(boolean ownLevel, @Nullable D sentFor, D dimension) {
         return ownLevel && sentFor != null && sentFor.equals(dimension);
+    }
+
+    /**
+     * For {@code /vrclient statics}, which would read 0 for no list as for an empty one: "no list yet" until the server's first list,
+     * "no list yet for this dimension" while the last one is for another, or null when the player's level goes by it.
+     */
+    @Nullable
+    static <D> String waiting(@Nullable D sentFor, @Nullable D here) {
+        if (sentFor == null) {
+            return "no list yet";
+        }
+        return here == null || sentFor.equals(here) ? null : "no list yet for this dimension (the last was for " + sentFor + ")";
+    }
+
+    /** The dimension of the player's own level, or null outside a world (or with no game, as in a unit test). */
+    @Nullable
+    static ResourceLocation here() {
+        Minecraft mc = Minecraft.getInstance();
+        Level level = mc == null ? null : mc.level;
+        return level == null ? null : level.dimension().location();
     }
 
     /** The fields the server last sent. */
