@@ -212,7 +212,7 @@ public final class LinkSwapGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLinkAndAWakeCrossDimensions(GameTestHelper helper) {
-        withShell(helper, new BlockPos(79_700, 80, 0), (player, shell) -> {
+        withShell(helper, new BlockPos(565_000, 80, 0), (player, shell) -> {
             ServerLevel space = player.serverLevel();
             ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
             earth.getChunk(0, 0);
@@ -326,7 +326,7 @@ public final class LinkSwapGameTests {
     /** A stale object must be refused too, for whatever holds one: the file would never hear about the move. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aMoveRefusesAPlayerWhoIsGoneOrDead(GameTestHelper helper) {
-        withShell(helper, new BlockPos(80_300, 80, 0), (player, shell) -> {
+        withShell(helper, new BlockPos(564_000, 80, 0), (player, shell) -> {
             player.setHealth(0f);
             Links.Result result = Links.link(player, shell);
             helper.assertTrue(result == Links.Result.PLAYER_GONE, "a corpse linked: " + result);
