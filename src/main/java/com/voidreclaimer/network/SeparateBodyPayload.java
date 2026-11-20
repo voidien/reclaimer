@@ -35,14 +35,8 @@ public record SeparateBodyPayload() implements CustomPacketPayload {
     public static Links.Result apply(ServerPlayer player) {
         Optional<Links.Result> docking = Docks.byKey(player);
         if (docking.isPresent()) {
-            Links.Result result = docking.get();
-            Component message = switch (result) {
-                case DOCKED -> Component.translatable("message.void_reclaimer.separate.docked");
-                case UNDOCKED -> Component.translatable("message.void_reclaimer.separate.undocked");
-                default -> Component.translatable("message.void_reclaimer.separate.dock_refused", result.text());
-            };
-            player.displayClientMessage(message, true);
-            return result;
+            Docks.say(player, docking.get());
+            return docking.get();
         }
         Links.Result result = Links.separate(player);
         String message = switch (result) {

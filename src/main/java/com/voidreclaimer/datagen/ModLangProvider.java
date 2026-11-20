@@ -291,6 +291,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_BATTERY.get(), "Hull Battery");
         add("message.void_reclaimer.hull_battery.energy", "Hull Battery: %s / %s FE, takes and hands on up to %s FE a tick");
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
+        add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
+        add("message.void_reclaimer.jump_drive.charge", "Jump Drive: %s / %s FE, takes up to %s FE a tick. %s drives aboard hold %s / %s FE");
+        add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
@@ -1507,6 +1510,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.assembly", "3D view");
         add("assembly.void_reclaimer.title", "Body assembly");
         add("assembly.void_reclaimer.back", "Back");
+        add("assembly.void_reclaimer.docked", "%s docked here: its core runs this frame");
         add("body.void_reclaimer.pair_hint", "Shift-click: both sides");
         add("body.void_reclaimer.can_queue", "Queue in the Replicator:");
         add("body.void_reclaimer.click_queue", "Click to queue in the Replicator");

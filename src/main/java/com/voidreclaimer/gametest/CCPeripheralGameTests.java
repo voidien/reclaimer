@@ -945,6 +945,28 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Jump Drive reads its charge, its size, its rate and the pool of the drives that jump with it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theJumpDriveIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_250, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
+            var drive = place(level, pos, ModBlocks.JUMP_DRIVE.get(), com.voidreclaimer.ship.jump.JumpDriveBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Jump drive", "getEnergy", "getEnergyCapacity", "getChargeRate", "getVesselEnergy",
+                    "getVesselCapacity", "getDrives");
+            helper.assertTrue(lua.getEnergy(drive) == 0, "a new drive reads charged");
+            drive.energy().receiveEnergy(150, false);
+            helper.assertTrue(lua.getEnergy(drive) == 150 && lua.getVesselEnergy(drive) == 150 && lua.getDrives(drive) == 1,
+                    "its charge reads " + lua.getEnergy(drive) + ", its pool " + lua.getVesselEnergy(drive) + " in " + lua.getDrives(drive));
+            helper.assertTrue(lua.getEnergyCapacity(drive) == com.voidreclaimer.Config.JUMP_BUFFER.get()
+                    && lua.getVesselCapacity(drive) == com.voidreclaimer.Config.JUMP_BUFFER.get()
+                    && lua.getChargeRate(drive) == com.voidreclaimer.Config.JUMP_CHARGE_RATE.get(), "capacity and rate: " + lua.getEnergyCapacity(drive) + ", " + lua.getChargeRate(drive));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired conduit is the plate's block entity, so it is the same peripheral: it reads its power as a plate does. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {

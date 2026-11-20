@@ -75,18 +75,21 @@ class GameTestSpotsTest {
         Map<String, String> constants = new HashMap<>();
         Matcher constant = CONSTANT.matcher(code);
         while (constant.find()) {
-            constants.put(constant.group(1), constant.group(2));
+            declare(constants, constant.group(1), constant.group(2));
         }
         List<int[]> methods = new ArrayList<>();
         List<String> names = new ArrayList<>();
         List<String> batches = new ArrayList<>();
+        List<Boolean> tests = new ArrayList<>();
         Matcher method = METHOD.matcher(code);
         int before = 0;
         while (method.find()) {
             methods.add(new int[] {method.start(), method.end()});
             names.add(method.group(1));
             Matcher test = TEST.matcher(code.substring(before, method.start()));
-            Matcher batch = BATCH.matcher(test.find() ? test.group(1) : "");
+            boolean annotated = test.find();
+            tests.add(annotated);
+            Matcher batch = BATCH.matcher(annotated ? test.group(1) : "");
             batches.add(batch.find() ? batch.group(1).strip() : "");
             before = method.end();
         }
@@ -119,7 +122,7 @@ class GameTestSpotsTest {
             Map<String, String> known = new HashMap<>(constants);
             Matcher local = LOCAL.matcher(code).region(methods.get(in)[1], call.start());
             while (local.find()) {
-                known.put(local.group(1), local.group(2));
+                declare(known, local.group(1), local.group(2));
             }
             Map<String, String> levels = new HashMap<>();
             Matcher levelLocal = LEVEL_LOCAL.matcher(code).region(methods.get(in)[1], call.start());
@@ -133,10 +136,126 @@ class GameTestSpotsTest {
                 String level = clear || ownLevel ? level(arguments.get(1), levels) : "deep space";
                 spots.add(new Spot(name + "." + names.get(in), batches.get(in), level, at[0], at[1], at[2], radius));
             } catch (Unresolved e) {
-                leftOut++;
+                // A helper's own parameter holds the spot: its callers, in the tests, say where it is.
+                Scan through = throughCallers(new Source(code, methods, names, batches, tests, constants), in, call.start(), arguments, clear, ownLevel, levels, name);
+                spots.addAll(through.spots());
+                leftOut += through.leftOut();
             }
         }
         return new Scan(spots, leftOut);
+    }
+
+    /** One class's source, cut into its methods: where each begins and ends at its opening bracket, its name, batch and whether it is a test. */
+    private record Source(String code, List<int[]> methods, List<String> names, List<String> batches, List<Boolean> tests, Map<String, String> constants) {}
+
+    /**
+     * The spots of a call in a helper whose position or radius is built on the helper's own parameters (a method's {@code pos}): one for
+     * each call of the helper from a test of this class, with each parameter holding what that test gave it, as a position or a number
+     * worked out from its own locals. A call from another helper, from another class, or one that cannot be worked out is left out, one
+     * each; a helper nothing calls is one left out.
+     */
+    private static Scan throughCallers(Source source, int in, int callAt, List<String> arguments, boolean clear, boolean ownLevel,
+            Map<String, String> levels, String name) {
+        List<Spot> spots = new ArrayList<>();
+        int leftOut = 0;
+        String position = arguments.get(clear || ownLevel ? 2 : 1);
+        List<String> parameters = parameters(source.code(), source.methods().get(in)[1]);
+        Matcher caller = Pattern.compile("(?<![\\w.])" + Pattern.quote(source.names().get(in)) + "\\s*\\(").matcher(source.code());
+        boolean called = false;
+        while (caller.find()) {
+            if (caller.start() >= source.methods().get(in)[0] && caller.start() < source.methods().get(in)[1]) {
+                continue; // The helper's own declaration.
+            }
+            called = true;
+            int from = -1;
+            for (int i = 0; i < source.methods().size(); i++) {
+                if (source.methods().get(i)[1] <= caller.start()) {
+                    from = i;
+                }
+            }
+            if (from >= 0 && (source.names().get(from).endsWith("BeforeRestart") || source.names().get(from).endsWith("AfterRestart"))) {
+                continue; // A restart test runs alone.
+            }
+            List<String> given = arguments(source.code(), caller.end());
+            if (from < 0 || from == in || !source.tests().get(from)) {
+                leftOut++;
+                continue;
+            }
+            try {
+                Map<String, String> theirs = new HashMap<>(source.constants());
+                Matcher local = LOCAL.matcher(source.code()).region(source.methods().get(from)[1], caller.start());
+                while (local.find()) {
+                    declare(theirs, local.group(1), local.group(2));
+                }
+                // Each parameter holds what the test gave it, when that is a position or a number; the helper's own locals come after.
+                Map<String, String> known = new HashMap<>(source.constants());
+                for (int i = 0; i < parameters.size() && i < given.size(); i++) {
+                    String held = held(given.get(i), theirs);
+                    if (held != null) {
+                        known.put(parameters.get(i), held);
+                    }
+                }
+                Matcher own = LOCAL.matcher(source.code()).region(source.methods().get(in)[1], callAt);
+                while (own.find()) {
+                    declare(known, own.group(1), own.group(2));
+                }
+                long[] at = new Expression(position, known, 0).wholePosition();
+                long radius = clear ? CLEAR_RADIUS : new Expression(arguments.get(ownLevel ? 3 : 2), known, 0).wholeNumber();
+                String level = clear || ownLevel ? level(arguments.get(1), levels) : "deep space";
+                spots.add(new Spot(name + "." + source.names().get(from), source.batches().get(from), level, at[0], at[1], at[2], radius));
+            } catch (Unresolved e) {
+                leftOut++;
+            }
+        }
+        return new Scan(spots, called ? leftOut : 1);
+    }
+
+    /** What a call's argument is, worked out with the caller's {@code known}: a position or a number written out, else null. */
+    private static String held(String argument, Map<String, String> known) {
+        try {
+            long[] at = new Expression(argument, known, 0).wholePosition();
+            return "new BlockPos(" + at[0] + ", " + at[1] + ", " + at[2] + ")";
+        } catch (Unresolved notAPosition) {
+            try {
+                return Long.toString(new Expression(argument, known, 0).wholeNumber());
+            } catch (Unresolved notANumber) {
+                return null;
+            }
+        }
+    }
+
+    /** The names of the parameters of the method whose brackets open at {@code from}. */
+    private static List<String> parameters(String code, int from) {
+        List<String> names = new ArrayList<>();
+        for (String parameter : arguments(code, from)) {
+            String[] words = parameter.strip().split("\\s+");
+            names.add(words[words.length - 1]);
+        }
+        return names;
+    }
+
+    /** Notes what a declaration gives: {@code int X = 1, Y = 2;} gives {@code X} and {@code Y}, the first named by the pattern. */
+    private static void declare(Map<String, String> known, String name, String rest) {
+        List<String> parts = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        int depth = 0;
+        for (char c : rest.toCharArray()) {
+            if (depth == 0 && c == ',') {
+                parts.add(current.toString());
+                current.setLength(0);
+                continue;
+            }
+            depth += c == '(' || c == '[' || c == '{' ? 1 : c == ')' || c == ']' || c == '}' ? -1 : 0;
+            current.append(c);
+        }
+        parts.add(current.toString());
+        known.put(name, parts.get(0).strip());
+        for (String part : parts.subList(1, parts.size())) {
+            int equals = part.indexOf('=');
+            if (equals > 0 && part.substring(0, equals).strip().matches("\\w+")) {
+                known.put(part.substring(0, equals).strip(), part.substring(equals + 1).strip());
+            }
+        }
     }
 
     /**
@@ -517,6 +636,72 @@ class GameTestSpotsTest {
                 new Spot("Tests.onEarth", "", "other", 5_000, 80, 0, 2)), scan.spots());
         assertEquals(Set.of("Tests.namesItsLevel (5003, 80, 0) radius 2 and Tests.plain (5000, 80, 0) radius 2",
                 "Tests.namesItsLevel (5000, 82, 0) radius 1 and Tests.plain (5000, 80, 0) radius 2"), clashes(scan.spots()));
+    }
+
+    private static final String HELPERS = """
+            public final class Tests {
+                private static final int X = 7_000, Y = 80, Z = 40;
+
+                @GameTest(template = "empty")
+                public static void viaAHelper(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(X, Y, Z);
+                    withDeck(helper, pos, 2);
+                    withDeck(helper, pos.east(20), 1);
+                }
+
+                @GameTest(template = "empty", batch = "own")
+                public static void viaAHelperInItsOwnBatch(GameTestHelper helper) {
+                    withDeck(helper, new BlockPos(7_005, 80, 40), 2);
+                }
+
+                @GameTest(template = "empty")
+                public static void viaAHelperBeforeRestart(GameTestHelper helper) {
+                    withDeck(helper, new BlockPos(7_005, 80, 40), 2);
+                }
+
+                @GameTest(template = "empty")
+                public static void viaTwoHelpers(GameTestHelper helper) {
+                    outer(helper, new BlockPos(9_000, 80, 0));
+                }
+
+                private static void outer(GameTestHelper helper, BlockPos where) {
+                    withDeck(helper, where, 2);
+                }
+
+                private static void withDeck(GameTestHelper helper, BlockPos origin, int radius) {
+                    BlockPos top = origin.above(3);
+                    NaniteGameTests.inEntityTickingArea(helper, top, 2, () -> {});
+                    AeronauticsGameTests.clearArea(server, space, origin);
+                }
+
+                private static void nothingCallsThis(GameTestHelper helper, BlockPos origin) {
+                    NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {});
+                }
+            }
+            """;
+
+    @Test
+    void aHelpersParameterIsWorkedOutFromTheTestsThatCallIt() {
+        // The 2026-11-19 clash went unseen this way: a helper's own parameter held the spot, so its cubes were left out.
+        Scan scan = scan("Tests", HELPERS);
+        assertEquals(List.of(
+                new Spot("Tests.viaAHelper", "", "deep space", 7_000, 83, 40, 2),
+                new Spot("Tests.viaAHelper", "", "deep space", 7_020, 83, 40, 2),
+                new Spot("Tests.viaAHelperInItsOwnBatch", "\"own\"", "deep space", 7_005, 83, 40, 2),
+                new Spot("Tests.viaAHelper", "", "deep space", 7_000, 80, 40, 10),
+                new Spot("Tests.viaAHelper", "", "deep space", 7_020, 80, 40, 10),
+                new Spot("Tests.viaAHelperInItsOwnBatch", "\"own\"", "deep space", 7_005, 80, 40, 10)), scan.spots());
+        // A restart test runs alone. A helper that only another helper calls (withDeck, through outer) leaves out its two cubes, and the one
+        // nothing calls its one: a spot is worked out through one helper, not two.
+        assertEquals(3, scan.leftOut());
+    }
+
+    @Test
+    void localsDeclaredTogetherAreEachWorkedOut() {
+        // "int X = 7_000, Y = 80, Z = 40;" read as X holding "7_000, Y = 80, Z = 40", and every spot built on Y or Z was left out.
+        Map<String, String> known = new HashMap<>();
+        declare(known, "X", "7_000, Y = 80, Z = new BlockPos(1, 2, 3).east(4)");
+        assertEquals(Map.of("X", "7_000", "Y", "80", "Z", "new BlockPos(1, 2, 3).east(4)"), known);
     }
 
     @Test
