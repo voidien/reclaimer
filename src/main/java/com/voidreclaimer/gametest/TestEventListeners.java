@@ -721,6 +721,16 @@ public final class TestEventListeners {
     public static final String THROW_AFTER_LINK = "vr_test_throw_after_link";
     /** What each player's links have done, oldest first. */
     static final Map<UUID, List<String>> LINK_EVENTS = new ConcurrentHashMap<>();
+    /** The same events with which kind of body each is about ({@code ShellLinkEvent.isDrone}, {@code Hopped.isLeftDrone}), oldest first. */
+    static final Map<UUID, List<String>> LINK_DRONES = new ConcurrentHashMap<>();
+
+    private static void linkDrone(com.voidreclaimer.api.event.ShellLinkEvent event, String what) {
+        LINK_DRONES.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(what);
+    }
+
+    private static String body(boolean drone) {
+        return drone ? "drone" : "shell";
+    }
 
     /** The last collision a test player had: how far along the move it was stopped. */
     static final java.util.Map<java.util.UUID, java.util.UUID> WRECKS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -747,6 +757,7 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onLinkPre(com.voidreclaimer.api.event.ShellLinkEvent.Pre event) {
+        linkDrone(event, "pre " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_BEFORE_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
         }
@@ -760,6 +771,8 @@ public final class TestEventListeners {
         // A hop is a start too, heard here: a listener on Started must hear it.
         LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
                 .add(event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop ? "hopped from " + hop.getLeft() : "started");
+        linkDrone(event, event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop
+                ? "hopped " + body(hop.isDrone()) + " from " + body(hop.isLeftDrone()) : "started " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_AFTER_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
         }
@@ -768,6 +781,7 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onLinkEnded(com.voidreclaimer.api.event.ShellLinkEvent.Ended event) {
         LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("ended " + event.getReason() + (event.isGone() ? " gone" : ""));
+        linkDrone(event, "ended " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_AFTER_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
         }

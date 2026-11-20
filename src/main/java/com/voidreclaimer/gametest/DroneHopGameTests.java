@@ -133,6 +133,34 @@ public final class DroneHopGameTests {
     }
 
     /**
+     * Every link event says whether its body is a drone or a shell (the owner's ideas n1117e-link-event-drone and n1117h-hop-event-drone):
+     * a link to a shell, a hop on to a drone and back to the shell, each hop saying which kind it left too, a wake from the shell, then a
+     * link straight to the drone and a wake from it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void eachLinkEventSaysWhetherItsBodyIsADrone(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(165_800, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            List<String> heard = TestEventListeners.LINK_DRONES.getOrDefault(player.getUUID(), List.of());
+            helper.assertTrue(heard.equals(List.of("pre shell", "started shell")), "the link to a shell reported " + heard);
+            HelperDrone drone = drone(scene, Vec3.atCenterOf(scene.seat()).add(-4.0, 2.0, 0.0), player.getUUID(), 4);
+            UUID id = drone.getUUID();
+            helper.assertTrue(Links.hop(player, drone) == Links.Result.LINKED, "no hop to the drone");
+            helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.LINKED, "no hop back to the shell");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake from the shell");
+            helper.assertTrue(level.getEntity(id) instanceof HelperDrone, "the drone is not back in the world");
+            helper.assertTrue(Links.link(player, (HelperDrone) level.getEntity(id)) == Links.Result.LINKED, "no link to the drone");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake from the drone");
+            heard = TestEventListeners.LINK_DRONES.getOrDefault(player.getUUID(), List.of());
+            helper.assertTrue(heard.equals(List.of("pre shell", "started shell", "pre drone", "hopped drone from shell", "pre shell", "hopped shell from drone",
+                    "ended shell", "pre drone", "started drone", "ended drone")), "reported " + heard);
+            TestEventListeners.LINK_DRONES.remove(player.getUUID());
+            finish(helper, scene);
+        }));
+    }
+
+    /**
      * A hop to a drone someone else owns is refused. A failure partway through a hop from a drone body is undone: the player stays in it
      * where they were, with its stack, no copy of the drone stands in the world or the outbox, the shell is untouched, and nothing more
      * is reported. The hop can then be made.
@@ -205,6 +233,31 @@ public final class DroneHopGameTests {
             List<ItemStack> pending = BodySnapshot.load(Links.state(player).link().orElseThrow().home(), player.registryAccess()).orElseThrow().body().pending();
             helper.assertTrue(count(pending, Items.GOLD_INGOT) == 2 && level.getEntity(id) instanceof HelperDrone back && back.carried().getCount() == 4,
                     "after the hop the main body holds " + pending + " and the drone is " + level.getEntity(id));
+            finish(helper, scene);
+        }));
+    }
+
+    /**
+     * A drone carrying what can't be read (a gone mod's item) has no slot in a body to put it in, so it stays a drone (the owner's idea
+     * n1117e-drone-results): a hop to it and a link to it are each refused with that reason, not "not a shell", and nothing changes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDroneCarryingWhatCannotBeReadStaysADrone(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(165_400, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            HelperDrone drone = drone(scene, Vec3.atCenterOf(scene.seat()).add(-4.0, 2.0, 0.0), player.getUUID(), 4);
+            CompoundTag saved = drone.saveWithoutId(new CompoundTag());
+            saved.put("carried", com.voidreclaimer.debug.UnreadReadout.unreadableItem(false));
+            drone.load(saved);
+            helper.assertTrue(drone.unreadCargo().isPresent(), "the drone's stack can be read, so the test shows nothing");
+            LinkState before = Links.state(player);
+            Links.Result hop = Links.hop(player, drone);
+            helper.assertTrue(hop == Links.Result.CARGO_UNREADABLE, "a hop to the drone ended " + hop);
+            helper.assertTrue(Links.state(player).equals(before) && !drone.isRemoved(), "the refused hop changed the link, or took the drone");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            Links.Result link = Links.link(player, drone);
+            helper.assertTrue(link == Links.Result.CARGO_UNREADABLE, "a link to the drone ended " + link);
+            helper.assertTrue(!Links.state(player).linked() && !drone.isRemoved(), "the refused link was made, or took the drone");
             finish(helper, scene);
         }));
     }
