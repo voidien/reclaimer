@@ -582,7 +582,7 @@ public final class Links {
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
         }
-        if (refused(player, shell.getUUID())) {
+        if (refused(player, shell.getUUID(), false)) {
             return Result.CANCELLED;
         }
         LinkState.Place from = place(player);
@@ -617,7 +617,7 @@ public final class Links {
         shell.discard();
         settle(player);
         saveNow(player.server);
-        tell(new ShellLinkEvent.Started(player, id));
+        tell(new ShellLinkEvent.Started(player, id, false));
         return Result.LINKED;
     }
 
@@ -651,7 +651,7 @@ public final class Links {
             return Result.CANNOT_REACH;
         }
         UUID id = drone.getUUID();
-        if (refused(player, id)) {
+        if (refused(player, id, true)) {
             return Result.CANCELLED;
         }
         LinkState.Place from = place(player);
@@ -688,7 +688,7 @@ public final class Links {
         drone.discard();
         settle(player);
         saveNow(player.server);
-        tell(new ShellLinkEvent.Started(player, id));
+        tell(new ShellLinkEvent.Started(player, id, true));
         return Result.LINKED;
     }
 
@@ -769,7 +769,7 @@ public final class Links {
         if (link.flyingADrone() && homeBody.isEmpty()) {
             return Result.HOME_UNREADABLE;
         }
-        if (refused(player, id)) {
+        if (refused(player, id, drone != null)) {
             return Result.CANCELLED;
         }
         LinkState.Place at = place(player);
@@ -837,7 +837,7 @@ public final class Links {
         target.discard();
         settle(player);
         saveNow(player.server);
-        tell(new ShellLinkEvent.Hopped(player, id, link.shell()));
+        tell(new ShellLinkEvent.Hopped(player, id, drone != null, link.shell(), link.flyingADrone()));
         return Result.LINKED;
     }
 
@@ -948,7 +948,7 @@ public final class Links {
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
         saveNow(player.server);
-        tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone));
+        tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone, link.flyingADrone()));
         return Result.WOKEN;
     }
 
@@ -1010,9 +1010,9 @@ public final class Links {
     }
 
     /** Whether an addon refuses this link. One that throws refuses it: nothing has changed yet, so that costs nothing. */
-    private static boolean refused(ServerPlayer player, UUID shell) {
+    private static boolean refused(ServerPlayer player, UUID shell, boolean drone) {
         try {
-            return NeoForge.EVENT_BUS.post(new ShellLinkEvent.Pre(player, shell)).isCanceled();
+            return NeoForge.EVENT_BUS.post(new ShellLinkEvent.Pre(player, shell, drone)).isCanceled();
         } catch (RuntimeException e) {
             LOGGER.error("A listener threw before {} could link", player.getScoreboardName(), e);
             return true;
