@@ -1,9 +1,0 @@
-## Modular body PR 3c: a dock boots the frame (2026-11-20)
-
-Build order step 8, the modular body (the Modular Body page, rows `n1119k-body-*`: "the boot line says 'Mech frame online'"). PR 3's third step, client only.
-
-- `client/hud/BootLayer`: the "Systems online" boot plays when the body docks into a frame, each time, naming the frame as a frame's first time does ("SYSTEMS ONLINE", "Mech frame"). The server's log of systems online still has a frame only its first time ever, so a Journal row comes once; when that first time is a dock, the log's boot and the dock's are the same one. Nothing at joining or coming back already docked, and nothing at an undock. `BootLayer.frame` names a frame by its size class, for both.
-- `client/hud/SystemsBoot.docked(before, now)`, pure: `SystemsBootTest.aDockBootsEachTimeButNotAtTheFirstLook`.
-- Docs: `docs/design/ui.md` ("Systems online"), `docs/design/body.md` (the plan: PR 3c built).
-
-Client look (2026-11-20, the arena, a preset Drone with `body fit @s void_reclaimer:core_mk3` and a Mech from `link spawn mech`, the player 2 blocks from it): Y docked. A quarter second later the boot box read "SYSTEMS ONLINE / Mech frame" mid-typing, and the action bar "Docked. My core runs the frame."; the box was gone by 1.75 s. `body get` then read Mech, mass 7.5 of 5.0 (the docked Drone carried as mass, PR 2a), with the Drone docked. Y again undocked: a Drone, the Mech an idle shell. Docked again, `/gamemode survival`, `/damage @s 500 minecraft:generic`: "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.", the Drone at 12 of 12, the Mech a wreck on the shell list. The earlier look that read NO_HALF stood just past the 3-block reach: past it the key says nothing and goes on to come apart, which is the idea `n1120f-dock-readout`.
