@@ -23,8 +23,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class JumpListScreen extends Screen {
     private static final int WIDTH = 300;
     private static final int ROW_HEIGHT = 22;
-    /** Rows on a page; past it a More button pages on. */
-    static final int ON_A_PAGE = 8;
+    /** The most rows on a page; past them a More button pages on. Fewer fit a short window: a 240-pixel-high GUI (720p at scale 3) shows seven. */
+    static final int MOST_ON_A_PAGE = 8;
     /** The title, the vessel's line and the spool's line above the rows. */
     private static final int TOP_MARGIN = 44;
     private static final int BOTTOM_MARGIN = 28;
@@ -33,6 +33,8 @@ public final class JumpListScreen extends Screen {
 
     private final JumpListPayload list;
     private int page;
+    /** Rows on a page in this window. */
+    private int onAPage = MOST_ON_A_PAGE;
     private int left;
     private int top;
     private int panelHeight;
@@ -43,18 +45,22 @@ public final class JumpListScreen extends Screen {
     }
 
     private int shown() {
-        return Math.min(ON_A_PAGE, list.rows().size() - page * ON_A_PAGE);
+        return Math.min(onAPage, list.rows().size() - page * onAPage);
     }
 
     @Override
     protected void init() {
         clearWidgets();
+        onAPage = Math.max(1, Math.min(MOST_ON_A_PAGE, (height - TOP_MARGIN - BOTTOM_MARGIN - 8) / ROW_HEIGHT));
+        if (page * onAPage >= list.rows().size()) {
+            page = 0;
+        }
         int count = shown();
         panelHeight = TOP_MARGIN + (list.rows().isEmpty() ? EMPTY_HEIGHT : count * ROW_HEIGHT) + BOTTOM_MARGIN;
         left = (width - WIDTH) / 2;
         top = (height - panelHeight) / 2;
         for (int i = 0; i < count; i++) {
-            JumpList.Row row = list.rows().get(page * ON_A_PAGE + i);
+            JumpList.Row row = list.rows().get(page * onAPage + i);
             int y = top + TOP_MARGIN + i * ROW_HEIGHT;
             Button button = Button.builder(label(row), b -> choose(row)).bounds(left + 10, y, WIDTH - 20, 20)
                     .tooltip(Tooltip.create(tooltip(row))).build(KitButton::new);
@@ -62,7 +68,7 @@ public final class JumpListScreen extends Screen {
             addRenderableWidget(button);
         }
         int bottom = top + panelHeight - BOTTOM_MARGIN + 4;
-        if (list.rows().size() > ON_A_PAGE) {
+        if (list.rows().size() > onAPage) {
             addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.uplink.next"), b -> nextPage())
                     .bounds(left + 10, bottom, 60, 20).build(KitButton::new));
         }
@@ -122,7 +128,7 @@ public final class JumpListScreen extends Screen {
     }
 
     private void nextPage() {
-        page = (page + 1) * ON_A_PAGE < list.rows().size() ? page + 1 : 0;
+        page = (page + 1) * onAPage < list.rows().size() ? page + 1 : 0;
         init();
     }
 
