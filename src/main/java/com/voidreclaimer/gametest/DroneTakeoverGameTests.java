@@ -171,6 +171,72 @@ public final class DroneTakeoverGameTests {
         });
     }
 
+    /** Runs {@code link drone} for the player and returns each line it sends, as read. */
+    private static List<String> linkDrone(ServerPlayer player) {
+        List<String> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                lines.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer link drone " + player.getScoreboardName());
+        return lines;
+    }
+
+    /**
+     * {@code link drone} (the owner's idea n1117e-link-drone-readout): flown, it shows the drone tag the link took, with the drone's stack,
+     * battery and job; left, its row, its outbox's tag and the live drone, each at the new number, with the same stack, battery and job.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void linkDroneShowsTheTagsTheLinkKeepsBesideTheLiveDrone(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(165_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            ServerLevel level = player.serverLevel();
+            helper.assertTrue(linkDrone(player).equals(List.of("No helper drone in the link state.")), "with no drone: " + linkDrone(player));
+            HelperLinks job = new HelperLinks(Optional.of(origin.offset(-6, 0, 0)), Optional.of(origin.offset(6, 0, 0))).madeIn(level.dimension());
+            HelperDrone drone = HelperDrone.spawn(level, player.position().add(0.0, 0.0, 4.0), job, player.getUUID());
+            drone.setCarried(new ItemStack(Items.COBBLESTONE, 5));
+            drone.setBattery(0.5f);
+            String id = drone.getUUID().toString().substring(0, 8);
+            String held = "carrying 5 minecraft:cobblestone, battery 50%, job ferry";
+            helper.assertTrue(Links.link(player, drone) == Links.Result.LINKED, "no link to the drone");
+            List<String> flown = linkDrone(player);
+            // The tag the link took is the drone's as it was: its own old number (the link holds the new one) and no stack, which is in
+            // slot 0 of the body worn (Links.link).
+            helper.assertTrue(flown.size() == 3 && flown.get(0).startsWith("Flown now: drone " + id + " at link 1;")
+                            && flown.get(0).contains("its tag as the link took it: link 0, carrying nothing, battery 50%, job ferry, at ")
+                            && flown.get(1).startsWith("Drone " + id + ": its row at link 1") && flown.get(1).endsWith(", flown now")
+                            && flown.get(2).equals("  Live: none loaded in " + level.dimension().location() + " (it is the body flown)"),
+                    "flown, link drone says " + flown);
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            List<String> left = linkDrone(player);
+            helper.assertTrue(left.size() == 3 && left.get(0).startsWith("Drone " + id + ": its row at link 1") && !left.get(0).contains("flown")
+                            && left.get(1).startsWith("  Its outbox at link 1") && left.get(1).contains("; its tag: link 1, " + held)
+                            && left.get(2).startsWith("  Live: link 1, " + held),
+                    "left, link drone says " + left);
+            done(helper, player, origin);
+        });
+    }
+
     /**
      * Reached by its id, as the seat's picker will, a drone is linked like a shell. A drone body that dies wakes the player at home and
      * leaves a wreck holding the Helper Drone item, the stack and what else it held (a main body's issued part too), and nothing of the

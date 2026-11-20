@@ -177,6 +177,13 @@ public final class ModCommands {
         return rows.size();
     }
 
+    /** Each of the player's helper drones as the link state holds it, beside the live drone (debug/DroneTagReadout). Returns how many lines. */
+    private static int linkDrone(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.DroneTagReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /**
      * Counts everything the player carries, the items near them, lying or in a Fabricator, and the main body waiting in the link while
      * they fly a shell or a drone, and says what changed since the last count. The result is the total.
@@ -1141,6 +1148,9 @@ public final class ModCommands {
                         .then(Commands.literal("outboxes")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> outboxes(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("drone")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkDrone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("body", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
