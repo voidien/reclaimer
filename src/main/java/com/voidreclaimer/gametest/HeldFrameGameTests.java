@@ -47,6 +47,39 @@ public final class HeldFrameGameTests {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
+    /**
+     * A test deck clears as far past its edge as it is asked (n1117f-heldecks-clear-height): by default {@code HeldDecks.CLEAR} blocks past
+     * its half-width each way and up, and with a distance given, that far: a block at the edge of what is asked is gone, and the one just
+     * past it is left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_clear")
+    public static void aTestDeckClearsAsFarAsItIsAskedTo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(552_000, 230, 0);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+            int half = 1;
+            // The edge of what is cleared and the block past it, up, down and out to the side, for the default and for a given distance.
+            int[] clears = {HeldDecks.CLEAR, 12};
+            for (int clear : clears) {
+                int reach = half + clear;
+                List<BlockPos> inside = List.of(pos.offset(0, reach, 0), pos.offset(0, -reach, 0), pos.offset(reach, 0, 0), pos.offset(0, 0, -reach));
+                List<BlockPos> past = List.of(pos.offset(0, reach + 1, 0), pos.offset(0, -reach - 1, 0), pos.offset(reach + 1, 0, 0), pos.offset(0, 0, -reach - 1));
+                inside.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2));
+                past.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2));
+                HeldDecks.Deck deck = clear == HeldDecks.CLEAR
+                        ? HeldDecks.build(space, pos, half, new Quaterniond(), (level, top) -> {})
+                        : HeldDecks.build(space, pos, half, clear, new Quaterniond(), (level, top) -> {});
+                List<BlockPos> notCleared = inside.stream().filter(at -> !space.getBlockState(at).isAir()).toList();
+                List<BlockPos> cleared = past.stream().filter(at -> space.getBlockState(at).isAir()).toList();
+                deck.remove(space);
+                past.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                helper.assertTrue(notCleared.isEmpty(), "with " + clear + " to clear, blocks at its edge were left: " + notCleared);
+                helper.assertTrue(cleared.isEmpty(), "with " + clear + " to clear, blocks past its edge were cleared too: " + cleared);
+            }
+            helper.succeed();
+        });
+    }
+
     /** Pigs and armor stands dropped onto a deck at {@code degrees}, from low and high, rest on it flush and still, and never sink into it. */
     private static void restsFlush(GameTestHelper helper, int degrees, BlockPos pos) {
         ServerLevel space = space(helper);
