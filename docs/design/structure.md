@@ -7,6 +7,7 @@ src/main/java/com/voidreclaimer/
 ├── VoidReclaimer.java            @Mod entry; wires registries to the mod bus
 ├── VoidReclaimerClient.java      @Mod(dist = CLIENT) entry; client-only setup
 ├── Config.java                   ModConfigSpec, the common config (game rules and numbers)
+├── ConfigStale.java              a log warning for a config value a file kept from an old default; a changed default adds its old value here
 ├── ClientConfig.java             ModConfigSpec, the client config (motion effects, sounds); registered from VoidReclaimerClient
 ├── registry/                     DeferredRegisters: ModBlocks, ModItems, ModBlockEntities,
 │                                 ModEntities, ModAttachments, ModDataComponents, ModMenus,

@@ -1,0 +1,68 @@
+package com.voidreclaimer;
+
+import java.util.List;
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * A warning in the log for each config value a file kept from an old default (the owner's idea n1118c-config-stale): NeoForge leaves a
+ * value already in {@code void_reclaimer-common.toml} when its default changes, which happened three times (the spin numbers, the
+ * Station Core's chest, {@code veinRicherMost}), on the owner's machine too. Read when the file loads and each time it is reloaded. A
+ * default that changes from now on adds its old value to {@link #changed}.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class ConfigStale {
+    private ConfigStale() {}
+
+    /** One option whose default changed: the default it had before, and the day it changed. */
+    record Changed(ModConfigSpec.ConfigValue<? extends Number> option, double was, String since) {}
+
+    /** Every option whose default has changed, with its old default. */
+    static List<Changed> changed() {
+        return List.of(new Changed(Config.SPIN_GRAVITY_THRESHOLD, 0.1, "2026-11-10"), new Changed(Config.SPIN_HOLD_SHARE, 0.1, "2026-11-10"),
+                new Changed(Config.CORE_CHEST_SLOTS, 27, "2026-11-11"), new Changed(Config.CORE_CHEST_MAX_SLOTS, 256, "2026-11-11"),
+                new Changed(Config.VEIN_RICHER_MOST, 2.0, "2026-11-16"));
+    }
+
+    @SubscribeEvent
+    static void onLoad(ModConfigEvent.Loading event) {
+        tell(event.getConfig());
+    }
+
+    @SubscribeEvent
+    static void onReload(ModConfigEvent.Reloading event) {
+        tell(event.getConfig());
+    }
+
+    private static void tell(ModConfig config) {
+        if (config.getSpec() != Config.SPEC) {
+            return;
+        }
+        for (Changed changed : changed()) {
+            String warning = warning(String.join(".", changed.option().getPath()), changed.option().get().doubleValue(), changed.was(),
+                    changed.option().getDefault().doubleValue(), changed.since());
+            if (warning != null) {
+                VoidReclaimer.LOGGER.warn(warning);
+            }
+        }
+    }
+
+    /** The warning for an option whose value is {@code value}: null unless that is its old default {@code was}, and not today's {@code now}. */
+    @Nullable
+    static String warning(String path, double value, double was, double now, String since) {
+        if (value != was || was == now) {
+            return null;
+        }
+        return "Config " + path + " is " + number(value) + ", its default before " + since + "; the default now is " + number(now)
+                + ". Delete its line in void_reclaimer-common.toml to take the new one.";
+    }
+
+    private static String number(double value) {
+        return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%s", value);
+    }
+}
