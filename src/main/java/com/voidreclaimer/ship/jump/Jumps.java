@@ -118,7 +118,7 @@ public final class Jumps {
         if (ship == null) {
             refusal = JumpRefusal.NOT_SEATED;
         } else {
-            Optional<JumpPlaces.Target> target = JumpMarks.of(pilot).named(name);
+            Optional<JumpList.Place> target = JumpList.named(JumpList.placesOf(pilot), name);
             refusal = target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE
                     : start(pilot.serverLevel(), ship, target.get().dimension(), target.get().at(), target.get().name(), pilot);
         }
@@ -185,7 +185,7 @@ public final class Jumps {
         if (ship == null || ship.isRemoved()) {
             return JumpRefusal.NO_VESSEL;
         }
-        Optional<JumpPlaces.Target> target = placesOf(level.getServer(), drive).flatMap(places -> places.named(name));
+        Optional<JumpList.Place> target = JumpList.named(placesOf(level.getServer(), drive), name);
         return target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE
                 : start(level, ship, target.get().dimension(), target.get().at(), target.get().name(), null);
     }
@@ -241,9 +241,15 @@ public final class Jumps {
         return new Look(level, Ships.shipAt(level, drive.getBlockPos()));
     }
 
-    /** The places the owner of {@code drive} knows, while they are online; empty for a drive with no owner or one who is away. */
-    public static Optional<JumpPlaces> placesOf(MinecraftServer server, JumpDriveBlockEntity drive) {
-        return drive.owner().map(server.getPlayerList()::getPlayer).map(JumpMarks::of);
+    /** A look from {@code ship}, or from no vessel when it is null: every place then reads {@code no_vessel}. */
+    public static Look lookAt(ServerLevel level, @Nullable ServerSubLevel ship) {
+        return new Look(level, ship);
+    }
+
+    /** The places the owner of {@code drive} can jump to ({@link JumpList#placesOf}), while they are online; none for a drive with no owner. */
+    public static List<JumpList.Place> placesOf(MinecraftServer server, JumpDriveBlockEntity drive) {
+        ServerPlayer owner = drive.owner().map(server.getPlayerList()::getPlayer).orElse(null);
+        return owner == null ? List.of() : JumpList.placesOf(owner);
     }
 
     /** The spool of the vessel carrying {@code drive}, or null. */

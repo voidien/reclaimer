@@ -96,12 +96,6 @@ public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.cr
         return level instanceof net.minecraft.server.level.ServerLevel server ? JumpDrives.pool(server, worldPosition) : new JumpDrives.Pool(1, stored, capacity());
     }
 
-    /** What a right-click says: this drive's charge, and the vessel's, the drives aboard it pooled. */
-    public Component readout() {
-        JumpDrives.Pool pool = pool();
-        return Component.translatable("message.void_reclaimer.jump_drive.charge", stored, capacity(), chargeRate(), pool.drives(), pool.stored(), pool.capacity());
-    }
-
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);

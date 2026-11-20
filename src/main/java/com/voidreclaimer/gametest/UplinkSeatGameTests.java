@@ -10,6 +10,9 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.SeatReach;
+import com.voidreclaimer.link.ShellOrder;
+import com.voidreclaimer.link.ShellRecovery;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
@@ -18,6 +21,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationMath;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -399,6 +403,50 @@ public final class UplinkSeatGameTests {
                                 finish(helper, player, level, pos);
                             });
                 });
+            });
+        });
+    }
+
+    /**
+     * A Titan's eyes are about 13 blocks above its feet, so a seat clicked there is out of the picker's reach of the feet and well inside
+     * it of the body's box. Its order, its recovery and its pick were each refused, saying nothing, until the reach was taken from the box
+     * (the owner's idea n1119s-big-body-seat-reach).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTallBodyOrdersRecoversAndPicksAtASeatBesideItsEyes(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(149_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 16, () -> {
+            ServerPlayer player = player(helper, pos);
+            ServerLevel level = player.serverLevel();
+            BodyHost host = shell(player);
+            UUID id = host.getUUID();
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            // A player's box and eyes follow a new scale in its own tick, which a test player does not run: refreshed here, as a real one is.
+            player.refreshDimensions();
+            helper.runAfterDelay(5, () -> {
+                BlockPos seat = BlockPos.containing(player.getEyePosition().add(3.0, 0.0, 0.0));
+                seat(level, seat);
+                double fromTheFeet = Math.sqrt(player.distanceToSqr(seat.getCenter()));
+                helper.assertTrue(fromTheFeet > PickShellPayload.USE_DISTANCE, "the seat is " + fromTheFeet + " blocks from the Titan's feet: the test proves nothing");
+                helper.assertTrue(SeatReach.inReach(player, seat), "the seat is out of reach of the Titan's box");
+                com.voidreclaimer.network.OrderShellPayload.apply(player, new com.voidreclaimer.network.OrderShellPayload(Optional.of(seat), id, ShellOrder.FOLLOW));
+                // A recovery needs an old copy on the list; the shell that is not there ends it in a tick or two.
+                UUID gone = UUID.randomUUID();
+                LinkState.Place place = new LinkState.Place(level.dimension(), host.position(), 0f, 0f);
+                player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(gone, 1L, place, false, false, Optional.of(place), true)));
+                com.voidreclaimer.network.RecoverShellPayload.apply(player, seat, gone);
+                helper.assertTrue(ShellRecovery.waiting(player), "a recovery from a seat beside the Titan's eyes was refused");
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(host.order() == ShellOrder.FOLLOW, "an order from a seat beside the Titan's eyes was refused"))
+                        .thenWaitUntil(() -> helper.assertFalse(ShellRecovery.waiting(player), "the recovery did not end"))
+                        .thenExecute(() -> {
+                            PickShellPayload.apply(player, seat, id);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "a pick from a seat beside the Titan's eyes made no link"))
+                        .thenExecute(() -> {
+                            host.discard();
+                            finish(helper, player, level, seat);
+                        });
             });
         });
     }

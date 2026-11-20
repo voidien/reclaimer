@@ -16,6 +16,7 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 | GeckoLib | 4.9.3 (`geckolib-neoforge-1.21.1`) | dl.cloudsmith.io/public/geckolib3 |
 | JEI | 19.70.0.464 (`jei-1.21.1-*`) | maven.blamejared.com |
 | Jade (optional) | 15.10.6+neoforge (`maven.modrinth:jade:15.10.6+neoforge`, range `[15.10,)`; compiled against and in dev runs, never bundled: CC BY-NC-SA) | api.modrinth.com/maven |
+| Jade Sable Compat (dev run only) | 1.3.0 (`maven.modrinth:jade-sable-compat:1.3.0`; MIT; Jade sees blocks on a Sable vessel; never a dependency, n1119v-jade-sable-dev) | api.modrinth.com/maven |
 | CC: Tweaked (optional) | 1.120.2 (`cc.tweaked:cc-tweaked-1.21.1-*`, range `[1.120.2,)`; compiled against its core, common and forge APIs only, the full mod in dev runs and GameTests so peripherals can be tested; all CC code is in `compat/cc`, touched only when `computercraft` is loaded) | maven.squiddev.cc |
 | Create (required) | 6.0.10 (`maven.modrinth:create:6.0.10+mc1.21.1`, range `[6.0.10,6.1)`) | api.modrinth.com/maven; bundles Flywheel 1.0.x, Ponder, Registrate |
 | Create Aeronautics (required) | 1.3.2 (`maven.modrinth:create-aeronautics:1.3.2+mc1.21.1`, range `[1.3.2,1.4)`, mod id `aeronautics`) | api.modrinth.com/maven; jar-in-jar bundle of aeronautics, simulated, offroad; needs Create and Veil |

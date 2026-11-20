@@ -66,7 +66,11 @@ public class JumpDriveBlock extends BaseEntityBlock {
             if (drive.owner().isEmpty() && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 drive.setOwner(player.getUUID());
             }
-            player.displayClientMessage(drive.readout(), true);
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+                // The jump list (jump drive PR 5b), read from the vessel the player is aboard, or else this drive's; its top line is the
+                // vessel's pooled charge. Goggles and Jade show the drive's own.
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(server, JumpList.payloadFor(server, pos));
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

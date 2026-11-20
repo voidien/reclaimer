@@ -54,6 +54,7 @@ class JumpRulesTest {
         }
         for (JumpRefusal refusal : JumpRefusal.values()) {
             assertTrue(lang.has("message.void_reclaimer.jump." + refusal.key()), refusal + " has a line in en_us.json");
+            assertTrue(lang.has("screen.void_reclaimer.jump_list.reason." + refusal.key()), refusal + " has a short line for the jump list's rows");
         }
     }
 
