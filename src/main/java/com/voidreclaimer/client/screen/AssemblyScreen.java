@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.body.assembly.AssemblyCamera;
@@ -17,6 +19,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -53,6 +56,8 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final double PICK_RADIUS = 6.0;
     private static final int MARKER_SOCKET = Kit.CYAN;
     private static final int MARKER_MOUNT = 0xFFFFC857;
+    /** The ring round a frame's core mount while a body is docked in it. */
+    private static final int MARKER_DOCKED = Kit.OK;
     private static final String WORSE_ARROW = "\u2193";
     static final float START_PITCH = -18f;
 
@@ -225,12 +230,13 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
 
     private void renderMarkers(GuiGraphics graphics, LocalPlayer player, int mouseX, int mouseY) {
         String area = panel.area();
-        var chassis = Bodies.view(player).chassis();
+        var view = Bodies.view(player);
+        var chassis = view.chassis();
+        BodyData docked = view.data().docked();
         markers = AssemblyMarkers.visible(BoneProbe.latest(), panel.selectedSocket(), socket -> {
             var found = chassis.socket(socket);
             return area == null || (found != null && found.area().equals(area));
-        }, farLimit(player));
-        var view = Bodies.view(player);
+        }, farLimit(player), docked != null);
         var blueprint = BodyPanel.heldBlueprint(player);
         java.util.Set<String> wanted = blueprint == null ? java.util.Set.of() : blueprint.differsFrom(view.data());
         BoneProbe.Point over = overView(mouseX, mouseY) ? AssemblyMarkers.pick(markers, mouseX, mouseY, PICK_RADIUS).orElse(null) : null;
@@ -247,6 +253,10 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 // A held Blueprint wants something else here: a pulsing ring round the marker, which keeps its own colour.
                 graphics.renderOutline(x - 5, y - 5, 11, 11, AssemblyMarkers.pulse(colour, now));
             }
+            if (docked != null && AssemblyMarkers.coreMount(point)) {
+                // A body docked here as the frame's core: a steady ring round the mount, its own core idle under it.
+                graphics.renderOutline(x - 5, y - 5, 11, 11, MARKER_DOCKED);
+            }
             if (point.filled()) {
                 graphics.fill(x - 1, y - 1, x + 2, y + 2, colour);
             }
@@ -255,8 +265,21 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         if (over != null) {
             Component name = over.mount() == null ? BodyPanel.socketName(over.socket())
                     : BodyPanel.socketName(over.socket()).copy().append(" / ").append(over.mount().kind().displayName());
-            graphics.renderTooltip(font, name, mouseX, mouseY);
+            if (docked != null && AssemblyMarkers.coreMount(over)) {
+                graphics.renderComponentTooltip(font, List.of(name, Component.translatable("assembly.void_reclaimer.docked",
+                        dockedSize(docked, player)).withColor(MARKER_DOCKED)), mouseX, mouseY);
+            } else {
+                graphics.renderTooltip(font, name, mouseX, mouseY);
+            }
         }
+    }
+
+    /** The size class of the body docked in this frame, by name: "Drone"; the bare id for one no pack has any more. */
+    private static Component dockedSize(BodyData docked, LocalPlayer player) {
+        BodyView inner = Bodies.preview(docked, player.registryAccess());
+        ResourceKey<SizeClass> key = inner.stats().size();
+        SizeClass size = inner.sizes().apply(key);
+        return size == null ? Component.literal(key.location().getPath()) : size.displayName(key.location());
     }
 
     /** A worn section's or module's own colour; otherwise by kind. A held Blueprint's wanted sockets keep theirs and pulse instead. */

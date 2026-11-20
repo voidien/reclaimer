@@ -30,6 +30,7 @@
   "artifact_trait.void_reclaimer.thrifty": "Thrifty",
   "artifact_trait.void_reclaimer.unstable": "Unstable",
   "assembly.void_reclaimer.back": "Back",
+  "assembly.void_reclaimer.docked": "%s docked here: its core runs this frame",
   "assembly.void_reclaimer.explode": "Exploded",
   "assembly.void_reclaimer.grid": "Grid: %s blocks",
   "assembly.void_reclaimer.grid_one": "Grid: 1 block",
