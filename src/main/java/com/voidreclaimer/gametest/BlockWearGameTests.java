@@ -479,6 +479,132 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * {@code debug blockwear} with no position (the owner's idea n1117k-blockwear-look): a player looks at a vessel of four gondola hulls
+     * in a row, and a fifth on top of the third, from its west end. The looked-at block is the vessel's west hull, in the vessel's own
+     * blocks; the command's {@code wear 1} wears it; {@code area 2 3} puts the three hulls within two of it at failing and leaves the
+     * fourth and the one on top (a corner of the box round the ball, root 5 away); {@code area} at random sets all five, not all to one
+     * stage.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugBlockwearActsOnTheLookedAtBlockAboardAVesselAndRoundIt(GameTestHelper helper) {
+        BlockPos at = new BlockPos(188_000, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() - 3.5, at.getY(), at.getZ() + 0.5);
+            for (int x = 0; x <= 3; x++) {
+                space.setBlock(at.east(x), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+            }
+            space.setBlock(at.east(2).above(), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+            Runnable tidy = () -> {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                for (int x = 0; x <= 3; x++) {
+                    space.setBlock(at.east(x), Blocks.AIR.defaultBlockState(), 2);
+                }
+                space.setBlock(at.east(2).above(), Blocks.AIR.defaultBlockState(), 2);
+                TestPlayers.remove(player);
+            };
+            // A look meets a vessel once Sable has had a tick with it.
+            helper.runAfterDelay(10, () -> {
+                try {
+                    helper.assertTrue(ship != null, "the vessel was not made");
+                    // The vessel's own blocks, west to east by where they stand in the world.
+                    List<BlockPos> hulls = StationAssembly.blocksOf(space, ship).stream().map(BlockPos::immutable)
+                            .sorted(java.util.Comparator.comparingDouble(pos -> ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).x)).toList();
+                    helper.assertTrue(hulls.size() == 5, "the vessel holds " + hulls);
+                    player.teleportTo(at.getX() - 3.5, at.getY() + 0.5 - player.getEyeHeight(), at.getZ() + 0.5);
+                    player.setYRot(-90f);
+                    player.setYHeadRot(-90f);
+                    player.setXRot(0f);
+                    var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+                    var looked = com.voidreclaimer.debug.BlockWearDebug.looked(source);
+                    net.minecraft.world.phys.HitResult raw = player.pick(com.voidreclaimer.debug.BlockWearDebug.LOOK_REACH, 1f, false);
+                    helper.assertTrue(looked.isPresent() && looked.get().equals(hulls.get(0)),
+                            "the player looks at " + looked + ", not the vessel's west hull " + hulls.get(0) + " (the vessel: " + hulls + "; eyes "
+                                    + player.getEyePosition(1f) + ", view " + player.getViewVector(1f) + ", the look " + raw.getType() + " at " + raw.getLocation()
+                                    + ", the west hull in the world at " + ship.logicalPose().transformPosition(Vec3.atCenterOf(hulls.get(0))) + ")");
+                    // The vessel's blocks stand in its plot as they stood in the world: the row east of the west hull, the fifth on the third.
+                    BlockPos west = hulls.get(0);
+                    List<BlockPos> row = List.of(west, west.east(), west.east(2), west.east(3), west.east(2).above());
+                    helper.assertTrue(new java.util.HashSet<>(row).equals(new java.util.HashSet<>(hulls)), "the vessel holds " + hulls + ", not " + row);
+                    var commands = space.getServer().getCommands();
+                    commands.performPrefixedCommand(source, "void_reclaimer debug blockwear wear 1");
+                    helper.assertTrue(BlockWearStage.of(space.getBlockState(west)) == BlockWearStage.WORN,
+                            "debug blockwear wear 1 left the looked-at hull " + space.getBlockState(west));
+                    commands.performPrefixedCommand(source, "void_reclaimer debug blockwear area 2 3");
+                    List<Integer> stages = row.stream().map(pos -> BlockWearStage.of(space.getBlockState(pos))).toList();
+                    helper.assertTrue(stages.equals(List.of(BlockWearStage.FAILING, BlockWearStage.FAILING, BlockWearStage.FAILING, BlockWearStage.WHOLE,
+                                    BlockWearStage.WHOLE)),
+                            "debug blockwear area 2 3 left the row west to east, then the hull on top, at " + stages);
+                    int set = com.voidreclaimer.debug.BlockWearDebug.area(source, looked.get(), 3, com.voidreclaimer.debug.BlockWearDebug.RANDOM,
+                            net.minecraft.util.RandomSource.create(7));
+                    stages = row.stream().map(pos -> BlockWearStage.of(space.getBlockState(pos))).toList();
+                    helper.assertTrue(set == 5 && stages.stream().distinct().count() > 1, "area 3 at random set " + set + ", the hulls at " + stages);
+                    helper.succeed();
+                } finally {
+                    tidy.run();
+                }
+            });
+        });
+    }
+
+    /**
+     * {@code debug blockwear}'s crash line and {@code hit} (the owner's idea n1117k-blockwear-hit), on a vessel of two whole gondola
+     * hulls: the line gives the hull's crash hardness, the ladder up to "breaks it" and this vessel's speeds; a crash softer than the hull
+     * does nothing; the command's hit just past the ladder's second rung wears it two stages, to damaged; one past the damaged hull's last
+     * rung breaks it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugBlockwearSaysHowHardACrashWearsABlockAndTriesOne(GameTestHelper helper) {
+        BlockPos at = new BlockPos(188_800, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            try {
+                space.setBlock(at, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+                space.setBlock(at.east(), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                BlockPos hull = StationAssembly.blocksOf(space, ship).iterator().next().immutable();
+                BlockState whole = space.getBlockState(hull);
+                float own = whole.getDestroySpeed(space, hull);
+                double step = com.voidreclaimer.Config.BLOCK_WEAR_CRASH_STEP.get();
+                double hardness = com.voidreclaimer.blockwear.BlockWear.crashHardness(whole, own);
+                double[] ladder = com.voidreclaimer.blockwear.BlockWear.crashLadder(hardness, BlockWearStage.WHOLE, step);
+                String line = com.voidreclaimer.debug.BlockWearDebug.crashLine(space, hull, whole);
+                helper.assertTrue(hardness > 0.0 && ladder.length == 4
+                                && line.startsWith(String.format(java.util.Locale.ROOT, "To a crash: hardness %.2f", hardness))
+                                && line.contains(String.format(java.util.Locale.ROOT, "%.2f wears it 2 stages", ladder[1]))
+                                && line.contains(String.format(java.util.Locale.ROOT, "%.2f breaks it", ladder[3])) && line.contains("blocks a second"),
+                        "the crash line reads " + line);
+                var source = space.getServer().createCommandSourceStack().withLevel(space).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+                helper.assertTrue(com.voidreclaimer.debug.BlockWearDebug.hit(source, hull, hardness * 0.5) == 0 && space.getBlockState(hull) == whole,
+                        "a crash softer than the hull left it " + space.getBlockState(hull));
+                space.getServer().getCommands().performPrefixedCommand(source,
+                        "void_reclaimer debug blockwear " + hull.getX() + " " + hull.getY() + " " + hull.getZ() + " hit " + (ladder[1] + 0.01));
+                helper.assertTrue(BlockWearStage.of(space.getBlockState(hull)) == BlockWearStage.DAMAGED,
+                        "a crash past the second rung, " + (ladder[1] + 0.01) + ", left the hull " + space.getBlockState(hull));
+                double[] left = com.voidreclaimer.blockwear.BlockWear.crashLadder(
+                        com.voidreclaimer.blockwear.BlockWear.crashHardness(space.getBlockState(hull), own), BlockWearStage.DAMAGED, step);
+                helper.assertTrue(com.voidreclaimer.debug.BlockWearDebug.hit(source, hull, left[left.length - 1] + 0.01) == 1 && space.getBlockState(hull).isAir(),
+                        "a crash past the damaged hull's last rung left it " + space.getBlockState(hull));
+                space.getEntitiesOfClass(ItemEntity.class, new AABB(hull).inflate(8)).forEach(ItemEntity::discard);
+                helper.succeed();
+            } finally {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+    }
+
+    /**
      * Ghosts told to a client (block wear PR 6b, {@code blockwear/GhostSync}): a player beside a vessel is sent its ghosts once, each place
      * with its block; not again while nothing changes; again with two when a second block breaks aboard; and an empty list once out of
      * reach, so the client forgets them. The payload comes back whole over the wire.
