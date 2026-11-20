@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.JumpClear;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
 import com.voidreclaimer.ship.jump.JumpPlaces;
 import com.voidreclaimer.ship.jump.JumpRefusal;
@@ -133,8 +134,8 @@ public final class JumpGoGameTests {
 
     /**
      * Each rule refuses on its own: aboard no vessel, a place not known, out of range, not charged, an addon's no, spooling already; a
-     * spool can be cancelled, and one whose charge is drained is stopped at its next look and goes nowhere. A black hole's middle is seen
-     * as a target in its pull.
+     * spool can be cancelled, and one whose charge is drained is stopped at its next look, before it is due, and goes nowhere. A black
+     * hole's middle is seen as a target in its pull.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aJumpIsRefusedUnlessItsRulesHoldBeforeAndWhileItSpools(GameTestHelper helper) {
@@ -177,14 +178,21 @@ public final class JumpGoGameTests {
                 }
                 helper.assertTrue(Jumps.startFor(pilot, "Near") == null, "the charged deck did not spool");
                 drive.spend(Long.MAX_VALUE);
-                helper.runAfterDelay(SPOOL + 15, () -> {
+                helper.runAfterDelay(SPOOL / 2 + 2, () -> {
                     try {
-                        helper.assertTrue(Jumps.spooling(id) == null, "a drained spool went on");
-                        helper.assertTrue(middle(deck).distanceTo(start) < 5.0, "a drained spool jumped: the deck is at " + middle(deck));
-                        helper.succeed();
-                    } finally {
+                        helper.assertTrue(Jumps.spooling(id) == null, "a drained spool was not stopped at its next look, before it was due");
+                    } catch (RuntimeException e) {
                         tidy(space, deck, pilot);
+                        throw e;
                     }
+                    helper.runAfterDelay(SPOOL, () -> {
+                        try {
+                            helper.assertTrue(middle(deck).distanceTo(start) < 5.0, "a drained spool jumped: the deck is at " + middle(deck));
+                            helper.succeed();
+                        } finally {
+                            tidy(space, deck, pilot);
+                        }
+                    });
                 });
             });
         });
@@ -192,7 +200,8 @@ public final class JumpGoGameTests {
 
     /**
      * A target with a block on it lands the vessel beside it: at a spot within the reach where its hull, with the margin round it, meets
-     * no block; nothing loose came along, and the addon event hears that.
+     * no block and no other vessel (one waits at the first spot tried after the target); nothing loose came along, and the addon event
+     * hears that.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aBlockedTargetLandsTheVesselBesideTheBlock(GameTestHelper helper) {
@@ -209,14 +218,19 @@ public final class JumpGoGameTests {
                 Vec3 target = middle(deck).add(0, 0, 600);
                 BlockPos rock = BlockPos.containing(target);
                 space.setBlock(rock, Blocks.STONE.defaultBlockState(), 3);
+                AABB own = hull(deck);
+                double step = Math.max(8.0, Math.max(own.getXsize(), Math.max(own.getYsize(), own.getZsize())) + 2.0 * Config.JUMP_CLEAR_MARGIN.get());
+                HeldDecks.Deck other = HeldDecks.build(space, BlockPos.containing(JumpClear.candidates(target, step, step).get(1)), 2,
+                        new Quaterniond(), (level, top) -> {});
                 JumpRefusal refused = Jumps.start(space, deck.ship(), space.dimension(), target, "Rock", null);
                 helper.assertTrue(refused == null, "the jump did not spool: " + refused);
                 waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
                     Vec3 now = middle(deck);
-                    var box = deck.ship().boundingBox();
-                    AABB hull = new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+                    AABB hull = hull(deck);
+                    AABB otherHull = hull(other);
                     List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
-                    String seen = String.format(Locale.ROOT, "deck %.2f from the target, hull %s, heard %s", now.distanceTo(target), hull, heard);
+                    String seen = String.format(Locale.ROOT, "deck %.2f from the target, hull %s, the other vessel %s, heard %s", now.distanceTo(target),
+                            hull, otherHull, heard);
                     VoidReclaimer.LOGGER.info("JUMPGO blocked: {}", seen);
                     try {
                         helper.assertTrue(space.getBlockState(rock).is(Blocks.STONE), "the jump broke the block it met");
@@ -225,9 +239,12 @@ public final class JumpGoGameTests {
                                 "the deck did not land beside the block, within the reach: " + seen);
                         helper.assertTrue(!hull.inflate(Config.JUMP_CLEAR_MARGIN.get() - 1.0).contains(Vec3.atCenterOf(rock)),
                                 "the deck landed on the block or within the margin of it: " + seen);
+                        helper.assertTrue(!hull.inflate(Config.JUMP_CLEAR_MARGIN.get() - 1.0).intersects(otherHull),
+                                "the deck landed on the other vessel beside the block, or within the margin of it: " + seen);
                         helper.succeed();
                     } finally {
                         space.removeBlock(rock, false);
+                        other.remove(space);
                         deck.remove(space);
                     }
                 });
@@ -307,6 +324,11 @@ public final class JumpGoGameTests {
     private static Vec3 middle(HeldDecks.Deck deck) {
         Vector3dc at = deck.ship().logicalPose().position();
         return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    private static AABB hull(HeldDecks.Deck deck) {
+        var box = deck.ship().boundingBox();
+        return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
