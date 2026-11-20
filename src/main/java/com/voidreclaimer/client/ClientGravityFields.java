@@ -117,7 +117,8 @@ public final class ClientGravityFields {
 
     @SubscribeEvent
     static void onRegisterCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("vrphoto").then(Commands.literal("fields").executes(ClientGravityFields::compare)));
+        event.getDispatcher().register(Commands.literal("vrphoto").then(Commands.literal("fields").executes(ClientGravityFields::compare))
+                .then(Commands.literal("spins").executes(ClientShipSpins::compare)));
     }
 
     /**
