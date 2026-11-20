@@ -76,4 +76,17 @@ class JumpPlacesTest {
         assertTrue(JumpPlaces.EMPTY.withMark(mark("   ", 1), 32).isEmpty(), "a blank mark was kept");
         assertEquals("Dock", new JumpPlaces.Known(SPACE.location(), UUID.randomUUID(), SPACE, "Dock\u0007", Vec3.ZERO).name());
     }
+
+    @Test
+    void aLookRoundLearnsWhatIsNearAndMovesWhatIsKnownButLearnsNothingFar() {
+        UUID near = UUID.randomUUID(), far = UUID.randomUUID();
+        JumpPlaces.Known dock = new JumpPlaces.Known(VoidReclaimer.id("station"), near, SPACE, "Dock", new Vec3(10, 0, 0));
+        JumpPlaces.Known relay = new JumpPlaces.Known(VoidReclaimer.id("relay"), far, SPACE, "", new Vec3(9_000, 0, 0));
+        JumpPlaces first = JumpPlaces.EMPTY.seen(List.of(dock), List.of(dock, relay));
+        assertEquals(List.of(dock), first.known(), "only the place near is learnt");
+        JumpPlaces.Known moved = new JumpPlaces.Known(VoidReclaimer.id("station"), near, SPACE, "Dock 2", new Vec3(500, 0, 0));
+        JumpPlaces later = first.seen(List.of(), List.of(moved, relay));
+        assertEquals(List.of(moved), later.known(), "a known station takes its new name and place, far off");
+        assertSame(later, later.seen(List.of(), List.of(moved, relay)), "nothing new: the same");
+    }
 }

@@ -1,0 +1,46 @@
+package com.voidreclaimer.ship.jump;
+
+import java.util.Locale;
+
+/**
+ * Why a jump is refused or stopped (jump drive PR 4; the Jump Drive page, rows {@code n1119l-jump-*}). A fixed set by design: each is a
+ * rule of the jump itself, and an addon refuses one through {@link com.voidreclaimer.api.event.ShipJumpEvent.Pre}, which reads
+ * {@link #CANCELLED}. Its lower-case name is what a computer reads and the end of its lang key, {@code message.void_reclaimer.jump.<name>}.
+ */
+public enum JumpRefusal {
+    /** Jumps are made in deep space only. */
+    NOT_DEEP_SPACE,
+    /** The player is aboard no vessel, or the vessel is gone. */
+    NO_VESSEL,
+    /** A pilot starts a jump only seated at a Helm of the vessel. */
+    NOT_SEATED,
+    /** The player knows no place by that name. */
+    UNKNOWN_PLACE,
+    /** The vessel carries no Jump Drive. */
+    NO_DRIVE,
+    /** The vessel is spooling for a jump already. */
+    SPOOLING,
+    /** The place is in another dimension. */
+    OTHER_DIMENSION,
+    /** The place is farther than the vessel's range at the Dyson tier reached. */
+    TOO_FAR,
+    /** A Mag Clamp, a tug or a Docking Clamp aboard holds another vessel or a rock, or one aboard another vessel holds this one. */
+    HOLDING,
+    /** The vessel is inside a black hole's pull. */
+    IN_PULL,
+    /** The place is inside a black hole's pull. */
+    TARGET_IN_PULL,
+    /** The drives aboard hold less than the jump costs. */
+    NOT_CHARGED,
+    /** No clear spot for the vessel was found near the place. */
+    NO_CLEAR_SPOT,
+    /** The far end did not load in time. */
+    FAR_END_NOT_LOADED,
+    /** An addon's {@code ShipJumpEvent.Pre}, or a cancel by the pilot or a computer. */
+    CANCELLED;
+
+    /** What a computer reads, and the end of the lang key. */
+    public String key() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+}
