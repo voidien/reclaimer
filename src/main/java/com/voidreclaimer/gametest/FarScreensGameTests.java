@@ -157,7 +157,7 @@ public final class FarScreensGameTests {
             double seatRange = Signal.range(level.getServer(), seat);
             player.teleportTo(body.x, body.y, pos.getZ() + 0.5 - 0.9 * seatRange);
             player.setData(ModAttachments.LINK, new LinkState(Optional.of(new LinkState.Link(new UUID(178_600L, 3L), 0L, new CompoundTag(), seat,
-                    Optional.of(new UUID(178_600L, 4L)), 0L, false, 0L)), List.of(), List.of()));
+                    Optional.of(new UUID(178_600L, 4L)), 0L, false, 0L)), List.of(), List.of(), List.of()));
             Component bySeat = FarMenus.open(player, place);
             boolean seatOpened = player.containerMenu instanceof ProbeMenu;
             player.closeContainer();

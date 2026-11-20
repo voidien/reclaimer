@@ -163,12 +163,12 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship and Shuttle: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship, Shuttle and Colossus: Mk III, Titan: Mk IV). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
         if (chassis.equals(BuiltinBodies.TITAN)) {
             return ModItems.CORE_MK4.get();
         }
-        if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE)) {
+        if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE) || chassis.equals(BuiltinBodies.COLOSSUS)) {
             return ModItems.CORE_MK3.get();
         }
         // The Mech's own parts are tier 2; its data declares the same core (ModDatapackProvider.mechBasicBody).
@@ -298,6 +298,15 @@ public final class Bodies {
             }
         }
         return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
+    }
+
+    /**
+     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular body). A
+     * half of a bigger body names none.
+     */
+    public static java.util.Optional<ResourceKey<Chassis>> chassisKey(BodyData body) {
+        SectionStats core = Parts.section(body.core());
+        return core == null ? java.util.Optional.empty() : core.chassis();
     }
 
     /** The part that can fly apart from {@code body}, if a body of its kind has one. */

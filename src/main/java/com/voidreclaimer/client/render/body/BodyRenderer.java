@@ -508,7 +508,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (spec != null) {
             return (spec.grounded() ? 0.0 : entity.getBbHeight() / 2.0) + spec.offsetY() / 16.0 * entity.getScale();
         }
-        return "mech".equals(rig) ? 15.0 / 16.0 * entity.getScale() : entity.getBbHeight() / 2.0;
+        return BodyLook.upright(rig) ? 15.0 / 16.0 * entity.getScale() : entity.getBbHeight() / 2.0;
     }
 
     @Override

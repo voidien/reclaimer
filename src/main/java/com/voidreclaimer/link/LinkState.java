@@ -22,9 +22,15 @@ import net.minecraft.world.phys.Vec3;
  * @param link     the shell the player is in, if any
  * @param outboxes shells put back in the world that may not have reached the disk yet, at most one each, see {@link Outbox}
  * @param shells   every shell the player has owned, at most one entry each, see {@link KnownShell}
+ * @param docks    the frames the main body is docked in, outermost first, see {@link Dock}; empty with nothing docked, and for a save
+ *                 from before the field
  */
-public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownShell> shells) {
-    public static final LinkState NONE = new LinkState(Optional.empty(), List.of(), List.of());
+public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownShell> shells, List<Dock> docks) {
+    public static final LinkState NONE = new LinkState(Optional.empty(), List.of(), List.of(), List.of());
+
+    public LinkState {
+        docks = List.copyOf(docks);
+    }
 
     private static final Codec<ResourceKey<Level>> DIMENSION = Level.RESOURCE_KEY_CODEC;
 
@@ -268,10 +274,32 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         }
     }
 
+    /**
+     * A frame the main body is docked in as its core (the modular body, {@link Docks}). The frame left the world, and its body is the
+     * outer part of the one the player wears; its row on the list says gone meanwhile, so a copy a crash leaves on disk gives way, and an
+     * undock puts it back under the same id, row and picker number. What is the frame's own and not in that body waits here.
+     *
+     * @param frame       the frame's entity id, which it keeps
+     * @param epoch       the frame's link number when it docked, so the undock's is newer than any copy of it on disk even when its row
+     *                    could not be read
+     * @param health      the docked body's own health, which it takes back on an undock: the two fly on the frame's
+     * @param frameEnergy the frame's own charge, which it takes back on an undock: the two run on the docked core's
+     */
+    public record Dock(UUID frame, long epoch, float health, float frameEnergy) {
+        static final Codec<Dock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.CODEC.fieldOf("frame").forGetter(Dock::frame),
+                Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(Dock::epoch),
+                Codec.FLOAT.optionalFieldOf("health", 0f).forGetter(Dock::health),
+                Codec.FLOAT.optionalFieldOf("frame_energy", 0f).forGetter(Dock::frameEnergy)
+        ).apply(instance, Dock::new));
+    }
+
     public static final Codec<LinkState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Link.CODEC.optionalFieldOf("link").forGetter(LinkState::link),
             com.voidreclaimer.registry.ModCodecs.eachOnItsOwn(Outbox.CODEC, "a link outbox").lenientOptionalFieldOf("outboxes", List.of()).forGetter(LinkState::outboxes),
-            com.voidreclaimer.registry.ModCodecs.eachOnItsOwn(KnownShell.CODEC, "a known shell").lenientOptionalFieldOf("shells", List.of()).forGetter(LinkState::shells)
+            com.voidreclaimer.registry.ModCodecs.eachOnItsOwn(KnownShell.CODEC, "a known shell").lenientOptionalFieldOf("shells", List.of()).forGetter(LinkState::shells),
+            // Lenient: an entry that can't be read costs the health and charge it kept, never the body, which an undock still parts.
+            com.voidreclaimer.registry.ModCodecs.eachOnItsOwn(Dock.CODEC, "a dock").lenientOptionalFieldOf("docks", List.of()).forGetter(LinkState::docks)
     ).apply(instance, LinkState::new));
 
     public boolean linked() {
@@ -279,11 +307,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
     }
 
     public LinkState withLink(Link value) {
-        return new LinkState(Optional.of(value), outboxes, shells);
+        return new LinkState(Optional.of(value), outboxes, shells, docks);
     }
 
     public LinkState withoutLink() {
-        return new LinkState(Optional.empty(), outboxes, shells);
+        return new LinkState(Optional.empty(), outboxes, shells, docks);
     }
 
     /** The copy of {@code shell} waiting for the disk, if any. */
@@ -295,11 +323,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
     public LinkState withOutbox(Outbox value) {
         List<Outbox> all = new ArrayList<>(withoutOutbox(value.shell()).outboxes);
         all.add(value);
-        return new LinkState(link, List.copyOf(all), shells);
+        return new LinkState(link, List.copyOf(all), shells, docks);
     }
 
     public LinkState withoutOutbox(UUID shell) {
-        return new LinkState(link, outboxes.stream().filter(outbox -> !outbox.shell().equals(shell)).toList(), shells);
+        return new LinkState(link, outboxes.stream().filter(outbox -> !outbox.shell().equals(shell)).toList(), shells, docks);
     }
 
     /** What is known of {@code shell}, if anything. */
@@ -316,11 +344,28 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         } else {
             all.set(found, value);
         }
-        return new LinkState(link, outboxes, List.copyOf(all));
+        return new LinkState(link, outboxes, List.copyOf(all), docks);
     }
 
     /** Without anything known of {@code shell}. Only a drone's row is ever taken off: a shell's stays for good, gone or not. */
     public LinkState withoutKnown(UUID shell) {
-        return new LinkState(link, outboxes, shells.stream().filter(known -> !known.shell().equals(shell)).toList());
+        return new LinkState(link, outboxes, shells.stream().filter(known -> !known.shell().equals(shell)).toList(), docks);
+    }
+
+    /** With {@code value} as the innermost frame the main body is docked in. */
+    public LinkState withDock(Dock value) {
+        List<Dock> all = new ArrayList<>(docks);
+        all.add(value);
+        return new LinkState(link, outboxes, shells, all);
+    }
+
+    /** Without the innermost dock, which an undock ends. */
+    public LinkState withoutInnermostDock() {
+        return docks.isEmpty() ? this : new LinkState(link, outboxes, shells, docks.subList(0, docks.size() - 1));
+    }
+
+    /** With nothing docked: the main body is a new one. */
+    public LinkState withoutDocks() {
+        return docks.isEmpty() ? this : new LinkState(link, outboxes, shells, List.of());
     }
 }

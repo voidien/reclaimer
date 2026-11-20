@@ -90,6 +90,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
     public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
+    public static final ModConfigSpec.DoubleValue LINK_DOCK_REACH;
+    public static final ModConfigSpec.DoubleValue LINK_DOCK_MOST_SPEED;
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
     public static final ModConfigSpec.DoubleValue RANGE_MODULE_RANGE;
     public static final ModConfigSpec.DoubleValue RANGE_MODULE_ENERGY;
@@ -631,6 +633,9 @@ public final class Config {
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
         LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);
+        // Placeholder numbers (the Modular Body page, row n1119k-body-how, said "a few blocks" and "speeds matched").
+        LINK_DOCK_REACH = BUILDER.comment("Blocks between a body and its parked frame, box to box, for the body to dock into it.").defineInRange("dockReach", 3.0, 0.0, 64.0);
+        LINK_DOCK_MOST_SPEED = BUILDER.comment("Blocks a second a body may move against its parked frame and still dock into it.").defineInRange("dockMostSpeed", 2.0, 0.0, 100.0);
         LINK_RELAY_RANGE = BUILDER.comment("Blocks a relay reaches with no Dyson tier.").defineInRange("relayRange", 2048.0, 1.0, 100_000_000.0);
         // A placeholder number (the owner's answer of 2026-11-16, the Antenna page, row ar1116-range-module, gave no range): a seat's reach, no Dyson tier added.
         RANGE_MODULE_RANGE = BUILDER.comment("Blocks a body wearing a Range Module passes the signal on, like a relay that moves with it. The Dyson tiers add nothing to it.")

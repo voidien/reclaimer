@@ -119,14 +119,18 @@ public final class ObtainabilityGameTests {
         return best;
     }
 
-    /** The same pods hold more on a bigger body, and the Titan holds the most by a large margin. */
+    /**
+     * The same pods hold more on a bigger body, and the Titan holds the most by a large margin: at least half as much again as the next
+     * biggest. It was twice as much until the Colossus (storage factor 2, the owner's answer {@code n1119m-colossus-*}) held 2,600 to the
+     * Titan's 5,000; the margin is a default pending the owner ({@code t1120a-colossus-titan-margin}).
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theTitanHoldsTheMostByALargeMargin(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         float titan = biggestCapacity(player);
         float others = biggestCapacity(player, 3);
         TestPlayers.remove(player);
-        helper.assertTrue(titan >= others * 2, "a Titan holds " + titan + " and the next biggest body " + others);
+        helper.assertTrue(titan >= others * 1.5f, "a Titan holds " + titan + " and the next biggest body " + others);
         helper.succeed();
     }
 
