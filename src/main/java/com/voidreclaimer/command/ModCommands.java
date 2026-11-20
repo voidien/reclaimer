@@ -229,6 +229,20 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug shipjump}: the ship nearest the source jumps to a place, or by an offset, as the jump drive will. */
+    private static int shipJump(CommandSourceStack source, net.minecraft.world.phys.Vec3 place, boolean by) {
+        var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal("No ship in this level"));
+            return 0;
+        }
+        var jumped = by ? com.voidreclaimer.debug.ShipJump.jumpBy(ship.get(), place) : com.voidreclaimer.debug.ShipJump.jump(ship.get(), place);
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "%s jumped %.0f blocks to %.1f %.1f %.1f, at %.2f blocks a second (%.2f before)",
+                com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()), jumped.distance(), jumped.to().x, jumped.to().y,
+                jumped.to().z, jumped.speedAfter().length(), jumped.speedBefore().length())), false);
+        return 1;
+    }
+
     /** What the Helm under {@code player} is steering like: asked, done and how late. */
     /** How far {@code debug sit} looks for a ship with a Helm. */
     private static final double SIT_REACH = 64.0;
@@ -907,6 +921,19 @@ public final class ModCommands {
                                                                 builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
                                                         .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
                                                                 IntegerArgumentType.getInteger(ctx, "tier"), StringArgumentType.getString(ctx, "traits")))))))
+                        .then(Commands.literal("shipjump")
+                                .then(Commands.literal("to")
+                                        .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                        .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                                .executes(ctx -> shipJump(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
+                                                                        DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z")), false))))))
+                                .then(Commands.literal("by")
+                                        .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                        .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                                .executes(ctx -> shipJump(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
+                                                                        DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z")), true)))))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
