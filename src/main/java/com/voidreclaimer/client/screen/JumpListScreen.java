@@ -194,6 +194,16 @@ public final class JumpListScreen extends Screen {
         }
     }
 
+    /** Enter in the name box marks, as the button does. */
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (nameBox != null && nameBox.isFocused() && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            mark();
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
