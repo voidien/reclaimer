@@ -171,7 +171,7 @@ public final class BodyPresetGameTests {
             BodyData full = Bodies.preset(BuiltinBodies.MECH);
             java.util.Map<String, net.minecraft.world.item.ItemStack> sections = new java.util.LinkedHashMap<>(full.sections());
             sections.remove("left_upper_arm");
-            BodyData orphaned = new BodyData(full.coreSocket(), sections, full.modules(), full.activeTool(), full.cosmetics(), full.pending(), full.unread());
+            BodyData orphaned = new BodyData(full.coreSocket(), sections, full.modules(), full.activeTool(), full.cosmetics(), full.pending(), full.unread(), full.docked());
             BodyRules.Change fitted = BodyRules.normalize(orphaned, BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH));
             java.util.List<net.minecraft.world.item.Item> back = fitted.returned().stream().map(net.minecraft.world.item.ItemStack::getItem).toList();
             helper.assertTrue(back.contains(com.voidreclaimer.registry.ModItems.MECH_FOREARM.get()) && back.contains(com.voidreclaimer.registry.ModItems.MECH_HAND.get()),

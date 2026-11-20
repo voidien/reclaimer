@@ -47,17 +47,25 @@ public final class Wrecks {
         HolderLookup.Provider registries = shell.registryAccess();
         ListTag contents = leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries);
         BodyData body = shell.getData(ModAttachments.BODY);
-        body.sections().values().forEach(stack -> add(contents, stack, leaveOut, registries));
-        body.modules().values().forEach(stack -> add(contents, stack, leaveOut, registries));
-        body.pending().forEach(stack -> add(contents, stack, leaveOut, registries));
-        // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's body
-        // is only its look, so it lets them go: kept in both, they would be two once the mod is back.
-        BodyData.Unread unread = body.unread();
-        unread.sections().forEach(entry -> keep(contents, entry, true));
-        unread.modules().forEach(entry -> keep(contents, entry, true));
-        unread.pending().forEach(entry -> keep(contents, entry, false));
-        if (!unread.equals(BodyData.Unread.NONE)) {
-            shell.setData(ModAttachments.BODY, body.withUnread(BodyData.Unread.NONE));
+        // A body docked in the frame (and one docked in it) is in the wreck too.
+        for (BodyData each : body.bodies()) {
+            each.sections().values().forEach(stack -> add(contents, stack, leaveOut, registries));
+            each.modules().values().forEach(stack -> add(contents, stack, leaveOut, registries));
+            each.pending().forEach(stack -> add(contents, stack, leaveOut, registries));
+            // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's
+            // body is only its look, so it lets them go: kept in both, they would be two once the mod is back. A docked body is the same.
+            BodyData.Unread unread = each.unread();
+            unread.sections().forEach(entry -> keep(contents, entry, true));
+            unread.modules().forEach(entry -> keep(contents, entry, true));
+            unread.pending().forEach(entry -> keep(contents, entry, false));
+            unread.docked().forEach(saved -> contents.addAll(BodyData.savedItems(saved)));
+        }
+        if (!body.unread().equals(BodyData.Unread.NONE) || body.docked() != null) {
+            shell.setData(ModAttachments.BODY, body.withUnread(BodyData.Unread.NONE).withDocked(null));
+            // The client is sent the docked body (its look, modular body PR 3), so it hears that the wreck holds none now.
+            if (shell.isAddedToLevel()) {
+                shell.syncData(ModAttachments.BODY);
+            }
         }
         shell.setItems(contents);
         shell.setEffects(new ListTag());

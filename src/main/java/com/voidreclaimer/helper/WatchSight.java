@@ -64,6 +64,22 @@ public final class WatchSight {
         return rock.add(path.scale(along)).distanceToSqr(place) <= range * range;
     }
 
+    /** The slowest a drifting rock goes, in blocks a second, and still counts as coming: slower is still (a drift is 0.2 at least). */
+    public static final double SLOWEST_DRIFT = 0.05;
+
+    /**
+     * Whether a drifting rock at {@code rock}, going {@code velocity} blocks a second, is on course for {@code place} (drifting asteroids
+     * PR 3, 2026-11-19): it is coming nearer and its straight path within {@code seconds} passes within {@code range}. Unlike a debris rock,
+     * one already within the range counts only while it comes nearer: a drifting rock drifts on for good, so one that is still, or going
+     * away, is no news.
+     */
+    public static boolean driftOnCourse(Vec3 rock, Vec3 velocity, int seconds, Vec3 place, double range) {
+        if (velocity.lengthSqr() < SLOWEST_DRIFT * SLOWEST_DRIFT || place.subtract(rock).dot(velocity) <= 0.0) {
+            return false;
+        }
+        return onCourse(rock, velocity, seconds, place, range);
+    }
+
     /**
      * The redstone strength a watch drone's pad gives (the watch drone, PR 3, 2026-11-19): 5 while weather forms, 10 under its warning,
      * 15 while it is here, and 15 while rocks are on course (and through the quiet spell after the last one); 0 when all is calm.

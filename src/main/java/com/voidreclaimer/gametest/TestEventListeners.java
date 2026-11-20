@@ -638,6 +638,27 @@ public final class TestEventListeners {
         }
     }
 
+    /** A rock about to drift near a player with this tag stays where it is. */
+    public static final String NO_DRIFT = "vr_test_no_drift";
+    /** A rock about to drift near a player with this tag is sent east at 2 blocks a second, with no tumble. */
+    public static final String DRIFT_EAST = "vr_test_drift_east";
+    /** Every rock that was about to drift near a tagged test player, cancelled or not. */
+    public static final List<com.voidreclaimer.api.event.AsteroidDriftEvent> ASTEROID_DRIFTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onAsteroidDrift(com.voidreclaimer.api.event.AsteroidDriftEvent event) {
+        var tags = event.getPlayer().getTags();
+        if (tags.contains(NO_DRIFT)) {
+            event.setCanceled(true);
+        } else if (tags.contains(DRIFT_EAST)) {
+            event.setVelocity(new net.minecraft.world.phys.Vec3(2.0, 0.0, 0.0));
+            event.setSpin(net.minecraft.world.phys.Vec3.ZERO);
+        }
+        if (tags.contains(NO_DRIFT) || tags.contains(DRIFT_EAST)) {
+            ASTEROID_DRIFTS.add(event);
+        }
+    }
+
     /** While set, no rock splits. It is the whole server's, so its test runs alone. */
     static volatile boolean noFractures;
 
@@ -912,6 +933,9 @@ public final class TestEventListeners {
             com.voidreclaimer.Config.FABRICATOR_FE_PER_ENERGY.set(0);
             // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
             com.voidreclaimer.space.NaturalFields.pause(true);
+            // And rocks drift by themselves only in their own tests (DriftingRockGameTests), for the same reason and because test players fly
+            // about them: a rock lifted beside another test would be a ship it never made.
+            com.voidreclaimer.asteroid.DriftingRocks.pause(true);
         }
     }
 

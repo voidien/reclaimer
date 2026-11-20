@@ -38,6 +38,10 @@ class WithersKeepUnreadTest {
 
     /** Methods whose job is to replace the unread entries. */
     private static final Set<String> SETS_UNREAD = Set.of("BodyData.withUnread");
+    /** Methods whose job is to replace the docked body. */
+    private static final Set<String> SETS_DOCKED = Set.of("BodyData.withDocked");
+    /** Methods that hand out a body held inside, not a body made from this one. */
+    private static final Set<String> HANDS_OUT = Set.of("BodyData.docked");
 
     @BeforeAll
     static void bootstrap() {
@@ -73,11 +77,19 @@ class WithersKeepUnreadTest {
         if (type == BodyData.Unread.class) {
             return BodyData.Unread.NONE;
         }
+        if (type == BodyData.class) {
+            return BodyData.EMPTY;
+        }
         return fail("teach WithersKeepUnreadTest.sample to make a " + type.getName());
     }
 
     /** Calls every public method of {@code start} that returns its type, and returns the names of those that lost an unread entry. */
     private static <T> List<String> losers(T start, Function<T, List<List<Tag>>> unread) throws ReflectiveOperationException {
+        return losers(start, unread, SETS_UNREAD);
+    }
+
+    /** {@link #losers} leaving out the methods named in {@code sets}, whose job is to replace what {@code unread} reads. */
+    private static <T> List<String> losers(T start, Function<T, List<List<Tag>>> unread, Set<String> sets) throws ReflectiveOperationException {
         Class<?> type = start.getClass();
         List<List<Tag>> before = unread.apply(start);
         List<String> lost = new ArrayList<>();
@@ -85,7 +97,7 @@ class WithersKeepUnreadTest {
         for (Method method : type.getDeclaredMethods()) {
             String name = type.getSimpleName() + "." + method.getName();
             if (method.getReturnType() != type || !Modifier.isPublic(method.getModifiers()) || Modifier.isStatic(method.getModifiers())
-                    || SETS_UNREAD.contains(name)) {
+                    || sets.contains(name) || HANDS_OUT.contains(name)) {
                 continue;
             }
             Object[] args = new Object[method.getParameterCount()];
@@ -111,6 +123,14 @@ class WithersKeepUnreadTest {
     void everyMethodThatMakesABodyFromABodyKeepsItsUnreadEntries() throws ReflectiveOperationException {
         BodyData body = BodyData.EMPTY.withUnread(new BodyData.Unread(List.of(FIRST), List.of(FIRST, SECOND), List.of(SECOND)));
         assertEquals(List.of(), losers(body, made -> List.of(made.unread().sections(), made.unread().modules(), made.unread().pending())));
+    }
+
+    /** The same for a body docked in it (modular body PR 1b): a method that forgot it would lose the docked body and all it holds. */
+    @Test
+    void everyMethodThatMakesABodyFromABodyKeepsItsDockedBody() throws ReflectiveOperationException {
+        BodyData body = BodyData.EMPTY.withDocked(BodyData.EMPTY.withCoreSocket("docked"));
+        assertEquals(List.of(), losers(body, made -> List.of(made.docked() == null ? List.of() : List.of(StringTag.valueOf(made.docked().coreSocket()))),
+                SETS_DOCKED));
     }
 
     @Test

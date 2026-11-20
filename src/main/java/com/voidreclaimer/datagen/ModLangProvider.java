@@ -908,7 +908,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.watch.warning", "Watch drone at %s: %s in %s s, take cover");
         add("message.void_reclaimer.helper.watch.active", "Watch drone at %s: %s here, %s s left");
         add("message.void_reclaimer.helper.watch.over", "Watch drone at %s: %s is over");
-        add("message.void_reclaimer.helper.watch.rocks", "Watch drone at %s: %s debris rocks on course");
+        add("message.void_reclaimer.helper.watch.rocks", "Watch drone at %s: %s rocks on course");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");

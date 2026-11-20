@@ -49,7 +49,7 @@ public record ItemCensus(Map<String, Integer> counts) {
             add(counts, inventory.getItem(slot));
         }
         add(counts, player.containerMenu.getCarried());
-        add(counts, Bodies.data(player));
+        add(counts, Bodies.data(player), player.registryAccess());
         com.voidreclaimer.replicator.ReplicatorData replicator = com.voidreclaimer.replicator.Replicator.data(player);
         replicator.jobs().forEach(job -> {
             job.items().forEach(stack -> add(counts, stack));
@@ -68,7 +68,7 @@ public record ItemCensus(Map<String, Integer> counts) {
             CompoundTag saved = items.getCompound(i);
             ItemStack.parse(registries, saved).ifPresentOrElse(stack -> add(counts, stack), () -> addUnread(counts, saved));
         }
-        add(counts, snapshot.body());
+        add(counts, snapshot.body(), registries);
         return new ItemCensus(counts);
     }
 
@@ -138,14 +138,22 @@ public record ItemCensus(Map<String, Integer> counts) {
         return changes;
     }
 
-    private static void add(Map<String, Integer> counts, BodyData body) {
-        body.sections().values().forEach(stack -> add(counts, stack));
-        body.modules().values().forEach(stack -> add(counts, stack));
-        body.pending().forEach(stack -> add(counts, stack));
-        BodyData.Unread unread = body.unread();
-        unread.sections().forEach(saved -> addUnread(counts, saved));
-        unread.modules().forEach(saved -> addUnread(counts, saved));
-        unread.pending().forEach(saved -> addUnread(counts, saved));
+    /**
+     * A body's items, with those of the bodies docked in it, kept unread or not. An item of a docked body that can't be read is counted
+     * by what it is when it can be read, as a wreck holding it counts it.
+     */
+    private static void add(Map<String, Integer> counts, BodyData outer, HolderLookup.Provider registries) {
+        for (BodyData body : outer.bodies()) {
+            body.sections().values().forEach(stack -> add(counts, stack));
+            body.modules().values().forEach(stack -> add(counts, stack));
+            body.pending().forEach(stack -> add(counts, stack));
+            BodyData.Unread unread = body.unread();
+            unread.sections().forEach(saved -> addUnread(counts, saved));
+            unread.modules().forEach(saved -> addUnread(counts, saved));
+            unread.pending().forEach(saved -> addUnread(counts, saved));
+            unread.docked().forEach(saved -> BodyData.savedItems(saved).forEach(item -> ItemStack.parse(registries, item)
+                    .ifPresentOrElse(stack -> add(counts, stack), () -> addUnread(counts, item))));
+        }
     }
 
     /** What a Fabricator holds: what its jobs took (not what they make) and its output, with what of each it can't read. */
