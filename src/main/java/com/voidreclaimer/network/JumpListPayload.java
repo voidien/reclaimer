@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record JumpListPayload(List<JumpList.Row> rows, boolean aboard, int drives, long stored, long capacity, String spool, int spoolTicks)
         implements CustomPacketPayload {
     public static final Type<JumpListPayload> TYPE = new Type<>(VoidReclaimer.id("jump_list"));
-    public static final StreamCodec<ByteBuf, JumpListPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<ByteBuf, JumpListPayload> STREAM_CODEC = NeoForgeStreamCodecs.composite(
             JumpList.Row.STREAM_CODEC.apply(ByteBufCodecs.list(JumpList.MOST_ROWS)), JumpListPayload::rows,
             ByteBufCodecs.BOOL, JumpListPayload::aboard,
             ByteBufCodecs.VAR_INT, JumpListPayload::drives,
