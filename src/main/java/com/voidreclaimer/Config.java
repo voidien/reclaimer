@@ -483,6 +483,11 @@ public final class Config {
     public static final ModConfigSpec.LongValue JUMP_BUFFER;
     public static final ModConfigSpec.IntValue JUMP_MOST_MARKS;
     public static final ModConfigSpec.DoubleValue JUMP_KNOWN_REACH;
+    public static final ModConfigSpec.IntValue JUMP_SPOOL_TICKS;
+    public static final ModConfigSpec.IntValue JUMP_FAR_END_TICKS;
+    public static final ModConfigSpec.IntValue JUMP_FAR_CHUNKS;
+    public static final ModConfigSpec.DoubleValue JUMP_CLEAR_REACH;
+    public static final ModConfigSpec.DoubleValue JUMP_CLEAR_MARGIN;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1287,6 +1292,16 @@ public final class Config {
                 .defineInRange("mostMarks", 32, 0, 1_000);
         JUMP_KNOWN_REACH = BUILDER.comment("How near, in blocks, a body of yours (you, or a shell of yours) must come to a station or a Relay for your jump drives to know it as a place.")
                 .defineInRange("knownReach", 64.0, 0.0, 100_000.0);
+        JUMP_SPOOL_TICKS = BUILDER.comment("Ticks a vessel spools before it jumps, while the far end loads. Its rules are looked at again as it spools.")
+                .defineInRange("spoolTicks", 200, 0, 72_000);
+        JUMP_FAR_END_TICKS = BUILDER.comment("Ticks past the spool a jump waits for the far end to load and show a clear spot, before it is refused.")
+                .defineInRange("farEndTicks", 200, 0, 72_000);
+        JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for.")
+                .defineInRange("farChunks", 3, 0, 8);
+        JUMP_CLEAR_REACH = BUILDER.comment("Blocks round a jump's target a clear spot is looked for, in the chunks kept loaded there; none, and the jump is refused.")
+                .defineInRange("clearReach", 256.0, 0.0, 4_096.0);
+        JUMP_CLEAR_MARGIN = BUILDER.comment("Blocks of open space a jumping vessel needs round its hull where it arrives, clear of blocks and of other vessels.")
+                .defineInRange("clearMargin", 8.0, 0.0, 256.0);
         BUILDER.pop();
     }
 

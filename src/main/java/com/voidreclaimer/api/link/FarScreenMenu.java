@@ -7,7 +7,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /**
  * A menu a {@link FarScreenHost} makes, which may be opened from afar. Opened so, it is controls only: it must offer no player inventory
- * slots, take no slot click and move nothing by shift-click, so no item goes to or from the player's body; and it looks its block up
+ * slots and move nothing itself, so no item goes to or from the player's body; the server runs no slot click for it, shift-click
+ * included, whatever the menu does with one (so a menu's own refusal is no longer needed, though harmless); and it looks its block up
  * through itself, never through {@code player.level()}, since a far machine can be in another dimension.
  *
  * <p>Its server constructor keeps {@link #opening}; the host's {@code writeClientSideData} calls {@link #write} after the block's

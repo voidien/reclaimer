@@ -49,9 +49,23 @@ public class JumpDriveBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.JUMP_DRIVE.get(), JumpDriveBlockEntity::serverTick);
     }
 
+    /** The player who places it owns it: a computer at it jumps to their places (jump drive PR 4b). */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer,
+                            net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer)
+                && level.getBlockEntity(pos) instanceof JumpDriveBlockEntity drive) {
+            drive.setOwner(player.getUUID());
+        }
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof JumpDriveBlockEntity drive) {
+            if (drive.owner().isEmpty() && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+                drive.setOwner(player.getUUID());
+            }
             player.displayClientMessage(drive.readout(), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
