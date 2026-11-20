@@ -1,0 +1,8 @@
+## Jump drive PR 5c: "Mark here" from the jump list (2026-11-20)
+
+Build order step 8, the jump drive (the Jump Drive page, row `n1119l-jump-places`, answered: places are "Mark here" points the player names, about 32 each, beside the ones made at stations, Backup Cores and Relays). Until this PR only `debug jumpmark` made a mark, so a player could jump only to the places that make themselves known. After the list screen (5b); the Helm key is now 5d.
+
+- `client/screen/JumpListScreen`: at its foot a name box (at most 50 letters, as a mark's name) and a Mark here button, lit once a name is typed; beside each mark's row a small x that forgets it, its tooltip naming the mark. Either sends `network/MarkJumpPayload` (the name, mark or forget, the drive the list was asked at).
+- `ship/jump/JumpList.mark`: marks where the player is (`JumpMarks.here`: the middle of the vessel they are aboard, else their own spot), a name they have again moving that mark, or forgets it; the action bar says "Marked Home here", "Forgot the mark Home", "You have no mark named Home", "Name the mark first", or, past `jump.mostMarks`, that none was made and how to free one. Then it sends the list again, read as it was asked (`JumpListPayload.drive`, new in 5a's payload), and the client opens it in the old one's place.
+- Tests: `JumpGoGameTests.aPilotsListShowsEachPlaceWithItsDistanceCostAndWhyNot` marks "  Here " from the list (cleaned to Here, at the vessel's middle, the list sent again with it) and forgets it again by another case.
+- Docs: `docs/design/ui.md` (the list's foot), `docs/design/ships-and-stations.md` (the plan: 5c built, the Helm key now 5d).

@@ -135,6 +135,27 @@ public final class JumpList {
                 spool == null ? 0 : (int) Math.min(Integer.MAX_VALUE, spool.ticksLeft(level.getGameTime())), Optional.ofNullable(drive));
     }
 
+    /**
+     * "Mark here" from the list (the Jump Drive page: places are "Mark here" points the player names): {@code player} marks where they are,
+     * the middle of the vessel they are aboard or else their own spot ({@link JumpMarks#here}), as {@code name}, a name again moving its
+     * mark; or with {@code forget} takes the mark of that name off. The action bar says what came of it, and the list is sent again, read
+     * as it was asked at {@code drive}.
+     */
+    public static void mark(ServerPlayer player, String name, boolean forget, @Nullable BlockPos drive) {
+        String clean = JumpPlaces.cleanName(name);
+        String said;
+        if (clean.isEmpty()) {
+            said = "mark_unnamed";
+        } else if (forget) {
+            said = JumpMarks.unmark(player, clean) ? "forgot" : "no_mark";
+        } else {
+            said = JumpMarks.mark(player, clean).isPresent() ? "marked" : "marks_full";
+        }
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.jump." + said, clean,
+                com.voidreclaimer.Config.JUMP_MOST_MARKS.get()), true);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payloadFor(player, drive));
+    }
+
     /** A choice from the list: {@code player} jumps the vessel they are aboard to {@code place}, or with {@code cancel} stops its spool. */
     public static void choose(ServerPlayer player, String place, boolean cancel) {
         if (!cancel) {
