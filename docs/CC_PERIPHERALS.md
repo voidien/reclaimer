@@ -545,6 +545,16 @@ A vessel's store of Forge Energy: charged from any side, it feeds everything it 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and the most it stores |
 | `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
 
+## Jump Drive (`JumpDrivePeripheral`)
+A ship block that charges with Forge Energy for a jump (jump drive PR 3). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. Jumping, cancelling, the places and the events come with the jump itself.
+
+| Function | Returns |
+|---|---|
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy this drive holds, and the most it holds |
+| `getChargeRate()` | the most it takes in a tick |
+| `getVesselEnergy()`, `getVesselCapacity()` | what the drives aboard its vessel hold together, and the most they hold |
+| `getDrives()` | how many drives are aboard its vessel, this one included |
+
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
 |---|---|

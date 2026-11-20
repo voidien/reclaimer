@@ -668,6 +668,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.GOLD_INGOT, 2)),
                 DustCost.of(20, 20, 20, 20), 60f, 400, Milestones.STARSHIP);
+        // The Jump Drive (the Jump Drive page, rows n1119l-jump-*): Dyson tier 3, from Superconductors, Void Alloy and a Dense Core.
+        // Placeholder price (docs/progress/jump-drive-block.md).
+        fabricating(output, "jump_drive", new ItemStack(ModItems.JUMP_DRIVE.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.SUPERCONDUCTOR), 4),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 8),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.DENSE_CORE.get(), 1)),
+                DustCost.of(60, 60, 60, 60), 200f, 1200, Milestones.DYSON_TIER_3);
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */
