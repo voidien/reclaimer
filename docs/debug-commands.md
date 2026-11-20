@@ -13,7 +13,7 @@ All start with `/void_reclaimer`.
 ### Set up a body
 | Command | What it does |
 |---|---|
-| `body preset <player> drone\|mech\|ship\|shuttle\|titan` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
+| `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
 | `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all |
 | `weather status` | What is coming or here in this level, or how long until the next |
 | `weather start <id>` | Starts a kind of weather now, warning and all |

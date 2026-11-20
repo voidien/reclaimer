@@ -31,7 +31,12 @@ public final class BodyRules {
         /** A part issued with an earlier starter body: it fits only the body it came with ({@code IssuedParts}). Checked with the player. */
         OLD_ISSUE,
         /** A part issued with a starter body, offered to a shell: it fits only the main body ({@code IssuedParts}). Checked with the player. */
-        NOT_MAIN_BODY
+        NOT_MAIN_BODY,
+        /**
+         * The core section or core module of a frame with a body docked in it: the frame's own core waits for the undock, and a core section
+         * of another chassis would leave the docked body on a frame that may not take it. Undock first.
+         */
+        DOCKED
     }
 
     /** The body after a change, and the items that left it. */
@@ -61,6 +66,9 @@ public final class BodyRules {
             return Check.WRONG_SOCKET;
         }
         boolean coreSocket = socketId.equals(view.chassis().coreSocket());
+        if (coreSocket && view.data().docked() != null) {
+            return Check.DOCKED;
+        }
         boolean half = view.chassis().halfOf().isPresent();
         if (half ? !socket.accepts(section.socketType()) : coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
             return Check.WRONG_SOCKET;
@@ -71,7 +79,7 @@ public final class BodyRules {
         if (!coreSocket && !hangsOn(view.chassis(), socket, view.data().sections())) {
             return Check.NO_PARENT;
         }
-        if (section.tier() > view.stats().coreTier()) {
+        if (section.tier() > installTier(view)) {
             return Check.TIER_TOO_HIGH;
         }
         return Check.OK;
@@ -162,6 +170,9 @@ public final class BodyRules {
         if (module.kind() != mount.kind()) {
             return Check.WRONG_MOUNT;
         }
+        if (mount.kind() == ModuleKind.CORE && view.data().docked() != null) {
+            return Check.DOCKED;
+        }
         if (IssuedParts.droneBody(view.data().module(mount))) {
             return Check.REQUIRED;
         }
@@ -184,7 +195,7 @@ public final class BodyRules {
             if (highestTierExceptCore(view.data()) > module.tier()) {
                 return Check.CORE_TOO_LOW;
             }
-        } else if (module.tier() > view.stats().coreTier()) {
+        } else if (module.tier() > installTier(view)) {
             return Check.TIER_TOO_HIGH;
         }
         if (module.minSize().isPresent()) {
@@ -297,6 +308,35 @@ public final class BodyRules {
             depth++;
         }
         return depth;
+    }
+
+    /**
+     * Whether a core of {@code tier} runs every part of {@code body} but its cores, as a docked body's core must run its frame's (the Modular
+     * Body page, row {@code n1119k-body-tier}), and as a new core must run the body it goes on ({@link Check#CORE_TOO_LOW}).
+     */
+    public static boolean coreRuns(int tier, BodyData body) {
+        return highestTierExceptCore(body) <= tier;
+    }
+
+    /**
+     * The highest tier a part may have to go on {@code view}'s body: its core's. A frame with a body docked in it runs on the docked core, but
+     * on its own once the body undocks, so what goes on it meanwhile stays within its own core as well, or one strong core would upgrade every
+     * frame it docks into (the reviewer, dock-server; the Running page row {@code n1120e-dock-tier-cap}). A frame with no core it can read
+     * goes by the docked core alone.
+     */
+    private static int installTier(BodyView view) {
+        int tier = view.stats().coreTier();
+        if (view.data().docked() == null) {
+            return tier;
+        }
+        int own = -1;
+        for (Map.Entry<BodyData.Mount, ItemStack> entry : view.data().modules().entrySet()) {
+            ModuleStats module = Parts.module(entry.getValue());
+            if (module != null && entry.getKey().kind() == ModuleKind.CORE) {
+                own = Math.max(own, module.tier());
+            }
+        }
+        return own < 0 ? tier : Math.min(tier, own);
     }
 
     private static int highestTierExceptCore(BodyData data) {

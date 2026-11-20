@@ -8,16 +8,37 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.Docks;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Links;
+import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * A body docked in a frame as its core, with the game's own parts (the Modular Body page, rows {@code n1119k-body-core} and
  * {@code n1119k-body-adds}; modular body PR 2a): its core runs the frame, so the tier and the energy store are its core's and not the
- * frame's; its sensors work; and all of it weighs.
+ * frame's; its sensors work; and all of it weighs. Then the dock and the undock on the server (modular body PR 2b, {@link Docks}): what moves,
+ * what each refusal is, and both across a crash.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -47,5 +68,430 @@ public final class DockingGameTests {
                         && mech.withDocked(drone).hasInstalled(ModuleKind.SENSOR, stack -> stack.is(ModTags.DUST_SENSOR_MODULES)),
                 "the Drone's Dust Sensor does not work docked");
         helper.succeed();
+    }
+
+    /** A full Drone with a Mk III core: its core runs a Mech's parts. */
+    private static BodyData droneMk3() {
+        BodyData drone = Bodies.preset(BuiltinBodies.DRONE, true);
+        BodyData.Mount core = drone.modules().keySet().stream().filter(mount -> mount.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+        return drone.withModule(core, new ItemStack(ModItems.CORE_MK3.get()));
+    }
+
+    /** {@code stack} as an inventory saves it in {@code slot}. */
+    private static CompoundTag slotted(ServerPlayer player, ItemStack stack, int slot) {
+        CompoundTag tag = (CompoundTag) stack.save(player.registryAccess());
+        tag.putByte("Slot", (byte) slot);
+        return tag;
+    }
+
+    /** How many of {@code item} {@code host} holds. */
+    private static int holds(BodyHost host, Item item) {
+        int count = 0;
+        for (int i = 0; i < host.items().size(); i++) {
+            ItemStack stack = ItemStack.parseOptional(host.registryAccess(), host.items().getCompound(i));
+            count += stack.is(item) ? stack.getCount() : 0;
+        }
+        return count;
+    }
+
+    /** How many of {@code item} wait among {@code body}'s pending items. */
+    private static int waiting(BodyData body, Item item) {
+        return body.pending().stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** A parked frame of {@code player}'s, as a frame that has stood a tick is: not moving. */
+    private static BodyHost frame(ServerPlayer player, Vec3 at, BodyData body) {
+        BodyHost frame = BodyHost.spawn(player.serverLevel(), at, HostRole.SHELL, body, player.getUUID());
+        frame.setOldPosAndRot();
+        return frame;
+    }
+
+    private static int row(ServerPlayer player, UUID frame) {
+        return Links.state(player).shells().stream().map(LinkState.KnownShell::shell).toList().indexOf(frame);
+    }
+
+    private static boolean close(float a, float b) {
+        return Math.abs(a - b) < 0.01f;
+    }
+
+    private static final BlockPos ROUND_TRIP = new BlockPos(398_000, 300, 0);
+
+    /**
+     * A Drone docks into its parked Mech and leaves it again. Docked: the Mech's items wait on the body, the two fly on the Mech's health and
+     * the Drone's charge. Undocked: the Mech is back under its id, row and a newer link number, with the row the Drone does not open, its own
+     * charge and the health the two had; the Drone has its own health back. Nothing is lost or made.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDroneDocksIntoItsMechAndLeavesWithNothingLost(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, ROUND_TRIP, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, ROUND_TRIP.getX() + 0.5, ROUND_TRIP.getY(), ROUND_TRIP.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            var access = player.registryAccess();
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            player.setHealth(player.getMaxHealth() * 0.5f);
+            float droneHealth = player.getHealth();
+            EnergyData charge = player.getData(ModAttachments.ENERGY);
+            Energy.update(player, new EnergyData(charge.capacity() * 0.5f, charge.capacity(), false), true);
+            float power = player.getData(ModAttachments.ENERGY).energy();
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            int open = Bodies.preview(drone, access).stats().inventorySlots();
+            helper.assertTrue(open < 36, "the Drone opens every row, so nothing can stay in the frame: " + open);
+
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID id = mech.getUUID();
+            int row = row(player, id);
+            long epoch = mech.epoch();
+            mech.setHealth(mech.getMaxHealth() * 0.75f);
+            float frameHealth = mech.getHealth();
+            EnergyData own = mech.getData(ModAttachments.ENERGY);
+            mech.setData(ModAttachments.ENERGY, new EnergyData(own.capacity() * 0.25f, own.capacity(), false));
+            float framePower = mech.getData(ModAttachments.ENERGY).energy();
+            ListTag cargo = new ListTag();
+            cargo.add(slotted(player, new ItemStack(Items.GOLD_INGOT, 3), open));
+            mech.setItems(cargo);
+            helper.assertTrue(row >= 0 && framePower > 0f, "the Mech is not on the list, or holds no charge");
+
+            Links.Result result = Docks.dock(player, mech);
+            helper.assertTrue(result == Links.Result.DOCKED, "it did not dock: " + result);
+            BodyData whole = Bodies.data(player);
+            helper.assertTrue(Bodies.chassisKey(whole).filter(BuiltinBodies.MECH::equals).isPresent() && whole.docked() != null
+                    && whole.docked().equals(drone), "the player is not the Drone in the Mech");
+            helper.assertTrue(mech.isRemoved(), "the Mech stayed in the world");
+            LinkState state = Links.state(player);
+            helper.assertTrue(state.known(id).filter(LinkState.KnownShell::gone).isPresent() && row(player, id) == row, "the Mech's row does not say gone, in its place");
+            helper.assertTrue(state.docks().size() == 1 && state.docks().get(0).frame().equals(id) && close(state.docks().get(0).health(), droneHealth)
+                    && close(state.docks().get(0).frameEnergy(), framePower), "the dock does not keep the Drone's health and the Mech's charge: " + state.docks());
+            helper.assertTrue(close(player.getHealth(), frameHealth), "the two do not fly on the Mech's health: " + player.getHealth() + " for " + frameHealth);
+            EnergyData docked = player.getData(ModAttachments.ENERGY);
+            helper.assertTrue(close(docked.energy(), power) && close(docked.capacity(), charge.capacity()), "the two do not run on the Drone's charge: " + docked);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && waiting(whole, Items.GOLD_INGOT) == 3, "the items did not join: " + whole.pending());
+            helper.assertTrue(player.position().distanceTo(mech.position()) < 0.01, "the two are not where the Mech was");
+
+            // The gold handed out to a row the Drone does not open, as the waiting items would be, and some iron to one it does.
+            Bodies.store(player, whole.withPending(List.of()));
+            player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
+            player.getInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 2));
+            player.setHealth(frameHealth - 2f);
+            float bothHealth = player.getHealth();
+
+            player.setDeltaMovement(new Vec3(1.0, 0.0, 0.0));
+            result = Docks.undock(player);
+            helper.assertTrue(result == Links.Result.UNDOCKED, "it did not undock: " + result);
+            helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "the Drone left at the speed the two flew: " + player.getDeltaMovement());
+            helper.assertTrue(level.getEntity(id) instanceof BodyHost, "the Mech is not back");
+            BodyHost back = (BodyHost) level.getEntity(id);
+            helper.assertTrue(back.role() == HostRole.SHELL && player.getUUID().equals(back.owner()) && back.epoch() == epoch + 1,
+                    "the Mech is back as a " + back.role() + " at link number " + back.epoch() + ", not a shell at " + (epoch + 1));
+            state = Links.state(player);
+            helper.assertTrue(row(player, id) == row && state.known(id).filter(known -> !known.gone() && known.epoch() == epoch + 1).isPresent(),
+                    "the Mech's row is not its own again, in its place: " + state.known(id));
+            helper.assertTrue(state.outbox(id).filter(outbox -> outbox.epoch() == epoch + 1).isPresent() && state.docks().isEmpty(), "no outbox holds the Mech, or the dock stayed");
+            helper.assertTrue(Bodies.data(back).docked() == null && Bodies.chassisKey(Bodies.data(back)).filter(BuiltinBodies.MECH::equals).isPresent(), "the parked frame is not a bare Mech");
+            BodyData after = Bodies.data(player);
+            helper.assertTrue(after.equals(drone), "the player is not the Drone again");
+            helper.assertTrue(holds(back, Items.GOLD_INGOT) == 3 && player.getInventory().countItem(Items.GOLD_INGOT) == 0, "the row the Drone lacks did not stay in the Mech");
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && player.getInventory().countItem(Items.IRON_INGOT) == 2, "the Drone lost its own rows");
+            helper.assertTrue(close(player.getHealth(), droneHealth) && close(back.getHealth(), bothHealth),
+                    "health: the Drone " + player.getHealth() + " for " + droneHealth + ", the Mech " + back.getHealth() + " for " + bothHealth);
+            helper.assertTrue(close(back.getData(ModAttachments.ENERGY).energy(), framePower) && close(player.getData(ModAttachments.ENERGY).energy(), power),
+                    "charge: the Mech " + back.getData(ModAttachments.ENERGY).energy() + " for " + framePower + ", the Drone " + player.getData(ModAttachments.ENERGY).energy() + " for " + power);
+            Vec3 up = new Vec3(0.0, 0.5, 0.0);
+            helper.assertTrue(com.voidreclaimer.body.BoxCollision.move(player, up).move().equals(up), "the Drone is stuck in its Mech");
+            helper.assertTrue(TestEventListeners.DOCK_EVENTS.getOrDefault(player.getUUID(), List.of())
+                    .equals(List.of("dock " + id, "docked " + id, "undock " + id, "undocked " + id)), "the events: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
+            back.discard();
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos REFUSALS = new BlockPos(398_400, 300, 0);
+
+    /** Each rule that can refuse a dock or an undock, one at a time, and the core of a frame with a body docked in it stays as it is. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockIsRefusedUnlessEveryRuleHolds(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, REFUSALS, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, REFUSALS.getX() + 0.5, REFUSALS.getY(), REFUSALS.getZ() + 0.5);
+            var access = player.registryAccess();
+            Bodies.store(player, droneMk3());
+            Vec3 near = player.position().add(3.0, 0.0, 0.0);
+            helper.assertTrue(Docks.undock(player) == Links.Result.NOT_DOCKED, "an undock with nothing docked");
+
+            BodyHost others = BodyHost.spawn(player.serverLevel(), near, HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), UUID.randomUUID());
+            others.setOldPosAndRot();
+            helper.assertTrue(Docks.dock(player, others) == Links.Result.NOT_YOURS, "docked into someone else's Mech");
+            others.discard();
+            BodyHost small = frame(player, near, Bodies.preset(BuiltinBodies.DRONE));
+            helper.assertTrue(Docks.dock(player, small) == Links.Result.WRONG_FRAME, "a Drone docked into a Drone");
+            small.discard();
+            BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Docks.dock(player, far) == Links.Result.FRAME_TOO_FAR, "docked from 12 blocks off");
+            far.discard();
+
+            BodyHost mech = frame(player, near, Bodies.preset(BuiltinBodies.MECH));
+            mech.xo = mech.getX() - 0.5;
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.SPEEDS_DIFFER, "docked into a Mech going 10 blocks a second");
+            mech.setOldPosAndRot();
+            // The player's own speed, as the server sees it tick by tick: a block and a half in a tick is 30 blocks a second, and at least 7.5
+            // over the five ticks the server keeps, whatever the player did before.
+            Vec3 still = player.position();
+            player.doTick();
+            player.setPos(still.add(1.5, 0.0, 0.0));
+            player.doTick();
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.SPEEDS_DIFFER, "docked going 30 blocks a second against a still Mech");
+            player.setPos(still);
+            for (int tick = 0; tick < 5; tick++) {
+                player.doTick();
+            }
+            BodyData weak = Bodies.preset(BuiltinBodies.DRONE);
+            helper.assertTrue(!BodyRules.coreRuns(Bodies.preview(weak, access).stats().coreTier(), Bodies.data(mech)), "the plain Drone's core runs a Mech, so this proves nothing");
+            Bodies.store(player, weak);
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.CORE_TOO_WEAK, "a core that can't run the Mech docked");
+            Bodies.store(player, droneMk3());
+            mech.wear(Bodies.data(mech).withDocked(Bodies.preset(BuiltinBodies.DRONE)));
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.ONE_DOCK, "docked into a Mech holding a Drone");
+            mech.wear(Bodies.data(mech).withDocked(null));
+            player.addTag(TestEventListeners.REFUSE_DOCK);
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.CANCELLED && !mech.isRemoved(), "an addon could not stop the dock");
+            player.removeTag(TestEventListeners.REFUSE_DOCK);
+            ItemStack issued = new ItemStack(Items.IRON_INGOT);
+            issued.set(com.voidreclaimer.registry.ModDataComponents.ISSUED.get(), com.voidreclaimer.body.IssuedParts.current(player));
+            helper.assertTrue(com.voidreclaimer.body.IssuedParts.refusal(player, issued) == null, "an issued part is refused on the bare main body");
+            // A dock left on the list by a body replaced around it (a debug reset) has nothing behind it, and does not stand in the way.
+            player.setData(ModAttachments.LINK, Links.state(player).withDock(new LinkState.Dock(UUID.randomUUID(), 0L, 1f, 1f)));
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock once every rule held");
+            helper.assertTrue(Links.state(player).docks().size() == 1 && Links.state(player).docks().get(0).frame().equals(mech.getUUID()), "the old dock stayed: " + Links.state(player).docks());
+            helper.assertTrue(com.voidreclaimer.body.IssuedParts.refusal(player, issued) == BodyRules.Check.NOT_MAIN_BODY,
+                    "an issued part could go on a frame with a body docked, and into a shell at the undock");
+
+            BodyData whole = Bodies.data(player);
+            BodyData.Mount core = whole.modules().keySet().stream().filter(mount -> mount.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(Bodies.view(player), core, new ItemStack(ModItems.CORE_MK3.get())) == BodyRules.Check.DOCKED,
+                    "the frame's core module could change with a body docked");
+            helper.assertTrue(BodyRules.canInstallSection(Bodies.view(player), whole.coreSocket(), whole.core().copy()) == BodyRules.Check.DOCKED,
+                    "the frame's core section could change with a body docked");
+            // The Drone's Mk III core runs the two, but the Mech's own is a Mk II: what goes on the Mech stays within both.
+            var view = Bodies.view(player);
+            String utility = whole.sections().keySet().stream().filter(socket -> view.section(socket) != null && view.section(socket).mounts(ModuleKind.UTILITY) > 0)
+                    .findFirst().orElseThrow();
+            helper.assertTrue(view.stats().coreTier() == 3, "the two do not run on the Drone's Mk III core");
+            helper.assertTrue(BodyRules.canInstallModule(view, new BodyData.Mount(utility, ModuleKind.UTILITY, 0), new ItemStack(ModItems.HULL_PLATING_MK2.get()))
+                    == BodyRules.Check.TIER_TOO_HIGH, "a tier 3 module went on a Mech whose own core is a Mk II, to stay there at the undock");
+            BodyHost second = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Docks.dock(player, second) == Links.Result.ONE_DOCK, "a docked body docked again");
+            second.discard();
+            player.addTag(TestEventListeners.REFUSE_DOCK);
+            helper.assertTrue(Docks.undock(player) == Links.Result.CANCELLED && Bodies.data(player).docked() != null, "an addon could not stop the undock");
+            player.removeTag(TestEventListeners.REFUSE_DOCK);
+            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock");
+            if (player.serverLevel().getEntity(mech.getUUID()) instanceof BodyHost back) {
+                back.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos LOST = new BlockPos(398_800, 300, 0);
+
+    /** A docked body that is lost for good (a black hole's edge) goes with its frame: the new starter body has nothing docked, and no dock waits. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockedBodyLostForGoodLeavesNoDock(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, LOST, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, LOST.getX() + 0.5, LOST.getY(), LOST.getZ() + 0.5);
+            Bodies.store(player, droneMk3());
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            TestPlayers.endSpawnProtection(player);
+            player.hurt(player.serverLevel().damageSources().source(com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
+            helper.assertTrue(player.isDeadOrDying(), "the player is not dead");
+            helper.assertTrue(Links.state(player).docks().isEmpty() && Bodies.data(player).docked() == null, "a dock outlived the body: " + Links.state(player).docks());
+            helper.assertTrue(Links.state(player).known(mech.getUUID()).filter(LinkState.KnownShell::gone).isPresent(), "the frame lost with the body is on the list again");
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos ESCAPE = new BlockPos(399_200, 300, 0);
+
+    /**
+     * The escape pod: a Drone docked in its Mech dies, and gets out alive with its own health, charge and rows, while the Mech is a wreck
+     * where the two died, under its own id and row, with the row the Drone does not open and every part of the Mech. No new starter body.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockedBodyGetsOutAliveAndLeavesItsFrameAWreck(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, ESCAPE, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, ESCAPE.getX() + 0.5, ESCAPE.getY(), ESCAPE.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            player.setHealth(player.getMaxHealth() * 0.5f);
+            float droneHealth = player.getHealth();
+            float power = player.getData(ModAttachments.ENERGY).energy();
+            int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID id = mech.getUUID();
+            int row = row(player, id);
+            Item core = Bodies.data(mech).core().getItem();
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            BodyData whole = Bodies.data(player);
+            Bodies.store(player, whole.withPending(List.of()));
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
+
+            TestPlayers.endSpawnProtection(player);
+            player.hurt(level.damageSources().generic(), Float.MAX_VALUE);
+            helper.assertTrue(player.isAlive(), "the Drone did not get out alive");
+            helper.assertTrue(Bodies.data(player).equals(drone), "the player is not the Drone it docked as");
+            helper.assertTrue(close(player.getHealth(), droneHealth) && close(player.getData(ModAttachments.ENERGY).energy(), power),
+                    "the Drone has health " + player.getHealth() + " for " + droneHealth + " and charge " + player.getData(ModAttachments.ENERGY).energy() + " for " + power);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && player.getInventory().countItem(Items.GOLD_INGOT) == 0,
+                    "the Drone's rows: " + player.getInventory().countItem(Items.DIAMOND) + " diamonds, " + player.getInventory().countItem(Items.GOLD_INGOT) + " gold");
+            helper.assertTrue(level.getEntity(id) instanceof BodyHost, "no frame is left where the two died");
+            BodyHost wreck = (BodyHost) level.getEntity(id);
+            helper.assertTrue(wreck.role() == HostRole.WRECK && player.getUUID().equals(wreck.owner()), "the frame is left a " + wreck.role() + ", not a wreck of the player's");
+            helper.assertTrue(holds(wreck, Items.GOLD_INGOT) == 3 && holds(wreck, core) >= 1, "the wreck holds " + holds(wreck, Items.GOLD_INGOT) + " of 3 gold, or not the Mech's core");
+            LinkState state = Links.state(player);
+            helper.assertTrue(state.docks().isEmpty() && row(player, id) == row
+                    && state.known(id).filter(known -> known.wrecked() && known.epoch() == wreck.epoch()).isPresent(), "the list: " + state.known(id) + ", docks " + state.docks());
+            helper.assertTrue(state.outbox(id).filter(outbox -> outbox.made() && outbox.epoch() == wreck.epoch()).isPresent(), "the outbox does not hold the wreck as made");
+            helper.assertTrue(player.getDeltaMovement().length() > 0.2, "the Drone was not thrown clear: " + player.getDeltaMovement());
+            helper.assertTrue(TestEventListeners.DOCK_EVENTS.getOrDefault(player.getUUID(), List.of())
+                    .equals(List.of("dock " + id, "docked " + id, "escaped " + id)), "the events: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
+            wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static final UUID CRASH_PLAYER = new UUID(0x7E57L, 0xD0C5L);
+    private static final UUID CRASH_FIRST = new UUID(0x7E57L, 0xD0C6L);
+    private static final UUID CRASH_SECOND = new UUID(0x7E57L, 0xD0C7L);
+    private static final BlockPos CRASH_SPOT = new BlockPos(401_000, 300, 0);
+
+    /**
+     * Two Mechs on disk. The Drone docks into the first and leaves it with a row of gold, then docks into the second, which held emeralds,
+     * and the game crashes: the first comes back from the outbox with the gold, the second's old copy gives way, and every item is there once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDockAndAnUndockOutliveACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, CRASH_SPOT, 2, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, CRASH_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, CRASH_SPOT.getX() + 0.5, CRASH_SPOT.getY(), CRASH_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
+            BodyHost first = BodyHost.spawnWithId(space, player.position().add(3.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), CRASH_FIRST);
+            BodyHost second = BodyHost.spawnWithId(space, player.position().add(-12.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), CRASH_SECOND);
+            ListTag emeralds = new ListTag();
+            emeralds.add(slotted(player, new ItemStack(Items.EMERALD, 5), open));
+            second.setItems(emeralds);
+            first.setOldPosAndRot();
+            second.setOldPosAndRot();
+            player.server.saveEverything(true, true, true);
+
+            helper.assertTrue(Docks.dock(player, first) == Links.Result.DOCKED, "it did not dock into the first");
+            player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
+            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock from the first");
+            player.teleportTo(space, second.getX() + 3.0, second.getY(), second.getZ(), 0f, 0f);
+            helper.assertTrue(Docks.dock(player, second) == Links.Result.DOCKED, "it did not dock into the second");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDockAndAnUndockOutliveACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, CRASH_PLAYER);
+        BodyData whole = Bodies.data(player);
+        LinkState state = Links.state(player);
+        helper.assertTrue(whole.docked() != null && Bodies.chassisKey(whole).filter(BuiltinBodies.MECH::equals).isPresent(), "the player is not docked in a Mech");
+        helper.assertTrue(state.docks().size() == 1 && state.docks().get(0).frame().equals(CRASH_SECOND), "the dock is not the second Mech's: " + state.docks());
+        helper.assertTrue(waiting(whole, Items.EMERALD) == 5 && waiting(whole, Items.GOLD_INGOT) == 0 && player.getInventory().countItem(Items.GOLD_INGOT) == 0,
+                "the player holds " + waiting(whole, Items.EMERALD) + " emeralds and " + (waiting(whole, Items.GOLD_INGOT) + player.getInventory().countItem(Items.GOLD_INGOT)) + " gold");
+        helper.assertTrue(state.known(CRASH_SECOND).filter(LinkState.KnownShell::gone).isPresent(), "the second Mech's row does not say gone");
+        NaniteGameTests.inEntityTickingArea(helper, CRASH_SPOT, 2, () -> helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(CRASH_FIRST) instanceof BodyHost first && !first.isRemoved()
+                        && Links.state(player).known(CRASH_FIRST).filter(known -> known.epoch() == first.epoch()).isPresent(), "the first Mech is not back at its row's link number"))
+                .thenExecuteAfter(60, () -> {
+                    BodyHost first = (BodyHost) space.getEntity(CRASH_FIRST);
+                    int gold = holds(first, Items.GOLD_INGOT);
+                    boolean secondGone = !(space.getEntity(CRASH_SECOND) instanceof BodyHost second) || second.isRemoved();
+                    first.discard();
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(gold == 3, "the first Mech holds " + gold + " of 3 gold");
+                    helper.assertTrue(secondGone, "the second Mech's old copy is still here, with what it carried");
+                    helper.succeed();
+                }));
+    }
+
+    private static final UUID ESCAPE_PLAYER = new UUID(0x7E57L, 0xD0C8L);
+    private static final UUID ESCAPE_FRAME = new UUID(0x7E57L, 0xD0C9L);
+    private static final BlockPos ESCAPE_SPOT = new BlockPos(403_000, 300, 0);
+
+    /**
+     * A Mech on disk with gold in it. The Drone docks into it, the two die and the Drone gets out, and the game crashes before the chunk is
+     * saved: the Mech comes back from the outbox as the wreck it was made, with the gold, and its copy on disk, a whole shell, gives way.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anEscapeOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, ESCAPE_SPOT, 2, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, ESCAPE_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, ESCAPE_SPOT.getX() + 0.5, ESCAPE_SPOT.getY(), ESCAPE_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
+            BodyHost mech = BodyHost.spawnWithId(space, player.position().add(3.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), ESCAPE_FRAME);
+            ListTag gold = new ListTag();
+            gold.add(slotted(player, new ItemStack(Items.GOLD_INGOT, 3), open));
+            mech.setItems(gold);
+            mech.setOldPosAndRot();
+            player.server.saveEverything(true, true, true);
+
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 1));
+            TestPlayers.endSpawnProtection(player);
+            player.hurt(space.damageSources().generic(), Float.MAX_VALUE);
+            helper.assertTrue(player.isAlive() && space.getEntity(ESCAPE_FRAME) instanceof BodyHost wreck && wreck.role() == HostRole.WRECK, "the Drone did not get out");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anEscapeOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, ESCAPE_PLAYER);
+        BodyData body = Bodies.data(player);
+        LinkState state = Links.state(player);
+        helper.assertTrue(body.equals(droneMk3()) && state.docks().isEmpty(), "the player is not the Drone with nothing docked: " + state.docks());
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1 && player.getInventory().countItem(Items.GOLD_INGOT) == 0 && waiting(body, Items.GOLD_INGOT) == 0,
+                "the Drone holds " + player.getInventory().countItem(Items.DIAMOND) + " diamonds and some gold");
+        helper.assertTrue(state.known(ESCAPE_FRAME).filter(LinkState.KnownShell::wrecked).isPresent(), "the Mech's row does not say wreck: " + state.known(ESCAPE_FRAME));
+        NaniteGameTests.inEntityTickingArea(helper, ESCAPE_SPOT, 2, () -> helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(ESCAPE_FRAME) instanceof BodyHost frame && !frame.isRemoved()
+                        && Links.state(player).known(ESCAPE_FRAME).filter(known -> known.epoch() == frame.epoch()).isPresent(), "the Mech is not back at its row's link number"))
+                .thenExecuteAfter(60, () -> {
+                    BodyHost wreck = (BodyHost) space.getEntity(ESCAPE_FRAME);
+                    HostRole role = wreck.role();
+                    int held = holds(wreck, Items.GOLD_INGOT);
+                    wreck.discard();
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(role == HostRole.WRECK, "the Mech is back as a " + role + ", not the wreck it was made");
+                    helper.assertTrue(held == 3, "the wreck holds " + held + " of 3 gold");
+                    helper.succeed();
+                }));
     }
 }

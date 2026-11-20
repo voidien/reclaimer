@@ -14,6 +14,7 @@ class ChassisCockpitTest {
     void onlyTheBigShipsHaveACockpit() {
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE).cockpit().isEmpty());
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).cockpit().isEmpty());
+        assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS).cockpit().isEmpty());
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP).cockpit().isPresent());
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHUTTLE).cockpit().isPresent());
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN).cockpit().isPresent());
@@ -31,9 +32,9 @@ class ChassisCockpitTest {
     }
 
     @Test
-    void onlyTheMechWalksAndTheFlagIsOptionalInTheCodec() {
+    void onlyTheMechAndTheColossusWalkAndTheFlagIsOptionalInTheCodec() {
         for (var entry : BuiltinBodies.CHASSIS.entrySet()) {
-            assertEquals(entry.getKey().equals(BuiltinBodies.MECH), entry.getValue().walks(), entry.getKey().location().toString());
+            assertEquals(entry.getKey().equals(BuiltinBodies.MECH) || entry.getKey().equals(BuiltinBodies.COLOSSUS), entry.getValue().walks(), entry.getKey().location().toString());
         }
         Chassis mech = BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH);
         var json = Chassis.CODEC.encodeStart(JsonOps.INSTANCE, mech).getOrThrow().getAsJsonObject();

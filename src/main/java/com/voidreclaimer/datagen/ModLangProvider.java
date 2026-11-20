@@ -1104,6 +1104,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.ship_core_kit", "Frigate Core Kit");
         add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
         add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
+        add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
@@ -1470,6 +1471,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.out_of_range", "the signal does not reach it");
         add("link.void_reclaimer.result.not_at_station", "only a link from a seat at a station can hop, so wake first");
         add("link.void_reclaimer.result.same_shell", "you are in that shell already");
+        add("link.void_reclaimer.result.docked", "docked: my core runs the frame");
+        add("link.void_reclaimer.result.undocked", "undocked: the frame is parked");
+        add("link.void_reclaimer.result.not_docked", "nothing is docked in this body");
+        add("link.void_reclaimer.result.wrong_frame", "that frame does not take a body like this one");
+        add("link.void_reclaimer.result.frame_too_far", "the frame is too far off to dock into");
+        add("link.void_reclaimer.result.speeds_differ", "match the frame's speed to dock");
+        add("link.void_reclaimer.result.core_too_weak", "my core can't run that frame's parts");
+        add("link.void_reclaimer.result.one_dock", "a frame takes one docked body, and this one is already part of a dock");
         add("link.void_reclaimer.result.cancelled", "something stopped it");
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
@@ -2149,6 +2158,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
         add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
         add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
+        add(ModItems.COLOSSUS_TORSO.get(), "Colossus Torso");
+        add(ModItems.COLOSSUS_PELVIS.get(), "Colossus Pelvis");
+        add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
+        add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
+        add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
+        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
         add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
         add(ModItems.TITAN_NECK.get(), "Titan Neck");
         add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
@@ -2189,6 +2204,9 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
                 java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
                 java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
+                java.util.Map.entry("colossus_torso", "Colossus torso"), java.util.Map.entry("colossus_pelvis", "Colossus pelvis"),
+                java.util.Map.entry("colossus_head", "Colossus head"), java.util.Map.entry("colossus_hand", "Colossus hand"),
+                java.util.Map.entry("colossus_back_frame", "Colossus back frame"),
                 java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
                 java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
                 java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
@@ -2200,6 +2218,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.chassis.ship", "Frigate");
         add("body.void_reclaimer.chassis.titan", "Titan");
         add("body.void_reclaimer.chassis.shuttle", "Shuttle");
+        add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
         add("body.void_reclaimer.area.core", "Core");
         add("body.void_reclaimer.area.sensors", "Sensors");
@@ -2237,6 +2256,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.size.mech", "Mech");
         add("body.void_reclaimer.size.ship", "Frigate");
         add("body.void_reclaimer.size.shuttle", "Shuttle");
+        add("body.void_reclaimer.size.colossus", "Colossus");
         add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
         add("body.void_reclaimer.casing.brass", "Brass");
@@ -2281,12 +2301,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
         add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
-        add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there, not in a shell.");
+        add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there: not in a shell, nor a frame with a body docked in it.");
         add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
+        add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
+        add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
@@ -2402,6 +2424,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
         add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
+        add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
+        add("replicator.void_reclaimer.description.colossus_head", "A Colossus head with three sensor mounts.");
+        add("replicator.void_reclaimer.description.colossus_pelvis", "The hips of a Colossus. Its legs attach to them, and they add stability.");
+        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
         add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Frigate and Shuttle parts can be installed.");

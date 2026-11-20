@@ -7,8 +7,8 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 
 /**
- * A Mag Clamp locks to another vessel ({@link Lock}), or lets one go ({@link LetGo}), on the game bus and the server side. A held vessel
- * is joined fast to the clamp's own, so the two move as one, until the clamp lets go.
+ * A Mag Clamp is about to lock to another vessel ({@link Lock}), has locked to it ({@link Locked}), or lets one go ({@link LetGo}), on the
+ * game bus and the server side. A held vessel is joined fast to the clamp's own, so the two move as one, until the clamp lets go.
  */
 public abstract class MagClampEvent extends Event {
     /** The clamp's ship's id when its ship is already gone. No ship ever has this id. */
@@ -52,6 +52,18 @@ public abstract class MagClampEvent extends Event {
      */
     public static final class Lock extends MagClampEvent implements ICancellableEvent {
         public Lock(ServerLevel level, BlockPos clamp, UUID clampShip, UUID held) {
+            super(level, clamp, clampShip, held);
+        }
+    }
+
+    /**
+     * Locked: the joint is made and the clamp holds the vessel, told only. Fired once per lock, after {@link Lock} was not cancelled and the
+     * joint was made; never when the joint could not be made (the clamp reads "failed" then), and never for a hold made again after a load.
+     * Listen to this, not {@link Lock}, to learn that a clamp holds a vessel: {@link Lock} can be cancelled by another listener and is
+     * fired again at each look.
+     */
+    public static final class Locked extends MagClampEvent {
+        public Locked(ServerLevel level, BlockPos clamp, UUID clampShip, UUID held) {
             super(level, clamp, clampShip, held);
         }
     }

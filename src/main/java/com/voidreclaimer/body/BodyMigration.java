@@ -68,6 +68,20 @@ public final class BodyMigration {
             }
             put(sections, "nacelle_l", ModItems.SHUTTLE_NACELLE.get());
             put(sections, "nacelle_r", ModItems.SHUTTLE_NACELLE.get());
+        } else if (chassis.equals(BuiltinBodies.COLOSSUS)) {
+            // The heavy pieces, with the Mech's limbs for the rest, and the back frame for the jetpack.
+            put(sections, "torso", ModItems.COLOSSUS_TORSO.get());
+            put(sections, "head", ModItems.COLOSSUS_HEAD.get());
+            put(sections, "pelvis", ModItems.COLOSSUS_PELVIS.get());
+            put(sections, "back", ModItems.COLOSSUS_BACK_FRAME.get());
+            for (String side : List.of("left", "right")) {
+                put(sections, side + "_upper_arm", ModItems.MECH_UPPER_ARM.get());
+                put(sections, side + "_forearm", ModItems.MECH_FOREARM.get());
+                put(sections, side + "_hand", ModItems.COLOSSUS_HAND.get());
+                put(sections, side + "_thigh", ModItems.MECH_THIGH.get());
+                put(sections, side + "_shin", ModItems.MECH_SHIN.get());
+                put(sections, side + "_foot", ModItems.MECH_FOOT.get());
+            }
         } else if (chassis.equals(BuiltinBodies.TITAN)) {
             put(sections, "saucer", ModItems.TITAN_SAUCER.get());
             put(sections, "neck", ModItems.TITAN_NECK.get());

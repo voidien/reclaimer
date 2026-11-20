@@ -343,6 +343,41 @@ public final class TestEventListeners {
         }
     }
 
+    /** This player's body can't dock or undock: the extension test of {@code BodyDockEvent}. */
+    public static final String REFUSE_DOCK = "vr_test_refuse_dock";
+    /** What each player's docks have done, oldest first: the event's name and the frame's id. */
+    static final Map<UUID, List<String>> DOCK_EVENTS = new ConcurrentHashMap<>();
+
+    private static void dockEvent(com.voidreclaimer.api.event.BodyDockEvent event, String what) {
+        DOCK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(what + " " + event.getFrame());
+    }
+
+    @SubscribeEvent
+    static void onDock(com.voidreclaimer.api.event.BodyDockEvent.Dock event) {
+        dockEvent(event, "dock");
+        if (event.getPlayer().getTags().contains(REFUSE_DOCK)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onDocked(com.voidreclaimer.api.event.BodyDockEvent.Docked event) {
+        dockEvent(event, "docked");
+    }
+
+    @SubscribeEvent
+    static void onUndock(com.voidreclaimer.api.event.BodyDockEvent.Undock event) {
+        dockEvent(event, "undock");
+        if (event.getPlayer().getTags().contains(REFUSE_DOCK)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onUndocked(com.voidreclaimer.api.event.BodyDockEvent.Undocked event) {
+        dockEvent(event, event.isWrecked() ? "escaped" : "undocked");
+    }
+
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
     public static final String REFUSE_HINTS = "vr_test_refuse_hints";
 
@@ -1093,7 +1128,7 @@ public final class TestEventListeners {
 
     /** A Mag Clamp built into a ship of this name is kept from locking to anything ({@code MagClampEvent.Lock} cancelled). */
     public static final String REFUSE_MAG_LOCK = "vr_test_refuse_mag_lock";
-    /** Every lock and letting go ({@code MagClampEvent}) of Mag Clamps on ships whose names start {@code vr_test_}, in order, for the tests to read. */
+    /** Every lock, hold made and letting go ({@code MagClampEvent}) of Mag Clamps on ships whose names start {@code vr_test_}, in order, for the tests to read. */
     public static final java.util.List<com.voidreclaimer.api.event.MagClampEvent> MAG_CLAMPS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
@@ -1103,6 +1138,13 @@ public final class TestEventListeners {
             if (REFUSE_MAG_LOCK.equals(com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getClamp()).getName())) {
                 event.setCanceled(true);
             }
+        }
+    }
+
+    @SubscribeEvent
+    static void onMagLocked(com.voidreclaimer.api.event.MagClampEvent.Locked event) {
+        if (testShip(event.getLevel(), event.getClamp())) {
+            MAG_CLAMPS.add(event);
         }
     }
 

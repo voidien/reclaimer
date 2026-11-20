@@ -37,7 +37,8 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE);
+            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
+            "colossus", BuiltinBodies.COLOSSUS);
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9]$");
 
@@ -177,6 +178,8 @@ class BodyRigSpecTest {
     void theTitanFliesLikeAShipAndTheMechStaysUpright() throws IOException {
         assertTrue(spec("titan").pitches());
         assertFalse(spec("mech").pitches());
+        assertFalse(spec("colossus").pitches(), "the Colossus stands as the Mech does");
+        assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
         assertEquals(180f, spec("titan").yaw());
         assertEquals("titan", BodyLook.rig(BuiltinBodies.TITAN));

@@ -262,7 +262,7 @@ class BodyStatsTest {
 
     @Test
     void theBuiltInClassesGiveTheOwnersSpeedsOnAMarkOneThruster() {
-        Map<String, Double> wanted = Map.of("drone", 10.0, "mech", 14.0, "titan", 20.0, "ship", 30.0, "shuttle", 40.0);
+        Map<String, Double> wanted = Map.of("drone", 10.0, "mech", 14.0, "titan", 20.0, "ship", 30.0, "shuttle", 40.0, "colossus", 20.0);
         BuiltinBodies.SIZE_CLASSES.forEach((key, size) ->
                 assertEquals(wanted.get(key.location().getPath()), Math.min(10.0 * size.speedFactor(), size.maxSpeed()), 1e-6, key.location().toString()));
     }

@@ -27,6 +27,8 @@ public final class StarshipGameTests {
     private static final ResourceLocation SHIP_CORE_KIT = VoidReclaimer.id("replicator/ship_core_kit");
     private static final ResourceLocation SHUTTLE_HULL = VoidReclaimer.id("replicator/shuttle_hull");
     private static final ResourceLocation SHUTTLE_KIT = VoidReclaimer.id("replicator/shuttle_core_kit");
+    private static final ResourceLocation COLOSSUS_TORSO = VoidReclaimer.id("replicator/colossus_torso");
+    private static final ResourceLocation COLOSSUS_KIT = VoidReclaimer.id("replicator/colossus_core_kit");
 
     private static void give(ServerPlayer player, net.minecraft.world.item.Item item) {
         player.getInventory().add(new ItemStack(item));
@@ -79,6 +81,8 @@ public final class StarshipGameTests {
             helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.LOCKED, "core kit unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.LOCKED, "shuttle hull unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, SHUTTLE_KIT) == ReplicatorLogic.QueueResult.LOCKED, "shuttle kit unlocked before the milestone");
+            helper.assertTrue(Replicator.queue(player, COLOSSUS_TORSO) == ReplicatorLogic.QueueResult.LOCKED, "colossus torso unlocked before the milestone");
+            helper.assertTrue(Replicator.queue(player, COLOSSUS_KIT) == ReplicatorLogic.QueueResult.LOCKED, "colossus kit unlocked before the milestone");
 
             give(player, ModMaterials.COOLANT_FRAME_PLATE.get());
             give(player, ModMaterials.CARBON_COMPOSITE_PLATE.get());
@@ -96,6 +100,14 @@ public final class StarshipGameTests {
             give(player, ModMaterials.PLATE.get(), 6);
             give(player, ModMaterials.POWER_CELL.get(), 1);
             helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.QUEUED, "shuttle hull still locked");
+            // The Colossus's torso takes 6 plates and a cell, its kit 10 plates, a cell and 2 circuits (the sum of the torso, the pelvis and the head).
+            give(player, ModMaterials.PLATE.get(), 6);
+            give(player, ModMaterials.POWER_CELL.get(), 1);
+            helper.assertTrue(Replicator.queue(player, COLOSSUS_TORSO) == ReplicatorLogic.QueueResult.QUEUED, "colossus torso still locked");
+            give(player, ModMaterials.PLATE.get(), 10);
+            give(player, ModMaterials.POWER_CELL.get(), 1);
+            give(player, ModMaterials.CIRCUIT.get(), 2);
+            helper.assertTrue(Replicator.queue(player, COLOSSUS_KIT) == ReplicatorLogic.QueueResult.QUEUED, "colossus kit still locked");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
