@@ -7,3 +7,7 @@ Build order step 8, the jump drive (the Jump Drive page, rows `n1119l-jump-*`, a
 - Tests: `ShipJumpGameTests.aJumpedDeckArrivesWithItsBlocksItsDriftAndItsHeldPig` (a deck with a Gravity Generator and a held pig, drifting at 2 blocks a second, jumps 3,000 blocks: there at once with its blocks, its drift and the pig on its deck).
 - Docs: `docs/debug-commands.md`; `docs/design/ships-and-stations.md`, a new section "The jump drive", with the page's answers, the spikes and the plan of five PRs.
 - Not seen in a client: what a pilot sees at a jump. A client check comes with PR 4, the jump itself.
+
+The test's run (2026-11-20): the deck moved 1.95 0 3000.000 (its 2 blocks a second of drift for the second after, on 3,000 blocks of jump), at 2.0000 blocks a second before and after, the pig held at the deck's middle.
+
+Seen to fail (`tools/fault.py`): with no teleport, "the deck is not 3,000 blocks on" (it drifted 2 blocks); with `jumpBy` going half the way, "the jump went 1500.0 blocks, not 3,000".
