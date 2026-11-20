@@ -228,6 +228,44 @@ public final class SpaceGameTests {
                 "player at " + player.position() + ", expected spawn " + spawn + " (config y=" + Config.SPAWN_Y.get() + ")");
     }
 
+    /**
+     * No snow settles and no water freezes in deep space, high up while it rains, where the height had made it cold enough for both
+     * (mixin/DeepSpaceFrostMixin). The weather's own tick is called on a rock's top and on open water, as the level's chunk tick does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void noSnowSettlesAndNoWaterFreezesHighInDeepSpace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos rock = new BlockPos(346_200, 2_000, 11_000);
+        BlockPos water = rock.east(3);
+        NaniteGameTests.inEntityTickingArea(helper, space, rock, 6, () -> {
+            space.setBlock(rock, com.voidreclaimer.registry.ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
+            space.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
+            helper.assertTrue(space.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, rock).equals(rock.above()),
+                    "something stands over the test rock");
+            helper.assertTrue(space.getBiome(rock.above()).value().shouldSnow(space, rock.above()) && space.getBiome(water).value().shouldFreeze(space, water),
+                    "deep space is not cold enough at y 2000 for snow and ice: the test shows nothing");
+            float rain = space.getRainLevel(1.0F);
+            space.setRainLevel(1.0F);
+            try {
+                for (int i = 0; i < 20; i++) {
+                    space.tickPrecipitation(rock);
+                    space.tickPrecipitation(water);
+                }
+                helper.assertTrue(space.isRaining(), "it was not raining in deep space for the test");
+            } finally {
+                space.setRainLevel(rain);
+            }
+            boolean snow = space.getBlockState(rock.above()).is(Blocks.SNOW);
+            boolean ice = space.getBlockState(water).is(Blocks.ICE);
+            space.setBlock(rock, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(rock.above(), Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(water, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertFalse(snow, "snow settled on a rock high in deep space");
+            helper.assertFalse(ice, "open water froze high in deep space");
+            helper.succeed();
+        });
+    }
+
     private static Entity spawnFloatingItem(ServerLevel level, double x, double y, double z) {
         ItemEntity item = new ItemEntity(level, x, y, z, new ItemStack(Items.DIRT));
         item.setDeltaMovement(Vec3.ZERO);
