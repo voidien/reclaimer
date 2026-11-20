@@ -73,7 +73,7 @@ src/main/java/com/voidreclaimer/
 │       └── holo/                 the Holo Projector's renderers
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
-│   ├── jump/                     the jump drive (planned in ships-and-stations.md, "The jump drive"): JumpMath, its range and cost
+│   ├── jump/                     the jump drive (ships-and-stations.md, "The jump drive"): JumpMath (range, cost), JumpPlaces and JumpMarks (a player's places, "Mark here")
 │   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
 ├── compat/jei/                   @JeiPlugin + categories (only loaded when JEI present)
 ├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)
