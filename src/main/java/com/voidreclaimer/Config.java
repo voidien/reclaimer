@@ -1104,7 +1104,7 @@ public final class Config {
         TUG_MOST_BLOCKS = BUILDER.comment("The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.").defineInRange("tugMostBlocks", 8_000, 1, 100_000);
         // The Drifting Asteroids Calls page, all as recommended (the owner, 2026-11-19): one small rock in four, at most 12 round a player, none
         // within 1,000 blocks of the spawn, lifted on a player's first approach within 96, at 0.2 to 1 block a second and up to a turn a minute.
-        DRIFT = BUILDER.comment("Whether small asteroids drift: a chosen small rock, still as it was generated, is lifted into a ship of its own when a player first comes near it.")
+        DRIFT = BUILDER.comment("Whether small asteroids drift: a chosen small rock, still as it was generated, is lifted into a vessel of its own when a player first comes near it.")
                 .define("drift", true);
         DRIFT_SHARE = BUILDER.comment("The share of small rocks (3 to 8 blocks in radius) that drift, each chosen by its own seed, so the same ones in every world of a seed.")
                 .defineInRange("driftShare", 0.25, 0.0, 1.0);
