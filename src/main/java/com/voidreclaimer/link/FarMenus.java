@@ -114,6 +114,32 @@ public final class FarMenus {
     }
 
     /**
+     * The gates a far open passes, in order, as {@code debug far N} names them (the owner's idea n1117i-debug-far): several say only
+     * "can't be opened from afar" to the player, which an addon maker could not tell apart.
+     */
+    public static final List<String> GATES = List.of(
+            "the body is alive and not spectating",
+            "the machine is on the player's list",
+            "its dimension is loaded, and the ship it stands on",
+            "the network reaches it from the body",
+            "its block is in #void_reclaimer:far_screens",
+            "its block entity is a FarScreenHost",
+            "the host's farRefusal() lets it open",
+            "the menu it opened read FarScreenMenu.opening",
+            "that menu holds none of the body's slots");
+
+    /** What a far open came to: why it did not open, or null when it did, and the gate of {@link #GATES} it stopped at (their count when it opened). */
+    public record Opened(@Nullable Component refusal, int stoppedAt) {
+        static Opened at(int gate, Component refusal) {
+            return new Opened(refusal, gate);
+        }
+
+        static Opened at(int gate, String key) {
+            return new Opened(Component.translatable("message.void_reclaimer.far_screen." + key), gate);
+        }
+    }
+
+    /**
      * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list, loaded or
      * loadable (a machine aboard a ship only while that ship is loaded: its chunks are the ship's), in {@code #void_reclaimer:far_screens},
      * a {@link FarScreenHost}, and reached by the network; and its menu must have read {@link #opening} and hold none of the body's slots.
@@ -121,37 +147,45 @@ public final class FarMenus {
      */
     @Nullable
     public static Component open(ServerPlayer player, GlobalPos place) {
+        return attempt(player, place).refusal();
+    }
+
+    /** {@link #open}, saying which of {@link #GATES} it stopped at. */
+    public static Opened attempt(ServerPlayer player, GlobalPos place) {
         if (player.isSpectator() || !player.isAlive()) {
-            return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+            return Opened.at(0, "cannot_open");
         }
         if (!FarScreenPlaces.checked(player).has(place)) {
-            return Component.translatable("message.void_reclaimer.far_screen.not_listed");
+            return Opened.at(1, "not_listed");
         }
         ServerLevel level = player.server.getLevel(place.dimension());
         BlockPos pos = place.pos();
         if (level == null) {
-            return Component.translatable("message.void_reclaimer.far_screen.not_loaded");
+            return Opened.at(2, "not_loaded");
         }
         boolean plot = Ships.inPlots(level, pos);
         if (plot && (!level.isLoaded(pos) || Ships.shipAt(level, pos) == null)) {
-            return Component.translatable("message.void_reclaimer.far_screen.not_loaded");
+            return Opened.at(2, "not_loaded");
         }
         // Reach first: a place in the world needs no chunk for it, and a refused open must load nothing (a client can send this again
         // and again).
         if (!reaches(player, level, pos)) {
-            return Component.translatable("message.void_reclaimer.far_screen.out_of_reach");
+            return Opened.at(3, "out_of_reach");
         }
         if (!plot) {
             // Loaded now, on the server thread, and held while the screen is open.
             hold(level, pos);
             level.getChunk(pos);
         }
-        if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS) || !(level.getBlockEntity(pos) instanceof FarScreenHost host)) {
-            return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+        if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS)) {
+            return Opened.at(4, "cannot_open");
+        }
+        if (!(level.getBlockEntity(pos) instanceof FarScreenHost host)) {
+            return Opened.at(5, "cannot_open");
         }
         Component refusal = host.farRefusal();
         if (refusal != null) {
-            return refusal;
+            return Opened.at(6, refusal);
         }
         OPENING.set(place);
         try {
@@ -160,16 +194,17 @@ public final class FarMenus {
             OPENING.remove();
         }
         AbstractContainerMenu menu = player.containerMenu;
+        boolean readOpening = far(menu);
         // Controls only, held here for every host: a far menu that kept the body's slots (an addon's that copied its hand open) is not
         // left open (the review of 2026-11-17).
-        if (far(menu) && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory())) {
-            return null;
+        if (readOpening && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory())) {
+            return new Opened(null, GATES.size());
         }
         // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open either.
         if (menu != player.inventoryMenu) {
             player.closeContainer();
         }
-        return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+        return Opened.at(readOpening ? 8 : 7, "cannot_open");
     }
 
     /**

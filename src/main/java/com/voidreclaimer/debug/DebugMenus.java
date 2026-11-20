@@ -191,6 +191,25 @@ public final class DebugMenus {
     }
 
     /**
+     * Where {@code entry} goes with no place given: {@link #defaultPos(ServerPlayer)}, except an Uplink Seat that would be further from the
+     * feet than its picker stays open ({@link com.voidreclaimer.network.PickShellPayload#USE_DISTANCE}), as for a Titan's or a Shuttle's
+     * tall body, whose picker shut the moment it opened (the owner's idea n1119o-picker-big-body). That one goes just past the body's
+     * side the way it faces, level with its feet.
+     */
+    public static BlockPos defaultPos(ServerPlayer player, Entry entry) {
+        BlockPos pos = defaultPos(player);
+        double reach = com.voidreclaimer.network.PickShellPayload.USE_DISTANCE;
+        if (!entry.block().get().equals(ModBlocks.UPLINK_SEAT.get()) || player.distanceToSqr(Vec3.atCenterOf(pos)) <= reach * reach) {
+            return pos;
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0.0, look.z);
+        Vec3 way = flat.lengthSqr() > 1.0E-6 ? flat.normalize() : Vec3.directionFromRotation(0.0f, player.getYRot());
+        double out = Math.min(player.getBbWidth() / 2.0 + 1.5, reach - 1.0);
+        return BlockPos.containing(player.position().add(way.scale(out)).add(0.0, 0.5, 0.0));
+    }
+
+    /**
      * Places the entry's block at {@code pos} and fills it. Empty when the place is taken (only air is built over) or out of the world;
      * otherwise the block entity, ready for the entry to open.
      */
@@ -230,7 +249,7 @@ public final class DebugMenus {
             return 0;
         }
         ServerLevel level = player.serverLevel();
-        BlockPos pos = at != null ? at : defaultPos(player);
+        BlockPos pos = at != null ? at : defaultPos(player, found.get());
         Optional<BlockEntity> placed = place(level, pos, found.get());
         if (placed.isEmpty()) {
             source.sendFailure(Component.literal(String.format(Locale.ROOT, "Nothing placed: %d %d %d is not free air (give a place with debug screen %s <pos>)",

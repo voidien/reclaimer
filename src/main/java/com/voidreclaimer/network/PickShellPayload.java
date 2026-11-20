@@ -19,7 +19,8 @@ public record PickShellPayload(java.util.Optional<BlockPos> seat, UUID shell) im
             UUIDUtil.STREAM_CODEC, PickShellPayload::shell,
             PickShellPayload::new);
     /** As far as a Backup Core's screen stays open. */
-    private static final double USE_DISTANCE = 8.0;
+    /** How far from a seat's middle the player's feet may be for a pick from its list; the picker shuts past it too ({@code ShellPickerScreen}). */
+    public static final double USE_DISTANCE = 8.0;
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

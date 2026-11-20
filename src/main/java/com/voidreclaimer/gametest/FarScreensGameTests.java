@@ -222,6 +222,109 @@ public final class FarScreensGameTests {
         });
     }
 
+    private static final String DEBUG_BATCH = "far_screens_debug";
+    private static final UUID DEBUG_NEAR_ROW = new UUID(179_100L, 1L);
+    private static final UUID DEBUG_FAR_ROW = new UUID(179_100L, 2L);
+
+    /** Even after a failure: no relay of this test's left to reach another's machine. */
+    @AfterBatch(batch = DEBUG_BATCH)
+    public static void afterDebug(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(DEBUG_NEAR_ROW).without(DEBUG_FAR_ROW));
+        }
+    }
+
+    /**
+     * {@code debug far} and {@code debug far N} (the owner's ideas n1117i-debug-far and n1117a-debug-farscreen), run as the command: an
+     * empty list says so; a listed launcher with no relay is stopped at the network, after the gates before it, with the reading from
+     * the body; with relays it opens from afar for real past every gate; and a row that is not there says how many there are.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = DEBUG_BATCH)
+    public static void debugFarWalksEachGateAndOpensARowFromAfar(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(179_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(pos).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(179_100, 80, 900_000);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            String name = player.getGameProfile().getName();
+            GlobalPos place = GlobalPos.of(level.dimension(), pos);
+            try {
+                List<String> empty = debugFar(player, "");
+                helper.assertTrue(empty.equals(List.of("No machine on " + name + "'s far screens list.")), "an empty list read " + empty);
+
+                FarScreenPlaces.note(player, place);
+                List<String> dark = debugFar(player, " 1");
+                helper.assertTrue(dark.size() == 6 && dark.get(0).startsWith("Row 1: void_reclaimer:probe_launcher at void_reclaimer:deep_space 179100 80 0: ")
+                        && dark.get(1).startsWith("  the network from the body: does not reach it, strength ")
+                        && dark.get(2).equals("  passed: " + FarMenus.GATES.get(0)) && dark.get(4).equals("  passed: " + FarMenus.GATES.get(2))
+                        && dark.get(5).startsWith("  stopped at: the network reaches it from the body (the player is told \""),
+                        "with no relay, debug far 1 read " + dark);
+                helper.assertFalse(player.containerMenu instanceof ProbeMenu, "a screen opened with no relay");
+
+                Relays.note(level, new RelayList.Entry(DEBUG_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+                Relays.note(level, new RelayList.Entry(DEBUG_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+                List<String> listed = debugFar(player, "");
+                helper.assertTrue(listed.size() == 2 && listed.get(0).equals(name + "'s far screens: 1 (debug far N opens row N)")
+                        && listed.get(1).startsWith("  1. void_reclaimer:probe_launcher at void_reclaimer:deep_space 179100 80 0: ")
+                        && listed.get(1).contains(", ready, signal "), "the list read " + listed);
+                List<String> lit = debugFar(player, " 1");
+                helper.assertTrue(lit.size() == 3 + FarMenus.GATES.size() && lit.get(1).startsWith("  the network from the body: reaches it, strength ")
+                        && lit.get(1).endsWith(" on the chain") && lit.get(lit.size() - 2).equals("  passed: " + FarMenus.GATES.get(FarMenus.GATES.size() - 1))
+                        && lit.get(lit.size() - 1).equals("  opened from afar: ProbeMenu"), "with the relays lit, debug far 1 read " + lit);
+                helper.assertTrue(player.containerMenu instanceof ProbeMenu menu && menu.far() != null, "debug far 1 opened no far launcher screen: " + player.containerMenu);
+                player.closeContainer();
+
+                List<String> none = debugFar(player, " 2");
+                helper.assertTrue(none.equals(List.of("No row 2: " + name + "'s far screens list has 1.")), "a row not there read " + none);
+                helper.succeed();
+            } finally {
+                player.closeContainer();
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(DEBUG_NEAR_ROW).without(DEBUG_FAR_ROW));
+                level.removeBlock(pos, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** Runs {@code debug far} with {@code args} as the player, and returns its plain lines. */
+    private static List<String> debugFar(ServerPlayer player, String args) {
+        List<String> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents line) {
+                    lines.add(line.text());
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer debug far" + args);
+        return lines;
+    }
+
     /** What the server writes for the client's menu, read as the client reads it: the same slots, and every byte read. */
     private static void roundTrip(GameTestHelper helper, ServerLevel level, ProbeLauncherBlockEntity launcher, ServerPlayer player, boolean far) {
         var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());

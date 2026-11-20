@@ -93,21 +93,36 @@ public final class FarScreensApiGameTests {
 
                 GlobalPos place = GlobalPos.of(level.dimension(), at);
                 FarScreenPlaces.note(player, place);
+                // A block in the tag whose block entity is not a host says only "can't be opened from afar" to the player: debug far names it.
+                level.setBlockEntity(new NotAHost(at));
+                FarMenus.Opened notAHost = FarMenus.attempt(player, place);
+                level.setBlockEntity(host);
+                helper.assertTrue(notAHost.refusal() != null && notAHost.stoppedAt() == 5, "a tagged block that is no host was named as gate "
+                        + notAHost.stoppedAt() + " (" + (notAHost.refusal() == null ? "it opened" : notAHost.refusal().getString()) + ")");
+                helper.assertTrue(level.getBlockEntity(at) == host, "the addon's block entity did not take the block's place again");
                 host.refusal = Component.literal("warming up");
-                Component refused = FarMenus.open(player, place);
+                FarMenus.Opened refusedAt = FarMenus.attempt(player, place);
+                Component refused = refusedAt.refusal();
                 helper.assertTrue(refused == host.refusal && !(player.containerMenu instanceof TestMenu),
                         "the addon's refusal was not what the far open said: " + (refused == null ? "it opened" : refused.getString()));
+                // debug far names the gate (the owner's idea n1117i-debug-far): the host's own refusal, not the network or the tag.
+                helper.assertTrue(refusedAt.stoppedAt() == 6, "the addon's refusal was named as gate " + refusedAt.stoppedAt());
 
                 host.refusal = null;
                 host.bodySlots = true;
-                Component kept = FarMenus.open(player, place);
+                FarMenus.Opened keptAt = FarMenus.attempt(player, place);
+                Component kept = keptAt.refusal();
                 helper.assertTrue(kept != null && !(player.containerMenu instanceof TestMenu),
                         "a far menu with the body's slots in it was left open");
+                helper.assertTrue(keptAt.stoppedAt() == 8, "a far menu with the body's slots was named as gate " + keptAt.stoppedAt()
+                        + ", not the body's slots: an addon maker could not tell it from a host that is none");
                 host.bodySlots = false;
 
-                Component refusal = FarMenus.open(player, place);
+                FarMenus.Opened openedAt = FarMenus.attempt(player, place);
+                Component refusal = openedAt.refusal();
                 helper.assertTrue(refusal == null && player.containerMenu instanceof TestMenu, "the addon's machine did not open from afar: "
                         + (refusal == null ? player.containerMenu : refusal.getString()));
+                helper.assertTrue(openedAt.stoppedAt() == FarMenus.GATES.size(), "an open far screen stopped at gate " + openedAt.stoppedAt());
                 var menu = (TestMenu) player.containerMenu;
                 helper.assertTrue(menu.far() != null && menu.host == host, "the addon's menu got no far check from FarScreenMenu.opening");
 
@@ -142,6 +157,13 @@ public final class FarScreensApiGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /** A block entity on a block in the tag that is no {@link FarScreenHost}: an addon's that forgot it (its type borrowed). */
+    private static final class NotAHost extends BlockEntity {
+        private NotAHost(BlockPos pos) {
+            super(ModBlockEntities.FABRICATOR.get(), pos, ModBlocks.FABRICATOR.get().defaultBlockState());
+        }
     }
 
     /** An addon's machine: a block entity that knows the api and nothing else of ours (its type borrowed, as an addon registers its own). */
