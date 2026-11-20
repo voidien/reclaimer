@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.asteroid.DriftingRocks;
+import com.voidreclaimer.api.event.AsteroidDriftEvent;
 import com.voidreclaimer.dust.DustKinds;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -87,6 +89,112 @@ public final class DriftingRockGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * The drift by itself, plan PR 2 ({@link DriftingRocks#look}): near a player, the chosen one of two untouched small rocks lifts and the
+     * other stays; an addon's change to the push takes ({@code AsteroidDriftEvent}); and the rock lifted is never lifted again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLookLiftsTheChosenRockNearAPlayerAndLeavesTheOther(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(344_400, 230, 11_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 20, () -> {
+            AsteroidBody chosen = rock(space, pos.offset(-10, 0, 0), true, 0);
+            AsteroidBody other = rock(space, pos.offset(10, 0, 0), false, 0);
+            List<BlockPos> chosenBlocks = place(space, chosen);
+            List<BlockPos> otherBlocks = place(space, other);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 14, pos.getZ() + 0.5);
+            player.addTag(TestEventListeners.DRIFT_EAST);
+            TestEventListeners.ASTEROID_DRIFTS.removeIf(event -> event.getPlayer() == player);
+            List<ServerSubLevel> lifted = DriftingRocks.look(space, player, List.of(chosen, other), settings(12, Vec3.ZERO));
+            List<AsteroidDriftEvent> told = TestEventListeners.ASTEROID_DRIFTS.stream().filter(event -> event.getPlayer() == player).toList();
+            ServerSubLevel ship = lifted.isEmpty() ? null : lifted.get(0);
+            if (lifted.size() != 1 || told.size() != 1) {
+                lifted.forEach(each -> remove(space, each));
+                TestPlayers.remove(player);
+                helper.fail("a look lifted " + lifted.size() + " rocks and told addons of " + told.size() + ", not the one chosen");
+            }
+            long chosenLeft = chosenBlocks.stream().filter(at -> !space.getBlockState(at).isAir()).count();
+            long otherLeft = otherBlocks.stream().filter(at -> !space.getBlockState(at).isAir()).count();
+            AsteroidDriftEvent event = told.get(0);
+            boolean toldRight = event.getMiddle().equals(chosen.center()) && event.getBlocks().size() == chosenBlocks.size() && event.getRadius() == chosen.radius();
+            List<ServerSubLevel> again = DriftingRocks.look(space, player, List.of(chosen, other), settings(12, Vec3.ZERO));
+            Vector3dc start = new Vector3d(ship.logicalPose().position());
+            helper.runAfterDelay(20, () -> {
+                double east = ship.logicalPose().position().x() - start.x();
+                remove(space, ship);
+                again.forEach(each -> remove(space, each));
+                TestPlayers.remove(player);
+                helper.assertTrue(chosenLeft == 0, chosenLeft + " blocks of the chosen rock stayed in the world");
+                helper.assertTrue(otherLeft == otherBlocks.size(), "the rock not chosen lost " + (otherBlocks.size() - otherLeft) + " blocks");
+                helper.assertTrue(toldRight, "addons were told of another rock: " + event.getMiddle() + ", " + event.getBlocks().size() + " blocks");
+                helper.assertTrue(again.isEmpty(), "a second look lifted " + again.size() + " more");
+                helper.assertTrue(east > 1.5 && east < 2.5,
+                        String.format(Locale.ROOT, "in 20 ticks at the 2 blocks a second an addon set, the rock went %.3f east", east));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A chosen, untouched rock near a player stays where it is while the player already has its most drifting rocks round it, while it lies
+     * too near the spawn, and when an addon cancels; a cancelled one is not asked again at once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLookLiftsNothingPastTheMostNearTheSpawnOrWhenAnAddonSaysNo(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(344_800, 230, 11_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 10, () -> {
+            AsteroidBody chosen = rock(space, pos, true, 1);
+            List<BlockPos> blocks = place(space, chosen);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 14, pos.getZ() + 0.5);
+            TestEventListeners.ASTEROID_DRIFTS.removeIf(event -> event.getPlayer() == player);
+            int full = DriftingRocks.look(space, player, List.of(chosen), settings(0, Vec3.ZERO)).size();
+            int nearSpawn = DriftingRocks.look(space, player, List.of(chosen), settings(12, chosen.center().add(500, 0, 0))).size();
+            player.addTag(TestEventListeners.NO_DRIFT);
+            int cancelled = DriftingRocks.look(space, player, List.of(chosen), settings(12, Vec3.ZERO)).size();
+            long told = TestEventListeners.ASTEROID_DRIFTS.stream().filter(event -> event.getPlayer() == player).count();
+            player.removeTag(TestEventListeners.NO_DRIFT);
+            List<ServerSubLevel> soon = DriftingRocks.look(space, player, List.of(chosen), settings(12, Vec3.ZERO));
+            soon.forEach(each -> remove(space, each));
+            TestPlayers.remove(player);
+            long left = blocks.stream().filter(at -> !space.getBlockState(at).isAir()).count();
+            helper.assertTrue(full == 0, "a rock lifted near a player with its most drifting rocks round it");
+            helper.assertTrue(nearSpawn == 0, "a rock 500 blocks from the spawn lifted");
+            helper.assertTrue(cancelled == 0 && told == 1, "an addon's no: " + cancelled + " lifted, told " + told + " times");
+            helper.assertTrue(soon.isEmpty(), "a rock an addon said no to was lifted at the next look");
+            helper.assertTrue(left == blocks.size(), "the rock lost " + (blocks.size() - left) + " blocks");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A test rock about {@code at}: one the default share chooses, or one it doesn't, by the {@code nth} such seed from 1, so tests running
+     * side by side never share one (a rock waits by its seed); a wait an earlier run left for it is forgotten.
+     */
+    private static AsteroidBody rock(ServerLevel space, BlockPos at, boolean chosen, int nth) {
+        long seed = 0L;
+        for (int found = -1; found < nth; ) {
+            seed++;
+            if (DriftingRocks.chosen(seed, 0.25) == chosen) {
+                found++;
+            }
+        }
+        DriftingRocks.forget(space, seed);
+        return new AsteroidBody(Vec3.atCenterOf(at), 4, 3.5, 3.8, DustKinds.SILICATE, seed, AsteroidBody.Size.SMALL);
+    }
+
+    private static List<BlockPos> place(ServerLevel space, AsteroidBody body) {
+        List<BlockPos> blocks = DriftingRocks.blocksOf(body);
+        BlockState rock = AsteroidChunkGenerator.blockFor(body.kind());
+        blocks.forEach(at -> space.setBlock(at, rock, 3));
+        return blocks;
+    }
+
+    /** The page's numbers, with {@code mostNear} and the spawn as given, and a push of half a block a second with no tumble. */
+    private static DriftingRocks.Settings settings(int mostNear, Vec3 spawn) {
+        return new DriftingRocks.Settings(0.25, mostNear, 1_000.0, 96.0, 0.5, 0.5, 0.0, spawn);
     }
 
     static void remove(ServerLevel space, ServerSubLevel ship) {

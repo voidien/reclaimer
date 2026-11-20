@@ -137,6 +137,40 @@ public final class ModCodecs {
     }
 
     /**
+     * A list that holds one value at most, as a frame's docked body: the first entry that can be read is the value ({@link Kept#read}, none
+     * or one), and every other entry, one that can't be read or one more after the first (a hand edit), is kept as it was saved and written
+     * back after it, so none is ever lost (extensibility rule 9). A value saved where the list was (a hand edit of the one entry) is one
+     * entry, as {@link #entriesOf} reads it, and is written back in a list.
+     */
+    public static <T> Codec<Kept<T>> keepingFirst(Codec<T> entry, String what) {
+        Codec<Kept<T>> writer = keepingUnread(entry, what);
+        return new Codec<>() {
+            @Override
+            public <O> DataResult<Pair<Kept<T>, O>> decode(DynamicOps<O> ops, O input) {
+                return DataResult.success(ops.getStream(input).result().orElseGet(() -> java.util.stream.Stream.of(input))).map(items -> {
+                    List<T> read = new ArrayList<>();
+                    List<Tag> unread = new ArrayList<>();
+                    items.forEach(item -> {
+                        DataResult<T> result = read.isEmpty() ? entry.parse(ops, item) : DataResult.error(() -> "one is read already");
+                        if (result.result().isPresent()) {
+                            read.add(result.result().get());
+                        } else {
+                            LOGGER.warn("{} is kept as saved: {}", what, result.error().map(e -> e.message()).orElse(""));
+                            unread.add(ops.convertTo(NbtOps.INSTANCE, item));
+                        }
+                    });
+                    return Pair.of(new Kept<>(List.copyOf(read), List.copyOf(unread)), ops.empty());
+                });
+            }
+
+            @Override
+            public <O> DataResult<O> encode(Kept<T> input, DynamicOps<O> ops, O prefix) {
+                return writer.encode(input, ops, prefix);
+            }
+        };
+    }
+
+    /**
      * Tags of any kinds as one list that can be saved. A plain {@link net.minecraft.nbt.ListTag} holds a single kind and its {@code add}
      * throws at an entry of another kind, which in a block's {@code saveAdditional} stops its whole chunk from saving. {@link NbtOps}
      * writes such a list the way the codecs here do ({@link #keepingUnread}): an entry that doesn't fit is wrapped in a compound, and

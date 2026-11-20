@@ -1748,6 +1748,11 @@ public final class ModCommands {
                 format((float) (stats.flight().maxSpeed() * 20))), false);
         String unread = com.voidreclaimer.debug.UnreadReadout.body(Bodies.data(player).unread());
         source.sendSuccess(() -> Component.literal(unread), false);
+        java.util.List<com.voidreclaimer.body.BodyData> bodies = Bodies.data(player).bodies();
+        for (int depth = 1; depth < bodies.size(); depth++) {
+            String docked = com.voidreclaimer.debug.UnreadReadout.docked(depth, bodies.get(depth));
+            source.sendSuccess(() -> Component.literal(docked), false);
+        }
         return stats.inventorySlots();
     }
 

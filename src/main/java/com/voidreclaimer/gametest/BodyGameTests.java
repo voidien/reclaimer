@@ -314,7 +314,7 @@ public final class BodyGameTests {
                 "a body moved by a link lost the kept entries");
         helper.assertTrue(BodyRules.normalize(body, Bodies.preview(body, access).chassis()).body().unread().equals(unread),
                 "normalizing lost the kept entries");
-        BodyData half = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of(), unread);
+        BodyData half = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of(), unread, null);
         BodyData.Unread joined = BodySplit.join(body, half).unread();
         helper.assertTrue(joined.sections().size() == 2 && joined.modules().size() == 2 && joined.pending().size() == 2,
                 "joining two halves lost kept entries: " + joined);
@@ -336,6 +336,45 @@ public final class BodyGameTests {
     }
 
     /**
+     * A Mech docked in a Titan, with a Drone docked in the Mech (modular body PR 1b), goes wherever the Titan's body goes: saved with real
+     * parts and read back, a section fitted or taken off, normalized, split (it stays with the body the player is in) and joined, and moved
+     * by a link. Two halves that each hold a docked body don't join, as a frame holds one.
+     */
+    @GameTest(template = "empty")
+    public static void aDockedBodyGoesWhereverItsFrameGoes(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH).withDocked(Bodies.preset(BuiltinBodies.DRONE));
+        BodyData titan = Bodies.preset(BuiltinBodies.TITAN).withDocked(mech);
+        BodyData read = BodyData.CODEC.parse(ops, BodyData.CODEC.encodeStart(ops, titan).getOrThrow()).getOrThrow();
+        helper.assertTrue(read.equals(titan) && mech.equals(read.docked()), "the Titan read back holds " + read.docked());
+
+        var view = Bodies.preview(titan, access);
+        String core = view.chassis().coreSocket();
+        String other = titan.sections().keySet().stream().filter(socket -> !socket.equals(core)).findFirst().orElseThrow();
+        helper.assertTrue(mech.equals(BodyRules.installSection(view, core, titan.section(core).copy()).body().docked()),
+                "fitting a core again lost the docked Mech");
+        helper.assertTrue(mech.equals(BodyRules.removeSection(view, other).body().docked()), "taking off the " + other + " lost the docked Mech");
+        helper.assertTrue(mech.equals(BodyRules.normalize(titan, view.chassis()).body().docked()), "normalizing lost the docked Mech");
+
+        BodySplit.Parts parts = BodySplit.split(titan, BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE));
+        helper.assertTrue(mech.equals(parts.rest().docked()), "the body the player stays in lost the docked Mech in a split");
+        helper.assertTrue(parts.half().docked() == null, "the half that left took the docked Mech");
+        helper.assertTrue(BodySplit.canJoin(parts.rest(), parts.half()) && mech.equals(BodySplit.join(parts.rest(), parts.half()).docked()),
+                "joining the halves lost the docked Mech");
+        helper.assertTrue(mech.equals(BodySplit.join(parts.rest().withDocked(null), parts.half().withDocked(mech)).docked()),
+                "a docked body on the half that came back was lost in the join");
+        helper.assertFalse(BodySplit.canJoin(parts.rest(), parts.half().withDocked(Bodies.preset(BuiltinBodies.DRONE))),
+                "two halves that each hold a docked body may join, and one would be lost");
+
+        var snapshot = new com.voidreclaimer.link.BodySnapshot(titan, com.voidreclaimer.energy.EnergyData.createDefault(),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        helper.assertTrue(mech.equals(com.voidreclaimer.link.BodySnapshot.load(snapshot.save(access), access).orElseThrow().body().docked()),
+                "a body moved by a link lost the docked Mech");
+        helper.succeed();
+    }
+
+    /**
      * A Titan saved before its neck took a core (a save with no {@code format}) gets a Core Mk I on that empty mount as it loads, and is
      * written with the format, so only once; one saved since keeps an empty neck mount empty, and a mount a gone mod's core still holds is
      * left for that core. Two cores add up, and the weakest sets the tier.
@@ -351,7 +390,7 @@ public final class BodyGameTests {
                 "a Titan has not a Mk IV core on the saucer and the neck: " + whole.modules().keySet());
         BodyData emptyNeck = whole.withModule(neck, ItemStack.EMPTY);
         CompoundTag saved = (CompoundTag) BodyData.CODEC.encodeStart(ops, emptyNeck).getOrThrow();
-        helper.assertTrue(saved.getInt("format") == 1, "the format is not written: " + saved.get("format"));
+        helper.assertTrue(saved.getInt("format") == 2, "the format is not written: " + saved.get("format"));
         helper.assertTrue(BodyData.CODEC.parse(ops, saved).getOrThrow().module(neck).isEmpty(), "a body saved since got a core on its neck");
 
         CompoundTag old = saved.copy();
@@ -361,7 +400,7 @@ public final class BodyGameTests {
         helper.assertTrue(migrated.module(saucer).is(ModItems.CORE_MK4.get()) && migrated.modules().size() == whole.modules().size(),
                 "other modules changed: " + migrated.modules().keySet());
         CompoundTag again = (CompoundTag) BodyData.CODEC.encodeStart(ops, migrated).getOrThrow();
-        helper.assertTrue(again.getInt("format") == 1, "the migrated body is not written with the format");
+        helper.assertTrue(again.getInt("format") == 2, "the migrated body is not written with the format");
 
         CompoundTag gone = old.copy();
         CompoundTag goneCore = new CompoundTag();
