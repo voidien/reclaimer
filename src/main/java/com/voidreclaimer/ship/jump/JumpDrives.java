@@ -41,7 +41,15 @@ public final class JumpDrives {
 
     /** The pooled charge of the drives that jump with the one at {@code pos}. */
     public static Pool pool(ServerLevel level, BlockPos pos) {
-        List<JumpDriveBlockEntity> drives = with(level, pos);
+        return poolOf(with(level, pos));
+    }
+
+    /** The pooled charge of the drives aboard {@code ship}. */
+    public static Pool pool(ServerLevel level, ServerSubLevel ship) {
+        return poolOf(aboard(level, ship));
+    }
+
+    private static Pool poolOf(List<JumpDriveBlockEntity> drives) {
         long stored = 0L;
         long capacity = 0L;
         for (JumpDriveBlockEntity drive : drives) {

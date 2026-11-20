@@ -311,6 +311,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.no_clear_spot", "Jump refused: no clear spot near that place");
         add("message.void_reclaimer.jump.far_end_not_loaded", "Jump refused: the far end did not load in time");
         add("message.void_reclaimer.jump.cancelled", "Jump cancelled");
+        add("message.void_reclaimer.jump.nothing_to_cancel", "Nothing to cancel: this vessel is not spooling");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
