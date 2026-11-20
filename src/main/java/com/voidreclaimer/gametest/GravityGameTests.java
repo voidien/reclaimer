@@ -525,6 +525,87 @@ public final class GravityGameTests {
         });
     }
 
+    /** What {@code debug gravsync <player>} prints, run as a command, one entry a line. */
+    private static java.util.List<String> gravsync(ServerPlayer player) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents line) {
+                    lines.add(line.text());
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer debug gravsync " + player.getScoreboardName());
+        return lines;
+    }
+
+    /**
+     * {@code debug gravsync} (the owner's idea n1119f-debug-gravsync): a player not yet sent anything is told so; after the empty list a
+     * player is sent on coming and the one a Dense Core's field brings, it says two lists went, the last a few ticks ago and after the
+     * first, holding the core's field where the core is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugGravsyncSaysWhatAPlayerWasLastSent(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(348_400, 230, 13_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            Vec3 core = Vec3.atCenterOf(pos);
+            double radius = com.voidreclaimer.Config.DENSE_CORE_RADIUS.get();
+            var player = TestPlayers.survivalInDeepSpace(helper, core.x + radius + 10.0, core.y - 0.5, core.z);
+            var told = TestPlayers.record(player, com.voidreclaimer.network.GravityFieldsPayload.TYPE);
+            java.util.List<String> before = gravsync(player);
+            Runnable clean = () -> {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            };
+            if (!(before.size() == 1 && before.get(0).startsWith("Nothing sent to " + player.getScoreboardName() + " about gravity fields"))) {
+                clean.run();
+                helper.fail("before its first tick debug gravsync says " + before);
+                return;
+            }
+            helper.runAfterDelay(2, () -> {
+                level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
+                helper.runAfterDelay(10, () -> {
+                    java.util.List<String> lines = gravsync(player);
+                    long now = level.getServer().getTickCount();
+                    clean.run();
+                    helper.assertTrue(told.size() == 2, "the player was sent " + told.size() + " lists, not the empty one and the core's");
+                    java.util.regex.Matcher head = java.util.regex.Pattern.compile("Last sent to " + player.getScoreboardName()
+                            + " on tick (\\d+) \\((\\d+) ticks ago\\), in void_reclaimer:deep_space: 1 field, 0 far vessel places\\. 2 lists since tick (\\d+), one every ")
+                            .matcher(lines.isEmpty() ? "" : lines.get(0));
+                    helper.assertTrue(lines.size() == 2 && head.lookingAt(), "debug gravsync says " + lines);
+                    long tick = Long.parseLong(head.group(1));
+                    long ago = Long.parseLong(head.group(2));
+                    long first = Long.parseLong(head.group(3));
+                    helper.assertTrue(ago == now - tick && ago < 10 && first < tick, "the last list went on tick " + tick + ", " + ago + " ago at " + now
+                            + ", the first on tick " + first);
+                    String at = String.format(java.util.Locale.ROOT, "field in the world at %.1f %.1f %.1f,", core.x, core.y, core.z);
+                    helper.assertTrue(lines.get(1).contains(at) && lines.get(1).contains(String.format(java.util.Locale.ROOT, "reach %.1f,", radius)),
+                            "the field line is " + lines.get(1) + ", not the core's");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /**
      * Gravity sync PR 2 (its review): the server keeps its fields in {@code GravityFields.ORDER}, as a client keeps the list it was sent,
      * so overlapping fields, which add up capped one by one, sum alike on both sides. Six running generators, kept in a hash set in no
