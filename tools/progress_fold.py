@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Folds docs/progress/*.md into PROGRESS.md and deletes them: python3 tools/progress_fold.py (no arguments; -h prints this)
 
+python3 tools/progress_fold.py --check NOTE... reads the notes named as the fold will, and folds nothing: tools/ship.sh runs it on
+the notes a branch adds or changes, so a heading the fold would refuse stops the ship, not a fold hours or days later (the owner,
+2026-11-19, n1119o-notes-at-ship).
+
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
@@ -168,13 +172,35 @@ def fold(progress, fragments, warn=lambda message: print(message, file=sys.stder
     return "\n".join(lines) + "\n"
 
 
+def check(paths):
+    """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
+    no note or one that isn't there, else 0."""
+    if not paths:
+        print("progress_fold.py --check takes the notes to read", file=sys.stderr)
+        return 2
+    bad = 0
+    for path in map(pathlib.Path, paths):
+        if not path.is_file():
+            print(f"progress_fold: {path}: no such note", file=sys.stderr)
+            return 2
+        try:
+            sections(path.read_text())
+        except ValueError as e:
+            print(f"progress_fold: {path.name}: {e}. The fold would refuse it.", file=sys.stderr)
+            bad = 1
+    return bad
+
+
 def main(argv=None, root=None):
-    """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, and
-    anything else is refused before a file is touched, as a fold run by mistake rewrites PROGRESS.md and deletes the notes."""
+    """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
+    NOTE... reads notes without folding (check()), and anything else is refused before a file is touched, as a fold run by mistake
+    rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
     if args in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
+    if args[:1] == ["--check"]:
+        return check(args[1:])
     if args:
         print(f"progress_fold.py takes no arguments (got {' '.join(args)}); -h prints how it works", file=sys.stderr)
         return 2

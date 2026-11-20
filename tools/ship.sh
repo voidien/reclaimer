@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Takes the current branch to main in one step, stopping at the first thing that goes wrong:
-#   commit, merge main, move the full CI's merge counter (tools/ci_due.py), ./gradlew fastTest (about 5 s, before the two minutes
+#   commit, read the branch's progress notes as the fold will (tools/progress_fold.py --check), merge main, move the full CI's merge counter (tools/ci_due.py), ./gradlew fastTest (about 5 s, before the two minutes
 #   of tools/verify.sh), tools/verify.sh, tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
@@ -76,6 +76,13 @@ ship() {
         if [ -z "$notes" ] || ! grep -qE 'Client look:|Not seen in a client:' $notes; then
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (HANDOFF.md, \"Tests\")." >&2
         fi
+    fi
+    # A note's headings are read now, as the fold will read them, not hours or days later at the fold (owner, 2026-11-19,
+    # n1119o-notes-at-ship): a note the fold would refuse stops the ship.
+    notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+    if [ -n "$notes" ] && ! python3 tools/progress_fold.py --check $notes; then
+        echo "Fix the note's headings (docs/progress/README.md) and ship again. The commit was made; nothing was merged or pushed." >&2
+        exit 1
     fi
     # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
     # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
