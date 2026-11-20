@@ -1005,6 +1005,11 @@ public final class ModCommands {
                                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.hit(ctx.getSource(),
                                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                 com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness")))))))
+                        .then(Commands.literal("far")
+                                .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.list(ctx.getSource()))
+                                .then(Commands.argument("row", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                                        .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.open(ctx.getSource(),
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "row")))))
                         .then(Commands.literal("ghosts")
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")
