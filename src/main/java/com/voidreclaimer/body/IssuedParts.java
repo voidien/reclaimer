@@ -81,14 +81,17 @@ public final class IssuedParts {
 
     /**
      * For {@code debug issued}: the starter issue {@code player} is on, and the issued parts in the body they are in (its sections, modules
-     * and waiting parts) and in their inventory, each place's count split into this issue's and other issues'.
+     * and waiting parts, with those of the bodies docked in it) and in their inventory, each place's count split into this issue's and other issues'.
      */
     public static java.util.List<String> countLines(Player player) {
         int current = current(player);
-        BodyData body = Bodies.data(player);
-        java.util.List<ItemStack> inBody = new java.util.ArrayList<>(body.sections().values());
-        inBody.addAll(body.modules().values());
-        inBody.addAll(body.pending());
+        // The bodies docked in it too (modular body PR 1b): their parts go wherever the body goes.
+        java.util.List<ItemStack> inBody = new java.util.ArrayList<>();
+        for (BodyData body : Bodies.data(player).bodies()) {
+            inBody.addAll(body.sections().values());
+            inBody.addAll(body.modules().values());
+            inBody.addAll(body.pending());
+        }
         java.util.List<ItemStack> carried = new java.util.ArrayList<>();
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             carried.add(player.getInventory().getItem(slot));

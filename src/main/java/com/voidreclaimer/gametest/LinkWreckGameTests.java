@@ -61,6 +61,93 @@ public final class LinkWreckGameTests {
         helper.succeed();
     }
 
+    /**
+     * A shell with a Mech docked in it, and a Drone docked in the Mech (modular body PR 1b): the item census counts the docked bodies'
+     * parts, its wreck holds them all, with those of a docked body kept as saved, and the wreck's body, only a look, keeps none docked, or
+     * they would be two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWreckHoldsTheBodiesDockedInIt(GameTestHelper helper) {
+        beside(helper, new BlockPos(81_400, 80, 0), (player, shell) -> {
+            ItemCensus alone = ItemCensus.of(BodySnapshot.of(shell), player.registryAccess());
+            BodyData mech = Bodies.preset(BuiltinBodies.MECH).withDocked(Bodies.preset(BuiltinBodies.DRONE));
+            int inDocked = 0;
+            for (BodyData body : mech.bodies()) {
+                for (ItemStack stack : body.sections().values()) {
+                    inDocked += stack.getCount();
+                }
+                for (ItemStack stack : body.modules().values()) {
+                    inDocked += stack.getCount();
+                }
+            }
+            // And one more docked body kept as saved, as it can't be read (its core socket is not a string), holding two emeralds.
+            CompoundTag kept = new CompoundTag();
+            kept.putInt("core_socket", 5);
+            CompoundTag section = new CompoundTag();
+            section.putString("socket", "core");
+            section.put("item", new ItemStack(Items.EMERALD, 2).save(player.registryAccess()));
+            kept.put("sections", com.voidreclaimer.registry.ModCodecs.listOf(List.of(section)));
+            shell.setData(ModAttachments.BODY, shell.getData(ModAttachments.BODY).withDocked(mech)
+                    .withUnread(new BodyData.Unread(List.of(), List.of(), List.of(), List.of(kept))));
+            ItemCensus carried = ItemCensus.of(BodySnapshot.of(shell), player.registryAccess());
+            helper.assertTrue(inDocked > 0 && carried.total() == alone.total() + inDocked + 2,
+                    "the census counts " + (carried.total() - alone.total()) + " of the docked bodies' " + inDocked + " parts and 2 emeralds");
+            // The emeralds can be read, so the census counts them as emeralds, as the wreck's loot will: no false change across the wreck.
+            helper.assertTrue(carried.counts().getOrDefault(ItemCensus.UNREAD + "minecraft:emerald", 0) == 0
+                    && carried.counts().getOrDefault("minecraft:emerald", 0) >= 2, "the census counts the readable emeralds as " + carried.counts());
+            shell.kill();
+            helper.assertTrue(shell.role() == HostRole.WRECK, "the shell is a " + shell.role());
+            helper.assertTrue(shell.getData(ModAttachments.BODY).docked() == null && shell.getData(ModAttachments.BODY).unread().docked().isEmpty(),
+                    "the wreck's look still holds a docked body");
+            // More than an inventory holds, so the loot is counted where it lies.
+            int loot = 0;
+            ListTag items = shell.items();
+            for (int i = 0; i < items.size(); i++) {
+                loot += ItemStack.parse(player.registryAccess(), items.getCompound(i)).map(ItemStack::getCount).orElse(0);
+            }
+            helper.assertTrue(loot == carried.total(), "the wreck holds " + loot + " items of the " + carried.total() + " carried");
+            finish(helper, player, shell);
+        });
+    }
+
+    /**
+     * A drone body that goes home (the player wakes, or the drone dies) hands back the bodies docked in it with all they hold (modular
+     * body PR 1b): a readable docked body's parts and waiting items go home as items; of a docked body that can't be read, the items that
+     * can be read go home as items and the rest as saved.
+     */
+    @GameTest(template = "empty")
+    public static void aDroneBodyHandsBackTheBodiesDockedInIt(GameTestHelper helper) {
+        net.minecraft.core.RegistryAccess registries = helper.getLevel().registryAccess();
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH).withDocked(Bodies.preset(BuiltinBodies.DRONE));
+        int inDocked = 0;
+        for (BodyData body : mech.bodies()) {
+            for (ItemStack stack : body.sections().values()) {
+                inDocked += com.voidreclaimer.link.DroneBodies.own(stack) ? 0 : stack.getCount();
+            }
+            for (ItemStack stack : body.modules().values()) {
+                inDocked += com.voidreclaimer.link.DroneBodies.own(stack) ? 0 : stack.getCount();
+            }
+        }
+        CompoundTag kept = new CompoundTag();
+        kept.putInt("core_socket", 5);
+        CompoundTag section = new CompoundTag();
+        section.putString("socket", "core");
+        section.put("item", new ItemStack(Items.EMERALD, 2).save(registries));
+        kept.put("sections", com.voidreclaimer.registry.ModCodecs.listOf(List.of(section)));
+        CompoundTag gone = com.voidreclaimer.debug.UnreadReadout.unreadableItem(false);
+        kept.put("pending", com.voidreclaimer.registry.ModCodecs.listOf(List.of(gone)));
+        BodyData drone = BodyData.EMPTY.withDocked(mech).withUnread(new BodyData.Unread(List.of(), List.of(), List.of(), List.of(kept)));
+        BodySnapshot snapshot = new BodySnapshot(drone, new com.voidreclaimer.energy.EnergyData(0f, 0f, false),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        com.voidreclaimer.link.DroneBodies.Back back = com.voidreclaimer.link.DroneBodies.back(new CompoundTag(), snapshot, 0L, null, registries);
+        int home = back.home().stream().mapToInt(ItemStack::getCount).sum();
+        int emeralds = back.home().stream().filter(stack -> stack.is(Items.EMERALD)).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(inDocked > 0 && home == inDocked + 2 && emeralds == 2,
+                "home went " + home + " items, " + emeralds + " emeralds, of the docked bodies' " + inDocked + " parts and 2 emeralds");
+        helper.assertTrue(back.homeUnread().equals(List.of(gone)), "home went as saved " + back.homeUnread() + ", not the gone mod's item");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDestroyedShellLeavesAWreckWithEverythingInIt(GameTestHelper helper) {
         beside(helper, new BlockPos(81_100, 80, 0), (player, shell) -> {

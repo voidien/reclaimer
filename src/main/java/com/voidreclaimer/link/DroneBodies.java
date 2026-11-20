@@ -68,9 +68,9 @@ public final class DroneBodies {
      *                   was pending in it, and any part fitted that is not its own
      * @param homeUnread the same, for items from a mod that has gone, as saved
      */
-    record Back(CompoundTag drone, List<ItemStack> home, List<Tag> homeUnread) {}
+    public record Back(CompoundTag drone, List<ItemStack> home, List<Tag> homeUnread) {}
 
-    static Back back(CompoundTag saved, BodySnapshot body, long epoch, @Nullable ResourceKey<Level> dimension, RegistryAccess registries) {
+    public static Back back(CompoundTag saved, BodySnapshot body, long epoch, @Nullable ResourceKey<Level> dimension, RegistryAccess registries) {
         CompoundTag drone = saved.copy();
         ItemStack carried = ItemStack.EMPTY;
         List<ItemStack> home = new ArrayList<>();
@@ -93,14 +93,20 @@ public final class DroneBodies {
                 notOwn(stack.get(), home);
             }
         }
-        body.body().pending().forEach(stack -> notOwn(stack, home));
-        body.body().sections().values().forEach(stack -> notOwn(stack, home));
-        body.body().modules().values().forEach(stack -> notOwn(stack, home));
-        BodyData.Unread gone = body.body().unread();
-        // A section or module kept as saved is its socket or mount with the item inside: only the item goes on.
-        gone.sections().forEach(entry -> item(entry).ifPresent(unread::add));
-        gone.modules().forEach(entry -> item(entry).ifPresent(unread::add));
-        unread.addAll(gone.pending());
+        // A body docked in it (and one docked in that) goes home with it, as its items.
+        for (BodyData each : body.body().bodies()) {
+            each.pending().forEach(stack -> notOwn(stack, home));
+            each.sections().values().forEach(stack -> notOwn(stack, home));
+            each.modules().values().forEach(stack -> notOwn(stack, home));
+            BodyData.Unread gone = each.unread();
+            // A section or module kept as saved is its socket or mount with the item inside: only the item goes on.
+            gone.sections().forEach(entry -> item(entry).ifPresent(unread::add));
+            gone.modules().forEach(entry -> item(entry).ifPresent(unread::add));
+            unread.addAll(gone.pending());
+            // A docked body that can't be read goes as its items: those that can be read go home as items, the rest as saved.
+            gone.docked().forEach(kept -> BodyData.savedItems(kept).forEach(item -> SavedStacks.readWhole(registries, item)
+                    .ifPresentOrElse(stack -> notOwn(stack, home), () -> unread.add(item))));
+        }
         if (carried.isEmpty()) {
             drone.remove("carried");
         } else {

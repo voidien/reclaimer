@@ -11,16 +11,27 @@ import net.minecraft.nbt.Tag;
 public final class UnreadReadout {
     private UnreadReadout() {}
 
-    /** A body's line: the sections, modules and handed-back items it keeps unread. */
+    /** A body's line: the sections, modules, handed-back items and docked bodies it keeps unread. */
     public static String body(BodyData.Unread unread) {
         int sections = unread.sections().size();
         int modules = unread.modules().size();
         int pending = unread.pending().size();
-        if (sections + modules + pending == 0) {
+        int docked = unread.docked().size();
+        if (sections + modules + pending + docked == 0) {
             return "Unread parts kept: none";
         }
-        return "Unread parts kept: " + (sections + modules + pending) + " (" + count(sections, "section") + ", " + count(modules, "module")
-                + ", " + count(pending, "item") + " to hand back); a missing addon?";
+        return "Unread parts kept: " + (sections + modules + pending + docked) + " (" + count(sections, "section") + ", " + count(modules, "module")
+                + ", " + count(pending, "item") + " to hand back" + (docked == 0 ? "" : ", " + count(docked, "docked body")) + "); a missing addon?";
+    }
+
+    /**
+     * A docked body's line for {@code body get} (modular body PR 1b): how deep it is docked (1 in the frame, 2 in the body docked in it),
+     * its core socket, what it holds, and its own unread parts, which the frame's line doesn't count.
+     */
+    public static String docked(int depth, BodyData body) {
+        return "Docked " + (depth == 1 ? "in it" : depth + " deep") + ": core " + body.coreSocket() + ", " + count(body.sections().size(), "section")
+                + ", " + count(body.modules().size(), "module") + ", " + count(body.pending().size(), "item") + " waiting; "
+                + body(body.unread());
     }
 
     /**
