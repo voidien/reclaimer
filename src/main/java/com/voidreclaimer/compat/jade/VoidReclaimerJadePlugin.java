@@ -1,9 +1,11 @@
 package com.voidreclaimer.compat.jade;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.relic.RelicLockerBlockEntity;
 import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -21,7 +23,8 @@ import snownee.jade.api.view.ViewGroup;
 
 /**
  * Jade, when a player has it (an optional dependency, never bundled): our machines' state under the block's name, in the same lines
- * Create's goggles show ({@link MachineGoggles.Readout}), and nothing of what a wreck's locker holds, so finds stay finds. Jade loads
+ * Create's goggles show ({@link MachineGoggles.Readout}), a worn block's condition (any block with {@link BlockWearStage#STAGE}, an
+ * addon's too), and nothing of what a wreck's locker holds, so finds stay finds. Jade loads
  * this class itself, by its annotation, and only when Jade is there. Jade doesn't see blocks on a Sable ship without the separate
  * Jade Sable Compat add-on.
  */
@@ -29,6 +32,7 @@ import snownee.jade.api.view.ViewGroup;
 public class VoidReclaimerJadePlugin implements IWailaPlugin {
     static final ResourceLocation MACHINE = VoidReclaimer.id("machine");
     static final ResourceLocation HIDDEN_FINDS = VoidReclaimer.id("hidden_finds");
+    static final ResourceLocation WEAR = VoidReclaimer.id("wear");
 
     @Override
     public void register(IWailaCommonRegistration registration) {
@@ -39,6 +43,7 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         com.voidreclaimer.client.hud.JadeClearance.register(registration);
         registration.registerBlockComponent(MachineLines.INSTANCE, Block.class);
+        registration.registerBlockComponent(WearLine.INSTANCE, Block.class);
     }
 
     /** A machine's lines, less those Jade draws itself from the block's energy, fluids and items. The client has them already, for the goggles. */
@@ -55,6 +60,25 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return MACHINE;
+        }
+    }
+
+    /** A worn block's condition, "Condition: worn", "damaged" or "failing" (n1117k-wear-jade); nothing on a whole block. From its state. */
+    enum WearLine implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            int stage = BlockWearStage.of(accessor.getBlockState());
+            String key = WearCondition.key(stage);
+            if (key != null) {
+                tooltip.add(Component.translatable(key).withStyle(WearCondition.colour(stage)));
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return WEAR;
         }
     }
 
