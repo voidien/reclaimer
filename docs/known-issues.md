@@ -203,6 +203,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12)
 - A played survival run from spawn to the Starship. (The Solar Tracker, 2026-11-08)
+- The Colossus at scale 5 in a client: its placeholder model (the Mech's rig), the Assembly view and the third-person camera. `/void_reclaimer body preset <player> colossus full`. (Colossus pieces, 2026-11-20)
 
 ## Fixed since (for the record)
 

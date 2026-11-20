@@ -163,12 +163,12 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship and Shuttle: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship, Shuttle and Colossus: Mk III, Titan: Mk IV). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
         if (chassis.equals(BuiltinBodies.TITAN)) {
             return ModItems.CORE_MK4.get();
         }
-        if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE)) {
+        if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE) || chassis.equals(BuiltinBodies.COLOSSUS)) {
             return ModItems.CORE_MK3.get();
         }
         // The Mech's own parts are tier 2; its data declares the same core (ModDatapackProvider.mechBasicBody).

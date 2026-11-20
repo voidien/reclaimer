@@ -122,12 +122,21 @@ public final class TestScenesGameTests {
         return 180.0 / (rate * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND);
     }
 
+    private static double fullHalfTurn(GameTestHelper helper, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis) {
+        var body = com.voidreclaimer.body.Bodies.preview(com.voidreclaimer.body.Bodies.preset(chassis, true), helper.getLevel().registryAccess());
+        double rate = com.voidreclaimer.body.BodyHeading.degreesPerTick(body.stats(),
+                com.voidreclaimer.body.BodyHeading.TURN_FACTOR, com.voidreclaimer.body.BodyHeading.SLOWEST_TURN, com.voidreclaimer.body.BodyHeading.FASTEST_TURN);
+        return 180.0 / (rate * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND);
+    }
+
     /** The owner's numbers for a half turn, from the bodies as built, so a change to a section or a mass can't drift from them unseen. */
     @GameTest(template = "empty")
     public static void theBuiltInBodiesTakeTheOwnersTimeToTurn(GameTestHelper helper) {
         double shuttle = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.SHUTTLE);
         double ship = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.SHIP);
         double titan = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.TITAN);
+        double colossus = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.COLOSSUS);
+        helper.assertTrue(Math.abs(colossus - 3.0) < 0.1, "Colossus " + colossus + ", full body " + fullHalfTurn(helper, com.voidreclaimer.body.BuiltinBodies.COLOSSUS));
         helper.assertTrue(Math.abs(shuttle - 1.5) < 0.1, "Shuttle " + shuttle);
         helper.assertTrue(Math.abs(ship - 4.0) < 0.1, "Ship " + ship);
         helper.assertTrue(Math.abs(titan - 12.0) < 0.2, "Titan " + titan);

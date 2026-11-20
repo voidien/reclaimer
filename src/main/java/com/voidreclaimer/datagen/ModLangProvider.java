@@ -1104,6 +1104,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.ship_core_kit", "Frigate Core Kit");
         add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
         add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
+        add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
@@ -2149,6 +2150,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
         add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
         add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
+        add(ModItems.COLOSSUS_TORSO.get(), "Colossus Torso");
+        add(ModItems.COLOSSUS_PELVIS.get(), "Colossus Pelvis");
+        add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
+        add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
+        add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
+        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
         add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
         add(ModItems.TITAN_NECK.get(), "Titan Neck");
         add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
@@ -2189,6 +2196,9 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
                 java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
                 java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
+                java.util.Map.entry("colossus_torso", "Colossus torso"), java.util.Map.entry("colossus_pelvis", "Colossus pelvis"),
+                java.util.Map.entry("colossus_head", "Colossus head"), java.util.Map.entry("colossus_hand", "Colossus hand"),
+                java.util.Map.entry("colossus_back_frame", "Colossus back frame"),
                 java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
                 java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
                 java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
@@ -2200,6 +2210,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.chassis.ship", "Frigate");
         add("body.void_reclaimer.chassis.titan", "Titan");
         add("body.void_reclaimer.chassis.shuttle", "Shuttle");
+        add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
         add("body.void_reclaimer.area.core", "Core");
         add("body.void_reclaimer.area.sensors", "Sensors");
@@ -2237,6 +2248,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.size.mech", "Mech");
         add("body.void_reclaimer.size.ship", "Frigate");
         add("body.void_reclaimer.size.shuttle", "Shuttle");
+        add("body.void_reclaimer.size.colossus", "Colossus");
         add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
         add("body.void_reclaimer.casing.brass", "Brass");
@@ -2402,6 +2414,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
         add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
+        add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
+        add("replicator.void_reclaimer.description.colossus_head", "A Colossus head with three sensor mounts.");
+        add("replicator.void_reclaimer.description.colossus_pelvis", "The hips of a Colossus. Its legs attach to them, and they add stability.");
+        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
         add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Frigate and Shuttle parts can be installed.");

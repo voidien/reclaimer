@@ -1,0 +1,36 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:parts",
+  "cost": {
+    "void_reclaimer:carbon": 38.0,
+    "void_reclaimer:ice": 32.0,
+    "void_reclaimer:metallic": 40.0,
+    "void_reclaimer:silicate": 47.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 48.0,
+    "void_reclaimer:ice": 32.0,
+    "void_reclaimer:metallic": 70.0,
+    "void_reclaimer:silicate": 55.0
+  },
+  "inputs": [
+    {
+      "count": 6,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:colossus_torso"
+  },
+  "ticks": 3600
+}

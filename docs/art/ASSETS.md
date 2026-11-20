@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
 | Tools & modules | 67 | 53 | 0 | 12 | 2 | 0 |
-| Body sections | 46 | 16 | 0 | 30 | 0 | 0 |
+| Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
@@ -173,7 +173,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | helper_drone | `item/helper_drone.png` | 16x16 | no | placeholder | small cargo drone with four rotors and a claw underneath, andesite and brass |  |
 | helm | `item/helm.png` | 16x16 | no | placeholder | ship helm console: brass control panel with two levers and a small cyan screen | Icon of the Helm block; the block itself is the GeckoLib model block/helm. |
 
-### Body sections (46)
+### Body sections (51)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -215,6 +215,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | shuttle_strut | `item/shuttle_strut.png` | 16x16 | no | placeholder | shuttle landing strut, a folded steel leg with a flat foot (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
 | shuttle_nacelle | `item/shuttle_nacelle.png` | 16x16 | no | placeholder | shuttle engine nacelle, a pale pod with a glowing nozzle (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
 | shuttle_aft | `item/shuttle_aft.png` | 16x16 | no | placeholder | shuttle aft section with two engine bells (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| colossus_torso | `item/colossus_torso.png` | 16x16 | no | placeholder | huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_pelvis | `item/colossus_pelvis.png` | 16x16 | no | placeholder | huge robot hip block, rust-red plating with heavy brass joints (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_head | `item/colossus_head.png` | 16x16 | no | placeholder | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_hand | `item/colossus_hand.png` | 16x16 | no | placeholder | huge robot hand, thick rust-red fingers with a tool socket in the palm (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_back_frame | `item/colossus_back_frame.png` | 16x16 | no | placeholder | heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | titan_saucer | `item/titan_saucer.png` | 16x16 | no | placeholder | wide flat disc-shaped hull section of a huge starship, grey plating with window rows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 | titan_neck | `item/titan_neck.png` | 16x16 | no | placeholder | thick connecting neck section of a huge starship (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 | titan_bridge | `item/titan_bridge.png` | 16x16 | no | placeholder | raised bridge dome of a huge starship with lit windows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |

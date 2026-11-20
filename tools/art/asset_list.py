@@ -169,7 +169,7 @@ sections = {
 }
 for k, v in sections.items():
     item(G, k, v + ' (item icon of a body part)')
-# The Shuttle and the Titan are drawn as one whole model each (entity/shuttle, entity/titan); their sections are
+# The Shuttle, the Titan and the Colossus are drawn as one whole model each (entity/shuttle, entity/titan, the Colossus the Mech's at scale 5); their sections are
 # items that show or hide parts of it, so they need icons but no models of their own.
 whole = {
     'shuttle_nose': 'rounded shuttle nose cone, pale hull plates with a dark tip',
@@ -180,6 +180,11 @@ whole = {
     'shuttle_strut': 'shuttle landing strut, a folded steel leg with a flat foot',
     'shuttle_nacelle': 'shuttle engine nacelle, a pale pod with a glowing nozzle',
     'shuttle_aft': 'shuttle aft section with two engine bells',
+    'colossus_torso': 'huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window',
+    'colossus_pelvis': 'huge robot hip block, rust-red plating with heavy brass joints',
+    'colossus_head': 'huge robot head with a wide visor slit glowing cyan and sensor lenses on top',
+    'colossus_hand': 'huge robot hand, thick rust-red fingers with a tool socket in the palm',
+    'colossus_back_frame': 'heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell',
     'titan_saucer': 'wide flat disc-shaped hull section of a huge starship, grey plating with window rows',
     'titan_neck': 'thick connecting neck section of a huge starship',
     'titan_bridge': 'raised bridge dome of a huge starship with lit windows',
@@ -191,7 +196,7 @@ whole = {
 }
 for k, v in whole.items():
     item(G, k, v + ' (item icon of a body part)',
-         "Icon only: this section is part of the %s's one whole model." % ('Shuttle' if k.startswith('shuttle') else 'Titan'))
+         "Icon only: this section is part of the %s's one whole model." % ('Shuttle' if k.startswith('shuttle') else 'Colossus' if k.startswith('colossus') else 'Titan'))
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
