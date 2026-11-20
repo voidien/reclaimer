@@ -176,13 +176,20 @@ public final class ModCommands {
         return rows.size();
     }
 
-    /** Counts everything the player carries and the items near them, lying or in a Fabricator, and says what changed since the last count. The result is the total. */
+    /**
+     * Counts everything the player carries, the items near them, lying or in a Fabricator, and the main body waiting in the link while
+     * they fly a shell or a drone, and says what changed since the last count. The result is the total.
+     */
     private static int census(CommandSourceStack source, ServerPlayer player) {
         var carried = com.voidreclaimer.debug.ItemCensus.of(player);
         var nearby = com.voidreclaimer.debug.ItemCensus.nearby(player, CENSUS_RANGE);
-        var total = carried.plus(nearby);
+        var inLink = com.voidreclaimer.debug.ItemCensus.inLink(player);
+        var total = carried.plus(nearby).plus(inLink);
         var last = LAST_CENSUS.put(player.getUUID(), total);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.census", carried.total(), nearby.total()), false);
+        if (com.voidreclaimer.link.Links.state(player).linked()) {
+            source.sendSuccess(() -> Component.literal("In the main body, waiting in the link: " + inLink.total() + " items."), false);
+        }
         if (last != null) {
             var changes = total.since(last);
             source.sendSuccess(() -> changes.isEmpty() ? Component.translatable("commands.void_reclaimer.link.census.same")
@@ -942,6 +949,11 @@ public final class ModCommands {
                                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.looked(ctx.getSource())
                                                         .map(pos -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(), pos,
                                                                 IntegerArgumentType.getInteger(ctx, "stages"))).orElse(0))))
+                                .then(Commands.literal("hit")
+                                        .then(Commands.argument("hardness", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0))
+                                                .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.looked(ctx.getSource())
+                                                        .map(pos -> com.voidreclaimer.debug.BlockWearDebug.hit(ctx.getSource(), pos,
+                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness"))).orElse(0))))
                                 .then(Commands.literal("area")
                                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, com.voidreclaimer.debug.BlockWearDebug.MOST_RADIUS))
                                                 .then(Commands.argument("stage", IntegerArgumentType.integer(0, 3))
@@ -966,7 +978,12 @@ public final class ModCommands {
                                                 .then(Commands.argument("stages", IntegerArgumentType.integer(1, 4))
                                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(),
                                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                IntegerArgumentType.getInteger(ctx, "stages")))))))
+                                                                IntegerArgumentType.getInteger(ctx, "stages")))))
+                                        .then(Commands.literal("hit")
+                                                .then(Commands.argument("hardness", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0))
+                                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.hit(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness")))))))
                         .then(Commands.literal("ghosts")
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")

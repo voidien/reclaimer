@@ -69,11 +69,6 @@ public final class LinkSwapGameTests {
         });
     }
 
-    private static ItemCensus homeCensus(ServerPlayer player) {
-        CompoundTag home = Links.state(player).link().orElseThrow().home();
-        return ItemCensus.of(BodySnapshot.load(home, player.registryAccess()).orElseThrow(), player.registryAccess());
-    }
-
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLinkAndAWakeSwapTheBodiesAndNothingIsLost(GameTestHelper helper) {
         withShell(helper, new BlockPos(77_000, 80, 0), (player, shell) -> {
@@ -104,7 +99,7 @@ public final class LinkSwapGameTests {
             helper.assertTrue(player.position().distanceTo(there) < 0.01, "not at the shell: " + player.position());
             helper.assertTrue(Bodies.data(player).equals(inShell.body()), "not wearing the shell's body");
             helper.assertTrue(player.getData(ModAttachments.DUST).equals(dust), "dust belongs to the mind, and it changed");
-            helper.assertTrue(ItemCensus.of(player).plus(homeCensus(player)).equals(everything), "items changed in the link");
+            helper.assertTrue(ItemCensus.of(player).plus(ItemCensus.inLink(player)).equals(everything), "items changed in the link");
             helper.assertTrue(Links.state(player).link().orElseThrow().epoch() == epoch + 1, "the link's epoch");
             helper.assertTrue(Links.state(player).link().orElseThrow().from().position().distanceTo(from) < 0.01, "where the body was left");
 
@@ -383,7 +378,7 @@ public final class LinkSwapGameTests {
             helper.assertTrue(Links.state(player).linked(), "the link ended");
             helper.assertTrue(player.serverLevel().getEntity(id) == null, "a copy of the shell is in the world while the player wears it");
             helper.assertTrue(player.position().distanceTo(at) < 0.01, "the player did not stay: " + player.position());
-            helper.assertTrue(ItemCensus.of(player).plus(homeCensus(player)).equals(everything), "items changed");
+            helper.assertTrue(ItemCensus.of(player).plus(ItemCensus.inLink(player)).equals(everything), "items changed");
             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the wake cannot be tried again");
             helper.succeed();
         });
@@ -418,6 +413,54 @@ public final class LinkSwapGameTests {
             taken.discard();
             helper.assertTrue(refused.isEmpty(), "a refused shell was reported as restored");
             helper.succeed();
+        });
+    }
+
+    /**
+     * {@code link census} counts the main body waiting in the link (the owner's idea n1117h-census-counts-link): linked, the total is
+     * the shell's body flown and the main body together, and after the wake it is what it was before the link. A main body that can't
+     * be read is counted from its saved items, a gone mod's behind {@link ItemCensus#UNREAD}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theCensusCountsTheMainBodyWaitingInTheLink(GameTestHelper helper) {
+        withShell(helper, new BlockPos(78_400, 80, 0), (player, shell) -> {
+            var registries = player.registryAccess();
+            var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+            var dispatcher = player.getServer().getCommands().getDispatcher();
+            String census = "void_reclaimer link census " + player.getScoreboardName();
+            try {
+                helper.assertTrue(ItemCensus.inLink(player).total() == 0, "counted a link before there was one");
+                int before = dispatcher.execute(census, source);
+                int inShell = ItemCensus.of(BodySnapshot.of(shell), registries).total();
+                helper.assertTrue(inShell > 0 && before > 0, "nothing to count: " + before + " carried, " + inShell + " in the shell");
+                helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+                int linked = dispatcher.execute(census, source);
+                helper.assertTrue(linked == before + inShell,
+                        "linked, the census counted " + linked + ", not the shell's " + inShell + " and the main body's " + before);
+
+                LinkState.Link link = Links.state(player).link().orElseThrow();
+                ItemCensus readable = ItemCensus.inLink(player);
+                CompoundTag damaged = link.home().copy();
+                damaged.getCompound("body").putString("active_tool", "broken");
+                CompoundTag gone = new CompoundTag();
+                gone.putString("id", "gone_mod:part");
+                gone.putInt("count", 2);
+                damaged.getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND).add(gone);
+                helper.assertTrue(BodySnapshot.load(damaged, registries).isEmpty(), "the damaged main body could be read");
+                player.setData(ModAttachments.LINK, LinkState.NONE.withLink(new LinkState.Link(link.shell(), link.epoch(), damaged, link.from())));
+                ItemCensus unreadable = ItemCensus.inLink(player);
+                helper.assertTrue(unreadable.since(readable).equals(java.util.Map.of(ItemCensus.UNREAD + "gone_mod:part", 2)),
+                        "the main body that can't be read counted differently: " + unreadable.since(readable));
+                player.setData(ModAttachments.LINK, LinkState.NONE.withLink(link));
+
+                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                helper.assertTrue(ItemCensus.inLink(player).total() == 0, "still counted the link after the wake");
+                int after = dispatcher.execute(census, source);
+                helper.assertTrue(after == before, "after the wake the census counted " + after + ", not the " + before + " of before the link");
+                helper.succeed();
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                helper.fail("the command did not parse: " + e.getMessage());
+            }
         });
     }
 

@@ -69,4 +69,26 @@ class BlockWearTest {
         assertEquals(BlockWearStage.DAMAGED, BlockWear.after(BlockWearStage.DAMAGED, -2));
         assertEquals(BlockWearStage.WHOLE, BlockWear.after(BlockWearStage.WHOLE, Integer.MIN_VALUE));
     }
+
+    /**
+     * {@code debug blockwear}'s ladder (the owner's idea n1117k-blockwear-hit): how hard a crash must be to wear a block one stage, two,
+     * and so on, the last breaking it. Each rung wears it by exactly its count, and just under a rung by one fewer.
+     */
+    @Test
+    void theLadderSaysHowHardACrashWearsABlockEachStageUntilItBreaks() {
+        double[] whole = BlockWear.crashLadder(1.5, BlockWearStage.WHOLE, 0.5);
+        assertEquals(4, whole.length, "a whole block breaks on the fourth stage");
+        assertEquals(1.5, whole[0], 1e-9);
+        assertEquals(2.25, whole[1], 1e-9);
+        assertEquals(3.75, whole[3], 1e-9);
+        for (int rung = 0; rung < whole.length; rung++) {
+            assertEquals(rung + 1, BlockWear.crashStages(whole[rung], 1.5, 0.5), "rung " + rung);
+            assertEquals(rung, BlockWear.crashStages(whole[rung] - 0.01, 1.5, 0.5), "just under rung " + rung);
+        }
+        double[] damaged = BlockWear.crashLadder(BlockWear.softened(4.0, BlockWearStage.DAMAGED, 0.25), BlockWearStage.DAMAGED, 0.5);
+        assertEquals(2, damaged.length, "a damaged block breaks on its second stage");
+        assertEquals(2.0, damaged[0], 1e-9);
+        assertEquals(3.0, damaged[1], 1e-9);
+        assertEquals(0, BlockWear.crashLadder(-1.0, BlockWearStage.WHOLE, 0.5).length, "no crash breaks an unbreakable block");
+    }
 }
