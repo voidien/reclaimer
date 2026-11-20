@@ -330,6 +330,46 @@ public final class DockingGameTests {
         });
     }
 
+    private static final BlockPos CLICK = new BlockPos(399_800, 300, 0);
+
+    /**
+     * A right-click on a parked Mech of the player's docks a Drone into it (modular body PR 3b); a Drone frame does not take the click, a
+     * sneaking one still scraps, and a Repair Arm made active keeps the click for itself ({@code #void_reclaimer:shell_tools}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRightClickOnAParkedFrameDocksIntoIt(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, CLICK, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLICK.getX() + 0.5, CLICK.getY(), CLICK.getZ() + 0.5);
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(!small.usedByHand(player), "a Drone frame takes a right-click from a Drone");
+            helper.assertTrue(mech.usedByHand(player), "a Mech does not take a right-click from a Drone");
+
+            var view = Bodies.view(player);
+            String socket = drone.sections().keySet().stream().filter(each -> view.section(each) != null && view.section(each).mounts(ModuleKind.TOOL) > 0)
+                    .findFirst().orElseThrow();
+            BodyData.Mount arm = new BodyData.Mount(socket, ModuleKind.TOOL, 0);
+            Bodies.store(player, drone.withModule(arm, new ItemStack(ModItems.REPAIR_ARM.get())));
+            Bodies.store(player, Bodies.data(player).withActiveTool(Bodies.view(player).toolMounts().indexOf(arm)));
+            helper.assertTrue(Bodies.activeTool(player).is(ModItems.REPAIR_ARM.get()), "the Repair Arm is not the active tool");
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active docks instead of mending");
+            Bodies.store(player, drone);
+
+            UUID id = mech.getUUID();
+            mech.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1
+                    && Links.state(player).docks().get(0).frame().equals(id), "the right-click did not dock into the Mech");
+            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock");
+            if (player.serverLevel().getEntity(id) instanceof BodyHost back) {
+                back.discard();
+            }
+            small.discard();
+            helper.succeed();
+        });
+    }
+
     private static final BlockPos LOST = new BlockPos(398_800, 300, 0);
 
     /** A docked body that is lost for good (a black hole's edge) goes with its frame: the new starter body has nothing docked, and no dock waits. */
