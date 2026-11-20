@@ -243,6 +243,51 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug jumpmark}: "Mark here" for {@code player}, at the middle of the vessel they are aboard or at their own spot. */
+    private static int jumpMark(CommandSourceStack source, ServerPlayer player, String name) {
+        var mark = com.voidreclaimer.ship.jump.JumpMarks.mark(player, name);
+        if (mark.isEmpty()) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size()
+                    + " marks, the most (jump.mostMarks)"));
+            return 0;
+        }
+        var at = mark.get().at();
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Marked %s at %.1f %.1f %.1f in %s", name, at.x, at.y, at.z,
+                mark.get().dimension().location())), false);
+        return 1;
+    }
+
+    private static int jumpUnmark(CommandSourceStack source, ServerPlayer player, String name) {
+        if (!com.voidreclaimer.ship.jump.JumpMarks.unmark(player, name)) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " has no mark " + name));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Took the mark " + name + " off"), false);
+        return 1;
+    }
+
+    /** {@code debug jumpplaces}: a player's marks and known jump places, each with how far it is from them (or its dimension, elsewhere). */
+    private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
+        var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
+        for (var mark : places.marks()) {
+            source.sendSuccess(() -> Component.literal("  mark " + mark.name() + ": " + jumpPlaceWhere(player, mark.dimension(), mark.at())), false);
+        }
+        for (var known : places.known()) {
+            source.sendSuccess(() -> Component.literal("  " + known.kind() + " " + (known.name().isEmpty() ? known.id().toString().substring(0, 8) : known.name())
+                    + ": " + jumpPlaceWhere(player, known.dimension(), known.lastSeen())), false);
+        }
+        return 1;
+    }
+
+    private static String jumpPlaceWhere(ServerPlayer player, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                                         net.minecraft.world.phys.Vec3 at) {
+        String place = String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", at.x, at.y, at.z);
+        return player.level().dimension().equals(dimension)
+                ? place + String.format(java.util.Locale.ROOT, ", %.0f blocks off", player.position().distanceTo(at))
+                : place + " in " + dimension.location();
+    }
+
     /** What the Helm under {@code player} is steering like: asked, done and how late. */
     /** How far {@code debug sit} looks for a ship with a Helm. */
     private static final double SIT_REACH = 64.0;
@@ -934,6 +979,17 @@ public final class ModCommands {
                                                         .then(Commands.argument("z", DoubleArgumentType.doubleArg())
                                                                 .executes(ctx -> shipJump(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
                                                                         DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z")), true)))))))
+                        .then(Commands.literal("jumpmark")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpMark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("jumpunmark")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpUnmark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("jumpplaces")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())

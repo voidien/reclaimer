@@ -432,6 +432,16 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
                     .build());
 
+    /**
+     * The places a player's jump drives may jump to (jump drive PR 2b, {@code ship/jump/JumpMarks}): the player's named marks and the
+     * places a body of theirs has been near. Saved, and kept on death. Server only for now: the list screen will send it.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.ship.jump.JumpPlaces>> JUMP_PLACES = ATTACHMENT_TYPES.register("jump_places",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.ship.jump.JumpPlaces.EMPTY)
+                    .serialize(com.voidreclaimer.ship.jump.JumpPlaces.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     public static final Supplier<AttachmentType<BodyData>> BODY = ATTACHMENT_TYPES.register("body",
             () -> AttachmentType.builder(() -> Bodies.starter())
                     .serialize(BodyData.CODEC)
