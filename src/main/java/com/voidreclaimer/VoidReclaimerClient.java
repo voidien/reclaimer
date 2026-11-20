@@ -102,6 +102,13 @@ public final class VoidReclaimerClient {
                 mc.setScreen(new com.voidreclaimer.client.screen.FarScreensScreen(payload.rows()));
             }
         };
+        // The jump list the same way: only over the game or the list itself.
+        com.voidreclaimer.network.JumpListPayload.clientHandler = payload -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.screen == null || mc.screen instanceof com.voidreclaimer.client.screen.JumpListScreen) {
+                mc.setScreen(new com.voidreclaimer.client.screen.JumpListScreen(payload));
+            }
+        };
     }
 
     /** Our fluids use vanilla water's textures, tinted. */
