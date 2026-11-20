@@ -56,6 +56,22 @@ public final class BlockWear {
         return (int) Math.min(most, 1.0 + further);
     }
 
+    /**
+     * The crashes that wear a block as hard as {@code hardness} (softened already) at {@code stage}, for {@code debug blockwear}: how hard
+     * a crash must be to wear it one stage, two, and so on, the last breaking it, at {@code step} ({@link #crashStages}). Empty for a block
+     * no crash breaks (a hardness below none).
+     */
+    public static double[] crashLadder(double hardness, int stage, double step) {
+        if (hardness < 0.0) {
+            return new double[0];
+        }
+        double[] ladder = new double[Math.max(1, BlockWearStage.FAILING + 1 - Math.max(stage, 0))];
+        for (int stages = 1; stages <= ladder.length; stages++) {
+            ladder[stages - 1] = hardness * (1.0 + Math.max(step, 1e-6) * (stages - 1));
+        }
+        return ladder;
+    }
+
     /** Whether {@code state} wears now: it has the stage, and block wear is on in the config. */
     public static boolean wearsNow(BlockState state) {
         return BlockWearStage.wears(state) && Config.BLOCK_WEAR_ENABLED.get();

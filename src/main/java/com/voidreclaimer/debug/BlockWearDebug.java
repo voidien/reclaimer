@@ -89,7 +89,78 @@ public final class BlockWearDebug {
         String off = Config.BLOCK_WEAR_ENABLED.get() ? "" : "; block wear is off in the config (blockWear.enabled)";
         source.sendSuccess(() -> Component.literal(named(state, pos) + ": " + NAMES[stage] + " (" + stage + " of " + BlockWearStage.FAILING + ")" + off),
                 false);
+        String crash = crashLine(source.getLevel(), pos, state);
+        source.sendSuccess(() -> Component.literal(crash), false);
         return stage;
+    }
+
+    /**
+     * {@code debug blockwear}'s second line (the owner's idea n1117k-blockwear-hit): the block's hardness to a crash at its stage, and how
+     * hard a crash must be to wear it each stage until it breaks ({@link com.voidreclaimer.blockwear.BlockWear#crashLadder}). Aboard a
+     * vessel, also how fast that vessel, at its mass, must hit something for each ({@link com.voidreclaimer.body.CrashRules#speedFor}): a
+     * vessel's crash wears its own blocks as hard as what it meets. So {@code softerPerStage} and {@code crashStageStep} can be tuned
+     * without flying decks into each other.
+     */
+    public static String crashLine(ServerLevel level, BlockPos pos, BlockState state) {
+        float own = state.getDestroySpeed(level, pos);
+        if (own < 0f) {
+            return "To a crash: unbreakable";
+        }
+        if (state.is(com.voidreclaimer.registry.ModBlocks.CRASH_PROOF)) {
+            return "To a crash: crash proof (#void_reclaimer:crash_proof), never hit";
+        }
+        double hardness = com.voidreclaimer.blockwear.BlockWear.crashHardness(state, own);
+        double[] ladder = com.voidreclaimer.blockwear.BlockWear.wearsNow(state)
+                ? com.voidreclaimer.blockwear.BlockWear.crashLadder(hardness, BlockWearStage.of(state), Config.BLOCK_WEAR_CRASH_STEP.get())
+                : new double[] {hardness};
+        StringBuilder line = new StringBuilder("To a crash: hardness " + number(hardness) + " (its own " + number(own) + ", "
+                + number(100.0 * Config.BLOCK_WEAR_SOFTER_PER_STAGE.get()) + "% softer a stage); a crash of ");
+        for (int rung = 0; rung < ladder.length; rung++) {
+            line.append(rung == 0 ? "" : ", ").append(number(ladder[rung]))
+                    .append(rung == ladder.length - 1 ? " breaks it" : " wears it " + (rung + 1) + (rung == 0 ? " stage" : " stages"));
+        }
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(level, pos);
+        if (ship != null) {
+            double mass = ship.getMassTracker() == null ? com.voidreclaimer.ship.ShipCrash.NO_MASS : ship.getMassTracker().getMass();
+            double safe = Config.CRASH_SAFE_SPEED.get();
+            line.append("; this vessel (mass ").append(number(mass)).append(") hitting something at ");
+            for (int rung = 0; rung < ladder.length; rung++) {
+                line.append(rung == 0 ? "" : " / ").append(number(com.voidreclaimer.body.CrashRules.speedFor(ladder[rung], mass, safe)));
+            }
+            line.append(" blocks a second");
+        }
+        return line.toString();
+    }
+
+    /**
+     * {@code debug blockwear [<pos>] hit <hardness>} (the owner's idea n1117k-blockwear-hit): a crash as hard as {@code hardest} at the
+     * block, through {@link com.voidreclaimer.ship.ShipCrash#hit} as a vessel's crash hits it (its event, then a block that wears wears by
+     * {@link com.voidreclaimer.blockwear.BlockWear#crashStages} and any other breaks), when it is hard enough to reach the block at all;
+     * says what came of it. The event's speed is 0. Returns 1 when the block changed.
+     */
+    public static int hit(CommandSourceStack source, BlockPos pos, double hardest) {
+        ServerLevel level = source.getLevel();
+        BlockState state = level.getBlockState(pos);
+        float own = state.getDestroySpeed(level, pos);
+        double hardness = com.voidreclaimer.blockwear.BlockWear.crashHardness(state, own);
+        String miss = state.isAir() ? "nothing is there" : own < 0f ? "it is unbreakable"
+                : state.is(com.voidreclaimer.registry.ModBlocks.CRASH_PROOF) ? "it is crash proof"
+                : hardness > hardest ? "a crash of " + number(hardest) + " is softer than it, " + number(hardness) : null;
+        if (miss != null) {
+            source.sendFailure(Component.literal(named(state, pos) + " is not hit: " + miss));
+            return 0;
+        }
+        com.voidreclaimer.ship.ShipCrash.hit(level, pos, 0.0, hardest);
+        BlockState after = level.getBlockState(pos);
+        String came = after == state ? "a ShipCrashEvent or BlockWearEvent listener kept it as it was"
+                : !after.is(state.getBlock()) ? "it broke"
+                : BlockWearStage.wears(after) ? "it is now " + NAMES[BlockWearStage.of(after)] : "it is now " + after;
+        source.sendSuccess(() -> Component.literal(named(state, pos) + " hit by a crash of " + number(hardest) + ": " + came), true);
+        return after == state ? 0 : 1;
+    }
+
+    private static String number(double value) {
+        return String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
     /** Puts the block at {@code stage}: no event, and nothing breaks. */

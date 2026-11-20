@@ -942,6 +942,11 @@ public final class ModCommands {
                                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.looked(ctx.getSource())
                                                         .map(pos -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(), pos,
                                                                 IntegerArgumentType.getInteger(ctx, "stages"))).orElse(0))))
+                                .then(Commands.literal("hit")
+                                        .then(Commands.argument("hardness", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0))
+                                                .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.looked(ctx.getSource())
+                                                        .map(pos -> com.voidreclaimer.debug.BlockWearDebug.hit(ctx.getSource(), pos,
+                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness"))).orElse(0))))
                                 .then(Commands.literal("area")
                                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, com.voidreclaimer.debug.BlockWearDebug.MOST_RADIUS))
                                                 .then(Commands.argument("stage", IntegerArgumentType.integer(0, 3))
@@ -966,7 +971,12 @@ public final class ModCommands {
                                                 .then(Commands.argument("stages", IntegerArgumentType.integer(1, 4))
                                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(),
                                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                IntegerArgumentType.getInteger(ctx, "stages")))))))
+                                                                IntegerArgumentType.getInteger(ctx, "stages")))))
+                                        .then(Commands.literal("hit")
+                                                .then(Commands.argument("hardness", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0))
+                                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.hit(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness")))))))
                         .then(Commands.literal("ghosts")
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")
