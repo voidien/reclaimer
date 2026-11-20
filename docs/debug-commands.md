@@ -331,7 +331,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 
 To check this list against the game's own, a temporary GameTest can print `dispatcher.getAllUsage(root.getChild("void_reclaimer"), source, false)`: the true list of every command.
 
-`tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no arguments: `-h` or `--help` prints how it works, and any other argument is refused before a file is touched (it used to run the real fold). A note's `Closes: <id>` line takes the idea carrying `(<id>)` out of "Ideas for the owner" and puts it word for word under that line (p1116-idea-closes). The art tools are in `tools/art/README.md`.
+`tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no arguments: `-h` or `--help` prints how it works, and any other argument is refused before a file is touched (it used to run the real fold). A note's `Closes: <id>` line takes the idea carrying `(<id>)` out of "Ideas for the owner" and puts it word for word under that line (p1116-idea-closes). The fold and `--check NOTE...` (which `tools/ship.sh` runs on a branch's notes) also say on stderr, without refusing, a note that lists more known issues than `docs/known-issues.md` has lines naming its slug (n1118c-ki-fold-feeds). The art tools are in `tools/art/README.md`.
 
 ## How the tools work
 Moved from `CLAUDE.md` on 2026-11-06: what the tools above do inside, for the ones that take some explaining.
