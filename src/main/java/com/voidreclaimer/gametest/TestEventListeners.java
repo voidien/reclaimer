@@ -378,6 +378,24 @@ public final class TestEventListeners {
         dockEvent(event, event.isWrecked() ? "escaped" : "undocked");
     }
 
+    /** This pilot's jumps are refused: the extension test of {@code ShipJumpEvent.Pre}. */
+    public static final String REFUSE_JUMP = "vr_test_refuse_jump";
+    /** Each vessel's jumps, oldest first, by its Sable id: the FE paid and the riders moved, from {@code ShipJumpEvent.Post}. */
+    static final Map<UUID, List<String>> JUMPS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onJumpPre(com.voidreclaimer.api.event.ShipJumpEvent.Pre event) {
+        if (event.getPilot() != null && event.getPilot().getTags().contains(REFUSE_JUMP)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onJumpPost(com.voidreclaimer.api.event.ShipJumpEvent.Post event) {
+        JUMPS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                .add("paid " + event.getCost() + " riders " + event.getRiders());
+    }
+
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
     public static final String REFUSE_HINTS = "vr_test_refuse_hints";
 

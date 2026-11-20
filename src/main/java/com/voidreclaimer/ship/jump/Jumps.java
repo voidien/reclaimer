@@ -11,16 +11,13 @@ import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.ship.MagClampBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
-import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -266,7 +263,7 @@ public final class Jumps {
      * {@code box}: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
      */
     private static int jump(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 to) {
-        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship.getUniqueId()));
+        List<Entity> riders = level.getEntities((Entity) null, box, Jumps::loose);
         Vec3 by = to.subtract(from);
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
@@ -280,15 +277,12 @@ public final class Jumps {
     }
 
     /**
-     * Whether {@code entity} is a loose thing a jump of {@code ship} moves itself: alive, riding nothing, and not held to that ship (a held
-     * body Sable carries with it). Seated riders and the seats live in the ship's plot, never in its box.
+     * Whether {@code entity} is a loose thing a jump moves itself: alive, no spectator, riding nothing, and held to no vessel (one held to
+     * this one Sable carries with it, and one held to another stays with that one). Seated riders and the seats live in the ship's plot,
+     * never in its box.
      */
-    private static boolean loose(Entity entity, UUID ship) {
-        if (!entity.isAlive() || entity.isPassenger()) {
-            return false;
-        }
-        Hold hold = Holds.of(entity);
-        return hold == null || !hold.ship.equals(ship);
+    private static boolean loose(Entity entity) {
+        return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && Holds.of(entity) == null;
     }
 
     /** Moves {@code entity} by {@code by}, keeping its speed and the way it faces; a player's own client is moved relative, so it keeps its drift. */

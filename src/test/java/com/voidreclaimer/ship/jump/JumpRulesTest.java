@@ -2,7 +2,14 @@ package com.voidreclaimer.ship.jump;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class JumpRulesTest {
@@ -37,6 +44,17 @@ class JumpRulesTest {
     @Test
     void theNameAComputerReadsIsLowerCase() {
         assertEquals("target_in_pull", JumpRefusal.TARGET_IN_PULL.key());
+    }
+
+    @Test
+    void everyRefusalHasALineThePlayerReads() throws IOException {
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(JumpRulesTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        for (JumpRefusal refusal : JumpRefusal.values()) {
+            assertTrue(lang.has("message.void_reclaimer.jump." + refusal.key()), refusal + " has a line in en_us.json");
+        }
     }
 
     private static JumpRules.Facts with(double distance, long cost) {

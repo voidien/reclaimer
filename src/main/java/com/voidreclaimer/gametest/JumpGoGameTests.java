@@ -1,0 +1,334 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
+import com.voidreclaimer.ship.jump.JumpPlaces;
+import com.voidreclaimer.ship.jump.JumpRefusal;
+import com.voidreclaimer.ship.jump.JumpRules;
+import com.voidreclaimer.ship.jump.Jumps;
+import com.voidreclaimer.space.ModDimensions;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/**
+ * The jump itself (jump drive PR 4a; the Jump Drive page, rows {@code n1119l-jump-*}): a charged vessel spools, then arrives at the place
+ * turned and moving as it was, with what floats loose inside its hull, its drives paying the way; the rules refuse it, before and while it
+ * spools; a target that is not clear lands it beside, and an addon can refuse it. The spool is cut to a second here.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class JumpGoGameTests {
+    private static final String BATCH = "jump_go";
+    private static final int SPOOL = 20;
+    private static final BlockPos GO = new BlockPos(559_000, 230, 0);
+    private static final BlockPos RULES = new BlockPos(561_000, 230, 0);
+    private static final BlockPos BLOCKED = new BlockPos(563_000, 230, 0);
+
+    private JumpGoGameTests() {}
+
+    @AfterBatch(batch = BATCH)
+    public static void afterJumps(ServerLevel level) {
+        Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
+    }
+
+    /**
+     * A drifting deck with a charged Jump Drive and its pilot at the Helm jumps 900 blocks to the pilot's mark: it arrives there, still
+     * drifting, with the pilot still seated, and the item and the pig floating loose inside its hull come with it; the drive pays the
+     * cost and the addon event hears what it paid and what it carried.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aChargedDeckJumpsToAMarkWithWhatFloatsInsideItAndPaysForIt(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        BlockPos far = GO.offset(0, 0, 900);
+        NaniteGameTests.inEntityTickingArea(helper, space, GO, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 3, () -> {
+            clear(space, far, 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, GO, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                TestEventListeners.JUMPS.remove(id);
+                JumpDriveBlockEntity drive = driveOn(space, deck);
+                long buffer = Config.JUMP_BUFFER.get();
+                charge(space, drive, buffer);
+                ServerPlayer pilot = seatedAt(helper, space, deck);
+                Vec3 start = middle(deck);
+                Vec3 target = start.add(0, 0, 900);
+                pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Far", space.dimension(), target), 32).orElseThrow());
+                ItemEntity item = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), deck.world(deck.local(1.0, 0.3, -1.0)));
+                item.setNeverPickUp();
+                Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
+                pig.setNoAi(true);
+                Vec3 itemBefore = item.position();
+                Vec3 pigBefore = pig.position();
+                HeldDecks.setMoving(deck, 0.0, new Vec3(0.5, 0, 0));
+                helper.runAfterDelay(2, () -> {
+                    Vec3 speedBefore = speed(deck);
+                    JumpRules.Facts facts = Jumps.facts(space, deck.ship(), space.dimension(), target, false);
+                    JumpRefusal refused = Jumps.startFor(pilot, "far");
+                    helper.assertTrue(refused == null && Jumps.spooling(id) != null, "the jump did not spool: " + refused + ", " + facts);
+                    waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                        Vec3 now = middle(deck);
+                        Vec3 speedAfter = speed(deck);
+                        List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
+                        String seen = String.format(Locale.ROOT,
+                                "deck at %.2f from the mark, speed %.3f then %.3f, item moved %.2f, pig moved %.2f, drive holds %d of %d, heard %s, pilot rides %s",
+                                now.distanceTo(target), speedBefore.length(), speedAfter.length(), item.position().subtract(itemBefore).z,
+                                pig.position().subtract(pigBefore).z, drive.stored(), buffer, heard, pilot.getVehicle());
+                        VoidReclaimer.LOGGER.info("JUMPGO: {}", seen);
+                        try {
+                            helper.assertTrue(now.distanceTo(target) < 2.0, "the deck is not at the mark: " + seen);
+                            helper.assertTrue(speedBefore.length() > 0.3 && Math.abs(speedAfter.length() - speedBefore.length()) < 0.05,
+                                    "the jump changed the deck's drift: " + seen);
+                            helper.assertTrue(pilot.getVehicle() instanceof HelmSeat, "the pilot was left behind: " + seen);
+                            helper.assertTrue(item.isAlive() && Math.abs(item.position().subtract(itemBefore).z - 900) < 2.0,
+                                    "the loose item did not come along: " + seen);
+                            helper.assertTrue(pig.isAlive() && Math.abs(pig.position().subtract(pigBefore).z - 900) < 2.0,
+                                    "the loose pig did not come along: " + seen);
+                            long paid = buffer - drive.stored();
+                            helper.assertTrue(paid >= 900 && heard.equals(List.of("paid " + paid + " riders 2")),
+                                    "the drive did not pay, or the event did not hear it: " + seen);
+                            helper.succeed();
+                        } finally {
+                            pilot.stopRiding();
+                            item.discard();
+                            pig.discard();
+                            deck.remove(space);
+                            TestPlayers.remove(pilot);
+                        }
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * Each rule refuses on its own: aboard no vessel, a place not known, out of range, not charged, an addon's no, spooling already; a
+     * spool can be cancelled, and one whose charge is drained is stopped at its next look and goes nowhere. A black hole's middle is seen
+     * as a target in its pull.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aJumpIsRefusedUnlessItsRulesHoldBeforeAndWhileItSpools(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, RULES, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, RULES, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                JumpDriveBlockEntity drive = driveOn(space, deck);
+                Vec3 start = middle(deck);
+                ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, start.x + 30, start.y, start.z);
+                JumpPlaces places = JumpPlaces.EMPTY
+                        .withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 600)), 32).orElseThrow()
+                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow();
+                pilot.setData(ModAttachments.JUMP_PLACES, places);
+                try {
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NO_VESSEL, "a pilot aboard nothing was not refused");
+                    pilot.teleportTo(start.x, start.y + 2, start.z);
+                    seat(helper, space, deck, pilot);
+                    helper.assertTrue(Jumps.startFor(pilot, "Nowhere") == JumpRefusal.UNKNOWN_PLACE, "a place not known was not refused");
+                    helper.assertTrue(Jumps.startFor(pilot, "Beyond") == JumpRefusal.TOO_FAR, "a place out of range was not refused");
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NOT_CHARGED, "an empty drive was not refused");
+                    charge(space, drive, Config.JUMP_BUFFER.get());
+                    pilot.addTag(TestEventListeners.REFUSE_JUMP);
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.CANCELLED, "the addon's no was not heard");
+                    pilot.removeTag(TestEventListeners.REFUSE_JUMP);
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == null && Jumps.startFor(pilot, "Near") == JumpRefusal.SPOOLING,
+                            "a second start while spooling was not refused");
+                    helper.assertTrue(Jumps.cancel(space.getServer(), id) && Jumps.spooling(id) == null && !Jumps.cancel(space.getServer(), id),
+                            "the spool was not cancelled once");
+
+                    BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get(), Config.SPAWN_Y.get(), Config.SPAWN_Z.get()), 3);
+                    helper.assertTrue(hole != null, "no black hole near the spawn");
+                    JumpRules.Facts toHole = Jumps.facts(space, deck.ship(), space.dimension(), hole.centre(), false);
+                    helper.assertTrue(toHole.targetInPull() && !toHole.inPull(), "a black hole's middle is not a target in its pull: " + toHole);
+                } catch (RuntimeException e) {
+                    tidy(space, deck, pilot);
+                    throw e;
+                }
+                helper.assertTrue(Jumps.startFor(pilot, "Near") == null, "the charged deck did not spool");
+                drive.spend(Long.MAX_VALUE);
+                helper.runAfterDelay(SPOOL + 15, () -> {
+                    try {
+                        helper.assertTrue(Jumps.spooling(id) == null, "a drained spool went on");
+                        helper.assertTrue(middle(deck).distanceTo(start) < 5.0, "a drained spool jumped: the deck is at " + middle(deck));
+                        helper.succeed();
+                    } finally {
+                        tidy(space, deck, pilot);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * A target with a block on it lands the vessel beside it: at a spot within the reach where its hull, with the margin round it, meets
+     * no block; nothing loose came along, and the addon event hears that.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aBlockedTargetLandsTheVesselBesideTheBlock(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        BlockPos far = BLOCKED.offset(0, 0, 600);
+        NaniteGameTests.inEntityTickingArea(helper, space, BLOCKED, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 3, () -> {
+            clear(space, far, 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, BLOCKED, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                TestEventListeners.JUMPS.remove(id);
+                charge(space, driveOn(space, deck), Config.JUMP_BUFFER.get());
+                Vec3 target = middle(deck).add(0, 0, 600);
+                BlockPos rock = BlockPos.containing(target);
+                space.setBlock(rock, Blocks.STONE.defaultBlockState(), 3);
+                JumpRefusal refused = Jumps.start(space, deck.ship(), space.dimension(), target, "Rock", null);
+                helper.assertTrue(refused == null, "the jump did not spool: " + refused);
+                waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                    Vec3 now = middle(deck);
+                    var box = deck.ship().boundingBox();
+                    AABB hull = new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+                    List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
+                    String seen = String.format(Locale.ROOT, "deck %.2f from the target, hull %s, heard %s", now.distanceTo(target), hull, heard);
+                    VoidReclaimer.LOGGER.info("JUMPGO blocked: {}", seen);
+                    try {
+                        helper.assertTrue(space.getBlockState(rock).is(Blocks.STONE), "the jump broke the block it met");
+                        helper.assertTrue(heard.size() == 1 && heard.get(0).endsWith("riders 0"), "the deck did not jump, or the event did not hear it: " + seen);
+                        helper.assertTrue(now.distanceTo(target) >= 8.0 && now.distanceTo(target) <= Config.JUMP_CLEAR_REACH.get() + 1.0,
+                                "the deck did not land beside the block, within the reach: " + seen);
+                        helper.assertTrue(!hull.inflate(Config.JUMP_CLEAR_MARGIN.get() - 1.0).contains(Vec3.atCenterOf(rock)),
+                                "the deck landed on the block or within the margin of it: " + seen);
+                        helper.succeed();
+                    } finally {
+                        space.removeBlock(rock, false);
+                        deck.remove(space);
+                    }
+                });
+            });
+        }));
+    }
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+    }
+
+    /** A Helm at one corner of the deck's top and a Jump Drive at the other, for {@link HeldDecks#build}'s {@code extra}. */
+    private static void helmAndDrive(ServerLevel level, BlockPos top) {
+        level.setBlock(top.offset(2, 0, 2), ModBlocks.HELM.get().defaultBlockState(), 3);
+        level.setBlock(top.offset(-2, 0, -2), ModBlocks.JUMP_DRIVE.get().defaultBlockState(), 3);
+    }
+
+    private static JumpDriveBlockEntity driveOn(ServerLevel level, HeldDecks.Deck deck) {
+        for (BlockPos pos : Ships.blocksOf(level, deck.ship())) {
+            if (level.getBlockEntity(pos) instanceof JumpDriveBlockEntity drive) {
+                return drive;
+            }
+        }
+        throw new AssertionError("no Jump Drive aboard the deck");
+    }
+
+    private static HelmBlockEntity helmOn(ServerLevel level, HeldDecks.Deck deck) {
+        for (BlockPos pos : Ships.blocksOf(level, deck.ship())) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                return helm;
+            }
+        }
+        throw new AssertionError("no Helm aboard the deck");
+    }
+
+    /** Fills {@code drive} to {@code fe} as a save would hold it, past its charge rate. */
+    private static void charge(ServerLevel level, JumpDriveBlockEntity drive, long fe) {
+        CompoundTag tag = new CompoundTag();
+        tag.putLong("charge", fe);
+        drive.loadCustomOnly(tag, level.registryAccess());
+        drive.setChanged();
+    }
+
+    /** A test player seated at the deck's Helm. */
+    private static ServerPlayer seatedAt(GameTestHelper helper, ServerLevel level, HeldDecks.Deck deck) {
+        HelmBlockEntity helm = helmOn(level, deck);
+        Vec3 seat = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+        ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1.0, seat.z);
+        seat(helper, level, deck, pilot);
+        return pilot;
+    }
+
+    private static void seat(GameTestHelper helper, ServerLevel level, HeldDecks.Deck deck, ServerPlayer pilot) {
+        HelmBlockEntity helm = helmOn(level, deck);
+        Vec3 seat = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+        pilot.teleportTo(seat.x, seat.y + 1.0, seat.z);
+        helper.assertTrue(helm.seat(pilot) && pilot.getVehicle() instanceof HelmSeat, "the pilot is not seated at the deck's Helm: " + pilot.getVehicle());
+    }
+
+    /** Adds {@code entity} at {@code at}, still and floating: a loose thing inside the hull. */
+    private static <T extends net.minecraft.world.entity.Entity> T loose(ServerLevel level, T entity, Vec3 at) {
+        entity.moveTo(at.x, at.y, at.z, 0f, 0f);
+        entity.setNoGravity(true);
+        entity.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static void clear(ServerLevel level, BlockPos middle, int reach) {
+        for (BlockPos at : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
+            if (!level.getBlockState(at).isAir()) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static Vec3 middle(HeldDecks.Deck deck) {
+        Vector3dc at = deck.ship().logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    private static Vec3 speed(HeldDecks.Deck deck) {
+        Vector3d speed = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    private static void tidy(ServerLevel level, HeldDecks.Deck deck, ServerPlayer pilot) {
+        Jumps.cancel(level.getServer(), deck.ship().getUniqueId());
+        pilot.stopRiding();
+        deck.remove(level);
+        TestPlayers.remove(pilot);
+    }
+
+    /** Runs {@code then} once {@code done} holds, looking each tick for at most {@code ticks}; fails the test past that. */
+    private static void waitUntil(GameTestHelper helper, int ticks, BooleanSupplier done, Runnable then) {
+        if (done.getAsBoolean()) {
+            then.run();
+        } else if (ticks <= 0) {
+            helper.fail("waited too long");
+        } else {
+            helper.runAfterDelay(1, () -> waitUntil(helper, ticks - 1, done, then));
+        }
+    }
+}
