@@ -124,7 +124,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - ~~(b1116-known-issues) **`docs/known-issues.md`, by area** (the owner, 2026-11-16): one triage of the Known issues sections in `PROGRESS.md` into a file of open issues, each closed by the PR that fixes it.~~ **Built (2026-11-18, `known-issues`):** 189 open issues in 15 areas plus a "Still to look at in a running game" list, and 119 fixed since, each with its fix; about 250 lines of noise left out. A new known issue gets a line there too (`CLAUDE.md` rule 6, `docs/progress/README.md`).
 - (n1117j-ci-due-payload) **`tools/ci_due.py` stops reading network payloads as saved data** (the owner, 2026-11-19, the ideas page): A `CompoundTag` in `network/` or `client/` code makes it say "Full CI: due now" for a tag that is never saved, and then it skips the count.
 - (n1118c-ki-fold-feeds) **The fold checks each note's known issues reach `docs/known-issues.md`** (the owner, 2026-11-19, the ideas page): Copying a note's known issues there is by hand (rule 6), and easy to forget.
-- (n1119o-notes-at-ship) **Check a progress note's headings at ship time, not only at the fold** (the owner, 2026-11-19, the ideas page): The fold's guard stops a bad heading hours or days after the note was written.
 - (n1117k-new-block-far) **The `new-block` skill asks whether a new block's screen is a far screen host** (the owner, 2026-11-19, the ideas page): It asks about the CC peripheral, not far screens.
 
 ## Waiting on the owner
