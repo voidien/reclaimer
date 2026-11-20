@@ -190,7 +190,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The art page: commands for ticked rows are built by the template's JavaScript (mirrored by `pick_command`, so a reordered flag would not be seen); the intro's typed command is untested; the page was not opened in a browser. (The art page's builder, i188, 2026-11-12)
 - The Aeronautics thruster tests that sometimes failed with a ship that never moved may or may not be cured; their failure message now shows the thruster's state. Watch. (Phases list)
 - The railgun restart pair covers a Catcher short of charge, not a full one (`fits` false), which takes the same path. (A railgun restart pair, i115, 2026-11-13)
-- A config file written before a default changed keeps the old value, since NeoForge leaves a value already in the file: the spin numbers (2026-11-10), `coreChestSlots` and `coreChestMaxSlots` (2026-11-12), `veinRicherMost` (2026-11-16). The owner's run directory may have old ones. (scene boots; core-chest-512; richer veins, n1116v-amount)
+- A config file written before a default changed keeps the old value, since NeoForge leaves a value already in the file: the spin numbers (2026-11-10), `coreChestSlots` and `coreChestMaxSlots` (2026-11-12), `veinRicherMost` (2026-11-16). The owner's run directory may have old ones. Since config-stale (n1118c-config-stale) the log names each such value with a warning when the file loads, and `ConfigStale.changed` lists the old defaults. (scene boots; core-chest-512; richer veins, n1116v-amount)
 
 ## Still to look at in a running game
 
