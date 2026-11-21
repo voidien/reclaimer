@@ -9,7 +9,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -147,7 +146,7 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         } else {
             CrateList.note(server.serverLevel(), this);
         }
-        server.displayClientMessage(Component.translatable("message.void_reclaimer.crate.taken", taken, items.size()), true);
+        server.displayClientMessage(CargoCrateText.taken(taken, items.size()), true);
         return InteractionResult.CONSUME;
     }
 

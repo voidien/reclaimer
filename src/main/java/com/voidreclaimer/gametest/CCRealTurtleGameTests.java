@@ -263,7 +263,7 @@ public final class CCRealTurtleGameTests {
                 // Stopped at a yield once the ledger has two counts; a count prints and writes its line with no yield between, so the screen has
                 // at least the start and two counts: the first with all of it and each after it empty with the shaft still.
                 helper.assertTrue(lines.size() >= 3, "the-count printed " + lines.size() + " lines, not its start and at least two counts: " + lines);
-                helper.assertTrue(lines.get(0).equals("The Count: every 1 seconds. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
+                helper.assertTrue(lines.get(0).equals("The Count: every 1 second. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
                 helper.assertTrue(lines.get(1).startsWith("Count 1: 15 in 1 s (metallic_grains 12, raw_ice_shards 3). Density ") && lines.get(1).endsWith(", shaft 0 rpm."),
                         "the first count: " + lines.get(1));
                 for (int count = 2; count < lines.size(); count++) {
