@@ -91,7 +91,8 @@ public final class ModMaterials {
     }
 
     private static DeferredItem<Item> add(String id, String name) {
-        DeferredItem<Item> item = ModItems.ITEMS.registerSimpleItem(id);
+        // A DescribedItem is a plain item that shows its item.void_reclaimer.<id>.tooltip line when the lang has one.
+        DeferredItem<Item> item = ModItems.ITEMS.<Item>registerItem(id, DescribedItem::new);
         ALL.add(new Material(id, name, item));
         return item;
     }

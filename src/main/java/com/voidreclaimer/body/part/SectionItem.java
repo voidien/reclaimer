@@ -3,6 +3,7 @@ package com.voidreclaimer.body.part;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.registry.DescribedItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -27,7 +28,7 @@ public class SectionItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        description(this, tooltip);
+        DescribedItem.describe(this, tooltip);
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         SectionStats stats = Parts.section(stack);
         if (stats == null) {
@@ -68,13 +69,6 @@ public class SectionItem extends Item {
                 line.append(", ");
             }
             line.append(Component.translatable("tooltip.void_reclaimer.section." + key, ModuleItem.fmt(value)));
-        }
-    }
-
-    static void description(Item item, List<Component> tooltip) {
-        String key = item.getDescriptionId() + ".tooltip";
-        if (net.minecraft.locale.Language.getInstance().has(key)) {
-            tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
         }
     }
 }
