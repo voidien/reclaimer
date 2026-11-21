@@ -20,6 +20,16 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
     /** Raise the Shield's button, in its own row: as tall as a line and a half, its label padded each side. */
     private static final int BUTTON_HEIGHT = 16;
     private static final int BUTTON_PAD = 6;
+    /** Where every text line starts, in the panel. */
+    static final int TEXT_X = 8;
+    /**
+     * The archive line's room: from where the text starts to the shard slot at its right ({@code MonolithMenu.ARCHIVE_X}, drawn with a 1 px
+     * outline), less a 2 px gap. "Archive: no power to decode" ran to the outline (the first look at that state,
+     * {@code /vrphoto screen monolith dark}, 2026-11-20); a line that is still too wide is cut with an ellipsis and read whole on hover.
+     */
+    static final int ARCHIVE_ROOM = MonolithMenu.ARCHIVE_X - 1 - 2 - TEXT_X;
+    /** The archive line's row, from the panel's top: the fourth of the four lines. */
+    private static final int ARCHIVE_Y = 20 + 3 * LINE;
 
     private Button raise;
     private net.minecraft.client.gui.components.Tooltip notReady;
@@ -50,6 +60,15 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
         raise.setTooltip(ready ? null : notReady);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        // A cut archive line (a long text in another language, a big number) is read whole under the mouse.
+        Component archive = archive();
+        if (font.width(archive) > ARCHIVE_ROOM && inside(mouseX, mouseY)) {
+            graphics.renderTooltip(font, archive, mouseX, mouseY);
+        }
+    }
+
+    private boolean inside(int mouseX, int mouseY) {
+        return mouseX >= leftPos + TEXT_X && mouseX < leftPos + TEXT_X + ARCHIVE_ROOM && mouseY >= topPos + ARCHIVE_Y && mouseY < topPos + ARCHIVE_Y + font.lineHeight;
     }
 
     private int margin() {
@@ -92,7 +111,7 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
                 Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), 8, 20 + LINE, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
                 menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, Kit.TEXT, false);
-        graphics.drawString(font, archive(), 8, 20 + 3 * LINE, Kit.TEXT, false);
+        graphics.drawString(font, StationAnchorScreen.fit(font, archive().getString(), ARCHIVE_ROOM), TEXT_X, ARCHIVE_Y, Kit.TEXT, false);
         if (!raise.visible) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.shield_up"), 8, MonolithMenu.SHIELD_ROW_Y + 4, Kit.DIM, false);
         }
