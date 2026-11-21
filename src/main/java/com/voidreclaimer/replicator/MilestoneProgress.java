@@ -87,7 +87,7 @@ public final class MilestoneProgress {
         }
         if (criterion instanceof MilestoneCriteria.DustKindsHeld kinds) {
             int held = context.collected().kindsHeld();
-            return new Part(share(held, kinds.count()), key("dust_kinds", Math.min(held, kinds.count()), kinds.count()));
+            return new Part(share(held, kinds.count()), key(kinds.count() == 1 ? "dust_kinds_one" : "dust_kinds", Math.min(held, kinds.count()), kinds.count()));
         }
         if (criterion instanceof MilestoneCriteria.DustFull full) {
             float held = full.kind().map(kind -> context.dust().get(kind)).orElseGet(() -> context.dust().most());
