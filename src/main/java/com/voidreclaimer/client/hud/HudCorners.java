@@ -80,7 +80,14 @@ public final class HudCorners {
 
     /** One of our toasts, {@code height} tall, is drawing now with {@code graphics} moved to its top left corner. */
     public static void noteToast(net.minecraft.client.gui.GuiGraphics graphics, int height) {
-        float bottom = graphics.pose().last().pose().transformPosition(0f, height, 0f, new org.joml.Vector3f()).y;
-        TOASTS.note(net.minecraft.Util.getMillis(), net.minecraft.util.Mth.ceil(bottom));
+        org.joml.Matrix4f pose = graphics.pose().last().pose();
+        float left = pose.transformPosition(0f, 0f, 0f, new org.joml.Vector3f()).x;
+        float bottom = pose.transformPosition(0f, height, 0f, new org.joml.Vector3f()).y;
+        TOASTS.note(net.minecraft.Util.getMillis(), net.minecraft.util.Mth.floor(left), net.minecraft.util.Mth.ceil(bottom));
+    }
+
+    /** Where our leftmost toast showing now starts, in GUI pixels: {@link ToastClearance#NONE} with none, so the top centre keeps left of it. */
+    public static int toastLeft() {
+        return TOASTS.left(net.minecraft.Util.getMillis());
     }
 }

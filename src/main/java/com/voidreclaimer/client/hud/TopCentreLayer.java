@@ -51,9 +51,11 @@ public final class TopCentreLayer {
             return;
         }
         Entity camera = mc.getCameraEntity();
-        // The meter is drawn at the HUD corners' size (HudCorners), and so are the signal bars and the map at the top right.
+        // The meter is drawn at the HUD corners' size (HudCorners), and so are the signal bars and the map at the top right. Those step
+        // down under our toasts, so while one shows the stack keeps left of the toast too (ToastClearance).
         int meterRight = camera instanceof Player player ? HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player)) : 0;
-        int cornerLeft = graphics.guiWidth() - HudCorners.topRightScale().guiFar(Math.max(SignalBarsLayer.width(mc), SignalMapperLayer.width(mc)));
+        int cornerLeft = Math.min(HudCorners.toastLeft(),
+            graphics.guiWidth() - HudCorners.topRightScale().guiFar(Math.max(SignalBarsLayer.width(mc), SignalMapperLayer.width(mc))));
         // The most room a line can have: one wider wraps to it (HudPiece.centredIn).
         int most = HudSlots.topCentreBand(graphics.guiWidth(), graphics.guiWidth(), meterRight, cornerLeft).room();
         List<HudPiece> pieces = PIECES.get(camera, most, () -> {
