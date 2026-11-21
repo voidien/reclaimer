@@ -2551,7 +2551,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly, but lets the blocks drop as items.");
-        add("replicator.void_reclaimer.description.mech_core_kit", "The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
         add("replicator.void_reclaimer.description.mech_foot", "A Mech foot. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_forearm", "A Mech forearm. Attach it between the upper arm and the hand.");
         add("replicator.void_reclaimer.description.mech_forearm_mk2", "A sturdier Mech forearm with a tool mount of its own.");
@@ -2561,7 +2561,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_shin", "A Mech shin. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_shin_mk2", "A sturdier Mech shin that also carries a thruster module.");
         add("replicator.void_reclaimer.description.mech_thigh", "A Mech thigh. Attach it between the pelvis and the shin.");
-        add("replicator.void_reclaimer.description.mech_torso", "The core of a Mech body. It holds your power core and storage, and every other Mech piece attaches to it.");
+        add("replicator.void_reclaimer.description.mech_torso", "Swap it for the Drone Hull, on a Core Mk II, to become a Mech. The core of a Mech body, it holds your power core and storage, and every other Mech piece attaches to it.");
         add("replicator.void_reclaimer.description.mech_upper_arm", "A Mech upper arm. Attach it to the torso, then add a forearm.");
         // The word before "Turtle" in the name of a turtle that carries the Mechanical Drill (CC: Tweaked, CC track item 3).
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");

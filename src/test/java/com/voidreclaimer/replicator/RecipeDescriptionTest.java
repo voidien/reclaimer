@@ -43,4 +43,18 @@ class RecipeDescriptionTest {
         }
         assertTrue(missing.isEmpty(), "recipes without a description: " + missing);
     }
+
+    @Test
+    void theMechTorsoSaysHowItMakesAMech() throws Exception {
+        // First-hour pass, 2026-11-21: after Expansion the torso and its kit said what they held, not that the torso takes the Drone Hull's
+        // place, nor that its tier waits for a Core Mk II.
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(RecipeDescriptionTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        for (String recipe : new String[] {"mech_torso", "mech_core_kit"}) {
+            String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + recipe))).getAsString();
+            assertTrue(line.contains("Drone Hull") && line.contains("Core Mk II"), recipe + " says how it makes a Mech: " + line);
+        }
+    }
 }

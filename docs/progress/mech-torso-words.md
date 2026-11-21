@@ -1,0 +1,8 @@
+## The Mech Torso says how it makes a Mech (2026-11-21, `mech-torso-words`)
+Found in the first-hour pass, part 6 (the owner's briefing of 2026-11-21: the first hour in a client, small fixes as small PRs). Expansion opens the Mech, and its log says "the next body is already drafted", but the Mech Torso's Replicator line said only what it holds, and the Mech Core Kit's only what it is made of. Nothing said that the torso takes the Drone Hull's place in the Body tab, nor that, at tier 2, it waits for a Core Mk II (a Drone's Core Mk I refuses it, `tier-core-words`).
+- **The lines:** the Mech Torso: "Swap it for the Drone Hull, on a Core Mk II, to become a Mech. The core of a Mech body, it holds your power core and storage, and every other Mech piece attaches to it." The Mech Core Kit: "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set." The swap comes first because the Replicator's detail box shows two lines and cuts the rest (the hover shows it whole): a first draft that put it after "The core of a Mech body:" lost "Core Mk II" to the cut.
+- `docs/design/body.md`, the kits line, says so.
+
+Tests: `RecipeDescriptionTest.theMechTorsoSaysHowItMakesAMech` (unit, new): both lines name the Drone Hull and the Core Mk II.
+
+Client look: (2026-11-21, w23, world vrfirst5 at Expansion, 1280 x 720) the Replicator's Parts tab, the Mech Torso selected: the detail box reads "Swap it for the Drone Hull, on a / Core Mk II, to become a Mech. The..."; the Mech Core Kit's: "Swap its torso for the Drone Hull, / on a Core Mk II, to become a Mech...".
