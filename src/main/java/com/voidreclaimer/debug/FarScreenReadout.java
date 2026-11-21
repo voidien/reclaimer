@@ -93,15 +93,37 @@ public final class FarScreenReadout {
                 pos.getZ(), distance, row.status(), row.strength());
     }
 
-    /** Whether the network reaches the machine from the body, how strongly, and over how many nodes. */
+    /**
+     * Whether the network reaches the machine from the body, how strongly, over how many nodes, which node reached the body, and what a
+     * storm where the machine is took: "reaches it, strength 0.42, 2 nodes on the chain; the body heard by the node at 10.5 80.0 -300.2
+     * (range 256); a storm takes 0.30 of it, strength 0.83 before".
+     */
     private static String reading(ServerPlayer player, GlobalPos place) {
         ServerLevel level = player.server.getLevel(place.dimension());
         Vec3 at = level == null ? null : Ships.worldCentre(level, place.pos());
         if (at == null) {
             return "no place in the world to read it at (its dimension or ship is not loaded)";
         }
-        RelayGraph.Reading reading = Signal.fromBody(player).at(level.dimension(), at);
+        Signal.BodyChain chain = Signal.chainFromBody(player, level.dimension(), at);
+        RelayGraph.Reading reading = chain.reading();
         return String.format(Locale.ROOT, "%s, strength %.2f, %d %s on the chain", reading.reachable() ? "reaches it" : "does not reach it",
-                reading.strength(), reading.hops(), reading.hops() == 1 ? "node" : "nodes");
+                reading.strength(), reading.hops(), reading.hops() == 1 ? "node" : "nodes") + heardBy(chain) + storm(chain);
+    }
+
+    /** "; the body heard by the node at X Y Z (range R)" (a lit relay or Range Module), or by the seat; nothing when no chain reaches. */
+    static String heardBy(Signal.BodyChain chain) {
+        RelayGraph.Node first = chain.first();
+        if (first == null) {
+            return "";
+        }
+        Vec3 at = first.place().position();
+        return String.format(Locale.ROOT, "; the body heard by the %s at %.1f %.1f %.1f (range %.0f)", chain.fromSeat() ? "seat" : "node", at.x, at.y, at.z,
+                first.range());
+    }
+
+    /** "; no storm", or "; a storm takes 0.30 of it, strength 0.83 before". */
+    static String storm(Signal.BodyChain chain) {
+        return chain.stormLoss() <= 0.0 ? "; no storm"
+                : String.format(Locale.ROOT, "; a storm takes %.2f of it, strength %.2f before", chain.stormLoss(), chain.clear().strength());
     }
 }

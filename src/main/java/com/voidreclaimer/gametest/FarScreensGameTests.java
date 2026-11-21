@@ -16,6 +16,7 @@ import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.weather.WeatherState;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -262,13 +263,14 @@ public final class FarScreensGameTests {
                 FarScreenPlaces.note(player, place);
                 List<String> dark = debugFar(player, " 1");
                 helper.assertTrue(dark.size() == 6 && dark.get(0).startsWith("Row 1: void_reclaimer:probe_launcher at void_reclaimer:deep_space 179100 80 0: ")
-                        && dark.get(1).startsWith("  the network from the body: does not reach it, strength ")
+                        && dark.get(1).startsWith("  the network from the body: does not reach it, strength ") && dark.get(1).endsWith(" on the chain; no storm")
                         && dark.get(2).equals("  passed: " + FarMenus.GATES.get(0)) && dark.get(4).equals("  passed: " + FarMenus.GATES.get(2))
                         && dark.get(5).startsWith("  stopped at: the network reaches it from the body (the player is told \""),
                         "with no relay, debug far 1 read " + dark);
                 helper.assertFalse(player.containerMenu instanceof ProbeMenu, "a screen opened with no relay");
 
-                Relays.note(level, new RelayList.Entry(DEBUG_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+                Vec3 near = body.add(0, 0, 0.4 * r);
+                Relays.note(level, new RelayList.Entry(DEBUG_NEAR_ROW, unloaded, near, true, Optional.empty()));
                 Relays.note(level, new RelayList.Entry(DEBUG_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
                 List<String> listed = debugFar(player, "");
                 helper.assertTrue(listed.size() == 2 && listed.get(0).equals(name + "'s far screens: 1 (debug far N opens row N)")
@@ -276,16 +278,29 @@ public final class FarScreensGameTests {
                         && listed.get(1).contains(", ready, signal "), "the list read " + listed);
                 List<String> lit = debugFar(player, " 1");
                 helper.assertTrue(lit.size() == 3 + FarMenus.GATES.size() && lit.get(1).startsWith("  the network from the body: reaches it, strength ")
-                        && lit.get(1).endsWith(" on the chain") && lit.get(lit.size() - 2).equals("  passed: " + FarMenus.GATES.get(FarMenus.GATES.size() - 1))
+                        && lit.get(1).endsWith(String.format(Locale.ROOT, " on the chain; the body heard by the node at %.1f %.1f %.1f (range %.0f); no storm",
+                                near.x, near.y, near.z, r)) && lit.get(lit.size() - 2).equals("  passed: " + FarMenus.GATES.get(FarMenus.GATES.size() - 1))
                         && lit.get(lit.size() - 1).equals("  opened from afar: ProbeMenu"), "with the relays lit, debug far 1 read " + lit);
                 helper.assertTrue(player.containerMenu instanceof ProbeMenu menu && menu.far() != null, "debug far 1 opened no far launcher screen: " + player.containerMenu);
                 player.closeContainer();
+
+                // A storm where the launcher is: the reading says what it took, and how strong the chain was before.
+                level.setData(ModAttachments.WEATHER, new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 100, 1f, -1));
+                Signal.BodyChain chain = Signal.chainFromBody(player, level.dimension(), Vec3.atCenterOf(pos));
+                List<String> stormy = debugFar(player, " 1");
+                helper.assertTrue(chain.stormLoss() > 0.0 && chain.clear().reachable() && chain.clear().strength() > chain.reading().strength()
+                        && stormy.get(1).endsWith(String.format(Locale.ROOT, "; a storm takes %.2f of it, strength %.2f before", chain.stormLoss(),
+                        chain.clear().strength())), "in a storm, debug far 1 read " + stormy + " (loss " + chain.stormLoss() + ", " + chain.clear() + " then "
+                        + chain.reading() + ")");
+                player.closeContainer();
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
 
                 List<String> none = debugFar(player, " 2");
                 helper.assertTrue(none.equals(List.of("No row 2: " + name + "'s far screens list has 1.")), "a row not there read " + none);
                 helper.succeed();
             } finally {
                 player.closeContainer();
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(DEBUG_NEAR_ROW).without(DEBUG_FAR_ROW));
                 level.removeBlock(pos, false);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);

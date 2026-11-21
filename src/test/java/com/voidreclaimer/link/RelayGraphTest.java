@@ -252,6 +252,23 @@ class RelayGraphTest {
     }
 
     @Test
+    void aBodysChainSaysWhichNodeHeardTheBody() {
+        // The body at 0 is heard by the relay at 50 alone; the chain goes on over 140 and 230 to the target at 320.
+        Node near = space(50, 100);
+        RelayGraph.Via via = graph(space(230, 100), space(140, 100), near).reachVia(in(SPACE, 0), in(SPACE, 320), BAND);
+        assertTrue(via.reading().reachable());
+        assertEquals(3, via.reading().hops());
+        assertEquals(near, via.first());
+        // Across a bridge the first node is still the one by the body.
+        RelayGraph bridged = new RelayGraph(List.of(space(50, 100)), List.of(new Bridge(space(120, 10), earth(0, 10))));
+        assertEquals(space(50, 100), bridged.reachVia(in(SPACE, 0), in(EARTH, 5), BAND).first());
+        // Of two nodes that hear the body, the one on the stronger chain: the relay at 10 hears it at full strength, the one at 90 in its band.
+        assertEquals(space(10, 100), graph(space(90, 100), space(10, 100)).reachVia(in(SPACE, 0), in(SPACE, 60), BAND).first());
+        assertEquals(null, graph(space(200, 100)).reachVia(in(SPACE, 0), in(SPACE, 250), BAND).first());
+        assertEquals(graph(near).reach(in(SPACE, 0), in(SPACE, 120), BAND), graph(near).reachVia(in(SPACE, 0), in(SPACE, 120), BAND).reading());
+    }
+
+    @Test
     void theSeatsReadIsUnchanged() {
         // signal() and reach() share their search: the seat's read still starts at the seat alone.
         assertTrue(graph(space(70, 100)).signal(SEAT, in(SPACE, 160), BAND).reachable());
