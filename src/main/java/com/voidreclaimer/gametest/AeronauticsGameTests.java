@@ -2625,7 +2625,8 @@ public final class AeronauticsGameTests {
     /**
      * n1118c-helm-getg: a computer reads the G-force its vessel's blocks feel, in g: {@code getG()} gives the reading, the load and the
      * limit. A vessel at rest reads 0 and 0 with the config's limit; one spun at 3 radians a second reads what {@link ShipG#of} reads of
-     * it, above 0, with a load above 0 and the same limit.
+     * it, above 0, with a load above 0 and the same limit. The Helm's readout, which the pilot's hull row reads (n1118c-hud-ship-g),
+     * carries that load and limit too.
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aScriptReadsTheVesselsGForce(GameTestHelper helper) {
@@ -2655,18 +2656,37 @@ public final class AeronauticsGameTests {
                     var read = com.voidreclaimer.ship.motion.ShipG.of(space, ship.getUniqueId());
                     double reading = read == null ? -1.0 : read.reading();
                     double load = read == null ? -1.0 : read.load();
-                    removeShip(server, space, pos);
+                    String wrong = null;
                     if (read == null || !(reading > 0.0)) {
-                        helper.fail("the spinning vessel was not read by ShipG: " + read + ", getG says " + seen);
+                        wrong = "the spinning vessel was not read by ShipG: " + read + ", getG says " + seen;
                     } else if (!(seen.get("reading") > 0.0) || Math.abs(seen.get("reading") - reading) > 0.05 * reading + 1.0e-6) {
-                        helper.fail("getG reads " + seen + " of a vessel ShipG reads at " + reading + " g");
+                        wrong = "getG reads " + seen + " of a vessel ShipG reads at " + reading + " g";
                     } else if (!(seen.get("load") > 0.0) || Math.abs(seen.get("load") - load) > 0.05 * load + 1.0e-6) {
-                        helper.fail("getG's load is " + seen.get("load") + ", ShipG's is " + load);
+                        wrong = "getG's load is " + seen.get("load") + ", ShipG's is " + load;
                     } else if (seen.get("limit") != limit) {
-                        helper.fail("getG's limit is " + seen.get("limit") + ", the config's is " + limit);
-                    } else {
-                        helper.succeed();
+                        wrong = "getG's limit is " + seen.get("limit") + ", the config's is " + limit;
                     }
+                    if (wrong != null) {
+                        removeShip(server, space, pos);
+                        helper.fail(wrong);
+                        return;
+                    }
+                    // n1118c-hud-ship-g: the readout the pilot's HUD is sent carries the same load and limit, for the hull row. A script
+                    // at the Helm makes it look (an idle Helm's readout is not worked out each tick).
+                    peripheral.setDampener(helm, new CCPeripheralGameTests.TestComputer("back"), true);
+                    helper.runAfterDelay(5, () -> {
+                        var now = com.voidreclaimer.ship.motion.ShipG.of(space, ship.getUniqueId());
+                        double held = now == null ? -1.0 : now.load();
+                        var readout = helm.readout();
+                        removeShip(server, space, pos);
+                        if (!(held > 0.0) || Math.abs(readout.hullLoad() - held) > 0.05 * held + 1.0e-6) {
+                            helper.fail("the pilot's readout says a hull load of " + readout.hullLoad() + " g, ShipG's is " + held);
+                        } else if (readout.hullLimit() != limit) {
+                            helper.fail("the pilot's readout says a hull limit of " + readout.hullLimit() + " g, the config's is " + limit);
+                        } else {
+                            helper.succeed();
+                        }
+                    });
                 });
             });
         }));

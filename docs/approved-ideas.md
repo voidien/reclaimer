@@ -93,7 +93,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit** (the owner, 2026-11-19, the ideas page): A body's G-force meter warns; a pilot sees nothing before the ship's blocks wear.
+- ~~(n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit** (the owner, 2026-11-19, the ideas page): A body's G-force meter warns; a pilot sees nothing before the ship's blocks wear.~~ **Built (2026-11-21, `hull-load-row`):** "▲ HULL LOAD 4.2 OF 5.0 g" in the pilot's stack from 70% of `blockWear.gLimit`, red at it, on the stack's top line ahead of the body's meter (where it goes is a default, `n1120z-hull-load-slot`).
 
 ### Workflow and tools
 
