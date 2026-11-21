@@ -2575,9 +2575,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.colossus_pelvis", "The hips of a Colossus. Its legs attach to them, and they add stability.");
         add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
-        add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
-        add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Frigate and Shuttle parts can be installed.");
-        add("replicator.void_reclaimer.description.core_mk4", "The best core. Required for the tier 4 Titan parts.");
+        add("replicator.void_reclaimer.description.core_mk2", "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging.");
+        add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts: the Frigate's, the Shuttle's and the Colossus's. A core with far more energy.");
+        add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, the Titan's. The best core.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
@@ -2652,9 +2652,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.storage_mk1", "A storage pod. It adds inventory rows and dust capacity.");
         add("replicator.void_reclaimer.description.storage_mk2", "A larger storage pod with more inventory rows and dust capacity.");
         add("replicator.void_reclaimer.description.solar_core_mk1", "A core that drinks sunlight: twice a Core Mk I's solar charge on 60% of its store, and more with each Dyson tier.");
-        add("replicator.void_reclaimer.description.solar_core_mk2", "Twice a Core Mk II's solar charge on 60% of its store, and more with each Dyson tier.");
-        add("replicator.void_reclaimer.description.solar_core_mk3", "Twice a Core Mk III's solar charge on 60% of its store, and more with each Dyson tier.");
-        add("replicator.void_reclaimer.description.solar_core_mk4", "Twice a Core Mk IV's solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk2", "Runs tier 2 parts, as a Core Mk II does, with twice its solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk3", "Runs tier 3 parts, as a Core Mk III does, with twice its solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk4", "Runs tier 4 parts, as a Core Mk IV does, with twice its solar charge on 60% of its store, and more with each Dyson tier.");
         add("replicator.void_reclaimer.description.dust_compressor_mk1", "Holds 600 more of every dust kind in a utility mount, with no extra inventory.");
         add("replicator.void_reclaimer.description.dust_compressor_mk2", "Holds 1200 more of every dust kind in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");

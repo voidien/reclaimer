@@ -1,0 +1,8 @@
+## A core's Replicator line says its tier first (2026-11-21, `core-tier-words`)
+Found in the first-hour pass, part 7 (the owner's briefing of 2026-11-21: the first hour in a client, small fixes as small PRs). The Mech Torso's line and the tier refusal now send a player to a Core Mk II (`mech-torso-words`, `tier-core-words`), but the Core Mk II's own line put its tier last, "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.", and the Replicator's detail box, which shows a line's first two rows, cut it at "Lets...". The Core Mk III's and Mk IV's did the same, and the Solar Cores above the first never said their tier.
+- **The lines:** Core Mk II "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging."; Core Mk III "Runs tier 3 parts: the Frigate's, the Shuttle's and the Colossus's. A core with far more energy." (the Colossus's pieces are tier 3 and were not named); Core Mk IV "Runs tier 4 parts, the Titan's. The best core."; Solar Core Mk II to IV "Runs tier N parts, as a Core Mk N does, with twice its solar charge on 60% of its store, and more with each Dyson tier." "Runs" matches the refusal's "The core can't run a part of that tier".
+- `docs/design/body.md`, the tier gate line, says so.
+
+Tests: `RecipeDescriptionTest.aCoreAboveTheFirstSaysItsTierFirst` (unit, new): each of the six lines starts with "Runs tier N parts".
+
+Client look: (2026-11-21, w22, world vrmech1 at Expansion, 1280 x 720) the Replicator's Parts tab, the Core Mk II selected: the detail box reads "Runs tier 2 parts, the Mech's / among them. A larger core with...". The Mk III, Mk IV and the Solar Cores above the first open later and were not seen.
