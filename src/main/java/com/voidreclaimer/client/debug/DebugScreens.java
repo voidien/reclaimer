@@ -78,9 +78,24 @@ public final class DebugScreens {
     static final int FAKE_ID = 126;
     /** The made-up core's name: as long as a core's name goes ({@code BackupCoreBlockEntity.MAX_NAME_LENGTH}), so the name box is as full as it gets. */
     static final String BACKUP_CORE_NAME = "Hadar Station Outer Core";
+    /** Its charges, two of three: short of full, so the line that says why the bar is still shows when no light reaches it. */
+    static final int BACKUP_CORE_CHARGES = 2;
+    /** The sky light the "dark" and "sunlit" looks of the Backup Core give the screen to read. */
+    static final int BACKUP_CORE_DARK_SKY = 0;
+    static final int BACKUP_CORE_SUNLIT_SKY = 15;
 
-    /** A screen that can be opened with made-up data: the name after {@code /vrphoto screen}, what it shows, and how it is made. */
-    public record Entry(String name, String about, Function<Minecraft, Screen> make) {}
+    /** One look of a screen: the word after its name in {@code /vrphoto screen NAME STATE}, what it shows, and how it is made. */
+    public record State(String name, String about, Function<Minecraft, Screen> make) {}
+
+    /**
+     * A screen that can be opened with made-up data: the name after {@code /vrphoto screen}, what it shows, and how it is made; and the looks
+     * a word after the name asks for, the ones the plain picture does not show (a line that appears only when the block is dark or full).
+     */
+    public record Entry(String name, String about, Function<Minecraft, Screen> make, List<State> states) {
+        public Entry(String name, String about, Function<Minecraft, Screen> make) {
+            this(name, about, make, List.of());
+        }
+    }
 
     /** In the order the list says them. */
     public static final List<Entry> ENTRIES = List.of(
@@ -90,7 +105,8 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
-            new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
+            new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive, its archive line decoding", DebugScreens::monolith,
+                    monolithStates()),
             new Entry("monolith_far", "that Monolith opened from afar: its tributes and archive, no body inventory", DebugScreens::monolithFar),
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
@@ -99,14 +115,20 @@ public final class DebugScreens {
             new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
-            new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", DebugScreens::backupCore),
+            new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", mc -> backupCore(mc, null),
+                    List.of(new State("dark", "no sky light reaches it: the line that says why the bar is still", mc -> backupCore(mc, BACKUP_CORE_DARK_SKY)),
+                            new State("sunlit", "full sky light on it: no such line", mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY)))),
             new Entry("probe", "a Probe Launcher ready to fire, at the world's far corner: a Relay, a casing, twelve coils and the widest aim its boxes take",
-                    mc -> probe(mc, null)),
-            new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart())),
+                    mc -> probe(mc, null, false),
+                    List.of(new State("blind", "the same launcher set to Blind: a heading and an elevation in place of the three aim boxes",
+                            mc -> probe(mc, null, true)))),
+            new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart(), false)),
             new Entry("fabricator", "a Fabricator working through a full queue, the front job 60% done on Forge Energy, five stacks in its output and the recipe list the player has",
-                    mc -> fabricator(mc, false)),
+                    mc -> fabricator(mc, false, false, false),
+                    List.of(new State("idle", "no job in the queue: the Idle line", mc -> fabricator(mc, false, true, false)),
+                            new State("full", "a job done with no room for it: every output slot full and the Output full line", mc -> fabricator(mc, false, false, true)))),
             new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
-                    mc -> fabricator(mc, true)),
+                    mc -> fabricator(mc, true, false, false)),
             new Entry("fabricator_far", "that Fabricator opened from afar: its output but no body slots, counted from its storage and its dust tanks, the Storage tab shown only",
                     DebugScreens::fabricatorFar),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
@@ -124,8 +146,21 @@ public final class DebugScreens {
         return ENTRIES.stream().map(Entry::name).toList();
     }
 
-    /** Opens the named screen on the next tick, after a chat screen has closed itself: a screen set inside the command would be shut with it. */
+    /** The words that screen takes after its name: none for most. */
+    public static List<String> states(String name) {
+        return ENTRIES.stream().filter(entry -> entry.name().equals(name)).flatMap(entry -> entry.states().stream()).map(State::name).toList();
+    }
+
+    /** Opens the named screen as its plain picture shows it. */
     public static void open(String name) {
+        open(name, null);
+    }
+
+    /**
+     * Opens the named screen on the next tick, after a chat screen has closed itself: a screen set inside the command would be shut with it.
+     * With {@code state}, the look that word asks for ({@link Entry#states}).
+     */
+    public static void open(String name, @javax.annotation.Nullable String state) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
             if (mc.player == null || mc.level == null) {
@@ -137,7 +172,18 @@ public final class DebugScreens {
                 say(mc, "No screen called " + name + ": " + String.join(", ", names()));
                 return;
             }
-            mc.setScreen(found.get().make().apply(mc));
+            if (state == null) {
+                mc.setScreen(found.get().make().apply(mc));
+                return;
+            }
+            Optional<State> look = found.get().states().stream().filter(candidate -> candidate.name().equals(state)).findFirst();
+            if (look.isEmpty()) {
+                List<String> words = states(name);
+                say(mc, words.isEmpty() ? name + " has no states, only its plain picture"
+                        : "No state called " + state + " for " + name + ": " + String.join(", ", words));
+                return;
+            }
+            mc.setScreen(look.get().make().apply(mc));
         });
     }
 
@@ -147,6 +193,9 @@ public final class DebugScreens {
         mc.tell(() -> {
             for (Entry entry : ENTRIES) {
                 say(mc, entry.name() + ": " + entry.about());
+                for (State state : entry.states()) {
+                    say(mc, "    " + entry.name() + " " + state.name() + ": " + state.about());
+                }
             }
         });
     }
@@ -225,7 +274,26 @@ public final class DebugScreens {
             {MonolithMenu.SHARDS, 12}};
 
     private static Screen monolith(Minecraft mc) {
-        return monolith(mc, atOrigin());
+        return monolith(mc, atOrigin(), MONOLITH_NUMBERS);
+    }
+
+    /** The archive line says one thing for each state the archive can be in: a look for every one, named as the state is. */
+    private static List<State> monolithStates() {
+        List<State> states = new ArrayList<>();
+        for (Archives.State archive : Archives.State.values()) {
+            states.add(new State(archive.name().toLowerCase(java.util.Locale.ROOT), "the archive line when the archive is " + archive.name().toLowerCase(java.util.Locale.ROOT),
+                    mc -> monolith(mc, atOrigin(), monolithNumbers(archive))));
+        }
+        return states;
+    }
+
+    /** The shards the "needs shards" look holds: short of a log's worth on any config (a log takes at least one more), where the plain picture holds twelve. */
+    static final int SHARDS_SHORT = 0;
+
+    /** The Monolith's numbers with the archive in {@code archive}; with too few shards to decode when that is the state ("0 of 4 shards", not "12 of 4"). */
+    static int[][] monolithNumbers(Archives.State archive) {
+        int[][] numbers = with(MONOLITH_NUMBERS, MonolithMenu.ARCHIVE_STATE, archive.ordinal());
+        return archive == Archives.State.NEEDS_SHARDS ? with(numbers, MonolithMenu.SHARDS, SHARDS_SHORT) : numbers;
     }
 
     /** That Monolith opened from afar: its tributes and archive, and no body inventory. */
@@ -233,12 +301,12 @@ public final class DebugScreens {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(BlockPos.ZERO);
         buffer.writeBoolean(true);
-        return monolith(mc, buffer);
+        return monolith(mc, buffer, MONOLITH_NUMBERS);
     }
 
-    private static Screen monolith(Minecraft mc, FriendlyByteBuf placed) {
+    private static Screen monolith(Minecraft mc, FriendlyByteBuf placed, int[][] numbers) {
         MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), placed);
-        setNumbers(menu, MONOLITH_NUMBERS);
+        setNumbers(menu, numbers);
         ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.IRON_INGOT, 32), new ItemStack(Items.WHEAT, 3)};
         for (int slot = 0; slot < tributes.length && slot < MonolithBlockEntity.SLOTS; slot++) {
@@ -273,6 +341,20 @@ public final class DebugScreens {
             {StationAnchorMenu.UPKEEP, ANCHOR_UPKEEP}, {StationAnchorMenu.STATE, AnchorRules.HOLDING},
             {StationAnchorMenu.MAX_LOW, StationAnchorMenu.low(ANCHOR_MAX_BLOCKS)}, {StationAnchorMenu.MAX_HIGH, StationAnchorMenu.high(ANCHOR_MAX_BLOCKS)},
             {StationAnchorMenu.SWITCH, 1}, {StationAnchorMenu.LOW_SHARE, StationAnchorMenu.thousandths(0.25)}};
+
+    /** {@code numbers} with the data slot {@code slot} given {@code value}: a look that changes one number leaves the rest of the picture as it is. */
+    static int[][] with(int[][] numbers, int slot, int value) {
+        int[][] changed = new int[numbers.length][];
+        boolean found = false;
+        for (int i = 0; i < numbers.length; i++) {
+            found |= numbers[i][0] == slot;
+            changed[i] = numbers[i][0] == slot ? new int[] {slot, value} : numbers[i];
+        }
+        if (!found) {
+            throw new IllegalArgumentException("data slot " + slot + " is not one the picture sets");
+        }
+        return changed;
+    }
 
     private static void setNumbers(AbstractContainerMenu menu, int[][] numbers) {
         for (int[] number : numbers) {
@@ -327,17 +409,20 @@ public final class DebugScreens {
      */
     static final BlockPos BACKUP_CORE_AT = BlockPos.ZERO;
 
-    /** A core as the server would send it, standing at {@link #BACKUP_CORE_AT}. */
-    private static Screen backupCore(Minecraft mc) {
+    /**
+     * A core as the server would send it, standing at {@link #BACKUP_CORE_AT}. With {@code skyLight} the screen reads that light in place of the
+     * place's own, which may not be loaded and so reads dark whatever it is.
+     */
+    private static Screen backupCore(Minecraft mc, @javax.annotation.Nullable Integer skyLight) {
         BackupCoreBlockEntity core = new BackupCoreBlockEntity(BACKUP_CORE_AT, ModBlocks.BACKUP_CORE.get().defaultBlockState());
         core.setName(BACKUP_CORE_NAME);
-        core.setCharges(2);
+        core.setCharges(BACKUP_CORE_CHARGES);
         // The sunlight progress has no setter: it reaches a client in the update tag, as the server sends it.
         HolderLookup.Provider registries = mc.level.registryAccess();
         CompoundTag tag = core.saveCustomOnly(registries);
         tag.putInt("sun_progress", backupCoreSunProgress(Config.CORE_SUN_TICKS.get()));
         core.loadWithComponents(tag, registries);
-        return BackupCoreScreen.picture(core);
+        return BackupCoreScreen.picture(core, skyLight);
     }
 
     /** Three fifths of the way to a core's next charge. The progress counts light-ticks: a full charge is the config's ticks times full sky light. */
@@ -360,15 +445,20 @@ public final class DebugScreens {
             {3000, -2200, ProbeChart.RELAY_LIT}, {-4200, 1500, ProbeChart.RELAY_DARK}, {-1800, -3900, ProbeChart.SHELL}, {900, 2400, ProbeChart.WRECK}};
 
     /** The launcher's menu on the client, with the payload and casing in and every coil, over the player's own slots. */
-    private static ProbeMenu probeMenu(Minecraft mc) {
+    private static ProbeMenu probeMenu(Minecraft mc, boolean blind) {
         ProbeMenu menu = new ProbeMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
-        setNumbers(menu, PROBE_NUMBERS);
+        setNumbers(menu, blind ? probeNumbers(true) : PROBE_NUMBERS);
         menu.getSlot(ProbeMenu.PAYLOAD_SLOT).set(new ItemStack(ModItems.RELAY.get()));
         menu.getSlot(ProbeMenu.CASING_SLOT).set(new ItemStack(ModItems.PROBE_CASING.get()));
         for (int coil = 0; coil < ProbeLauncherBlockEntity.COIL_SLOTS; coil++) {
             menu.getSlot(ProbeMenu.COILS_START + coil).set(new ItemStack(ModItems.LAUNCHER_COIL.get()));
         }
         return menu;
+    }
+
+    /** The launcher's numbers as they are with its Blind switch {@code blind}: the three aim boxes give way to a heading and an elevation. */
+    static int[][] probeNumbers(boolean blind) {
+        return with(PROBE_NUMBERS, ProbeMenu.BLIND, blind ? 1 : 0);
     }
 
     /** What the server answers to the Map button: where the launcher is, and the marks round it as x, z and kind. */
@@ -381,8 +471,8 @@ public final class DebugScreens {
     }
 
     /** The launcher's screen over the made-up menu, with the map open when {@code chart} is given. */
-    private static Screen probe(Minecraft mc, ProbeChartPayload chart) {
-        return ProbeScreen.picture(probeMenu(mc), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
+    private static Screen probe(Minecraft mc, ProbeChartPayload chart, boolean blind) {
+        return ProbeScreen.picture(probeMenu(mc, blind), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
     }
 
     /** A Fabricator's numbers as its menu's client side holds them: the front job 60% done and working on Forge Energy, with room in the output. */
@@ -415,16 +505,27 @@ public final class DebugScreens {
         return List.of(iron, iron, iron, ItemStack.EMPTY, stick, ItemStack.EMPTY, ItemStack.EMPTY, stick, ItemStack.EMPTY);
     }
 
-    /** The Fabricator over its made-up menu: five stacks in the output, a full queue and a pickaxe laid out, on its Grid or on its list. */
-    private static Screen fabricator(Minecraft mc, boolean grid) {
+    /**
+     * The Fabricator's numbers for what its status line says: working through the queue (the plain picture), an empty queue ({@code idle}: no job
+     * part done) or a job with no room for its output ({@code full}: waiting).
+     */
+    static int[][] fabricatorNumbers(boolean idle, boolean full) {
+        int[][] numbers = idle ? with(with(FABRICATOR_NUMBERS, FabricatorMenu.PROGRESS, 0), FabricatorMenu.TOTAL, 0) : FABRICATOR_NUMBERS;
+        return full ? with(numbers, FabricatorMenu.WAITING, 1) : numbers;
+    }
+
+    /** The Fabricator over its made-up menu: five stacks in the output (every slot when it is full), a full queue (none when it is idle) and a pickaxe laid out, on its Grid or on its list. */
+    private static Screen fabricator(Minecraft mc, boolean grid, boolean idle, boolean full) {
         FabricatorMenu menu = new FabricatorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
-        setNumbers(menu, FABRICATOR_NUMBERS);
+        setNumbers(menu, fabricatorNumbers(idle, full));
         ItemStack[] output = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.BREAD, 64), new ItemStack(Items.TORCH, 37), new ItemStack(Items.PISTON),
                 new ItemStack(Items.GLASS_PANE, 16)};
-        for (int slot = 0; slot < output.length && slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
-            menu.getSlot(slot).set(output[slot].copy());
+        int stacks = full ? FabricatorBlockEntity.OUTPUT_SLOTS : Math.min(output.length, FabricatorBlockEntity.OUTPUT_SLOTS);
+        for (int slot = 0; slot < stacks; slot++) {
+            menu.getSlot(slot).set(output[slot % output.length].copy());
         }
-        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), grid);
+        List<FabricatorJob> jobs = idle ? List.of() : fabricatorJobs();
+        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), jobs, grid);
     }
 
     /**

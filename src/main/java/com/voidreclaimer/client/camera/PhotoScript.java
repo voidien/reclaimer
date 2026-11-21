@@ -140,7 +140,15 @@ public final class PhotoScript {
                         .executes(c -> {
                             com.voidreclaimer.client.debug.DebugScreens.open(StringArgumentType.getString(c, "name"));
                             return 1;
-                        })))
+                        })
+                        // A look the plain picture does not show: the Backup Core dark, a Probe Launcher blind, a Fabricator idle or full, a Monolith's archive line.
+                        .then(Commands.argument("state", StringArgumentType.word())
+                                .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        com.voidreclaimer.client.debug.DebugScreens.states(StringArgumentType.getString(c, "name")), builder))
+                                .executes(c -> {
+                                    com.voidreclaimer.client.debug.DebugScreens.open(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "state"));
+                                    return 1;
+                                }))))
                 .then(Commands.literal("overlay").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "on");
                     later(mc -> PhotoDebug.setOverlay(on));
