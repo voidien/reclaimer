@@ -33,6 +33,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.GONDOLA_HULL.get());
         tag(ModBlocks.PYLON_DRIVERS).add(ModBlocks.QUANTUM_RECEIVER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HEATER.get());
+        // A lit Heater heats an Encased Fan's air for blasting as a Blaze Burner does: Create takes a tagged block with a heat level at
+        // least fading. Deep space has no lava and no Blaze, so nothing else can (the survival run check of 2026-11-21, row
+        // n1121b-heater-fan-blasting).
+        tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "fan_processing_catalysts/blasting")))
+                .add(ModBlocks.HEATER.get());
+        // A fan's air passes through it, as through a Blaze Burner: a full block would stop the air short of what it is to blast.
+        tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "fan_transparent")))
+                .add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get(), ModBlocks.DUST_TANK.get(), ModBlocks.STORAGE_LINK_CABLE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
