@@ -82,6 +82,7 @@ public final class WarmRuns {
             "com.voidreclaimer.link.Outboxes",
             "com.voidreclaimer.link.ShellReach",
             "com.voidreclaimer.link.ShellRecovery",
+            "com.voidreclaimer.network.PlayerCache",
             "com.voidreclaimer.ship.DockingAutopilots",
             "com.voidreclaimer.ship.HelmSeats",
             "com.voidreclaimer.ship.MagClamps",
@@ -89,8 +90,6 @@ public final class WarmRuns {
             "com.voidreclaimer.ship.jump.Jumps",
             "com.voidreclaimer.ship.motion.ShipSpeedLimit",
             "com.voidreclaimer.ship.motion.ShipSweeper",
-            "com.voidreclaimer.space.GravitySync",
-            "com.voidreclaimer.space.SpinSync",
             "com.voidreclaimer.station.Stations");
     private static int run;
     /** The run each ship was first seen in, by its id. */

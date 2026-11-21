@@ -1,0 +1,81 @@
+package com.voidreclaimer.network;
+
+import com.voidreclaimer.VoidReclaimer;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import javax.annotation.Nullable;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+
+/**
+ * What the server last told each player, kept for as long as the player is there (the owner's ideas {@code n1119i-near-sender} and
+ * {@code i112}, taken as "a helper and the two senders", 2026-11-21). A sender that sends a player only what changed keeps one of these:
+ * {@code GravitySync} and {@code SpinSync}. Every cache made with {@link #create} forgets a player who logs out, so that a player who
+ * comes back is told everything again (its game forgot it all as it left), and is emptied when the server stops, so a cache never
+ * carries one world's players into the next in a game that opens another.
+ *
+ * <p>One subscriber here clears every cache, so a sender has no listeners of its own to forget. Server thread only, as the senders'
+ * ticks and these events are; a cache made from another thread is still registered safely. The clearing itself names no game object but a UUID,
+ * so it is unit tested ({@link #forgetEverywhere}, {@link #clearEverything}).
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class PlayerCache<T> {
+    /** Every cache {@link #create made}, for as long as the game runs: a cache is held by its sender's static field. */
+    private static final List<PlayerCache<?>> ALL = new CopyOnWriteArrayList<>();
+
+    private final Map<UUID, T> told = new HashMap<>();
+
+    private PlayerCache() {}
+
+    /** A new cache, forgotten per player at logout and emptied at the server's stop. Keep it in a static final field. */
+    public static <T> PlayerCache<T> create() {
+        PlayerCache<T> cache = new PlayerCache<>();
+        ALL.add(cache);
+        return cache;
+    }
+
+    /** What {@code player} was last told, or null when it has been told nothing since it came. */
+    @Nullable
+    public T get(UUID player) {
+        return told.get(player);
+    }
+
+    /** Records that {@code player} was told {@code value}. */
+    public void put(UUID player, T value) {
+        told.put(player, value);
+    }
+
+    /** How many players have something recorded. */
+    public int size() {
+        return told.size();
+    }
+
+    /** Forgets {@code player} in every cache: a player who logs out is told everything again when it comes back. */
+    static void forgetEverywhere(UUID player) {
+        for (PlayerCache<?> cache : ALL) {
+            cache.told.remove(player);
+        }
+    }
+
+    /** Empties every cache. */
+    static void clearEverything() {
+        for (PlayerCache<?> cache : ALL) {
+            cache.told.clear();
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        forgetEverywhere(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        clearEverything();
+    }
+}
