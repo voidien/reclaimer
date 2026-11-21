@@ -349,7 +349,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
-        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
+        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
+        add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
         add(ModItems.SURVEY_PROBE.get(), "Survey Probe");
