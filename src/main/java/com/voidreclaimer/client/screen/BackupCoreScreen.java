@@ -31,6 +31,9 @@ public final class BackupCoreScreen extends Screen {
     private final BlockPos pos;
     /** A made-up core to show in place of the world's (the picture of {@code /vrphoto screen}), or null for the real screen. */
     private BackupCoreBlockEntity shown;
+    /** The sky light to read in place of the one at the core's place (the picture's "dark" and "sunlit" looks), or null to read the place's own. */
+    @javax.annotation.Nullable
+    private Integer shownSkyLight;
     private EditBox nameBox;
     /** The name as typed, kept when the screen is laid out again (a resize); null until the player types. */
     private String typed;
@@ -46,10 +49,12 @@ public final class BackupCoreScreen extends Screen {
     /**
      * The screen over a core that stands in no world, as {@code /vrphoto screen backup_core} shows it (i072): it reads this core, not the
      * one at its place, and stays open without one. The Rename and Charge buttons still send their orders, for a core that does not exist.
+     * With {@code skyLight}, the line that says why the bar is still reads that light, not the place's (which may not be loaded, and so is dark).
      */
-    public static BackupCoreScreen picture(BackupCoreBlockEntity core) {
+    public static BackupCoreScreen picture(BackupCoreBlockEntity core, @javax.annotation.Nullable Integer skyLight) {
         BackupCoreScreen screen = new BackupCoreScreen(core.getBlockPos());
         screen.shown = core;
+        screen.shownSkyLight = skyLight;
         return screen;
     }
 
@@ -152,7 +157,8 @@ public final class BackupCoreScreen extends Screen {
             graphics.drawString(font, charge.get(), left + 10, y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, false);
             y += 10;
         }
-        var dark = CoreCharging.whyNoSun(core.charges(), com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
+        var dark = CoreCharging.whyNoSun(core.charges(),
+                shownSkyLight != null ? shownSkyLight : com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
         if (dark.isPresent()) {
             graphics.drawString(font, dark.get(), left + 10, y, Kit.CAUTION, false);
         }

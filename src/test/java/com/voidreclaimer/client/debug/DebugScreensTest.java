@@ -319,4 +319,104 @@ class DebugScreensTest {
         assertEquals(AnchorRules.HOLDING, number(numbers, StationAnchorMenu.STATE), "the picture shows the Anchor holding, which is the state with the most text");
         assertTrue(AnchorRules.secondsLeft(DebugScreens.ANCHOR_RESERVE, DebugScreens.ANCHOR_UPKEEP) >= 0, "a holding Anchor with an upkeep says how long it lasts");
     }
+
+    @Test
+    void everyStateIsOneWordSaidOncePerScreenWithAWordAboutIt() {
+        int withStates = 0;
+        for (DebugScreens.Entry entry : DebugScreens.ENTRIES) {
+            Set<String> seen = new HashSet<>();
+            for (DebugScreens.State state : entry.states()) {
+                assertTrue(state.name().matches("[a-z_]+"), entry.name() + " " + state.name() + " is not one lower-case word, which the command takes");
+                assertTrue(seen.add(state.name()), entry.name() + " lists the state " + state.name() + " twice");
+                assertFalse(state.about().isBlank(), entry.name() + " " + state.name() + " says nothing about what it shows");
+            }
+            assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
+            withStates += entry.states().isEmpty() ? 0 : 1;
+        }
+        assertEquals(4, withStates, "the monolith, the backup core, the probe and the fabricator take a state: the row n1118c-vrphoto-state asks for these four");
+        assertEquals(List.of(), DebugScreens.states("no_such_screen"));
+    }
+
+    @Test
+    void theDebugCommandsDocListsEveryState() throws IOException {
+        String row = Files.readAllLines(root().resolve("docs/debug-commands.md")).stream()
+                .filter(line -> line.startsWith("| `screen`, `screen NAME` |")).findFirst().orElse("");
+        for (DebugScreens.Entry entry : DebugScreens.ENTRIES) {
+            for (DebugScreens.State state : entry.states()) {
+                assertTrue(row.contains("`" + state.name() + "`"), "`" + entry.name() + " " + state.name() + "` is a look /vrphoto screen takes but the `screen` row of docs/debug-commands.md does not say it");
+            }
+        }
+    }
+
+    @Test
+    void theMonolithHasALookForEveryStateItsArchiveLineCanBeIn() {
+        List<String> words = DebugScreens.states("monolith");
+        List<String> archive = java.util.Arrays.stream(Archives.State.values()).map(state -> state.name().toLowerCase(java.util.Locale.ROOT)).toList();
+        assertEquals(archive, words, "the archive line says one thing for each Archives.State: each wants a look, or the line is never seen");
+        for (Archives.State state : Archives.State.values()) {
+            int[][] numbers = DebugScreens.monolithNumbers(state);
+            assertEquals(state.ordinal(), number(numbers, MonolithMenu.ARCHIVE_STATE), state + ": the look is not the state it is named for");
+            assertEquals(DebugScreens.MONOLITH_NUMBERS.length, numbers.length);
+            for (int[] plain : DebugScreens.MONOLITH_NUMBERS) {
+                boolean shortOfShards = state == Archives.State.NEEDS_SHARDS && plain[0] == MonolithMenu.SHARDS;
+                if (plain[0] != MonolithMenu.ARCHIVE_STATE && !shortOfShards) {
+                    assertEquals(plain[1], number(numbers, plain[0]), state + ": the look changed slot " + plain[0] + ", which it should leave as the plain picture has it");
+                }
+            }
+        }
+    }
+
+    @Test
+    void theNeedsShardsLookHoldsFewerShardsThanALogTakes() {
+        int held = number(DebugScreens.monolithNumbers(Archives.State.NEEDS_SHARDS), MonolithMenu.SHARDS);
+        assertEquals(DebugScreens.SHARDS_SHORT, held);
+        assertTrue(held < 1, "a line that says " + held + " of a log's shards (the config's least is 1) is not one that needs shards: the picture read \"12 of 4 shards\" before");
+        assertEquals(12, number(DebugScreens.monolithNumbers(Archives.State.IDLE), MonolithMenu.SHARDS), "the other looks keep the plain picture's shards");
+    }
+
+    @Test
+    void withChangesTheOneSlotAndRefusesASlotThePictureDoesNotSet() {
+        int[][] numbers = {{0, 5}, {2, 7}};
+        int[][] changed = DebugScreens.with(numbers, 2, 9);
+        assertEquals(9, number(changed, 2));
+        assertEquals(5, number(changed, 0));
+        assertEquals(7, number(numbers, 2), "the plain picture's numbers are left alone");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> DebugScreens.with(numbers, 1, 3));
+    }
+
+    @Test
+    void theBlindLauncherIsTheReadyOneWithItsSwitchOn() {
+        int[][] blind = DebugScreens.probeNumbers(true);
+        assertEquals(1, number(blind, ProbeMenu.BLIND), "blind swaps the three aim boxes for a heading");
+        assertEquals(0, number(DebugScreens.probeNumbers(false), ProbeMenu.BLIND));
+        for (int[] plain : DebugScreens.PROBE_NUMBERS) {
+            if (plain[0] != ProbeMenu.BLIND) {
+                assertEquals(plain[1], number(blind, plain[0]), "the blind look changed slot " + plain[0]);
+            }
+        }
+        assertTrue(number(blind, ProbeMenu.COMPASS) >= 0 && number(blind, ProbeMenu.COMPASS) < 360, "the heading it shows is a compass heading");
+        assertTrue(Math.abs(number(blind, ProbeMenu.ELEVATION)) <= 90, "the elevation it shows is between straight up and straight down");
+    }
+
+    @Test
+    void theFabricatorsLooksChangeOnlyWhatTheirStatusLineReads() {
+        int[][] plain = DebugScreens.fabricatorNumbers(false, false);
+        assertEquals(0, number(plain, FabricatorMenu.WAITING));
+        int[][] full = DebugScreens.fabricatorNumbers(false, true);
+        assertEquals(1, number(full, FabricatorMenu.WAITING), "waiting is the Output full line");
+        assertEquals(number(plain, FabricatorMenu.PROGRESS), number(full, FabricatorMenu.PROGRESS), "a full output holds the job where it was");
+        assertEquals(number(plain, FabricatorMenu.POWERED), number(full, FabricatorMenu.POWERED));
+        int[][] idle = DebugScreens.fabricatorNumbers(true, false);
+        assertEquals(0, number(idle, FabricatorMenu.WAITING), "the Idle line is only for a queue with nothing in it, not one that waits");
+        assertEquals(0, number(idle, FabricatorMenu.PROGRESS), "an idle Fabricator has no job part done");
+        assertEquals(0, number(idle, FabricatorMenu.TOTAL));
+    }
+
+    @Test
+    void theBackupCoresDarkLookIsDarkAndItsSunlitLookIsNot() {
+        assertEquals(List.of("dark", "sunlit"), DebugScreens.states("backup_core"));
+        assertTrue(DebugScreens.BACKUP_CORE_CHARGES < CoreCharging.MAX_CHARGES, "a full core says nothing about the sun");
+        assertTrue(CoreCharging.whyNoSun(DebugScreens.BACKUP_CORE_CHARGES, DebugScreens.BACKUP_CORE_DARK_SKY).isPresent(), "the dark look shows the line that says why the bar is still");
+        assertTrue(CoreCharging.whyNoSun(DebugScreens.BACKUP_CORE_CHARGES, DebugScreens.BACKUP_CORE_SUNLIT_SKY).isEmpty(), "the sunlit look shows no such line");
+    }
 }
