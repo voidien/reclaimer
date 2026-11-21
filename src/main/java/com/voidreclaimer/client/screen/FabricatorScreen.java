@@ -755,13 +755,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                     formatSeconds(ready.ticks() / 20.0)));
             colour = Kit.TEXT;
         } else if (treeQuote instanceof TreeRecipes.Quote.Cannot cannot) {
-            lines.add(Fabricator.cannotText(cannot.why()));
+            lines.add(Fabricator.cannotText(cannot.why(), menu.far() != null, pay()));
             colour = Kit.CAUTION;
         } else if (treeQuote instanceof TreeRecipes.Quote.NoRoom) {
             lines.add(Component.translatable("message.void_reclaimer.fabricator.tree.no_room"));
             colour = Kit.CAUTION;
         } else if (treeQuote instanceof TreeRecipes.Quote.Short) {
-            lines.add(Component.translatable("message.void_reclaimer.fabricator.missing_items"));
+            lines.add(Component.translatable(Fabricator.refusalKey(com.voidreclaimer.fabricator.FabricatorRules.Result.MISSING_ITEMS, menu.far() != null, pay())));
             colour = Kit.CAUTION;
         }
         int lineY = y + 22;
