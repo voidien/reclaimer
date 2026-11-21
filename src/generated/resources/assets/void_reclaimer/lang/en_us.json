@@ -1382,6 +1382,7 @@
   "message.void_reclaimer.helper.watch.forming": "Watch drone at %s: weather forming, about %s s away",
   "message.void_reclaimer.helper.watch.over": "Watch drone at %s: %s is over",
   "message.void_reclaimer.helper.watch.rocks": "Watch drone at %s: %s rocks on course",
+  "message.void_reclaimer.helper.watch.rocks_one": "Watch drone at %1$s: 1 rock on course",
   "message.void_reclaimer.helper.watch.warning": "Watch drone at %s: %s in %s s, take cover",
   "message.void_reclaimer.helper.watch_set": "Watch job set: it watches from the Charging Pad at %s %s %s. Release the drone.",
   "message.void_reclaimer.holo.source": "Showing: %s",

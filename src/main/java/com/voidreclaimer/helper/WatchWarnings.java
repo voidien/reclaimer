@@ -103,13 +103,19 @@ public final class WatchWarnings {
     /** The line a warning reads, naming the pad so a player with several watch drones knows which. */
     static Component line(ServerLevel level, BlockPos pad, Kind kind, Optional<ResourceLocation> weather, int seconds, int rocks) {
         String at = pad.getX() + " " + pad.getY() + " " + pad.getZ();
-        String key = KEY + kind.name().toLowerCase(Locale.ROOT);
+        String key = key(kind, rocks);
         return switch (kind) {
             case FORMING -> Component.translatable(key, at, seconds);
             case ROCKS -> Component.translatable(key, at, rocks);
             case WARNING, ACTIVE -> Component.translatable(key, at, name(level, weather), seconds);
             case OVER -> Component.translatable(key, at, name(level, weather));
         };
+    }
+
+    /** The lang key a warning reads by. The rocks line has its own for one rock, so it says "1 rock on course", not "1 rocks". */
+    static String key(Kind kind, int rocks) {
+        String key = KEY + kind.name().toLowerCase(Locale.ROOT);
+        return kind == Kind.ROCKS && rocks == 1 ? key + "_one" : key;
     }
 
     private static Component name(ServerLevel level, Optional<ResourceLocation> weather) {
