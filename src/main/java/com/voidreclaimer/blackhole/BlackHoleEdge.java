@@ -1,6 +1,7 @@
 package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.api.event.BlackHoleCrossedEvent;
 import com.voidreclaimer.core.DeathMarker;
@@ -8,8 +9,6 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.space.ModDimensions;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -22,8 +21,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -55,7 +52,7 @@ public final class BlackHoleEdge {
     }
 
     /** Where each player's middle was at their last tick. Server thread only. */
-    private static final Map<UUID, Last> LAST = new HashMap<>();
+    private static final PlayerCache<Last> LAST = PlayerCache.create();
 
     private BlackHoleEdge() {}
 
@@ -106,15 +103,5 @@ public final class BlackHoleEdge {
         double length = path.lengthSqr();
         double along = length == 0.0 ? 0.0 : Math.clamp(centre.subtract(from).dot(path) / length, 0.0, 1.0);
         return from.add(path.scale(along)).distanceToSqr(centre) <= edge * edge;
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        LAST.clear();
     }
 }

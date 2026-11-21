@@ -1,6 +1,7 @@
 package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
@@ -9,10 +10,7 @@ import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,8 +18,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -38,9 +34,9 @@ public final class BlackHoleWatch {
     public static final double WARN = 1.5;
     private static final int EVERY_TICKS = 20;
     /** What each player was last told. Server thread only. */
-    private static final Map<UUID, BlackHoleNearPayload> TOLD = new HashMap<>();
+    private static final PlayerCache<BlackHoleNearPayload> TOLD = PlayerCache.create();
     /** The found black holes each player was last told of. Server thread only. */
-    private static final Map<UUID, KnownBlackHolesPayload> TOLD_KNOWN = new HashMap<>();
+    private static final PlayerCache<KnownBlackHolesPayload> TOLD_KNOWN = PlayerCache.create();
 
     private BlackHoleWatch() {}
 
@@ -131,18 +127,5 @@ public final class BlackHoleWatch {
                 PacketDistributor.sendToPlayer(player, known);
             }
         }
-    }
-
-    /** A player who comes back is told again: their client forgot it as they left. */
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        TOLD.remove(event.getEntity().getUUID());
-        TOLD_KNOWN.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        TOLD.clear();
-        TOLD_KNOWN.clear();
     }
 }

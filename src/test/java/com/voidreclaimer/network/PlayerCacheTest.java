@@ -15,8 +15,8 @@ class PlayerCacheTest {
     void whatAPlayerWasToldIsReadBackAndAnotherPlayerWasToldNothing() {
         PlayerCache<String> cache = PlayerCache.create();
         assertNull(cache.get(A), "nothing told yet");
-        cache.put(A, "first");
-        cache.put(A, "second");
+        assertNull(cache.put(A, "first"), "nothing was told before");
+        assertEquals("first", cache.put(A, "second"), "put gives what was told before");
         assertEquals("second", cache.get(A), "the last thing told");
         assertNull(cache.get(B), "another player");
         assertEquals(1, cache.size());
