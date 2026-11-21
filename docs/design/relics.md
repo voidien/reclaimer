@@ -34,7 +34,7 @@ Dust, scrap that salvages to dust, components (plates, motors and circuits in ev
 - **Cargo Hold** (ship wrecks): 5 rows of slots and a mass of 3.
 - **Cutting Torch** (any wreck): 25 through rock, where a drill does 10, and three times the wear.
 - **Mind's Eye** (AI wrecks): an Ore Prospector at twice the range, plus a Relic Scanner's marks for nothing, every 5 seconds, and it drains `relics.eyeEnergy` (0.5) a second while fitted.
-- **Seed Vault** (large ship wrecks and up): a mass of 4, and a Spire within `relics.seedVaultRange` (64) of it pulses twice as fast.
+- **Seed Vault** (large ship wrecks and up): a mass of 4, and a Spire within `relics.seedVaultRange` (64) of it pulses twice as fast. Its schematic's log is the Greenhouse's story hook (the approved `n1118g-ox-seed-vault`, 2026-11-21): the seeds were kept for glass domes that would grow air again. The Greenhouse still opens on its own, with the Spire (the owner's note on that row).
 
 ## Artifacts
 Parts from wrecks, one of a kind, as the owner asked (https://claude.ai/artifact/5zcQze4Fny9t8PCv4U2Lsg). Any tool, thruster, core, storage, sensor or body section can be one, from `#void_reclaimer:artifact_bases`, up to the tier a wreck's size allows.

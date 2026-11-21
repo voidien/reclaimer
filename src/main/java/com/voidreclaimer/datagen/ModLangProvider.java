@@ -550,7 +550,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.schematic_seed_vault", "Seed Vault");
         add("milestone.void_reclaimer.schematic_seed_vault.hint", "Find its schematic in a wreck");
         add("log.void_reclaimer.schematic_seed_vault.title", "Schematic: Seed Vault");
-        add("log.void_reclaimer.schematic_seed_vault.text", "Sealed, and still cold. The Replicator can make one now.");
+        // The greenhouse's story hook (n1118g-ox-seed-vault): the seeds were kept for the domes that would grow air. The greenhouse still opens on its own.
+        add("log.void_reclaimer.schematic_seed_vault.text", "Sealed, and still cold. The seeds were kept for glass domes that would grow air again, once there was a world to breathe it. The Replicator can make one now.");
         add("artifact_trait.void_reclaimer.faster", "Faster");
         add("artifact_trait.void_reclaimer.thrifty", "Thrifty");
         add("artifact_trait.void_reclaimer.enduring", "Enduring");
@@ -746,6 +747,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
+        // The vessel's blocks near the load that wears them (n1118c-hud-ship-g): the load, then the limit, in g.
+        add("hud.void_reclaimer.pilot.hull_load", "HULL LOAD %s OF %s g");
+        add("hud.void_reclaimer.pilot.hull_load.short", "HULL %s g");
         add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the vessel");
         add("message.void_reclaimer.aim_steering", "Helm steering: the vessel swings to where you look");
         add("message.void_reclaimer.thrusters_off", "Thrusters: OFF. You walk, jump and drift.");

@@ -2,9 +2,9 @@ package com.voidreclaimer.space;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.GravityFieldsPayload;
+import com.voidreclaimer.network.PlayerCache;
 import io.netty.buffer.ByteBuf;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,8 +24,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -199,8 +197,8 @@ public final class GravitySync {
      */
     public record Told(ResourceKey<Level> dimension, Set<Sent> fields, Map<UUID, Far> far, long tick, long firstTick, int sends) {}
 
-    /** What each player was last sent. Server thread only. */
-    private static final Map<UUID, Told> TOLD = new HashMap<>();
+    /** What each player was last sent, forgotten at logout and at the server's stop ({@link PlayerCache}). Server thread only. */
+    private static final PlayerCache<Told> TOLD = PlayerCache.create();
 
     private GravitySync() {}
 
@@ -340,16 +338,5 @@ public final class GravitySync {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             tell(player);
         }
-    }
-
-    /** A player who comes back is sent its fields again: its game forgot them as it left. */
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        TOLD.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        TOLD.clear();
     }
 }

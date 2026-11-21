@@ -12,7 +12,7 @@ src/main/java/com/voidreclaimer/
 ├── registry/                     DeferredRegisters: ModBlocks, ModItems, ModBlockEntities,
 │                                 ModEntities, ModAttachments, ModDataComponents, ModMenus,
 │                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs
-├── network/                      CustomPacketPayload records + ModPayloads registrar
+├── network/                      CustomPacketPayload records + ModPayloads registrar; PlayerCache (what a sender last told each player, forgotten at logout and server stop)
 ├── space/                        Phase 1: dimension keys, spawn/respawn, dimension lock, zero-G, void boundary
 │   └── hold/                     bodies held in a ship's frame (the hybrid on Sable): the sweep in the ship's coordinates, holds
 ├── energy/                       Phase 1: per-player energy (replaces hunger), sunlight charging
