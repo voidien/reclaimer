@@ -258,6 +258,8 @@
     "back": "fly_back",
     "strafe_left": "fly_left",
     "strafe_right": "fly_right",
+    "walk": "menace_walk",
+    "run": "menace_run",
     "module_work": "swing_tool"
   }
 }

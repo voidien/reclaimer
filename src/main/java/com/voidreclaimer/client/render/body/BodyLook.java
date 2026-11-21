@@ -74,7 +74,9 @@ public final class BodyLook {
     /** What the body is doing, for the animation controller. {@link #animation()} is the pose key in rig files and specs. */
     public enum Pose {
         IDLE("idle"), THRUST("thrust"), BRAKE("brake"), LOW_POWER("low_power"), BACK("back"),
-        STRAFE_LEFT("strafe_left"), STRAFE_RIGHT("strafe_right");
+        STRAFE_LEFT("strafe_left"), STRAFE_RIGHT("strafe_right"),
+        /** On the ground (in a gravity field, or on a deck) and going somewhere on its own legs: a walker's walk, and its run while sprinting. */
+        WALK("walk"), RUN("run");
 
         private final String animation;
 
@@ -101,13 +103,16 @@ public final class BodyLook {
 
     /**
      * Pose keys to try, in order, for a pose a rig may not have an animation for: sideways and backward flight fall back to
-     * thrust, everything falls back to idle.
+     * thrust, a run falls back to a walk, everything falls back to idle.
      */
     public static List<String> fallbacks(Pose pose) {
         List<String> keys = new ArrayList<>();
         keys.add(pose.animation());
         if (pose == Pose.STRAFE_LEFT || pose == Pose.STRAFE_RIGHT || pose == Pose.BACK) {
             keys.add(Pose.THRUST.animation());
+        }
+        if (pose == Pose.RUN) {
+            keys.add(Pose.WALK.animation());
         }
         if (pose != Pose.IDLE) {
             keys.add(Pose.IDLE.animation());
@@ -155,8 +160,21 @@ public final class BodyLook {
      *                  keeps the thrust pose instead of dropping to idle once the speed stops changing
      */
     public static Pose pose(double speed, double previousSpeed, boolean lowPower, double forward, double lateral, boolean thrusting) {
+        return pose(speed, previousSpeed, lowPower, forward, lateral, thrusting, false, false);
+    }
+
+    /**
+     * What the body is doing. A body that {@code walking} (on the ground and going somewhere by its own legs, which the caller decides: a body
+     * standing on a moving deck is not walking) and is moving at all walks, or runs when {@code sprinting}, whichever way it faces and
+     * however the speed is changing: a walker's start and stop are its gait, not thrust and brake.
+     */
+    public static Pose pose(double speed, double previousSpeed, boolean lowPower, double forward, double lateral, boolean thrusting,
+            boolean walking, boolean sprinting) {
         if (lowPower) {
             return Pose.LOW_POWER;
+        }
+        if (walking && speed > REST_SPEED) {
+            return sprinting ? Pose.RUN : Pose.WALK;
         }
         if (speed > REST_SPEED) {
             if (Math.abs(lateral) > DIRECTION_SHARE * speed) {

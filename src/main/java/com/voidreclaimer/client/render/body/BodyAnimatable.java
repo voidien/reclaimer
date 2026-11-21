@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render.body;
 
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.ArrayList;
@@ -127,7 +128,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             motion.tick = wearer.tickCount;
             float yaw = wearer instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.of(player).yaw() : wearer.getYRot();
             BodyLook.Pose now = BodyLook.pose(motion.speed, motion.previousSpeed, lowPower(wearer),
-                    BodyLook.forward(step.x, step.z, yaw), BodyLook.lateral(step.x, step.z, yaw), thrusting(wearer));
+                    BodyLook.forward(step.x, step.z, yaw), BodyLook.lateral(step.x, step.z, yaw), thrusting(wearer), walking(wearer), wearer.isSprinting());
             if (now != motion.pose && (wearer.tickCount >= motion.heldUntil || now == BodyLook.Pose.LOW_POWER)) {
                 motion.pose = now;
                 motion.heldUntil = wearer.tickCount + HOLD_TICKS;
@@ -155,6 +156,22 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             return host.role().dormant();
         }
         return wearer instanceof Player player && !Energy.canPowerSystems(player);
+    }
+
+    /**
+     * Whether the wearer is walking: on the ground and going somewhere by their own legs. For the local player a movement key says so, so a body
+     * standing still on a moving deck is not walking; another player's steady motion on the ground counts.
+     */
+    private static boolean walking(LivingEntity wearer) {
+        if (!wearer.onGround()) {
+            return false;
+        }
+        if (wearer instanceof net.minecraft.client.player.LocalPlayer local) {
+            // Vanilla's movement keys while the thrusters are off (a walker's own legs), the flight keys otherwise.
+            FlightInput flight = local.getData(ModAttachments.FLIGHT_INPUT);
+            return local.input.forwardImpulse != 0 || local.input.leftImpulse != 0 || flight.forwardAxis() != 0 || flight.strafeAxis() != 0;
+        }
+        return true;
     }
 
     /** The local player's held keys; other players' input isn't known here, so their steady motion counts as thrust. Hosts have no keys. */
