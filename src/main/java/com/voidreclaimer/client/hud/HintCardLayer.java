@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * The hint card (docs/design/ui.md, "Hints"): a kit card centred above the hotbar with the hint's title and text, which names the bound
- * keys. The server says when to show it and when the player has done what it teaches; it goes by itself after the hint's seconds times
+ * The hint card (docs/design/ui.md, "Hints"): a kit card centred above the hotbar, or right of the crosshair where centred it would
+ * reach it ({@link HintCardLayout#place}), with the hint's title and text, which names the bound keys. The server says when to show it and when the player has done what it teaches; it goes by itself after the hint's seconds times
  * the player's Notification Time. One at a time: a new hint replaces the card on show. It keeps over the hotbar while the stacks beside it
  * reach its height, as at a Helm ({@link HintCardLayout#width}).
  */
@@ -38,6 +38,10 @@ public final class HintCardLayer {
     private static List<FormattedCharSequence> text = List.of();
     /** The card width the lines were split for, or -1 to split them again. */
     private static int splitFor = -1;
+    /** Where the card goes, worked out once for a hint, a GUI size and whether the stacks beside the hotbar reach it. */
+    @Nullable
+    private static HintCardLayout.Place place;
+    private static long placedFor = Long.MIN_VALUE;
 
     static {
         // i102, 2026-11-12: leaving a world ends the card. The connection check in render already kept it out of the next world, but
@@ -48,6 +52,8 @@ public final class HintCardLayer {
             title = List.of();
             text = List.of();
             splitFor = -1;
+            place = null;
+            placedFor = Long.MIN_VALUE;
         });
     }
 
@@ -62,6 +68,8 @@ public final class HintCardLayer {
             lastFrameAt = shownAt;
             heldMs = 0;
             splitFor = -1;
+            place = null;
+            placedFor = Long.MIN_VALUE;
         } else if (payload.id().equals(showing)) {
             showing = null;
             connection = null;
@@ -88,7 +96,16 @@ public final class HintCardLayer {
             return;
         }
         Font font = mc.font;
-        int width = HintCardLayout.width(graphics.guiWidth(), graphics.guiHeight(), besideTop(mc, graphics.guiHeight()));
+        ResourceLocation id = showing;
+        int besideTop = besideTop(mc, graphics.guiHeight());
+        long key = ((long) graphics.guiWidth() << 32) | ((long) graphics.guiHeight() << 1) | (besideTop < graphics.guiHeight() - HintCardLayout.ABOVE ? 1 : 0);
+        if (place == null || key != placedFor) {
+            place = HintCardLayout.place(graphics.guiWidth(), graphics.guiHeight(), besideTop,
+                    w -> HintCardLayout.height(font.split(hint.title(id), HintCardLayout.textWidth(w)).size(),
+                            font.split(hint.text(id), HintCardLayout.textWidth(w)).size()));
+            placedFor = key;
+        }
+        int width = place.width();
         if (width != splitFor) {
             int textWidth = HintCardLayout.textWidth(width);
             title = font.split(hint.title(showing), textWidth);
@@ -101,7 +118,7 @@ public final class HintCardLayer {
             heldMs += frameMs;
             return;
         }
-        int x = (graphics.guiWidth() - width) / 2;
+        int x = place.x();
         int y = HintCardLayout.y(graphics.guiHeight(), height);
         Kit.card(graphics, x, y, width, height);
         int lineY = y + HintCardLayout.TOP;

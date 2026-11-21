@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
@@ -33,6 +34,42 @@ class KeepOutTest {
     void aWideLabelBesideTheMeterStillMovesUnderIt() {
         // A label centred on a mark just right of the meter reaches back over the meter's amounts.
         assertEquals(45, KeepOut.below(60, 20, 70, 9, List.of(METER), 1));
+    }
+
+    /** The signal corner at the top right of a 427 wide screen. */
+    private static final int[] SIGNAL = {367, 0, 427, 40};
+
+    @Test
+    void aWideBoxAtTheTopSlidesRightOfTheObjectiveWhereItFits() {
+        // Jade's box for the Steam Turbine at GUI 427: 200 wide, centred, reaching the objective.
+        assertEquals(106, KeepOut.aside(80, 50, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2));
+        assertEquals(80, KeepOut.aside(80, 80, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2), "under them all: stays");
+    }
+
+    @Test
+    void aBoxThatWouldNotFitBesideStaysForBelowToMove() {
+        assertEquals(20, KeepOut.aside(20, 30, 300, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2), "slid, it would reach the signal corner");
+        assertEquals(20, KeepOut.aside(20, 50, 330, 40, List.of(OBJECTIVE), 427, 2), "slid, it would leave the screen");
+        assertEquals(0, KeepOut.aside(0, 10, 427, 20, List.of(METER, SIGNAL), 427, 2), "pieces on both halves");
+    }
+
+    @Test
+    void aBoxTouchingTheRightCornerSlidesLeft() {
+        assertEquals(165, KeepOut.aside(250, 10, 200, 20, List.of(SIGNAL), 427, 2));
+    }
+
+    /** One of our toasts at the top right of a 427 wide screen. */
+    private static final int[] TOAST = {248, 0, 427, 40};
+
+    @Test
+    void aBoxGoesBesideAToastWhereItFitsAndNeverDownForIt() {
+        // Jade's "Scaffold" box at the top centre, its right end under the toast: it slides left of it and stays at the top.
+        assertArrayEquals(new int[] {146, 0}, KeepOut.place(164, 0, 100, 25, List.of(METER, OBJECTIVE), TOAST, 427, 2));
+        // The Backup Core's wider box can't fit between the meter and the toast. Under the toast it would go on down over the middle of
+        // the screen, so it stays at the top and the toast covers its end for its ten seconds.
+        assertArrayEquals(new int[] {125, 0}, KeepOut.place(125, 0, 176, 46, List.of(METER, OBJECTIVE), TOAST, 427, 2));
+        // With no toast, as aside and then below.
+        assertArrayEquals(new int[] {106, 50}, KeepOut.place(80, 50, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), null, 427, 2));
     }
 
     private static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces) {
