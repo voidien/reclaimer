@@ -57,4 +57,20 @@ class RecipeDescriptionTest {
             assertTrue(line.contains("Drone Hull") && line.contains("Core Mk II"), recipe + " says how it makes a Mech: " + line);
         }
     }
+
+    @Test
+    void aCoreAboveTheFirstSaysItsTierFirst() throws Exception {
+        // First-hour pass, 2026-11-21: the Replicator's detail box shows a line's first two rows and cuts the rest, and the Core Mk II's
+        // tier, the one reason to make it before a Mech, came last and was cut. The Mech Torso and the tier refusal point to it.
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(RecipeDescriptionTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        for (int tier = 2; tier <= 4; tier++) {
+            for (String core : new String[] {"core_mk" + tier, "solar_core_mk" + tier}) {
+                String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + core))).getAsString();
+                assertTrue(line.startsWith("Runs tier " + tier + " parts"), core + " says its tier first: " + line);
+            }
+        }
+    }
 }
