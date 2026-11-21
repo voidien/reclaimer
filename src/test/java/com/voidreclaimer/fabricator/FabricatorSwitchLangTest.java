@@ -97,4 +97,17 @@ class FabricatorSwitchLangTest {
             assertTrue(lang.has("screen.void_reclaimer.fabricator." + key), "no line for " + key);
         }
     }
+
+    /**
+     * A tree that fails for want of a saved pattern says how to save one, since a new player has none and the row's tooltip invites the
+     * right-click (first-hour pass, 2026-11-21): it names the star, and its count reads for one as for many ("1 short", not "1 are short").
+     */
+    @Test
+    void aTreeWithNoPatternSaysTheStarSavesOne() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        String line = lang.get("message.void_reclaimer.fabricator.tree.no_pattern").getAsString();
+        assertTrue(line.contains("star"), "the no-pattern line does not say the star saves a pattern: " + line);
+        assertTrue(!line.contains(" are ") && !line.contains(" is "), "the no-pattern line's count takes a verb, wrong for one or for many: " + line);
+        assertTrue(line.indexOf("%s") >= 0 && line.indexOf("%s") != line.lastIndexOf("%s"), "the no-pattern line lost the item or the count: " + line);
+    }
 }
