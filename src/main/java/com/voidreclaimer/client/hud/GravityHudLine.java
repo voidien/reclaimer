@@ -21,8 +21,8 @@ public final class GravityHudLine {
 
     static void piece(Player player, int room, List<HudPiece> out) {
         String share = share(player);
-        // At a Helm it takes the Leave Seat line's place, and gives way to the G-force meter there (HudSlots.leaveLineShows).
-        if (share != null && (!atHelm(player) || HudSlots.gravityShowsAtHelm(GForceHudLine.shows()))) {
+        // At a Helm it takes the Leave Seat line's place, and gives way to the hull row and the G-force meter there (HudSlots.leaveLineShows).
+        if (share != null && (!atHelm(player) || HudSlots.gravityShowsAtHelm(PilotHudLayer.hullWarns(player), GForceHudLine.shows()))) {
             out.add(HudPiece.fitted(room, COLOR, false, Component.translatable("hud.void_reclaimer.gravity", share)));
         }
     }

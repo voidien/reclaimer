@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.motion.ShipG;
 import com.voidreclaimer.ship.motion.ShipKeeper;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -295,13 +296,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * {@code ship.helmSpeedCap}), sent so the HUD can say when the cap, not the thrusters, holds the ship back; 0 where there is none.
      * {@code acceleration} is the most the thrusters can speed the ship up one way, in blocks a second squared: their strongest push
      * ({@link ThrustAllocator#strongestPush}) over the ship's mass, 0 when the mass is not known; the pilot's black hole row marks the
-     * vessel's own point of no return by it.
+     * vessel's own point of no return by it. {@code hullLoad} is the load the vessel's blocks feel, in g ({@link ShipG.Reading#load}, what
+     * wears them), and {@code hullLimit} what they hold before they wear (config {@code blockWear.gLimit}, 0 while G-force wear is off):
+     * the pilot's hull row warns from 70% of it (n1118c-hud-ship-g).
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
-                          String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration) {
+                          String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration, double hullLoad, double hullLimit) {
         public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
-                null, 0.0, 0.0);
+                null, 0.0, 0.0, 0.0, 0.0);
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
@@ -334,13 +337,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             buf.writeFloat((float) r.speedCap);
             buf.writeFloat((float) r.acceleration);
+            buf.writeFloat((float) r.hullLoad);
+            buf.writeFloat((float) r.hullLimit);
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
-                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat());
+                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat());
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -1330,7 +1335,18 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
                 Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
                 docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get(), acceleration(ThrustAllocator.strongestPush(model, frame),
-                ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()));
+                ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()), hullLoad(server, ship), hullLimit());
+    }
+
+    /** The load the vessel's blocks feel now, in g ({@link ShipG.Reading#load}, what wears them), for the pilot's hull row; 0 before it is read. */
+    private static double hullLoad(ServerLevel server, ServerSubLevel ship) {
+        ShipG.Reading read = ShipG.of(server, ship.getUniqueId());
+        return read == null ? 0.0 : read.load();
+    }
+
+    /** The load the vessel's blocks hold before they wear ({@code blockWear.gLimit}), or 0 while G-force wear is off. */
+    static double hullLimit() {
+        return Config.BLOCK_WEAR_ENABLED.get() ? Config.BLOCK_WEAR_G_LIMIT.get() : 0.0;
     }
 
     /**

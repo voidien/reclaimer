@@ -755,6 +755,8 @@
   "hud.void_reclaimer.pilot.fuel.short": "FUEL %s%%",
   "hud.void_reclaimer.pilot.heading": "HDG %s",
   "hud.void_reclaimer.pilot.holds": "%s %s",
+  "hud.void_reclaimer.pilot.hull_load": "HULL LOAD %s OF %s g",
+  "hud.void_reclaimer.pilot.hull_load.short": "HULL %s g",
   "hud.void_reclaimer.pilot.leave": "%s: LEAVE SEAT",
   "hud.void_reclaimer.pilot.leave.short": "%s: EXIT",
   "hud.void_reclaimer.pilot.left": "LEFT",
