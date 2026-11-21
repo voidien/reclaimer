@@ -205,14 +205,13 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 Not bugs: things built and tested but never seen, felt or heard in a client. Each closes with a look (`tools/client-test/quick.sh`, the `client-test` skill, `docs/debug-commands.md`).
 
-- The roll keys: 180 degrees a second, and a 270 degree roll with the Compact Gyro. (Roll speed; Compact Gyro, 2026-11-11)
+- The roll keys with the Compact Gyro: 270 degrees a second. Without it, 180 a second was seen by eye on 2026-11-20; the Gyro's rate couldn't be read from screenshots (`ideas-roll-readout`; idea `n1120z-roll-readout`). (Roll speed; Compact Gyro, 2026-11-11)
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12)
 - A played survival run from spawn to the Starship. (The Solar Tracker, 2026-11-08)
-- The Colossus at scale 5 in a client: its placeholder model (the Mech's rig; seen 2026-11-20 in the inventory and Body tabs and in the arena, `t14-ui-sweep-1120`), the Assembly view and the third-person camera. `/void_reclaimer body preset <player> colossus full`. (Colossus pieces, 2026-11-20)
 
 ## Fixed since (for the record)
 
@@ -275,6 +274,7 @@ Each line: the issue, then what fixed it.
 - Sand standing in zero-G stayed held when a field lit round it, and the full CI went red on it: `falling-retick` (70edb9d9d); the full CI has been green since (9020874e0, f401429c0, df63daaa1, b4c0891cc).
 - A body's stuck-in-blocks guards (held frame, carried, creative, flight record) had no tests: `BodyHarmGameTests`, `body-harm-held-test` (eb69f15b1).
 - The HUD turned red on a crash spike G-force did not harm: `gforce-crash`, G-force 3c (424949e0d).
+- The Colossus at scale 5 had not been seen in a client (its model, the Assembly view, the third-person camera): its model in the T14's `t14-ui-sweep-1120`, the rest in `colossus-camera-look` (2026-11-20).
 
 ### Gravity blocks and stations
 - A sneaking wrench no longer picked the Gravity Generator up: the wrench no longer swaps the shape (2026-11-15, `aScreenSetsTheGenerator`).

@@ -45,6 +45,15 @@ public final class BodyLook {
         return !upright(rig);
     }
 
+    /**
+     * The yaw a body's model faces when nothing poses it: a heavy body's heading while it turns with its weight in flight, upright walker
+     * or flyer alike, so a Colossus's model shows where the body really points as the view runs ahead of it (Colossus PR 4); otherwise a
+     * flyer its view, and an upright walker its own body turn, as vanilla eases it.
+     */
+    public static float facingYaw(boolean pitches, boolean turning, float headingYaw, float viewYaw, float bodyYaw) {
+        return turning ? headingYaw : pitches ? viewYaw : bodyYaw;
+    }
+
     /** The rigs of the bodies that stand and walk, with their origin at the pelvis: the Mech, and the Colossus that is its shape at scale 5. */
     public static boolean upright(String rig) {
         return "mech".equals(rig) || "colossus".equals(rig);
