@@ -61,9 +61,12 @@ final class RelicCommand {
         return spots.size();
     }
 
-    private static int build(CommandSourceStack source, ResourceLocation design) {
+    private static int build(CommandSourceStack source, ResourceLocation typed) {
         ServerLevel level = source.getLevel();
-        Relics.Entry entry = Relics.designs(level.registryAccess()).stream().filter(known -> known.id().equals(design)).findFirst().orElse(null);
+        List<Relics.Entry> designs = Relics.designs(level.registryAccess());
+        // "skiff", as relic near prints it, is ours.
+        ResourceLocation design = BareIds.ours(typed, id -> designs.stream().anyMatch(known -> known.id().equals(id)));
+        Relics.Entry entry = designs.stream().filter(known -> known.id().equals(design)).findFirst().orElse(null);
         if (entry == null) {
             source.sendFailure(Component.literal("No design " + design));
             return 0;
