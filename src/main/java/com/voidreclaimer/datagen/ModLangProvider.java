@@ -1497,7 +1497,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.cargo_unreadable", "that drone carries something that can't be read (a missing mod?), so it stays a drone");
         add("link.void_reclaimer.result.not_yours", "that shell is not yours");
         add("link.void_reclaimer.result.cannot_reach", "you cannot go where it is");
-        add("link.void_reclaimer.result.home_unreadable", "your main body could not be read, so you stay in the shell");
+        add("link.void_reclaimer.result.home_unreadable", "your main body could not be read, so you stay in this body; you can still hop to a shell");
         add("link.void_reclaimer.result.player_gone", "you left before the link ran");
         add("link.void_reclaimer.result.not_found", "the shell is not where it was listed");
         add("link.void_reclaimer.result.timed_out", "the shell's surroundings took too long to load");

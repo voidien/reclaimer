@@ -1109,7 +1109,7 @@
   "link.void_reclaimer.result.docked": "docked: my core runs the frame",
   "link.void_reclaimer.result.failed": "something went wrong, and the move was undone",
   "link.void_reclaimer.result.frame_too_far": "the frame is too far off to dock into",
-  "link.void_reclaimer.result.home_unreadable": "your main body could not be read, so you stay in the shell",
+  "link.void_reclaimer.result.home_unreadable": "your main body could not be read, so you stay in this body; you can still hop to a shell",
   "link.void_reclaimer.result.linked": "linked",
   "link.void_reclaimer.result.no_half": "this body does not come apart",
   "link.void_reclaimer.result.no_half_near": "the other half is too far off to join",
