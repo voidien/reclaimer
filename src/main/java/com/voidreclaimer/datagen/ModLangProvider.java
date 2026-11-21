@@ -2399,7 +2399,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_parent", "That socket hangs off an empty one. Fit the section above it first.");
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
-        add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier. Swap in a stronger core module first.");
         add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
         add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there: not in a shell, nor a frame with a body docked in it.");
         add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
