@@ -1,0 +1,7 @@
+## hint-beside-crosshair: a hint card keeps clear of the crosshair (2026-11-21)
+Found in the first hour's client pass (a fresh survival world, 1280 x 720 at GUI scale 3): on a GUI 427 x 240 (the default 854 x 480 window, 1280 x 720 at scale 3, and 1366 x 768 at scale 3, 455 x 256) the hint card sits centred above the hotbar with its bottom 76 px up, so a card of two or more lines of text reaches the crosshair (y 112 to 127): "Thrusters online" at spawn and "Dust Sensor online" lay across it. Where a centred card would reach the crosshair or the 2 px under it, it now goes right of it at the same bottom, from 10 px right of the screen's middle to the gutter (at 427 wide: x 223, 196 wide; `HintCardLayout.place`, `coversCrosshair`, `Place`). At a Helm, where the stacks beside the hotbar reach the card, it stays centred between them at its narrower width, as before. `HintCardLayer` works the place out once per hint, GUI size and that Helm state, not every frame. Three new `HintCardLayoutTest` tests (aside at 427 x 240 and 320 x 240, centred at 640 x 360, centred at a Helm); fault caught: with `place` always centred, the first fails (x 93).
+- Client look: (a fresh survival world, 1280 x 720) at GUI scale 3, "Thrusters online" at spawn right of the crosshair, four lines, the crosshair clear, inside the gutter and under the Boot toast; at GUI scale 2 (640 x 360) the same card centred above the hotbar, as before.
+
+## Decisions pending
+
+## Ideas for the owner
