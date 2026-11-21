@@ -25,6 +25,8 @@ public final class BackupCoreScreen extends Screen {
     private static final int HEIGHT = 132;
     /** The two lines under the sunlight bar: why the Charge button is grey, then why the bar is still. */
     private static final int WHY_TOP = 78;
+    /** The room a line under the bar has: the panel less ten pixels at each side. */
+    static final int REASON_ROOM = WIDTH - 20;
     /** Sunlight gets its own colour, not energy's cyan (the owner's answer of 2026-11-07). */
     private static final int SUNLIGHT = 0xFFFFE08A;
 
@@ -172,14 +174,23 @@ public final class BackupCoreScreen extends Screen {
         var access = minecraft.level.registryAccess();
         var charge = CoreCharging.whyNoCharge(core.charges(), DustKinds.ordered(access, CoreCharging.CHARGE_COST.amounts().keySet()),
                 dust(), capacity(), kind -> DustKinds.name(access, kind));
+        // A reason wider than the panel (the storage line is a sentence and a half) is cut with an ellipsis and read whole under the mouse.
         if (charge.isPresent()) {
-            graphics.drawString(font, charge.get(), left + 10, y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, false);
+            drawReason(graphics, charge.get(), y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, mouseX, mouseY);
             y += 10;
         }
         var dark = CoreCharging.whyNoSun(core.charges(),
                 shownSkyLight != null ? shownSkyLight : com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
         if (dark.isPresent()) {
-            graphics.drawString(font, dark.get(), left + 10, y, Kit.CAUTION, false);
+            drawReason(graphics, dark.get(), y, Kit.CAUTION, mouseX, mouseY);
+        }
+    }
+
+    /** One line under the bar, cut to {@link #REASON_ROOM}, with the whole of it in a tooltip while the mouse is over a cut line. */
+    private void drawReason(GuiGraphics graphics, Component reason, int y, int colour, int mouseX, int mouseY) {
+        graphics.drawString(font, CutLines.fit(font::width, reason.getString(), REASON_ROOM), left + 10, y, colour, false);
+        if (font.width(reason) > REASON_ROOM && mouseX >= left + 10 && mouseX < left + 10 + REASON_ROOM && mouseY >= y && mouseY < y + font.lineHeight) {
+            graphics.renderTooltip(font, font.split(reason, 190), mouseX, mouseY);
         }
     }
 
