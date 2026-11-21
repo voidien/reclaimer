@@ -1,0 +1,8 @@
+## A Data Shard says whose memory it holds and what it is for (2026-11-21, `shard-tooltip`)
+Found in the first-hour pass, part 4 (the owner's briefing of 2026-11-21: the first hour in a client, small fixes as small PRs). The first small wreck's prize locker held two Data Shards whose tooltip said only "Data Shard" and the mod's name: nothing of their kind, which the item carries, or that they wait for a Data Monolith, which comes far later.
+- **`client/ArchiveTooltips`** (an `ItemTooltipEvent` listener, as `IssuedPartTooltips`): under the name of any item in `#void_reclaimer:archive_items`, the kind's words in grey when its lang line exists (`tooltip.void_reclaimer.relic_kind.<namespace>.<path>`: "A crew's records" for the ship kind (not "ship", which `ShipWordsTest` keeps for the logs), "An earlier mind's memory", "A village's memory"; a pack's kind with no line shows none), then in dark grey "4 shards of one kind decode into a log at a Data Monolith" for a shard (`#void_reclaimer:data_shards`, the count from `relics.shardsALog`) or "Decodes into a log at a Data Monolith" for a core. Nothing is saved or sent.
+- `docs/design/relics.md`, "The archive", says so.
+
+Tests: `ArchiveTooltipsTest` (unit, new): a kind's key from its id (ours and a pack's); all three built-in kinds (ship, mind, village) and both uses have their lines in the lang file, the shard's taking one count and the core's none.
+
+Client look: a fresh world (vrshard1, GUI 3), the inventory screen (I): a ship-kind Data Shard read "A crew's records" and "4 shards of one kind decode into a log at a Data Monolith" (in full, on screen); a village-kind shard "A village's memory"; a mind-kind Data Core "An earlier mind's memory" and "Decodes into a log at a Data Monolith".
