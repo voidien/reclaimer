@@ -883,7 +883,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 // Greyed: a dark veil over the icon, and the name dimmed.
                 graphics.fill(x + 1, rowY + 1, x + 17, rowY + 17, 0x9A1E182F);
             }
-            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24 - (standing != null ? ORDER_WIDTH : STAR_WIDTH));
+            // Cut with "..." as the Replicator's rows are, so a long name ("Heavy Weighted Pressure Plate") never stops mid-word unmarked;
+            // the row's tooltip has it whole.
+            String name = CutLines.fit(font::width, result.getHoverName().getString(), rowWidth - 24 - (standing != null ? ORDER_WIDTH : STAR_WIDTH));
             graphics.drawString(font, name, x + 21, rowY + 5, can ? Kit.TEXT : Kit.DIM, false);
             if (standing != null) {
                 // What it holds of what it keeps, coloured by how it stands: cyan when stocked, plain when it is making more, caution when it can't.
