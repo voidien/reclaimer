@@ -1,9 +1,11 @@
 package com.voidreclaimer.client.hud;
 
+import javax.annotation.Nullable;
+
 /**
  * How far the top right corner (the signal bars and the map) steps down for our toasts (i162, 2026-11-12): a toast draws at the top
  * right, over the map, for its ten seconds. Each of our toasts says where its left and bottom edges are as it draws, and the corner
- * starts below the lowest one said in the last few frames, while the stack at the top centre keeps left of the leftmost (2026-11-21:
+ * starts below the lowest one said in the last few frames, while the stack at the top centre, and Jade's box there, keep left of the leftmost (2026-11-21:
  * First Dust's toast covered the end of the cloud's name there). Toasts draw after the HUD, so both follow a frame behind. No game
  * classes, so it is unit-tested. Vanilla's own toasts (advancements, recipes) say nothing here and still draw over the corner.
  */
@@ -44,6 +46,19 @@ public final class ToastClearance {
     /** How far down the corner starts at {@code nowMs}: under the lowest toast still fresh, or 0 with none. */
     public int drop(long nowMs) {
         return nowMs - at > FRESH_MS || bottom <= 0 ? 0 : bottom + GAP;
+    }
+
+    /**
+     * Our toasts' box still fresh at {@code nowMs}, {@code {x1, y1, x2, y2}} in GUI pixels on a screen {@code guiWidth} wide: from the
+     * leftmost toast's left edge to the screen's right, and from the top down to the lowest toast's bottom. Null with none. Jade's box at
+     * the top centre slides clear of it where it fits beside it ({@link KeepOut#place}; 2026-11-21: First Structure's toast covered the
+     * end of Jade's "Scaffold" box).
+     */
+    @Nullable
+    public int[] box(long nowMs, int guiWidth) {
+        int x = left(nowMs);
+        int bottomNow = drop(nowMs);
+        return x == NONE || bottomNow <= 0 ? null : new int[] {x, 0, guiWidth, bottomNow - GAP};
     }
 
     /** Forgets every toast, as on leaving a world. */

@@ -360,6 +360,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
         add("message.void_reclaimer.survey_probe.none", "The Survey Probe felt no black hole within %s blocks.");
         add("message.void_reclaimer.survey_probe.some", "The Survey Probe felt %s black holes within %s blocks. They are marked.");
+        add("message.void_reclaimer.survey_probe.some_one", "The Survey Probe felt one black hole within %2$s blocks. It is marked.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");
@@ -1196,6 +1197,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
+        add("message.void_reclaimer.charging_pad.state_one", "Charging Pad: %1$s / %2$s FE, 1 drone charging, reach %4$s");
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
@@ -1331,6 +1333,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.relay.reach", "Uses %s FE a tick, reaches %s blocks");
@@ -1461,6 +1464,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
+        add("goggles.void_reclaimer.probe.range_one", "Range: %1$s blocks, with 1 coil");
         add("goggles.void_reclaimer.probe.target", "Aimed at %s %s %s");
         add("goggles.void_reclaimer.probe.blind", "Fires blind, the way it faces");
         add("message.void_reclaimer.heater.cold", "cold");
@@ -2366,6 +2370,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.install_section", "Install section:%s");
         add("body.void_reclaimer.install_module", "Install %s module:");
         add("body.void_reclaimer.no_parts", "Nothing matching in your inventory.");
+        add("body.void_reclaimer.swap_section", "Swap in another section:");
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
