@@ -92,6 +92,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     /** The log being read, or -1 until the tab first opens on the newest. */
     private int selectedLog = -1;
     private int logScroll;
+    /** How far the open log's text is scrolled, in lines, and which log that is for: choosing another starts it at the top. */
+    private int logTextScroll;
+    private int logTextOf = -1;
+    /** The open log's text bar is held, grabbed {@link #grab} below its thumb's top. */
+    private boolean draggingLogText;
     /** The open list's scroll bar is held, grabbed so far below its thumb's top (docs/design/ui.md, "Scroll bars"). */
     private boolean draggingBar;
     private double grab;
@@ -403,6 +408,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             lastRecipeTab = index;
         }
         draggingBar = false;
+        draggingLogText = false;
         sendSeen();
         tab = index;
         scroll = 0;
@@ -878,6 +884,31 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      */
     private record LogRow(Component title, Component text) {}
 
+    /** The log text's width: the right column less its scroll bar and a gap, so a bar showing never rewraps it. */
+    private static final int LOG_TEXT_WIDTH = WIDTH - LIST_WIDTH - 28 - Kit.SCROLL_BAR - 2;
+
+    /** The open log's text bar: from under its title to the column's foot, a line every 10 px. */
+    private ScrollBar logTextBar(LogRow log, int lines) {
+        int textTop = top + 42 + font.split(log.title(), LOG_TEXT_WIDTH).size() * 10 + 3;
+        int rows = Math.max(1, (top + HEIGHT - 38 - textTop) / 10 + 1);
+        return new ScrollBar(textTop, rows * 10, rows, lines);
+    }
+
+    private int logTextBarX() {
+        return left + LIST_WIDTH + 18 + LOG_TEXT_WIDTH + 2;
+    }
+
+    /** The open log and its text's bar, or null with no log open. */
+    @Nullable
+    private ScrollBar openLogTextBar(ReplicatorData data) {
+        List<LogRow> logs = logRows(data);
+        if (selectedLog < 0 || selectedLog >= logs.size()) {
+            return null;
+        }
+        LogRow log = logs.get(selectedLog);
+        return logTextBar(log, font.split(log.text(), LOG_TEXT_WIDTH).size());
+    }
+
     /**
      * The milestones' logs in the order they were reached, then the hints seen and the systems that came online as one timeline
      * ({@link JournalOrder}): those from before times were saved first, hints then systems, as it always read.
@@ -941,21 +972,24 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         Kit.scrollBar(graphics, barX(), logBar(logs.size()), logScroll, draggingBar);
         LogRow log = logs.get(selectedLog);
+        if (logTextOf != selectedLog) {
+            logTextOf = selectedLog;
+            logTextScroll = 0;
+        }
         int textX = left + LIST_WIDTH + 18;
         int textY = top + 42;
-        int textWidth = WIDTH - LIST_WIDTH - 28;
-        for (FormattedCharSequence line : font.split(log.title(), textWidth)) {
+        for (FormattedCharSequence line : font.split(log.title(), LOG_TEXT_WIDTH)) {
             graphics.drawString(font, line, textX, textY, Kit.ACCENT, false);
             textY += 10;
         }
-        textY += 3;
-        for (FormattedCharSequence line : font.split(log.text(), textWidth)) {
-            if (textY > top + HEIGHT - 38) {
-                break;
-            }
-            graphics.drawString(font, line, textX, textY, Kit.TEXT, false);
-            textY += 10;
+        // The title stays put and the text under it scrolls, with the wheel or its bar: the first log was cut off mid-sentence.
+        List<FormattedCharSequence> lines = font.split(log.text(), LOG_TEXT_WIDTH);
+        ScrollBar bar = logTextBar(log, lines.size());
+        logTextScroll = Mth.clamp(logTextScroll, 0, bar.furthest());
+        for (int i = logTextScroll; i < Math.min(lines.size(), logTextScroll + bar.visible()); i++) {
+            graphics.drawString(font, lines.get(i), textX, bar.top() + (i - logTextScroll) * 10, Kit.TEXT, false);
         }
+        Kit.scrollBar(graphics, logTextBarX(), bar, logTextScroll, draggingLogText);
     }
 
     private void renderQueue(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
@@ -1071,6 +1105,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
             }
         } else {
+            ScrollBar textBar = tab == logsTab ? openLogTextBar(data) : null;
+            if (textBar != null && textBar.needed() && inside(mouseX, mouseY, logTextBarX() - 2, textBar.top(), Kit.SCROLL_BAR + 4, textBar.height())) {
+                grab = textBar.onThumb(mouseY, logTextScroll) ? mouseY - textBar.thumbTop(logTextScroll) : textBar.thumbHeight() / 2.0;
+                draggingLogText = true;
+                logTextScroll = textBar.offsetAt(mouseY, grab);
+                return true;
+            }
             for (int i = logScroll; i < Math.min(logRows(data).size(), logScroll + LOG_ROWS); i++) {
                 if (inside(mouseX, mouseY, x, top + LOG_TOP + (i - logScroll) * LOG_ROW, LIST_WIDTH, LOG_ROW)) {
                     selectedLog = i;
@@ -1150,6 +1191,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             dragBar(mouseY, player.getData(ModAttachments.REPLICATOR));
             return true;
         }
+        if (draggingLogText && player != null) {
+            ScrollBar textBar = openLogTextBar(player.getData(ModAttachments.REPLICATOR));
+            if (textBar != null) {
+                logTextScroll = textBar.offsetAt(mouseY, grab);
+            }
+            return true;
+        }
         if (codex.dragging() && player != null) {
             return codex.mouseDragged(codexPage, player.getData(ModAttachments.REPLICATOR), mouseY);
         }
@@ -1162,8 +1210,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (codex.mouseReleased()) {
             return true;
         }
-        if (draggingBar) {
+        if (draggingBar || draggingLogText) {
             draggingBar = false;
+            draggingLogText = false;
             return true;
         }
         LocalPlayer player = Minecraft.getInstance().player;
@@ -1200,6 +1249,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         if (player != null && codexView()) {
             return codex.mouseScrolled(codexPage, player.getData(ModAttachments.REPLICATOR), mouseX, mouseY, scrollY);
+        }
+        if (player != null && tab == logsTab && mouseX >= left + LIST_WIDTH + 12) {
+            // Over the right column: the open log's text.
+            ScrollBar textBar = openLogTextBar(player.getData(ModAttachments.REPLICATOR));
+            if (textBar != null) {
+                logTextScroll = Mth.clamp(logTextScroll - (int) Math.signum(scrollY), 0, textBar.furthest());
+            }
+            return true;
         }
         if (player != null && tab == logsTab) {
             int max = Math.max(0, logRows(player.getData(ModAttachments.REPLICATOR)).size() - LOG_ROWS);
