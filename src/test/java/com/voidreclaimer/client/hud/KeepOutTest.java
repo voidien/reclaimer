@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
@@ -55,6 +56,20 @@ class KeepOutTest {
     @Test
     void aBoxTouchingTheRightCornerSlidesLeft() {
         assertEquals(165, KeepOut.aside(250, 10, 200, 20, List.of(SIGNAL), 427, 2));
+    }
+
+    /** One of our toasts at the top right of a 427 wide screen. */
+    private static final int[] TOAST = {248, 0, 427, 40};
+
+    @Test
+    void aBoxGoesBesideAToastWhereItFitsAndNeverDownForIt() {
+        // Jade's "Scaffold" box at the top centre, its right end under the toast: it slides left of it and stays at the top.
+        assertArrayEquals(new int[] {146, 0}, KeepOut.place(164, 0, 100, 25, List.of(METER, OBJECTIVE), TOAST, 427, 2));
+        // The Backup Core's wider box can't fit between the meter and the toast. Under the toast it would go on down over the middle of
+        // the screen, so it stays at the top and the toast covers its end for its ten seconds.
+        assertArrayEquals(new int[] {125, 0}, KeepOut.place(125, 0, 176, 46, List.of(METER, OBJECTIVE), TOAST, 427, 2));
+        // With no toast, as aside and then below.
+        assertArrayEquals(new int[] {106, 50}, KeepOut.place(80, 50, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), null, 427, 2));
     }
 
     private static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces) {
