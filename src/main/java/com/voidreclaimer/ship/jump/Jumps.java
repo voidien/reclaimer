@@ -425,8 +425,11 @@ public final class Jumps {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 6.0f, 0.5f);
     }
 
-    /** Keeps the chunks round {@code at} loaded a little longer: config {@code jump.farChunks} each way. */
-    private static void holdFarEnd(ServerLevel level, Vec3 at) {
+    /**
+     * Keeps the chunks round {@code at} loaded a little longer: config {@code jump.farChunks} each way. The debug jump holds its far end
+     * this way too ({@code debug/ShipJump}).
+     */
+    public static void holdFarEnd(ServerLevel level, Vec3 at) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(at));
         level.getChunkSource().addRegionTicket(FAR_END, chunk, Config.JUMP_FAR_CHUNKS.get(), chunk);
     }

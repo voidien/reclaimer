@@ -57,6 +57,7 @@ public final class JumpGoGameTests {
     private static final BlockPos BLOCKED = new BlockPos(563_000, 230, 0);
     private static final BlockPos COMPUTER = new BlockPos(565_000, 230, 0);
     private static final BlockPos LIST = new BlockPos(567_000, 230, 0);
+    private static final BlockPos DEBUG = new BlockPos(569_000, 230, 0);
 
     private JumpGoGameTests() {}
 
@@ -145,6 +146,42 @@ public final class JumpGoGameTests {
                                 TestPlayers.remove(crew);
                             }
                         });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * The debug jump ({@code debug shipjump}) brings the pilot seated at the Helm along, as the drive's jump does, into a far end no
+     * ticket held: a client session of 2026-11-20 saw the pilot left where the vessel had been, unseated.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = BATCH)
+    public static void aDebugJumpBringsThePilotSeatedAtTheHelm(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        BlockPos far = DEBUG.offset(0, 0, 600);
+        NaniteGameTests.inEntityTickingArea(helper, space, DEBUG, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 3, () -> {
+            clear(space, far, 13);
+            letGo(space, far);
+            waitUntil(helper, 300, () -> space.getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null, () -> {
+                HeldDecks.Deck deck = HeldDecks.build(space, DEBUG, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+                helper.runAfterDelay(5, () -> {
+                    ServerPlayer pilot = seatedAt(helper, space, deck);
+                    Vec3 pilotBefore = pilot.position();
+                    com.voidreclaimer.debug.ShipJump.jumpBy(deck.ship(), new Vec3(0, 0, 600));
+                    helper.runAfterDelay(20, () -> {
+                        String seen = String.format(Locale.ROOT, "pilot moved %.2f %.2f %.2f riding %s", pilot.position().subtract(pilotBefore).x,
+                                pilot.position().subtract(pilotBefore).y, pilot.position().subtract(pilotBefore).z, pilot.getVehicle());
+                        VoidReclaimer.LOGGER.info("SHIPJUMP PILOT: {}", seen);
+                        try {
+                            helper.assertTrue(pilot.getVehicle() instanceof HelmSeat && Math.abs(pilot.position().subtract(pilotBefore).z - 600) < 2.0,
+                                    "the pilot was left behind: " + seen);
+                            helper.succeed();
+                        } finally {
+                            pilot.stopRiding();
+                            deck.remove(space);
+                            TestPlayers.remove(pilot);
+                        }
                     });
                 });
             });
