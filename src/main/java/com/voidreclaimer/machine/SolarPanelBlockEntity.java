@@ -195,6 +195,13 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         facing = tag.contains("facing") ? tag.getFloat("facing") : 1f;
     }
 
+    /** Every update after the first reaches a client here, not through {@link #handleUpdateTag}: it reads what that reads. */
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection connection, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider registries) {
+        handleUpdateTag(packet.getTag(), registries);
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
