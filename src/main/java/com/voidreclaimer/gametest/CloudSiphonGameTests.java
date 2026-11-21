@@ -9,10 +9,14 @@ import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.RawItems;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -174,21 +178,24 @@ public final class CloudSiphonGameTests {
         });
     }
 
+    /** A spot in the fringe of the dense cloud, {@code lane} blocks along its z: it has dust, but too thin to siphon. */
+    private static BlockPos thinFringe(GameTestHelper helper, int lane) {
+        DustCloud cloud = denseCloud(helper);
+        DustField field = DustGameTests.field(helper);
+        for (int dx = 0; dx < 600; dx += 4) {
+            BlockPos candidate = BlockPos.containing(cloud.center()).offset(dx, 0, lane);
+            double density = field.sample(Vec3.atCenterOf(candidate)).density();
+            if (density > 0.05 && density < Config.SIPHON_MIN_DENSITY.get() - 0.05) {
+                return candidate;
+            }
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no thin fringe found beside the dense cloud");
+    }
+
     /** The fringe of a cloud has dust, but too thin to siphon. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void siphonDoesNothingInTheThinFringeOfACloud(GameTestHelper helper) {
-        DustCloud cloud = denseCloud(helper);
-        DustField field = DustGameTests.field(helper);
-        BlockPos fringe = null;
-        for (int dx = 0; dx < 600 && fringe == null; dx += 4) {
-            BlockPos candidate = BlockPos.containing(cloud.center()).offset(dx, 0, 5 * 3);
-            double density = field.sample(Vec3.atCenterOf(candidate)).density();
-            if (density > 0.05 && density < Config.SIPHON_MIN_DENSITY.get() - 0.05) {
-                fringe = candidate;
-            }
-        }
-        helper.assertTrue(fringe != null, "no thin fringe found beside the dense cloud");
-        BlockPos pos = fringe;
+        BlockPos pos = thinFringe(helper, 5 * 3);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             CloudSiphonBlockEntity siphon = place(level, pos);
@@ -297,6 +304,71 @@ public final class CloudSiphonGameTests {
             siphon.inventory().extractItem(0, 10, false);
             tick(siphon, 0f, 20);
             helper.assertTrue(siphon.storedEnergy() < filled, "it drew no energy once there was room");
+            helper.succeed();
+        });
+    }
+
+    /** The siphon line of what a client would be told: a second siphon given the first's update tag, as a client is, then its goggles. */
+    private static TranslatableContents goggleLine(ServerLevel level, CloudSiphonBlockEntity siphon, CloudSiphonBlockEntity client) {
+        client.handleUpdateTag(siphon.getUpdateTag(level.registryAccess()), level.registryAccess());
+        List<Component> lines = new ArrayList<>();
+        client.addMachineLines(lines);
+        List<TranslatableContents> siphonLines = lines.stream()
+                .map(line -> line.getContents() instanceof TranslatableContents t ? t : null)
+                .filter(t -> t != null && t.getKey().startsWith("goggles.void_reclaimer.siphon."))
+                .toList();
+        if (siphonLines.size() != 1) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("expected one siphon line in the goggles, got " + siphonLines + " of " + lines);
+        }
+        return siphonLines.get(0);
+    }
+
+    /**
+     * What the goggles say of a siphon's work reaches a client: what it makes and how fast while it works, then why it stands (no power,
+     * a full output). The item and the state were server-only fields, so a client could say neither (the machine-readout scan, 2026-11-21).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSiphonsGogglesSayWhatItMakesAndWhyItStands(GameTestHelper helper) {
+        inCloud(helper, -1, (level, pos, raw) -> {
+            CloudSiphonBlockEntity siphon = place(level, pos);
+            CloudSiphonBlockEntity client = place(level, pos.above(4));
+
+            tick(siphon, 64f, TICKS);
+            TranslatableContents making = goggleLine(level, siphon, client);
+            helper.assertTrue(making.getKey().equals("goggles.void_reclaimer.siphon.making"), "a working siphon said " + making.getKey());
+            helper.assertTrue(((Component) making.getArgs()[0]).getString().equals(raw.getDescription().getString()),
+                    "it said it makes " + making.getArgs()[0] + ", not " + raw.getDescription().getString());
+            double expected = siphon.density() * Config.SIPHON_RATE.get() * 60.0;
+            double said = Double.parseDouble((String) making.getArgs()[1]);
+            helper.assertTrue(Math.abs(said - expected) <= 0.51, "it said " + said + " a minute, not about " + expected);
+
+            tick(siphon, 0f, 25);
+            String stood = goggleLine(level, siphon, client).getKey();
+            helper.assertTrue(stood.equals("goggles.void_reclaimer.siphon.no_power"), "a siphon with no shaft said " + stood);
+
+            for (int slot = 0; slot < CloudSiphonBlockEntity.SLOTS; slot++) {
+                siphon.inventory().setStackInSlot(slot, new ItemStack(raw, raw.getDefaultMaxStackSize()));
+            }
+            tick(siphon, 64f, 25);
+            String full = goggleLine(level, siphon, client).getKey();
+            helper.assertTrue(full.equals("goggles.void_reclaimer.siphon.full"), "a siphon with a full output said " + full);
+            helper.succeed();
+        });
+    }
+
+    /** A siphon in thin dust tells a client how dense the dust must be: the thinnest it works in is a server-side number. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSiphonInThinDustSaysHowDenseItNeeds(GameTestHelper helper) {
+        BlockPos pos = thinFringe(helper, -2 * 3);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            CloudSiphonBlockEntity siphon = place(level, pos);
+            CloudSiphonBlockEntity client = place(level, pos.above(4));
+            tick(siphon, 64f, 25);
+            TranslatableContents thin = goggleLine(level, siphon, client);
+            helper.assertTrue(thin.getKey().equals("goggles.void_reclaimer.siphon.thin"), "a siphon in thin dust said " + thin.getKey());
+            long need = Math.round(Config.SIPHON_MIN_DENSITY.get() * 100.0);
+            helper.assertTrue(thin.getArgs()[0].equals(need), "it said it needs " + thin.getArgs()[0] + ", not " + need);
             helper.succeed();
         });
     }

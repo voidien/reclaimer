@@ -15,6 +15,33 @@ public final class CloudSiphonMath {
         return (float) (density * power * baseRate);
     }
 
+    /** What a siphon is doing, as the word its goggles key ends in ({@code goggles.void_reclaimer.siphon.<state>}). */
+    public static final String MAKING = "making";
+    public static final String NO_CLOUD = "no_cloud";
+    public static final String THIN = "thin";
+    public static final String NO_POWER = "no_power";
+    public static final String FULL = "full";
+
+    /**
+     * Why a siphon makes what it makes, or nothing, for its goggles: outside a cloud there is nothing to condense; in dust below
+     * {@code minDensity} it makes nothing; a full output pauses it; with no power ({@code running}, after the shaft, an addon and stored
+     * energy) it stands still; otherwise it is {@link #MAKING}, which is exactly when {@link #itemsPerSecond} is above 0.
+     *
+     * @param room whether one more item fits in the output (only read in a dense enough cloud)
+     */
+    public static String state(boolean inCloud, double density, double minDensity, boolean room, float running) {
+        if (!inCloud) {
+            return NO_CLOUD;
+        }
+        if (density < minDensity || density <= 0.0) {
+            return THIN;
+        }
+        if (!room) {
+            return FULL;
+        }
+        return running <= 0f ? NO_POWER : MAKING;
+    }
+
     /**
      * What stored Forge Energy adds to the shaft's {@code power} this tick: it tops the siphon up towards full power (1.0)
      * and only takes the energy that top-up needs, so a shaft that already gives full power uses none.

@@ -1713,6 +1713,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
+        add("goggles.void_reclaimer.siphon.making", "Making %s, %s a minute");
+        add("goggles.void_reclaimer.siphon.no_cloud", "Idle: there is no dust cloud here");
+        add("goggles.void_reclaimer.siphon.thin", "Idle: dust too thin, it needs %s%% or more");
+        add("goggles.void_reclaimer.siphon.no_power", "Idle: no power, give it a shaft or Forge Energy");
+        add("goggles.void_reclaimer.siphon.full", "Waiting: the output is full, take items out");
         add(com.voidreclaimer.energy.EnergyLine.KEY, "Energy: %s / %s FE");
         add("goggles.void_reclaimer.water", "Water");
         add("goggles.void_reclaimer.oxygen", "Oxygen");
