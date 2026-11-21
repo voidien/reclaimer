@@ -68,6 +68,17 @@ class ObjectivesTest {
     }
 
     @Test
+    void oneKindOfDustReadsInTheSingular() {
+        // First Dust, the first objective a new player sees, read "0 of 1 kinds of dust" (2026-11-21).
+        var one = MilestoneProgress.parts(new MilestoneCriteria.DustKindsHeld(1), context(DustData.EMPTY, 0, Set.of(), Set.of()), NAMES);
+        assertEquals("objective.void_reclaimer.dust_kinds_one", key(one.get(0).line()));
+        assertEquals(0, args(one.get(0).line())[0]);
+        var two = MilestoneProgress.parts(new MilestoneCriteria.DustKindsHeld(2), context(DustData.of(5, 0, 0, 0), 0, Set.of(), Set.of()), NAMES);
+        assertEquals("objective.void_reclaimer.dust_kinds", key(two.get(0).line()));
+        assertEquals(1, args(two.get(0).line())[0]);
+    }
+
+    @Test
     void allOfAveragesItsPartsAndShowsTheFirstNotMet() {
         ResourceLocation core = VoidReclaimer.id("backup_core");
         var structure = new MilestoneCriteria.AllOf(List.of(new MilestoneCriteria.ItemsMade(List.of(core)), new MilestoneCriteria.BlocksPlaced(10)));

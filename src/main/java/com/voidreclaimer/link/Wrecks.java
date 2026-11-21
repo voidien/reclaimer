@@ -152,11 +152,17 @@ public final class Wrecks {
         if (left.isEmpty()) {
             Links.destroyed(wreck);
             wreck.discard();
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", taken), true);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", stacks(taken)), true);
         } else {
             Links.salvaged(wreck);
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.left", taken, left.size()), true);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.left", stacks(taken), left.size()), true);
         }
         Links.saveNow(player.getServer());
+    }
+
+    /** "1 stack" or "3 stacks", for the salvage line. */
+    static Component stacks(int count) {
+        return count == 1 ? Component.translatable("message.void_reclaimer.wreck.stacks_one")
+                : Component.translatable("message.void_reclaimer.wreck.stacks", count);
     }
 }

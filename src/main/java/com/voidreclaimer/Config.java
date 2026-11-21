@@ -896,7 +896,7 @@ public final class Config {
         BLOCK_WEAR_ENABLED = BUILDER.comment("Whether blocks wear at all. Off, nothing wears them and the stages they have stay as they are.").define("enabled", true);
         BLOCK_WEAR_SOFTER_PER_STAGE = BUILDER.comment("How much softer to a crash a block is at each stage of wear, as a share of its own hardness: at 0.25 a failing block (stage 3) is a quarter as hard as a whole one, so it breaks sooner.")
                 .defineInRange("softerPerStage", 0.25, 0.0, 0.33);
-        BLOCK_WEAR_CRASH_STEP = BUILDER.comment("A crash that would break a block that wears wears it a stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.5, for each further half. Worn past failing, it breaks. At 0.5 a whole block wears over speeds about 58% of the way past where the crash first reaches it, and breaks above that.")
+        BLOCK_WEAR_CRASH_STEP = BUILDER.comment("A crash that would break a block that can wear wears it by one stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.5, for each further half. Worn past failing, it breaks. At 0.5 a whole block wears over speeds about 58% of the way past where the crash first reaches it, and breaks above that.")
                 .defineInRange("crashStageStep", 0.5, 0.01, 10.0);
         BLOCK_WEAR_WEATHER_CHANCE = BUILDER.comment("On Ruined Earth, the chance that a block that wears, with nothing over it, wears a stage on each random tick, times how much Acid Drizzle falls there (none over restored ground). A block gets a random tick about once a minute, and only near a player.")
                 .defineInRange("weatherChance", 0.05, 0.0, 1.0);

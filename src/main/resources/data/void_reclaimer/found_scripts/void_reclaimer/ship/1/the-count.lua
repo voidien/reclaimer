@@ -102,7 +102,7 @@ local function turn()
   return came, now - was, kept, waiting
 end
 
-print(("The Count: every %d seconds. Hold Ctrl+T to stop."):format(every))
+print(("The Count: every %d %s. Hold Ctrl+T to stop."):format(every, every == 1 and "second" or "seconds"))
 
 -- What the good turns came to: how many turns, the items, and the density and shaft speed they had.
 local goodTurns, goodItems, goodDensity, goodSpeed = 0, 0, 0, 0

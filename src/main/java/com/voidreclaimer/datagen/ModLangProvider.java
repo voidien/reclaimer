@@ -349,7 +349,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
-        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
+        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
+        add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
         add(ModItems.SURVEY_PROBE.get(), "Survey Probe");
@@ -1226,6 +1227,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.dust_one_kind", "%s / %s of one kind of dust");
         add("objective.void_reclaimer.dust_all", "%s / %s dust, all kinds");
         add("objective.void_reclaimer.dust_kinds", "%s of %s kinds of dust");
+        add("objective.void_reclaimer.dust_kinds_one", "%s of 1 kind of dust");
         add("objective.void_reclaimer.dust_full_kind", "%s / %s %s dust held");
         add("objective.void_reclaimer.dust_full", "%s / %s dust held");
         add("objective.void_reclaimer.blocks", "%s / %s blocks placed");
@@ -1325,6 +1327,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.waiting", "%s is done: no room to put it");
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
+        add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
@@ -1523,8 +1526,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
-        add("message.void_reclaimer.wreck.left", "Salvaged %s stacks; %s more will not fit");
-        add("message.void_reclaimer.wreck.empty", "Salvaged %s stacks: the wreck is empty");
+        add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");
+        add("message.void_reclaimer.wreck.empty", "Salvaged %s: the wreck is empty");
+        add("message.void_reclaimer.wreck.stacks", "%s stacks");
+        add("message.void_reclaimer.wreck.stacks_one", "1 stack");
         add("commands.void_reclaimer.link.unknown", "No body called %s");
         add("commands.void_reclaimer.link.not_a_shell", "That is not a shell");
         add("commands.void_reclaimer.link.result", "Link: %s");
@@ -2361,6 +2366,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.install_section", "Install section:%s");
         add("body.void_reclaimer.install_module", "Install %s module:");
         add("body.void_reclaimer.no_parts", "Nothing matching in your inventory.");
+        add("body.void_reclaimer.swap_module", "Swap in another %s module:");
+        add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
         add("body.void_reclaimer.missing", "%s sections missing");
         add("body.void_reclaimer.complete", "All sections installed");
@@ -2400,7 +2407,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), "Test Starship");
         add("commands.void_reclaimer.starship.spawned", "Spawned a Test Starship at %s");
         add("item.void_reclaimer.body_blueprint.empty", "Empty. Use it to save your current body.");
-        add("item.void_reclaimer.body_blueprint.saved", "%s design · %s sections · %s modules");
+        add("item.void_reclaimer.body_blueprint.saved", "%s design · %s · %s");
+        add("item.void_reclaimer.body_blueprint.sections", "%s sections");
+        add("item.void_reclaimer.body_blueprint.sections_one", "1 section");
+        add("item.void_reclaimer.body_blueprint.modules", "%s modules");
+        add("item.void_reclaimer.body_blueprint.modules_one", "1 module");
         add("item.void_reclaimer.body_blueprint.usage", "Use to build it from your inventory; sneak-use to save over it.");
         add("message.void_reclaimer.blueprint.saved", "Body saved to the blueprint.");
         add("message.void_reclaimer.blueprint.applied", "Blueprint built: nothing missing.");
