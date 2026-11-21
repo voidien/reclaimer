@@ -167,7 +167,9 @@ public final class Holds {
         LivingEntity body = (LivingEntity) entity;
         com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
         com.voidreclaimer.body.BodyData data = view.data();
-        if (BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty()) {
+        // A walker's boxes are extra: it never parks (Colossus PR 3a, n1119m-colossus-decks).
+        if (BodyBoxes.kind(view.chassis()) != BodyBoxes.Kind.BOXES
+                || BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty()) {
             return Float.NaN;
         }
         // A body is built looking along -Z (BodyHeading.rotation).
@@ -190,7 +192,8 @@ public final class Holds {
         com.voidreclaimer.body.BodyData data = view.data();
         List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet,
                 hold.yaw, view.stats().scale());
-        if (!boxes.isEmpty()) {
+        // A walker with extra boxes parked from an old save (a datapack walker that was all boxes before) is let go as one whose boxes are gone.
+        if (!boxes.isEmpty() && BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.BOXES) {
             return boxes;
         }
         if (!entity.level().isClientSide()) {
@@ -719,7 +722,9 @@ public final class Holds {
         }
         com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
         com.voidreclaimer.body.BodyData data = view.data();
-        return !BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty();
+        // A walker's boxes are extra (a Colossus's arms): it walks a deck on its vanilla box and never parks (Colossus PR 3a, n1119m-colossus-decks).
+        return BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.BOXES
+                && !BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty();
     }
 
     /** The pulls straight along a face, as plane fields' are: a big body parks flat, so a point field's turning up never holds it. */

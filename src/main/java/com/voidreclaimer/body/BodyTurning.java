@@ -174,7 +174,9 @@ public final class BodyTurning {
     /** The boxes of {@code view}'s fitted sections at {@code heading}. */
     static List<BodyBoxes.Box> place(LivingEntity body, BodyView view, BodyHeading heading) {
         BodyData data = view.data();
-        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.rotation(), view.stats().scale());
+        // A walker's extra boxes stand upright, turned by its heading's yaw only (Colossus PR 3a).
+        BodyHeading turn = BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.EXTRA ? new BodyHeading(heading.yaw(), 0f, 0f) : heading;
+        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), turn.rotation(), view.stats().scale());
     }
 
     /** Turns the body one tick toward the view. Returns how far that pushed it: a move to make, not a speed. */

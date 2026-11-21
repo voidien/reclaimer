@@ -1,0 +1,26 @@
+{
+  "size_class": "void_reclaimer_test:barge",
+  "core_socket": "body",
+  "walks": true,
+  "sockets": [
+    {"id": "body", "accepts": ["void_reclaimer_test:strider_body"], "required": true, "area": "core"},
+    {"id": "arm", "accepts": ["void_reclaimer:rotor_arm"], "parent": "body", "pivot": [1.5, 0.5, 0], "area": "arms",
+     "boxes": [{"at": [1.5, 1.0, 0], "size": [1, 1, 1]}]}
+  ],
+  "basic_body": {
+    "sections": {
+      "body": {
+        "id": "minecraft:iron_block",
+        "components": {
+          "void_reclaimer:section": {
+            "socket_type": "void_reclaimer_test:strider_body",
+            "mass": 0.5, "mass_budget": 4, "max_health": 10, "dust_intake": 1, "base_rows": 1,
+            "mounts": {"core": 1},
+            "chassis": "void_reclaimer_test:strider"
+          }
+        }
+      },
+      "arm": {"id": "void_reclaimer:rotor_arm"}
+    }
+  }
+}

@@ -183,6 +183,28 @@ public final class BodyBoxes {
         return turned;
     }
 
+    /** The three ways a body meets the world (Colossus PR 3a): a fixed set by design (docs/design/extension-points.md, "Fixed sets"). */
+    public enum Kind {
+        /** Its vanilla box alone: a body whose sockets have no boxes (the Drone, the Mech). */
+        VANILLA,
+        /** Its vanilla box, with its boxes beside it: a walker whose sockets have boxes (the Colossus's arms). */
+        EXTRA,
+        /** Its boxes alone: a big body (the Ship, the Shuttle, the Titan). */
+        BOXES
+    }
+
+    /**
+     * How a body of {@code chassis} meets the world. With no boxes it is {@link Kind#VANILLA}; with boxes it is a big body,
+     * {@link Kind#BOXES}, unless it walks ({@code Chassis.walks}): a walker always stands, steps and rides a deck on its vanilla box, so
+     * its boxes are {@link Kind#EXTRA}, beside that box, standing upright and turned by its heading's yaw only.
+     */
+    public static Kind kind(Chassis chassis) {
+        if (chassis.sockets().stream().allMatch(socket -> socket.boxes().isEmpty())) {
+            return Kind.VANILLA;
+        }
+        return chassis.walks() ? Kind.EXTRA : Kind.BOXES;
+    }
+
     /** How far {@code chassis}'s furthest box reaches from its feet, at scale 1. */
     public static double reach(Chassis chassis) {
         double furthest = 0.0;

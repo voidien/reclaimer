@@ -41,7 +41,11 @@ public final class BoxOverlay {
         BodyData data = view.data();
         double scale = view.stats().scale();
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(entity);
-        List<BodyBoxes.Box> boxes = BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), entity.position(), heading.rotation(), scale);
+        // A walker's extra boxes stand upright, turned by yaw only, as BodyTurning.place puts them (Colossus PR 3a); the arrow and the
+        // heading line keep the real heading.
+        com.voidreclaimer.body.BodyHeading placed = BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.EXTRA
+                ? new com.voidreclaimer.body.BodyHeading(heading.yaw(), 0f, 0f) : heading;
+        List<BodyBoxes.Box> boxes = BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), entity.position(), placed.rotation(), scale);
         if (boxes.isEmpty()) {
             return;
         }
