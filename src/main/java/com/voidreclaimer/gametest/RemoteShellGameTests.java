@@ -228,7 +228,7 @@ public final class RemoteShellGameTests {
     @GameTest(template = "empty")
     public static void theSeatAndTheShellsCanBeMade(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (String name : List.of("uplink_seat", "drone_shell_parts", "mech_shell_parts", "ship_shell_parts", "shuttle_shell_parts")) {
+        for (String name : List.of("uplink_seat", "drone_shell_parts", "mech_shell_parts", "ship_shell_parts", "shuttle_shell_parts", "colossus_shell_parts")) {
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/" + name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();
@@ -329,6 +329,51 @@ public final class RemoteShellGameTests {
         helper.succeed();
     }
 
+    /**
+     * A shell paid in dust alone costs at least what its parts cost at their dust-only prices, as {@code link.shellPrices} "parts"
+     * says, so making one and scrapping it is no cheaper way to its parts: every section and module of the body it unfolds into,
+     * each priced by its own Replicator recipe.
+     */
+    @GameTest(template = "empty")
+    public static void aDustOnlyShellCostsAtLeastItsParts(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var access = helper.getLevel().registryAccess();
+        List<String> under = new java.util.ArrayList<>();
+        for (var shell : List.of(ModItems.DRONE_SHELL, ModItems.MECH_SHELL, ModItems.SHIP_SHELL, ModItems.SHUTTLE_SHELL, ModItems.COLOSSUS_SHELL)) {
+            var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/" + shell.getId().getPath() + "_parts"))
+                    .orElseThrow().value();
+            helper.assertTrue(recipe.inputs().isEmpty(), "the " + shell.getId().getPath() + " takes items");
+            var body = com.voidreclaimer.link.RemoteShellItem.bodyOf(new ItemStack(shell.get()), access);
+            helper.assertTrue(body != null, "no body in the " + shell.getId().getPath());
+            List<ItemStack> parts = new java.util.ArrayList<>(body.sections().values());
+            parts.addAll(body.modules().values());
+            var total = new java.util.HashMap<net.minecraft.resources.ResourceLocation, Float>();
+            for (ItemStack part : parts) {
+                var id = VoidReclaimer.id("replicator/" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(part.getItem()).getPath());
+                var own = recipes.byKey(id);
+                helper.assertTrue(own.isPresent(), "no recipe " + id + " for a part of the " + shell.getId().getPath());
+                var ownRecipe = (com.voidreclaimer.replicator.ReplicatorRecipe) own.get().value();
+                float made = ownRecipe.results().getFirst().getCount();
+                ownRecipe.dustOnly().orElse(ownRecipe.cost()).amounts().forEach((kind, amount) -> total.merge(kind, amount / made, Float::sum));
+            }
+            total.forEach((kind, amount) -> {
+                if (recipe.cost().amounts().getOrDefault(kind, 0f) < amount) {
+                    under.add(shell.getId().getPath() + " " + recipe.cost().amounts().getOrDefault(kind, 0f) + " " + kind.getPath() + ", its parts " + amount);
+                }
+            });
+        }
+        helper.assertTrue(under.isEmpty(), "under its parts: " + under);
+        helper.succeed();
+    }
+
+    /** A Colossus shell rides a probe, as the Mech's and the Frigate's do (row n1119m-colossus-small); the Titan's is too big. */
+    @GameTest(template = "empty")
+    public static void aColossusShellRidesAProbe(GameTestHelper helper) {
+        helper.assertTrue(new ItemStack(ModItems.COLOSSUS_SHELL.get()).is(com.voidreclaimer.registry.ModTags.PROBE_PAYLOADS), "a Colossus shell can't ride a probe");
+        helper.assertFalse(new ItemStack(ModItems.TITAN_SHELL.get()).is(com.voidreclaimer.registry.ModTags.PROBE_PAYLOADS), "a Titan shell rides a probe");
+        helper.succeed();
+    }
+
     /** The extension point: one setting of a config choice keeps one set of recipes. */
     @GameTest(template = "empty")
     public static void theConfigKeepsOneSetOfShellPrices(GameTestHelper helper) {
@@ -337,6 +382,7 @@ public final class RemoteShellGameTests {
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/ship_shell_" + setting)).isEmpty(), "a second price for the ship shell: " + setting);
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/shuttle_shell_" + setting)).isEmpty(), "a second price for the shuttle shell: " + setting);
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/titan_shell_" + setting)).isEmpty(), "a second price for the titan shell: " + setting);
+            helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/colossus_shell_" + setting)).isEmpty(), "a second price for the colossus shell: " + setting);
         }
         helper.assertTrue(new ConfigChoiceCondition("shellPrices", "parts").test(null), "the default did not pass");
         helper.assertFalse(new ConfigChoiceCondition("shellPrices", "cheap").test(null), "another setting passed");

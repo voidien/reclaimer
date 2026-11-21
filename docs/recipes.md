@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-210 rows, with the 16 envelope colours as one and shells at the default price. 99 open in survival today.
+211 rows, with the 16 envelope colours as one and shells at the default price. 99 open in survival today.
 
 ## Replicator
 
@@ -251,8 +251,9 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
 | `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 2 | Ship up |
 | `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
-| `ship_shell_parts` | Remote Shell: Frigate | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
-| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |
+| `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |
+| `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |
+| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |
 
 ### Dyson Tier 2 (locked in survival)
 

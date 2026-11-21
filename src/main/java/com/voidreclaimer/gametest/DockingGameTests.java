@@ -139,7 +139,7 @@ public final class DockingGameTests {
             int open = Bodies.preview(drone, access).stats().inventorySlots();
             helper.assertTrue(open < 36, "the Drone opens every row, so nothing can stay in the frame: " + open);
 
-            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             UUID id = mech.getUUID();
             int row = row(player, id);
             long epoch = mech.epoch();
@@ -215,7 +215,7 @@ public final class DockingGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, REFUSALS.getX() + 0.5, REFUSALS.getY(), REFUSALS.getZ() + 0.5);
             var access = player.registryAccess();
             Bodies.store(player, droneMk3());
-            Vec3 near = player.position().add(3.0, 0.0, 0.0);
+            Vec3 near = player.position().add(2.0, 0.0, 0.0);
             helper.assertTrue(Docks.undock(player) == Links.Result.NOT_DOCKED, "an undock with nothing docked");
 
             BodyHost others = BodyHost.spawn(player.serverLevel(), near, HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), UUID.randomUUID());
@@ -228,10 +228,19 @@ public final class DockingGameTests {
             BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             helper.assertTrue(Docks.dock(player, far) == Links.Result.FRAME_TOO_FAR, "docked from 12 blocks off");
             far.discard();
+            // The reach is 2 blocks box to box since 2026-11-21 (row n1120b-dock-numbers; it was 3): two and a half is too far.
+            BodyHost outside = frame(player, near, Bodies.preset(BuiltinBodies.MECH));
+            outside.setPos(player.getBoundingBox().maxX + 2.5 + outside.getBbWidth() / 2.0, outside.getY(), outside.getZ());
+            outside.setOldPosAndRot();
+            helper.assertTrue(Docks.dock(player, outside) == Links.Result.FRAME_TOO_FAR, "docked from two and a half blocks off, box to box");
+            outside.discard();
 
             BodyHost mech = frame(player, near, Bodies.preset(BuiltinBodies.MECH));
             mech.xo = mech.getX() - 0.5;
             helper.assertTrue(Docks.dock(player, mech) == Links.Result.SPEEDS_DIFFER, "docked into a Mech going 10 blocks a second");
+            // The most is a block a second since 2026-11-21 (it was 2).
+            mech.xo = mech.getX() - 0.075;
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.SPEEDS_DIFFER, "docked into a Mech going a block and a half a second");
             mech.setOldPosAndRot();
             // The player's own speed, as the server sees it tick by tick: a block and a half in a tick is 30 blocks a second, and at least 7.5
             // over the five ticks the server keeps, whatever the player did before.
@@ -278,7 +287,7 @@ public final class DockingGameTests {
             helper.assertTrue(view.stats().coreTier() == 3, "the two do not run on the Drone's Mk III core");
             helper.assertTrue(BodyRules.canInstallModule(view, new BodyData.Mount(utility, ModuleKind.UTILITY, 0), new ItemStack(ModItems.HULL_PLATING_MK2.get()))
                     == BodyRules.Check.TIER_TOO_HIGH, "a tier 3 module went on a Mech whose own core is a Mk II, to stay there at the undock");
-            BodyHost second = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost second = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             helper.assertTrue(Docks.dock(player, second) == Links.Result.ONE_DOCK, "a docked body docked again");
             second.discard();
             player.addTag(TestEventListeners.REFUSE_DOCK);
@@ -306,10 +315,10 @@ public final class DockingGameTests {
             Bodies.store(player, droneMk3());
             helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF, "the key did something with no frame near");
             BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
-            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
             helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF && !far.isRemoved() && !small.isRemoved(),
                     "the key docked into a Mech 12 blocks off or into a Drone");
-            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost mech = frame(player, player.position().add(2.4, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             BodyHost nearer = frame(player, player.position().add(0.0, 0.0, 2.0), Bodies.preset(BuiltinBodies.MECH));
             UUID id = nearer.getUUID();
             nearer.xo = nearer.getX() - 0.5;
@@ -342,8 +351,8 @@ public final class DockingGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLICK.getX() + 0.5, CLICK.getY(), CLICK.getZ() + 0.5);
             BodyData drone = droneMk3();
             Bodies.store(player, drone);
-            BodyHost small = frame(player, player.position().add(-3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
-            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             helper.assertTrue(!small.usedByHand(player), "a Drone frame takes a right-click from a Drone");
             helper.assertTrue(mech.usedByHand(player), "a Mech does not take a right-click from a Drone");
 
@@ -378,7 +387,7 @@ public final class DockingGameTests {
         NaniteGameTests.inEntityTickingArea(helper, LOST, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, LOST.getX() + 0.5, LOST.getY(), LOST.getZ() + 0.5);
             Bodies.store(player, droneMk3());
-            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
             TestPlayers.endSpawnProtection(player);
             player.hurt(player.serverLevel().damageSources().source(com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
@@ -408,7 +417,7 @@ public final class DockingGameTests {
             float droneHealth = player.getHealth();
             float power = player.getData(ModAttachments.ENERGY).energy();
             int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
-            BodyHost mech = frame(player, player.position().add(3.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             UUID id = mech.getUUID();
             int row = row(player, id);
             Item core = Bodies.data(mech).core().getItem();
@@ -466,7 +475,7 @@ public final class DockingGameTests {
             BodyData drone = droneMk3();
             Bodies.store(player, drone);
             int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
-            BodyHost first = BodyHost.spawnWithId(space, player.position().add(3.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), CRASH_FIRST);
+            BodyHost first = BodyHost.spawnWithId(space, player.position().add(2.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), CRASH_FIRST);
             BodyHost second = BodyHost.spawnWithId(space, player.position().add(-12.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), CRASH_SECOND);
             ListTag emeralds = new ListTag();
             emeralds.add(slotted(player, new ItemStack(Items.EMERALD, 5), open));
@@ -478,7 +487,7 @@ public final class DockingGameTests {
             helper.assertTrue(Docks.dock(player, first) == Links.Result.DOCKED, "it did not dock into the first");
             player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
             helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock from the first");
-            player.teleportTo(space, second.getX() + 3.0, second.getY(), second.getZ(), 0f, 0f);
+            player.teleportTo(space, second.getX() + 2.0, second.getY(), second.getZ(), 0f, 0f);
             helper.assertTrue(Docks.dock(player, second) == Links.Result.DOCKED, "it did not dock into the second");
             RestartTests.crash();
         });
@@ -532,7 +541,7 @@ public final class DockingGameTests {
             BodyData drone = droneMk3();
             Bodies.store(player, drone);
             int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
-            BodyHost mech = BodyHost.spawnWithId(space, player.position().add(3.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), ESCAPE_FRAME);
+            BodyHost mech = BodyHost.spawnWithId(space, player.position().add(2.0, 0.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), ESCAPE_FRAME);
             ListTag gold = new ListTag();
             gold.add(slotted(player, new ItemStack(Items.GOLD_INGOT, 3), open));
             mech.setItems(gold);

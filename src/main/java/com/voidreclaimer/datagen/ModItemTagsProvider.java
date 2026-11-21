@@ -50,7 +50,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.MINDS_EYE_MODULES).add(ModItems.MINDS_EYE.get());
         tag(ModTags.SEED_VAULT_MODULES).add(ModItems.SEED_VAULT.get());
         tag(ModTags.ARCHIVE_ITEMS).add(ModItems.DATA_CORE.get(), ModItems.DATA_SHARD.get());
-        tag(ModTags.PROBE_PAYLOADS).add(ModItems.DRONE_SHELL.get(), ModItems.MECH_SHELL.get(), ModItems.SHIP_SHELL.get(), ModItems.SHUTTLE_SHELL.get(), ModItems.RELAY.get(),
+        tag(ModTags.PROBE_PAYLOADS).add(ModItems.DRONE_SHELL.get(), ModItems.MECH_SHELL.get(), ModItems.SHIP_SHELL.get(), ModItems.SHUTTLE_SHELL.get(), ModItems.COLOSSUS_SHELL.get(), ModItems.RELAY.get(),
                 ModItems.SURVEY_PROBE.get());
         tag(ModTags.PROBE_CASINGS).add(ModItems.PROBE_CASING.get());
         tag(ModTags.USED_UP_ON_LANDING).add(ModItems.SURVEY_PROBE.get());

@@ -10,9 +10,9 @@
   "category": "void_reclaimer:tools",
   "cost": {
     "void_reclaimer:carbon": 280.0,
-    "void_reclaimer:ice": 200.0,
-    "void_reclaimer:metallic": 490.0,
-    "void_reclaimer:silicate": 365.0
+    "void_reclaimer:ice": 205.0,
+    "void_reclaimer:metallic": 495.0,
+    "void_reclaimer:silicate": 370.0
   },
   "milestone": "void_reclaimer:starship",
   "result": {
