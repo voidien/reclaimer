@@ -13,7 +13,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Balance, design and lore
 
-- (n1118g-ox-seed-vault) **The Seed Vault log as the greenhouse's story hook** (the owner, 2026-11-19, the ideas page): The Seed Vault has its own log; the greenhouse opens on its own.
+- ~~(n1118g-ox-seed-vault) **The Seed Vault log as the greenhouse's story hook** (the owner, 2026-11-19, the ideas page): The Seed Vault has its own log; the greenhouse opens on its own.~~ **Built (2026-11-21, `seed-vault-log`):** the schematic's log now says the seeds were kept "for glass domes that would grow air again"; no unlock changed.
 
 ### Debug tools
 

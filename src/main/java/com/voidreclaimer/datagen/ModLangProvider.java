@@ -550,7 +550,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.schematic_seed_vault", "Seed Vault");
         add("milestone.void_reclaimer.schematic_seed_vault.hint", "Find its schematic in a wreck");
         add("log.void_reclaimer.schematic_seed_vault.title", "Schematic: Seed Vault");
-        add("log.void_reclaimer.schematic_seed_vault.text", "Sealed, and still cold. The Replicator can make one now.");
+        // The greenhouse's story hook (n1118g-ox-seed-vault): the seeds were kept for the domes that would grow air. The greenhouse still opens on its own.
+        add("log.void_reclaimer.schematic_seed_vault.text", "Sealed, and still cold. The seeds were kept for glass domes that would grow air again, once there was a world to breathe it. The Replicator can make one now.");
         add("artifact_trait.void_reclaimer.faster", "Faster");
         add("artifact_trait.void_reclaimer.thrifty", "Thrifty");
         add("artifact_trait.void_reclaimer.enduring", "Enduring");
