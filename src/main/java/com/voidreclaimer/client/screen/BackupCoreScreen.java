@@ -34,6 +34,9 @@ public final class BackupCoreScreen extends Screen {
     /** The sky light to read in place of the one at the core's place (the picture's "dark" and "sunlit" looks), or null to read the place's own. */
     @javax.annotation.Nullable
     private Integer shownSkyLight;
+    /** What the player holds, in place of the real body's (the picture's "short" and "no_room" looks), or null to read the player's own. */
+    @javax.annotation.Nullable
+    private Purse shownPurse;
     private EditBox nameBox;
     /** The name as typed, kept when the screen is laid out again (a resize); null until the player types. */
     private String typed;
@@ -52,10 +55,27 @@ public final class BackupCoreScreen extends Screen {
      * With {@code skyLight}, the line that says why the bar is still reads that light, not the place's (which may not be loaded, and so is dark).
      */
     public static BackupCoreScreen picture(BackupCoreBlockEntity core, @javax.annotation.Nullable Integer skyLight) {
+        return picture(core, skyLight, null);
+    }
+
+    /** What a body holds of dust and how much of each kind it can hold: the two things the line that says why the Charge button is grey reads. */
+    public record Purse(DustData dust, float capacity) {}
+
+    /** As {@link #picture(BackupCoreBlockEntity, Integer)}, with the dust the player holds and the room for it read from {@code purse} when it is not null. */
+    public static BackupCoreScreen picture(BackupCoreBlockEntity core, @javax.annotation.Nullable Integer skyLight, @javax.annotation.Nullable Purse purse) {
         BackupCoreScreen screen = new BackupCoreScreen(core.getBlockPos());
         screen.shown = core;
         screen.shownSkyLight = skyLight;
+        screen.shownPurse = purse;
         return screen;
+    }
+
+    private DustData dust() {
+        return shownPurse != null ? shownPurse.dust() : minecraft.player.getData(ModAttachments.DUST);
+    }
+
+    private float capacity() {
+        return shownPurse != null ? shownPurse.capacity() : DustData.capacity(minecraft.player);
     }
 
     private BackupCoreBlockEntity core() {
@@ -111,8 +131,7 @@ public final class BackupCoreScreen extends Screen {
             onClose();
             return;
         }
-        chargeButton.active = core.charges() < CoreCharging.MAX_CHARGES
-                && CoreCharging.CHARGE_COST.canAfford(minecraft.player.getData(ModAttachments.DUST));
+        chargeButton.active = core.charges() < CoreCharging.MAX_CHARGES && CoreCharging.CHARGE_COST.canAfford(dust());
     }
 
     @Override
@@ -152,7 +171,7 @@ public final class BackupCoreScreen extends Screen {
         y = top + WHY_TOP;
         var access = minecraft.level.registryAccess();
         var charge = CoreCharging.whyNoCharge(core.charges(), DustKinds.ordered(access, CoreCharging.CHARGE_COST.amounts().keySet()),
-                minecraft.player.getData(ModAttachments.DUST), DustData.capacity(minecraft.player), kind -> DustKinds.name(access, kind));
+                dust(), capacity(), kind -> DustKinds.name(access, kind));
         if (charge.isPresent()) {
             graphics.drawString(font, charge.get(), left + 10, y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, false);
             y += 10;

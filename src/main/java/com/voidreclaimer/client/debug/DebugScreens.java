@@ -84,6 +84,13 @@ public final class DebugScreens {
     /** The sky light the "dark" and "sunlit" looks of the Backup Core give the screen to read. */
     static final int BACKUP_CORE_DARK_SKY = 0;
     static final int BACKUP_CORE_SUNLIT_SKY = 15;
+    /**
+     * What the player holds in the "poor" and "narrow" looks of the Backup Core, in place of the real body's: the first is short of the charge's price in its
+     * first kind (a charge takes ten, it holds four) with room for more, the second holds all the room a pack tuned very small has (the config's capacity goes
+     * down to one), five, less than the ten a charge takes of a kind, so no dust is enough.
+     */
+    static final BackupCoreScreen.Purse BACKUP_CORE_POOR = new BackupCoreScreen.Purse(DustData.of(4f, 25f, 0f, 0f), 200f);
+    static final BackupCoreScreen.Purse BACKUP_CORE_NARROW = new BackupCoreScreen.Purse(DustData.of(5f, 5f, 0f, 0f), 5f);
 
     /** One look of a screen: the word after its name in {@code /vrphoto screen NAME STATE}, what it shows, and how it is made. */
     public record State(String name, String about, Function<Minecraft, Screen> make) {}
@@ -121,18 +128,25 @@ public final class DebugScreens {
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
             new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", mc -> backupCore(mc, null),
                     List.of(new State("dark", "no sky light reaches it: the line that says why the bar is still", mc -> backupCore(mc, BACKUP_CORE_DARK_SKY)),
-                            new State("sunlit", "full sky light on it: no such line", mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY)))),
+                            new State("sunlit", "full sky light on it: no such line", mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY)),
+                            new State("full", "all three charges held, the sunlight bar empty: the line that says they are full, and Charge grey",
+                                    mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY, CoreCharging.MAX_CHARGES, null)),
+                            new State("poor", "a charge the player cannot pay for, short of dust: the Needs more line",
+                                    mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY, BACKUP_CORE_CHARGES, BACKUP_CORE_POOR)),
+                            new State("narrow", "a charge the player has no room to hold the dust for: the Needs room line, the longest the screen says",
+                                    mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY, BACKUP_CORE_CHARGES, BACKUP_CORE_NARROW)))),
             new Entry("probe", "a Probe Launcher ready to fire, at the world's far corner: a Relay, a casing, twelve coils and the widest aim its boxes take",
                     mc -> probe(mc, null, false),
-                    List.of(new State("blind", "the same launcher set to Blind: a heading and an elevation in place of the three aim boxes",
-                            mc -> probe(mc, null, true)))),
+                    probeStates()),
             new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart(), false)),
             new Entry("fabricator", "a Fabricator working through a full queue, the front job 60% done on Forge Energy, five stacks in its output and the recipe list the player has",
                     mc -> fabricator(mc, false, false, false),
                     List.of(new State("idle", "no job in the queue: the Idle line", mc -> fabricator(mc, false, true, false)),
                             new State("full", "a job done with no room for it: every output slot full and the Output full line", mc -> fabricator(mc, false, false, true)))),
             new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
-                    mc -> fabricator(mc, true, false, false)),
+                    mc -> fabricator(mc, true, false, false),
+                    List.of(new State("empty", "the Grid with nothing laid out: nine bare cells, nothing it makes, and the line that says how to begin",
+                            mc -> fabricator(mc, true, false, false, List.of())))),
             new Entry("fabricator_far", "that Fabricator opened from afar: its output but no body slots, counted from its storage and its dust tanks, the Storage tab shown only",
                     DebugScreens::fabricatorFar),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
@@ -436,15 +450,20 @@ public final class DebugScreens {
      * place's own, which may not be loaded and so reads dark whatever it is.
      */
     private static Screen backupCore(Minecraft mc, @javax.annotation.Nullable Integer skyLight) {
+        return backupCore(mc, skyLight, BACKUP_CORE_CHARGES, null);
+    }
+
+    /** As above with {@code charges} held, and the dust the player holds read from {@code purse} when it is not null, not from the body. */
+    private static Screen backupCore(Minecraft mc, @javax.annotation.Nullable Integer skyLight, int charges, @javax.annotation.Nullable BackupCoreScreen.Purse purse) {
         BackupCoreBlockEntity core = new BackupCoreBlockEntity(BACKUP_CORE_AT, ModBlocks.BACKUP_CORE.get().defaultBlockState());
         core.setName(BACKUP_CORE_NAME);
-        core.setCharges(BACKUP_CORE_CHARGES);
+        core.setCharges(charges);
         // The sunlight progress has no setter: it reaches a client in the update tag, as the server sends it.
         HolderLookup.Provider registries = mc.level.registryAccess();
         CompoundTag tag = core.saveCustomOnly(registries);
-        tag.putInt("sun_progress", backupCoreSunProgress(Config.CORE_SUN_TICKS.get()));
+        tag.putInt("sun_progress", charges >= CoreCharging.MAX_CHARGES ? 0 : backupCoreSunProgress(Config.CORE_SUN_TICKS.get()));
         core.loadWithComponents(tag, registries);
-        return BackupCoreScreen.picture(core, skyLight);
+        return BackupCoreScreen.picture(core, skyLight, purse);
     }
 
     /** Three fifths of the way to a core's next charge. The progress counts light-ticks: a full charge is the config's ticks times full sky light. */
@@ -467,15 +486,35 @@ public final class DebugScreens {
             {3000, -2200, ProbeChart.RELAY_LIT}, {-4200, 1500, ProbeChart.RELAY_DARK}, {-1800, -3900, ProbeChart.SHELL}, {900, 2400, ProbeChart.WRECK}};
 
     /** The launcher's menu on the client, with the payload and casing in and every coil, over the player's own slots. */
-    private static ProbeMenu probeMenu(Minecraft mc, boolean blind) {
+    private static ProbeMenu probeMenu(Minecraft mc, int[][] numbers) {
         ProbeMenu menu = new ProbeMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
-        setNumbers(menu, blind ? probeNumbers(true) : PROBE_NUMBERS);
+        setNumbers(menu, numbers);
         menu.getSlot(ProbeMenu.PAYLOAD_SLOT).set(new ItemStack(ModItems.RELAY.get()));
         menu.getSlot(ProbeMenu.CASING_SLOT).set(new ItemStack(ModItems.PROBE_CASING.get()));
         for (int coil = 0; coil < ProbeLauncherBlockEntity.COIL_SLOTS; coil++) {
             menu.getSlot(ProbeMenu.COILS_START + coil).set(new ItemStack(ModItems.LAUNCHER_COIL.get()));
         }
         return menu;
+    }
+
+    /** One look for each reason the launcher's status line gives for not firing, named as the block names it ({@code WHY_NOT}), then the Blind one. */
+    private static List<State> probeStates() {
+        List<State> states = new ArrayList<>();
+        states.add(new State("blind", "the same launcher set to Blind: a heading and an elevation in place of the three aim boxes", mc -> probe(mc, null, true)));
+        for (String reason : ProbeLauncherBlockEntity.WHY_NOT) {
+            states.add(new State(reason, "its status line saying why it will not fire: " + reason.replace('_', ' '),
+                    mc -> probe(mc, null, probeMenu(mc, probeNumbersFor(reason)))));
+        }
+        return states;
+    }
+
+    /** The launcher's numbers when it will not fire for {@code reason}, one of {@code WHY_NOT}: the plain picture's with only the status changed (0 is "ready"). */
+    static int[][] probeNumbersFor(String reason) {
+        int index = ProbeLauncherBlockEntity.WHY_NOT.indexOf(reason);
+        if (index < 0) {
+            throw new IllegalArgumentException("not a reason a launcher gives: " + reason);
+        }
+        return with(PROBE_NUMBERS, ProbeMenu.STATUS, index + 1);
     }
 
     /** The launcher's numbers as they are with its Blind switch {@code blind}: the three aim boxes give way to a heading and an elevation. */
@@ -494,7 +533,11 @@ public final class DebugScreens {
 
     /** The launcher's screen over the made-up menu, with the map open when {@code chart} is given. */
     private static Screen probe(Minecraft mc, ProbeChartPayload chart, boolean blind) {
-        return ProbeScreen.picture(probeMenu(mc, blind), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
+        return probe(mc, chart, probeMenu(mc, blind ? probeNumbers(true) : PROBE_NUMBERS));
+    }
+
+    private static Screen probe(Minecraft mc, ProbeChartPayload chart, ProbeMenu menu) {
+        return ProbeScreen.picture(menu, mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
     }
 
     /** A Fabricator's numbers as its menu's client side holds them: the front job 60% done and working on Forge Energy, with room in the output. */
@@ -538,6 +581,11 @@ public final class DebugScreens {
 
     /** The Fabricator over its made-up menu: five stacks in the output (every slot when it is full), a full queue (none when it is idle) and a pickaxe laid out, on its Grid or on its list. */
     private static Screen fabricator(Minecraft mc, boolean grid, boolean idle, boolean full) {
+        return fabricator(mc, grid, idle, full, fabricatorPattern());
+    }
+
+    /** As above with {@code pattern} laid out on the Grid in place of the pickaxe. */
+    private static Screen fabricator(Minecraft mc, boolean grid, boolean idle, boolean full, List<ItemStack> pattern) {
         FabricatorMenu menu = new FabricatorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         setNumbers(menu, fabricatorNumbers(idle, full));
         ItemStack[] output = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.BREAD, 64), new ItemStack(Items.TORCH, 37), new ItemStack(Items.PISTON),
@@ -547,7 +595,7 @@ public final class DebugScreens {
             menu.getSlot(slot).set(output[slot % output.length].copy());
         }
         List<FabricatorJob> jobs = idle ? List.of() : fabricatorJobs();
-        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), jobs, grid);
+        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), pattern, jobs, grid);
     }
 
     /**
