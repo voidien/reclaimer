@@ -607,6 +607,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MECH_SHELL.get(), "Remote Shell: Mech");
         add(ModItems.SHIP_SHELL.get(), "Remote Shell: Frigate");
         add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
+        add(ModItems.COLOSSUS_SHELL.get(), "Remote Shell: Colossus");
         add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
@@ -2468,6 +2469,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.shuttle_shell_reduced", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.shuttle_shell_parts", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.shuttle_shell_premium", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_cheap", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
