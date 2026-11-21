@@ -21,7 +21,35 @@ public final class HintCardLayout {
      */
     public static final int BESIDE_WIDTH = 2 * (HudSlots.HOTBAR_HALF + HudSlots.BESIDE_HOTBAR - 1);
 
+    /** Half the crosshair's 15 px box, rounded up, and the gap a card keeps from it. */
+    public static final int CROSSHAIR_HALF = 8;
+    public static final int CROSSHAIR_GAP = 2;
+
     private HintCardLayout() {}
+
+    /** Where the card goes: its left edge and its width. */
+    public record Place(int x, int width) {}
+
+    /**
+     * Centred above the hotbar, or, where a centred card would reach the crosshair, right of it, at the same bottom, from just right of
+     * the crosshair to the gutter (2026-11-21: on a GUI 240 to about 270 px tall, the default window and 1280 x 720 or 1366 x 768 at their
+     * usual scale, the first hints lay across the crosshair). {@code heightFor} gives the card's height at a width, since a narrower
+     * card has more lines. While the stacks beside the hotbar reach its height (at a Helm) it stays centred between them.
+     */
+    public static Place place(int guiWidth, int guiHeight, int besideTop, java.util.function.IntUnaryOperator heightFor) {
+        int width = width(guiWidth, guiHeight, besideTop);
+        Place centred = new Place((guiWidth - width) / 2, width);
+        if (besideTop < guiHeight - ABOVE || !coversCrosshair(guiHeight, heightFor.applyAsInt(width))) {
+            return centred;
+        }
+        int x = guiWidth / 2 + CROSSHAIR_HALF + CROSSHAIR_GAP;
+        return new Place(x, Math.min(MAX_WIDTH, guiWidth - GUTTER - x));
+    }
+
+    /** Whether a centred card {@code height} tall would reach the crosshair, or the gap kept under it. */
+    public static boolean coversCrosshair(int guiHeight, int height) {
+        return y(guiHeight, height) < guiHeight / 2 + CROSSHAIR_HALF + CROSSHAIR_GAP;
+    }
 
     /**
      * The card's width: {@link #MAX_WIDTH}, or {@link #BESIDE_WIDTH} while what stands beside the hotbar reaches above the card's bottom

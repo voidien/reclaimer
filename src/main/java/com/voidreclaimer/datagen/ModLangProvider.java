@@ -349,7 +349,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
-        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
+        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
+        add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
         add(ModItems.SURVEY_PROBE.get(), "Survey Probe");
@@ -1324,6 +1325,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.waiting", "%s is done: no room to put it");
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
+        add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
@@ -1457,6 +1459,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
+        add("goggles.void_reclaimer.probe.range_one", "Range: %1$s blocks, with 1 coil");
         add("goggles.void_reclaimer.probe.target", "Aimed at %s %s %s");
         add("goggles.void_reclaimer.probe.blind", "Fires blind, the way it faces");
         add("message.void_reclaimer.heater.cold", "cold");
@@ -2362,6 +2365,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.install_section", "Install section:%s");
         add("body.void_reclaimer.install_module", "Install %s module:");
         add("body.void_reclaimer.no_parts", "Nothing matching in your inventory.");
+        add("body.void_reclaimer.swap_section", "Swap in another section:");
+        add("body.void_reclaimer.swap_module", "Swap in another %s module:");
+        add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
         add("body.void_reclaimer.missing", "%s sections missing");
         add("body.void_reclaimer.complete", "All sections installed");

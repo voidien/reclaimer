@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * Keeps a box out of the HUD's top pieces (docs/design/ui.md, "HUD slots"): the dust meter, the pinned objective, the top centre's lines
@@ -34,7 +35,7 @@ final class KeepOut {
         for (int round = 0; round <= rects.size(); round++) {
             boolean moved = false;
             for (int[] rect : rects) {
-                if (x < rect[2] && rect[0] < x + w && y < rect[3] && rect[1] < y + h) {
+                if (touches(x, y, w, h, rect)) {
                     y = rect[3] + gap;
                     moved = true;
                 }
@@ -44,6 +45,66 @@ final class KeepOut {
             }
         }
         return y;
+    }
+
+    /**
+     * The left edge for a box {@code w} by {@code h} at {@code x, y} slid sideways clear of the corner pieces it touches, on a screen
+     * {@code screenWidth} wide: right of those on the screen's left half, left of those on its right half, {@code gap} clear. {@code x}
+     * as it was when it touches none, when it touches pieces on both halves, or when the slid box would leave the screen or touch another
+     * piece: then {@link #below} moves it down instead. Jade's box at the top centre, too wide to fit beside the pinned objective, went
+     * under it to the middle of the screen, over the crosshair and the goggles' box (2026-11-21); beside it, it stays at the top.
+     */
+    static int aside(int x, int y, int w, int h, List<int[]> rects, int screenWidth, int gap) {
+        int right = Integer.MIN_VALUE;
+        int left = Integer.MAX_VALUE;
+        for (int[] rect : rects) {
+            if (touches(x, y, w, h, rect)) {
+                if (rect[0] + rect[2] < screenWidth) {
+                    right = Math.max(right, rect[2] + gap);
+                } else {
+                    left = Math.min(left, rect[0] - gap - w);
+                }
+            }
+        }
+        if (right == Integer.MIN_VALUE && left == Integer.MAX_VALUE) {
+            return x;
+        }
+        if (right != Integer.MIN_VALUE && left != Integer.MAX_VALUE) {
+            return x;
+        }
+        int slid = right != Integer.MIN_VALUE ? right : left;
+        if (slid < 0 || slid + w > screenWidth) {
+            return x;
+        }
+        for (int[] rect : rects) {
+            if (touches(slid, y, w, h, rect)) {
+                return x;
+            }
+        }
+        return slid;
+    }
+
+    /**
+     * Where a box {@code w} by {@code h} at {@code x, y} goes, as {@code {x, y}}: {@link #aside} and then {@link #below} of {@code pieces},
+     * and clear of {@code sideOnly} too (null for none) where that takes it no further down. A box kept clear of our toasts goes beside
+     * them; one too wide to fit beside them went on down past them and under the pinned objective, over the crosshair, so then it stays
+     * where the pieces alone put it and the toast covers its end for the toast's ten seconds (2026-11-21).
+     */
+    static int[] place(int x, int y, int w, int h, List<int[]> pieces, @Nullable int[] sideOnly, int screenWidth, int gap) {
+        int alongX = aside(x, y, w, h, pieces, screenWidth, gap);
+        int[] alone = {alongX, below(alongX, y, w, h, pieces, gap)};
+        if (sideOnly == null) {
+            return alone;
+        }
+        List<int[]> all = new ArrayList<>(pieces);
+        all.add(sideOnly);
+        int clearX = aside(x, y, w, h, all, screenWidth, gap);
+        int clearY = below(clearX, y, w, h, all, gap);
+        return clearY <= alone[1] ? new int[] {clearX, clearY} : alone;
+    }
+
+    private static boolean touches(int x, int y, int w, int h, int[] rect) {
+        return x < rect[2] && rect[0] < x + w && y < rect[3] && rect[1] < y + h;
     }
 
     /**

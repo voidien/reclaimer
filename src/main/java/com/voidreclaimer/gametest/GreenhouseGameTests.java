@@ -94,6 +94,12 @@ public final class GreenhouseGameTests {
                         helper.assertTrue(loaded.waterTank().getFluidAmount() == water && loaded.oxygenTank().getFluidAmount() == oxygen,
                                 "a save kept " + loaded.waterTank().getFluidAmount() + " and " + loaded.oxygenTank().getFluidAmount());
 
+                        // A client reads each later update through onDataPacket, not handleUpdateTag (2026-11-21).
+                        GreenhouseBlockEntity client = new GreenhouseBlockEntity(pos, level.getBlockState(pos));
+                        client.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(greenhouse), level.registryAccess());
+                        helper.assertTrue(client.sun() == 1f && client.made() == rate,
+                                "a client's update shows a share of " + client.sun() + " and " + client.made() + " mB made, wanted 1 and " + rate);
+
                         var toggle = Config.TOGGLES.get("greenhouse");
                         toggle.set(false);
                         greenhouse.work(level);

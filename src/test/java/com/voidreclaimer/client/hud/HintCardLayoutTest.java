@@ -71,4 +71,38 @@ class HintCardLayoutTest {
         assertFalse(HintCardLayout.reaches(400, height, edge), "a card just touching the block's bottom edge is clear of it");
         assertTrue(HintCardLayout.reaches(400, height, edge + 1));
     }
+
+    @Test
+    void onAShortScreenTheCardGoesRightOfTheCrosshair() {
+        // GUI 427 x 240: the default window, and 1280 x 720 at scale 3. A card three lines of text tall laid centred reached the crosshair.
+        int tall = HintCardLayout.height(1, 3);
+        assertTrue(HintCardLayout.coversCrosshair(240, tall), "the case seen: centred, it lay across the crosshair");
+        HintCardLayout.Place place = HintCardLayout.place(427, 240, 240, w -> w >= 200 ? tall : HintCardLayout.height(1, 4));
+        int crosshairRight = 427 / 2 + HintCardLayout.CROSSHAIR_HALF;
+        assertTrue(place.x() > crosshairRight, "right of the crosshair: " + place);
+        assertTrue(place.x() + place.width() <= 427 - HintCardLayout.GUTTER, "inside the gutter: " + place);
+        assertTrue(HintCardLayout.textWidth(place.width()) > 150, "still room for a line of words: " + place);
+        // The smallest GUI too.
+        HintCardLayout.Place small = HintCardLayout.place(320, 240, 240, w -> HintCardLayout.height(1, 5));
+        assertTrue(small.x() > 320 / 2 + HintCardLayout.CROSSHAIR_HALF && small.x() + small.width() <= 320 - HintCardLayout.GUTTER, "at 320: " + small);
+    }
+
+    @Test
+    void whereThereIsRoomUnderTheCrosshairTheCardStaysCentred() {
+        // GUI 640 x 360, 1920 x 1080 at scale 3 or 1280 x 720 at scale 2: three lines of text fit well under the crosshair.
+        int tall = HintCardLayout.height(1, 3);
+        assertFalse(HintCardLayout.coversCrosshair(360, tall));
+        HintCardLayout.Place place = HintCardLayout.place(640, 360, 360, w -> tall);
+        assertEquals(new HintCardLayout.Place((640 - HintCardLayout.MAX_WIDTH) / 2, HintCardLayout.MAX_WIDTH), place);
+        // At 480 x 270 (1920 x 1080 at scale 4) the same card's top would touch the crosshair's bottom, so it moves aside there.
+        assertTrue(HintCardLayout.coversCrosshair(270, tall));
+    }
+
+    @Test
+    void atAHelmTheCardStaysCentredBetweenTheStacks() {
+        int besideTop = 240 - HintCardLayout.ABOVE - 10;
+        HintCardLayout.Place place = HintCardLayout.place(427, 240, besideTop, w -> HintCardLayout.height(1, 4));
+        assertEquals(HintCardLayout.BESIDE_WIDTH, place.width());
+        assertEquals((427 - HintCardLayout.BESIDE_WIDTH) / 2, place.x());
+    }
 }

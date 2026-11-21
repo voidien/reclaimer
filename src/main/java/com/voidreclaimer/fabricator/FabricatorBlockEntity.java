@@ -868,7 +868,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.queue", jobs.size(), Config.FABRICATOR_QUEUE.get());
         int waiting = itemsToTake();
         if (waiting > 0) {
-            MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.output", waiting);
+            MachineGoggles.say(lines, ChatFormatting.GRAY, Fabricator.outputKey(waiting), waiting);
         }
         int ordered = Math.max(orders.size(), ordersSeen);
         if (ordered > 0) {

@@ -26,6 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -377,6 +378,14 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
+    /**
+     * The goggles' line for its reach and its coils: {@code probe.range_one} for one coil, so it reads "with 1 coil", not "with 1 coils".
+     * Both lines are given the same arguments, the singular one reading the range by position.
+     */
+    static MutableComponent rangeLine(long range, int coils) {
+        return Component.translatable("goggles.void_reclaimer." + (coils == 1 ? "probe.range_one" : "probe.range"), range, coils);
+    }
+
     /** What the goggles add under Create's speed and stress: ready or what it lacks, as its screen says, then power, reach and aim. */
     @Override
     public void addMachineLines(List<Component> tooltip) {
@@ -387,7 +396,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             tooltip.add(Component.translatable("screen.void_reclaimer.probe." + WHY_NOT.get(status - 1)).withStyle(ChatFormatting.GOLD));
         }
         MachineGoggles.energy(tooltip, stored, energyCapacity());
-        MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.range", (long) range(), coilCount());
+        tooltip.add(rangeLine((long) range(), coilCount()).withStyle(ChatFormatting.GRAY));
         if (blind) {
             MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.blind");
         } else if (target != null) {

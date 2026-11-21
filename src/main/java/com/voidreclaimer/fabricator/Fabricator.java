@@ -614,6 +614,11 @@ public final class Fabricator {
         return "message.void_reclaimer.fabricator." + why.name().toLowerCase(Locale.ROOT);
     }
 
+    /** The goggles' line for the items waiting to be taken ({@code goggles.void_reclaimer.<key>}): its own for one, so it reads "1 item to take", not "1 items". */
+    public static String outputKey(int items) {
+        return items == 1 ? "fabricator.output_one" : "fabricator.output";
+    }
+
     /** The line for a job from afar at a Fabricator set to pay from the body ({@link #refusalKey}). */
     public static final String FAR_PAY_BODY = "message.void_reclaimer.fabricator.far_pay_body";
 
