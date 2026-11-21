@@ -138,6 +138,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private KitButton usesButton;
     /** The category the Replicator tab of the bar goes back to. */
     private int lastRecipeTab;
+    /** Laid out once already: a resize keeps the open tab. */
+    private boolean laidOut;
     /** The category tabs that hold a new design, worked out each tick. */
     private final java.util.Set<Integer> tabsWithNew = new java.util.HashSet<>();
     /** New designs whose rows this screen has shown: they lose their dot once the tab changes or the screen closes. */
@@ -219,7 +221,16 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             tab = logsTab;
         } else if (start == Start.BODY) {
             tab = bodyTab;
+        } else if (!laidOut && minecraft.player != null) {
+            // Opened to the recipes: on the first category with a new design when the first has none. A new player's first look
+            // was the Tools tab, every row locked, with the four new designs under other tabs (2026-11-21).
+            java.util.Set<Integer> fresh = newDesignTabs(minecraft.player, minecraft.player.getData(ModAttachments.REPLICATOR));
+            if (!fresh.isEmpty() && !fresh.contains(tab)) {
+                tab = fresh.iterator().next();
+                lastRecipeTab = tab;
+            }
         }
+        laidOut = true;
         start = Start.RECIPES;
         BodyPanel lastPanel = bodyPanel;
         bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
@@ -355,6 +366,24 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return null;
     }
 
+    /** The category tabs that hold a new design the player has not looked at yet. */
+    private java.util.Set<Integer> newDesignTabs(LocalPlayer player, ReplicatorData data) {
+        java.util.Set<Integer> tabs = new java.util.TreeSet<>();
+        com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
+        if (!fresh.recipes().isEmpty() && minecraft.level != null) {
+            for (RecipeHolder<ReplicatorRecipe> holder : minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
+                if (fresh.has(holder.id()) && data.isUnlocked(holder.value().milestone())) {
+                    for (int i = 0; i < categoryTabs; i++) {
+                        if (categories.get(i).key().equals(holder.value().category())) {
+                            tabs.add(i);
+                        }
+                    }
+                }
+            }
+        }
+        return tabs;
+    }
+
     /** Which tab of the one bar is open. */
     private int aiTab() {
         return tab == bodyTab ? AiTabs.BODY : tab == logsTab ? AiTabs.CODEX : AiTabs.REPLICATOR;
@@ -480,18 +509,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             setFocused(jobCount > 0 ? jobRows.get(Math.min(job.index, jobCount) - 1) : null);
         }
         tabsWithNew.clear();
-        com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
-        if (!fresh.recipes().isEmpty() && minecraft.level != null) {
-            for (RecipeHolder<ReplicatorRecipe> holder : minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
-                if (fresh.has(holder.id()) && data.isUnlocked(holder.value().milestone())) {
-                    for (int i = 0; i < categoryTabs; i++) {
-                        if (categories.get(i).key().equals(holder.value().category())) {
-                            tabsWithNew.add(i);
-                        }
-                    }
-                }
-            }
-        }
+        tabsWithNew.addAll(newDesignTabs(player, data));
     }
 
     // ---- rendering ----------------------------------------------------------------------------------------
