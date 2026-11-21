@@ -37,6 +37,12 @@ public final class ClientLinkController {
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.AskFarScreensPayload());
             }
         }
+        while (ModKeyMappings.JUMP_LIST.consumeClick()) {
+            if (player != null) {
+                // Read from the vessel the pilot sits in; the list opens on the server's answer (JumpListPayload).
+                PacketDistributor.sendToServer(new com.voidreclaimer.network.AskJumpListPayload(java.util.Optional.empty()));
+            }
+        }
         while (ModKeyMappings.SEPARATE.consumeClick()) {
             if (player != null) {
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.SeparateBodyPayload());

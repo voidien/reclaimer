@@ -119,6 +119,12 @@ public final class ModKeyMappings {
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
+    /**
+     * At the Helm: the jump list, read from the vessel the pilot sits in (jump drive PR 5d). On the Module Wheel's key, which acts only
+     * away from a Helm (the Running page's row n1120z-jump-key).
+     */
+    public static final KeyMapping JUMP_LIST = new KeyMapping("key.void_reclaimer.jump_list",
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
     /** Gets up from a Helm: Shift is heave-down there, so leaving has its own key (docs/design/ui.md, "Keys"; the owner's answer of 2026-11-06). */
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
@@ -198,6 +204,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);
+        event.register(JUMP_LIST);
         event.register(ROLL_LEFT);
         event.register(ROLL_RIGHT);
         event.register(PITCH_UP);

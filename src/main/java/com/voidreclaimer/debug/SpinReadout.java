@@ -121,6 +121,7 @@ public final class SpinReadout {
         Vec3 way = ship.logicalPose().transformNormal(new Vec3(axis == Direction.Axis.X ? 1 : 0, axis == Direction.Axis.Y ? 1 : 0, axis == Direction.Axis.Z ? 1 : 0)).normalize();
         Vector3d now = body.getAngularVelocity(new Vector3d());
         body.addLinearAndAngularVelocity(new Vector3d(), new Vector3d(way.x * rate - now.x, way.y * rate - now.y, way.z * rate - now.z));
+        com.voidreclaimer.ship.motion.ShipG.reset(ship);
         return ship;
     }
 }

@@ -105,7 +105,7 @@ public final class DebugAttractor {
 
     /**
      * A step of the ship layer: a pending launch, then the pull toward the level's attractor over the step's {@code seconds}. Gives the
-     * pull's change in speed, in blocks a second, which the ship's blocks don't feel ({@code ship/motion/ShipG}); a launch is felt.
+     * pull's change in speed, in blocks a second, which the ship's blocks don't feel ({@code ship/motion/ShipG}); a launch is a speed given on purpose, so {@code ShipSpeed.set} has the reading leave it out too.
      */
     public static Vec3 pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Vec3 launch = LAUNCHES.remove(ship.getUniqueId());

@@ -106,6 +106,7 @@ public final class BootsScene {
         }
         ServerSubLevel ship = assemble(level, middle.offset(RING, 0, 0), "ring");
         RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0.0, 0.0, RING_SPIN));
+        com.voidreclaimer.ship.motion.ShipG.reset(ship);
         var pig = EntityType.PIG.create(level);
         pig.moveTo(middle.getX() + 3.5, middle.getY() + 0.05, middle.getZ() + 0.5, 0f, 0f);
         pig.addTag(TAG);

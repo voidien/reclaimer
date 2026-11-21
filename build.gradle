@@ -219,6 +219,9 @@ dependencies {
     // Jade (optional): what you look at, with our machines' lines (compat/jade). Never bundled: its licence is CC BY-NC-SA.
     compileOnly "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
+    // Jade Sable Compat (MIT): Jade sees a vessel's blocks, so the wear and machine lines can be looked at aboard. Dev runs only,
+    // never a dependency: a player who wants it adds it (n1119v-jade-sable-dev).
+    localRuntime "maven.modrinth:jade-sable-compat:${jade_sable_version}"
 
     // CC: Tweaked (optional, like JEI): compile against the API only; the full mod in dev runs and GameTests so peripherals
     // can be tested. All CC code is in compat/cc and is only touched when "computercraft" is loaded.

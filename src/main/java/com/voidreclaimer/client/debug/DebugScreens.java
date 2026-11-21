@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.client.screen.JumpListScreen;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
 import com.voidreclaimer.client.screen.BackupCoreScreen;
@@ -105,6 +106,9 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
+            new Entry("jump_list", "the jump list aboard a vessel: ten places over two pages, ready, out of range, not charged, in a pull, a Backup Core, another mod's kind",
+                    mc -> jumpList(mc, false)),
+            new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive, its archive line decoding", DebugScreens::monolith,
                     monolithStates()),
             new Entry("monolith_far", "that Monolith opened from afar: its tributes and archive, no body inventory", DebugScreens::monolithFar),
@@ -254,6 +258,24 @@ public final class DebugScreens {
             rows.add(farRow(space, number, "fabricator", number * 130, com.voidreclaimer.link.FarScreenRow.READY, 0.5f));
         }
         return new FarScreensScreen(rows);
+    }
+
+    private static Screen jumpList(Minecraft mc, boolean spooling) {
+        java.util.List<com.voidreclaimer.ship.jump.JumpList.Row> rows = new java.util.ArrayList<>();
+        String mark = com.voidreclaimer.ship.jump.JumpList.MARK;
+        String ready = spooling ? "spooling" : "";
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Home", mark, 1240, 124_000, ready));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Asteroid field 7", mark, 8_350, 835_000, ready));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Beyond the rim", mark, 100_000_000, Long.MAX_VALUE / 4, "too_far"));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Hadar Station", "void_reclaimer:station", 52_300, 5_230_000, "not_charged"));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Relay 3", "void_reclaimer:relay", 2_900, 290_000, ready));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Near the dark", mark, 4_100, 410_000, "target_in_pull"));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row(BACKUP_CORE_NAME, com.voidreclaimer.ship.jump.JumpList.BACKUP_CORE.toString(), 610, 61_000, ready));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Ruined Earth gate", mark, 3_000, 300_000, "other_dimension"));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Old wreck", "some_mod:wreck", 990, 99_000, ready));
+        rows.add(new com.voidreclaimer.ship.jump.JumpList.Row("Last mark", mark, 12_000, 1_200_000, ready));
+        return new JumpListScreen(new com.voidreclaimer.network.JumpListPayload(rows, true,
+                new com.voidreclaimer.ship.jump.JumpDrives.Pool(2, 1_850_000, 4_000_000), spooling ? "Home" : "", spooling ? 140 : 0, java.util.Optional.empty()));
     }
 
     private static com.voidreclaimer.link.FarScreenRow farRow(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, int number,

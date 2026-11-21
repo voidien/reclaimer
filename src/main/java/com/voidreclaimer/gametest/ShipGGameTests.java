@@ -11,6 +11,7 @@ import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ShipGGameTests {
     private static final BlockPos AREA = new BlockPos(535_000, 80, 0);
+    private static final BlockPos SET_AREA = new BlockPos(550_000, 80, 0);
 
     private ShipGGameTests() {}
 
@@ -100,6 +102,68 @@ public final class ShipGGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * A vessel given a speed or a spin on purpose ({@code ShipSpeed}, as {@code debug speed} and {@code debug spin} do, n1119l-shipg-reset)
+     * does not read the jump as a push on its blocks: a plate of nine iron blocks at rest given 10 blocks a second reads under 1 g in
+     * the ticks after (the jump would read 6 g: one g is 32 blocks a second squared here, and 10 blocks a second in a tick is 200), and its
+     * load stays under 0.2 g; then given 2 radians a second it reads under 2 g (the jump, over its 2.2 blocks' reach, would read about 3 g)
+     * and, once the ticks that were left out are past, reads its steady spin, which is neither nothing nor a spike: the corner of the
+     * plate, 2.18 blocks from its centre, held on at 2 radians a second, 4 x 2.18 / 32 = 0.27 g.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aVesselGivenASpeedOrSpinOnPurposeReadsNoPushFromIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, SET_AREA, 3, () -> {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    space.setBlock(SET_AREA.offset(x, 0, z), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                }
+            }
+            ServerSubLevel plate = assemble(space, SET_AREA);
+            helper.assertTrue(plate != null, "the plate was not made");
+            helper.runAfterDelay(5, () -> {
+                ShipSpeed.set(plate, new Vec3(0, 0, 10));
+                watch(helper, space, plate, 8, speedReads -> {
+                    ShipG.Reading read = ShipG.of(space, plate.getUniqueId());
+                    double load = read == null ? -1 : read.load();
+                    double most = Arrays.stream(speedReads).max().orElse(-1);
+                    if (!(most >= 0 && most < 1.0) || !(load >= 0 && load < 0.2)) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(plate, SubLevelRemovalReason.REMOVED);
+                        helper.fail("given 10 blocks a second on purpose, the plate read " + Arrays.toString(speedReads) + " g and its load was " + load);
+                        return;
+                    }
+                    ShipSpeed.spin(plate, new Vec3(0, Math.toDegrees(2.0), 0));
+                    watch(helper, space, plate, 8, spinReads -> {
+                        double spun = Arrays.stream(spinReads).max().orElse(-1);
+                        helper.runAfterDelay(10, () -> {
+                            ShipG.Reading steady = ShipG.of(space, plate.getUniqueId());
+                            double reading = steady == null ? -1 : steady.reading();
+                            SubLevelContainer.getContainer(space).removeSubLevel(plate, SubLevelRemovalReason.REMOVED);
+                            helper.assertTrue(spun >= 0 && spun < 2.0, "given 2 radians a second on purpose, the plate read " + Arrays.toString(spinReads) + " g");
+                            helper.assertTrue(reading > 0.2 && reading < 0.4, "ten ticks on, its steady spin reads " + reading + " g, not about 0.27");
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Reads {@code ship}'s reading each of the next {@code ticks} ticks, and hands them over after the last. */
+    private static void watch(GameTestHelper helper, ServerLevel space, ServerSubLevel ship, int ticks, java.util.function.Consumer<double[]> done) {
+        double[] reads = new double[ticks];
+        for (int tick = 1; tick <= ticks; tick++) {
+            int index = tick - 1;
+            helper.runAfterDelay(tick, () -> {
+                ShipG.Reading read = ShipG.of(space, ship.getUniqueId());
+                reads[index] = read == null ? -1 : read.reading();
+                if (index == ticks - 1) {
+                    done.accept(reads);
+                }
+            });
+        }
     }
 
     @AfterBatch(batch = "ship_g")
