@@ -567,12 +567,15 @@ final class BodyPanel {
             ty += 11;
         }
 
-        // What can go there from the inventory. A module on a mount that holds one swaps with it, so a filled mount says so, and with
-        // nothing else to fit offers no recipe to queue: the one just installed read as if it had not gone in (2026-11-21).
-        boolean filled = selectedMount != null && !view.data().module(selectedMount).isEmpty();
-        Component heading = Component.translatable(selectedMount == null ? "body.void_reclaimer.install_section"
-                : filled ? "body.void_reclaimer.swap_module" : "body.void_reclaimer.install_module",
-                selectedMount == null ? "" : selectedMount.kind().displayName());
+        // What can go there from the inventory. A section or module put where one already is swaps with it, so a filled socket or mount
+        // says so, and offers to queue only the other designs that fit: the one just installed, offered again, read as if it had not
+        // gone in (2026-11-21, a mount first, then a socket).
+        ItemStack there = selectedMount == null ? view.data().section(socketId) : view.data().module(selectedMount);
+        boolean filled = !there.isEmpty();
+        Component heading = selectedMount == null
+                ? Component.translatable(filled ? "body.void_reclaimer.swap_section" : "body.void_reclaimer.install_section", "")
+                : Component.translatable(filled ? "body.void_reclaimer.swap_module" : "body.void_reclaimer.install_module",
+                        selectedMount.kind().displayName());
         for (var seq : font.split(heading, rightWidth() - 4)) {
             graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
             ty += 10;
@@ -585,9 +588,7 @@ final class BodyPanel {
                 graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
                 ty += 10;
             }
-            if (!filled) {
-                renderQueueable(graphics, player, view, socketId, tx, ty + 2, mouseX, mouseY, hover);
-            }
+            renderQueueable(graphics, player, view, socketId, there, tx, ty + 2, mouseX, mouseY, hover);
             return;
         }
         int perRow = Math.max(1, (rightWidth() - 2) / STEP);
@@ -673,12 +674,17 @@ final class BodyPanel {
         return sameItem;
     }
 
-    /** With nothing to fit in the inventory: the unlocked Replicator recipes that make a part that would, to queue with a click. */
-    private void renderQueueable(GuiGraphics graphics, LocalPlayer player, BodyView view, String socketId, int tx, int ty, int mouseX, int mouseY, Hover hover) {
+    /**
+     * With nothing to fit in the inventory: the unlocked Replicator recipes that make a part that would, to queue with a click, but not
+     * one that makes the part already {@code there}.
+     */
+    private void renderQueueable(GuiGraphics graphics, LocalPlayer player, BodyView view, String socketId, ItemStack there, int tx, int ty,
+            int mouseX, int mouseY, Hover hover) {
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         List<RecipeHolder<ReplicatorRecipe>> recipes = new ArrayList<>();
         for (RecipeHolder<ReplicatorRecipe> holder : player.level().getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
-            if (data.isUnlocked(holder.value().milestone()) && fits(view, socketId, holder.value().result())) {
+            if (data.isUnlocked(holder.value().milestone()) && fits(view, socketId, holder.value().result())
+                    && !ItemStack.isSameItem(holder.value().result(), there)) {
                 recipes.add(holder);
             }
         }

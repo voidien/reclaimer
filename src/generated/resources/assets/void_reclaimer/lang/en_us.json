@@ -328,6 +328,7 @@
   "body.void_reclaimer.stat.turn": "Turns %s°/s",
   "body.void_reclaimer.stats": "Body",
   "body.void_reclaimer.swap_module": "Swap in another %s module:",
+  "body.void_reclaimer.swap_section": "Swap in another section:",
   "body.void_reclaimer.tint": "Colour",
   "body.void_reclaimer.trail": "Trail: %s",
   "body.void_reclaimer.trail.accent": "Accent",
