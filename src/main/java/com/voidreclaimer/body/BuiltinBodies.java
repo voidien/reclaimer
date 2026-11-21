@@ -183,7 +183,7 @@ public final class BuiltinBodies {
                 case "left_hand", "right_hand" -> accepts.add(COLOSSUS_HAND);
                 default -> {}
             }
-            colossus.add(new Socket(socket.id(), List.copyOf(accepts), socket.required(), socket.parent(), socket.pivot(), socket.area()));
+            colossus.add(colossusArm(new Socket(socket.id(), List.copyOf(accepts), socket.required(), socket.parent(), socket.pivot(), socket.area())));
         }
         map.put(COLOSSUS, new Chassis(COLOSSUS_SIZE, "torso", List.copyOf(colossus)).withWalks(true).withoutTrim());
 
@@ -264,6 +264,27 @@ public final class BuiltinBodies {
     }
 
     /** A Ship box, in blocks at the Ship's scale, from the feet. */
+    /**
+     * A Colossus arm section with its box, measured off the Mech's model (mech_suit.geo.json: arm_*, elbow_*, hand_* in its rest pose,
+     * a model pixel being a sixteenth of a block at scale 1, its x right and z forward): the arms stand out of the vanilla box, which a
+     * walker keeps, so they stop it in flight and ram (the Calls, rows n1119m-colossus-arms and -ram, Colossus PR 3b). Its other sections
+     * have none: the vanilla box is theirs.
+     */
+    private static Socket colossusArm(Socket socket) {
+        int side = socket.id().startsWith("left_") ? -1 : 1;
+        return switch (socket.id().replaceFirst("^(left|right)_", "")) {
+            case "upper_arm" -> socket.withBoxes(pixelBox(side * 5.37, 17.75, 0.0, 3.30, 7.38, 4.68));
+            case "forearm" -> socket.withBoxes(pixelBox(side * 6.27, 12.17, 0.55, 2.42, 5.35, 3.05));
+            case "hand" -> socket.withBoxes(pixelBox(side * 6.58, 8.88, 1.60, 2.34, 1.56, 2.34));
+            default -> socket;
+        };
+    }
+
+    /** A box in model pixels at scale 1: its middle right, up and forward of the feet, and its width, height and length. */
+    private static HitBox pixelBox(double right, double up, double forward, double width, double height, double length) {
+        return box(16.0, right, up, forward, width, height, length);
+    }
+
     private static HitBox shipBox(double right, double up, double forward, double width, double height, double length) {
         return box(SIZE_CLASSES.get(SHIP_SIZE).scale(), right, up, forward, width, height, length);
     }

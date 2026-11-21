@@ -1,0 +1,10 @@
+## The Colossus's arms have hit boxes (2026-11-20, `colossus-arms`)
+Colossus PR 3b (`docs/design/plans.md`, build order step 9), on the owner's answers to `n1119m-colossus-arms` (arm boxes stop it in flight only) and `n1119m-colossus-ram` (it rams with trunk and arms), as recommended (2026-11-19). PR 3a (`colossus-boxes`) made a walker's boxes extra, beside its vanilla box; this gives the Colossus's arms theirs, so it is the first built-in body of that kind.
+- `BuiltinBodies.colossusArm`: each of the six arm sockets (upper arm, forearm and hand, a side) gets one box, measured off the Mech's model in its rest pose (`geo/entity/mech_suit.geo.json`, bones `arm_*`, `elbow_*`, `hand_*`; a model pixel is a sixteenth of a block at scale 1, the model's x being the box's right and its z forward). At the Colossus's scale 5 the arms reach about 2.4 blocks out from its middle, where its vanilla box stops at 1.5. Its other sections have no boxes. `chassis/colossus.json` regenerated.
+- A box is placed only for a fitted section, so a Colossus with no hands has no hand boxes. The boxes stand still while the arms swing as it walks; on foot they are not used.
+- Defaults leaned on: the rest pose is the pose measured (the flight pose's arms were not measured).
+- Test: `BodyBoxesTest.theColossusArmsStandOutOfItsVanillaBoxAndOnlyItIsAWalkerWithExtraBoxes` (unit: the Colossus is `EXTRA` with six boxes, all on arms, reaching past its vanilla box; the Mech stays `VANILLA`, the Ship `BOXES`). What the boxes do in flight is PR 3a's GameTest, on the test pack's strider.
+
+Seen to fail (`tools/fault.py`, 2026-11-20): 1 of 1 caught. With the forearms' boxes taken off, the unit test counted 4 boxes where 6 were right.
+
+Seen in a client (2026-11-20, w16's test client, the arena, `body preset @s colossus`, `/vrphoto overlay true`, `quick.sh photo`): the six green boxes sit on the model's arms, upper arm, forearm and hand on each side, the hand box a little forward, from the front and the side; the overlay's facts read "6 boxes, 0 in a block", heading yaw 0 on its view.
