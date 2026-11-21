@@ -93,8 +93,8 @@ if #names == 0 then
   return
 end
 
-print(("The Ledger: %s, %s of %s. Looking every %d seconds. Hold Ctrl+T to stop."):format(
-  plural(#names, "store"), plural(items, "item"), plural(kinds(totals), "kind"), every))
+print(("The Ledger: %s, %s of %s. Looking every %s. Hold Ctrl+T to stop."):format(
+  plural(#names, "store"), plural(items, "item"), plural(kinds(totals), "kind"), plural(every, "second")))
 
 while true do
   sleep(every)

@@ -51,7 +51,13 @@ public class BlueprintItem extends Item {
             return;
         }
         tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.saved", blueprint.core().getDescription(),
-                blueprint.sections().size(), blueprint.modules().size()).withStyle(ChatFormatting.DARK_AQUA));
+                count("sections", blueprint.sections().size()), count("modules", blueprint.modules().size())).withStyle(ChatFormatting.DARK_AQUA));
         tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.usage").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** "1 section" or "3 sections" (and modules), for the saved line. */
+    private static Component count(String what, int count) {
+        String key = "item.void_reclaimer.body_blueprint." + what;
+        return count == 1 ? Component.translatable(key + "_one") : Component.translatable(key, count);
     }
 }
