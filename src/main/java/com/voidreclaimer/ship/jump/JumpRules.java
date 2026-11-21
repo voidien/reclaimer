@@ -16,6 +16,7 @@ public final class JumpRules {
      * @param deepSpace   the vessel is in deep space
      * @param sameLevel   the place is in the vessel's level
      * @param spooling    the vessel is spooling for a jump already (left false when asking again for that very spool)
+     * @param resting     the vessel's last spool was cancelled less than a spool's length ago (row {@code n1120v-jump-spool-loader})
      * @param drives      Jump Drives aboard
      * @param distance    blocks from the vessel's middle to the place
      * @param range       how far a jump may go now
@@ -25,7 +26,7 @@ public final class JumpRules {
      * @param stored      FE the drives aboard hold together
      * @param cost        FE the jump costs
      */
-    public record Facts(boolean deepSpace, boolean sameLevel, boolean spooling, int drives, double distance, double range, boolean holding,
+    public record Facts(boolean deepSpace, boolean sameLevel, boolean spooling, boolean resting, int drives, double distance, double range, boolean holding,
                         boolean inPull, boolean targetInPull, long stored, long cost) {}
 
     /** The first rule {@code facts} breaks, or null when the vessel may jump. */
@@ -39,6 +40,9 @@ public final class JumpRules {
         }
         if (facts.spooling()) {
             return JumpRefusal.SPOOLING;
+        }
+        if (facts.resting()) {
+            return JumpRefusal.RESTING;
         }
         if (!facts.sameLevel()) {
             return JumpRefusal.OTHER_DIMENSION;

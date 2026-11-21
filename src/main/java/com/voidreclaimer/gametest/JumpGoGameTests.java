@@ -190,8 +190,9 @@ public final class JumpGoGameTests {
 
     /**
      * Each rule refuses on its own: at no Helm, a place not known, out of range, not charged, held from elsewhere, an addon's no,
-     * spooling already; a spool can be cancelled, and one whose charge is drained is stopped at its next look, before it is due, and goes
-     * nowhere. A black hole's middle is seen as a target in its pull.
+     * spooling already; a spool can be cancelled, and a new one waits a spool's length after that (row {@code n1120v-jump-spool-loader});
+     * one whose charge is drained is stopped at its next look, before it is due, goes nowhere and starts no wait. A black hole's middle is
+     * seen as a target in its pull.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aJumpIsRefusedUnlessItsRulesHoldBeforeAndWhileItSpools(GameTestHelper helper) {
@@ -229,6 +230,7 @@ public final class JumpGoGameTests {
                             "a second start while spooling was not refused");
                     helper.assertTrue(Jumps.cancel(space.getServer(), id) && Jumps.spooling(id) == null && !Jumps.cancel(space.getServer(), id),
                             "the spool was not cancelled once");
+                    helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.RESTING, "a start straight after a cancel was not refused");
 
                     BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get(), Config.SPAWN_Y.get(), Config.SPAWN_Z.get()), 3);
                     helper.assertTrue(hole != null, "no black hole near the spawn");
@@ -238,22 +240,40 @@ public final class JumpGoGameTests {
                     tidy(space, deck, pilot);
                     throw e;
                 }
-                helper.assertTrue(Jumps.startFor(pilot, "Near") == null, "the charged deck did not spool");
-                drive.spend(Long.MAX_VALUE);
-                helper.runAfterDelay(SPOOL / 2 + 2, () -> {
+                // The wait after the cancel lasts a spool's length (row n1120v-jump-spool-loader), and no longer.
+                helper.runAfterDelay(SPOOL - 3, () -> {
                     try {
-                        helper.assertTrue(Jumps.spooling(id) == null, "a drained spool was not stopped at its next look, before it was due");
+                        helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.RESTING, "the wait after a cancel ended before a spool's length");
                     } catch (RuntimeException e) {
                         tidy(space, deck, pilot);
                         throw e;
                     }
-                    helper.runAfterDelay(SPOOL, () -> {
+                    helper.runAfterDelay(5, () -> {
                         try {
-                            helper.assertTrue(middle(deck).distanceTo(start) < 5.0, "a drained spool jumped: the deck is at " + middle(deck));
-                            helper.succeed();
-                        } finally {
+                            helper.assertTrue(Jumps.startFor(pilot, "Near") == null, "the charged deck did not spool a spool's length after the cancel");
+                        } catch (RuntimeException e) {
                             tidy(space, deck, pilot);
+                            throw e;
                         }
+                        drive.spend(Long.MAX_VALUE);
+                        helper.runAfterDelay(SPOOL / 2 + 2, () -> {
+                            try {
+                                helper.assertTrue(Jumps.spooling(id) == null, "a drained spool was not stopped at its next look, before it was due");
+                                helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NOT_CHARGED,
+                                        "a spool stopped by a rule, not cancelled, started a wait");
+                            } catch (RuntimeException e) {
+                                tidy(space, deck, pilot);
+                                throw e;
+                            }
+                            helper.runAfterDelay(SPOOL, () -> {
+                                try {
+                                    helper.assertTrue(middle(deck).distanceTo(start) < 5.0, "a drained spool jumped: the deck is at " + middle(deck));
+                                    helper.succeed();
+                                } finally {
+                                    tidy(space, deck, pilot);
+                                }
+                            });
+                        });
                     });
                 });
             });
@@ -316,7 +336,7 @@ public final class JumpGoGameTests {
 
     /**
      * A computer at a drive jumps to its owner's places (jump drive PR 4b): it lists them with their distance, cost and why not, asks
-     * whether it can jump, starts, is refused a second start, cancels, starts again and jumps; it hears the spool, the stop and the jump.
+     * whether it can jump, starts, is refused a second start, cancels, is refused while the drives settle, starts again and jumps; it hears the spool, the stop and the jump.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aComputerJumpsToItsOwnersPlaceAndHearsHowItWent(GameTestHelper helper) {
@@ -355,23 +375,33 @@ public final class JumpGoGameTests {
                             "the jump did not start, or started twice");
                     helper.assertTrue(lua.getSpool(drive) != null && "Far".equals(lua.getSpool(drive).get("place")), "the spool reads " + lua.getSpool(drive));
                     helper.assertTrue(lua.cancel(drive) && !lua.cancel(drive) && lua.getSpool(drive) == null, "the spool was not cancelled once");
-                    helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]), "the jump did not start again");
+                    Object[] resting = lua.jump(drive, "Far").getResult();
+                    helper.assertTrue(Boolean.FALSE.equals(resting[0]) && "resting".equals(resting[1]),
+                            "a jump straight after a cancel read " + java.util.Arrays.toString(resting));
                 } catch (RuntimeException e) {
                     tidy(space, deck, owner);
                     throw e;
                 }
-                waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                helper.runAfterDelay(SPOOL + 2, () -> {
                     try {
-                        List<String> heard = computer.events.stream().map(event -> java.util.Arrays.toString(event)).toList();
-                        helper.assertTrue(heard.size() == 4 && heard.get(0).startsWith("[vr_jump_spooling, top, Far, 1.0, ")
-                                && heard.get(1).equals("[vr_jump_stopped, top, Far, cancelled]") && heard.get(2).startsWith("[vr_jump_spooling, top, Far, ")
-                                && heard.get(3).startsWith("[vr_jumped, top, Far, ") && Math.abs(((Number) computer.events.get(3)[3]).doubleValue() - 700) < 0.5,
-                                "the computer heard " + heard);
-                        helper.assertTrue(middle(deck).distanceTo(start.add(0, 0, 700)) < 2.0, "the deck is not at the mark: " + middle(deck));
-                        helper.succeed();
-                    } finally {
+                        helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]), "the jump did not start again after the wait");
+                    } catch (RuntimeException e) {
                         tidy(space, deck, owner);
+                        throw e;
                     }
+                    waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                        try {
+                            List<String> heard = computer.events.stream().map(event -> java.util.Arrays.toString(event)).toList();
+                            helper.assertTrue(heard.size() == 4 && heard.get(0).startsWith("[vr_jump_spooling, top, Far, 1.0, ")
+                                    && heard.get(1).equals("[vr_jump_stopped, top, Far, cancelled]") && heard.get(2).startsWith("[vr_jump_spooling, top, Far, ")
+                                    && heard.get(3).startsWith("[vr_jumped, top, Far, ") && Math.abs(((Number) computer.events.get(3)[3]).doubleValue() - 700) < 0.5,
+                                    "the computer heard " + heard);
+                            helper.assertTrue(middle(deck).distanceTo(start.add(0, 0, 700)) < 2.0, "the deck is not at the mark: " + middle(deck));
+                            helper.succeed();
+                        } finally {
+                            tidy(space, deck, owner);
+                        }
+                    });
                 });
             });
         }));
@@ -379,7 +409,7 @@ public final class JumpGoGameTests {
 
     /**
      * The pilot's list (jump drive PR 5): read aboard, each place with its distance, cost and why not, and the vessel's drives; a choice
-     * from it spools and the list shows the spool; a cancel from it stops it. Off the vessel and out of the drive's reach it reads no vessel.
+     * from it spools and the list shows the spool; a cancel from it stops it, and the list shows the drives settling. Off the vessel and out of the drive's reach it reads no vessel.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aPilotsListShowsEachPlaceWithItsDistanceCostAndWhyNot(GameTestHelper helper) {
@@ -419,6 +449,8 @@ public final class JumpGoGameTests {
                             && spooling.rows().get(0).reason().equals("spooling"), "the choice did not spool: " + spooling);
                     com.voidreclaimer.ship.jump.JumpList.choose(pilot, "", true);
                     helper.assertTrue(Jumps.spooling(id) == null, "the cancel did not stop the spool");
+                    var settling = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
+                    helper.assertTrue(settling.rows().get(0).reason().equals("resting"), "the list after a cancel reads " + settling.rows());
                     List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(pilot,
                             com.voidreclaimer.network.JumpListPayload.TYPE);
                     try {
