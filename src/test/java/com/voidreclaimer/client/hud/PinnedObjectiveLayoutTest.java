@@ -3,6 +3,8 @@ package com.voidreclaimer.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
 class PinnedObjectiveLayoutTest {
@@ -51,5 +53,50 @@ class PinnedObjectiveLayoutTest {
         assertEquals(PinnedObjectiveLayout.WIDTH / 2, PinnedObjectiveLayout.filled(0.5f));
         assertEquals(PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.filled(1.7f));
         assertEquals(0, PinnedObjectiveLayout.filled(-1f));
+    }
+
+    /** Near enough the game's font: most letters 6 px, the narrow ones less, a space 4. */
+    private static final ToIntFunction<String> FONT = text -> text.chars().map(c -> switch (c) {
+        case 'i', ':', ';', '.', ',', '\'' -> 2;
+        case 'l' -> 3;
+        case 't', ' ', 'I' -> 4;
+        case 'f', 'k' -> 5;
+        default -> 6;
+    }).sum();
+
+    @Test
+    void aLineThatFitsStaysOneLine() {
+        assertEquals(List.of("1 of 2 kinds of dust"), PinnedObjectiveLayout.lines(FONT, "1 of 2 kinds of dust"));
+    }
+
+    @Test
+    void aLongerLineWrapsSoTheItemToMakeKeepsItsName() {
+        // First-hour pass, 2026-11-21: Starship's line read "0 of 4 items made; next: Cool..." on one cut line.
+        for (String item : new String[] {"Coolant Frame Plate", "Carbon Composite Plate", "High-Efficiency Solar Cell", "Micro-Alloy Sheet"}) {
+            List<String> lines = PinnedObjectiveLayout.lines(FONT, "0 of 4 items made; next: " + item);
+            assertEquals(List.of("0 of 4 items made; next:", item), lines);
+            lines.forEach(line -> assertTrue(FONT.applyAsInt(line) <= PinnedObjectiveLayout.WIDTH, line));
+        }
+    }
+
+    @Test
+    void whatIsLeftAfterTheLastLineIsCut() {
+        String text = "0 of 9 items made; next: " + "A Very Long Name Indeed ".repeat(4).strip();
+        List<String> lines = PinnedObjectiveLayout.lines(FONT, text);
+        assertEquals(PinnedObjectiveLayout.MOST_LINES, lines.size());
+        assertTrue(lines.get(lines.size() - 1).endsWith("..."), lines.toString());
+        lines.forEach(line -> assertTrue(FONT.applyAsInt(line) <= PinnedObjectiveLayout.WIDTH, line));
+    }
+
+    @Test
+    void aWordTooWideForALineIsCutOnTheFirst() {
+        List<String> lines = PinnedObjectiveLayout.lines(FONT, "W".repeat(40) + " and more");
+        assertEquals(1, lines.size());
+        assertTrue(lines.get(0).endsWith("..."));
+    }
+
+    @Test
+    void itsHeightHoldsTheTitleTwoLinesAndTheBar() {
+        assertEquals((1 + PinnedObjectiveLayout.MOST_LINES) * PinnedObjectiveLayout.LINE + 2, PinnedObjectiveLayout.HEIGHT);
     }
 }

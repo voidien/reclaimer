@@ -8,7 +8,9 @@ import com.voidreclaimer.dust.RawItems;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +38,10 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
     private double density;
     private Item item;
     private float power;
+    /** What the siphon is doing and at what rate, as of its last tick: what the goggles say, so a client is sent it ({@link CloudSiphonMath#state}). */
+    private String state = CloudSiphonMath.NO_CLOUD;
+    private float rate;
+    private double minDensity;
     private int stored;
     private final IEnergyStorage energy = new Energy();
 
@@ -91,8 +97,10 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
             sampleTimer = SAMPLE_TICKS - 1;
             sample();
         }
+        minDensity = Config.SIPHON_MIN_DENSITY.get();
         float running = power;
-        if (item != null && density >= Config.SIPHON_MIN_DENSITY.get() && hasRoom(item)) {
+        boolean room = item != null && density >= minDensity && hasRoom(item);
+        if (room) {
             // Only a siphon that is actually working draws energy: a full output pauses it, and its buffer waits.
             CloudSiphonMath.EnergyUse use = CloudSiphonMath.topUp(power, stored, Config.SIPHON_FE_PER_TICK.get());
             running = use.power();
@@ -101,7 +109,9 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
                 setChanged();
             }
         }
-        float perSecond = CloudSiphonMath.itemsPerSecond(density, running, Config.SIPHON_MIN_DENSITY.get(), Config.SIPHON_RATE.get());
+        float perSecond = CloudSiphonMath.itemsPerSecond(density, running, minDensity, Config.SIPHON_RATE.get());
+        state = CloudSiphonMath.state(item != null, density, minDensity, room, running);
+        rate = CloudSiphonMath.MAKING.equals(state) ? perSecond : 0f;
         if (item == null || perSecond <= 0f) {
             return;
         }
@@ -165,6 +175,7 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
     @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.density(tooltip, density);
+        SiphonGoggles.status(tooltip, state, item == null ? null : item.getDescription(), rate, minDensity);
         MachineGoggles.energy(tooltip, stored, energy.getMaxEnergyStored());
         for (int slot = 0; slot < SLOTS; slot++) {
             MachineGoggles.items(tooltip, inventory.getStackInSlot(slot));
@@ -179,6 +190,11 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
         tag.putInt("energy", stored);
         if (clientPacket) {
             tag.putDouble("density", density);
+            // What the goggles say of the siphon's work: server-only fields until now, so a client could not say what it makes.
+            tag.putString("makes", item == null ? "" : BuiltInRegistries.ITEM.getKey(item).toString());
+            tag.putString("state", state);
+            tag.putFloat("rate", rate);
+            tag.putDouble("minDensity", minDensity);
         }
     }
 
@@ -190,6 +206,11 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
         stored = Math.max(0, tag.getInt("energy"));
         if (clientPacket) {
             density = tag.getDouble("density");
+            ResourceLocation makes = ResourceLocation.tryParse(tag.getString("makes"));
+            item = makes == null ? null : BuiltInRegistries.ITEM.getOptional(makes).orElse(null);
+            state = tag.getString("state");
+            rate = tag.getFloat("rate");
+            minDensity = tag.getDouble("minDensity");
         }
     }
 

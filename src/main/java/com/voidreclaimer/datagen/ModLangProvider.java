@@ -911,6 +911,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RICH_ASTEROID_METALLIC.get(), "Rich Metallic Asteroid Rock");
         add(ModItems.DENSE_CORE.get(), "Dense Core");
         add("tooltip.void_reclaimer.dense_core", "The heavy heart of a big asteroid. The rock pulls while it is there. Placed, it pulls a little by itself, for no power");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.mind", "An earlier mind's memory");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.village", "A village's memory");
+        add("tooltip.void_reclaimer.archive.shard", "%s shards of one kind decode into a log at a Data Monolith");
+        add("tooltip.void_reclaimer.archive.core", "Decodes into a log at a Data Monolith");
         add("replicator.void_reclaimer.tab.materials", "Raw");
         add(ModItems.ELECTROLYZER.get(), "Electrolyzer");
         add(ModItems.SPINNER.get(), "Spinner");
@@ -1721,6 +1726,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
+        add("goggles.void_reclaimer.siphon.making", "Making %s, %s a minute");
+        add("goggles.void_reclaimer.siphon.no_cloud", "Idle: there is no dust cloud here");
+        add("goggles.void_reclaimer.siphon.thin", "Idle: dust too thin, it needs %s%% or more");
+        add("goggles.void_reclaimer.siphon.no_power", "Idle: no power, give it a shaft or Forge Energy");
+        add("goggles.void_reclaimer.siphon.full", "Waiting: the output is full, take items out");
         add(com.voidreclaimer.energy.EnergyLine.KEY, "Energy: %s / %s FE");
         add("goggles.void_reclaimer.water", "Water");
         add("goggles.void_reclaimer.oxygen", "Oxygen");
