@@ -46,6 +46,12 @@ public final class SolarPanelGameTests {
                 int gen = lone.generation();
                 helper.assertTrue(lone.light() > 0 && gen == SolarPanelRules.gain(lone.light(), Config.SOLAR_PANEL_FE_PER_TICK.get()) && gen > 0,
                         "an open panel makes " + gen + " FE a tick at light " + lone.light());
+                // A client reads each later update through onDataPacket, not handleUpdateTag: a panel put down in sight showed "No
+                // sunlight reaches it" with its buffer full (2026-11-21).
+                SolarPanelBlockEntity client = new SolarPanelBlockEntity(AREA, level.getBlockState(AREA));
+                client.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(lone), level.registryAccess());
+                helper.assertTrue(client.light() == lone.light() && client.generation() == gen,
+                        "a client's update shows light " + client.light() + " and " + client.generation() + " FE a tick, wanted " + lone.light() + " and " + gen);
                 int least = (WAIT - 10) * gen;
                 helper.assertTrue(lone.storedEnergy() >= least, "a lone panel holds " + lone.storedEnergy() + ", wanted at least " + least);
                 helper.assertTrue(feeder.storedEnergy() == 0, "a panel beside a pad kept " + feeder.storedEnergy());

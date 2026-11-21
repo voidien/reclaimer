@@ -567,17 +567,27 @@ final class BodyPanel {
             ty += 11;
         }
 
-        // What can go there from the inventory.
-        graphics.drawString(font, Component.translatable(selectedMount == null ? "body.void_reclaimer.install_section"
-                : "body.void_reclaimer.install_module", selectedMount == null ? "" : selectedMount.kind().displayName()), tx, ty, Kit.DIM, false);
-        ty += 11;
+        // What can go there from the inventory. A module on a mount that holds one swaps with it, so a filled mount says so, and with
+        // nothing else to fit offers no recipe to queue: the one just installed read as if it had not gone in (2026-11-21).
+        boolean filled = selectedMount != null && !view.data().module(selectedMount).isEmpty();
+        Component heading = Component.translatable(selectedMount == null ? "body.void_reclaimer.install_section"
+                : filled ? "body.void_reclaimer.swap_module" : "body.void_reclaimer.install_module",
+                selectedMount == null ? "" : selectedMount.kind().displayName());
+        for (var seq : font.split(heading, rightWidth() - 4)) {
+            graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
+            ty += 10;
+        }
+        ty += 1;
         List<Integer> candidates = selectedMount == null ? sectionCandidates(player, view, socketId) : moduleCandidates(player, selectedMount.kind());
         if (candidates.isEmpty()) {
-            for (var seq : font.split(Component.translatable("body.void_reclaimer.no_parts"), rightWidth() - 4)) {
+            for (var seq : font.split(Component.translatable(filled ? "body.void_reclaimer.no_other_parts" : "body.void_reclaimer.no_parts"),
+                    rightWidth() - 4)) {
                 graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
                 ty += 10;
             }
-            renderQueueable(graphics, player, view, socketId, tx, ty + 2, mouseX, mouseY, hover);
+            if (!filled) {
+                renderQueueable(graphics, player, view, socketId, tx, ty + 2, mouseX, mouseY, hover);
+            }
             return;
         }
         int perRow = Math.max(1, (rightWidth() - 2) / STEP);
