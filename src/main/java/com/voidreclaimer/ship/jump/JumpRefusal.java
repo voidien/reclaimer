@@ -20,6 +20,11 @@ public enum JumpRefusal {
     NO_DRIVE,
     /** The vessel is spooling for a jump already. */
     SPOOLING,
+    /**
+     * The vessel's last spool was cancelled less than a spool's length ago: a start and a cancel over and over would keep a far end loaded
+     * for free (the owner's answer of 2026-11-21, row {@code n1120v-jump-spool-loader}).
+     */
+    RESTING,
     /** The place is in another dimension. */
     OTHER_DIMENSION,
     /** The place is farther than the vessel's range at the Dyson tier reached. */

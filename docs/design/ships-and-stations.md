@@ -496,7 +496,7 @@ Build-order step 8, last (`docs/design/plans.md`). The owner's answer of 2026-11
 - **Range and charge:** range capped by the Dyson tier, as a Relay's is, never under about 1,000 blocks; the charge is FE by mass times distance at a capped rate (a long one: minutes), the drives on one vessel pooled, saved, filling only while loaded.
 - **Motion (the one change, `n1119l-jump-motion`):** a vessel jumps at any speed and keeps it, as in Space Engineers.
 - **Riders:** everything aboard, and what floats loose inside the hull's box (items, mobs, drones).
-- **Safety, all three:** no target in a black hole's pull; the far end is loaded while the drive spools and a clear spot is found within about 256 blocks off stations, or the jump is refused; no spooling inside a pull.
+- **Safety, all three:** no target in a black hole's pull; the far end is loaded while the drive spools and a clear spot is found within about 256 blocks off stations, or the jump is refused; no spooling inside a pull. A cancelled spool keeps the vessel from spooling again for a spool's length (`JumpRefusal.RESTING`, the owner's answer of 2026-11-21, row `n1120v-jump-spool-loader`): a start costs nothing and loads the far end, so a start and a cancel over and over would keep it loaded for free.
 - **Look:** a flash and a sound only. **Picker:** a list with distance, cost and safety, at the drive and the Helm (a map later).
 - **Gate:** Dyson tier 3; made in the Fabricator from Superconductors, Void Alloy and a Dense Core.
 - **For addons and computers:** CC reads the charge and places, asks can-jump with a reason, jumps and cancels, and hears spooling and jumped events; a `ShipJumpEvent` before (cancellable, its place changeable) and after.

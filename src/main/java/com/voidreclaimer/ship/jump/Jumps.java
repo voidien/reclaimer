@@ -27,6 +27,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,8 @@ public final class Jumps {
     private static final int LOOK_TICKS = 10;
     /** Every vessel spooling now, by its id, in the order they started. */
     private static final Map<UUID, Spool> SPOOLS = new LinkedHashMap<>();
+    /** The game tick each vessel whose spool was cancelled may spool again from: a spool's length after the cancel ({@link JumpRefusal#RESTING}). */
+    private static final Map<UUID, Long> RESTS = new HashMap<>();
     /** The hull boxes of the vessels that arrived this tick, at their arrival: Sable may not have moved their own boxes yet. */
     private static final List<AABB> ARRIVED = new ArrayList<>();
 
@@ -231,7 +234,7 @@ public final class Jumps {
             if (ship == null || here == null) {
                 return JumpRefusal.NO_VESSEL;
             }
-            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.drives(),
+            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.drives(),
                     distance(at), here.range(), here.holding(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
         }
     }
@@ -259,13 +262,30 @@ public final class Jumps {
         return ship == null ? null : SPOOLS.get(ship.getUniqueId());
     }
 
-    /** Stops {@code ship}'s spool; nothing was paid. Whether it was spooling. */
+    /** Whether {@code ship}'s last spool was cancelled less than a spool's length ago; a rest that is over is forgotten. */
+    private static boolean resting(ServerLevel level, UUID ship) {
+        Long until = RESTS.get(ship);
+        if (until == null) {
+            return false;
+        }
+        if (level.getGameTime() < until) {
+            return true;
+        }
+        RESTS.remove(ship);
+        return false;
+    }
+
+    /** Stops {@code ship}'s spool; nothing was paid. Whether it was spooling. A new spool waits a spool's length ({@link JumpRefusal#RESTING}). */
     public static boolean cancel(MinecraftServer server, UUID ship) {
         Spool spool = SPOOLS.get(ship);
         if (spool == null) {
             return false;
         }
         stop(server, spool, JumpRefusal.CANCELLED);
+        ServerLevel level = server.getLevel(spool.level());
+        if (level != null) {
+            RESTS.put(ship, level.getGameTime() + Config.JUMP_SPOOL_TICKS.get());
+        }
         return true;
     }
 
@@ -283,7 +303,7 @@ public final class Jumps {
         double distance = from.distanceTo(target);
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
-                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), drives.size(), distance, range, holding(level, ship),
+                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()), drives.size(), distance, range, holding(level, ship),
                 inPull(level, from), inPull(level, target), stored, cost(ship, distance));
     }
 
@@ -317,6 +337,7 @@ public final class Jumps {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         SPOOLS.clear();
+        RESTS.clear();
         ARRIVED.clear();
     }
 
