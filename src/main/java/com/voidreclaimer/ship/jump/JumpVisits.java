@@ -2,6 +2,7 @@ package com.voidreclaimer.ship.jump;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.JumpPlacesEvent;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.RelayList;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -74,15 +76,16 @@ public final class JumpVisits {
         }
     }
 
-    /** {@code level}'s stations and Relays as jump places, where its lists last saw them. */
+    /** {@code level}'s stations and Relays as jump places, where its lists last saw them, and every place an addon adds ({@link JumpPlacesEvent}). */
     static List<JumpPlaces.Known> listed(ServerLevel level) {
-        List<JumpPlaces.Known> out = new ArrayList<>();
+        List<JumpPlacesEvent.Place> ours = new ArrayList<>();
         for (StationList.Entry station : level.getData(ModAttachments.STATIONS).stations()) {
-            out.add(new JumpPlaces.Known(STATION, station.id(), level.dimension(), station.name(), station.position()));
+            ours.add(new JumpPlacesEvent.Place(STATION, station.id(), station.name(), station.position()));
         }
         for (RelayList.Entry relay : level.getData(ModAttachments.RELAYS).relays()) {
-            out.add(new JumpPlaces.Known(RELAY, relay.id(), level.dimension(), "", relay.position()));
+            ours.add(new JumpPlacesEvent.Place(RELAY, relay.id(), "", relay.position()));
         }
-        return out;
+        JumpPlacesEvent event = NeoForge.EVENT_BUS.post(new JumpPlacesEvent(level, ours));
+        return event.getPlaces().stream().map(place -> new JumpPlaces.Known(place.kind(), place.id(), level.dimension(), place.name(), place.at())).toList();
     }
 }

@@ -492,7 +492,7 @@ Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (
 ## The jump drive (`ship/jump`, planned)
 Build-order step 8, last (`docs/design/plans.md`). The owner's answer of 2026-11-05: very late, only to places visited, with a long charge. The Jump Drive page (https://claude.ai/artifact/FmQR4peHEfrNYc3cZjwsGD, rows `n1119l-jump-*`), answered 2026-11-19, all as recommended but one:
 - **The block:** a ship block any vessel carries, stations too; refused while a Mag Clamp or a tug holds another vessel. Started by a seated pilot or a computer. Deep space only.
-- **Places:** "Mark here" points (named, per player, about 32) and points made by themselves at stations, Backup Cores and Relays (a block tag lists what makes one), each known once any body of yours, a shell included, has been there.
+- **Places:** "Mark here" points (named, per player, about 32) and points made by themselves at stations, Backup Cores and Relays (and an addon's, through `JumpPlacesEvent`: an event, not a block tag, the owner's answer of 2026-11-21, row `n1120j-jump-place-tag`), each known once any body of yours, a shell included, has been there.
 - **Range and charge:** range capped by the Dyson tier, as a Relay's is, never under about 1,000 blocks; the charge is FE by mass times distance at a capped rate (a long one: minutes), the drives on one vessel pooled, saved, filling only while loaded.
 - **Motion (the one change, `n1119l-jump-motion`):** a vessel jumps at any speed and keeps it, as in Space Engineers.
 - **Riders:** everything aboard, and what floats loose inside the hull's box (items, mobs, drones).
