@@ -90,7 +90,7 @@ public final class GForceHudLine {
     }
 
     /** The style guide's shape for a state, so it reads without its colour: ▲ caution, ■ critical. */
-    private static Component marked(int level, MutableComponent text) {
+    static Component marked(int level, MutableComponent text) {
         return switch (level) {
             case GForceWarning.CRITICAL -> Component.literal("■ ").append(text);
             case GForceWarning.CAUTION -> Component.literal("▲ ").append(text);
@@ -99,7 +99,8 @@ public final class GForceHudLine {
     }
 
     static void piece(int room, List<HudPiece> out) {
-        if (!shows()) {
+        // At a Helm it gives way to the hull row while that warns (HudSlots.leaveLineShows): the edge and the tone still warn for the body.
+        if (!shows() || !HudSlots.gForceShowsAtHelm(PilotHudLayer.hullWarns(Minecraft.getInstance().player))) {
             return;
         }
         int level = level();

@@ -107,7 +107,8 @@ public final class PilotHudLayer {
     /**
      * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
      * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, the steering mode, the speed or why
-     * there is none, on Earth the vertical speed, then the key that gets up from the seat (not while the G-force meter shows, which takes its place).
+     * there is none, on Earth the vertical speed, then the hull row while the vessel's load nears its limit, or else the key that gets up
+     * from the seat (not while the G-force meter shows, which takes its place).
      * An axis row wider than {@code room} breaks between its groups.
      */
     static void pieces(Minecraft mc, int room, List<HudPiece> out) {
@@ -173,14 +174,35 @@ public final class PilotHudLayer {
                         Component.translatable(key + ".short")));
             }
         }
-        // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it. While the G-force
-        // meter or the gravity felt shows, it takes this line's place: the smallest screen has room for one (HudSlots.leaveLineShows), and
-        // the reminder can wait.
-        if (HudSlots.leaveLineShows(GForceHudLine.shows(), GravityHudLine.shows(player))) {
+        // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it. While the hull row
+        // warns, or the G-force meter or the gravity felt shows, that takes this line's place: the smallest screen has room for one
+        // (HudSlots.leaveLineShows), and the reminder can wait.
+        int hull = hullLevel(readout);
+        if (hull != GForceWarning.NONE) {
+            String load = String.format(Locale.ROOT, "%.1f", readout.hullLoad());
+            String limit = String.format(Locale.ROOT, "%.1f", readout.hullLimit());
+            out.add(HudPiece.fitted(room, hull == GForceWarning.CRITICAL ? COLOR_WARNING : COLOR_CAUTION, true,
+                    GForceHudLine.marked(hull, Component.translatable("hud.void_reclaimer.pilot.hull_load", load, limit)),
+                    GForceHudLine.marked(hull, Component.translatable("hud.void_reclaimer.pilot.hull_load.short", load))));
+        } else if (HudSlots.leaveLineShows(false, GForceHudLine.shows(), GravityHudLine.shows(player))) {
             String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
             out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
                     Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
         }
+    }
+
+    /**
+     * How near the vessel's blocks are to the load that wears them (n1118c-hud-ship-g): {@link GForceWarning#CAUTION} from 70% of the
+     * hull's limit, {@link GForceWarning#CRITICAL} at it, as the body's meter warns; {@link GForceWarning#NONE} off a ship, before the
+     * vessel is read, or while G-force wear is off (a limit of 0).
+     */
+    static int hullLevel(HelmBlockEntity.Readout readout) {
+        return readout.onShip() ? GForceWarning.level(GForceWarning.share(readout.hullLoad(), readout.hullLimit(), 0.0, 0.0)) : GForceWarning.NONE;
+    }
+
+    /** Whether {@code player} sits at a Helm whose hull row warns, taking the stack's top line from the G-force meter and the gravity felt. */
+    static boolean hullWarns(net.minecraft.world.entity.player.Player player) {
+        return player instanceof LocalPlayer local && ClientPilotController.isPiloting(local) && hullLevel(ClientPilotController.readout()) != GForceWarning.NONE;
     }
 
     /**

@@ -136,7 +136,25 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout moving(double speed, double cap) {
         return new HelmBlockEntity.Readout(true, 1, new double[6], new double[6], 0, 0, 0, 0, new double[] {0, speed, 0}, new double[3],
-                Attitude.LEVEL, "", false, "", null, cap, 0.0);
+                Attitude.LEVEL, "", false, "", null, cap, 0.0, 0.0, 0.0);
+    }
+
+    /** The hull row (n1118c-hud-ship-g) warns from 70% of the vessel's limit and is critical at it; nothing with wear off or off a ship. */
+    @Test
+    void theHullRowWarnsAsTheVesselsLoadNearsItsLimit() {
+        assertEquals(GForceWarning.NONE, PilotHudLayer.hullLevel(loaded(true, 3.4, 5.0)), "under 70% of the limit");
+        assertEquals(GForceWarning.CAUTION, PilotHudLayer.hullLevel(loaded(true, 3.5, 5.0)), "at 70%");
+        assertEquals(GForceWarning.CAUTION, PilotHudLayer.hullLevel(loaded(true, 4.9, 5.0)));
+        assertEquals(GForceWarning.CRITICAL, PilotHudLayer.hullLevel(loaded(true, 5.0, 5.0)), "at the limit, where the blocks wear");
+        assertEquals(GForceWarning.CRITICAL, PilotHudLayer.hullLevel(loaded(true, 12.0, 5.0)));
+        assertEquals(GForceWarning.NONE, PilotHudLayer.hullLevel(loaded(true, 12.0, 0.0)), "G-force wear off: no limit sent");
+        assertEquals(GForceWarning.NONE, PilotHudLayer.hullLevel(loaded(false, 12.0, 5.0)), "off a ship");
+        assertEquals(GForceWarning.NONE, PilotHudLayer.hullLevel(HelmBlockEntity.Readout.EMPTY));
+    }
+
+    private static HelmBlockEntity.Readout loaded(boolean onShip, double load, double limit) {
+        return new HelmBlockEntity.Readout(onShip, 1, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3],
+                Attitude.LEVEL, "", false, "", null, 0.0, 0.0, load, limit);
     }
 
     @Test
@@ -149,7 +167,7 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout readout(String vessel, boolean docked, String dockedTo) {
         return new HelmBlockEntity.Readout(true, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL,
-                vessel, docked, dockedTo, null, 0.0, 0.0);
+                vessel, docked, dockedTo, null, 0.0, 0.0, 0.0, 0.0);
     }
 
     /** A literal's text, or a translation's key with its arguments in brackets. */

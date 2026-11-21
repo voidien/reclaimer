@@ -241,12 +241,16 @@ class HudSlotsTest {
      */
     @Test
     void theSeatLineHoldsOneLineAtAHelm() {
-        assertTrue(HudSlots.leaveLineShows(false, false), "nothing else to show: how to get up");
-        assertFalse(HudSlots.leaveLineShows(true, false), "the G-force meter takes its place");
-        assertFalse(HudSlots.leaveLineShows(false, true), "the gravity felt takes its place");
-        assertFalse(HudSlots.leaveLineShows(true, true));
-        assertTrue(HudSlots.gravityShowsAtHelm(false));
-        assertFalse(HudSlots.gravityShowsAtHelm(true), "the gravity felt gives way to the G-force meter");
+        assertTrue(HudSlots.leaveLineShows(false, false, false), "nothing else to show: how to get up");
+        assertFalse(HudSlots.leaveLineShows(true, false, false), "the hull row takes its place");
+        assertFalse(HudSlots.leaveLineShows(false, true, false), "the G-force meter takes its place");
+        assertFalse(HudSlots.leaveLineShows(false, false, true), "the gravity felt takes its place");
+        assertFalse(HudSlots.leaveLineShows(true, true, true));
+        assertTrue(HudSlots.gForceShowsAtHelm(false));
+        assertFalse(HudSlots.gForceShowsAtHelm(true), "the G-force meter gives way to the hull row: the hull's limit is where the meter starts");
+        assertTrue(HudSlots.gravityShowsAtHelm(false, false));
+        assertFalse(HudSlots.gravityShowsAtHelm(false, true), "the gravity felt gives way to the G-force meter");
+        assertFalse(HudSlots.gravityShowsAtHelm(true, false), "the gravity felt gives way to the hull row");
         assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW && HudPiece.ROW <= 2 * HudPiece.ROW, "each fits the place the stack above allows");
     }
 
