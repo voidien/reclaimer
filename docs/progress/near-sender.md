@@ -8,4 +8,6 @@ The owner's ideas `n1119i-near-sender` and `i112`, taken as "Helper + the two se
 
 Seen to fail (`tools/fault.py`, 2026-11-21): 5 of 5 caught. The logout listener's body left out ("a player who logged out is still remembered by the gravity sender"); the stop listener's body left out ("the server's stop left the gravity sender remembering a player"); `create` not registering its cache (the logout fault's message again, the cache was never forgotten); `forgetEverywhere` clearing every player in place of one (`PlayerCacheTest`: "a player who stayed is kept"); `clearEverything` not clearing (`PlayerCacheTest`: expected 0 but was 1).
 
+Reviewed (one reviewer run on the committed branch, 2026-11-21): nothing to fix. It read every use of the old maps, the subscriber (a generic class with package-private static listeners is registered as the senders' own were), the warm-run list and the tests, and found no behaviour changed. Taken from it: the class comment now says only the clearing is free of game objects, and `i112` stays open as "Partly done" until the black-hole senders move over. Left as they were, with the same gap the old code had: the stop half of the GameTest calls the listener by reflection (as the warm runs do), and only the gravity sender is read after the stop.
+
 Not seen in a client: nothing a player sees changes.

@@ -20,8 +20,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * carries one world's players into the next in a game that opens another.
  *
  * <p>One subscriber here clears every cache, so a sender has no listeners of its own to forget. Server thread only, as the senders'
- * ticks and these events are; a cache made from another thread is still registered safely. The class names no game object but a UUID, so
- * the clearing is unit tested ({@link #forgetEverywhere}, {@link #clearEverything}).
+ * ticks and these events are; a cache made from another thread is still registered safely. The clearing itself names no game object but a UUID,
+ * so it is unit tested ({@link #forgetEverywhere}, {@link #clearEverything}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class PlayerCache<T> {
