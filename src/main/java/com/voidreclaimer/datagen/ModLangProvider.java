@@ -1455,6 +1455,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
+        add("goggles.void_reclaimer.probe.range_one", "Range: %1$s blocks, with 1 coil");
         add("goggles.void_reclaimer.probe.target", "Aimed at %s %s %s");
         add("goggles.void_reclaimer.probe.blind", "Fires blind, the way it faces");
         add("message.void_reclaimer.heater.cold", "cold");
