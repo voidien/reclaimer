@@ -98,10 +98,14 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
-        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300, DustCost.of(100, 100, 50, 50), 150);
-        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585, DustCost.of(370, 275, 150, 210), 295);
-        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(950, 700, 380, 585), 780, DustCost.of(490, 365, 200, 280), 390);
-        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490);
+        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300, DustCost.of(100, 100, 50, 50), 150,
+                DustCost.of(110, 85, 40, 55), 180);
+        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585, DustCost.of(370, 275, 150, 210), 295,
+                DustCost.of(335, 250, 115, 170), 360);
+        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(960, 710, 380, 585), 780, DustCost.of(495, 370, 205, 280), 390,
+                DustCost.of(445, 330, 150, 225), 480);
+        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490,
+                DustCost.of(560, 415, 190, 285), 600);
         titanShell(output, ShellPrices.CHEAP, DustCost.of(560, 410, 270, 360), 700);
         titanShell(output, ShellPrices.REDUCED, DustCost.of(1050, 770, 505, 675), 1050);
         titanShell(output, ShellPrices.PARTS, DustCost.of(1400, 1030, 670, 900), 1400);
@@ -413,13 +417,15 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     /** The shells at one setting of {@code link.shellPrices}: the config keeps exactly one set of these. */
     private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds, DustCost ship, int shipSeconds,
-                              DustCost shuttle, int shuttleSeconds) {
+                              DustCost shuttle, int shuttleSeconds, DustCost colossus, int colossusSeconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
         RecipeOutput only = output.withConditions(new ConfigChoiceCondition("shellPrices", setting));
         replicator(only, "drone_shell_" + setting, ModItems.DRONE_SHELL.get(), 1, drone, droneSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "mech_shell_" + setting, ModItems.MECH_SHELL.get(), 1, mech, mechSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "ship_shell_" + setting, ModItems.SHIP_SHELL.get(), 1, ship, shipSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
         replicator(only, "shuttle_shell_" + setting, ModItems.SHUTTLE_SHELL.get(), 1, shuttle, shuttleSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
+        // Dust only, as the Shuttle's: its parts' dust-only prices added up (the heavy pieces' plates, cells and circuits paid in dust).
+        replicator(only, "colossus_shell_" + setting, ModItems.COLOSSUS_SHELL.get(), 1, colossus, colossusSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
     }
 
     /** A part of the last tier, unlocked with the Titan: dust and {@code alloy} Void Alloy, from the heart of a giant. */
