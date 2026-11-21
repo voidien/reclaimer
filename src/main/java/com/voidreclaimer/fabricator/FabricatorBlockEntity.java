@@ -49,7 +49,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String ENERGY = "energy";
     private static final String PATTERN = "pattern";
     /** Where a job's items are paid from ({@link PayFrom}) and where what it makes goes ({@link OutputTo}), by name; both absent in an old save. */
-    private static final String PAY = "pay";
+    /** The update tag's key for where a job is paid from ({@link PayFrom}); a stand-in far block for a debug screen is given it. */
+    public static final String PAY = "pay";
     private static final String OUTPUT_TO = "output_to";
     /** In an update tag only: how many pattern cells the server keeps unread. */
     private static final String PATTERN_KEPT = "pattern_kept";

@@ -42,11 +42,13 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(ModItems.RELIC_LOCKER, DustCost.of(4f, 0f, 0f, 1f), false)
                 .add(ModItems.RELIC_SCRAP, DustCost.of(3f, 0f, 0f, 1f), false);
         // What a Steam Turbine melts (the owner's answers of 2026-11-08): our shards and the ice and snow asteroids hold. Placeholder amounts;
-        // Blue Ice is left out, as no tank of a sensible size takes 81 buckets at once.
+        // Blue Ice is left out, as no tank of a sensible size takes 81 buckets at once. Packed Ice is the water of the four shards a Basin
+        // packs it from, not nine Ice blocks: at 9,000 the Basin, and a fan freezing a bucket of water, made water from nothing (balance
+        // pass 2026-11-21, Running page row n1121b-packed-ice-water; SteamWaterTest).
         builder(ModDataMaps.STEAM_WATER)
                 .add(com.voidreclaimer.registry.ModMaterials.RAW_ICE_SHARDS, 250, false)
                 .add(net.minecraft.world.item.Items.ICE.builtInRegistryHolder(), 1000, false)
-                .add(net.minecraft.world.item.Items.PACKED_ICE.builtInRegistryHolder(), 9000, false)
+                .add(net.minecraft.world.item.Items.PACKED_ICE.builtInRegistryHolder(), 1000, false)
                 .add(net.minecraft.world.item.Items.SNOW_BLOCK.builtInRegistryHolder(), 500, false)
                 .add(net.minecraft.world.item.Items.SNOWBALL.builtInRegistryHolder(), 125, false);
         builder(ModDataMaps.BIO_ENGINE_FUEL)

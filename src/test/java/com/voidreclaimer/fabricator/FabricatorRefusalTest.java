@@ -1,6 +1,7 @@
 package com.voidreclaimer.fabricator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -51,6 +52,26 @@ class FabricatorRefusalTest {
                 assertEquals("message.void_reclaimer.fabricator." + why.name().toLowerCase(java.util.Locale.ROOT),
                         Fabricator.refusalKey(why, true, PayFrom.BODY), "why " + why);
             }
+        }
+    }
+
+    /** The tree panel and the action bar tell a tree that can't be planned with the same rule ({@code t1120d-far-tree-panel-line}). */
+    @Test
+    void aTreeThatCantBePlannedFromAfarAtAFabricatorThatPaysFromTheBodyIsToldWhy() {
+        TreePlanner.Result noPattern = new TreePlanner.Result.NoPattern("minecraft:oak_planks", 2);
+        assertTrue(Fabricator.farBodyPays(noPattern, true, PayFrom.BODY));
+        for (PayFrom pay : PayFrom.values()) {
+            for (boolean far : new boolean[] {false, true}) {
+                if (far && pay == PayFrom.BODY) {
+                    continue;
+                }
+                assertFalse(Fabricator.farBodyPays(noPattern, far, pay), "far " + far + " pay " + pay);
+            }
+        }
+        // A loop, a tree too big and a bad request are what they say whatever pays.
+        for (TreePlanner.Result why : java.util.List.of(new TreePlanner.Result.Cycle("minecraft:chest"), new TreePlanner.Result.TooBig(9),
+                new TreePlanner.Result.BadRequest())) {
+            assertFalse(Fabricator.farBodyPays(why, true, PayFrom.BODY), "why " + why);
         }
     }
 
