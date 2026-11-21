@@ -3,6 +3,7 @@ package com.voidreclaimer.link;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +37,15 @@ public final class RelayGraph {
         public static final Reading NONE = new Reading(false, 0, 0);
     }
 
+    /**
+     * {@link #reach}'s reading, with the node on its chain that reached the body: the first hop ({@code debug far N}, the owner's idea
+     * n1117a-debug-farscreen). Null when nothing reaches the target.
+     */
+    public record Via(Reading reading, @Nullable Node first) {}
+
+    /** What the search found: the reading, and the index of the first node on its chain (-1 for none, or a chain from the seat). */
+    private record Found(Reading reading, int first) {}
+
     /** Relays, then each bridge's two ends side by side. */
     private final Node[] nodes;
     /** The index of the node across each node's bridge, or -1. */
@@ -67,9 +77,11 @@ public final class RelayGraph {
     public Reading signal(Node seat, Place target, double band) {
         double[] best = new double[nodes.length + 1];
         int[] hops = new int[nodes.length + 1];
+        int[] first = new int[nodes.length + 1];
         Arrays.fill(best, -1);
+        Arrays.fill(first, -1);
         best[nodes.length] = 1;
-        return search(seat, best, hops, target, band);
+        return search(seat, best, hops, first, target, band).reading();
     }
 
     /**
@@ -78,25 +90,35 @@ public final class RelayGraph {
      * reaches itself at full strength. {@link Reading#hops} counts the nodes on the chain.
      */
     public Reading reach(Place body, Place target, double band) {
+        return reachVia(body, target, band).reading();
+    }
+
+    /** {@link #reach}, and the node on the chain that reached the body. */
+    public Via reachVia(Place body, Place target, double band) {
         double[] best = new double[nodes.length + 1];
         int[] hops = new int[nodes.length + 1];
+        int[] first = new int[nodes.length + 1];
         Arrays.fill(best, -1);
+        Arrays.fill(first, -1);
         for (int i = 0; i < nodes.length; i++) {
             best[i] = hop(nodes[i], body, band);
             hops[i] = 1;
+            first[i] = i;
         }
-        return search(null, best, hops, target, band);
+        Found found = search(null, best, hops, first, target, band);
+        return new Via(found.reading(), found.first() < 0 ? null : nodes[found.first()]);
     }
 
     /**
-     * The search both reads share, from the chains already in {@code best} and {@code hops}: one per node, then {@code seat}'s, last
-     * (null: no seat, and its chain is -1).
+     * The search both reads share, from the chains already in {@code best}, {@code hops} and {@code first} (the index of each chain's
+     * first node): one per node, then {@code seat}'s, last (null: no seat, and its chain is -1).
      */
-    private Reading search(Node seat, double[] best, int[] hops, Place target, double band) {
+    private Found search(Node seat, double[] best, int[] hops, int[] first, Place target, double band) {
         int seatIndex = nodes.length;
         boolean[] taken = new boolean[nodes.length + 1];
         double bestAtTarget = -1;
         int hopsAtTarget = 0;
+        int firstAtTarget = -1;
         while (true) {
             int from = strongest(best, taken);
             if (from < 0 || best[from] <= bestAtTarget) {
@@ -108,17 +130,18 @@ public final class RelayGraph {
             if (here > bestAtTarget) {
                 bestAtTarget = here;
                 hopsAtTarget = hops[from];
+                firstAtTarget = first[from];
             }
             if (from != seatIndex && across[from] >= 0) {
-                offer(best, hops, across[from], best[from], hops[from] + 1);
+                offer(best, hops, first, across[from], best[from], hops[from] + 1, first[from]);
             }
             for (int to = 0; to < nodes.length; to++) {
                 if (!taken[to]) {
-                    offer(best, hops, to, Math.min(best[from], hop(node, nodes[to].place(), band)), hops[from] + 1);
+                    offer(best, hops, first, to, Math.min(best[from], hop(node, nodes[to].place(), band)), hops[from] + 1, first[from]);
                 }
             }
         }
-        return bestAtTarget < 0 ? Reading.NONE : new Reading(true, bestAtTarget, hopsAtTarget);
+        return bestAtTarget < 0 ? new Found(Reading.NONE, -1) : new Found(new Reading(true, bestAtTarget, hopsAtTarget), firstAtTarget);
     }
 
     /** The strength of one hop, or -1 when it does not reach: a place at the very edge is reached, at no strength. */
@@ -130,11 +153,12 @@ public final class RelayGraph {
         return distance > from.range() ? -1 : SignalMath.strength(distance, from.range(), band);
     }
 
-    /** Takes a chain to {@code to} if it is stronger than the one there. */
-    private static void offer(double[] best, int[] hops, int to, double value, int hopCount) {
+    /** Takes a chain to {@code to} if it is stronger than the one there, with its hop count and its first node. */
+    private static void offer(double[] best, int[] hops, int[] first, int to, double value, int hopCount, int firstNode) {
         if (value > best[to]) {
             best[to] = value;
             hops[to] = hopCount;
+            first[to] = firstNode;
         }
     }
 

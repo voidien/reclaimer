@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -81,18 +82,60 @@ public final class Signal {
     /** The signal from {@code player}'s body, read at many places: the network as it is now, gathered once (a list of far machines). */
     public static FromBody fromBody(ServerPlayer player) {
         MinecraftServer server = player.server;
-        List<RelayGraph.Node> nodes = relays(server, false);
-        Links.state(player).link().filter(link -> link.seat().isPresent()).ifPresent(link -> nodes.add(new RelayGraph.Node(
-                new RelayGraph.Place(link.from().dimension(), link.from().position()), range(server, link.from()))));
-        RelayGraph graph = new RelayGraph(nodes, List.of());
-        RelayGraph.Place body = new RelayGraph.Place(player.level().dimension(), player.position());
+        RelayGraph graph = new RelayGraph(bodyNodes(player, null), List.of());
+        RelayGraph.Place body = bodyPlace(player);
         double band = SignalMath.fromConfig().staticBand(0.0);
-        return (dimension, at) -> {
-            RelayGraph.Reading reading = graph.reach(body, new RelayGraph.Place(dimension, at), band);
-            ServerLevel level = server.getLevel(dimension);
-            double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level);
-            return !reading.reachable() || loss <= 0.0 ? reading : underStorm(reading, loss);
-        };
+        return (dimension, at) -> stormed(graph.reach(body, new RelayGraph.Place(dimension, at), band), bodyStorm(server, dimension));
+    }
+
+    /**
+     * The signal from {@code player}'s body at {@code at}, as {@link #fromBody(ServerPlayer, ResourceKey, Vec3)} reads it, with what went
+     * into it ({@code debug far N}, the owner's idea n1117a-debug-farscreen).
+     *
+     * @param clear     the reading before a storm thinned it
+     * @param stormLoss the share a storm where the machine is takes, 0 with none
+     * @param reading   the reading the far open uses
+     * @param first     the node on the chain that reached the body; null when nothing reaches
+     * @param fromSeat  whether that node is the seat the player's shell is linked from
+     */
+    public record BodyChain(RelayGraph.Reading clear, double stormLoss, RelayGraph.Reading reading, @Nullable RelayGraph.Node first, boolean fromSeat) {}
+
+    /** {@link BodyChain}: the signal from {@code player}'s body at {@code at} in {@code dimension}, and what went into it. */
+    public static BodyChain chainFromBody(ServerPlayer player, ResourceKey<Level> dimension, Vec3 at) {
+        RelayGraph.Node[] seat = new RelayGraph.Node[1];
+        RelayGraph graph = new RelayGraph(bodyNodes(player, seat), List.of());
+        RelayGraph.Via via = graph.reachVia(bodyPlace(player), new RelayGraph.Place(dimension, at), SignalMath.fromConfig().staticBand(0.0));
+        double loss = bodyStorm(player.server, dimension);
+        return new BodyChain(via.reading(), loss, stormed(via.reading(), loss), via.first(), via.first() != null && via.first() == seat[0]);
+    }
+
+    /** Every lit relay and Range Module, then the seat the player's shell is linked from, if any: that last one is put in {@code seat}. */
+    private static List<RelayGraph.Node> bodyNodes(ServerPlayer player, @Nullable RelayGraph.Node[] seat) {
+        MinecraftServer server = player.server;
+        List<RelayGraph.Node> nodes = relays(server, false);
+        Links.state(player).link().filter(link -> link.seat().isPresent()).ifPresent(link -> {
+            RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(link.from().dimension(), link.from().position()), range(server, link.from()));
+            nodes.add(node);
+            if (seat != null) {
+                seat[0] = node;
+            }
+        });
+        return nodes;
+    }
+
+    private static RelayGraph.Place bodyPlace(ServerPlayer player) {
+        return new RelayGraph.Place(player.level().dimension(), player.position());
+    }
+
+    /** The share a storm in {@code dimension} takes of a far machine's signal from the body. */
+    private static double bodyStorm(MinecraftServer server, ResourceKey<Level> dimension) {
+        ServerLevel level = server.getLevel(dimension);
+        return level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level);
+    }
+
+    /** {@code reading} once a storm has taken {@code loss} of it. */
+    private static RelayGraph.Reading stormed(RelayGraph.Reading reading, double loss) {
+        return !reading.reachable() || loss <= 0.0 ? reading : underStorm(reading, loss);
     }
 
     /** The signal from one body as it was gathered ({@link #fromBody(ServerPlayer)}), at {@code at} in {@code dimension}. */
