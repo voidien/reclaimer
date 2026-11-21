@@ -414,6 +414,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         add("message.void_reclaimer.ship_blueprint.saved", "Saved this vessel's %s blocks as blueprint %s");
+        add("message.void_reclaimer.ship_blueprint.saved_one", "Saved this vessel's 1 block as blueprint %2$s");
         add("message.void_reclaimer.ship_blueprint.refused", "This vessel can't be saved as a blueprint");
         add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
         add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");

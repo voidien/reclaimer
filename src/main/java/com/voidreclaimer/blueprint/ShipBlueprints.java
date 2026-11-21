@@ -197,7 +197,12 @@ public final class ShipBlueprints {
             player.drop(written, false);
         }
         VoidReclaimer.LOGGER.info("{} saved ship {} ({} blocks) as blueprint {}", owner, ship.getUniqueId(), saved.blocks(), saved.file());
-        reply(player, Component.translatable("message.void_reclaimer.ship_blueprint.saved", saved.blocks(), saved.file()), ChatFormatting.GRAY);
+        reply(player, Component.translatable(savedKey(saved.blocks()), saved.blocks(), saved.file()), ChatFormatting.GRAY);
+    }
+
+    /** The line that says a vessel was saved: its own for one block, so it reads "1 block", not "1 blocks". Both take the block count, then the file. */
+    static String savedKey(int blocks) {
+        return blocks == 1 ? "message.void_reclaimer.ship_blueprint.saved_one" : "message.void_reclaimer.ship_blueprint.saved";
     }
 
     private static void reply(ServerPlayer player, Component message, ChatFormatting style) {

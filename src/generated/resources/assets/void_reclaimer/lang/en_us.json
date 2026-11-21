@@ -1539,6 +1539,7 @@
   "message.void_reclaimer.ship_blueprint.failed": "Couldn't save the blueprint: see the log",
   "message.void_reclaimer.ship_blueprint.refused": "This vessel can't be saved as a blueprint",
   "message.void_reclaimer.ship_blueprint.saved": "Saved this vessel's %s blocks as blueprint %s",
+  "message.void_reclaimer.ship_blueprint.saved_one": "Saved this vessel's 1 block as blueprint %2$s",
   "message.void_reclaimer.ship_light.energy": ", %s / %s FE, %s FE/t",
   "message.void_reclaimer.ship_portal.blocked": "The far side of the portal is not clear for the vessel.",
   "message.void_reclaimer.ship_portal.crossed": "The vessel came through the portal.",
