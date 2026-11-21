@@ -19,13 +19,18 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The line a plain item shows under its name ({@link DescribedItem}): its key, its style, and that the items a player holds in the
- * first hour (the wreck loot, the components, the raw items of the Replicator) each have one in the English lang file, read from the
- * generated file so this needs no game. What the stack really shows is {@code ItemTooltipGameTests}.
+ * first hours (the wreck loot, the components, the raw items of the Replicator) and the modules that show no stats line of their own
+ * each have one in the English lang file, read from the generated file so this needs no game. What the stack really shows is {@code ItemTooltipGameTests}.
  */
 class DescribedItemTextTest {
-    /** The items whose line this keeps: what a player holds in the first hour, with no part or module tooltip of its own. */
+    /**
+     * The items whose line this keeps: what a player holds in the first hours, then the tool, sensor and link modules that show no stats
+     * line saying what they do, and the Cortex.
+     */
     private static final List<String> DESCRIBED = List.of("relic_scrap", "plate", "motor", "circuit", "power_cell", "superconductor", "void_alloy",
-            "carbon_flakes", "metallic_grains", "raw_ice_shards", "silicon_grit");
+            "carbon_flakes", "metallic_grains", "raw_ice_shards", "silicon_grit",
+            "matter_harvester", "mechanical_drill", "cutting_torch", "mining_laser", "tractor_beam", "repair_arm", "wreck_finder", "ore_prospector", "relic_scanner",
+            "storm_scanner", "gravimeter", "minds_eye", "signal_mapper", "range_module", "uplink_module", "cortex");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
 
@@ -61,7 +66,7 @@ class DescribedItemTextTest {
     }
 
     @Test
-    void everyFirstHourItemHasANameAndALineThatFits() throws IOException {
+    void everyDescribedItemHasANameAndALineThatFits() throws IOException {
         JsonObject lang = lang();
         List<String> wrong = new ArrayList<>();
         for (String id : DESCRIBED) {
@@ -77,6 +82,6 @@ class DescribedItemTextTest {
                 wrong.add(id + " has a line of " + lang.get(key).getAsString().length() + " characters, over " + MOST);
             }
         }
-        assertTrue(wrong.isEmpty(), "the first-hour items' lines: " + wrong);
+        assertTrue(wrong.isEmpty(), "the described items' lines: " + wrong);
     }
 }

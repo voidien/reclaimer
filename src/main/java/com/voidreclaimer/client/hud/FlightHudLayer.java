@@ -35,13 +35,17 @@ public final class FlightHudLayer {
     private FlightHudLayer() {}
 
     /**
-     * Which status line the flight readout shows, as its lang key under {@code hud.void_reclaimer.}: thrusters offline; in a gravity field
+     * Which status line the flight readout shows, as its lang key under {@code hud.void_reclaimer.}: thrusters offline; no thrusters (a body
+     * with no thrust at all, such as a Mech fresh from its torso, before its shins or feet carry a thruster module); in a gravity field
      * ({@code weighed}) with the dampener off, falling, but not while resting on the ground, where it is only off; too heavy to lift;
      * falling fast off the ground; hovering; else the dampener's state. Pure, for the unit test.
      */
-    static String statusKey(boolean powered, boolean weighed, boolean dampener, boolean tooHeavy, boolean onGround, boolean falling) {
+    static String statusKey(boolean powered, boolean thrust, boolean weighed, boolean dampener, boolean tooHeavy, boolean onGround, boolean falling) {
         if (!powered) {
             return "thrusters_offline";
+        }
+        if (!thrust) {
+            return "no_thrusters";
         }
         if (weighed && !dampener && !onGround) {
             return "falling";
@@ -113,8 +117,10 @@ public final class FlightHudLayer {
             return;
         }
         double weight = ThrusterFlight.weight(player);
-        String statusLine = statusKey(Energy.canPowerSystems(player), weight > 0.0, player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
-                weight > 0.0 && Handling.of(player).acceleration() < weight, player.onGround(), FlightPhysics.falling(player.getDeltaMovement().y));
+        double acceleration = Handling.of(player).acceleration();
+        String statusLine = statusKey(Energy.canPowerSystems(player), acceleration > 0.0, weight > 0.0,
+                player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(), weight > 0.0 && acceleration < weight, player.onGround(),
+                FlightPhysics.falling(player.getDeltaMovement().y));
         Component status;
         Component shortStatus = null;
         int color = COLOR_WARNING;
@@ -123,6 +129,10 @@ public final class FlightHudLayer {
             case "thrusters_offline" -> {
                 status = Component.translatable("hud.void_reclaimer.thrusters_offline");
                 shortStatus = Component.translatable("hud.void_reclaimer.thrusters_offline.short");
+            }
+            case "no_thrusters" -> {
+                status = Component.translatable("hud.void_reclaimer.no_thrusters");
+                shortStatus = Component.translatable("hud.void_reclaimer.no_thrusters.short");
             }
             case "falling" -> {
                 status = Component.translatable("hud.void_reclaimer.falling");

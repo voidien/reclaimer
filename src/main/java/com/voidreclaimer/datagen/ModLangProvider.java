@@ -68,6 +68,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.dampener_off.short", "DMP OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
+        // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
+        add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
+        add("hud.void_reclaimer.no_thrusters.short", "NO THR");
 
         add("itemGroup.void_reclaimer", "Void Reclaimer");
         add(ModItems.DUST_SENSOR.get(), "Dust Sensor");
@@ -1029,6 +1032,25 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.metallic_grains.tooltip", "The Replicator makes it from Metallic dust. Blast it with a Create fan to get a Refined Metal Nodule.");
         add("item.void_reclaimer.raw_ice_shards.tooltip", "The Replicator makes it from Ice dust. Crush it in Create into Crushed Cryo-Ice, or melt it in a Steam Turbine.");
         add("item.void_reclaimer.silicon_grit.tooltip", "The Replicator makes it from Silicate dust. Wash it with a Create fan to get Pure Silicon Dust.");
+        // What the tool, sensor and link modules do, and the Cortex (the same list, in DescribedItemTextTest). The words are the Replicator's
+        // own description of each, with the "needs a ... body" sentence left out, which the module's own stats line shows, and with a
+        // number left out that a config sets (the Tractor Beam's reach, the Range Module's relay range).
+        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines asteroid rock slowly, but lets the blocks drop as items.");
+        add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
+        add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy.");
+        add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
+        add("item.void_reclaimer.tractor_beam.tooltip","Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
+        add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
+        add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
+        add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in.");
+        add("item.void_reclaimer.relic_scanner.tooltip", "Sensor module: pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
+        add("item.void_reclaimer.storm_scanner.tooltip", "Sensor module: sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
+        add("item.void_reclaimer.gravimeter.tooltip", "Sensor module: feels the nearest black hole, its bearing from far off and a full mark when close. Drains a little energy while fitted. An ion storm blinds it.");
+        add("item.void_reclaimer.minds_eye.tooltip", "Sensor module: marks ore at twice an Ore Prospector's range, and wrecks of every size. Drains energy all the time it is fitted.");
+        add("item.void_reclaimer.signal_mapper.tooltip", "Sensor module: shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
+        add("item.void_reclaimer.range_module.tooltip", "Sensor module: makes your body a moving relay, so a scout can carry the network past the last Relay. Drains energy while fitted, and passes nothing on in low power.");
+        add("item.void_reclaimer.uplink_module.tooltip", "Utility module: a seat the body carries with it. Press the Uplink key to pick a shell and run it from where the body stands.");
+        add("item.void_reclaimer.cortex.tooltip","The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");
