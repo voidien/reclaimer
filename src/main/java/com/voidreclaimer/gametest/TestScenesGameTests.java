@@ -457,6 +457,31 @@ public final class TestScenesGameTests {
         });
     }
 
+    /**
+     * n1119o-scene-pileup: building the frames scene again takes its pigs wherever they are, not only within the scene's reach of the cube:
+     * a pig tagged for it 560,000 blocks off goes, and one that is not tagged stays. Its own batch, since taking the scene down takes the
+     * ships of a scene another test is building.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "scene_pileup")
+    public static void aRebuiltFramesSceneTakesAPigThatDriftedFarFromIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos far = new BlockPos(560_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, far, 2, () -> {
+            var drifted = net.minecraft.world.entity.EntityType.PIG.create(space);
+            drifted.moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5, 0f, 0f);
+            drifted.addTag(com.voidreclaimer.debug.FrameScenes.TAG);
+            space.addFreshEntity(drifted);
+            var bystander = net.minecraft.world.entity.EntityType.PIG.create(space);
+            bystander.moveTo(far.getX() + 2.5, far.getY(), far.getZ() + 0.5, 0f, 0f);
+            space.addFreshEntity(bystander);
+            com.voidreclaimer.debug.FrameScenes.remove(space, TestScenes.origin(TestScenes.Scene.FRAMES));
+            helper.assertTrue(drifted.isRemoved(), "a pig of the scene, far from it, stayed when the scene was rebuilt");
+            helper.assertTrue(!bystander.isRemoved(), "a pig of no scene was taken with them");
+            bystander.discard();
+            helper.succeed();
+        });
+    }
+
     /** The frames scene builds a cube station and two decks, and with holding on every pig on them is held in a ship's frame and stands. */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_frames")
     public static void theFramesSceneHoldsItsPigs(GameTestHelper helper) {
@@ -499,6 +524,52 @@ public final class TestScenesGameTests {
                         "the scene's generators are not kept full: " + buffers);
                 // Each deck's one field is wide enough for a Shuttle to fit in whole, and so to park on the deck.
                 helper.assertTrue(radii.stream().filter(r -> r == 24).count() == 2, "the two decks' fields don't reach 24 blocks: " + radii);
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                helper.succeed();
+            });
+        })));
+    }
+
+    /**
+     * The frames scene's box variant (n1119o-scene-box-field): the 45° deck's generator makes a box field in the deck's middle, the two
+     * pigs in the box are pulled flat onto the turned deck and stand there held, and the third, on the deck's rim past the box's side,
+     * is outside the field and feels nothing: the box's side on a turned ship, which only a {@code /fill} trick showed before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_frames_box")
+    public static void theFramesSceneCanMakeABoxFieldOnItsTurnedDeck(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.FRAMES);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0), 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.SPINNER_AT, 0, 0), 2, () -> {
+            com.voidreclaimer.debug.FrameScenes.build(space, origin, true);
+            helper.runAfterDelay(100, () -> {
+                BlockPos deckAt = origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0);
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(deckAt).inflate(12),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.FrameScenes.TAG));
+                var rim = pigs.stream().filter(pig -> pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG)).toList();
+                var inside = pigs.stream().filter(pig -> !pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG)).toList();
+                String each = pigs.stream().map(pig -> {
+                    var hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                    return String.format(java.util.Locale.ROOT, "%s (%.1f %.1f %.1f) pull %s, %s", pig.getTags().contains(com.voidreclaimer.debug.FrameScenes.RIM_TAG) ? "rim" : "in",
+                            pig.getX() - deckAt.getX(), pig.getY() - deckAt.getY(), pig.getZ() - deckAt.getZ(), com.voidreclaimer.space.ZeroGravity.pullOn(pig),
+                            hold == null ? "not held" : (hold.grounded ? "standing" : "in the air"));
+                }).toList().toString();
+                helper.assertTrue(com.voidreclaimer.debug.FrameScenes.ships(space).size() == 3, "the scene built " + com.voidreclaimer.debug.FrameScenes.ships(space).size() + " ships, not 3");
+                java.util.List<com.voidreclaimer.station.GravityGeneratorBlockEntity> boxes = new java.util.ArrayList<>();
+                for (var ship : com.voidreclaimer.debug.FrameScenes.ships(space)) {
+                    for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                        if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator && generator.isBox()) {
+                            boxes.add(generator);
+                        }
+                    }
+                }
+                helper.assertTrue(boxes.size() == 1 && boxes.get(0).width() == com.voidreclaimer.debug.FrameScenes.BOX_ACROSS && boxes.get(0).height() == com.voidreclaimer.debug.FrameScenes.BOX_HEIGHT
+                        && boxes.get(0).depth() == com.voidreclaimer.debug.FrameScenes.BOX_ALONG, "the scene's one box field is not the box it says: " + boxes.size() + " boxes");
+                helper.assertTrue(pigs.size() == 3 && rim.size() == 1 && inside.size() == 2, "the 45° deck has " + pigs.size() + " pigs, " + rim.size() + " on its rim: " + each);
+                helper.assertTrue(inside.stream().allMatch(pig -> com.voidreclaimer.space.ZeroGravity.pullOn(pig).lengthSqr() > 0.0 && com.voidreclaimer.space.hold.Holds.of(pig) != null
+                        && com.voidreclaimer.space.hold.Holds.of(pig).grounded), "a pig in the box is not pulled onto the deck and standing: " + each);
+                helper.assertTrue(com.voidreclaimer.space.ZeroGravity.pullOn(rim.get(0)).lengthSqr() == 0.0, "the rim pig is pulled though it stands outside the box: " + each);
                 com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                 helper.succeed();
             });

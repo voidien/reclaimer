@@ -1,6 +1,7 @@
 package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.SeatReach;
 import com.voidreclaimer.link.ShellRecovery;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import io.netty.buffer.ByteBuf;
@@ -21,7 +22,6 @@ public record RecoverShellPayload(java.util.Optional<BlockPos> seat, UUID shell)
             net.minecraft.network.codec.ByteBufCodecs.optional(BlockPos.STREAM_CODEC), RecoverShellPayload::seat,
             UUIDUtil.STREAM_CODEC, RecoverShellPayload::shell,
             RecoverShellPayload::new);
-    private static final double USE_DISTANCE = 8.0;
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -40,7 +40,7 @@ public record RecoverShellPayload(java.util.Optional<BlockPos> seat, UUID shell)
 
     /** A client can send anything: the seat must be there and in reach, and {@link ShellRecovery} makes the rest of the checks. */
     public static void apply(ServerPlayer player, BlockPos seat, UUID shell) {
-        if (player.distanceToSqr(seat.getCenter()) <= USE_DISTANCE * USE_DISTANCE && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity) {
+        if (SeatReach.inReach(player, seat) && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity) {
             recover(player, shell);
         }
     }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.SeatReach;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
@@ -18,9 +19,8 @@ public record PickShellPayload(java.util.Optional<BlockPos> seat, UUID shell) im
             net.minecraft.network.codec.ByteBufCodecs.optional(BlockPos.STREAM_CODEC), PickShellPayload::seat,
             UUIDUtil.STREAM_CODEC, PickShellPayload::shell,
             PickShellPayload::new);
-    /** As far as a Backup Core's screen stays open. */
-    /** How far from a seat's middle the player's feet may be for a pick from its list; the picker shuts past it too ({@code ShellPickerScreen}). */
-    public static final double USE_DISTANCE = 8.0;
+    /** How far from a seat's middle the player's box may be for a pick from its list; the picker shuts past it too ({@link SeatReach}). */
+    public static final double USE_DISTANCE = SeatReach.USE_DISTANCE;
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -35,7 +35,7 @@ public record PickShellPayload(java.util.Optional<BlockPos> seat, UUID shell) im
 
     /** A client can send anything: the seat must be there and in reach, and the link makes the rest of the checks. */
     public static void apply(ServerPlayer player, BlockPos seat, UUID shell) {
-        if (player.distanceToSqr(seat.getCenter()) <= USE_DISTANCE * USE_DISTANCE && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity found) {
+        if (SeatReach.inReach(player, seat) && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity found) {
             found.connect(player, shell);
         }
     }

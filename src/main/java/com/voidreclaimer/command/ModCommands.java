@@ -243,6 +243,73 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug jumpmark}: "Mark here" for {@code player}, at the middle of the vessel they are aboard or at their own spot. */
+    private static int jumpMark(CommandSourceStack source, ServerPlayer player, String name) {
+        var mark = com.voidreclaimer.ship.jump.JumpMarks.mark(player, name);
+        if (mark.isEmpty()) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size()
+                    + " marks, the most (jump.mostMarks)"));
+            return 0;
+        }
+        var at = mark.get().at();
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Marked %s at %.1f %.1f %.1f in %s", name, at.x, at.y, at.z,
+                mark.get().dimension().location())), false);
+        return 1;
+    }
+
+    private static int jumpUnmark(CommandSourceStack source, ServerPlayer player, String name) {
+        if (!com.voidreclaimer.ship.jump.JumpMarks.unmark(player, name)) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " has no mark " + name));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Took the mark " + name + " off"), false);
+        return 1;
+    }
+
+    /** {@code debug jumpplaces}: a player's marks and known jump places, each with how far it is from them (or its dimension, elsewhere). */
+    /** {@code debug jumpgo}: starts {@code player}'s jump to a place they know, with the vessel they are aboard, as a pilot would. */
+    private static int jumpGo(CommandSourceStack source, ServerPlayer player, String place) {
+        var refusal = com.voidreclaimer.ship.jump.Jumps.startFor(player, place);
+        if (refusal != null) {
+            source.sendFailure(Component.literal("Refused: " + refusal.key()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Spooling for " + place), false);
+        return 1;
+    }
+
+    /** {@code debug jumpstop}: cancels the spool of the vessel {@code player} is aboard; nothing is paid. */
+    private static int jumpStop(CommandSourceStack source, ServerPlayer player) {
+        var ship = com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(player);
+        if (ship == null || !com.voidreclaimer.ship.jump.Jumps.cancel(player.server, ship.getUniqueId())) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + "'s vessel is not spooling"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Cancelled"), false);
+        return 1;
+    }
+
+    private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
+        var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
+        for (var mark : places.marks()) {
+            source.sendSuccess(() -> Component.literal("  mark " + mark.name() + ": " + jumpPlaceWhere(player, mark.dimension(), mark.at())), false);
+        }
+        for (var known : places.known()) {
+            source.sendSuccess(() -> Component.literal("  " + known.kind() + " " + (known.name().isEmpty() ? known.id().toString().substring(0, 8) : known.name())
+                    + ": " + jumpPlaceWhere(player, known.dimension(), known.lastSeen())), false);
+        }
+        return 1;
+    }
+
+    private static String jumpPlaceWhere(ServerPlayer player, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                                         net.minecraft.world.phys.Vec3 at) {
+        String place = String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", at.x, at.y, at.z);
+        return player.level().dimension().equals(dimension)
+                ? place + String.format(java.util.Locale.ROOT, ", %.0f blocks off", player.position().distanceTo(at))
+                : place + " in " + dimension.location();
+    }
+
     /** What the Helm under {@code player} is steering like: asked, done and how late. */
     /** How far {@code debug sit} looks for a ship with a Helm. */
     private static final double SIT_REACH = 64.0;
@@ -621,7 +688,8 @@ public final class ModCommands {
         return 1;
     }
 
-    private static int scene(CommandSourceStack source, String name) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    /** Builds a test scene; {@code box} asks for its box-field variant, which only {@code frames} has. */
+    private static int scene(CommandSourceStack source, String name, boolean box) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var scene = java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).filter(s -> s.id().equals(name)).findFirst();
         if (scene.isEmpty()) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.unknown", name));
@@ -632,7 +700,12 @@ public final class ModCommands {
         if (space == null) {
             return 0;
         }
-        var view = com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
+        if (box && scene.get() != com.voidreclaimer.debug.TestScenes.Scene.FRAMES) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.scene.no_box", name));
+            return 0;
+        }
+        var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, com.voidreclaimer.debug.TestScenes.origin(scene.get()), true)
+                : com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
         player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
         if ((scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
@@ -934,6 +1007,24 @@ public final class ModCommands {
                                                         .then(Commands.argument("z", DoubleArgumentType.doubleArg())
                                                                 .executes(ctx -> shipJump(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
                                                                         DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z")), true)))))))
+                        .then(Commands.literal("jumpmark")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpMark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("jumpunmark")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpUnmark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("jumpplaces")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("jumpgo")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpGo(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "place"))))))
+                        .then(Commands.literal("jumpstop")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> jumpStop(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
@@ -1235,7 +1326,9 @@ public final class ModCommands {
                         .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                         java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).map(com.voidreclaimer.debug.TestScenes.Scene::id), builder))
-                                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name")))))
+                                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false))
+                                .then(Commands.literal("box")
+                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))))
                 .then(Commands.literal("energy")
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())

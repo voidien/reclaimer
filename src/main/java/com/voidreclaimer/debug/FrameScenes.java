@@ -16,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -26,11 +25,13 @@ import org.joml.Vector3d;
  * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. The decks'
  * fields reach 24 blocks, so a Shuttle fits in one and parks, and the decks stand 40 and 96 blocks east of the cube, clear of each other's fields. Each generator has
  * an endless FE source behind it, so the fields stay on. The hold rule needs config {@code gravity.holdBodies}
- * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three.
+ * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three, and takes any old copy of them, and their pigs, wherever they drifted to.
  */
 public final class FrameScenes {
     public static final String PREFIX = "Frames ";
     public static final String TAG = "void_reclaimer.frames";
+    /** What the box variant's rim pig carries besides {@link #TAG}: the one pig of the scene that stands outside the box's side. */
+    public static final String RIM_TAG = "void_reclaimer.frames.rim";
     /** The cube's half size: outside 9 across, inside 7. */
     private static final int CUBE = 4;
     private static final int DECK = 4;
@@ -43,29 +44,58 @@ public final class FrameScenes {
     /** How far east of the cube each deck is: far enough apart that no field of radius {@link #DECK_FIELD} reaches the cube's or the other deck's. */
     public static final int DECK_AT = 40;
     public static final int SPINNER_AT = 96;
-    /** How far from the cube's origin anything of the scene may be: its pigs are looked for this far out. */
+    /** How far from the cube's origin anything of the scene is built; a test looks for its pigs this far out (a rebuild looks everywhere). */
     public static final int REACH = 140;
+    /**
+     * The box variant's box, in the generator's own frame (a floor generator: width along the deck's x, depth along its z, height out of
+     * it). It stands on the deck's middle and is narrower than the deck, so a pig on the rim is outside it: the sides can be seen, which
+     * a sphere's cannot.
+     */
+    public static final int BOX_ACROSS = 5;
+    public static final int BOX_HEIGHT = 12;
+    public static final int BOX_ALONG = 5;
+    /** How far across the deck the box variant's rim pig stands from the middle: past half the box's width. */
+    private static final double RIM = 3.5;
 
     private FrameScenes() {}
 
     /** Builds the scene with the cube at {@code origin}; returns where to look from. */
     public static TestScenes.View build(ServerLevel level, BlockPos origin) {
+        return build(level, origin, false);
+    }
+
+    /**
+     * Builds the scene; with {@code box} the 45° deck's generator makes a box field ({@link #BOX_ACROSS} by {@link #BOX_HEIGHT} by
+     * {@link #BOX_ALONG}, in the middle of the deck) where it makes a sphere otherwise, and a third pig stands on the deck's rim, past
+     * the box's side (the owner's idea n1119o-scene-box-field).
+     */
+    public static TestScenes.View build(ServerLevel level, BlockPos origin, boolean box) {
         remove(level, origin);
         cube(level, origin);
-        deck(level, origin.offset(DECK_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(45)), "deck", 0.0);
-        deck(level, origin.offset(SPINNER_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(30)), "spinner", Math.toRadians(12));
+        deck(level, origin.offset(DECK_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(45)), "deck", 0.0, box);
+        deck(level, origin.offset(SPINNER_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(30)), "spinner", Math.toRadians(12), false);
         return new TestScenes.View(Vec3.atCenterOf(origin).add(SPINNER_AT / 2.0, 14, -70), 0f, 15f);
     }
 
-    private static void remove(ServerLevel level, BlockPos origin) {
+    /**
+     * Takes down the scene's ships and its pigs: every ship named for the scene wherever it drifted to, and every tagged pig in the level
+     * (a pig stays where it stood when its deck went, so it is looked for everywhere and not within {@link #REACH} of the cube, the owner's
+     * idea n1119o-scene-pileup), then clears the blocks the scene stands on.
+     */
+    public static void remove(ServerLevel level, BlockPos origin) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         for (var ship : List.copyOf(container.getAllSubLevels())) {
             if (!ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(PREFIX)) {
                 container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
             }
         }
-        AABB area = new AABB(origin).inflate(REACH);
-        for (Entity entity : level.getEntities((Entity) null, area, e -> e.getTags().contains(TAG))) {
+        List<Entity> pigs = new java.util.ArrayList<>();
+        for (Entity entity : level.getAllEntities()) {
+            if (entity.getTags().contains(TAG)) {
+                pigs.add(entity);
+            }
+        }
+        for (Entity entity : pigs) {
             com.voidreclaimer.space.hold.Holds.release(entity);
             entity.discard();
         }
@@ -95,11 +125,22 @@ public final class FrameScenes {
         }
     }
 
-    private static void pig(ServerLevel level, Vec3 at) {
+    /** A generator as {@link #generator}, its field a box of the given sides in its own frame instead of a sphere. */
+    private static void boxGenerator(ServerLevel level, BlockPos at, Direction facing, int across, int height, int along) {
+        generator(level, at, facing, DECK_FIELD);
+        if (level.getBlockEntity(at) instanceof GravityGeneratorBlockEntity generator) {
+            generator.setBoxShape(true);
+            generator.setBox(across, height, along);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        }
+    }
+
+    private static net.minecraft.world.entity.animal.Pig pig(ServerLevel level, Vec3 at) {
         var pig = EntityType.PIG.create(level);
         pig.moveTo(at.x, at.y, at.z, 0f, 0f);
         pig.addTag(TAG);
         level.addFreshEntity(pig);
+        return pig;
     }
 
     private static ServerSubLevel assemble(ServerLevel level, BlockPos seed, String name) {
@@ -130,12 +171,19 @@ public final class FrameScenes {
         pig(level, Vec3.atBottomCenterOf(origin.offset(2, 5, 2)));
     }
 
-    /** A deck with a generator on it, turned and maybe spinning, and two pigs dropped onto it. */
-    private static void deck(ServerLevel level, BlockPos middle, Quaterniond turn, String name, double spin) {
+    /**
+     * A deck with a generator on it, turned and maybe spinning, and two pigs dropped onto it; with {@code box} the generator stands on the
+     * deck's middle with a box field, and a third pig is dropped past the box's side.
+     */
+    private static void deck(ServerLevel level, BlockPos middle, Quaterniond turn, String name, double spin, boolean box) {
         for (BlockPos at : BlockPos.betweenClosed(middle.offset(-DECK, 0, -DECK), middle.offset(DECK, 0, DECK))) {
             level.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        generator(level, middle.offset(-DECK + 1, 1, -DECK + 1), Direction.UP, DECK_FIELD);
+        if (box) {
+            boxGenerator(level, middle.offset(0, 1, 0), Direction.UP, BOX_ACROSS, BOX_HEIGHT, BOX_ALONG);
+        } else {
+            generator(level, middle.offset(-DECK + 1, 1, -DECK + 1), Direction.UP, DECK_FIELD);
+        }
         ServerSubLevel ship = assemble(level, middle, name);
         Vec3 topMiddle = ship.logicalPose().transformPositionInverse(new Vec3(middle.getX() + 0.5, middle.getY() + 1.0, middle.getZ() + 0.5));
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
@@ -143,10 +191,14 @@ public final class FrameScenes {
         if (spin != 0.0) {
             Vec3 up = ship.logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
             handle.addLinearAndAngularVelocity(new Vector3d(), new Vector3d(up.x, up.y, up.z).mul(spin));
+            com.voidreclaimer.ship.motion.ShipG.reset(ship);
         }
         // Dropped from a block and a half above the deck, as the turned deck has it.
         for (Vec3 local : List.of(topMiddle.add(1.5, 1.5, 1.5), topMiddle.add(-1.5, 1.5, 2.0))) {
             pig(level, ship.logicalPose().transformPosition(local));
+        }
+        if (box) {
+            pig(level, ship.logicalPose().transformPosition(topMiddle.add(RIM, 1.5, 0.0))).addTag(RIM_TAG);
         }
     }
 

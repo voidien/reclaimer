@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:jump_drive",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 2.0
+  }
+}

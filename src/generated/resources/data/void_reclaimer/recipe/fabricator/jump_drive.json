@@ -1,0 +1,36 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 60.0,
+    "void_reclaimer:ice": 60.0,
+    "void_reclaimer:metallic": 60.0,
+    "void_reclaimer:silicate": 60.0
+  },
+  "energy": 200.0,
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/superconductor"
+      }
+    },
+    {
+      "count": 8,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:dense_core"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:dyson_tier_3",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:jump_drive"
+  },
+  "ticks": 1200
+}

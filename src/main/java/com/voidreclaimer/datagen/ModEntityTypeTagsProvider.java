@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -31,5 +32,17 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         // whose railgun rows a removal would leave behind (railgun/CLAUDE.md).
         tag(ModTags.BLACK_HOLE_IGNORES).add(EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.ITEM_DISPLAY, EntityType.TEXT_DISPLAY,
                 EntityType.INTERACTION, com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get());
+        // What a vessel's jump leaves where it is, though inside the hull's box: what is fixed to world blocks, the parts of a build, and the
+        // Helm's seat, which goes with its Helm (jump drive PR 4a review).
+        tag(ModTags.JUMP_IGNORES).add(EntityType.ITEM_FRAME, EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING, EntityType.LEASH_KNOT,
+                        EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.ITEM_DISPLAY, EntityType.TEXT_DISPLAY, EntityType.INTERACTION,
+                        com.voidreclaimer.registry.ModEntities.HELM_SEAT.get())
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "super_glue"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "contraption"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "stationary_contraption"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "gantry_contraption"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "carriage_contraption"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "seat"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "crafting_blueprint"));
     }
 }

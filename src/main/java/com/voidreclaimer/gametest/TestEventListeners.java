@@ -378,6 +378,24 @@ public final class TestEventListeners {
         dockEvent(event, event.isWrecked() ? "escaped" : "undocked");
     }
 
+    /** This pilot's jumps are refused: the extension test of {@code ShipJumpEvent.Pre}. */
+    public static final String REFUSE_JUMP = "vr_test_refuse_jump";
+    /** Each vessel's jumps, oldest first, by its Sable id: the FE paid and the riders moved, from {@code ShipJumpEvent.Post}. */
+    static final Map<UUID, List<String>> JUMPS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onJumpPre(com.voidreclaimer.api.event.ShipJumpEvent.Pre event) {
+        if (event.getPilot() != null && event.getPilot().getTags().contains(REFUSE_JUMP)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onJumpPost(com.voidreclaimer.api.event.ShipJumpEvent.Post event) {
+        JUMPS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                .add("paid " + event.getCost() + " riders " + event.getRiders());
+    }
+
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
     public static final String REFUSE_HINTS = "vr_test_refuse_hints";
 
@@ -477,8 +495,19 @@ public final class TestEventListeners {
     /** A place put in this map with any value gets the cause of the last wear there, as its {@code BlockWearEvent} said it. */
     static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> WEAR_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * A place put in this map gets one line from each wear there, in the order they were heard: "asked" with the stages, cause and vessel
+     * its {@code BlockWearEvent} said (the vessel's id, or "world"), and "worn" with the stages it went from and to, the cause, the
+     * vessel and whether the block had already changed in the level when {@code BlockWornEvent} came, as an addon's listener would read it.
+     */
+    static final Map<net.minecraft.core.BlockPos, List<String>> WEAR_TOLD = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onBlockWear(com.voidreclaimer.api.event.BlockWearEvent event) {
+        List<String> told = WEAR_TOLD.get(event.getPos());
+        if (told != null) {
+            told.add("asked " + event.getStages() + " by " + event.getCause().getPath() + " on " + (event.getShip() == null ? "world" : event.getShip()));
+        }
         if (WEAR_CAUSES.containsKey(event.getPos())) {
             WEAR_CAUSES.put(event.getPos().immutable(), event.getCause());
         }
@@ -495,6 +524,16 @@ public final class TestEventListeners {
             event.setCanceled(true);
         } else if (WEAR_DOUBLED.contains(event.getPos())) {
             event.setStages(event.getStages() * 2);
+        }
+    }
+
+    @SubscribeEvent
+    static void onBlockWorn(com.voidreclaimer.api.event.BlockWornEvent event) {
+        List<String> told = WEAR_TOLD.get(event.getPos());
+        if (told != null) {
+            boolean changed = event.getLevel().getBlockState(event.getPos()) != event.getState();
+            told.add("worn " + event.getFrom() + ">" + event.getTo() + (event.isBroken() ? " broken" : "") + " by " + event.getCause().getPath()
+                    + " on " + (event.getShip() == null ? "world" : event.getShip()) + (changed ? " after" : " before"));
         }
     }
 

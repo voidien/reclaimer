@@ -78,6 +78,11 @@ public final class MagClamps {
         }
     }
 
+    /** Whether a loaded Mag Clamp holds {@code ship}, from aboard another vessel or the world. */
+    public static boolean isHeld(UUID ship) {
+        return HELD.containsKey(ship);
+    }
+
     /** Whether the held ship {@code ship} was removed for good. */
     static boolean gone(UUID ship) {
         return GONE.contains(ship);
