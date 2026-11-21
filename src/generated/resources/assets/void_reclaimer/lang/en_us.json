@@ -2201,7 +2201,7 @@
   "screen.void_reclaimer.jump_list.vessel": "Jump Drives aboard: %s, holding %s / %s FE",
   "screen.void_reclaimer.module_wheel": "Tool modules",
   "screen.void_reclaimer.monolith.archive": "Archive: %s of %s logs",
-  "screen.void_reclaimer.monolith.decode_dark": "Archive: no power to decode",
+  "screen.void_reclaimer.monolith.decode_dark": "Archive: needs power",
   "screen.void_reclaimer.monolith.decoding": "Archive: decoding %s%%",
   "screen.void_reclaimer.monolith.houses": "Houses: %s of %s, %s villagers",
   "screen.void_reclaimer.monolith.needs_shards": "Archive: %s of %s shards",
