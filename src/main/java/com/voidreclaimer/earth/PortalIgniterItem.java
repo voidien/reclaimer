@@ -1,12 +1,16 @@
 package com.voidreclaimer.earth;
 
+import com.voidreclaimer.registry.DescribedItem;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -14,6 +18,11 @@ import net.minecraft.world.level.Level;
 public class PortalIgniterItem extends Item {
     public PortalIgniterItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        DescribedItem.describe(this, tooltip);
     }
 
     @Override

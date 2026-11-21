@@ -108,8 +108,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> COMPACT_GYRO = module("compact_gyro", ModuleStats.utility(1, 0.15f, Optional.empty(), new ModuleStats.Stabiliser(0.05f, 90f)));
     public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Stabiliser(0.2f)));
     public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
-    public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.registerSimpleItem("ion_shield_upgrade", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.registerSimpleItem("filter_cartridge", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.<Item>registerItem("ion_shield_upgrade", DescribedItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.<Item>registerItem("filter_cartridge", DescribedItem::new, new Item.Properties().stacksTo(16));
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */
     public static final DeferredItem<ModuleItem> BRASS_TRIM = module("brass_trim", ModuleStats.simple(ModuleKind.COSMETIC, 1, 0f));
@@ -303,11 +303,11 @@ public final class ModItems {
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PROBE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE_LAUNCHER);
     /** What a Probe Launcher's payload rides in: one a shot. */
-    public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.registerSimpleItem("probe_casing");
+    public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.<net.minecraft.world.item.Item>registerItem("probe_casing", DescribedItem::new);
     /** A probe payload that finds every black hole near where it lands, and is used up (black holes Phase 3 PR 4). */
-    public static final DeferredItem<net.minecraft.world.item.Item> SURVEY_PROBE = ITEMS.registerSimpleItem("survey_probe");
+    public static final DeferredItem<net.minecraft.world.item.Item> SURVEY_PROBE = ITEMS.<net.minecraft.world.item.Item>registerItem("survey_probe", DescribedItem::new);
     /** One more step of range and speed for a Probe Launcher, which starts weak and takes many. */
-    public static final DeferredItem<net.minecraft.world.item.Item> LAUNCHER_COIL = ITEMS.registerSimpleItem("launcher_coil", new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final DeferredItem<net.minecraft.world.item.Item> LAUNCHER_COIL = ITEMS.<net.minecraft.world.item.Item>registerItem("launcher_coil", DescribedItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> RELIC_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_HULL);
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
@@ -325,7 +325,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MONOLITH_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.MONOLITH_STONE);
     public static final DeferredItem<BlockItem> SHIELD_PYLON = ITEMS.registerSimpleBlockItem(ModBlocks.SHIELD_PYLON);
     /** What a Shield Pylon takes. One to a stack, so a load of them wants a ship. */
-    public static final DeferredItem<net.minecraft.world.item.Item> SHIELD_CELL = ITEMS.registerSimpleItem("shield_cell", new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final DeferredItem<net.minecraft.world.item.Item> SHIELD_CELL = ITEMS.<net.minecraft.world.item.Item>registerItem("shield_cell", DescribedItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PYLON_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.PYLON_STONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DRONE_SHELL = remoteShell("drone_shell", com.voidreclaimer.body.BuiltinBodies.DRONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> MECH_SHELL = remoteShell("mech_shell", com.voidreclaimer.body.BuiltinBodies.MECH);

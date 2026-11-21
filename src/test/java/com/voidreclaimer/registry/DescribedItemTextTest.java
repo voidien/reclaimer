@@ -20,17 +20,20 @@ import org.junit.jupiter.api.Test;
 /**
  * The line a plain item shows under its name ({@link DescribedItem}): its key, its style, and that the items a player holds in the
  * first hours (the wreck loot, the components, the raw items of the Replicator) and the modules that show no stats line of their own
- * each have one in the English lang file, read from the generated file so this needs no game. What the stack really shows is {@code ItemTooltipGameTests}.
+ * each have one in the English lang file, read from the generated file so this needs no game. What the stack really shows is
+ * {@code ItemTooltipGameTests}.
  */
 class DescribedItemTextTest {
     /**
      * The items whose line this keeps: what a player holds in the first hours, then the tool, sensor and link modules that show no stats
-     * line saying what they do, and the Cortex.
+     * line saying what they do, the Cortex, and the plain items of the late game (the Ion Shield Upgrade, the Filter Cartridge, the probe
+     * parts, the Shield Cell) and the Portal Igniter.
      */
     private static final List<String> DESCRIBED = List.of("relic_scrap", "plate", "motor", "circuit", "power_cell", "superconductor", "void_alloy",
             "carbon_flakes", "metallic_grains", "raw_ice_shards", "silicon_grit",
             "matter_harvester", "mechanical_drill", "cutting_torch", "mining_laser", "tractor_beam", "repair_arm", "wreck_finder", "ore_prospector", "relic_scanner",
-            "storm_scanner", "gravimeter", "minds_eye", "signal_mapper", "range_module", "uplink_module", "cortex");
+            "storm_scanner", "gravimeter", "minds_eye", "signal_mapper", "range_module", "uplink_module", "cortex",
+            "ion_shield_upgrade", "filter_cartridge", "probe_casing", "survey_probe", "launcher_coil", "shield_cell", "portal_igniter");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
 
