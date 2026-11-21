@@ -333,7 +333,7 @@ class DebugScreensTest {
             assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
             withStates += entry.states().isEmpty() ? 0 : 1;
         }
-        assertEquals(4, withStates, "the monolith, the backup core, the probe and the fabricator take a state: the row n1118c-vrphoto-state asks for these four");
+        assertEquals(5, withStates, "the monolith, the backup core, the probe, the fabricator and its grid take a state: the four n1118c-vrphoto-state asks for, and the empty Grid");
         assertEquals(List.of(), DebugScreens.states("no_such_screen"));
     }
 
@@ -414,9 +414,52 @@ class DebugScreensTest {
 
     @Test
     void theBackupCoresDarkLookIsDarkAndItsSunlitLookIsNot() {
-        assertEquals(List.of("dark", "sunlit"), DebugScreens.states("backup_core"));
+        assertEquals(List.of("dark", "sunlit", "full", "poor", "narrow"), DebugScreens.states("backup_core"));
         assertTrue(DebugScreens.BACKUP_CORE_CHARGES < CoreCharging.MAX_CHARGES, "a full core says nothing about the sun");
         assertTrue(CoreCharging.whyNoSun(DebugScreens.BACKUP_CORE_CHARGES, DebugScreens.BACKUP_CORE_DARK_SKY).isPresent(), "the dark look shows the line that says why the bar is still");
         assertTrue(CoreCharging.whyNoSun(DebugScreens.BACKUP_CORE_CHARGES, DebugScreens.BACKUP_CORE_SUNLIT_SKY).isEmpty(), "the sunlit look shows no such line");
+    }
+
+    private static String key(net.minecraft.network.chat.Component line) {
+        return ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey();
+    }
+
+    private static java.util.Optional<net.minecraft.network.chat.Component> whyNoCharge(int charges, com.voidreclaimer.client.screen.BackupCoreScreen.Purse purse) {
+        List<net.minecraft.resources.ResourceLocation> kinds = List.of(com.voidreclaimer.dust.DustKinds.METALLIC, com.voidreclaimer.dust.DustKinds.SILICATE);
+        return CoreCharging.whyNoCharge(charges, kinds, purse.dust(), purse.capacity(), kind -> net.minecraft.network.chat.Component.literal(kind.getPath()));
+    }
+
+    @Test
+    void theBackupCoresChargeLooksGiveTheReasonTheyAreNamedFor() {
+        var poor = DebugScreens.BACKUP_CORE_POOR;
+        var narrow = DebugScreens.BACKUP_CORE_NARROW;
+        assertEquals("replicator.void_reclaimer.why.dust", key(whyNoCharge(DebugScreens.BACKUP_CORE_CHARGES, poor).orElseThrow()), "poor: short of dust it has room for");
+        assertEquals("replicator.void_reclaimer.why.storage", key(whyNoCharge(DebugScreens.BACKUP_CORE_CHARGES, narrow).orElseThrow()), "narrow: no room for the price at all");
+        assertEquals("screen.void_reclaimer.core.full", key(whyNoCharge(CoreCharging.MAX_CHARGES, poor).orElseThrow()), "a full core says it is full, whatever the player holds");
+        assertTrue(DebugScreens.BACKUP_CORE_CHARGES < CoreCharging.MAX_CHARGES, "the poor and narrow looks are of a core that has a charge to give");
+    }
+
+    @Test
+    void theProbeHasALookForEveryReasonItWillNotFireAndOnlyTheStatusChanges() {
+        List<String> expected = new java.util.ArrayList<>(List.of("blind"));
+        expected.addAll(com.voidreclaimer.probe.ProbeLauncherBlockEntity.WHY_NOT);
+        assertEquals(expected, DebugScreens.states("probe"), "the status line says one thing for each reason in WHY_NOT: each wants a look, or the line is never seen");
+        for (String reason : com.voidreclaimer.probe.ProbeLauncherBlockEntity.WHY_NOT) {
+            int[][] numbers = DebugScreens.probeNumbersFor(reason);
+            assertEquals(com.voidreclaimer.probe.ProbeLauncherBlockEntity.WHY_NOT.indexOf(reason) + 1, number(numbers, ProbeMenu.STATUS), reason + ": the look is not the reason it is named for");
+            assertEquals(DebugScreens.PROBE_NUMBERS.length, numbers.length);
+            for (int[] plain : DebugScreens.PROBE_NUMBERS) {
+                if (plain[0] != ProbeMenu.STATUS) {
+                    assertEquals(plain[1], number(numbers, plain[0]), reason + ": the look changed slot " + plain[0]);
+                }
+            }
+        }
+        assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.STATUS), "the plain picture is ready to fire");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> DebugScreens.probeNumbersFor("no_such_reason"));
+    }
+
+    @Test
+    void theFabricatorGridHasALookWithNothingLaidOut() {
+        assertEquals(List.of("empty"), DebugScreens.states("fabricator_grid"));
     }
 }
