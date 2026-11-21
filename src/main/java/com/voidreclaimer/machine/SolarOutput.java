@@ -21,6 +21,11 @@ public final class SolarOutput {
         return skyLight > 0 ? rpm : 0f;
     }
 
+    /** The stress it gives, in whole SU, for {@code maxStress} in full sun: the light's share of it, as the readout says it. */
+    public static int stress(int skyLight, double maxStress) {
+        return (int) Math.round(share(skyLight) * Math.max(0.0, maxStress));
+    }
+
     /** Stress capacity per RPM, so the network gets {@code share(skyLight) * maxStress} SU at {@code rpm}. */
     public static float capacityPerRpm(int skyLight, double maxStress, int rpm) {
         return rpm <= 0 ? 0f : (float) (share(skyLight) * maxStress / rpm);
