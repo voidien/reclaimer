@@ -579,6 +579,53 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * The black-hole senders' memory ({@code network/PlayerCache}, i112): the sight, the near watch and the list of known black holes each tell
+     * a player once, and tell it again when it comes back from a logout, as its game forgot them as it left. (The Gravimeter tells a player with
+     * no reading nothing and the Edge tells nothing, so neither shows here.) A batch of its own, so no other test's stop empties the memory
+     * in the middle of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "player_cache_blackhole")
+    public static void aPlayerWhoLogsOutIsToldWhatItSeesOfBlackHolesAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_600, 230, 7_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?>[] types = {com.voidreclaimer.network.BlackHoleSightPayload.TYPE,
+                    com.voidreclaimer.network.BlackHoleNearPayload.TYPE, com.voidreclaimer.network.KnownBlackHolesPayload.TYPE};
+            ServerPlayer first = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            java.util.UUID id = first.getUUID();
+            var sent = TestPlayers.record(first, types);
+            ServerPlayer[] there = {first};
+            Runnable clean = () -> TestPlayers.remove(there[0]);
+            // The senders look once every 20 ticks: 22 ticks hold one look, and a second finds nothing changed.
+            helper.runAfterDelay(22, () -> {
+                try {
+                    for (var type : types) {
+                        helper.assertTrue(sends(sent, type) == 1, "a player come was told " + sends(sent, type) + " of " + type.id() + ", not one: " + sent);
+                    }
+                    TestPlayers.remove(first);
+                } catch (RuntimeException e) {
+                    clean.run();
+                    throw e;
+                }
+                var again = TestPlayers.record(id, types);
+                there[0] = TestPlayers.joinAs(helper, id);
+                helper.runAfterDelay(22, () -> {
+                    try {
+                        for (var type : types) {
+                            helper.assertTrue(sends(again, type) == 1, "a player who came back was told " + sends(again, type) + " of " + type.id()
+                                    + " again, not one: " + again);
+                        }
+                    } catch (RuntimeException e) {
+                        clean.run();
+                        throw e;
+                    }
+                    clean.run();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static long sends(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> got,
             net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
         return got.stream().filter(payload -> payload.type() == type).count();

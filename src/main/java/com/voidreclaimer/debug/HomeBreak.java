@@ -10,11 +10,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * {@code link break-home} and {@code link mend-home} (the owner's idea n1117h-break-home-debug): the refusals for a main body that can't
- * be read (the wake, a hop out of a drone body, a Titan's rejoin) could only be tested with a damaged tag built by hand. Breaking moves
- * the main body's {@code body} out of the way, under {@link #ASIDE} in the same tag, which {@code BodySnapshot.load} then refuses as it
- * refuses a body it can't read; mending moves it back. Both keep the tag in the player file, so a break outlives a restart and nothing
- * is lost: a main body is never traded for a guess.
+ * {@code link break-home} and {@code link mend-home} (the owner's idea n1117h-break-home-debug): the refusals for a main body that
+ * can't be read (the wake, a hop out of a drone body on to another drone, a Titan's rejoin; a hop out of a drone body to a shell goes)
+ * could only be tested with a damaged tag built by hand. Breaking moves the main body's {@code body} out of the way, under {@link
+ * #ASIDE} in the same tag, which {@code BodySnapshot.load} then refuses as it refuses a body it can't read; mending moves it back. Both
+ * keep the tag in the player file, so a break outlives a restart and nothing is lost: a main body is never traded for a guess.
  */
 public final class HomeBreak {
     /** Where a broken main body's own {@code body} waits in its tag until it is mended. */
