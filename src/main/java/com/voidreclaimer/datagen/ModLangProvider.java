@@ -417,9 +417,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
         add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");
         add("message.void_reclaimer.blueprint_printer.state", "Blueprint Printer: %s. %s / %s FE, %s blocks printed");
+        add("message.void_reclaimer.blueprint_printer.state_one", "Blueprint Printer: %1$s. %2$s / %3$s FE, 1 block printed");
         add("message.void_reclaimer.blueprint_printer.inserted", "The printer takes the schematic");
         add("message.void_reclaimer.blueprint_printer.keeps_unread", "It holds a schematic that can't be read (a missing mod?) and takes no other");
         add("goggles.void_reclaimer.blueprint_printer.printed", "%s blocks printed");
+        add("goggles.void_reclaimer.blueprint_printer.printed_one", "1 block printed");
         add("status.void_reclaimer.blueprint_printer.empty", "No schematic: use a deployed one on it");
         add("status.void_reclaimer.blueprint_printer.unreadable", "Its schematic can't be read (a missing mod?)");
         add("status.void_reclaimer.blueprint_printer.not_deployed", "Its schematic is not deployed");
@@ -431,6 +433,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("status.void_reclaimer.blueprint_printer.blocked", "Every cell in reach is blocked");
         add("status.void_reclaimer.blueprint_printer.far", "Nothing left within %s blocks");
         add("status.void_reclaimer.blueprint_printer.printing", "Printing, %s blocks left");
+        add("status.void_reclaimer.blueprint_printer.printing_one", "Printing, 1 block left");
         add("status.void_reclaimer.blueprint_printer.done", "Done");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
         add("title.void_reclaimer.shield_up", "Shield Up");
