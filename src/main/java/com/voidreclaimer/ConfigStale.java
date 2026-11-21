@@ -26,7 +26,9 @@ public final class ConfigStale {
     static List<Changed> changed() {
         return List.of(new Changed(Config.SPIN_GRAVITY_THRESHOLD, 0.1, "2026-11-10"), new Changed(Config.SPIN_HOLD_SHARE, 0.1, "2026-11-10"),
                 new Changed(Config.CORE_CHEST_SLOTS, 27, "2026-11-11"), new Changed(Config.CORE_CHEST_MAX_SLOTS, 256, "2026-11-11"),
-                new Changed(Config.VEIN_RICHER_MOST, 2.0, "2026-11-16"));
+                new Changed(Config.VEIN_RICHER_MOST, 2.0, "2026-11-16"),
+                // Nearer and slower (the owner, 2026-11-21, row n1120b-dock-numbers).
+                new Changed(Config.LINK_DOCK_REACH, 3.0, "2026-11-21"), new Changed(Config.LINK_DOCK_MOST_SPEED, 2.0, "2026-11-21"));
     }
 
     @SubscribeEvent
