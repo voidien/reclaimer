@@ -20,7 +20,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Rig {@code fan}: an Encased Fan blowing through a catalyst onto a Depot. Every recipe of ours a fan runs goes through it, in deep space. */
+/**
+ * Rig {@code fan}: an Encased Fan blowing through a catalyst onto a Depot. Every recipe of ours a fan runs goes through it, in deep space;
+ * blasting twice, over lava and over our Heater lit on Carbon Flakes, as survival has no lava (the survival run check of 2026-11-21).
+ */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class FanRigGameTests {
@@ -42,8 +45,12 @@ public final class FanRigGameTests {
                 .forEach(holder -> jobs.add(job(level, holder, catalyst)));
     }
 
+    private static boolean heater(Block catalyst) {
+        return catalyst == com.voidreclaimer.registry.ModBlocks.HEATER.get();
+    }
+
     private static Job job(ServerLevel level, RecipeHolder<?> holder, Block catalyst) {
-        String name = holder.id().getPath();
+        String name = holder.id().getPath() + (heater(catalyst) ? " over a Heater" : "");
         // Our own freezing recipe keeps its ingredient to itself, as nothing but the fan has needed it.
         return holder.value() instanceof FreezingRecipe freezing ? new Job(name, freezing.ingredient(), freezing.results().get(0), catalyst)
                 : new Job(name, holder.value().getIngredients().get(0), holder.value().getResultItem(level.registryAccess()), catalyst);
@@ -72,10 +79,15 @@ public final class FanRigGameTests {
             List<Job> jobs = new ArrayList<>();
             add(level, jobs, AllRecipeTypes.SPLASHING.getType(), Blocks.WATER);
             add(level, jobs, RecipeType.BLASTING, Blocks.LAVA);
+            add(level, jobs, RecipeType.BLASTING, com.voidreclaimer.registry.ModBlocks.HEATER.get());
             add(level, jobs, com.voidreclaimer.registry.ModRecipeTypes.FREEZING.get(), Blocks.POWDER_SNOW);
             Rigs.<Job>runAll(helper, jobs, LIMIT, Job::name,
                     job -> {
                         level.setBlock(catalyst, job.catalyst().defaultBlockState(), 3);
+                        if (heater(job.catalyst())) {
+                            level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, catalyst, null)
+                                    .insertItem(0, new ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get(), 2), false);
+                        }
                         depot.setHeldItem(job.input().getItems()[0].copy());
                     },
                     job -> {
@@ -87,6 +99,10 @@ public final class FanRigGameTests {
                     },
                     job -> {
                         depot.setHeldItem(ItemStack.EMPTY);
+                        if (heater(job.catalyst())) {
+                            // Its fuel goes with it, not loose in the air the fan blows on.
+                            level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, catalyst, null).extractItem(0, 64, false);
+                        }
                         level.setBlock(catalyst, Blocks.AIR.defaultBlockState(), 3);
                     });
         });
