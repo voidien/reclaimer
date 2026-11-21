@@ -360,6 +360,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
         add("message.void_reclaimer.survey_probe.none", "The Survey Probe felt no black hole within %s blocks.");
         add("message.void_reclaimer.survey_probe.some", "The Survey Probe felt %s black holes within %s blocks. They are marked.");
+        add("message.void_reclaimer.survey_probe.some_one", "The Survey Probe felt one black hole within %2$s blocks. It is marked.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");

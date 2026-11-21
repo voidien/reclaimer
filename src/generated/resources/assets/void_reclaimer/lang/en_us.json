@@ -1596,6 +1596,7 @@
   "message.void_reclaimer.station_anchor.status_unassembled": "Station Anchor of %1$s: sits in the world. %3$s + %4$s shows what would become the station, up to %2$s blocks; %3$s + %4$s again assembles it.",
   "message.void_reclaimer.survey_probe.none": "The Survey Probe felt no black hole within %s blocks.",
   "message.void_reclaimer.survey_probe.some": "The Survey Probe felt %s black holes within %s blocks. They are marked.",
+  "message.void_reclaimer.survey_probe.some_one": "The Survey Probe felt one black hole within %2$s blocks. It is marked.",
   "message.void_reclaimer.survivor.no_trade": "They have nothing to trade with a machine",
   "message.void_reclaimer.tether.blocked": "No room to arrive at the anchor.",
   "message.void_reclaimer.tether.clipped": "Tether clipped on.",
