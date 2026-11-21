@@ -53,6 +53,20 @@
         "void_reclaimer:upper_arm"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            -0.335625,
+            1.109375,
+            0.0
+          ],
+          "size": [
+            0.20625,
+            0.46125,
+            0.2925
+          ]
+        }
+      ],
       "id": "left_upper_arm",
       "pivot": [
         5.0,
@@ -66,6 +80,20 @@
         "void_reclaimer:forearm"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            -0.391875,
+            0.760625,
+            0.034375
+          ],
+          "size": [
+            0.15125,
+            0.334375,
+            0.190625
+          ]
+        }
+      ],
       "id": "left_forearm",
       "pivot": [
         0.0,
@@ -80,6 +108,20 @@
         "void_reclaimer:colossus_hand"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            -0.41125,
+            0.555,
+            0.1
+          ],
+          "size": [
+            0.14625,
+            0.0975,
+            0.14625
+          ]
+        }
+      ],
       "id": "left_hand",
       "pivot": [
         0.0,
@@ -93,6 +135,20 @@
         "void_reclaimer:upper_arm"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            0.335625,
+            1.109375,
+            0.0
+          ],
+          "size": [
+            0.20625,
+            0.46125,
+            0.2925
+          ]
+        }
+      ],
       "id": "right_upper_arm",
       "pivot": [
         -5.0,
@@ -106,6 +162,20 @@
         "void_reclaimer:forearm"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            0.391875,
+            0.760625,
+            0.034375
+          ],
+          "size": [
+            0.15125,
+            0.334375,
+            0.190625
+          ]
+        }
+      ],
       "id": "right_forearm",
       "pivot": [
         0.0,
@@ -120,6 +190,20 @@
         "void_reclaimer:colossus_hand"
       ],
       "area": "arms",
+      "boxes": [
+        {
+          "at": [
+            0.41125,
+            0.555,
+            0.1
+          ],
+          "size": [
+            0.14625,
+            0.0975,
+            0.14625
+          ]
+        }
+      ],
       "id": "right_hand",
       "pivot": [
         0.0,

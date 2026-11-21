@@ -293,4 +293,18 @@ class BodyBoxesTest {
         Chassis legs = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(bare), Optional.empty(), Optional.empty(), true);
         assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(legs), "legs and no boxes: the Mech");
     }
+
+    @Test
+    void theColossusArmsStandOutOfItsVanillaBoxAndOnlyItIsAWalkerWithExtraBoxes() {
+        Chassis colossus = BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS);
+        assertEquals(BodyBoxes.Kind.EXTRA, BodyBoxes.kind(colossus), "the Colossus's arm boxes are extra, beside its vanilla box");
+        assertEquals(6L, colossus.sockets().stream().filter(socket -> !socket.boxes().isEmpty()).count(), "an arm box a section: three a side");
+        assertTrue(colossus.sockets().stream().filter(socket -> !socket.boxes().isEmpty()).allMatch(socket -> socket.area().equals("arms")),
+                "a box on a section other than an arm");
+        // A player's box is 0.6 wide at scale 1, so half of it is 0.3 either side: the arms reach past it, or they would add nothing.
+        assertTrue(BodyBoxes.place(colossus, id -> true, Vec3.ZERO, 0f, 0f, 1.0).stream().anyMatch(box -> Math.abs(box.middle().x()) > 0.3),
+                "no arm box reaches past the Colossus's vanilla box");
+        assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH)), "the Mech has no boxes");
+        assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP)), "a Ship is all boxes");
+    }
 }
