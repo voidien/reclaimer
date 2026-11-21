@@ -487,6 +487,47 @@ public final class CrashGameTests {
     }
 
     /**
+     * A walker's extra boxes stand upright, turned by its heading's yaw only (Colossus PR 3a, as its model faces since PR 4): a strider
+     * looking straight down still meets, with its arm, a row of rock at its arm's height. Placed by the whole heading, its arm would swing
+     * below the row and it would fly through (the reviewer's follow-up on PR 3a).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWalkersArmBoxStaysUprightWhenItLooksDown(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_400, 300, 1_200);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos wall = origin.offset(0, 0, 20);
+            // One row two blocks over the feet, where the upright arm (one to three blocks up) is, beside the trunk's path on both sides.
+            Consumer<Block> build = block -> {
+                for (int x = -6; x <= 6; x++) {
+                    if (Math.abs(x) >= 2) {
+                        space.setBlock(wall.offset(x, 2, 0), block.defaultBlockState(), 3);
+                    }
+                }
+            };
+            build.accept(Blocks.OBSIDIAN);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Chassis strider = player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "strider"));
+            helper.assertTrue(strider != null, "the test pack has no strider");
+            Bodies.store(player, Bodies.basic(strider));
+            player.setYRot(0f);
+            player.setXRot(90f);
+            Vec3 ahead = new Vec3(0.0, 0.0, 0.5);
+            for (int step = 0; step < 200 && BoxCollision.resolve(player, ahead).z >= 0.5; step++) {
+                player.setPos(player.position().add(ahead));
+            }
+            double z = player.getZ();
+            build.accept(Blocks.AIR);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(z < wall.getZ(), "a strider looking straight down flew through the rock at its arm's height: reached z " + z
+                    + " past the wall at " + wall.getZ());
+            helper.succeed();
+        });
+    }
+
+    /**
      * A walker with extra boxes rams with its trunk too, not only its arms (the Calls, row n1119m-colossus-ram: "with trunk and arms"):
      * glass only in front of the strider's trunk, none where its arm goes, breaks at 40 blocks a second (the reviewer's follow-up on
      * Colossus PR 3a).
