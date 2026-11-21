@@ -10,6 +10,7 @@ import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.api.body.SizeClass;
+import javax.annotation.Nullable;
 import com.voidreclaimer.api.body.Trail;
 import com.voidreclaimer.api.event.BodyChangedEvent;
 import com.voidreclaimer.api.event.BodyStatsEvent;
@@ -62,6 +63,9 @@ public final class Bodies {
     private static final ResourceLocation HEALTH = VoidReclaimer.id("body_health");
     private static final ResourceLocation BLOCK_REACH = VoidReclaimer.id("body_block_reach");
     private static final ResourceLocation ENTITY_REACH = VoidReclaimer.id("body_entity_reach");
+    private static final ResourceLocation STEP = VoidReclaimer.id("body_step");
+    /** The walking pace's modifier on {@code generic.movement_speed}, which the client takes back out of the view's widening. */
+    public static final ResourceLocation PACE = VoidReclaimer.id("body_pace");
     private static final float VANILLA_MAX_HEALTH = 20f;
 
     private Bodies() {}
@@ -357,6 +361,7 @@ public final class Bodies {
         }
         modifier(entity, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH, stats.reach());
         modifier(entity, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH, stats.reach());
+        walking(entity, sizes(entity.level().registryAccess()).apply(stats.size()));
         if (entity.getHealth() > entity.getMaxHealth()) {
             entity.setHealth(entity.getMaxHealth());
         }
@@ -366,6 +371,24 @@ public final class Bodies {
                 Energy.update(player, new EnergyData(Math.min(energy.energy(), stats.energyCapacity()), stats.energyCapacity(),
                         energy.lowPower()), true);
             }
+        }
+    }
+
+    /**
+     * The size class's step and walking pace ({@link SizeClass#stepHeight}, {@link SizeClass#walkPace}), which {@code generic.scale} does not
+     * scale: a step of its own replaces the body's base step, and the pace multiplies its walking speed, on the ground and on a deck. A size
+     * class that is gone from the registry (a removed datapack) walks as a player.
+     */
+    private static void walking(LivingEntity entity, @Nullable SizeClass size) {
+        AttributeInstance step = entity.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) {
+            double own = size == null ? 0.0 : size.stepHeight().map(height -> height - step.getBaseValue()).orElse(0.0);
+            step.addOrUpdateTransientModifier(new AttributeModifier(STEP, own, AttributeModifier.Operation.ADD_VALUE));
+        }
+        AttributeInstance pace = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (pace != null) {
+            double times = size == null ? 1.0 : size.walkPace();
+            pace.addOrUpdateTransientModifier(new AttributeModifier(PACE, times - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
     }
 
