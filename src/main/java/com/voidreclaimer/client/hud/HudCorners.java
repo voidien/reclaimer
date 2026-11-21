@@ -86,6 +86,12 @@ public final class HudCorners {
         TOASTS.note(net.minecraft.Util.getMillis(), net.minecraft.util.Mth.floor(left), net.minecraft.util.Mth.ceil(bottom));
     }
 
+    /** Our toasts' box showing now on a screen {@code guiWidth} wide, null with none ({@link ToastClearance#box}): Jade's box keeps clear of it. */
+    @javax.annotation.Nullable
+    public static int[] toastBox(int guiWidth) {
+        return TOASTS.box(net.minecraft.Util.getMillis(), guiWidth);
+    }
+
     /** Where our leftmost toast showing now starts, in GUI pixels: {@link ToastClearance#NONE} with none, so the top centre keeps left of it. */
     public static int toastLeft() {
         return TOASTS.left(net.minecraft.Util.getMillis());
