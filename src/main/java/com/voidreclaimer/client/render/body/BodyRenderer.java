@@ -415,12 +415,14 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         String rig = current == null ? BodyLook.DEFAULT_RIG : current.rig();
         BodyRigSpec spec = current == null ? null : current.spec();
         boolean pitches = spec != null ? spec.pitches() : BodyLook.pitches(rig);
-        // A big body in flight points at its heading, which follows the view as its weight lets it.
-        com.voidreclaimer.body.BodyHeading heading = pitches && !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
+        // A heavy body in flight points at its heading, which follows the view as its weight lets it: a flyer, and an upright Colossus
+        // too, which turns its yaw only and stays upright (Colossus PR 4).
+        com.voidreclaimer.body.BodyHeading heading = !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
         // A body walking in a ship's frame was turned by the whole frame ({@code HeldClient.push}): it faces its look in that frame.
         com.voidreclaimer.space.hold.FrameLook.Angles held = posed ? null : com.voidreclaimer.client.hold.HeldClient.localLook(entity, partialTick);
-        float yaw = held != null ? held.yaw() : heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        float pitch = held != null ? (pitches ? held.pitch() : 0f) : heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
+        float yaw = held != null ? held.yaw() : BodyLook.facingYaw(pitches, heading != null, heading == null ? 0f : heading.yaw(),
+                entity.getViewYRot(partialTick), Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot));
+        float pitch = held != null ? (pitches ? held.pitch() : 0f) : !pitches ? 0f : heading != null ? heading.pitch() : entity.getViewXRot(partialTick);
         // The player's own body rolls with its flight roll (Q/E and the free mouse turn), as its camera does, a big one as its heading
         // follows; another's big body as the server heard it. One that stands upright doesn't.
         float roll = !pitches || posed || held != null ? 0f
@@ -490,7 +492,10 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         poseStack.translate(0.0, -pivot, 0.0);
     }
 
-    /** The way a body's model faces, in degrees of yaw: its heading for bodies that pitch with the view, the body's own turn for an upright one. */
+    /**
+     * The way a body's model faces, in degrees of yaw: its heading for bodies that pitch with the view; for an upright one its heading
+     * while it turns with its weight in flight (a Colossus), else the body's own turn.
+     */
     public static float facing(LivingEntity entity) {
         BodyView view = Bodies.view(entity);
         SectionStats core = Parts.section(view.data().core());
@@ -499,7 +504,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (spec != null ? spec.pitches() : BodyLook.pitches(rig)) {
             return entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.of(player).yaw() : entity.getYRot();
         }
-        return entity.yBodyRot;
+        com.voidreclaimer.body.BodyHeading heading = entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, 1f) : null;
+        return BodyLook.facingYaw(false, heading != null, heading == null ? 0f : heading.yaw(), entity.getYRot(), entity.yBodyRot);
     }
 
     /** Where the rig's origin sits above the player's feet: its middle for flyers, the pelvis height for the upright Mech. */
