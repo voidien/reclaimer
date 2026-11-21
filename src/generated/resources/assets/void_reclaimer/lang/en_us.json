@@ -596,7 +596,7 @@
   "goggles.void_reclaimer.solar_panel.facing": "Facing the sky: %s%% (its vessel is turned)",
   "goggles.void_reclaimer.solar_panel.sunlight": "Sunlight: %s%% of full, %s FE a tick",
   "goggles.void_reclaimer.solar_tracker.dark": "No sunlight reaches it: it makes nothing",
-  "goggles.void_reclaimer.solar_tracker.sunlight": "Sunlight: %s%% of full",
+  "goggles.void_reclaimer.solar_tracker.sunlight": "Sunlight: %s%% of full, %s RPM and %s SU",
   "goggles.void_reclaimer.spire.busy": "A pulse is under way",
   "goggles.void_reclaimer.spire.catalysts": "Catalysts: %s of %s",
   "goggles.void_reclaimer.spire.charging": "Charging for a Genesis Pulse: %s%%",

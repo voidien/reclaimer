@@ -1454,7 +1454,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.spire.oxygen", "Oxygen: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
-        add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
+        add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full, %s RPM and %s SU");
         add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
         add("goggles.void_reclaimer.solar_panel.facing", "Facing the sky: %s%% (its vessel is turned)");
         add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");

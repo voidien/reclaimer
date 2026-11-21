@@ -77,13 +77,19 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
         return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
-    /** What the goggles add under Create's capacity: how much sunlight reaches it, which sets what it gives. */
+    /**
+     * What the goggles and Jade add (the goggles under Create's capacity): how much sunlight reaches it and what that gives, its speed and
+     * its stress, as the Solar Panel says its FE (first-hour pass, 2026-11-21: Jade alone said only the light, and a player without goggles
+     * could not tell what a tracker makes).
+     */
     @Override
     public void addMachineLines(java.util.List<Component> tooltip) {
         if (light() <= 0) {
             MachineGoggles.say(tooltip, ChatFormatting.GOLD, "solar_tracker.dark");
         } else {
-            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "solar_tracker.sunlight", Math.round(SolarOutput.share(light()) * 100f));
+            int speed = Math.round(Math.abs(getGeneratedSpeed()));
+            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "solar_tracker.sunlight", Math.round(SolarOutput.share(light()) * 100f), speed,
+                    speed > 0 ? SolarOutput.stress(light(), fullStress()) : 0);
         }
     }
 
