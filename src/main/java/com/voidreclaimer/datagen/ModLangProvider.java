@@ -311,6 +311,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.far_end_not_loaded", "Jump refused: the far end did not load in time");
         add("message.void_reclaimer.jump.cancelled", "Jump cancelled");
         add("message.void_reclaimer.jump.nothing_to_cancel", "Nothing to cancel: this vessel is not spooling");
+        add("message.void_reclaimer.jump.marked", "Marked %s here");
+        add("message.void_reclaimer.jump.marks_full", "No mark made: you have %2$s marks, the most. Forget one, or mark a name you have again to move it");
+        add("message.void_reclaimer.jump.forgot", "Forgot the mark %s");
+        add("message.void_reclaimer.jump.no_mark", "You have no mark named %s");
+        add("message.void_reclaimer.jump.mark_unnamed", "Name the mark first");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
@@ -2067,6 +2072,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.kind.void_reclaimer.station", "Station");
         add("screen.void_reclaimer.jump_list.kind.void_reclaimer.relay", "Relay");
         add("screen.void_reclaimer.jump_list.cancel", "Cancel");
+        add("screen.void_reclaimer.jump_list.mark", "Mark here");
+        add("screen.void_reclaimer.jump_list.mark_name", "A name for a mark here");
+        add("screen.void_reclaimer.jump_list.mark.tooltip", "Marks where you are, the middle of the vessel you are aboard, by this name. A name you have again moves its mark here");
+        add("screen.void_reclaimer.jump_list.forget", "Forget the mark %s");
         add("screen.void_reclaimer.jump_list.vessel", "Jump Drives aboard: %s, holding %s / %s FE");
         add("screen.void_reclaimer.jump_list.no_vessel", "Read from no vessel: sit at a Helm, or stand by a Jump Drive");
         add("screen.void_reclaimer.jump_list.spooling", "Spooling for %s: jumping in %s s");
@@ -2390,6 +2399,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
+        add("key.void_reclaimer.jump_list", "Jump list (at a Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");
 
         add("subtitles.void_reclaimer.thruster", "Thrusters fire");
