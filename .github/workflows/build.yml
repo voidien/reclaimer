@@ -139,6 +139,7 @@ jobs:
           - aDroneOutboxOutlivesACrash
           - aFlownDroneOutlivesACrash
           - aHopFromADroneOutlivesACrash
+          - aStuckDroneBodysThingsOutliveACrash
     steps:
       - uses: actions/checkout@v7
 

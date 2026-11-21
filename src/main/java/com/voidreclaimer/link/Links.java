@@ -738,7 +738,10 @@ public final class Links {
      *
      * <p>A drone body left (drone takeover 2c) is put back as a drone, as a wake puts it back ({@link DroneBodies#back}): its stack in
      * slot 0 and the energy left go into the drone, its outbox holds the drone's tag, and anything else it held goes into the main body
-     * in the link, as pending items, in the same player-file save.
+     * in the link, as pending items, in the same player-file save. When that main body can't be read, anything else goes into the shell
+     * taken instead, as its pending items (the owner's answer of 2026-11-19, row {@code n1117h-stuck-drone-body}: a player in a drone body
+     * could neither wake nor hop out, and the body's locked slots kept them from dropping what it held); the main body's tag is kept as it
+     * was. A hop on to another drone is still refused then: a drone body has no room for them.
      */
     public static Result hop(ServerPlayer player, BodyHost shell) {
         return hop(player, shell, null);
@@ -799,10 +802,12 @@ public final class Links {
         if (!Signal.read(player.server, link.from(), place(target)).reachable()) {
             return Result.OUT_OF_RANGE;
         }
-        // From a drone body, what else it held goes into the main body in the link: one that can't be read refuses the hop here, before
-        // anyone is asked or anything changes, as it refuses the wake.
+        // From a drone body, what else it held goes into the main body in the link. One that can't be read sends it into the shell taken
+        // instead (n1117h-stuck-drone-body); to another drone, which has no room for it, the hop is refused here, before anyone is asked
+        // or anything changes, as the wake is.
         Optional<BodySnapshot> homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
-        if (link.flyingADrone() && homeBody.isEmpty()) {
+        boolean homeUnread = link.flyingADrone() && homeBody.isEmpty();
+        if (homeUnread && shell == null) {
             return Result.HOME_UNREADABLE;
         }
         if (refused(player, id, drone != null)) {
@@ -828,6 +833,9 @@ public final class Links {
         Optional<CompoundTag> droneTag = Optional.empty();
         if (shell != null) {
             body = BodySnapshot.of(shell);
+            if (back != null && homeUnread) {
+                body = body.withPending(back.home()).withUnreadPending(back.homeUnread());
+            }
         } else {
             body = DroneBodies.of(drone, player.registryAccess());
             CompoundTag tag = drone.saveWithoutId(new CompoundTag());
