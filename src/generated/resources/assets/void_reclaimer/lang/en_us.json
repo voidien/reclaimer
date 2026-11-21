@@ -556,6 +556,7 @@
   "goggles.void_reclaimer.oxygen": "Oxygen",
   "goggles.void_reclaimer.probe.blind": "Fires blind, the way it faces",
   "goggles.void_reclaimer.probe.range": "Range: %s blocks, with %s coils",
+  "goggles.void_reclaimer.probe.range_one": "Range: %1$s blocks, with 1 coil",
   "goggles.void_reclaimer.probe.ready": "Ready to fire",
   "goggles.void_reclaimer.probe.target": "Aimed at %s %s %s",
   "goggles.void_reclaimer.progress": "Progress: %s%%",
