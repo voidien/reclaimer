@@ -213,4 +213,17 @@ class BodyRigSpecTest {
         assertEquals(0f, BodyRigSpec.Mount.CODEC.parse(JsonOps.INSTANCE,
                 JsonParser.parseString("{\"bone\":\"head\",\"offset\":[1,2]}")).getOrThrow().x(), "a bad offset falls back to zero");
     }
+
+    @Test
+    void theWalkersHaveAWalkAndARunAndNobodyElseDoes() throws IOException {
+        for (String rig : new String[] {"mech", "colossus"}) {
+            assertEquals("animation.void_reclaimer.mech_suit.menace_walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
+            assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
+        }
+        for (String rig : RIGS.keySet()) {
+            if (!rig.equals("mech") && !rig.equals("colossus")) {
+                assertNull(spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " has no walk: it falls back to idle");
+            }
+        }
+    }
 }

@@ -191,4 +191,35 @@ class BodyLookTest {
         assertEquals(titan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 3f, 0f), "no model loaded yet: vanilla's distance");
     }
+
+    @Test
+    void aBodyOnTheGroundAndGoingSomewhereWalksOrRunsWhateverItsSpeedIsDoing() {
+        assertEquals(BodyLook.Pose.WALK, BodyLook.pose(0.2, 0.1, false, 0.2, 0.0, true, true, false), "speeding up is the start of a stride, not thrust");
+        assertEquals(BodyLook.Pose.WALK, BodyLook.pose(0.1, 0.2, false, 0.1, 0.0, false, true, false), "slowing down is the end of one, not brake");
+        assertEquals(BodyLook.Pose.WALK, BodyLook.pose(0.2, 0.2, false, -0.2, 0.0, true, true, false), "backward and sideways too: the rig has one walk");
+        assertEquals(BodyLook.Pose.WALK, BodyLook.pose(0.2, 0.2, false, 0.0, 0.2, true, true, false));
+        assertEquals(BodyLook.Pose.RUN, BodyLook.pose(0.28, 0.28, false, 0.28, 0.0, true, true, true), "sprinting runs");
+    }
+
+    @Test
+    void aBodyThatIsNotWalkingKeepsEveryOtherPoseAsItWas() {
+        assertEquals(BodyLook.Pose.THRUST, BodyLook.pose(0.2, 0.1, false, 0.2, 0.0, true, false, false), "in the air, speeding up");
+        assertEquals(BodyLook.Pose.BRAKE, BodyLook.pose(0.1, 0.2, false, 0.1, 0.0, false, false, false));
+        assertEquals(BodyLook.Pose.THRUST, BodyLook.pose(0.2, 0.1, false, 0.2, 0.0, true, false, true), "sprinting in the air is not a run");
+        assertEquals(BodyLook.pose(0.2, 0.1, false, 0.2, 0.0, true), BodyLook.pose(0.2, 0.1, false, 0.2, 0.0, true, false, false), "the short forms are the long one not walking");
+    }
+
+    @Test
+    void aWalkerWithNoMotionOrNoPowerHasNoGait() {
+        assertEquals(BodyLook.Pose.IDLE, BodyLook.pose(0.0, 0.0, false, 0.0, 0.0, true, true, false), "a key held against a wall moves nothing");
+        assertEquals(BodyLook.Pose.IDLE, BodyLook.pose(0.005, 0.005, false, 0.005, 0.0, true, true, true), "too slow to count");
+        assertEquals(BodyLook.Pose.LOW_POWER, BodyLook.pose(0.2, 0.2, true, 0.2, 0.0, true, true, true), "no power, no stride");
+    }
+
+    @Test
+    void aRunFallsBackToAWalkAndThenIdleAndAWalkToIdle() {
+        assertEquals(java.util.List.of("run", "walk", "idle"), BodyLook.fallbacks(BodyLook.Pose.RUN));
+        assertEquals(java.util.List.of("walk", "idle"), BodyLook.fallbacks(BodyLook.Pose.WALK));
+        assertEquals(java.util.List.of("module_work", "run", "walk", "idle"), BodyLook.layerKeys(true, BodyLook.Pose.RUN));
+    }
 }
