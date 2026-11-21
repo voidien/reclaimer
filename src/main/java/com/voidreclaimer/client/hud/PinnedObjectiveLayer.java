@@ -2,8 +2,10 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.screen.ClientObjectives;
+import com.voidreclaimer.client.screen.CutLines;
 import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.network.ObjectivesPayload;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -19,8 +21,8 @@ import net.minecraft.world.entity.player.Player;
 public final class PinnedObjectiveLayer {
     private static final int TEXT = 0xFFDDE6EE;
     private static final int BAR_BACK = 0x90202028;
-    /** The objective's two lines, cut to the width once a tick. */
-    private static final PerTick<String[]> LINES = new PerTick<>();
+    /** The objective's title, cut to the width, and the line with the numbers on up to two lines, worked out once a tick. */
+    private static final PerTick<List<String>> LINES = new PerTick<>();
 
     private PinnedObjectiveLayer() {}
 
@@ -40,20 +42,22 @@ public final class PinnedObjectiveLayer {
         // Drawn at the HUD corners' size (HudCorners): the dust meter shares its frame, the top centre doesn't.
         HudScale scale = HudCorners.topLeftScale();
         int y = PinnedObjectiveLayout.y(DustMeterLayer.bottom(player), scale.frameFar(TopCentreLayer.bottom()), scale.frameNear(TopCentreLayer.left()));
-        String[] lines = LINES.get(objective, () -> new String[] {cut(font, objective.title().getString()), cut(font, objective.line().getString())});
-        graphics.drawString(font, lines[0], x, y, Kit.CYAN);
-        graphics.drawString(font, lines[1], x, y + PinnedObjectiveLayout.LINE, TEXT);
-        int barY = y + 2 * PinnedObjectiveLayout.LINE;
+        List<String> lines = LINES.get(objective, () -> {
+            List<String> all = new ArrayList<>();
+            all.add(CutLines.fit(font::width, objective.title().getString(), PinnedObjectiveLayout.WIDTH));
+            all.addAll(PinnedObjectiveLayout.lines(font::width, objective.line().getString()));
+            return all;
+        });
+        graphics.drawString(font, lines.get(0), x, y, Kit.CYAN);
+        for (int i = 1; i < lines.size(); i++) {
+            graphics.drawString(font, lines.get(i), x, y + i * PinnedObjectiveLayout.LINE, TEXT);
+        }
+        int barY = y + lines.size() * PinnedObjectiveLayout.LINE;
         graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, barY + 2, HudBackground.of(BAR_BACK));
         int filled = PinnedObjectiveLayout.filled(objective.share());
         if (filled > 0) {
             graphics.fill(x, barY, x + filled, barY + 2, Kit.CYAN);
         }
         HudKeepOut.claim("pinned_objective", graphics, 0, y, x + PinnedObjectiveLayout.WIDTH, barY + 2);
-    }
-
-    private static String cut(Font font, String text) {
-        int width = PinnedObjectiveLayout.WIDTH;
-        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
     }
 }

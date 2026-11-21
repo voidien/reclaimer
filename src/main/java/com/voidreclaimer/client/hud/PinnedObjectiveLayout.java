@@ -1,5 +1,10 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.client.screen.CutLines;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
+
 /**
  * Where the pinned objective goes (docs/design/ui.md, "Objectives"): at the left edge, under the dust meter, and under the stack at the top
  * centre ({@link TopCentreLayer}) when that reaches this corner on a narrow screen. Pure, so {@code PinnedObjectiveLayoutTest} and
@@ -13,8 +18,13 @@ public final class PinnedObjectiveLayout {
     public static final int CLEAR_OF_TOP = 32;
     static final int GAP = 4;
     public static final int LINE = 10;
-    /** The title, the line with the numbers, then a 2 px bar. */
-    public static final int HEIGHT = 2 * LINE + 2;
+    /**
+     * The line with the numbers takes up to this many lines: a longer one wraps at a space, and only what is still left after that is cut
+     * (first-hour pass, 2026-11-21: Starship's "0 of 4 items made; next: Cool..." had lost the name of the item to make).
+     */
+    public static final int MOST_LINES = 2;
+    /** The title, the line with the numbers on up to {@link #MOST_LINES} lines, then a 2 px bar: the most it takes. */
+    public static final int HEIGHT = (1 + MOST_LINES) * LINE + 2;
 
     private PinnedObjectiveLayout() {}
 
@@ -28,6 +38,38 @@ public final class PinnedObjectiveLayout {
             clear = Math.max(clear, centreBottom);
         }
         return Math.max(meterBottom, clear) + GAP;
+    }
+
+    /**
+     * {@code text} in lines of at most {@link #WIDTH} pixels, as {@code width} measures a string: whole on one line when it fits, else broken
+     * at the last space that fits, up to {@link #MOST_LINES} lines, the last cut with "..." when more is left ({@link CutLines#fit}). A word
+     * too wide for a line by itself is cut there.
+     */
+    public static List<String> lines(ToIntFunction<String> width, String text) {
+        List<String> lines = new ArrayList<>();
+        String rest = text.strip();
+        while (lines.size() < MOST_LINES - 1 && width.applyAsInt(rest) > WIDTH) {
+            int at = lastBreak(width, rest);
+            if (at <= 0) {
+                break;
+            }
+            lines.add(rest.substring(0, at).stripTrailing());
+            rest = rest.substring(at).strip();
+        }
+        lines.add(CutLines.fit(width, rest, WIDTH));
+        return lines;
+    }
+
+    /** Where the last space that leaves a start of {@code text} no wider than {@link #WIDTH} is, or -1. */
+    private static int lastBreak(ToIntFunction<String> width, String text) {
+        int found = -1;
+        for (int at = text.indexOf(' '); at > 0; at = text.indexOf(' ', at + 1)) {
+            if (width.applyAsInt(text.substring(0, at).stripTrailing()) > WIDTH) {
+                break;
+            }
+            found = at;
+        }
+        return found;
     }
 
     /** How many of {@link #WIDTH}'s pixels the bar fills for {@code share} (0 to 1). */
