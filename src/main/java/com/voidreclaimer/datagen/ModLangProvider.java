@@ -68,6 +68,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.dampener_off.short", "DMP OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
+        // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
+        add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
+        add("hud.void_reclaimer.no_thrusters.short", "NO THR");
 
         add("itemGroup.void_reclaimer", "Void Reclaimer");
         add(ModItems.DUST_SENSOR.get(), "Dust Sensor");
