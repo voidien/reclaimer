@@ -1,0 +1,7 @@
+## The Docking Clamp's goggles say "1 block" (2026-11-21, `plural-clamp-holding`)
+Player-read wording, part of the owner's "Start on polishing the content in the mod". Engineer's Goggles and Jade told a player a Docking Clamp held "a vessel, 1 blocks", "Skiff, 1 blocks" or "a rock as it lies, 1 blocks" when what it held was one block. Now it says "1 block". Nothing is saved or sent differently.
+- **`DockingClampBlockEntity.Goggles.blocksKey(key, blocks)`** adds `_one` to the line's key for one block (`clamp.holding_one`, `clamp.holding_unnamed_one`, `clamp.keeping_rock_one`); `Goggles.lines` uses it for all three. It is the pattern of `holo.text_one` in `HoloGoggles`. The lang file is generated: `ModLangProvider` and `en_us.json` carry the three new keys.
+- **Tests:** `DockingClampGogglesTextTest` (new, unit): reads the first line `Goggles.lines` says for a vessel of one and of several blocks, named and unnamed, and for a kept rock of one and of three, so the call sites are read, not only the key function; the name and the count stay in their places; and the lang file holds all six lines, the singulars saying "1 block" and the plurals taking the count.
+
+Seen to fail (`tools/fault.py`, 2026-11-21): 4 of 4 caught. The one-block choice turned off in `blocksKey`; the named line and the kept rock line each put back to their plural key at the call site; and the singular rock line in the lang file put back to "1 blocks".
+Not seen in a client: a goggles line, read through `Goggles.lines` and the lang file in the unit test.
