@@ -1192,6 +1192,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
+        add("message.void_reclaimer.charging_pad.state_one", "Charging Pad: %1$s / %2$s FE, 1 drone charging, reach %4$s");
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
@@ -1325,6 +1326,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.relay.reach", "Uses %s FE a tick, reaches %s blocks");

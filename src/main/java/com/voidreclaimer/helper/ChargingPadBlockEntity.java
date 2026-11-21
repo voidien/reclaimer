@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -82,9 +83,20 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return Config.HELPER_PAD_RANGE.get();
     }
 
+    /** A right-click's line: its own for one drone, so it reads "1 drone charging", not "1 drones charging". */
+    static MutableComponent stateLine(int stored, int capacity, int charging, long range) {
+        return Component.translatable(charging == 1 ? "message.void_reclaimer.charging_pad.state_one" : "message.void_reclaimer.charging_pad.state",
+                stored, capacity, charging, range);
+    }
+
+    /** The goggles' drones line: its own for one drone, so it reads "Charging 1 drone within 16 blocks". */
+    static MutableComponent dronesLine(int charging, long range) {
+        return Component.translatable(charging == 1 ? "goggles.void_reclaimer.charging_pad.drones_one" : "goggles.void_reclaimer.charging_pad.drones", charging, range);
+    }
+
     /** What a right-click says. */
     public Component readout() {
-        return Component.translatable("message.void_reclaimer.charging_pad.state", stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
+        return stateLine(stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
     }
 
     /**
@@ -139,7 +151,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return java.util.List.of(
                 Component.translatable("block.void_reclaimer.charging_pad"),
                 com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
-                Component.translatable("goggles.void_reclaimer.charging_pad.drones", charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+                dronesLine(charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
     }
 
     /** The client gets what the goggles show: the power and the drones. */
