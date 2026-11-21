@@ -1,0 +1,8 @@
+## The Backup Core's "Needs room" line is cut to the panel and read whole under the mouse (2026-11-20, `wrap-core-reason`, the T14)
+Found by the new look `/vrphoto screen backup_core narrow` (`known-state-looks-2`): when the config's dust capacity is under the 10 a charge takes of a kind, the line under the sunlight bar is the Replicator's storage sentence, "Needs room for 10 Metallic; you can hold 5. Storage Pods and Dust Compressors add room.", about 440 px in a 220 px panel: it ran off the panel and off the screen. (The default capacity is 200, so only a config tuned very small reaches it; every other reason, read at the look, fits.)
+
+The two lines under the bar are now drawn within 200 px (`BackupCoreScreen.REASON_ROOM`): a longer one is cut with an ellipsis and read whole in a tooltip while the mouse is on it, as the rule in `docs/design/ui.md` says of every cut text. The cut is `CutLines.fit`, pure (the longest start of the text that fits a width function, with "..." after it and no space before the dots). `CutLinesTest` covers a line that fits, one that is cut (the real sentence at a six-pixel font: 198 of 200 px), the spaces before the dots, and a room too small for the dots. A bullet in `docs/design/ui.md`, the line dropped from `docs/known-issues.md`.
+
+Client look: `/vrphoto screen backup_core narrow` before (the line past the panel's right edge) and after, at 1280 x 720 (GUI scale 3): the line ends "Needs room for 10 Metallic; you can h..." inside the panel, and with the mouse on it the tooltip reads the whole sentence over three lines. `backup_core poor` ("Needs 6 more Metallic.") is unchanged.
+
+Not seen in a client: other GUI sizes, and a language whose line fits or does not.
