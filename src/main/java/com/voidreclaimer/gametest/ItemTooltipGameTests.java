@@ -67,6 +67,16 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /** A plain item the registry makes (the Shield Cell, the Launcher Coil) and the Portal Igniter, a class of its own, show their line. */
+    @GameTest(template = "empty")
+    public static void aPlainItemAndThePortalIgniterShowWhatTheyAreFor(GameTestHelper helper) {
+        shows(helper, ModItems.SHIELD_CELL.get(), "shield_cell");
+        shows(helper, ModItems.LAUNCHER_COIL.get(), "launcher_coil");
+        shows(helper, ModItems.ION_SHIELD_UPGRADE.get(), "ion_shield_upgrade");
+        shows(helper, ModItems.PORTAL_IGNITER.get(), "portal_igniter");
+        helper.succeed();
+    }
+
     /** A material with no line of its own adds nothing under its name. */
     @GameTest(template = "empty")
     public static void aMaterialWithNoLineShowsOnlyItsName(GameTestHelper helper) {

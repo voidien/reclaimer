@@ -1039,7 +1039,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
-        add("item.void_reclaimer.tractor_beam.tooltip","Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
+        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
         add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in.");
@@ -1050,7 +1050,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.signal_mapper.tooltip", "Sensor module: shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("item.void_reclaimer.range_module.tooltip", "Sensor module: makes your body a moving relay, so a scout can carry the network past the last Relay. Drains energy while fitted, and passes nothing on in low power.");
         add("item.void_reclaimer.uplink_module.tooltip", "Utility module: a seat the body carries with it. Press the Uplink key to pick a shell and run it from where the body stands.");
-        add("item.void_reclaimer.cortex.tooltip","The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");
+        add("item.void_reclaimer.cortex.tooltip", "The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");
+        // The rest of the plain items with a Replicator description and no line under their name (DescribedItem; PortalIgniterItem shows it
+        // itself). The words are the Replicator's, with a number left out where a config sets it (the filter's minutes, the probe's reach).
+        add("item.void_reclaimer.ion_shield_upgrade.tooltip", "Use it on a Relay or an Uplink Seat. A link of only shielded ones doesn't feel an ion storm; one unshielded relay lets it in. It comes back if the block is broken.");
+        add("item.void_reclaimer.filter_cartridge.tooltip", "What a Toxic Air Filter burns to keep bad air out.");
+        add("item.void_reclaimer.probe_casing.tooltip", "What a Probe Launcher's payload rides in, one casing a shot.");
+        add("item.void_reclaimer.survey_probe.tooltip", "A probe payload: where it lands it feels for mass, and marks every black hole near enough for good. It is used up.");
+        add("item.void_reclaimer.launcher_coil.tooltip", "Goes in a Probe Launcher, which holds twelve: each coil sends a probe farther, and a little faster.");
+        add("item.void_reclaimer.shield_cell.tooltip", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. It doesn't stack, so a load wants a vessel with a hold.");
+        add("item.void_reclaimer.portal_igniter.tooltip", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");
