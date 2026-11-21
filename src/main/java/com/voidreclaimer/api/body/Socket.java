@@ -18,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
  * @param pivot    joint position in model pixels, relative to the parent's pivot
  * @param area     group for the Body tab's filters ("arms", "legs", "propulsion", ...)
  * @param mirror   draw the section flipped left to right, for the far side of a pair built from one lopsided model
- * @param boxes    the small boxes the section's part of a big body is made of; none for a body that is only its vanilla box
+ * @param boxes    the small boxes the section's part of a big body is made of; none for a body that is only its vanilla box. On a
+ *                 chassis that walks ({@link Chassis#walks}) they are extra, beside its vanilla box: they meet blocks and bodies in
+ *                 flight only, standing upright (a Colossus's arms)
  */
 public record Socket(String id, List<ResourceLocation> accepts, boolean required, Optional<String> parent, Vec3 pivot,
                      String area, boolean mirror, List<HitBox> boxes) {

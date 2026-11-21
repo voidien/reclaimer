@@ -72,7 +72,9 @@ public final class BoxCollision {
      * toward asks this (held bodies, plan step 2.9).
      */
     public static boolean restsAlong(LivingEntity body, Vec3 down, double depth) {
-        List<BodyBoxes.Box> boxes = footprint(body);
+        // A walker lands on its vanilla box: an arm touching a crate is no landing (Colossus PR 3a).
+        List<BodyBoxes.Box> boxes = BodyBoxes.kind(Bodies.view(body).chassis()) == BodyBoxes.Kind.BOXES ? footprint(body)
+                : List.of(BodyBoxes.Box.of(body.getBoundingBox()));
         Vec3 probe = down.scale(depth);
         List<BodyBoxes.Box> solids = blocksNear(body.level(), boxes, probe, MARGIN);
         return !solids.isEmpty() && BodyBoxes.move(boxes, solids, probe).move().dot(down) < depth - MARGIN;
@@ -85,17 +87,57 @@ public final class BoxCollision {
         }
         long start = System.nanoTime();
         BodyView view = Bodies.view(player);
-        boolean big = view.chassis().sockets().stream().anyMatch(socket -> !socket.boxes().isEmpty());
+        BodyBoxes.Kind kind = BodyBoxes.kind(view.chassis());
+        boolean big = kind != BodyBoxes.Kind.VANILLA;
         List<BodyBoxes.Box> body = big ? BodyTurning.place(player, view, BodyTurning.of(player)) : List.of(BodyBoxes.Box.of(player.getBoundingBox()));
         List<BodyBoxes.Box> solids = big ? blocksNear(player.level(), body, velocity, MARGIN) : new ArrayList<>();
-        bodies(player, body, velocity, MARGIN, solids, big);
-        BodyBoxes.Moved moved = BodyBoxes.move(body, solids, velocity);
+        BodyBoxes.Moved moved;
+        if (kind == BodyBoxes.Kind.EXTRA) {
+            moved = extra(player, body, solids, velocity);
+        } else {
+            bodies(player, body, velocity, MARGIN, solids, big);
+            moved = BodyBoxes.move(body, solids, velocity);
+        }
         if (moved.move() != velocity && player instanceof Player flown) {
             NeoForge.EVENT_BUS.post(new BodyCollisionEvent(flown, velocity, moved.speed()));
         }
         lastBlocks = solids.size();
         lastMicros = (System.nanoTime() - start) / 1000L;
         return moved;
+    }
+
+    /**
+     * A tick of flight for a walker with extra boxes (a Colossus's arms, Colossus PR 3a): its boxes meet blocks and other bodies, and its
+     * trunk, its vanilla box, meets only other bodies here, as a Mech's box does. Vanilla's move then takes the trunk against blocks, so it
+     * sees the body land (its {@code onGround}) and steps it up a ledge; clipping the trunk here first would hide both from vanilla.
+     */
+    private static BodyBoxes.Moved extra(LivingEntity player, List<BodyBoxes.Box> arms, List<BodyBoxes.Box> blocks, Vec3 velocity) {
+        BodyBoxes.Box trunk = BodyBoxes.Box.of(player.getBoundingBox());
+        List<BodyBoxes.Box> whole = new ArrayList<>(arms);
+        whole.add(trunk);
+        List<BodyBoxes.Box> others = new ArrayList<>();
+        bodies(player, whole, velocity, MARGIN, others, true);
+        List<BodyBoxes.Box> solids = new ArrayList<>(blocks);
+        solids.addAll(others);
+        BodyBoxes.Moved byArms = BodyBoxes.move(arms, solids, velocity);
+        if (others.isEmpty()) {
+            return byArms;
+        }
+        BodyBoxes.Moved byTrunk = BodyBoxes.move(List.of(trunk), others, byArms.move());
+        if (byTrunk.normals().isEmpty()) {
+            return byArms;
+        }
+        // What the trunk met takes its share of the speed too: the part of it going into each thing, as the arms' pass took theirs.
+        Vec3 speed = byArms.speed();
+        for (Vec3 normal : byTrunk.normals()) {
+            double into = speed.dot(normal);
+            if (into < 0.0) {
+                speed = speed.subtract(normal.scale(into));
+            }
+        }
+        List<Vec3> normals = new ArrayList<>(byArms.normals());
+        normals.addAll(byTrunk.normals());
+        return new BodyBoxes.Moved(byTrunk.move(), speed, normals);
     }
 
     /** How deep {@code player}'s boxes are in the world's blocks where the server thinks it is. A body with no boxes is never in anything here. */
@@ -108,7 +150,7 @@ public final class BoxCollision {
     /** The world's blocks {@code player}'s boxes would be in if they moved by {@code ahead}: what a crash reaches. Ships are not here. */
     static List<BlockPos> blocksAhead(Player player, Vec3 ahead) {
         BodyView view = Bodies.view(player);
-        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
+        List<BodyBoxes.Box> body = withTrunk(player, view, BodyTurning.place(player, view, BodyTurning.of(player)));
         List<BodyBoxes.Box> moved = body.stream().map(box -> box.moved(ahead)).toList();
         List<BlockPos> found = new ArrayList<>();
         LongSet seen = new LongOpenHashSet();
@@ -186,7 +228,7 @@ public final class BoxCollision {
     @javax.annotation.Nullable
     public static ShipContact shipAhead(Player player, Vec3 ahead) {
         BodyView view = Bodies.view(player);
-        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
+        List<BodyBoxes.Box> body = withTrunk(player, view, BodyTurning.place(player, view, BodyTurning.of(player)));
         List<BodyBoxes.Box> moved = body.stream().map(box -> box.moved(ahead)).toList();
         AABB all = null;
         for (AABB reach : reaches(moved, Vec3.ZERO, MARGIN)) {
@@ -257,12 +299,29 @@ public final class BoxCollision {
         return entity.isAlive() && !entity.isSpectator() && (entity instanceof Player || entity instanceof BodyHost);
     }
 
-    /** The boxes of {@code body} where it stands and points; none for a body with no boxes. */
+    /** The boxes of {@code body} where it stands and points, a walker's vanilla box beside its extra ones; none for a body with no boxes. */
     private static List<BodyBoxes.Box> boxes(LivingEntity body) {
         BodyView view = Bodies.view(body);
-        BodyData data = view.data();
-        BodyHeading heading = BodyTurning.of(body);
-        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.rotation(), view.stats().scale());
+        // A walker's extra boxes stand upright by its heading's yaw, which is how it flies; on the ground or held in a frame it is the Mech,
+        // its vanilla box alone, so nothing meets arms that are not where its model has them (Colossus PR 3a).
+        if (BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.EXTRA && (body.onGround() || com.voidreclaimer.space.hold.Holds.isHeld(body))) {
+            return List.of();
+        }
+        return withTrunk(body, view, BodyTurning.place(body, view, BodyTurning.of(body)));
+    }
+
+    /**
+     * {@code boxes} with the body's vanilla box beside them when they are a walker's extra boxes ({@link BodyBoxes.Kind#EXTRA}), so the
+     * trunk meets what the arms meet: blocks and other bodies in flight, and what a crash breaks (Colossus PR 3a). A big body's boxes are
+     * all it has.
+     */
+    private static List<BodyBoxes.Box> withTrunk(LivingEntity body, BodyView view, List<BodyBoxes.Box> boxes) {
+        if (BodyBoxes.kind(view.chassis()) != BodyBoxes.Kind.EXTRA) {
+            return boxes;
+        }
+        List<BodyBoxes.Box> all = new ArrayList<>(boxes);
+        all.add(BodyBoxes.Box.of(body.getBoundingBox()));
+        return all;
     }
 
     /** How far any body reaches from its feet, at its own scale, for the bodies this world has. */

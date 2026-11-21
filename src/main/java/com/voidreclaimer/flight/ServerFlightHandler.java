@@ -173,7 +173,8 @@ public final class ServerFlightHandler {
             return false;
         }
         var chassis = com.voidreclaimer.body.Bodies.view(player).chassis();
-        if (chassis.sockets().stream().allMatch(socket -> socket.boxes().isEmpty())) {
+        // A walker's extra boxes are checked too (its arms; its trunk is vanilla's), Colossus PR 3a.
+        if (com.voidreclaimer.body.BodyBoxes.kind(chassis) == com.voidreclaimer.body.BodyBoxes.Kind.VANILLA) {
             return false;
         }
         if (com.voidreclaimer.body.BoxCollision.overlap(player) < DEEP_OVERLAP) {

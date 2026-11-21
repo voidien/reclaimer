@@ -28,7 +28,8 @@ import net.minecraft.world.item.ItemStack;
  * @param name       display name
  * @param cockpit    where the first-person camera sits and whether the vanilla hand is hidden (big ships); none keeps the player's eyes
  * @param walks      true for bodies with legs (the Mech): where gravity is back they walk like a normal player and fire
- *                   their thrusters only when asked (Space); every other body flies on thrusters all the time
+ *                   their thrusters only when asked (Space); every other body flies on thrusters all the time. A walker always stands on
+ *                   its vanilla box, so its sockets' {@code boxes} are extra boxes beside it, not a big body's (a Colossus's arms)
  * @param halfOf     set on a part of a bigger body that can fly apart from it, naming the art rig it is drawn with: a body on this layout
  *                   is the sections it has, with no core section to name it, so it goes by the section in {@code coreSocket}
  * @param basicBody  the body a Remote Shell of this chassis unfolds into. The Mech and any chassis a datapack adds declare it here (a datapack's

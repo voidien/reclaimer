@@ -67,7 +67,8 @@ public final class BodyCrash {
         }
         float health = Bodies.healthUnderPlating(player);
         float damage = (float) (CrashRules.healthShare(speed, top, hurts, Config.CRASH_AT_TOP_SPEED.get()) * health);
-        boolean big = Bodies.view(player).chassis().sockets().stream().anyMatch(socket -> !socket.boxes().isEmpty());
+        // A big body rams; so does a walker with extra boxes, with its trunk and arms (Colossus PR 3a, n1119m-colossus-ram).
+        boolean big = BodyBoxes.kind(Bodies.view(player).chassis()) != BodyBoxes.Kind.VANILLA;
         BodyCrashEvent event = new BodyCrashEvent(player, speed, damage, big && Config.CRASH_BREAKS_BLOCKS.get() && speed > safe);
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return;

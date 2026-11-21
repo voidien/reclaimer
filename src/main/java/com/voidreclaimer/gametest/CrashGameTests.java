@@ -431,6 +431,97 @@ public final class CrashGameTests {
         });
     }
 
+    /**
+     * A walker whose sockets have boxes (the test pack's {@code strider}, one arm with a box out to its side: the Colossus's arms, Colossus
+     * PR 3a, n1119m-colossus-arms and -ram) flies by its arm's box as well as its vanilla box: rock in only the arm's path stops it, and at
+     * speed the arm breaks the glass it rams.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWalkersArmBoxStopsItInFlightAndRams(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_400, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos wall = origin.offset(0, 0, 20);
+            // Two walls beside the trunk's path, either side, so the arm meets one whichever side "right" is; nothing in front of the trunk.
+            Consumer<Block> build = block -> {
+                for (int x = -6; x <= 6; x++) {
+                    for (int y = -6; y <= 12; y++) {
+                        space.setBlock(wall.offset(x, y, 0), (Math.abs(x) >= 2 ? block : Blocks.AIR).defaultBlockState(), 3);
+                    }
+                }
+            };
+            build.accept(Blocks.OBSIDIAN);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Chassis strider = player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "strider"));
+            BodyData body = strider == null ? null : Bodies.basic(strider);
+            helper.assertTrue(body != null, "the test pack's strider has no basic body");
+            Bodies.store(player, body);
+            player.setHealth(player.getMaxHealth());
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            Vec3 ahead = new Vec3(0.0, 0.0, 0.5);
+            for (int step = 0; step < 200 && BoxCollision.resolve(player, ahead).z >= 0.5; step++) {
+                player.setPos(player.position().add(ahead));
+            }
+            helper.assertTrue(player.getZ() < wall.getZ(), "the strider's arm went through rock in flight: the body reached z " + player.getZ()
+                    + " past the wall at " + wall.getZ());
+            helper.assertTrue(player.getZ() > wall.getZ() - 4, "the strider stopped at z " + player.getZ() + ", short of its arm meeting the wall at "
+                    + wall.getZ());
+            build.accept(Blocks.GLASS);
+            // 40 blocks a second: a light walker breaks glass only well over the safe speed (CrashRules.hardness grows with its mass).
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 2.0));
+            int glassLeft = 0;
+            for (int x = -6; x <= 6; x++) {
+                for (int y = -6; y <= 12; y++) {
+                    glassLeft += space.getBlockState(wall.offset(x, y, 0)).is(Blocks.GLASS) ? 1 : 0;
+                }
+            }
+            helper.assertTrue(glassLeft < 10 * 19, "a strider at 40 blocks a second rammed glass with its arm and broke none of it");
+            build.accept(Blocks.AIR);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A walker with extra boxes that flies down onto a floor lands: its trunk is left to vanilla's move against blocks, which sees the
+     * floor ({@code verticalCollisionBelow}, from which {@code onGround} comes), so its thrusters can let go (the reviewer's finding on Colossus PR 3a). Clipping the trunk in our
+     * own move first would leave vanilla nothing to meet, and the body hovering a hair over the floor for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWalkerWithExtraBoxesLandsOnAFloor(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_400, 300, 400);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, -1, 4)).forEach(p -> space.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() + 0.35, origin.getZ() + 0.5);
+            Chassis strider = player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "strider"));
+            helper.assertTrue(strider != null, "the test pack has no strider");
+            Bodies.store(player, Bodies.basic(strider));
+            player.setYRot(0f);
+            player.setXRot(0f);
+            player.setOnGround(false);
+            Vec3 down = new Vec3(0.0, -0.1, 0.0);
+            for (int tick = 0; tick < 10; tick++) {
+                player.move(net.minecraft.world.entity.MoverType.SELF, BoxCollision.resolve(player, down));
+            }
+            double feet = player.getY();
+            // Vanilla's own word for meeting something below in its move (onGround read false here in deep space): the last tick's move
+            // still went down into the floor, and vanilla met it. The strider's arm hangs a block over its feet, as the Colossus's do, so
+            // only the trunk reaches the floor.
+            boolean landed = player.verticalCollisionBelow;
+            BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, -1, 4)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(landed, "a strider flown down onto stone never landed: feet at " + feet + " over the floor's top at " + origin.getY());
+            helper.succeed();
+        });
+    }
+
     /** Flies the body along +Z until it touches, and hits at {@code speed} blocks a tick. */
     private static void hit(ServerPlayer player, double speed) {
         Vec3 ahead = new Vec3(0.0, 0.0, 0.5);
