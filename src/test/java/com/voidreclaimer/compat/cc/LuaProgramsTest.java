@@ -40,6 +40,7 @@ class LuaProgramsTest {
     private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
     private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
     private static final String STOWAGE_FILE = FOUND + "ship/7/stowage.lua";
+    private static final String STOKE_FILE = FOUND + "ship/2/stoke.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -3257,5 +3258,103 @@ class LuaProgramsTest {
                 """).out(), "stores in the order of their names, a kind added up over its slots, equal counts by name, and a total after more than one");
         LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "stowage.lua", fixed);
         assertEquals(List.of("ERR: stowage: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
+    }
+
+    /** The line of {@code stoke} the mend goes under: the top of the loop, where the file as found has no wait. */
+    private static final String STOKE_LOOP = "while not limit or count < limit do\n";
+    private static final String STOKE_WAIT = "  os.pullEvent(\"redstone\")\n";
+
+    /**
+     * Stand-ins for CC's {@code redstone} and {@code os.pullEvent}: {@code __frames} is what the computer's six sides read at each wait ({@code { left = true }}
+     * is a signal on the left), the first frame being what it reads from the start. {@code os.pullEvent} moves on to the next frame, and ends the program with
+     * "Terminated" (the Ctrl+T) when the frames are used up. CC stops a program that looks 500 times without waiting once, with its own message: "Too long
+     * without yielding" (the real limit is seven seconds, which a GameTest runs on a real computer).
+     */
+    private static final String STOKE = """
+            os = os or {}
+            __frames = { {} }
+            __t = 1
+            __looks = 0
+            redstone = {
+              getSides = function() return { "top", "bottom", "left", "right", "front", "back" } end,
+              getInput = function(side)
+                __looks = __looks + 1
+                if __looks > 500 then error("Too long without yielding", 0) end
+                return __frames[__t][side] == true
+              end,
+            }
+            os.pullEvent = function(name)
+              if name ~= "redstone" then error("the program waits for " .. tostring(name) .. ", which the stand-in does not send", 0) end
+              __looks = 0
+              __t = __t + 1
+              if not __frames[__t] then error("Terminated", 0) end
+              return "redstone"
+            end
+            """;
+
+    private static LuaRun.Result stoke(String source, String frames, String... args) {
+        return LuaRun.run(STOKE + "__frames = " + frames + "\n", "stoke.lua", source, args);
+    }
+
+    private static String stokeMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(STOKE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(STOKE_LOOP), -1).length - 1, "the loop the mend goes in is in the file once");
+        return broken.replace(STOKE_LOOP, STOKE_LOOP + STOKE_WAIT);
+    }
+
+    /**
+     * The fifth script broken on purpose, of the last kind the owner asked for (a loop that never waits): {@code stoke} counts strokes on the computer's
+     * sides by looking at them again and again, and never waits for anything, so CC stops it with "Too long without yielding" after a few seconds, however
+     * quiet the lever. The mend is one line, a wait for the {@code redstone} event at the top of the loop, as the file's own comment points at ("the machine
+     * will tell a program when a signal has changed, if the program asks it to").
+     */
+    @Test
+    void stokeIsBrokenOnPurposeByALoopThatNeverWaitsAndWorksOnceItWaitsForTheRedstoneEvent() throws IOException {
+        String broken = Files.readString(ROOT.resolve(STOKE_FILE));
+        LuaRun.Result unfixed = stoke(broken, "{ {}, { left = true } }");
+        assertEquals(List.of("Stoke: counting strokes. Hold Ctrl+T to stop."), unfixed.out(), "it starts, and says nothing more before CC stops it");
+        assertNotNull(unfixed.error(), "the file as found never waits, so CC stops it");
+        assertTrue(unfixed.error().contains("Too long without yielding"), "stopped for going too long without waiting: " + unfixed.error());
+        String fixed = stokeMended();
+        assertEquals(STOKE_WAIT.length(), fixed.length() - broken.length(), "the mend adds that one line and nothing else");
+        LuaRun.Result counted = stoke(fixed, "{ {}, { left = true }, {}, { left = true }, { left = true, top = true, right = true } }");
+        assertEquals(List.of(
+                "Stoke: counting strokes. Hold Ctrl+T to stop.",
+                "Stroke 1, from the left.",
+                "Stroke 2, from the left.",
+                "Stroke 3, from the top.",
+                "Stroke 4, from the right."), counted.out(), "each side that comes on is a stroke, the left's second time too, and a side that stays on is not another");
+        assertTrue(counted.error() != null && counted.error().contains("Terminated"), "the mended file waits until Ctrl+T: " + counted.error());
+    }
+
+    @Test
+    void stokeMendedIgnoresASignalThatWasOnFromTheStartAndOneThatStaysOn() throws IOException {
+        String fixed = stokeMended();
+        assertEquals(List.of("Stoke: counting strokes. Hold Ctrl+T to stop.", "Stroke 1, from the back."),
+                stoke(fixed, "{ { front = true }, { front = true, back = true }, { front = true, back = true } }").out(),
+                "the front was on when it started, so it is not a stroke; the back coming on is, once");
+        assertEquals(List.of("Stoke: counting strokes. Hold Ctrl+T to stop."), stoke(fixed, "{ { left = true }, { left = true }, { left = true } }").out(), "a signal that stays on is no stroke");
+    }
+
+    @Test
+    void stokeMendedWithANumberCountsThatManyAndStopsWithoutWaitingAgain() throws IOException {
+        String fixed = stokeMended();
+        LuaRun.Result two = stoke(fixed, "{ {}, { left = true }, {}, { left = true }, { top = true } }", "2");
+        assertEquals(List.of("Stoke: counting 2 strokes. Hold Ctrl+T to stop.", "Stroke 1, from the left.", "Stroke 2, from the left.", "Done: 2 strokes."), two.out());
+        assertNull(two.error(), "it stops by itself at the second stroke, with no wait for another change");
+        assertEquals(List.of("Stoke: counting 2 strokes. Hold Ctrl+T to stop.", "Stroke 1, from the top.", "Stroke 2, from the left.", "Done: 2 strokes."),
+                stoke(fixed, "{ {}, { top = true, left = true, right = true } }", "2").out(), "three sides coming on at once are counted in the order of the sides, up to the number asked for, and the rest are left");
+        assertEquals(List.of("Stoke: counting 1 stroke. Hold Ctrl+T to stop.", "Stroke 1, from the front.", "Done: 1 stroke."),
+                stoke(fixed, "{ {}, { front = true } }", "1").out(), "one is not plural");
+    }
+
+    @Test
+    void stokeMendedRefusesANumberThatIsNotAWholeNumberOfAtLeastOne() throws IOException {
+        String fixed = stokeMended();
+        for (String bad : List.of("0", "-3", "1.5", "many")) {
+            LuaRun.Result result = stoke(fixed, "{ {} }", bad);
+            assertEquals(List.of("ERR: Use: stoke [strokes]"), result.out(), "'" + bad + "' is no number of strokes");
+            assertNull(result.error());
+        }
     }
 }
