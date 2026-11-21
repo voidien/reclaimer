@@ -1,7 +1,10 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -11,7 +14,9 @@ import org.joml.Vector3dc;
  * Moves a vessel far in one step, the way the jump drive will (the Jump Drive page, rows {@code n1119l-jump-*}), to try a jump before
  * the drive exists: in its own level, turned and moving as it was ({@code n1119l-jump-motion}: a jump keeps the speed it had). Sable's
  * in-level teleport keeps the vessel's id, blocks and contents, and the bodies held in its frame or seated on it come along (the spikes of
- * 2026-11-19); what stands loose on its deck stays behind until the jump itself carries it.
+ * 2026-11-19); what stands loose on its deck stays behind until the jump itself carries it. The far end is loaded first and held a
+ * little, as the drive's spool holds it ({@link Jumps#holdFarEnd}): a vessel set down in chunks that are not loaded is put away by Sable
+ * at once, and its Helm's seat with it, which left the pilot behind where the vessel had been (a client session, 2026-11-20).
  */
 public final class ShipJump {
     private ShipJump() {}
@@ -31,6 +36,11 @@ public final class ShipJump {
         Vector3dc at = pose.position();
         Vec3 from = new Vec3(at.x(), at.y(), at.z());
         Vec3 before = speed(handle);
+        if (ship.getLevel() instanceof ServerLevel level) {
+            Jumps.holdFarEnd(level, to);
+            BlockPos chunk = BlockPos.containing(to);
+            level.getChunk(chunk.getX() >> 4, chunk.getZ() >> 4);
+        }
         handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         return new Result(from, to, before, speed(handle));
     }
