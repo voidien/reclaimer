@@ -159,8 +159,8 @@ public final class CCDataDiskGameTests {
                 Mount core = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(core != null, "the drive gave the computer no mount for a data core: " + computer.mounted);
                 List<String> files = names(core);
-                helper.assertTrue(files.size() == 5 && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt")
-                        && files.get(2).equals("log-02.txt") && files.get(3).equals("the-count.lua") && files.get(4).equals("furnaces.lua"), "the core's files are " + files);
+                helper.assertTrue(files.size() == 6 && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt")
+                        && files.get(2).equals("log-02.txt") && files.get(3).equals("the-count.lua") && files.get(4).equals("furnaces.lua") && files.get(5).equals("stoke.lua"), "the core's files are " + files);
                 String first = read(core, "log-01.txt");
                 helper.assertTrue(first.contains("The Count") && !first.startsWith("log."), "the first log reads: " + first);
                 helper.assertTrue(read(core, "log-02.txt").contains("The Furnaces"), "the second log reads: " + read(core, "log-02.txt"));
@@ -180,9 +180,9 @@ public final class CCDataDiskGameTests {
 
                 // A log decoded since is on the disk after it is put back in; before that the drive keeps what it had.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
-                helper.assertTrue(names(core).size() == 5, "the disk changed under the computer: " + names(core));
+                helper.assertTrue(names(core).size() == 6, "the disk changed under the computer: " + names(core));
                 Mount again = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
-                helper.assertTrue(again != null && names(again).size() == 7 && names(again).contains("ledger.lua"), "put back, the disk lists " + (again == null ? "nothing" : names(again)));
+                helper.assertTrue(again != null && names(again).size() == 8 && names(again).contains("ledger.lua"), "put back, the disk lists " + (again == null ? "nothing" : names(again)));
 
                 // Another kind holds its own logs, and a shard is a disk like a core.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND));
@@ -249,22 +249,22 @@ public final class CCDataDiskGameTests {
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
                 Mount early = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(early != null && !early.exists("shelter.lua"), "the program is on the disk before its log: " + (early == null ? "no mount" : names(early)));
-                helper.assertTrue(early.exists("the-count.lua") && early.exists("furnaces.lua") && early.exists("ledger.lua"), "the first three logs' programs are not on the disk: " + names(early));
-                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 3 of " + shipPrograms + "."), "the README reads: " + read(early, "README.txt"));
+                helper.assertTrue(early.exists("the-count.lua") && early.exists("furnaces.lua") && early.exists("stoke.lua") && early.exists("ledger.lua"), "the first three logs' programs are not on the disk: " + names(early));
+                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 4 of " + shipPrograms + "."), "the README reads: " + read(early, "README.txt"));
 
                 // The Rain decoded: its programs come with it (shelter, then weather-note, which is broken on purpose), after the logs and the earlier programs, and are the files the mod ships.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
                 Mount late = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(late != null, "the drive gave no mount for the core");
                 List<String> files = names(late);
-                helper.assertTrue(files.equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt", "the-count.lua", "furnaces.lua", "ledger.lua", "shelter.lua", "weather-note.lua")), "the core's files are " + files);
+                helper.assertTrue(files.equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt", "the-count.lua", "furnaces.lua", "stoke.lua", "ledger.lua", "shelter.lua", "weather-note.lua")), "the core's files are " + files);
                 String program = read(late, "shelter.lua");
                 helper.assertTrue(program.startsWith("-- shelter") && program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "shelter.lua reads: " + program);
                 helper.assertTrue(read(late, "the-count.lua").startsWith("-- the-count") && read(late, "the-count.lua").contains("peripheral.find(\"void_reclaimer:cloud_siphon\")"), "the-count.lua reads: " + read(late, "the-count.lua"));
                 helper.assertTrue(read(late, "furnaces.lua").startsWith("-- furnaces") && read(late, "furnaces.lua").contains("peripheral.find(\"void_reclaimer:holo_projector\")"), "furnaces.lua reads: " + read(late, "furnaces.lua"));
                 helper.assertTrue(read(late, "ledger.lua").startsWith("-- ledger") && read(late, "ledger.lua").contains("peripheral.find(\"inventory\")"), "ledger.lua reads: " + read(late, "ledger.lua"));
                 helper.assertTrue(read(late, "weather-note.lua").startsWith("-- weather-note") && read(late, "weather-note.lua").contains("peripheral.find(\"void_reclaimer:sky-sensor\")"), "weather-note.lua is the file as found, broken on purpose: " + read(late, "weather-note.lua"));
-                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 5 of " + shipPrograms + "."), "the README reads: " + read(late, "README.txt"));
+                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 6 of " + shipPrograms + "."), "the README reads: " + read(late, "README.txt"));
 
                 // Another kind's disk has none of the ship's programs; a datapack's program shows on its own kind from its own log.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND).with(Relics.MIND));
