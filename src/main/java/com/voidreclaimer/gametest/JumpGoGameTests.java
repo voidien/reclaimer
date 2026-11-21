@@ -10,6 +10,7 @@ import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.JumpClear;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
+import com.voidreclaimer.ship.jump.JumpMarks;
 import com.voidreclaimer.ship.jump.JumpPlaces;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.JumpRules;
@@ -381,6 +382,21 @@ public final class JumpGoGameTests {
                             && spooling.rows().get(0).reason().equals("spooling"), "the choice did not spool: " + spooling);
                     com.voidreclaimer.ship.jump.JumpList.choose(pilot, "", true);
                     helper.assertTrue(Jumps.spooling(id) == null, "the cancel did not stop the spool");
+                    List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(pilot,
+                            com.voidreclaimer.network.JumpListPayload.TYPE);
+                    try {
+                        com.voidreclaimer.ship.jump.JumpList.mark(pilot, "  Here ", false, null);
+                        helper.assertTrue(JumpMarks.of(pilot).mark("Here").isPresent() && sent.size() == 1
+                                && ((com.voidreclaimer.network.JumpListPayload) sent.get(0)).rows().stream()
+                                        .anyMatch(row -> row.name().equals("Here") && row.distance() < 0.01 && row.kind().equals("mark")),
+                                "a mark made from the list is not there at the vessel's middle, or the list was not sent again: " + sent);
+                        com.voidreclaimer.ship.jump.JumpList.mark(pilot, "here", true, null);
+                        helper.assertTrue(JumpMarks.of(pilot).mark("Here").isEmpty() && sent.size() == 2
+                                && ((com.voidreclaimer.network.JumpListPayload) sent.get(1)).rows().stream().noneMatch(row -> row.name().equals("Here")),
+                                "the mark forgotten from the list is still there: " + JumpMarks.of(pilot).marks());
+                    } finally {
+                        TestPlayers.stopRecording(pilot);
+                    }
                     helper.succeed();
                 } finally {
                     tidy(space, deck, pilot);

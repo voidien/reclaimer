@@ -51,6 +51,7 @@ public final class ModPayloads {
         registrar.playToServer(AskFarScreensPayload.TYPE, AskFarScreensPayload.STREAM_CODEC, AskFarScreensPayload::handle);
         registrar.playToServer(AskJumpListPayload.TYPE, AskJumpListPayload.STREAM_CODEC, AskJumpListPayload::handle);
         registrar.playToServer(ChooseJumpPayload.TYPE, ChooseJumpPayload.STREAM_CODEC, ChooseJumpPayload::handle);
+        registrar.playToServer(MarkJumpPayload.TYPE, MarkJumpPayload.STREAM_CODEC, MarkJumpPayload::handle);
         registrar.playToServer(HopShellPayload.TYPE, HopShellPayload.STREAM_CODEC, HopShellPayload::handle);
         registrar.playToServer(RecoverShellPayload.TYPE, RecoverShellPayload.STREAM_CODEC, RecoverShellPayload::handle);
         registrar.playToClient(LaunchStreakPayload.TYPE, LaunchStreakPayload.STREAM_CODEC, LaunchStreakPayload::handle);
