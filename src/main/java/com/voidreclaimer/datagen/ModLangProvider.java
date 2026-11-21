@@ -911,6 +911,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RICH_ASTEROID_METALLIC.get(), "Rich Metallic Asteroid Rock");
         add(ModItems.DENSE_CORE.get(), "Dense Core");
         add("tooltip.void_reclaimer.dense_core", "The heavy heart of a big asteroid. The rock pulls while it is there. Placed, it pulls a little by itself, for no power");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.mind", "An earlier mind's memory");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.village", "A village's memory");
+        add("tooltip.void_reclaimer.archive.shard", "%s shards of one kind decode into a log at a Data Monolith");
+        add("tooltip.void_reclaimer.archive.core", "Decodes into a log at a Data Monolith");
         add("replicator.void_reclaimer.tab.materials", "Raw");
         add(ModItems.ELECTROLYZER.get(), "Electrolyzer");
         add(ModItems.SPINNER.get(), "Spinner");
