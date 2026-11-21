@@ -1324,6 +1324,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.waiting", "%s is done: no room to put it");
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
+        add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
