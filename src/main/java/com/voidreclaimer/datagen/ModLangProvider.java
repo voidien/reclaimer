@@ -1016,6 +1016,19 @@ public final class ModLangProvider extends LanguageProvider {
         for (var incomplete : com.voidreclaimer.registry.ModMaterials.INCOMPLETE) {
             add(incomplete.item().get(), incomplete.name());
         }
+        // What the first items a player holds are for (DescribedItem; DescribedItemTextTest keeps this list). Each says where it comes
+        // from or what makes it, and what it goes into, as the recipes (docs/recipes.md) have it.
+        add("item.void_reclaimer.relic_scrap.tooltip", "Twisted metal from a wreck. Right-click to break it down into Metallic and Carbon dust, as many as your dust has room for.");
+        add("item.void_reclaimer.plate.tooltip", "A component that machines and parts are built from. The Fabricator makes two from Metallic dust.");
+        add("item.void_reclaimer.motor.tooltip", "A component for machines and parts. The Fabricator makes it from dust, plates, copper, redstone and a Create Shaft or Andesite Alloy.");
+        add("item.void_reclaimer.circuit.tooltip", "A component for machines and parts. The Fabricator makes it from dust, a plate, redstone and quartz.");
+        add("item.void_reclaimer.power_cell.tooltip", "A component for the stronger machines and parts. From Expansion on, the Fabricator makes it from dust, plates, a circuit and redstone.");
+        add("item.void_reclaimer.superconductor.tooltip", "A component for the late machines and parts. From Starship on, the Fabricator makes it from dust, a power cell, circuits and gold.");
+        add("item.void_reclaimer.void_alloy.tooltip", "A rare alloy from wrecks and the deepest asteroids. Some modules and the parts a schematic teaches are built with it.");
+        add("item.void_reclaimer.carbon_flakes.tooltip", "The Replicator makes it from Carbon dust. Mill it in Create into Fine Carbon Powder, or burn it in a Heater or a Steam Turbine.");
+        add("item.void_reclaimer.metallic_grains.tooltip", "The Replicator makes it from Metallic dust. Blast it with a Create fan to get a Refined Metal Nodule.");
+        add("item.void_reclaimer.raw_ice_shards.tooltip", "The Replicator makes it from Ice dust. Crush it in Create into Crushed Cryo-Ice, or melt it in a Steam Turbine.");
+        add("item.void_reclaimer.silicon_grit.tooltip", "The Replicator makes it from Silicate dust. Wash it with a Create fan to get Pure Silicon Dust.");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");

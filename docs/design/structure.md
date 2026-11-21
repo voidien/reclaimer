@@ -11,7 +11,9 @@ src/main/java/com/voidreclaimer/
 ├── ClientConfig.java             ModConfigSpec, the client config (motion effects, sounds); registered from VoidReclaimerClient
 ├── registry/                     DeferredRegisters: ModBlocks, ModItems, ModBlockEntities,
 │                                 ModEntities, ModAttachments, ModDataComponents, ModMenus,
-│                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs
+│                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs; DescribedItem (a plain item that
+│                                 shows its item.void_reclaimer.<name>.tooltip line: the materials, and the one helper
+│                                 the parts, modules and Scrap use too)
 ├── network/                      CustomPacketPayload records + ModPayloads registrar; PlayerCache (what a sender last told each player, forgotten at logout and server stop)
 ├── space/                        Phase 1: dimension keys, spawn/respawn, dimension lock, zero-G, void boundary
 │   └── hold/                     bodies held in a ship's frame (the hybrid on Sable): the sweep in the ship's coordinates, holds

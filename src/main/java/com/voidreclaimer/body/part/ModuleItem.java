@@ -2,6 +2,7 @@ package com.voidreclaimer.body.part;
 
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.registry.DescribedItem;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -27,7 +28,7 @@ public class ModuleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        SectionItem.description(this, tooltip);
+        DescribedItem.describe(this, tooltip);
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         ModuleStats stats = Parts.module(stack);
         if (stats == null) {
