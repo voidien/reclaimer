@@ -35,6 +35,28 @@ class KeepOutTest {
         assertEquals(45, KeepOut.below(60, 20, 70, 9, List.of(METER), 1));
     }
 
+    /** The signal corner at the top right of a 427 wide screen. */
+    private static final int[] SIGNAL = {367, 0, 427, 40};
+
+    @Test
+    void aWideBoxAtTheTopSlidesRightOfTheObjectiveWhereItFits() {
+        // Jade's box for the Steam Turbine at GUI 427: 200 wide, centred, reaching the objective.
+        assertEquals(106, KeepOut.aside(80, 50, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2));
+        assertEquals(80, KeepOut.aside(80, 80, 200, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2), "under them all: stays");
+    }
+
+    @Test
+    void aBoxThatWouldNotFitBesideStaysForBelowToMove() {
+        assertEquals(20, KeepOut.aside(20, 30, 300, 40, List.of(METER, OBJECTIVE, SIGNAL), 427, 2), "slid, it would reach the signal corner");
+        assertEquals(20, KeepOut.aside(20, 50, 330, 40, List.of(OBJECTIVE), 427, 2), "slid, it would leave the screen");
+        assertEquals(0, KeepOut.aside(0, 10, 427, 20, List.of(METER, SIGNAL), 427, 2), "pieces on both halves");
+    }
+
+    @Test
+    void aBoxTouchingTheRightCornerSlidesLeft() {
+        assertEquals(165, KeepOut.aside(250, 10, 200, 20, List.of(SIGNAL), 427, 2));
+    }
+
     private static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces) {
         return KeepOut.label(x, y, w, up, labels, pieces, 10, 9);
     }
