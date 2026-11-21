@@ -1186,7 +1186,7 @@ public final class CCRealComputerGameTests {
                     .thenWaitUntil(() -> {
                         pace();
                         List<String> lines = printed(helper, folder);
-                        helper.assertTrue(lines.equals(List.of("Watching the sky. Hold Ctrl+T to stop.", "Sheltering: 1 doors shut", "Clear: 1 doors open")),
+                        helper.assertTrue(lines.equals(List.of("Watching the sky. Hold Ctrl+T to stop.", "Sheltering: 1 door shut", "Clear: 1 door open")),
                                 "shelter printed " + lines);
                     })
                     .thenExecute(() -> {
@@ -1321,7 +1321,7 @@ public final class CCRealComputerGameTests {
                     .thenWaitUntil(() -> {
                         pace();
                         List<String> lines = printed(helper, folder);
-                        helper.assertTrue(lines.equals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 1 seconds. Hold Ctrl+T to stop.",
+                        helper.assertTrue(lines.equals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 1 second. Hold Ctrl+T to stop.",
                                 "Traded. Out: emerald 64. In: oak_log 12.")), "ledger printed " + lines);
                         try {
                             String book = read(folder, "ledger.log");

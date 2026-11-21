@@ -664,6 +664,29 @@ class LuaProgramsTest {
     }
 
     @Test
+    void shelterSaysOneDoorInTheSingularAndNoneInThePlural() throws IOException {
+        LuaRun.Result one = shelter("""
+                peripheral.getNames = function() return { "a", "chest" } end
+                __events = {
+                  { "vr_weather_warning", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:ion_storm" },
+                }
+                """);
+        assertNull(one.error());
+        assertEquals(List.of("sky listen", "Watching the sky. Hold Ctrl+T to stop.", "door a shut", "Sheltering: 1 door shut",
+                "door a open", "Clear: 1 door open", "sky stopListening"), one.out());
+        LuaRun.Result none = shelter("""
+                peripheral.getNames = function() return { "chest" } end
+                __events = {
+                  { "vr_weather_warning", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:ion_storm" },
+                }
+                """);
+        assertNull(none.error());
+        assertEquals(List.of("sky listen", "Watching the sky. Hold Ctrl+T to stop.", "Sheltering: 0 doors shut", "Clear: 0 doors open", "sky stopListening"), none.out());
+    }
+
+    @Test
     void shelterShutsAtOnceWhenTheWeatherIsAlreadyOnAndSaysSoWhenThereIsNoSkySensor() throws IOException {
         LuaRun.Result midStorm = shelter("""
                 __weather = { state = "active", id = "void_reclaimer:ion_storm" }
@@ -2176,7 +2199,7 @@ class LuaProgramsTest {
     void theCountCountsEverySecondsItIsGivenAndHoldsANonsenseNumberToTheMinute() throws IOException {
         assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.", "sleep 60"), theCount("").out());
         assertEquals(List.of("The Count: every 30 seconds. Hold Ctrl+T to stop.", "sleep 30"), theCount("", "30").out());
-        assertEquals(List.of("The Count: every 1 seconds. Hold Ctrl+T to stop.", "sleep 1"), theCount("", "0").out(), "a nonsense interval is held to a second");
+        assertEquals(List.of("The Count: every 1 second. Hold Ctrl+T to stop.", "sleep 1"), theCount("", "0").out(), "a nonsense interval is held to a second");
         assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.", "sleep 60"), theCount("", "abc").out());
         assertEquals(List.of("The Count: every 2 seconds. Hold Ctrl+T to stop.", "sleep 2"), theCount("", "2.9").out(), "seconds are whole");
     }
@@ -2485,12 +2508,12 @@ class LuaProgramsTest {
     @Test
     void theLedgerLooksEverySecondsItIsGivenAndHoldsANonsenseNumberToTheDefaultOrTheSecond() throws IOException {
         String store = "__store(\"left\", { [1] = __stack(\"minecraft:stick\", 1) })";
-        String header = "The Ledger: 1 store, 1 item of 1 kind. Looking every %d seconds. Hold Ctrl+T to stop.";
-        assertEquals(List.of(header.formatted(10), "sleep 10"), ledger(store).out());
-        assertEquals(List.of(header.formatted(30), "sleep 30"), ledger(store, "30").out());
-        assertEquals(List.of(header.formatted(1), "sleep 1"), ledger(store, "0").out(), "a nonsense interval is held to a second");
-        assertEquals(List.of(header.formatted(10), "sleep 10"), ledger(store, "abc").out());
-        assertEquals(List.of(header.formatted(2), "sleep 2"), ledger(store, "2.7").out(), "seconds are whole");
+        String header = "The Ledger: 1 store, 1 item of 1 kind. Looking every %s. Hold Ctrl+T to stop.";
+        assertEquals(List.of(header.formatted("10 seconds"), "sleep 10"), ledger(store).out());
+        assertEquals(List.of(header.formatted("30 seconds"), "sleep 30"), ledger(store, "30").out());
+        assertEquals(List.of(header.formatted("1 second"), "sleep 1"), ledger(store, "0").out(), "a nonsense interval is held to a second");
+        assertEquals(List.of(header.formatted("10 seconds"), "sleep 10"), ledger(store, "abc").out());
+        assertEquals(List.of(header.formatted("2 seconds"), "sleep 2"), ledger(store, "2.7").out(), "seconds are whole");
     }
 
     @Test
