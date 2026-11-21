@@ -815,7 +815,9 @@ public final class ModCommands {
         return 1;
     }
 
-    private static int weatherStart(CommandSourceStack source, net.minecraft.resources.ResourceLocation id) {
+    private static int weatherStart(CommandSourceStack source, net.minecraft.resources.ResourceLocation typed) {
+        // "ion_storm" is ours.
+        net.minecraft.resources.ResourceLocation id = BareIds.ours(typed, com.voidreclaimer.weather.SpaceWeatherTicker.registry(source.getLevel())::containsKey);
         if (!com.voidreclaimer.weather.SpaceWeatherTicker.start(source.getLevel(), id)) {
             source.sendFailure(Component.literal("No such weather: " + id));
             return 0;

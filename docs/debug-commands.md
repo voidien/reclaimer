@@ -16,7 +16,7 @@ All start with `/void_reclaimer`.
 | `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
 | `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all |
 | `weather status` | What is coming or here in this level, or how long until the next |
-| `weather start <id>` | Starts a kind of weather now, warning and all |
+| `weather start <id>` | Starts a kind of weather now, warning and all. A bare id is ours (`ion_storm`; `command/BareIds`) |
 | `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship or whose section (also a `[lightning]` line in the log). In survival and in flight you are the highest thing there, so you are struck: a tenth of a section and a quarter of your energy, never below the last tenth. Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
 | `weather stop` | Ends it |
 | `body separate <player>` | Presses the separation key for a player: a body with a body docked in it undocks, one near a parked frame of its own that takes it docks into the nearest (`Docks.byKey`), a whole Titan comes apart, and one with its half in reach joins it |
@@ -155,7 +155,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 |---|---|
 | `debug shield`, `debug shield up`, `debug shield down` | Reads the Climate Shield and whether it could start, or sets it |
 | `relic near [range]` | The nearest wrecks to you, up to six, with their designs, kinds, how far they lie from you and from spawn, and whether they have gone dark |
-| `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it |
+| `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it. A bare id is ours (`skiff`, as `relic near` prints it; `command/BareIds`) |
 | `debug pylon` | The Shield Pylon of the sector you're in: cells left and in the way, Shield Cells, slurry, charge, its shaft's axis, live RPM, and whether it is overstressed |
 | `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and its stage, from ticks left to when its row is safe to drop |
 | `debug crates` | Every Cargo Crate in this level, loaded or not, from where it was last seen (`railgun/CrateList`): its stacks and who it is for |
