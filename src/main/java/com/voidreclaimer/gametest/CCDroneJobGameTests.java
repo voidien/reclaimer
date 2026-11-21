@@ -401,7 +401,7 @@ public final class CCDroneJobGameTests {
                         helper.assertTrue(told != null && "rocks".equals(told[2]) && Integer.valueOf(1).equals(told[5]), "a rock on course told the computer "
                                 + java.util.Arrays.toString(told));
                         helper.assertTrue(lines.equals(List.of("message.void_reclaimer.helper.watch.forming", "message.void_reclaimer.helper.watch.warning",
-                                "message.void_reclaimer.helper.watch.over", "message.void_reclaimer.helper.watch.rocks")), "a player within the watch read " + lines);
+                                "message.void_reclaimer.helper.watch.over", "message.void_reclaimer.helper.watch.rocks_one")), "a player within the watch read " + lines);
                         helper.assertTrue(ownerLines.isEmpty(), "the owner, far off with no relay network, read " + ownerLines);
                     })
                     // The drone is gone: the signal falls within two seconds.

@@ -360,6 +360,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
         add("message.void_reclaimer.survey_probe.none", "The Survey Probe felt no black hole within %s blocks.");
         add("message.void_reclaimer.survey_probe.some", "The Survey Probe felt %s black holes within %s blocks. They are marked.");
+        add("message.void_reclaimer.survey_probe.some_one", "The Survey Probe felt one black hole within %2$s blocks. It is marked.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");
@@ -419,9 +420,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
         add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");
         add("message.void_reclaimer.blueprint_printer.state", "Blueprint Printer: %s. %s / %s FE, %s blocks printed");
+        add("message.void_reclaimer.blueprint_printer.state_one", "Blueprint Printer: %1$s. %2$s / %3$s FE, 1 block printed");
         add("message.void_reclaimer.blueprint_printer.inserted", "The printer takes the schematic");
         add("message.void_reclaimer.blueprint_printer.keeps_unread", "It holds a schematic that can't be read (a missing mod?) and takes no other");
         add("goggles.void_reclaimer.blueprint_printer.printed", "%s blocks printed");
+        add("goggles.void_reclaimer.blueprint_printer.printed_one", "1 block printed");
         add("status.void_reclaimer.blueprint_printer.empty", "No schematic: use a deployed one on it");
         add("status.void_reclaimer.blueprint_printer.unreadable", "Its schematic can't be read (a missing mod?)");
         add("status.void_reclaimer.blueprint_printer.not_deployed", "Its schematic is not deployed");
@@ -433,6 +436,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("status.void_reclaimer.blueprint_printer.blocked", "Every cell in reach is blocked");
         add("status.void_reclaimer.blueprint_printer.far", "Nothing left within %s blocks");
         add("status.void_reclaimer.blueprint_printer.printing", "Printing, %s blocks left");
+        add("status.void_reclaimer.blueprint_printer.printing_one", "Printing, 1 block left");
         add("status.void_reclaimer.blueprint_printer.done", "Done");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
         add("title.void_reclaimer.shield_up", "Shield Up");
@@ -945,6 +949,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.watch.active", "Watch drone at %s: %s here, %s s left");
         add("message.void_reclaimer.helper.watch.over", "Watch drone at %s: %s is over");
         add("message.void_reclaimer.helper.watch.rocks", "Watch drone at %s: %s rocks on course");
+        add("message.void_reclaimer.helper.watch.rocks_one", "Watch drone at %1$s: 1 rock on course");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");
@@ -1194,6 +1199,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
+        add("message.void_reclaimer.charging_pad.state_one", "Charging Pad: %1$s / %2$s FE, 1 drone charging, reach %4$s");
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
@@ -1214,7 +1220,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.no_room_for_dust", "No Dust Tank touching the Fabricator has room for the dust this job took.");
         add("message.void_reclaimer.fabricator.far_cancel_refused", "Can't cancel from afar: the output has no room for what the job took, a body's dust paid for it, or no Dust Tank has room for its dust.");
         add("message.void_reclaimer.fabricator.tree.queued", "Fabricating %s x %s in %s runs");
-        add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s, and %s are short.");
+        add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s (%s short). A recipe row's star saves its pattern.");
         add("message.void_reclaimer.fabricator.tree.cycle", "The saved patterns for %s need it to make it.");
         add("message.void_reclaimer.fabricator.tree.too_big", "That takes more than %s runs.");
         add("message.void_reclaimer.fabricator.tree.no_room", "The output can't hold all that makes.");
@@ -1329,6 +1335,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.relay.reach", "Uses %s FE a tick, reaches %s blocks");
@@ -1374,7 +1381,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.script_waits", "A computer waits for the Helm");
         add("goggles.void_reclaimer.helm.no_thrusters", "No thrusters: it cannot move");
         add("goggles.void_reclaimer.clamp.holding", "Holding %s, %s blocks");
+        add("goggles.void_reclaimer.clamp.holding_one", "Holding %1$s, 1 block");
         add("goggles.void_reclaimer.clamp.holding_unnamed", "Holding a vessel, %s blocks");
+        add("goggles.void_reclaimer.clamp.holding_unnamed_one", "Holding a vessel, 1 block");
         add("goggles.void_reclaimer.clamp.lets_go_unpowered", "Lets go when its power is cut");
         add("goggles.void_reclaimer.clamp.lets_go_on_use", "Sneak-use it to let go");
         add("goggles.void_reclaimer.clamp.not_on_station", "Not on a station: build it into one");
@@ -1384,6 +1393,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.clamp.keeping_rock", "Holding a rock as it lies, %s blocks");
+        add("goggles.void_reclaimer.clamp.keeping_rock_one", "Holding a rock as it lies, 1 block");
         add("goggles.void_reclaimer.clamp.lost", "Empty: the kept rock drifted off");
         add("goggles.void_reclaimer.clamp.keeps_rocks", "Holds rocks as they lie (use with an empty hand to change)");
         add("goggles.void_reclaimer.station.name", "Station: %s");
@@ -1459,6 +1469,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
+        add("goggles.void_reclaimer.probe.range_one", "Range: %1$s blocks, with 1 coil");
         add("goggles.void_reclaimer.probe.target", "Aimed at %s %s %s");
         add("goggles.void_reclaimer.probe.blind", "Fires blind, the way it faces");
         add("message.void_reclaimer.heater.cold", "cold");
@@ -2364,6 +2375,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.install_section", "Install section:%s");
         add("body.void_reclaimer.install_module", "Install %s module:");
         add("body.void_reclaimer.no_parts", "Nothing matching in your inventory.");
+        add("body.void_reclaimer.swap_section", "Swap in another section:");
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");

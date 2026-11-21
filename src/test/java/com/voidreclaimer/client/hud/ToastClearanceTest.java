@@ -1,8 +1,11 @@
 package com.voidreclaimer.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ToastClearanceTest {
@@ -69,5 +72,16 @@ class ToastClearanceTest {
         HudSlots.Band band = HudSlots.topCentreBand(427, 147, 82, Math.min(toasts.left(1000), 427));
         assertTrue(band.left() + band.room() < 427 - 180, "the band ends left of the toast: " + band);
         assertTrue(band.room() >= 147, "the cloud's name still fits: " + band);
+    }
+
+    @Test
+    void jadesBoxSlidesLeftOfAToastWhileItShows() {
+        ToastClearance toasts = new ToastClearance();
+        assertNull(toasts.box(1000, 427), "no toast, nothing to keep clear of");
+        toasts.note(1000, 248, 40);
+        assertArrayEquals(new int[] {248, 0, 427, 40}, toasts.box(1000, 427));
+        // The case seen at GUI 427 x 240: Jade's "Scaffold" box at the top centre, its right end under First Structure's toast.
+        assertEquals(248 - 2 - 100, KeepOut.aside(164, 0, 100, 25, List.of(toasts.box(1000, 427)), 427, 2));
+        assertNull(toasts.box(1001 + ToastClearance.FRESH_MS, 427), "the room comes back once no toast is drawn");
     }
 }

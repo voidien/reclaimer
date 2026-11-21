@@ -126,13 +126,13 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
             if (kept > 0) {
-                say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.keeping_rock", kept);
+                say(lines, net.minecraft.ChatFormatting.AQUA, blocksKey("clamp.keeping_rock", kept), kept);
                 say(lines, net.minecraft.ChatFormatting.GRAY, byPower ? "clamp.lets_go_unpowered" : "clamp.lets_go_on_use");
             } else if (held > 0) {
                 if (name.isBlank()) {
-                    say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.holding_unnamed", held);
+                    say(lines, net.minecraft.ChatFormatting.AQUA, blocksKey("clamp.holding_unnamed", held), held);
                 } else {
-                    say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.holding", name, held);
+                    say(lines, net.minecraft.ChatFormatting.AQUA, blocksKey("clamp.holding", held), name, held);
                 }
                 say(lines, net.minecraft.ChatFormatting.GRAY, byPower ? "clamp.lets_go_unpowered" : "clamp.lets_go_on_use");
             } else if (!onStation) {
@@ -150,6 +150,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             if (keepRocks && onStation) {
                 say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.keeps_rocks");
             }
+        }
+
+        /** The goggles' line for a vessel or rock of {@code blocks} blocks: its own, {@code <key>_one}, for one block, so it reads "1 block", not "1 blocks". */
+        static String blocksKey(String key, int blocks) {
+            return blocks == 1 ? key + "_one" : key;
         }
 
         private static void say(List<net.minecraft.network.chat.Component> lines, net.minecraft.ChatFormatting style, String key, Object... args) {
