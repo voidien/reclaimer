@@ -69,6 +69,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Docking: the escape pod throws the docked body clear by setting its speed from the server, which the client's own flight may soften; an escape has no `Undock` event before it, so an addon cannot stop one (it can call off the death itself, first in line). (dock-escape, 2026-11-20)
 - Docking: a frame's effects and tether state are not kept through a dock; the two take the frame's yaw and pitch by a teleport, not its body heading; an undock on a deck puts the frame back where the two stood with no hold, as a Titan's split does (untested on a deck). (dock-server, 2026-11-20)
 - Docking: the speed check reads the player's last five server ticks (`FlightTracker.motion`) and the frame's last tick, so a server hitch that bunches a client's moves can refuse a dock once. (dock-server, 2026-11-20)
+- A big body is culled by its box grown by 0.5, so a Colossus's arm piece (about a block past its box) is dropped at a frame's side the moment the box leaves the view; seen in the test client at fov 70, not met in flight (the camera centres on the box); the fix is a client mixin on `Entity#getBoundingBoxForCulling`, left to the owner (`t1120e-body-cull-box`). (arm-culling, 2026-11-20)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
