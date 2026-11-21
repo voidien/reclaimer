@@ -525,6 +525,65 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * The senders' memory of what each player was told ({@code network/PlayerCache}, i112 and n1119i-near-sender): a player who logs out is
+     * forgotten by both the gravity and the spin sender, so one who comes back is sent both again (its game forgot them as it left), and the
+     * server's stop empties it. The stop's listener empties every sender's memory, so the test has a batch of its own, with nothing beside it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "player_cache")
+    public static void aPlayerWhoLogsOutIsSentTheFieldsAndSpinsAgainAndTheServersStopForgetsThem(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_500, 230, 7_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?>[] types = {com.voidreclaimer.network.GravityFieldsPayload.TYPE,
+                    com.voidreclaimer.network.ShipSpinsPayload.TYPE};
+            ServerPlayer first = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            java.util.UUID id = first.getUUID();
+            var sent = TestPlayers.record(first, types);
+            ServerPlayer[] there = {first};
+            Runnable clean = () -> TestPlayers.remove(there[0]);
+            helper.runAfterDelay(3, () -> {
+                try {
+                    helper.assertTrue(sends(sent, types[0]) == 1 && sends(sent, types[1]) == 1, "a player come was not sent one list of fields and one of spins: " + sent);
+                    helper.assertTrue(com.voidreclaimer.space.GravitySync.told(id).isPresent(), "the gravity sender kept nothing of a player it sent");
+                    TestPlayers.remove(first);
+                    helper.assertTrue(com.voidreclaimer.space.GravitySync.told(id).isEmpty(), "a player who logged out is still remembered by the gravity sender");
+                } catch (RuntimeException e) {
+                    clean.run();
+                    throw e;
+                }
+                var again = TestPlayers.record(id, types);
+                there[0] = TestPlayers.joinAs(helper, id);
+                helper.runAfterDelay(3, () -> {
+                    try {
+                        helper.assertTrue(sends(again, types[0]) == 1 && sends(again, types[1]) == 1,
+                                "a player who came back was not sent one list of fields and one of spins again: " + again);
+                        helper.assertTrue(com.voidreclaimer.space.GravitySync.told(id).isPresent(), "the gravity sender kept nothing of the player come back");
+                        // The server's stop, as the warm runs call it: the memory is empty at once, before the next tick sends again.
+                        var stop = com.voidreclaimer.network.PlayerCache.class.getDeclaredMethod("onServerStopped",
+                                net.neoforged.neoforge.event.server.ServerStoppedEvent.class);
+                        stop.setAccessible(true);
+                        stop.invoke(null, new net.neoforged.neoforge.event.server.ServerStoppedEvent(helper.getLevel().getServer()));
+                        helper.assertTrue(com.voidreclaimer.space.GravitySync.told(id).isEmpty(), "the server's stop left the gravity sender remembering a player");
+                    } catch (ReflectiveOperationException e) {
+                        clean.run();
+                        helper.fail("the server's stop could not be called: " + e);
+                        return;
+                    } catch (RuntimeException e) {
+                        clean.run();
+                        throw e;
+                    }
+                    clean.run();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    private static long sends(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> got,
+            net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
+        return got.stream().filter(payload -> payload.type() == type).count();
+    }
+
     /** What {@code debug gravsync <player>} prints, run as a command, one entry a line. */
     private static java.util.List<String> gravsync(ServerPlayer player) {
         java.util.List<String> lines = new java.util.ArrayList<>();

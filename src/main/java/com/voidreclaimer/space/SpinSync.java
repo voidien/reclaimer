@@ -2,6 +2,7 @@ package com.voidreclaimer.space;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.network.ShipSpinsPayload;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SableCompanion;
@@ -9,7 +10,6 @@ import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.netty.buffer.ByteBuf;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,8 +25,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -98,8 +96,8 @@ public final class SpinSync {
     /** What a player was last sent, and in which dimension. */
     private record Told(ResourceKey<Level> dimension, Map<UUID, Spin> spins) {}
 
-    /** What each player was last sent. Server thread only. */
-    private static final Map<UUID, Told> TOLD = new HashMap<>();
+    /** What each player was last sent, forgotten at logout and at the server's stop ({@link PlayerCache}). Server thread only. */
+    private static final PlayerCache<Told> TOLD = PlayerCache.create();
 
     private SpinSync() {}
 
@@ -205,16 +203,5 @@ public final class SpinSync {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             tell(player);
         }
-    }
-
-    /** A player who comes back is sent the spins again: its game forgot them as it left. */
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        TOLD.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        TOLD.clear();
     }
 }
