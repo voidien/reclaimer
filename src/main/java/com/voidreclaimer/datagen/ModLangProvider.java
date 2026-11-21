@@ -489,7 +489,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.relic_log_still_calling.text", "The last record is not a record. Under every core I have decoded, on the band the ships used to call home, there is a signal, and it is still running. It isn't a distress call. It asks the same thing, over and over, in a voice I don't know: Is it safe to come back?");
         add("screen.void_reclaimer.monolith.archive", "Archive: %s of %s logs");
         add("screen.void_reclaimer.monolith.decoding", "Archive: decoding %s%%");
-        add("screen.void_reclaimer.monolith.decode_dark", "Archive: no power to decode");
+        add("screen.void_reclaimer.monolith.decode_dark", "Archive: needs power");
         add("screen.void_reclaimer.monolith.needs_shards", "Archive: %s of %s shards");
         add("screen.void_reclaimer.monolith.nothing_new", "Archive: nothing new in this");
         add(ModItems.SCHEMATIC.get(), "Schematic");
