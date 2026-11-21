@@ -333,7 +333,7 @@ class DebugScreensTest {
             assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
             withStates += entry.states().isEmpty() ? 0 : 1;
         }
-        assertEquals(5, withStates, "the monolith, the backup core, the probe, the fabricator and its grid take a state: the four n1118c-vrphoto-state asks for, and the empty Grid");
+        assertEquals(6, withStates, "the monolith, the backup core, the probe, the fabricator, its grid and its far screen take a state: the four n1118c-vrphoto-state asks for, the empty Grid and the far one set to pay from the body");
         assertEquals(List.of(), DebugScreens.states("no_such_screen"));
     }
 
@@ -456,6 +456,11 @@ class DebugScreensTest {
         }
         assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.STATUS), "the plain picture is ready to fire");
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> DebugScreens.probeNumbersFor("no_such_reason"));
+    }
+
+    @Test
+    void theFarFabricatorHasALookSetToPayFromTheBody() {
+        assertEquals(List.of("body_pay"), DebugScreens.states("fabricator_far"));
     }
 
     @Test

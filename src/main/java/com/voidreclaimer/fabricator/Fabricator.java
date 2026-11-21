@@ -761,12 +761,26 @@ public final class Fabricator {
                     queued.made().getHoverName(), queued.plan().runs());
             case TreeOutcome.Refused refused -> Component.translatable(refusalKey(refused.reason(), far, pay));
             case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");
-            // From afar at a Fabricator set to pay from the body nothing is there to pay with, so the planner finds every raw item short and says
-            // "no saved pattern makes it": true of the pattern list it was given, but not why the tree can't be made.
-            case TreeOutcome.Cannot cannot -> far && pay == PayFrom.BODY && cannot.why() instanceof TreePlanner.Result.NoPattern ? Component.translatable(FAR_PAY_BODY)
-                    : cannotText(cannot.why());
+            case TreeOutcome.Cannot cannot -> cannotText(cannot.why(), far, pay);
         };
         player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
+    }
+
+    /**
+     * Whether a tree that can't be planned can't be because a job from afar ({@code far}) at a Fabricator set to {@code pay} from the body has
+     * nothing to pay with: the planner then finds every raw item short and says "no saved pattern makes it", which is true of the pattern
+     * list it was given but not why the tree can't be made ({@code n1117i-far-body-pay-line}, {@code t1120d-far-tree-panel-line}).
+     */
+    public static boolean farBodyPays(TreePlanner.Result why, boolean far, PayFrom pay) {
+        return far && pay == PayFrom.BODY && why instanceof TreePlanner.Result.NoPattern;
+    }
+
+    /**
+     * Why a tree can't be planned, in words, for a request from a far screen ({@code far}) at a Fabricator set to {@code pay}: what a player
+     * is told on the action bar and what the screen's tree panel shows, the same line in both.
+     */
+    public static Component cannotText(TreePlanner.Result why, boolean far, PayFrom pay) {
+        return farBodyPays(why, far, pay) ? Component.translatable(FAR_PAY_BODY) : cannotText(why);
     }
 
     /** Why a tree can't be planned, in words: what a player is told, and what the screen's tree panel shows. */

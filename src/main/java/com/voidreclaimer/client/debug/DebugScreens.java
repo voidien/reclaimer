@@ -23,6 +23,7 @@ import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.fabricator.PayFrom;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
@@ -148,7 +149,9 @@ public final class DebugScreens {
                     List.of(new State("empty", "the Grid with nothing laid out: nine bare cells, nothing it makes, and the line that says how to begin",
                             mc -> fabricator(mc, true, false, false, List.of())))),
             new Entry("fabricator_far", "that Fabricator opened from afar: its output but no body slots, counted from its storage and its dust tanks, the Storage tab shown only",
-                    DebugScreens::fabricatorFar),
+                    DebugScreens::fabricatorFar,
+                    List.of(new State("body_pay", "set to pay from the body, which from afar has nothing to pay with: right-click a recipe, and the tree panel says so in place of 'no saved pattern'",
+                            mc -> fabricatorFar(mc, PayFrom.BODY)))),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
             new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
@@ -604,6 +607,11 @@ public final class DebugScreens {
      * as the server sends a far screen one, set to pay from both.
      */
     private static Screen fabricatorFar(Minecraft mc) {
+        return fabricatorFar(mc, PayFrom.BOTH);
+    }
+
+    /** As above, with the stand-in block set to pay from {@code pay}. */
+    private static Screen fabricatorFar(Minecraft mc, PayFrom pay) {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(BlockPos.ZERO);
         buffer.writeBoolean(true);
@@ -613,7 +621,9 @@ public final class DebugScreens {
         menu.getSlot(1).set(new ItemStack(Items.TORCH, 37));
         menu.setStorage(List.of(new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.OAK_PLANKS, 64), new ItemStack(Items.STICK, 32),
                 new ItemStack(Items.REDSTONE, 24), new ItemStack(Items.COBBLESTONE, 64)));
-        menu.setFarBlock(new CompoundTag(), DustData.of(400f, 250f, 120f, 60f), mc.level.registryAccess());
+        CompoundTag block = new CompoundTag();
+        block.putString(FabricatorBlockEntity.PAY, pay.getSerializedName());
+        menu.setFarBlock(block, DustData.of(400f, 250f, 120f, 60f), mc.level.registryAccess());
         return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), false);
     }
 
