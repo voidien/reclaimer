@@ -11,6 +11,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -37,10 +38,16 @@ public final class SurveyProbes {
         int range = Config.SURVEY_PROBE_RANGE.get();
         List<BlackHoles.Hole> within = survey(level, Vec3.atCenterOf(event.pos()), range, owner);
         if (owner != null) {
-            Component told = within.isEmpty() ? Component.translatable("message.void_reclaimer.survey_probe.none", range)
-                    : Component.translatable("message.void_reclaimer.survey_probe.some", within.size(), range);
-            owner.displayClientMessage(told.copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
+            owner.displayClientMessage(told(within.size(), range).withStyle(ChatFormatting.LIGHT_PURPLE), false);
         }
+    }
+
+    /** What a probe tells its owner: none within the range, one, or how many, so it reads "felt one black hole", not "1 black holes". */
+    static MutableComponent told(int holes, int range) {
+        if (holes == 0) {
+            return Component.translatable("message.void_reclaimer.survey_probe.none", range);
+        }
+        return Component.translatable(holes == 1 ? "message.void_reclaimer.survey_probe.some_one" : "message.void_reclaimer.survey_probe.some", holes, range);
     }
 
     /**
