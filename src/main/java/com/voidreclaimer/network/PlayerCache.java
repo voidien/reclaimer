@@ -15,9 +15,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 /**
  * What the server last told each player, kept for as long as the player is there (the owner's ideas {@code n1119i-near-sender} and
  * {@code i112}, taken as "a helper and the two senders", 2026-11-21). A sender that sends a player only what changed keeps one of these:
- * {@code GravitySync} and {@code SpinSync}. Every cache made with {@link #create} forgets a player who logs out, so that a player who
- * comes back is told everything again (its game forgot it all as it left), and is emptied when the server stops, so a cache never
- * carries one world's players into the next in a game that opens another.
+ * {@code GravitySync}, {@code SpinSync}, and the black-hole senders ({@code BlackHoleSight}, {@code BlackHoleWatch}, {@code Gravimeter},
+ * {@code BlackHoleEdge}). Every cache made with {@link #create} forgets a player who logs out, so that a player who comes back is told
+ * everything again (its game forgot it all as it left), and is emptied when the server stops, so a cache never carries one world's
+ * players into the next in a game that opens another.
  *
  * <p>One subscriber here clears every cache, so a sender has no listeners of its own to forget. Server thread only, as the senders'
  * ticks and these events are; a cache made from another thread is still registered safely. The clearing itself names no game object but a UUID,
@@ -45,9 +46,10 @@ public final class PlayerCache<T> {
         return told.get(player);
     }
 
-    /** Records that {@code player} was told {@code value}. */
-    public void put(UUID player, T value) {
-        told.put(player, value);
+    /** Records that {@code player} was told {@code value}, and gives what it was told before, or null. */
+    @Nullable
+    public T put(UUID player, T value) {
+        return told.put(player, value);
     }
 
     /** How many players have something recorded. */
