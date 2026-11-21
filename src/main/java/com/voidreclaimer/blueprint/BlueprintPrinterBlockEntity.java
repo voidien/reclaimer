@@ -24,6 +24,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
@@ -472,7 +473,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     public Component statusLine() {
         String key = "status.void_reclaimer.blueprint_printer." + status.id();
         return switch (status) {
-            case PRINTING -> Component.translatable(key, left);
+            case PRINTING -> printingLine(left);
             case MISSING -> Component.translatable(key, missing.isEmpty() ? Component.literal("?") : missing.getHoverName());
             case FAR -> Component.translatable(key, (long) range());
             case NO_POWER -> Component.translatable(key, energyPerBlock());
@@ -482,8 +483,30 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
 
     /** What a right-click says. */
     public Component readout() {
-        return Component.translatable("message.void_reclaimer.blueprint_printer.state", statusLine(), stored, energyCapacity(), printed)
-                .withStyle(ChatFormatting.AQUA);
+        return readoutLine(statusLine(), stored, energyCapacity(), printed).withStyle(ChatFormatting.AQUA);
+    }
+
+    /** The status line while it prints: how many blocks are left. */
+    static MutableComponent printingLine(int left) {
+        return Component.translatable(oneKey("status.void_reclaimer.blueprint_printer.printing", left), left);
+    }
+
+    /** The right-click line: the status, the energy and how many blocks it has printed. */
+    static MutableComponent readoutLine(Component status, int stored, int capacity, int printed) {
+        return Component.translatable(oneKey("message.void_reclaimer.blueprint_printer.state", printed), status, stored, capacity, printed);
+    }
+
+    /** The goggles' line for the blocks it has printed. */
+    static MutableComponent printedLine(int printed) {
+        return Component.translatable(oneKey("goggles.void_reclaimer.blueprint_printer.printed", printed), printed);
+    }
+
+    /**
+     * The line for a count of blocks ({@code key} for any other count, {@code key_one} for one) so it reads "1 block left", not "1 blocks
+     * left". Both lines take the same arguments, the singular one by position.
+     */
+    static String oneKey(String key, int blocks) {
+        return blocks == 1 ? key + "_one" : key;
     }
 
     /** Create's goggles: power, status and blocks printed, in the lines {@link #goggleLines} gives. */
@@ -509,7 +532,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                 Component.translatable("block.void_reclaimer.blueprint_printer"),
                 com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 statusLine().copy().withStyle(working ? ChatFormatting.AQUA : ChatFormatting.GOLD),
-                Component.translatable("goggles.void_reclaimer.blueprint_printer.printed", printed).withStyle(ChatFormatting.GRAY));
+                printedLine(printed).withStyle(ChatFormatting.GRAY));
     }
 
     /**

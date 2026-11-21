@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * Keeps a box out of the HUD's top pieces (docs/design/ui.md, "HUD slots"): the dust meter, the pinned objective, the top centre's lines
@@ -81,6 +82,25 @@ final class KeepOut {
             }
         }
         return slid;
+    }
+
+    /**
+     * Where a box {@code w} by {@code h} at {@code x, y} goes, as {@code {x, y}}: {@link #aside} and then {@link #below} of {@code pieces},
+     * and clear of {@code sideOnly} too (null for none) where that takes it no further down. A box kept clear of our toasts goes beside
+     * them; one too wide to fit beside them went on down past them and under the pinned objective, over the crosshair, so then it stays
+     * where the pieces alone put it and the toast covers its end for the toast's ten seconds (2026-11-21).
+     */
+    static int[] place(int x, int y, int w, int h, List<int[]> pieces, @Nullable int[] sideOnly, int screenWidth, int gap) {
+        int alongX = aside(x, y, w, h, pieces, screenWidth, gap);
+        int[] alone = {alongX, below(alongX, y, w, h, pieces, gap)};
+        if (sideOnly == null) {
+            return alone;
+        }
+        List<int[]> all = new ArrayList<>(pieces);
+        all.add(sideOnly);
+        int clearX = aside(x, y, w, h, all, screenWidth, gap);
+        int clearY = below(clearX, y, w, h, all, gap);
+        return clearY <= alone[1] ? new int[] {clearX, clearY} : alone;
     }
 
     private static boolean touches(int x, int y, int w, int h, int[] rect) {
