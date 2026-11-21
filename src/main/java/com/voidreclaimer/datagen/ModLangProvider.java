@@ -1373,7 +1373,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.script_waits", "A computer waits for the Helm");
         add("goggles.void_reclaimer.helm.no_thrusters", "No thrusters: it cannot move");
         add("goggles.void_reclaimer.clamp.holding", "Holding %s, %s blocks");
+        add("goggles.void_reclaimer.clamp.holding_one", "Holding %1$s, 1 block");
         add("goggles.void_reclaimer.clamp.holding_unnamed", "Holding a vessel, %s blocks");
+        add("goggles.void_reclaimer.clamp.holding_unnamed_one", "Holding a vessel, 1 block");
         add("goggles.void_reclaimer.clamp.lets_go_unpowered", "Lets go when its power is cut");
         add("goggles.void_reclaimer.clamp.lets_go_on_use", "Sneak-use it to let go");
         add("goggles.void_reclaimer.clamp.not_on_station", "Not on a station: build it into one");
@@ -1383,6 +1385,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.clamp.keeping_rock", "Holding a rock as it lies, %s blocks");
+        add("goggles.void_reclaimer.clamp.keeping_rock_one", "Holding a rock as it lies, 1 block");
         add("goggles.void_reclaimer.clamp.lost", "Empty: the kept rock drifted off");
         add("goggles.void_reclaimer.clamp.keeps_rocks", "Holds rocks as they lie (use with an empty hand to change)");
         add("goggles.void_reclaimer.station.name", "Station: %s");
