@@ -205,7 +205,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 Not bugs: things built and tested but never seen, felt or heard in a client. Each closes with a look (`tools/client-test/quick.sh`, the `client-test` skill, `docs/debug-commands.md`).
 
-- The roll keys: 180 degrees a second, and a 270 degree roll with the Compact Gyro. (Roll speed; Compact Gyro, 2026-11-11)
+- The roll keys with the Compact Gyro: 270 degrees a second. Without it, 180 a second was seen by eye on 2026-11-20; the Gyro's rate couldn't be read from screenshots (`ideas-roll-readout`; idea `n1120z-roll-readout`). (Roll speed; Compact Gyro, 2026-11-11)
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
