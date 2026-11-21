@@ -487,6 +487,43 @@ public final class CrashGameTests {
     }
 
     /**
+     * A walker with extra boxes rams with its trunk too, not only its arms (the Calls, row n1119m-colossus-ram: "with trunk and arms"):
+     * glass only in front of the strider's trunk, none where its arm goes, breaks at 40 blocks a second (the reviewer's follow-up on
+     * Colossus PR 3a).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWalkerRamsWithItsTrunk(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_400, 300, 800);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos wall = origin.offset(0, 0, 20);
+            // Three columns before the trunk's middle, from below its feet to over its head; the arm, three blocks out, meets none.
+            Consumer<Block> build = block -> BlockPos.betweenClosed(wall.offset(-1, -1, 0), wall.offset(1, 5, 0))
+                    .forEach(p -> space.setBlock(p, block.defaultBlockState(), 3));
+            build.accept(Blocks.GLASS);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), wall.getZ() - 0.65);
+            Chassis strider = player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "strider"));
+            helper.assertTrue(strider != null, "the test pack has no strider");
+            Bodies.store(player, Bodies.basic(strider));
+            player.setHealth(player.getMaxHealth());
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 2.0));
+            int glassLeft = 0;
+            for (BlockPos p : BlockPos.betweenClosed(wall.offset(-1, -1, 0), wall.offset(1, 5, 0))) {
+                glassLeft += space.getBlockState(p).is(Blocks.GLASS) ? 1 : 0;
+            }
+            build.accept(Blocks.AIR);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(glassLeft < 3 * 7, "a strider at 40 blocks a second rammed glass with its trunk and broke none of it");
+            helper.succeed();
+        });
+    }
+
+    /**
      * A walker with extra boxes that flies down onto a floor lands: its trunk is left to vanilla's move against blocks, which sees the
      * floor ({@code verticalCollisionBelow}, from which {@code onGround} comes), so its thrusters can let go (the reviewer's finding on Colossus PR 3a). Clipping the trunk in our
      * own move first would leave vanilla nothing to meet, and the body hovering a hair over the floor for good.
