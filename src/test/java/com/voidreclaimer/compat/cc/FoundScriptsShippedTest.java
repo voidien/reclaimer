@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.relic.FoundScripts;
@@ -245,6 +246,25 @@ class FoundScriptsShippedTest {
         assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "stowage.lua calls what an inventory lacks");
         assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
         assertTrue(program.contains("peripheral.getName(store)"), "it names a store as CC does");
+    }
+
+    @Test
+    void stokeIsOnTheShipKindBesideFurnacesFromTheFurnacesLog() {
+        FoundScripts.Script stoke = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/2/stoke.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), stoke.kind());
+        assertEquals(2, stoke.order(), "log 2 of the ship kind is The Furnaces, which the program's comment names");
+    }
+
+    @Test
+    void stokeCallsOnlyCcsRedstoneApiAndIsBrokenByHavingNoWaitAtAll() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/2/stoke.lua");
+        // CC's redstone API is in a jar the unit tests do not load, so these are its documented calls, by name
+        assertEquals(Set.of("getSides", "getInput"), all(Pattern.compile("\\bredstone\\.(\\w+)"), program), "the program reads the sides and what is on them, and sets nothing");
+        // the break: a program that waits for nothing, as the file's comment says every other one does
+        for (String wait : List.of("os.pullEvent", "os.pullEventRaw", "os.sleep", "sleep(", "os.startTimer", "coroutine.yield", "parallel.", "read(")) {
+            assertFalse(program.contains(wait), "the file as found is broken on purpose by never waiting, but it has " + wait);
+        }
+        assertTrue(program.contains("Too long without yielding"), "its comment names the message CC gives, so a player can find the line to read");
     }
 
     @Test

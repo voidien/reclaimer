@@ -93,6 +93,8 @@ public final class CCRealComputerGameTests {
     private static final int ROTA_COMPUTER = 5_226_013;
     private static final int STOWAGE_FOUND_COMPUTER = 5_226_014;
     private static final int STOWAGE_MENDED_COMPUTER = 5_226_015;
+    private static final int STOKE_FOUND_COMPUTER = 5_226_090;
+    private static final int STOKE_MENDED_COMPUTER = 5_226_091;
     private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
@@ -1566,6 +1568,74 @@ public final class CCRealComputerGameTests {
                         "the mended file did not count every slot: " + counted);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /**
+     * The found script {@code stoke}, broken on purpose (ship log 2, "The Furnaces"), run by two real computers beside a signal that comes and goes
+     * (a redstone block put in place and taken away every fourth tick, from the computers' east). The file as found looks at the sides again and again
+     * and never waits for anything, so CC stops it for going too long without yielding, as the header says it does: the real limit is seven seconds,
+     * which the unit test's stand-in only imitates. The same file with one line added, a wait for the {@code redstone} event at the top of the loop,
+     * counts the strokes and stops at the third ({@code stoke 3}), every stroke from the one side the signal is on. The mended computer's file is
+     * mended before it is on. The test holds each tick to a twentieth of a second ({@link #paceRealTime}), because the limit is real time, and has a
+     * batch of its own as the burn test does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_stoke")
+    public static void aRealComputerRunsStokeAsFoundAndMendedBesideASignalAndOnlyTheMendedOneCountsIt(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(438_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + STOKE_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/2/stoke.lua");
+                String loop = "while not limit or count < limit do\n";
+                String text = read(before, "stoke.lua");
+                helper.assertTrue(text.contains(loop), "the shipped file has no loop for the test to mend");
+                write(before, "stoke.lua", text.replace(loop, loop + "  os.pullEvent(\"redstone\")\n"));
+                found = startComputerWith(helper, level, foundAt, STOKE_FOUND_COMPUTER, startup("stoke"), "void_reclaimer/ship/2/stoke.lua");
+                mended = startComputerWith(helper, level, mendedAt, STOKE_MENDED_COMPUTER, startup("stoke 3"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            int[] ticks = {0};
+            helper.succeedWhen(() -> {
+                paceRealTime();
+                // The signal: on for four ticks, off for four, beside both computers, for as long as the test waits.
+                boolean on = (ticks[0]++ / 4) % 2 == 0;
+                for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                    level.setBlock(computerAt.east(), on ? Blocks.REDSTONE_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+                }
+                List<String> asFound = printed(helper, found);
+                List<String> counted = printed(helper, mended);
+                // As found it counts what it sees, as the header says, and then CC stops it: the start line, any strokes numbered from 1, then
+                // CC's own "Too long without yielding" (CC adds the file and line before it and a traceback after it).
+                int stopped = -1;
+                for (int i = 1; i < asFound.size() && stopped < 0; i++) {
+                    if (asFound.get(i).contains("Too long without yielding")) {
+                        stopped = i;
+                    }
+                }
+                boolean tallied = stopped > 0 && asFound.get(0).equals("Stoke: counting strokes. Hold Ctrl+T to stop.");
+                for (int i = 1; tallied && i < stopped; i++) {
+                    tallied = asFound.get(i).matches("Stroke " + i + ", from the \\w+\\.");
+                }
+                helper.assertTrue(tallied, "the file as found was not stopped for going too long without yielding: " + asFound);
+                helper.assertTrue(counted.size() == 5 && counted.get(0).equals("Stoke: counting 3 strokes. Hold Ctrl+T to stop.")
+                        && counted.get(4).equals("Done: 3 strokes.")
+                        && counted.get(1).matches("Stroke 1, from the \\w+\\.")
+                        && counted.get(2).equals(counted.get(1).replace("Stroke 1", "Stroke 2"))
+                        && counted.get(3).equals(counted.get(1).replace("Stroke 1", "Stroke 3")),
+                        "the mended file did not count three strokes from one side and stop: " + counted);
+                for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                    level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
                 }
             });
         });

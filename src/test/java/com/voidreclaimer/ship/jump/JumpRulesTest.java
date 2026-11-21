@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class JumpRulesTest {
-    private static final JumpRules.Facts READY = new JumpRules.Facts(true, true, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L);
+    private static final JumpRules.Facts READY = new JumpRules.Facts(true, true, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L);
 
     @Test
     void aChargedVesselInRangeOutsideEveryPullMayJump() {
@@ -23,22 +23,23 @@ class JumpRulesTest {
 
     @Test
     void eachRuleRefusesOnItsOwn() {
-        assertEquals(JumpRefusal.NOT_DEEP_SPACE, JumpRules.refusal(new JumpRules.Facts(false, true, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
-        assertEquals(JumpRefusal.NO_DRIVE, JumpRules.refusal(new JumpRules.Facts(true, true, false, 0, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
-        assertEquals(JumpRefusal.SPOOLING, JumpRules.refusal(new JumpRules.Facts(true, true, true, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
-        assertEquals(JumpRefusal.OTHER_DIMENSION, JumpRules.refusal(new JumpRules.Facts(true, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.NOT_DEEP_SPACE, JumpRules.refusal(new JumpRules.Facts(false, true, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.NO_DRIVE, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 0, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.SPOOLING, JumpRules.refusal(new JumpRules.Facts(true, true, true, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.RESTING, JumpRules.refusal(new JumpRules.Facts(true, true, false, true, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.OTHER_DIMENSION, JumpRules.refusal(new JumpRules.Facts(true, false, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L)));
         assertEquals(JumpRefusal.TOO_FAR, JumpRules.refusal(with(1_000.5, 40_000L)));
         assertEquals(JumpRefusal.TOO_FAR, JumpRules.refusal(with(Double.NaN, 40_000L)), "a distance that is no number is never in range");
-        assertEquals(JumpRefusal.HOLDING, JumpRules.refusal(new JumpRules.Facts(true, true, false, 1, 900.0, 1_000.0, true, false, false, 50_000L, 40_000L)));
-        assertEquals(JumpRefusal.IN_PULL, JumpRules.refusal(new JumpRules.Facts(true, true, false, 1, 900.0, 1_000.0, false, true, false, 50_000L, 40_000L)));
-        assertEquals(JumpRefusal.TARGET_IN_PULL, JumpRules.refusal(new JumpRules.Facts(true, true, false, 1, 900.0, 1_000.0, false, false, true, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.HOLDING, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 1, 900.0, 1_000.0, true, false, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.IN_PULL, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 1, 900.0, 1_000.0, false, true, false, 50_000L, 40_000L)));
+        assertEquals(JumpRefusal.TARGET_IN_PULL, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 1, 900.0, 1_000.0, false, false, true, 50_000L, 40_000L)));
         assertEquals(JumpRefusal.NOT_CHARGED, JumpRules.refusal(with(900.0, 50_001L)));
     }
 
     @Test
     void theFirstRuleBrokenIsTheOneSaid() {
-        assertEquals(JumpRefusal.NOT_DEEP_SPACE, JumpRules.refusal(new JumpRules.Facts(false, false, true, 0, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
-        assertEquals(JumpRefusal.TOO_FAR, JumpRules.refusal(new JumpRules.Facts(true, true, false, 1, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
+        assertEquals(JumpRefusal.NOT_DEEP_SPACE, JumpRules.refusal(new JumpRules.Facts(false, false, true, false, 0, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
+        assertEquals(JumpRefusal.TOO_FAR, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 1, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
     }
 
     @Test
@@ -59,6 +60,6 @@ class JumpRulesTest {
     }
 
     private static JumpRules.Facts with(double distance, long cost) {
-        return new JumpRules.Facts(true, true, false, 1, distance, 1_000.0, false, false, false, 50_000L, cost);
+        return new JumpRules.Facts(true, true, false, false, 1, distance, 1_000.0, false, false, false, 50_000L, cost);
     }
 }

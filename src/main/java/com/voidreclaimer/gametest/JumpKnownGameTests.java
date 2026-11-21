@@ -35,6 +35,47 @@ public final class JumpKnownGameTests {
     }
 
     /**
+     * An addon's place, listed through {@link com.voidreclaimer.api.event.JumpPlacesEvent} (row n1120j-jump-place-tag), becomes known
+     * as a Relay does, by its own kind, name and place; listed twice it is known once; once it moves it is where the list saw it, and
+     * once the addon stops listing it, it stays known where it was last seen.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsPlaceListedByTheEventBecomesKnown(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos at = KNOWN.offset(0, 0, 400);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            player.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY);
+            UUID id = UUID.randomUUID();
+            net.minecraft.resources.ResourceLocation kind = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "beacon");
+            Vec3 near = player.position().add(40.0, 0.0, 0.0);
+            var place = new com.voidreclaimer.api.event.JumpPlacesEvent.Place(kind, id, "Test \u00a7cBeacon", near);
+            try {
+                TestEventListeners.JUMP_PLACES.add(place);
+                TestEventListeners.JUMP_PLACES.add(place);
+                JumpVisits.look(space);
+                helper.assertTrue(known(player, id).filter(known -> known.kind().equals(kind) && known.name().equals("Test Beacon") && known.lastSeen().equals(near)
+                        && known.dimension().equals(space.dimension())).isPresent(), "the addon's place is not known as listed: " + JumpMarks.of(player));
+                helper.assertTrue(JumpMarks.of(player).known().size() == 1, "the place listed twice is known twice: " + JumpMarks.of(player));
+
+                Vec3 moved = near.add(0.0, 0.0, 500.0);
+                TestEventListeners.JUMP_PLACES.clear();
+                TestEventListeners.JUMP_PLACES.add(new com.voidreclaimer.api.event.JumpPlacesEvent.Place(kind, id, "Test Beacon", moved));
+                JumpVisits.look(space);
+                helper.assertTrue(known(player, id).filter(known -> known.lastSeen().equals(moved)).isPresent(), "the place that moved is not where the list saw it: " + known(player, id));
+
+                TestEventListeners.JUMP_PLACES.clear();
+                JumpVisits.look(space);
+                helper.assertTrue(known(player, id).filter(known -> known.lastSeen().equals(moved)).isPresent(), "the place left off the list was forgotten: " + JumpMarks.of(player));
+                helper.succeed();
+            } finally {
+                TestEventListeners.JUMP_PLACES.clear();
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
      * A Relay 40 blocks from the player becomes known at the next look and one 200 blocks off does not, until a shell of the player's is
      * beside it; a known Relay that moves is where the list last saw it, though no body is near it now.
      */

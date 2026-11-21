@@ -301,6 +301,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.unknown_place", "Jump refused: you know no place by that name");
         add("message.void_reclaimer.jump.no_drive", "Jump refused: this vessel carries no Jump Drive");
         add("message.void_reclaimer.jump.spooling", "Jump refused: this vessel is spooling already");
+        add("message.void_reclaimer.jump.resting", "Jump refused: the drives are settling after a cancelled spool");
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
@@ -2087,6 +2088,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.reason.unknown_place", "unknown place");
         add("screen.void_reclaimer.jump_list.reason.no_drive", "no Jump Drive aboard");
         add("screen.void_reclaimer.jump_list.reason.spooling", "spooling");
+        add("screen.void_reclaimer.jump_list.reason.resting", "settling");
         add("screen.void_reclaimer.jump_list.reason.other_dimension", "another dimension");
         add("screen.void_reclaimer.jump_list.reason.too_far", "out of range");
         add("screen.void_reclaimer.jump_list.reason.holding", "held or holding");
