@@ -18,9 +18,13 @@ import net.minecraft.resources.ResourceLocation;
  * @param parksAboard a body of this class with hit boxes of its own, its thrusters switched off in a plane gravity field it fits whole
  *                    in, is parked there: held flat on the deck, riding with it (held bodies, step 6.1b). Bodies of one box need no such
  *                    leave: they are held as anything is
+ * @param stepHeight  how high a body of this class steps up as it walks, in blocks (the vanilla {@code generic.step_height}); empty keeps
+ *                    the body's own (0.6, as a player's), since {@code generic.scale} does not scale a step
+ * @param walkPace    times the body's walking speed (the vanilla {@code generic.movement_speed}), on the ground and on a deck: a body
+ *                    many blocks tall would otherwise walk at a player's pace, which {@code generic.scale} does not change either
  */
 public record SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
-        boolean parksAboard) {
+        boolean parksAboard, Optional<Double> stepHeight, double walkPace) {
     public static final double DEFAULT_MAX_SPEED = 40.0;
 
 
@@ -32,8 +36,15 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
             Codec.doubleRange(0.01, 150.0).optionalFieldOf("max_speed", DEFAULT_MAX_SPEED).forGetter(SizeClass::maxSpeed),
             Codec.doubleRange(0.01, 100.0).optionalFieldOf("storage_factor", 1.0).forGetter(SizeClass::storageFactor),
             Codec.BOOL.optionalFieldOf("stays_in_orbit", false).forGetter(SizeClass::staysInOrbit),
-            Codec.BOOL.optionalFieldOf("parks_aboard", false).forGetter(SizeClass::parksAboard)
+            Codec.BOOL.optionalFieldOf("parks_aboard", false).forGetter(SizeClass::parksAboard),
+            Codec.doubleRange(0.0, 10.0).optionalFieldOf("step_height").forGetter(SizeClass::stepHeight),
+            Codec.doubleRange(0.1, 10.0).optionalFieldOf("walk_pace", 1.0).forGetter(SizeClass::walkPace)
     ).apply(instance, SizeClass::new));
+
+    public SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
+            boolean parksAboard) {
+        this(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.empty(), 1.0);
+    }
 
     public SizeClass(double scale, int rank) {
         this(scale, rank, 1.0);
@@ -53,12 +64,17 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
 
     /** The same size, too big for a portal: bodies of this size stay in orbit and send a Shuttle down. */
     public SizeClass inOrbit() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace);
     }
 
     /** The same size, parked aboard a ship when its thrusters are switched off in a field it fits in ({@code parksAboard}). */
     public SizeClass parking() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true, stepHeight, walkPace);
+    }
+
+    /** The same size, walking with a step of {@code step} blocks at {@code pace} times the walking speed. */
+    public SizeClass walking(double step, double pace) {
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace);
     }
 
     public Component displayName(ResourceLocation id) {

@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -98,6 +99,34 @@ public final class BodyPresetGameTests {
         helper.assertTrue(Math.abs(stats.reach() - (mech.reach() + 6f)) < 1e-3, "reach is the Mech's and 6 more: " + facts + ", Mech " + mech.reach());
         helper.assertTrue(stats.dustCapacity() >= mech.dustCapacity() * 2f, "it holds less than twice a Mech: " + facts + ", Mech " + mech.dustCapacity());
         helper.succeed();
+    }
+
+    /**
+     * The Colossus steps a block and a quarter and walks half again as fast as a player (Colossus PR 2, the Calls row n1119m-colossus-walking),
+     * from its size class's data, and a Mech after it steps and walks as a player again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aColossusStepsUpABlockAndWalksHalfAgainAsFast(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_200.5, 80, 0.5);
+        try {
+            var step = player.getAttribute(Attributes.STEP_HEIGHT);
+            var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
+            double colossusStep = step.getValue();
+            double colossusSpeed = speed.getValue();
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            double mechStep = step.getValue();
+            double mechSpeed = speed.getValue();
+            String facts = String.format(java.util.Locale.ROOT, "Colossus step %.3f speed %.4f, Mech step %.3f speed %.4f, base step %.3f",
+                    colossusStep, colossusSpeed, mechStep, mechSpeed, step.getBaseValue());
+            helper.assertTrue(Math.abs(colossusStep - 1.25) < 1e-6, "the Colossus does not step 1.25: " + facts);
+            helper.assertTrue(Math.abs(colossusSpeed - mechSpeed * 1.5) < 1e-6, "the Colossus does not walk 1.5 times a Mech: " + facts);
+            helper.assertTrue(Math.abs(mechStep - step.getBaseValue()) < 1e-6, "the Mech kept the Colossus's step: " + facts);
+            helper.assertTrue(Math.abs(mechSpeed - speed.getBaseValue()) < 1e-6, "the Mech kept a pace: " + facts);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /** The five heavy pieces take their sockets, the Mech's pieces still do, and a Mech's own limbs stay on when it takes the heavy torso. */

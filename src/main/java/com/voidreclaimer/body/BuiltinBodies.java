@@ -34,6 +34,12 @@ public final class BuiltinBodies {
     private static final double TITAN_STORAGE = 4.0;
     /** The Colossus, a hauler on legs, holds twice what a Mech does with the same pods (the Calls, row n1119m-colossus-storage). */
     private static final double COLOSSUS_STORAGE = 2.0;
+    /**
+     * The Colossus steps up a block and a quarter and walks half again as fast as a player (the Calls, row n1119m-colossus-walking, as
+     * recommended): at scale 5 a player's 0.6 step would stop it at every slab, and a player's pace would be a crawl for its size.
+     */
+    private static final double COLOSSUS_STEP = 1.25;
+    private static final double COLOSSUS_PACE = 1.5;
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
             DRONE_SIZE, new SizeClass(0.4, 0),
@@ -44,7 +50,7 @@ public final class BuiltinBodies {
             // The Titan model is 7.7 blocks long at scale 1: at 8 it is about 61 blocks, and its flames reach 67.
             TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking(),
             // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard and it can go down to Earth.
-            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE));
+            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE));
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
 
