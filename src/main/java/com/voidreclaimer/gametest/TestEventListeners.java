@@ -140,6 +140,18 @@ public final class TestEventListeners {
     /** Every Station Anchor taking hold ("anchored <ship>") and letting go ("let_go <ship>", or "let_go_empty <ship>"), in order, for the tests to read. */
     public static final java.util.List<String> ANCHOR_EVENTS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Places an addon would list for jumps, in deep space, as a test sets them ({@code JumpKnownGameTests}); emptied when it ends. */
+    public static final java.util.List<com.voidreclaimer.api.event.JumpPlacesEvent.Place> JUMP_PLACES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void listJumpPlaces(com.voidreclaimer.api.event.JumpPlacesEvent event) {
+        if (event.getLevel().dimension().equals(com.voidreclaimer.space.ModDimensions.DEEP_SPACE)) {
+            for (var place : JUMP_PLACES) {
+                event.add(place.kind(), place.id(), place.name(), place.at());
+            }
+        }
+    }
+
     @SubscribeEvent
     static void onShipAnchored(com.voidreclaimer.api.event.ShipAnchoredEvent event) {
         ANCHOR_EVENTS.add("anchored " + event.getShip());
