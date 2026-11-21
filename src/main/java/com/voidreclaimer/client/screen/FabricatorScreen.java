@@ -25,6 +25,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.StackedContents;
@@ -58,7 +59,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int QUEUE_COLUMNS = 3;
     /** The most jobs the screen draws, whatever the config lets the queue hold: three rows of {@link #QUEUE_COLUMNS}. */
     public static final int QUEUE_CELLS = 3 * QUEUE_COLUMNS;
-    private static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
+    static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
+    /** A line of the status text: the step {@code GuiGraphics.drawWordWrap} takes between its lines. */
+    static final int STATUS_LINE = 9;
+    /** The status's room before the powered line: two lines, which is where that line stood while the status was one or two lines. */
+    private static final int STATUS_ROOM = 2;
+    /** The most status lines drawn: three is what "Done, but the output is full" takes in the column at the default GUI scale, and the powered line and the Output label's row still fit under it. */
+    static final int STATUS_MOST_LINES = 3;
     private static final int COLUMN_WIDTH = 3 * FabricatorMenu.STEP;
     private static final int TOGGLE_X = 66;
     /** Wide enough for the longest label the toggle shows ("Patterns", 43 px) with a button's two pixels of margin a side: a wider label is clipped, and scrolls. */
@@ -1185,10 +1192,23 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             status = Component.translatable("screen.void_reclaimer.fabricator.working", Math.round(100f * menu.value(FabricatorMenu.PROGRESS) / total));
             color = Kit.CYAN;
         }
-        graphics.drawWordWrap(font, status, QUEUE_X, STATUS_Y, COLUMN_WIDTH + 4, color);
-        if (menu.value(FabricatorMenu.POWERED) != 0) {
-            graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, STATUS_Y + 22, Kit.CYAN, false);
+        List<FormattedCharSequence> statusLines = font.split(status, COLUMN_WIDTH + 4);
+        int shown = Math.min(statusLines.size(), STATUS_MOST_LINES);
+        for (int i = 0; i < shown; i++) {
+            graphics.drawString(font, statusLines.get(i), QUEUE_X, STATUS_Y + i * STATUS_LINE, color, false);
         }
+        if (menu.value(FabricatorMenu.POWERED) != 0) {
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, poweredY(shown), Kit.CYAN, false);
+        }
+    }
+
+    /**
+     * Where the powered line ("4x faster") is drawn, from the panel's top: under the status's last line, and never above the second, so a
+     * status of one or two lines leaves it where it always stood. It stood at a fixed two lines down, so the third line of "Done, but the
+     * output is full" was drawn over it (the first look, {@code /vrphoto screen fabricator full}, 2026-11-20).
+     */
+    static int poweredY(int statusLines) {
+        return STATUS_Y + Math.max(STATUS_ROOM, Math.min(statusLines, STATUS_MOST_LINES)) * STATUS_LINE + 4;
     }
 
     private static String formatSeconds(double seconds) {
