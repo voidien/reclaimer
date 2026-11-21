@@ -2,24 +2,20 @@ package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.registry.ModTags;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -34,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Gravimeter {
     private static final int EVERY_TICKS = 20;
     /** What each player was last told. Server thread only. */
-    private static final Map<UUID, GravimeterPayload> TOLD = new HashMap<>();
+    private static final PlayerCache<GravimeterPayload> TOLD = PlayerCache.create();
 
     private Gravimeter() {}
 
@@ -116,16 +112,5 @@ public final class Gravimeter {
                 PacketDistributor.sendToPlayer(player, now);
             }
         }
-    }
-
-    /** A player who comes back is told again: their client forgot it as they left. */
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        TOLD.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        TOLD.clear();
     }
 }

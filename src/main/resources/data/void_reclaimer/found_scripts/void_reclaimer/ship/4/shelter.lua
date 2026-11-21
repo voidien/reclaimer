@@ -48,12 +48,16 @@ end
 -- The doors this program shut. Only these are opened again.
 local shut = {}
 
+local function plural(n, word)
+  return n .. " " .. word .. (n == 1 and "" or "s")
+end
+
 local function shelter()
   for _, door in ipairs(doors()) do
     local ok, closed = pcall(function() return door.isOpen() and door.close() end)
     if ok and closed then shut[#shut + 1] = door end
   end
-  print(("Sheltering: %d doors shut"):format(#shut))
+  print(("Sheltering: %s shut"):format(plural(#shut, "door")))
 end
 
 local function reopen()
@@ -63,7 +67,7 @@ local function reopen()
     if ok and did then opened = opened + 1 end
   end
   shut = {}
-  print(("Clear: %d doors open"):format(opened))
+  print(("Clear: %s open"):format(plural(opened, "door")))
 end
 
 local function watch()
