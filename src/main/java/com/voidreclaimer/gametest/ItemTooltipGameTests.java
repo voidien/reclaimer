@@ -57,6 +57,16 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /** A tool module, a sensor module, a link module and the Cortex (a plain item) each show their line. */
+    @GameTest(template = "empty")
+    public static void aToolASensorALinkModuleAndTheCortexShowWhatTheyDo(GameTestHelper helper) {
+        shows(helper, ModItems.TRACTOR_BEAM.get(), "tractor_beam");
+        shows(helper, ModItems.ORE_PROSPECTOR.get(), "ore_prospector");
+        shows(helper, ModItems.UPLINK_MODULE.get(), "uplink_module");
+        shows(helper, ModItems.CORTEX.get(), "cortex");
+        helper.succeed();
+    }
+
     /** A material with no line of its own adds nothing under its name. */
     @GameTest(template = "empty")
     public static void aMaterialWithNoLineShowsOnlyItsName(GameTestHelper helper) {
