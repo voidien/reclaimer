@@ -34,7 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * fast ships costs before a ring in play gets big. A ring about the vertical axis whose floor is {@link #RADIUS} from the axis, three deep,
  * a kerb along both edges of its floor, of stone (nothing magnetic); a Docking Clamp on its outside at each of the four compass points with a
  * small vessel (a keel of iron with a Helm) docked to it by the clamp's own {@code dock}, one clamp every {@link #DOCK_GAP} ticks from {@link #SETTLE_TICKS} ticks after the build; and
- * its spin {@link #SPIN}, set then, which pulls full normal gravity on the floor. At that size and spin the floor goes {@link #floorSpeed()} blocks a second: past what a ship may go in one physics step
+ * its spin {@link #SPIN}, set then, which pulls full normal gravity on the floor. A ring that no one is near is unloaded, as the {@code scene}
+ * command's is (it builds, then moves the player there): it docks and turns {@link #SETTLE_TICKS} ticks after it is loaded again. At that size and spin the floor goes {@link #floorSpeed()} blocks a second: past what a ship may go in one physics step
  * at two steps a tick, so the ring is swept for its turn alone, on every step, and the vessels at its rim go faster. Read it with
  * {@code debug sweep}, {@code debug shipcost} and {@code debug spin}. Building again takes the ring and any vessel left over away, and
  * builds the new ring {@link #SETTLE_TICKS} ticks later, once they are gone.
@@ -81,7 +82,16 @@ public final class RingScene {
      * A level's ring that is waiting: for the old ring to be gone before the new one is built at {@code rebuildAt} (when that is not null),
      * or to dock. The game time of its next step, and how many docking rounds it has had.
      */
-    private record Waiting(long due, int rounds, BlockPos rebuildAt) {}
+    private record Waiting(long due, int rounds, BlockPos rebuildAt, long awaySince) {}
+
+    /** {@link Waiting#awaySince}: the ring has not been missing. */
+    private static final long HERE = -1L;
+    /**
+     * How many ticks the scene waits for a ring that is not loaded, as one built where no one stands is (the {@code scene} command builds,
+     * then moves the player there: the ring and its vessels were all unloaded the tick after, and came back 55 ticks later), before it gives
+     * up on docking and turning it. A minute.
+     */
+    public static final int MAX_AWAY = 1200;
 
     private static final Map<ResourceKey<Level>, Waiting> WAITING = new HashMap<>();
 
@@ -115,7 +125,7 @@ public final class RingScene {
         boolean replacing = !ships(level).isEmpty() || WAITING.containsKey(level.dimension());
         remove(level, origin);
         if (replacing) {
-            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin));
+            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin, HERE));
         } else {
             place(level, origin);
         }
@@ -140,7 +150,7 @@ public final class RingScene {
         for (int i = 0; i < SIDES.length; i++) {
             vessel(level, origin, SIDES[i], i + 1);
         }
-        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null));
+        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null, HERE));
     }
 
     /** A keel of iron along the ring's edge, five long, with a Helm over its middle, its middle in front of the clamp at {@code side}. */
@@ -170,12 +180,34 @@ public final class RingScene {
                 if (waiting.rebuildAt() != null) {
                     WAITING.remove(key);
                     place(level, waiting.rebuildAt());
-                } else if (dockRound(level, waiting.rounds())) {
-                    WAITING.remove(key);
                 } else {
-                    WAITING.put(key, new Waiting(level.getGameTime() + DOCK_GAP, waiting.rounds() + 1, null));
+                    dockOrWait(key, level, waiting);
                 }
             }
+        }
+    }
+
+    /**
+     * A ring that waits to dock: while it is not loaded (nobody is near it) it is waited for, up to {@link #MAX_AWAY}; once it is back it
+     * has {@link #SETTLE_TICKS} to settle, as a new one does; then it docks, a round at a time.
+     */
+    private static void dockOrWait(ResourceKey<Level> key, ServerLevel level, Waiting waiting) {
+        long now = level.getGameTime();
+        ServerSubLevel ring = ring(level);
+        if (ring == null) {
+            long since = waiting.awaySince() == HERE ? now : waiting.awaySince();
+            if (givenUp(since, now)) {
+                WAITING.remove(key);
+                VoidReclaimer.LOGGER.warn("ring scene: the ring was not loaded for {} ticks, so its vessels are not docked and it does not turn; stand near it and build it again", MAX_AWAY);
+            } else {
+                WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds(), null, since));
+            }
+        } else if (waiting.awaySince() != HERE) {
+            WAITING.put(key, new Waiting(now + SETTLE_TICKS, waiting.rounds(), null, HERE));
+        } else if (dockRound(level, ring, waiting.rounds())) {
+            WAITING.remove(key);
+        } else {
+            WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds() + 1, null, HERE));
         }
     }
 
@@ -193,11 +225,7 @@ public final class RingScene {
      * One round of docking: the first clamp of the ring that has no vessel and finds one takes it in, one clamp a round. When every clamp
      * holds a vessel, or {@link #MAX_ROUNDS} rounds have gone by, the ring is set turning. Returns whether that is done.
      */
-    private static boolean dockRound(ServerLevel level, int rounds) {
-        ServerSubLevel ring = ships(level).stream().filter(ship -> NAME.equals(ship.getName())).findFirst().orElse(null);
-        if (ring == null) {
-            return true;
-        }
+    private static boolean dockRound(ServerLevel level, ServerSubLevel ring, int rounds) {
         List<DockingClampBlockEntity> open = new ArrayList<>();
         for (BlockPos block : Ships.blocksOf(level, ring)) {
             if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && !clamp.isDocked()) {
@@ -248,6 +276,16 @@ public final class RingScene {
             }
         }
         return String.join("; ", parts);
+    }
+
+    /** Whether a ring missing since game time {@code since} has been waited for long enough at {@code now}: {@link #MAX_AWAY} ticks. */
+    static boolean givenUp(long since, long now) {
+        return now - since >= MAX_AWAY;
+    }
+
+    /** The level's ring, or null while it is not loaded (a ring that nobody is near is unloaded) or gone. */
+    private static ServerSubLevel ring(ServerLevel level) {
+        return ships(level).stream().filter(ship -> NAME.equals(ship.getName())).findFirst().orElse(null);
     }
 
     /** The ring and the vessels the scene built that are still ships. */
