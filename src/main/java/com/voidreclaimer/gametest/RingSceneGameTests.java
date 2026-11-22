@@ -56,6 +56,66 @@ public final class RingSceneGameTests {
         });
     }
 
+    /**
+     * The scene built where no one is, as the {@code scene} command builds it (the player is moved there after): the ring and its vessels
+     * are unloaded the tick after, and nothing docks or turns until someone comes and they are loaded again; then it all does, as it does
+     * for a ring built in view (n1122c, found in a client by the Omen: the docking round found no ring, gave up, and the ring never turned).
+     * The first clamp docks no sooner than the settle time after the ring is back. Its own batch, for the same reason as the other.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_ring_unloaded")
+    public static void aRingBuiltWhereNoOneStandsDocksAndTurnsOnceItIsLoaded(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.RING);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestScenes.build(space, TestScenes.Scene.RING, null);
+        // Long enough for the scene's first look (10 ticks) to find the ring gone, and a second or two of nobody there.
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(RingScene.ships(space).isEmpty(), "the ring was still loaded with no one near: " + RingScene.ships(space).stream().map(ship -> String.valueOf(ship.getName())).toList());
+            helper.assertTrue(RingScene.docking(space), "the scene gave up waiting for the ring in a second or two");
+            // Someone comes: the ring's seven by seven chunks load, and the ring and its vessels come back.
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    space.setChunkForced((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz, true);
+                }
+            }
+            watchFirstDock(helper, space, new long[] {-1L}, () -> afterDocking(helper, space, 20, () -> read(helper, space)));
+        });
+    }
+
+    /**
+     * Polls each tick: the tick the ring is first in the level's list again is kept in {@code backAt[0]}; when the first clamp holds a vessel,
+     * that came {@link RingScene#SETTLE_TICKS} ticks after the ring was back (a tick less is allowed for the order the two look in), as a
+     * new ship's does, and not at the scene's first look at it. Then {@code then} runs.
+     */
+    private static void watchFirstDock(GameTestHelper helper, ServerLevel space, long[] backAt, Runnable then) {
+        long now = space.getGameTime();
+        if (backAt[0] < 0 && RingScene.ships(space).stream().anyMatch(ship -> RingScene.NAME.equals(ship.getName()))) {
+            backAt[0] = now;
+        }
+        if (backAt[0] >= 0 && dockedClamps(space) > 0) {
+            helper.assertTrue(now - backAt[0] >= RingScene.SETTLE_TICKS - 1,
+                    "a clamp docked " + (now - backAt[0]) + " ticks after the ring was back, not " + RingScene.SETTLE_TICKS + " or more: it did not settle first");
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> watchFirstDock(helper, space, backAt, then));
+        }
+    }
+
+    /** How many clamps of the ring hold a vessel now. */
+    private static int dockedClamps(ServerLevel space) {
+        int docked = 0;
+        for (ServerSubLevel ship : RingScene.ships(space)) {
+            if (!RingScene.NAME.equals(ship.getName())) {
+                continue;
+            }
+            for (BlockPos block : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                    docked++;
+                }
+            }
+        }
+        return docked;
+    }
+
     /** Runs {@code then} {@code ticks} after the ring has docked its vessels and been set turning (it docks one clamp every few ticks). */
     private static void afterDocking(GameTestHelper helper, ServerLevel space, int ticks, Runnable then) {
         if (RingScene.docking(space)) {

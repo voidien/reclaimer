@@ -88,4 +88,13 @@ class RingSceneTest {
         double outside = RingScene.SPIN * (RingScene.RADIUS + RingScene.THICK) / 40.0;
         assertTrue(outside > step && outside < 2.0 * step);
     }
+
+    @Test
+    void aRingThatIsNotLoadedIsWaitedForAMinuteAndNoLonger() {
+        assertEquals(1200, RingScene.MAX_AWAY, "a minute of ticks");
+        assertFalse(RingScene.givenUp(500, 500), "the first look at a missing ring");
+        assertFalse(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY - 1), "one tick short of the minute");
+        assertTrue(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY), "the minute");
+        assertTrue(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY + 40), "later than that");
+    }
 }
