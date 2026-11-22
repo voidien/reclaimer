@@ -300,4 +300,60 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * The old Mass Driver's Kinetic Drive Base and Payload Chamber (t1121a-late-machine-goggles): both say they are inert (the Launch Complex
+     * took their place), the base gives the count an old world kept and never a wind-up, and the chamber says what it holds and that only
+     * breaking it takes that out. The client is sent what the chamber holds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadTheOldMassDriversBaseAndChamber(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_320, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.KINETIC_DRIVE_BASE.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(2), ModBlocks.PAYLOAD_CHAMBER.get().defaultBlockState(), 3);
+            var base = (com.voidreclaimer.machine.MassDriverBaseBlockEntity) level.getBlockEntity(pos);
+            var chamber = (com.voidreclaimer.machine.PayloadChamberBlockEntity) level.getBlockEntity(pos.east(2));
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        String baseSays = ClimateShieldGameTests.goggles(base::addMachineLines);
+                        helper.assertTrue(baseSays.contains("Inert: the Launch Complex replaced it"), "a Kinetic Drive Base: " + baseSays);
+                        helper.assertFalse(baseSays.contains("fired") || baseSays.contains("Progress"), "a base that never fired: " + baseSays);
+                        // A count an old world kept: read from its saved data, as a world load does.
+                        var tag = base.saveWithFullMetadata(level.registryAccess());
+                        tag.putInt("launches", 4);
+                        base.loadWithComponents(tag, level.registryAccess());
+                        String oldWorld = ClimateShieldGameTests.goggles(base::addMachineLines);
+                        helper.assertTrue(oldWorld.contains("Payloads fired: 4"), "a base from an old world: " + oldWorld);
+                        // Jade is given the base's lines as a readout (Create's own goggles call is not made here: the base's
+                        // addToGoggleTooltip begins with Create's, which loads a client class on this server).
+                        var baseJade = com.voidreclaimer.machine.MachineGoggles.forJade(base).stream().map(net.minecraft.network.chat.Component::getString).toList();
+                        helper.assertTrue(baseJade.size() == 2 && baseJade.stream().anyMatch(line -> line.contains("Inert")), "the base's lines for Jade: " + baseJade);
+
+                        String emptySays = ClimateShieldGameTests.goggles(chamber::addMachineLines);
+                        helper.assertTrue(emptySays.contains("Inert: the Launch Complex replaced it"), "an empty chamber: " + emptySays);
+                        helper.assertFalse(emptySays.contains("Nothing takes them out"), "an empty chamber said payloads are stuck: " + emptySays);
+                        var payload = com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get();
+                        chamber.inventory().insertItem(1, new ItemStack(payload, 3), false);
+                        String holding = ClimateShieldGameTests.goggles(chamber::addMachineLines);
+                        helper.assertTrue(holding.contains("x3") && holding.contains(new ItemStack(payload).getHoverName().getString()), "a chamber holding three payloads: " + holding);
+                        helper.assertTrue(holding.contains("Nothing takes them out now: break the block"), "a loaded chamber: " + holding);
+                        // The client is sent what the chamber holds: a copy made from its update tag holds it too.
+                        var copy = new com.voidreclaimer.machine.PayloadChamberBlockEntity(pos.east(2), chamber.getBlockState());
+                        copy.loadWithComponents(chamber.getUpdateTag(level.registryAccess()), level.registryAccess());
+                        helper.assertTrue(copy.inventory().getStackInSlot(1).getCount() == 3 && copy.inventory().getStackInSlot(1).is(payload),
+                                "the client is not sent the payloads the chamber holds: " + copy.inventory().getStackInSlot(1));
+                        helper.assertTrue(chamber.getUpdatePacket() != null, "the chamber sends no update packet");
+                        // Jade draws the items itself, so it is given the two lines and not the items.
+                        var jade = com.voidreclaimer.machine.MachineGoggles.forJade(chamber).stream().map(net.minecraft.network.chat.Component::getString).toList();
+                        helper.assertTrue(jade.size() == 2 && jade.stream().noneMatch(line -> line.contains("x3")), "the chamber's lines for Jade: " + jade);
+                    })
+                    .thenExecute(() -> {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.east(2), Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
 }

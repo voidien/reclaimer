@@ -79,15 +79,31 @@ public final class Readouts {
                 thruster.supply);
     }
 
-    /** What the nearest Cloud Siphon reads. */
-    public record Siphon(double density, double power, double speed, int items) {}
+    /**
+     * What the nearest Cloud Siphon reads. {@code state} is one of {@code CloudSiphonMath}'s words and {@code making} the name of what the
+     * cloud it stands in condenses to (empty outside a cloud).
+     */
+    public record Siphon(double density, double power, double speed, int items, String state, String making) {}
 
     public static List<String> siphon(Siphon siphon) {
         return List.of("CLOUD SIPHON",
+                siphonWork(siphon),
                 "Density " + percent(siphon.density),
                 "Power " + percent(siphon.power),
                 "Speed " + number(Math.abs(siphon.speed)) + " RPM",
                 "Holding " + siphon.items + " items");
+    }
+
+    /** What a siphon is doing, in a line: what it makes, or why it makes nothing (the words of the goggles' siphon lines, shortened). */
+    private static String siphonWork(Siphon siphon) {
+        return switch (siphon.state) {
+            case "making" -> siphon.making.isEmpty() ? "Making" : "Making " + siphon.making;
+            case "no_cloud" -> "Idle: no cloud";
+            case "thin" -> "Idle: dust too thin";
+            case "no_power" -> "Idle: no power";
+            case "full" -> "Waiting: output full";
+            default -> "Idle";
+        };
     }
 
     /** What the nearest Electrolyzer reads, tanks in mB. */
