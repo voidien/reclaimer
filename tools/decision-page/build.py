@@ -8,6 +8,10 @@
   python3 tools/decision-page/build.py answered PAGE.json DIR    the open rows with an answer in DIR (an `ArtifactData` list
                                                                     saved with `out_dir`: DIR/answers/ID.json), each marked as
                                                                     recommended or not: the answers without reading them all inline
+  python3 tools/decision-page/build.py trim PAGE.json ARCHIVE.md MMDD
+                                                                    moves the answered lines from before that day (by the date in
+                                                                    their row's id; a line with none is older) to the top of the
+                                                                    archive, word for word in Markdown, and the page names it
 
 PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
 "answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
@@ -27,6 +31,8 @@ SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
 RECOMMENDED = " (recommended)"
 ROW_ID = re.compile(r"[nt]\d{4}[a-z]-[a-z0-9][a-z0-9-]*")
 ANSWERED = re.compile(r'<section><h2 id="s-answered">.*?<ul class="done">\n?(.*?)</ul></section>', re.S)
+ARCHIVE_NAMED = re.compile(r'<h2 id="s-answered">.*?kept word for word in <code>([^<]+)</code>', re.S)
+LINE_DAY = re.compile(r"^<code>[nt](\d{4})[a-z]-")
 
 
 def problems(page):
@@ -67,8 +73,11 @@ def build(page):
         raise ValueError("\n".join(wrong))
     answered = ""
     if page.get("answered"):
-        answered = ('<section><h2 id="s-answered">Answered already</h2><p class="sub">Everything you have answered, newest first, '
-                    'with what came of it. No boxes; here so nothing looks lost.</p>\n<ul class="done">\n'
+        sub = ("Everything you have answered, newest first, with what came of it. No boxes; here so nothing looks lost."
+               if not page.get("archive") else
+               "Your recent answers, newest first, with what came of it. No boxes. Older ones are kept word for word in "
+               f"<code>{html.escape(page['archive'])}</code>.")
+        answered = (f'<section><h2 id="s-answered">Answered already</h2><p class="sub">{sub}</p>\n<ul class="done">\n'
                     + "\n".join(f"<li>{line}</li>" for line in page["answered"]) + "\n</ul></section>")
     out = TEMPLATE.read_text()
     for key, value in (("__TITLE__", html.escape(page["title"])), ("__HEADING__", html.escape(page.get("heading", page["title"]))),
@@ -93,7 +102,35 @@ def extract(live):
         "lead": html.unescape(lead.group(1)) if lead else "",
         "sections": json.loads(sections.group(1)),
         "answered": re.findall(r"<li>(.*?)</li>", answered.group(1), re.S) if answered else [],
-    }
+    } | ({"archive": html.unescape(named.group(1))} if (named := ARCHIVE_NAMED.search(live)) else {})
+
+
+def markdown(line):
+    """An answered line as Markdown, word for word: <code> as backticks, <b> as bold, entities as their characters."""
+    line = re.sub(r"<code>(.*?)</code>", lambda m: "`" + m.group(1) + "`", line, flags=re.S)
+    return html.unescape(line.replace("<b>", "**").replace("</b>", "**"))
+
+
+def trim(page, archive, before, today):
+    """Moves the answered lines from before the day `before` (MMDD, from the date in a line's row id; a line with none is
+    older than the id rule) to the top of the archive file's text `archive`, newest first; returns the page and the new
+    archive text. The page then names the archive (`page["archive"]` is set by the caller)."""
+    keep, old = [], []
+    for line in page.get("answered", []):
+        day = LINE_DAY.match(line)
+        (keep if day and int(day.group(1)) >= int(before) else old).append(line)
+    if not old:
+        return page, archive
+    page["answered"] = keep
+    batch = (f"## Moved {today}: {len(old)} answers from before {before[:2]}-{before[2:]}\n\n"
+             + "\n".join(f"- {markdown(line)}" for line in old) + "\n")
+    head, sep, rest = archive.partition("\n## ")
+    if not archive:
+        head = ("# Running Decisions: answered, archived\n\n"
+                "The Running Decisions page's \"Answered already\" lines, moved here word for word as they age, newest first "
+                "(the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the "
+                "page's database. Grep for a row's id.\n")
+    return page, head.rstrip("\n") + "\n\n" + batch + (("\n## " + rest) if sep else "")
 
 
 def answer(page, row, picks, outcome):
@@ -145,6 +182,18 @@ def main(argv):
             print(f"{sum(len(s['items']) for s in page['sections'])} open rows; {len(page['answered'])} answered")
         elif len(argv) == 3 and argv[0] == "answered":
             print("\n".join(answered(json.loads(pathlib.Path(argv[1]).read_text()), argv[2])))
+        elif len(argv) == 4 and argv[0] == "trim":
+            path, archive = pathlib.Path(argv[1]), pathlib.Path(argv[2])
+            if not re.fullmatch(r"\d{4}", argv[3]):
+                raise ValueError(f"MMDD, as 1119: {argv[3]}")
+            page = json.loads(path.read_text())
+            before = len(page.get("answered", []))
+            import datetime
+            page, text = trim(page, archive.read_text() if archive.exists() else "", argv[3], datetime.date.today().isoformat())
+            page["archive"] = argv[2]
+            archive.write_text(text)
+            path.write_text(json.dumps(page, indent=1, ensure_ascii=False) + "\n")
+            print(f"moved {before - len(page['answered'])} answered lines to {argv[2]}; {len(page['answered'])} stay")
         elif len(argv) == 5 and argv[0] == "answer":
             path = pathlib.Path(argv[1])
             page = answer(json.loads(path.read_text()), argv[2], argv[3], argv[4])
