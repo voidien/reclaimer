@@ -74,6 +74,19 @@ class HintTest {
         assertEquals("hint.pack.first_drill.text", ((TranslatableContents) hint.text(id).getContents()).getKey());
     }
 
+    /** The Dust Sensor's hint names both its keys: the pulse, and the scanner view, which is on at first and could go unexplained. */
+    @Test
+    void theDustSensorHintNamesThePulseAndTheScanner() throws Exception {
+        JsonObject hint;
+        try (Reader in = new InputStreamReader(HintTest.class.getResourceAsStream("/data/void_reclaimer/void_reclaimer/hint/dust_sensor.json"),
+                StandardCharsets.UTF_8)) {
+            hint = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        List<String> keys = new ArrayList<>();
+        hint.getAsJsonObject("text").getAsJsonArray("with").forEach(arg -> keys.add(arg.getAsJsonObject().get("keybind").getAsString()));
+        assertEquals(List.of("key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"), keys);
+    }
+
     /** Each built-in hint names a built-in condition, reads back, and has its title and text lines in the lang file. */
     @Test
     void theBuiltInHintsAreWhole() throws Exception {

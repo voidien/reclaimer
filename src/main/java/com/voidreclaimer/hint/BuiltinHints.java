@@ -34,7 +34,7 @@ public final class BuiltinHints {
         map.put(FLIGHT, withKeys(FLIGHT, HintConditions.ALWAYS, HintConditions.THRUSTING, Optional.of(Milestones.AWAKENING), 0, 30,
                 "key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak", "key.void_reclaimer.toggle_dampener"));
         map.put(DUST_SENSOR, withKeys(DUST_SENSOR, HintConditions.DUST_SENSOR_FITTED, null, Optional.empty(), 10, Hint.DEFAULT_SECONDS,
-                "key.void_reclaimer.sensor_pulse"));
+                "key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"));
         map.put(TOOL, withKeys(TOOL, HintConditions.TOOL_FITTED, null, Optional.empty(), 20, Hint.DEFAULT_SECONDS,
                 "key.void_reclaimer.module_wheel"));
         map.put(TETHER, withKeys(TETHER, HintConditions.TETHERED, null, Optional.empty(), 30, Hint.DEFAULT_SECONDS,

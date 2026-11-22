@@ -5,6 +5,9 @@
     "with": [
       {
         "keybind": "key.void_reclaimer.sensor_pulse"
+      },
+      {
+        "keybind": "key.void_reclaimer.cloud_scanner"
       }
     ]
   },
