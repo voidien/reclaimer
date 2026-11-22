@@ -70,6 +70,7 @@ public final class WarmRuns {
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.DebugMenus",
+            "com.voidreclaimer.debug.RingScene",
             "com.voidreclaimer.debug.Speedway",
             "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
             "com.voidreclaimer.dust.DustSpills",
