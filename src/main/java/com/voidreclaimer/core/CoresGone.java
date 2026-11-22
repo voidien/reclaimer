@@ -72,7 +72,7 @@ public record CoresGone(Map<UUID, List<GlobalPos>> gone) {
     }
 
     /** Writes {@code at} down for {@code owner}, who is not here to have it taken off their list. */
-    static void write(MinecraftServer server, UUID owner, GlobalPos at) {
+    public static void write(MinecraftServer server, UUID owner, GlobalPos at) {
         var ledger = server.overworld();
         CoresGone was = ledger.getData(ModAttachments.CORES_GONE);
         CoresGone now = was.plus(owner, at);
@@ -82,7 +82,7 @@ public record CoresGone(Map<UUID, List<GlobalPos>> gone) {
     }
 
     /** Hands over everything written down for {@code owner} and takes it out of the ledger. */
-    static List<GlobalPos> take(MinecraftServer server, UUID owner) {
+    public static List<GlobalPos> take(MinecraftServer server, UUID owner) {
         var ledger = server.overworld();
         CoresGone was = ledger.getData(ModAttachments.CORES_GONE);
         List<GlobalPos> places = was.of(owner);
