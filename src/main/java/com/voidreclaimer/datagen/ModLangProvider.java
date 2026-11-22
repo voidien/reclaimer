@@ -1050,6 +1050,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.signal_mapper.tooltip", "Sensor module: shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("item.void_reclaimer.range_module.tooltip", "Sensor module: makes your body a moving relay, so a scout can carry the network past the last Relay. Drains energy while fitted, and passes nothing on in low power.");
         add("item.void_reclaimer.uplink_module.tooltip", "Utility module: a seat the body carries with it. Press the Uplink key to pick a shell and run it from where the body stands.");
+        add("item.void_reclaimer.seed_vault.tooltip", "Utility module: heavy. Spires near you work twice as fast while you carry it.");
         add("item.void_reclaimer.cortex.tooltip", "The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");
         // The rest of the plain items with a Replicator description and no line under their name (DescribedItem; PortalIgniterItem shows it
         // itself). The words are the Replicator's, with a number left out where a config sets it (the filter's minutes, the probe's reach).
