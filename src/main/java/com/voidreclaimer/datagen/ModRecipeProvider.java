@@ -647,6 +647,9 @@ public final class ModRecipeProvider extends RecipeProvider {
      */
     private static void components(RecipeOutput output) {
         fabricating(output, "plate", new ItemStack(ModMaterials.PLATE.get(), 2), List.of(), DustCost.of(4, 0, 0, 0), 2f, 40);
+        // First iron (the owner's answer of 2026-11-21, n1121b-first-iron): an ingot from Metallic dust alone, so the first Solar Tracker
+        // and press don't wait on a dozen wrecks. 4 Metallic, twice a plate's 2, as an ingot pressed is a sheet that counts as a plate.
+        fabricating(output, "iron_ingot", new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), List.of(), DustCost.of(4, 0, 0, 0), 2f, 40);
         fabricating(output, "motor", new ItemStack(ModMaterials.MOTOR.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.COPPER_INGOT, 2),

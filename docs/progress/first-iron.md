@@ -1,0 +1,9 @@
+## First iron from Metallic dust (2026-11-21, `first-iron`)
+The owner's answer of 2026-11-21 on the Running page row `n1121b-first-iron` (Build it: iron ingots from Metallic dust in the Fabricator). The survival run check found the gap: no dust made iron, so until the Mining Laser at Expansion iron came only from wrecks (about 1.3 ingots from a small one) or a Create drill on ore, and the first Solar Tracker (3 ingots) and press (an iron block) waited on about a dozen wrecks.
+- **The recipe:** `void_reclaimer:fabricator/iron_ingot`, one iron ingot from 4 Metallic dust, 2 energy, 40 ticks, no items in and no milestone, so it opens with the Fabricator as the plate does (`ModRecipeProvider.components`). Placeholder price.
+- **The owner asked whether 4 an ingot is balanced** (the row's note). Answered in the session: a plate costs 2 Metallic (2 for 4), and an ingot pressed is an iron sheet that counts as a plate, so anything under 2 would undercut the plate; at 4 the first dozen ingots take 48 Metallic, under a minute of flying a dense Metallic cloud (0.1 dust a block scooped) or about 8 minutes held still (0.1 a second); a Create drill on ore still makes iron for no dust once it turns. The soft spot: an ingot is 9 nuggets, so Andesite Alloys from it cost well under the 2 Metallic the owner set as an alloy's worth, which matters only if something turns items back into dust. A different price is one number.
+- `docs/progression.md`, "Decisions", has a First iron row. `docs/reachability.md` counts one more recipe (4233); its results don't change, as iron was reachable before.
+
+Tests: `FirstIronRecipeTest` (unit, new): the ingot comes from 4 Metallic alone, one at a time, with no items and no milestone; an ingot costs no less Metallic than a plate. Fault-checked: at 1 Metallic both fail.
+
+Client look: none. The recipe has the plate's shape (dust only, no items), which the Fabricator already makes.
