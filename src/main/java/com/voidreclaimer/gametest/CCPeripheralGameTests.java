@@ -192,7 +192,7 @@ public final class CCPeripheralGameTests {
             int stored = siphon.energy().receiveEnergy(1234, false);
             siphon.inventory().setStackInSlot(2, new ItemStack(ModMaterials.HIGH_PURITY_GRAPHITE.get(), 5));
             requireMethods(helper, Lookup.of(level, siphonPos), "Cloud Siphon",
-                    "getDensity", "getPower", "getSpeed", "getEnergy", "getEnergyCapacity", "getItems");
+                    "getDensity", "getPower", "getSpeed", "getStatus", "getEnergy", "getEnergyCapacity", "getItems");
             helper.assertTrue(lua.getEnergy(siphon) == stored && stored == 1234, "getEnergy " + lua.getEnergy(siphon));
             helper.assertTrue(lua.getEnergyCapacity(siphon) == siphon.energy().getMaxEnergyStored(), "getEnergyCapacity");
             Map<Integer, Map<String, Object>> items = lua.getItems(siphon);

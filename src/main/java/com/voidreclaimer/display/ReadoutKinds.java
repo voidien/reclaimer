@@ -88,7 +88,8 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.Siphon>> SIPHON = KINDS.register("siphon",
             () -> new HoloReadout<>((level, pos) -> {
                 CloudSiphonBlockEntity siphon = nearest(level, pos, CloudSiphonBlockEntity.class);
-                return siphon == null ? null : new Readouts.Siphon(siphon.density(), siphon.power(), siphon.getSpeed(), count(siphon.inventory()));
+                return siphon == null ? null : new Readouts.Siphon(siphon.density(), siphon.power(), siphon.getSpeed(), count(siphon.inventory()),
+                        siphon.state(), siphon.cloudItem() == null ? "" : siphon.cloudItem().getDescription().getString());
             }, Readouts::siphon));
 
     public static final Supplier<HoloReadout<Readouts.Electrolyzer>> ELECTROLYZER = KINDS.register("electrolyzer",
