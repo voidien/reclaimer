@@ -1,7 +1,0 @@
-## The Running page keeps recent answers; older ones go to an archive (2026-11-21, `running-page-trim`)
-The owner's go of 2026-11-21 ("Do it"): the Running Decisions page held 891 answered lines, 145 KB of its 164 KB, and every session that updates it reads the whole page first.
-- **`build.py trim PAGE.json ARCHIVE.md MMDD`** (`tools/decision-page/build.py`): moves the answered lines whose row id is dated before that day, and the undated ones from before the id rule, to the top of the archive, word for word as Markdown (`<code>` as backticks, `<b>` as bold, entities as characters), newest first under a "Moved <date>" heading. A later trim goes on top under the same header. The page then names the archive in its "Answered already" line, and `extract` reads that name back.
-- **`docs/history/running-decisions-answered.md`** (new): the first trim, 829 lines from before 11-19. A check before publishing found every moved line in it, in the page's order. The page keeps 62 (rows dated 11-19 to 11-21) and is 24 KB. The answers themselves stay in the page's database.
-- The `decision-page` skill says to trim after each pass, about a week back.
-
-Tests: `tools/decision-page/test_build.py` (two new): older and undated lines move word for word, a line dated on the day itself stays, the page names the archive through an extract, a second trim goes on top under one header; nothing old changes nothing. Fault-checked: `>=` as `>` (the day itself, caught after a test was added for it) and an archive that drops its older batches.
