@@ -65,6 +65,19 @@ public final class CrashRules {
         return closingBefore - Math.max(0.0, closingNow);
     }
 
+    /** The stamp of a body no crash has hurt yet. */
+    public static final long NEVER_HURT = -1L;
+    /**
+     * How long after a crash that hurt the {@code crashed} hint condition holds, in ticks: ten seconds, so the hint comes up with the hit
+     * still fresh, and a card already on show (a hint shows one at a time) has the time to end first.
+     */
+    public static final int HURT_HINT_TICKS = 200;
+
+    /** Whether a crash that hurt at server tick {@code stamp} ({@link #NEVER_HURT} for none) was within {@link #HURT_HINT_TICKS} of {@code now}. */
+    public static boolean hurtRecently(long stamp, long now) {
+        return stamp != NEVER_HURT && now >= stamp && now - stamp <= HURT_HINT_TICKS;
+    }
+
     /** Blocks of the {@code simulated} mod that hold a constraint between ships, in {@code void_reclaimer:crash_proof}. */
     public static final java.util.List<String> HOLDS_A_CONSTRAINT = java.util.List.of("docking_connector", "paired_docking_connector", "merging_glue",
             "physics_assembler", "rope_connector", "rope_winch", "swivel_bearing", "swivel_bearing_link_block");

@@ -7,6 +7,7 @@ import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ServerFlightHandler;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.tether.Tether;
 import java.util.Comparator;
@@ -88,6 +89,7 @@ public final class BodyCrash {
         if (!(damage > 0f)) {
             return;
         }
+        noteHurt(player);
         GForceTrack track = GForceMeter.track(player);
         if (Config.CRASH_WEARS_FIRST.get() && track != null && health > 0f) {
             // Endless damage (an addon's) would be no share at all, which the track ignores.
@@ -110,8 +112,23 @@ public final class BodyCrash {
         }
         GForceMeter.impact(player, speed / FlightStats.TICKS_PER_SECOND);
         if (event.getDamage() > 0f) {
+            noteHurt(player);
             player.hurt(player.serverLevel().damageSources().flyIntoWall(), Math.min(event.getDamage(), Float.MAX_VALUE));
         }
+    }
+
+    /**
+     * A crash is about to cost {@code player} health or wear: the {@code crashed} hint condition holds for {@link CrashRules#HURT_HINT_TICKS}.
+     * Not {@code getLastDamageSource}: with {@code crash.wearsFirst} a crash wears sections and never calls {@code hurt}, and vanilla forgets
+     * a source after 40 ticks.
+     */
+    private static void noteHurt(ServerPlayer player) {
+        player.setData(ModAttachments.LAST_HURT_BY_CRASH, (long) player.server.getTickCount());
+    }
+
+    /** Whether a crash cost {@code player} health or wear in the last {@link CrashRules#HURT_HINT_TICKS} ticks (the {@code crashed} hint condition). */
+    public static boolean hurtRecently(ServerPlayer player) {
+        return CrashRules.hurtRecently(player.getData(ModAttachments.LAST_HURT_BY_CRASH), player.server.getTickCount());
     }
 
     /** A fall vanilla will charge for is not charged again. */

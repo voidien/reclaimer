@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
@@ -14,8 +15,12 @@ import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.hint.HintData;
+import com.voidreclaimer.hint.Hints;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.registry.ModAttachments;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -24,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -101,6 +107,73 @@ public final class CrashGameTests {
             BodyCrash.heard(player, new Vec3(0.0, 0.0, usual));
             helper.assertTrue(player.isDeadOrDying(), "a burn softened the hit: it survived with " + player.getHealth());
             player.serverLevel().getEntity(TestEventListeners.WRECKS.get(player.getUUID())).discard();
+        });
+    }
+
+    /** Every built-in hint but {@code crash} is marked seen, so only it can come up, and no card is on show (the test runs the server's check by hand). */
+    private static ResourceLocation onlyTheCrashHint(ServerPlayer player) {
+        ResourceLocation crash = VoidReclaimer.id("crash");
+        Set<ResourceLocation> seen = new LinkedHashSet<>(player.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT).keySet());
+        seen.remove(crash);
+        player.setData(ModAttachments.HINTS, new HintData(seen));
+        player.setData(ModAttachments.HINT_SHOWING, Hints.Showing.NONE);
+        return crash;
+    }
+
+    /**
+     * The first crash that hurts brings the {@code crash} hint (n1121c-crash-hint): a bump under the instant limit does not, and one that
+     * hurts does, as the card on show, and once it has shown it is remembered.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrashThatHurtsBringsTheCrashHintAndABumpDoesNot(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(466_000, 300, 0), BuiltinBodies.SHIP, player -> {
+            ResourceLocation crash = onlyTheCrashHint(player);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "shown before any crash: " + Hints.showing(player));
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.115));
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "a bump at 2.3 blocks a second brought " + Hints.showing(player));
+            float health = player.getHealth();
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            helper.assertTrue(player.isAlive() && player.getHealth() < health, "the hit did not hurt: " + player.getHealth() + " of " + health);
+            Hints.check(player);
+            helper.assertTrue(crash.equals(Hints.showing(player).id()), "a crash that hurt did not bring the hint: " + Hints.showing(player));
+            helper.assertTrue(Hints.data(player).has(crash), "the hint was not remembered");
+        });
+    }
+
+    /** With {@code crash.wearsFirst} a crash may only wear a section and never hurt (it never calls {@code hurt}): the hint still comes. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
+    public static void aCrashThatOnlyWearsBringsTheCrashHint(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(466_000, 300, 400), BuiltinBodies.SHIP, player -> {
+            ResourceLocation crash = onlyTheCrashHint(player);
+            float health = player.getHealth();
+            try {
+                Config.CRASH_WEARS_FIRST.set(true);
+                BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            } finally {
+                Config.CRASH_WEARS_FIRST.set(Config.CRASH_WEARS_FIRST.getDefault());
+            }
+            helper.assertTrue(frame(player) < 1f, "the crash wore nothing: the frame is at " + frame(player));
+            helper.assertTrue(player.getHealth() == health, "the crash hurt: " + player.getHealth() + " of " + health);
+            Hints.check(player);
+            helper.assertTrue(crash.equals(Hints.showing(player).id()), "a crash that wore the frame did not bring the hint: " + Hints.showing(player));
+        });
+    }
+
+    /** Something flying into a still body (a ship's own hit on it) hurts it as a crash does, and brings the hint too. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void beingStruckBringsTheCrashHintToo(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(466_000, 300, 800), BuiltinBodies.SHIP, player -> {
+            ResourceLocation crash = onlyTheCrashHint(player);
+            float health = player.getHealth();
+            BodyCrash.struck(player, 0.0, 0.0);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "a hit that took nothing brought " + Hints.showing(player));
+            BodyCrash.struck(player, 8.0, 0.1);
+            helper.assertTrue(player.isAlive() && player.getHealth() < health, "being struck did not hurt: " + player.getHealth() + " of " + health);
+            Hints.check(player);
+            helper.assertTrue(crash.equals(Hints.showing(player).id()), "being struck did not bring the hint: " + Hints.showing(player));
         });
     }
 
