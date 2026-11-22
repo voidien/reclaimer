@@ -13,7 +13,8 @@ src/main/java/com/voidreclaimer/
 │                                 ModEntities, ModAttachments, ModDataComponents, ModMenus,
 │                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs; DescribedItem (a plain item that
 │                                 shows its item.void_reclaimer.<name>.tooltip line: the materials, and the one helper
-│                                 the parts, modules and Scrap use too)
+│                                 the parts, modules and Scrap use too); BlockItemTooltips (the same line for a block item,
+│                                 block.void_reclaimer.<name>.tooltip, from the hover event: a block item has the block's key)
 ├── network/                      CustomPacketPayload records + ModPayloads registrar; PlayerCache (what a sender last told each player, forgotten at logout and server stop)
 ├── space/                        Phase 1: dimension keys, spawn/respawn, dimension lock, zero-G, void boundary
 │   └── hold/                     bodies held in a ship's frame (the hybrid on Sable): the sweep in the ship's coordinates, holds

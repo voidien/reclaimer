@@ -88,4 +88,29 @@ class DescribedItemTextTest {
         }
         assertTrue(wrong.isEmpty(), "the described items' lines: " + wrong);
     }
+
+    /**
+     * Nothing in deep space pulls a dropped item to the player: the Matter Harvester's blocks and the Mining Laser's ore hang where the
+     * rock was (the Omen's survival run, 2026-11-22). So what says "drop" says how to get it, by the Tractor Beam's own name, and the
+     * Harvester's lines say the drops hang, since a player who has no Tractor Beam yet can still fly through them.
+     */
+    @Test
+    void aToolThatLeavesADropSaysHowToGetIt() throws IOException {
+        JsonObject lang = lang();
+        String beam = lang.get("item.void_reclaimer.tractor_beam").getAsString();
+        List<String> wrong = new ArrayList<>();
+        for (String key : List.of("item.void_reclaimer.matter_harvester.tooltip", "replicator.void_reclaimer.description.matter_harvester",
+                "item.void_reclaimer.mining_laser.tooltip")) {
+            String line = lang.get(key).getAsString();
+            if (!line.contains(beam)) {
+                wrong.add(key + " does not name the " + beam + ": " + line);
+            }
+        }
+        for (String key : List.of("item.void_reclaimer.matter_harvester.tooltip", "replicator.void_reclaimer.description.matter_harvester")) {
+            if (!lang.get(key).getAsString().contains("hang where the rock was")) {
+                wrong.add(key + " does not say the drops hang where the rock was");
+            }
+        }
+        assertTrue(wrong.isEmpty(), "a drop's lines: " + wrong);
+    }
 }

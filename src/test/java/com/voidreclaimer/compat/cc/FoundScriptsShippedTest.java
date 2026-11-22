@@ -249,6 +249,24 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void worthIsOnTheShipKindBesideLedgerFromTheForestTradeLog() {
+        FoundScripts.Script worth = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/3/worth.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), worth.kind());
+        assertEquals(3, worth.order(), "log 3 of the ship kind is The Forest Trade, which the program's comment names");
+    }
+
+    @Test
+    void worthFindsInventoriesByCcsOwnTypeAndCallsOnlyWhatAnInventoryOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/3/worth.lua");
+        assertTrue(program.contains("peripheral.find(\"inventory\")"), "it finds every chest and other inventory by CC's own generic type");
+        // CC's own inventory peripheral is in a jar the unit tests do not load, so these are its documented methods and stack keys, by name
+        Set<String> called = all(Pattern.compile("\\bstore\\.(\\w+)"), program);
+        assertEquals(Set.of("list"), called, "the program asks an inventory for what it holds, and nothing else");
+        assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "worth.lua calls what an inventory lacks");
+        assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
+    }
+
+    @Test
     void deskIsOnTheShipKindBesideManifestFromTheManifestLog() {
         FoundScripts.Script desk = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/desk.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), desk.kind());
