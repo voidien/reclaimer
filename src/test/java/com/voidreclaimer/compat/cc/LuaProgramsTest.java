@@ -40,8 +40,10 @@ class LuaProgramsTest {
     private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
     private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
     private static final String STOWAGE_FILE = FOUND + "ship/7/stowage.lua";
+    private static final String WORTH_FILE = FOUND + "ship/3/worth.lua";
     private static final String STOKE_FILE = FOUND + "ship/2/stoke.lua";
     private static final String DESK_FILE = FOUND + "ship/7/desk.lua";
+    private static final String SHORT_FILE = FOUND + "ship/1/short.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -3284,6 +3286,81 @@ class LuaProgramsTest {
         assertEquals(List.of("ERR: stowage: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 
+    /** The one call of {@code worth} that is broken on purpose: the last line asks for a name with two letters the wrong way round. */
+    private static final String WORTH_BROKEN = "pluarl(total, \"emerald\")";
+    private static final String WORTH_FIXED = "plural(total, \"emerald\")";
+
+    private static LuaRun.Result worth(String source, String stores) {
+        return LuaRun.run(STOWAGE + stores, "worth.lua", source);
+    }
+
+    /**
+     * The seventh script broken on purpose, of a seventh kind: {@code worth} prints every line of its list right, and then its last line calls a global
+     * nobody defined, a word with two letters swapped. The error says so ("attempt to call global 'pluarl' (a nil value)"), so the file's own hint, to
+     * read the line it stops at for a name that nothing made, finds it. The unfixed and the mended file run side by side, and the mend swaps the two
+     * letters back and changes nothing else. The same three stacks as {@code stowage}, in a chest of the same size, so the two scripts read alike.
+     */
+    @Test
+    void worthIsBrokenOnPurposeByATypoInTheLastLineAndWorksOnceThatNameIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(WORTH_FILE));
+        assertEquals(1, broken.split("pluarl", -1).length - 1, "the misspelt name is in the file once, and the header does not give it away");
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(WORTH_BROKEN), -1).length - 1, "the call that uses it is in the file once");
+        String chest = """
+                __stores["minecraft:chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:oak_log", count = 64 },
+                  [2] = { name = "minecraft:diamond", count = 3 },
+                  [27] = { name = "minecraft:wheat_seeds", count = 8 },
+                } }
+                """;
+        LuaRun.Result unfixed = worth(broken, chest);
+        assertTrue(unfixed.error() != null && unfixed.error().matches("(?s)worth\\.lua:\\d+: attempt to call global 'pluarl' \\(a nil value\\).*"),
+                "the file as found stops with an error naming the misspelt global: " + unfixed.error());
+        assertEquals(List.of(
+                "  64 minecraft:oak_log at 1 each: 64 emeralds",
+                "  3 minecraft:diamond at 12 each: 36 emeralds",
+                "  8 minecraft:wheat_seeds: not on the list"), unfixed.out(), "every line of the list is on the screen before the last line stops it, and the sum is not");
+        String fixed = broken.replace(WORTH_BROKEN, WORTH_FIXED);
+        assertEquals(broken.length(), fixed.length(), "the mend swaps two letters and nothing else");
+        LuaRun.Result mended = worth(fixed, chest);
+        assertNull(mended.error());
+        assertEquals(List.of(
+                "  64 minecraft:oak_log at 1 each: 64 emeralds",
+                "  3 minecraft:diamond at 12 each: 36 emeralds",
+                "  8 minecraft:wheat_seeds: not on the list",
+                "Worth: 100 emeralds."), mended.out(), "what is not on the list is said and left out of the sum");
+    }
+
+    @Test
+    void worthMendedAddsAKindUpOverEveryStoreTheDearestLineFirstAndSaysWhatIsNotOnTheList() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(WORTH_FILE)).replace(WORTH_BROKEN, WORTH_FIXED);
+        assertEquals(List.of("Worth: 0 emeralds."), worth(fixed, "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }").out(), "an empty store is worth nothing and says so");
+        assertEquals(List.of("  1 minecraft:emerald at 1 each: 1 emerald", "Worth: 1 emerald."),
+                worth(fixed, "__stores[\"minecraft:chest_0\"] = { size = 1, items = { [1] = { name = \"minecraft:emerald\", count = 1 } } }").out(), "one emerald is one emerald, not plural");
+        assertEquals(List.of("  3 minecraft:apple: not on the list", "Worth: 0 emeralds."),
+                worth(fixed, "__stores[\"minecraft:chest_0\"] = { size = 9, items = { [4] = { name = \"minecraft:apple\", count = 3 } } }").out(), "a store of things not on the list is worth nothing, and each is said");
+        assertEquals(List.of(
+                "  8 minecraft:iron_ingot at 2 each: 16 emeralds",
+                "  16 minecraft:oak_log at 1 each: 16 emeralds",
+                "  1 minecraft:gold_ingot at 5 each: 5 emeralds",
+                "  4 minecraft:apple: not on the list",
+                "  20 minecraft:cobblestone: not on the list",
+                "Worth: 37 emeralds."), worth(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:oak_log", count = 10 },
+                  [5] = { name = "minecraft:iron_ingot", count = 5 },
+                  [27] = { name = "minecraft:cobblestone", count = 20 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [1] = { name = "minecraft:oak_log", count = 6 },
+                  [2] = { name = "minecraft:iron_ingot", count = 3 },
+                  [3] = { name = "minecraft:gold_ingot", count = 1 },
+                  [9] = { name = "minecraft:apple", count = 4 },
+                } }
+                """).out(), "a kind is added up over its slots and its stores, the line worth the most first and equal lines by name, then what is not on the list by name");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "worth.lua", fixed);
+        assertEquals(List.of("ERR: worth: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
+    }
+
     /** The line of {@code stoke} the mend goes under: the top of the loop, where the file as found has no wait. */
     private static final String STOKE_LOOP = "while not limit or count < limit do\n";
     private static final String STOKE_WAIT = "  os.pullEvent(\"redstone\")\n";
@@ -3489,5 +3566,99 @@ class LuaProgramsTest {
         String fixed = deskMended();
         assertEquals(List.of(DESK_START), desk(fixed, "{ { \"key\", \"left\" }, { \"timer\", \"left\" }, { \"redstone\" }, { \"peripheral\", \"left\" } }",
                 "{ left = { label = \"Old\", entries = { \"a\" } } }").out(), "a disk that was in the drive when it started is not said, and no other event is a disk");
+    }
+
+    /** The one line of {@code short} that is broken on purpose: it keeps the number as it was typed, which is text, and compares with it. */
+    private static final String SHORT_BROKEN = "  limit = (...)\n";
+    private static final String SHORT_FIXED = "  limit = tonumber((...))\n";
+
+    private static LuaRun.Result shortOf(String source, String stores, String... args) {
+        return LuaRun.run(STOWAGE + stores, "short.lua", source, args);
+    }
+
+    /** Four stacks in one chest of 27 slots, in the slots the other store scripts use: logs are enough, the other three are short. */
+    private static final String SHORT_CHEST = """
+            __stores["minecraft:chest_0"] = { size = 27, items = {
+              [1] = { name = "minecraft:oak_log", count = 64 },
+              [2] = { name = "minecraft:iron_ingot", count = 12 },
+              [3] = { name = "minecraft:diamond", count = 3 },
+              [27] = { name = "minecraft:wheat_seeds", count = 8 },
+            } }
+            """;
+
+    /**
+     * The eighth script broken on purpose, of the last kind on the list: {@code short} checks that the number it was given is whole digits, which it
+     * is, and then keeps the digits as they were typed, which is text. With no number it counts short of sixty-four and works. With one it prints its
+     * first line, which can say a string, and stops at the first comparison of a count with the limit: "attempt to compare number with string". The
+     * file's own hint says two things are put side by side that are not the same kind of thing. The unfixed and the mended file run side by side, and
+     * the mend wraps the one name in a conversion and changes nothing else.
+     */
+    @Test
+    void shortIsBrokenOnPurposeByATypedNumberKeptAsTextAndWorksOnceItIsMadeANumber() throws IOException {
+        String broken = Files.readString(ROOT.resolve(SHORT_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(SHORT_BROKEN), -1).length - 1, "the line that keeps the number is in the file once");
+        assertEquals(0, broken.split("tonumber", -1).length - 1, "the file as found never converts anything, and its header does not name the call that does");
+        LuaRun.Result alone = shortOf(broken, SHORT_CHEST);
+        assertNull(alone.error(), "left without a number it works, as the header says");
+        assertEquals(List.of(
+                "Short of 64:",
+                "  3 minecraft:diamond, 61 short",
+                "  8 minecraft:wheat_seeds, 56 short",
+                "  12 minecraft:iron_ingot, 52 short",
+                "3 kinds short of 64."), alone.out(), "a stack of 64 is not short of 64");
+        LuaRun.Result unfixed = shortOf(broken, SHORT_CHEST, "50");
+        assertTrue(unfixed.error() != null && unfixed.error().matches("(?s)short\\.lua:\\d+: attempt to compare number with string.*"),
+                "the file as found stops with an error that says a number was compared with a string: " + unfixed.error());
+        assertEquals(List.of("Short of 50:"), unfixed.out(), "the line that says the number can use the text, so it is on the screen before the first comparison stops it");
+        String fixed = broken.replace(SHORT_BROKEN, SHORT_FIXED);
+        assertEquals(10, fixed.length() - broken.length(), "the mend wraps the name in tonumber( ) and changes nothing else");
+        LuaRun.Result mended = shortOf(fixed, SHORT_CHEST, "50");
+        assertNull(mended.error());
+        assertEquals(List.of(
+                "Short of 50:",
+                "  3 minecraft:diamond, 47 short",
+                "  8 minecraft:wheat_seeds, 42 short",
+                "  12 minecraft:iron_ingot, 38 short",
+                "3 kinds short of 50."), mended.out(), "the same list, short of the number that was typed");
+    }
+
+    @Test
+    void shortMendedAddsAKindUpOverEveryStoreTheFewestFirstAndSaysWhenNothingIsShort() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(SHORT_FILE)).replace(SHORT_BROKEN, SHORT_FIXED);
+        String empty = "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }";
+        assertEquals(List.of("Short of 64:", "Nothing is short of 64."), shortOf(fixed, empty).out(), "an empty store has nothing short in it, and says so");
+        assertEquals(List.of("Short of 1:", "Nothing is short of 1."), shortOf(fixed, SHORT_CHEST, "1").out(), "no count is under one");
+        assertEquals(List.of("Short of 0:", "Nothing is short of 0."), shortOf(fixed, SHORT_CHEST, "0").out(), "no count is under nothing");
+        assertEquals(List.of("Short of 13:", "  3 minecraft:diamond, 10 short", "  8 minecraft:wheat_seeds, 5 short", "  12 minecraft:iron_ingot, 1 short", "3 kinds short of 13."),
+                shortOf(fixed, SHORT_CHEST, "13").out(), "twelve is short of thirteen by one");
+        assertEquals(List.of("Short of 4:", "  3 minecraft:diamond, 1 short", "1 kind short of 4."), shortOf(fixed, SHORT_CHEST, "4").out(), "one kind is one kind, and a count equal to the number is not short");
+        assertEquals(List.of("Short of 3:", "Nothing is short of 3."), shortOf(fixed, SHORT_CHEST, "3").out(), "three is not short of three");
+        assertEquals(List.of(
+                "Short of 64:",
+                "  8 minecraft:apple, 56 short",
+                "  8 minecraft:bread, 56 short",
+                "  8 minecraft:coal, 56 short",
+                "3 kinds short of 64."), shortOf(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [2] = { name = "minecraft:coal", count = 8 },
+                  [3] = { name = "minecraft:apple", count = 5 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [1] = { name = "minecraft:bread", count = 8 },
+                  [9] = { name = "minecraft:apple", count = 3 },
+                } }
+                """).out(), "a kind is added up over its slots and its stores before it is judged, and equal counts go by name");
+    }
+
+    @Test
+    void shortMendedTakesOnlyWholeDigitsForANumberAndNeedsAStore() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(SHORT_FILE)).replace(SHORT_BROKEN, SHORT_FIXED);
+        for (String bad : new String[] {"abc", "1.5", "-3", "12x", ""}) {
+            assertEquals(List.of("ERR: Use: short [number]"), shortOf(fixed, SHORT_CHEST, bad).out(), "'" + bad + "' is not a number to count short of");
+        }
+        assertEquals(List.of("Short of 7:", "  3 minecraft:diamond, 4 short", "1 kind short of 7."), shortOf(fixed, SHORT_CHEST, "007").out(), "leading zeros are still a number, and it is said as one");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "short.lua", fixed);
+        assertEquals(List.of("ERR: short: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 }

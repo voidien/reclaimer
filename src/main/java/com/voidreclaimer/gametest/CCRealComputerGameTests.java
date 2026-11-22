@@ -97,6 +97,8 @@ public final class CCRealComputerGameTests {
     private static final int STOKE_MENDED_COMPUTER = 5_226_091;
     private static final int DESK_FOUND_COMPUTER = 5_226_092;
     private static final int DESK_MENDED_COMPUTER = 5_226_093;
+    private static final int WORTH_FOUND_COMPUTER = 5_226_094;
+    private static final int WORTH_MENDED_COMPUTER = 5_226_095;
     private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
@@ -1585,6 +1587,65 @@ public final class CCRealComputerGameTests {
         });
     }
 
+    /** A real chest at {@code at} holding oak logs and diamonds in its first two slots and seeds in its last one, nothing else (the unit test's three stacks). */
+    private static void worthChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        fill(level, at, new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code worth}, broken on purpose (ship log 3, "The Forest Trade"), run by two real computers, each beside a real chest holding the
+     * same three stacks. CC's own {@code inventory} peripheral gives the program the chest's {@code list()}: the file as found prints every line of the
+     * list, oak logs, diamonds and the seeds that are not on its price list, and then stops with CC's own error for calling a name nobody defined
+     * ({@code pluarl}) where it should say what the stock is worth. The same file with the two letters put right says "Worth: 100 emeralds." That is the
+     * break and the mend the unit test runs on CC's VM, here on CC's real one with a real peripheral, so the shipped file is known to be broken the way
+     * the player will find it and mendable by the one edit the header points at.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_worth")
+    public static void aRealComputerRunsWorthAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneSaysWhatItIsWorth(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(440_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            worthChest(level, foundAt.east());
+            worthChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + WORTH_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/3/worth.lua");
+                String broken = "pluarl(total, \"emerald\")";
+                String text = read(before, "worth.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no call for the test to mend");
+                write(before, "worth.lua", text.replace(broken, "plural(total, \"emerald\")"));
+                found = startComputerWith(helper, level, foundAt, WORTH_FOUND_COMPUTER, startup("worth"), "void_reclaimer/ship/3/worth.lua");
+                mended = startComputerWith(helper, level, mendedAt, WORTH_MENDED_COMPUTER, startup("worth"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                List<String> list = List.of("  64 minecraft:oak_log at 1 each: 64 emeralds", "  3 minecraft:diamond at 12 each: 36 emeralds", "  8 minecraft:wheat_seeds: not on the list");
+                helper.assertTrue(asFound.size() >= 4 && asFound.subList(0, 3).equals(list)
+                        && asFound.get(3).matches("/?worth\\.lua:\\d+: attempt to call global 'pluarl' \\(a nil value\\)")
+                        && asFound.stream().noneMatch(line -> line.startsWith("Worth:")),
+                        "the file as found did not print its list and stop with an error naming the misspelt global, before it said what the stock is worth: " + asFound);
+                helper.assertTrue(said.equals(List.of(list.get(0), list.get(1), list.get(2), "Worth: 100 emeralds.")),
+                        "the mended file did not say what the three stacks are worth: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
     /**
      * The found script {@code stoke}, broken on purpose (ship log 2, "The Furnaces"), run by two real computers beside a signal that comes and goes
      * (a redstone block put in place and taken away every fourth tick, from the computers' east). The file as found looks at the sides again and again
@@ -2234,5 +2295,67 @@ public final class CCRealComputerGameTests {
     private static RailgunCatcherBlockEntity placeCatcher(ServerLevel level, BlockPos at) {
         level.setBlock(at, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
         return (RailgunCatcherBlockEntity) level.getBlockEntity(at);
+    }
+
+    private static final int SHORT_FOUND_COMPUTER = 5_226_096;
+    private static final int SHORT_MENDED_COMPUTER = 5_226_097;
+
+    /** A real chest at {@code at} holding logs, iron and diamonds in its first three slots and seeds in its last one, nothing else (the unit test's four stacks). */
+    private static void shortChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        fill(level, at, new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.IRON_INGOT, 12), new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code short}, broken on purpose (ship log 1, "The Count"), run by two real computers, each beside a real chest holding the same
+     * four stacks and each told {@code short 50}. A program's arguments are text, and the file as found checks that the number is digits and then keeps
+     * the digits as text: it prints its first line and stops at the first comparison of a count with it, with CC's own error ("attempt to compare number
+     * with string") and none of the list. The same file with the one name wrapped in {@code tonumber} lists the three kinds there are fewer than fifty of,
+     * the fewest first. That is the break and the mend the unit test runs on CC's VM, here on CC's real one with a real peripheral and real arguments, so
+     * the shipped file is known to be broken the way the player will find it and mendable by the one edit the header points at.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_short")
+    public static void aRealComputerRunsShortAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneListsWhatIsShort(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(443_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            shortChest(level, foundAt.east());
+            shortChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + SHORT_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/1/short.lua");
+                String broken = "  limit = (...)\n";
+                String text = read(before, "short.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "short.lua", text.replace(broken, "  limit = tonumber((...))\n"));
+                found = startComputerWith(helper, level, foundAt, SHORT_FOUND_COMPUTER, startup("short 50"), "void_reclaimer/ship/1/short.lua");
+                mended = startComputerWith(helper, level, mendedAt, SHORT_MENDED_COMPUTER, startup("short 50"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                helper.assertTrue(asFound.size() >= 2 && asFound.get(0).equals("Short of 50:")
+                        && asFound.get(1).matches("/?short\\.lua:\\d+: attempt to compare number with string")
+                        && asFound.stream().noneMatch(line -> line.startsWith("  ") || line.contains("kinds short")),
+                        "the file as found did not say what it counts short of and stop with an error that compares a number with a string, before it listed anything: " + asFound);
+                helper.assertTrue(said.equals(List.of("Short of 50:", "  3 minecraft:diamond, 47 short", "  8 minecraft:wheat_seeds, 42 short",
+                        "  12 minecraft:iron_ingot, 38 short", "3 kinds short of 50.")),
+                        "the mended file did not list the three kinds there are fewer than fifty of, the fewest first: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
     }
 }
