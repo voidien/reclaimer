@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * with the shaft and remembers its old count, but it launches nothing. Kept so old worlds load and the blocks can be
  * picked up.
  */
-public class MassDriverBaseBlockEntity extends KineticBlockEntity {
+public class MassDriverBaseBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
     private float progress;
     private int launches;
 
@@ -38,6 +38,17 @@ public class MassDriverBaseBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
+    }
+
+    /** Create's goggles: what Create says of its shaft, then {@link LegacyGoggles} (it is inert, and its old count if it has one). */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
+    }
+
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        LegacyGoggles.base(lines, launches);
     }
 
     @Override

@@ -90,6 +90,20 @@ class ReadoutsTest {
         assertEquals(3, Readouts.device(new Readouts.Device("Both", 5, 10, "Water", 5, 10)).size());
     }
 
+    /** A wall display says what a Cloud Siphon makes, or why it makes nothing, as its goggles do (t1121a-siphon-status-elsewhere). */
+    @Test
+    void aSiphonReadoutSaysWhatItMakesOrWhyItStands() {
+        assertEquals(List.of("CLOUD SIPHON", "Making Silicon Grit", "Density 80%", "Power 100%", "Speed 64.0 RPM", "Holding 3 items"),
+                Readouts.siphon(new Readouts.Siphon(0.8, 1, 64, 3, "making", "Silicon Grit")));
+        assertEquals("Making", Readouts.siphon(new Readouts.Siphon(0.8, 1, 64, 0, "making", "")).get(1), "no name, no stray space");
+        assertEquals("Idle: no cloud", Readouts.siphon(new Readouts.Siphon(0, 1, 64, 0, "no_cloud", "")).get(1));
+        assertEquals("Idle: dust too thin", Readouts.siphon(new Readouts.Siphon(0.2, 1, 64, 0, "thin", "Silicon Grit")).get(1));
+        assertEquals("Idle: no power", Readouts.siphon(new Readouts.Siphon(0.8, 0, 0, 0, "no_power", "Silicon Grit")).get(1));
+        assertEquals("Waiting: output full", Readouts.siphon(new Readouts.Siphon(0.8, 1, 64, 36, "full", "Silicon Grit")).get(1));
+        assertEquals("Idle", Readouts.siphon(new Readouts.Siphon(0.8, 1, 64, 0, "a word from a later version", "")).get(1),
+                "a word it does not know is still a line, not a crash");
+    }
+
     @Test
     void theCloudReadoutSaysClearSpaceOutsideACloud() {
         assertEquals(List.of("DUST CLOUD", "Clear space"), Readouts.cloud(new Readouts.Cloud("", 0)));
@@ -104,7 +118,10 @@ class ReadoutsTest {
         String name = "a name of twenty four ch";
         fits(Readouts.helm(new Readouts.Helm(true, most, big, 359, -90, -180, big, big, most, most)));
         fits(Readouts.thruster(new Readouts.Thruster(1, big, "Energy " + most + " / " + most + " FE")));
-        fits(Readouts.siphon(new Readouts.Siphon(1, 1, big, most)));
+        fits(Readouts.siphon(new Readouts.Siphon(1, 1, big, most, "making", "Silicon Grit Of Twenty Four Ch")));
+        for (String state : List.of("no_cloud", "thin", "no_power", "full", "a word from a later version")) {
+            fits(Readouts.siphon(new Readouts.Siphon(1, 1, big, most, state, "")));
+        }
         fits(Readouts.electrolyzer(new Readouts.Electrolyzer(1, big, most, most, most, most)));
         fits(Readouts.spinner(new Readouts.Spinner(1, big, 64, 64)));
         fits(Readouts.launch(new Readouts.Launch(true, 1, most, big, true)));
