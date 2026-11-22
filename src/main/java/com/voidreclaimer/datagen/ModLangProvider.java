@@ -1770,6 +1770,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.siphon.thin", "Idle: dust too thin, it needs %s%% or more");
         add("goggles.void_reclaimer.siphon.no_power", "Idle: no power, give it a shaft or Forge Energy");
         add("goggles.void_reclaimer.siphon.full", "Waiting: the output is full, take items out");
+        add("goggles.void_reclaimer.legacy.inert", "Inert: the Launch Complex replaced it");
+        add("goggles.void_reclaimer.legacy.fired", "Payloads fired: %s");
+        add("goggles.void_reclaimer.legacy.stuck", "Nothing takes them out now: break the block");
         add(com.voidreclaimer.energy.EnergyLine.KEY, "Energy: %s / %s FE");
         add("goggles.void_reclaimer.water", "Water");
         add("goggles.void_reclaimer.oxygen", "Oxygen");

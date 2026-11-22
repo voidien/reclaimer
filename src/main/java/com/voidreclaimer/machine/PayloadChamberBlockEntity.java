@@ -14,7 +14,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * The Payload Chamber holds the payloads waiting for the Mass Driver below it. Belts, funnels, arms and hoppers insert
  * (payload items only); only the driver takes them out.
  */
-public class PayloadChamberBlockEntity extends BlockEntity implements net.minecraft.world.Clearable {
+public class PayloadChamberBlockEntity extends BlockEntity
+        implements net.minecraft.world.Clearable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     public static final int SLOTS = 2;
     public static final int SLOT_LIMIT = 16;
 
@@ -32,6 +33,10 @@ public class PayloadChamberBlockEntity extends BlockEntity implements net.minecr
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            // The goggles show what it holds, which a client has only when it is sent: every change is one, as the Heater's are.
+            if (level != null && !level.isClientSide) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
         }
     };
     private final IItemHandler handler = new Handler();
@@ -69,6 +74,35 @@ public class PayloadChamberBlockEntity extends BlockEntity implements net.minecr
             }
         }
         return -1;
+    }
+
+    /** Create's goggles: that it is inert, what it holds and that only breaking it takes that out, in the lines of {@link #addMachineLines}. */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        LegacyGoggles.inert(lines);
+        boolean holding = false;
+        for (int slot = 0; slot < SLOTS; slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            MachineGoggles.items(lines, stack);
+            holding |= !stack.isEmpty();
+        }
+        LegacyGoggles.stuck(lines, holding);
+    }
+
+    /** The client gets what the goggles show: the payloads held. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
