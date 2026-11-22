@@ -133,6 +133,14 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
         return Optional.of(new JumpPlaces(next, known, unreadMarks));
     }
 
+    /**
+     * With no marks and no known places, which is what the player's list shows empty. The marks that could not be read stay, as saved
+     * (extensibility rule 9): the player never sees them, and a clear that threw them away would lose a mark a later version can read.
+     */
+    public JumpPlaces cleared() {
+        return new JumpPlaces(List.of(), List.of(), unreadMarks);
+    }
+
     /** Without the mark named {@code name}; the same when there is none. */
     public JumpPlaces withoutMark(String name) {
         int at = indexOf(name);

@@ -65,6 +65,22 @@ class JumpPlacesTest {
     }
 
     @Test
+    void clearingEmptiesWhatThePlayerSeesAndKeepsAMarkNoOneCanReadNow() {
+        ResourceKey<Level> gone = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("gone_mod", "hollow"));
+        JumpPlaces places = JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Hollow", gone, new Vec3(5, 6, 7)), 32).orElseThrow()
+                .withKnown(new JumpPlaces.Known(VoidReclaimer.id("station"), UUID.randomUUID(), SPACE, "Dock", Vec3.ZERO));
+        var json = JumpPlaces.CODEC.encodeStart(JsonOps.INSTANCE, places).getOrThrow();
+        json.getAsJsonObject().getAsJsonArray("marks").add("not a mark");
+        JumpPlaces read = JumpPlaces.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(gone, read.mark("hollow").orElseThrow().dimension(), "a mark in a dimension no mod has now is kept as named");
+        JumpPlaces cleared = read.cleared();
+        assertTrue(cleared.marks().isEmpty() && cleared.known().isEmpty(), "the list the player sees is empty after a clear: " + cleared);
+        assertEquals(read.unreadMarks(), cleared.unreadMarks(), "a mark that cannot be read is kept as saved, not thrown away by a clear");
+        var again = JumpPlaces.CODEC.encodeStart(JsonOps.INSTANCE, cleared).getOrThrow();
+        assertEquals("not a mark", again.getAsJsonObject().getAsJsonArray("marks").get(0).getAsString(), "and it is written back");
+    }
+
+    @Test
     void aNameIsKeptCleanAndOneWithNothingLeftIsRefused() {
         assertEquals("Home base", JumpPlaces.cleanName("  Home\u00a7a base\n "));
         assertEquals("", JumpPlaces.cleanName(" \u00a7 \t"));
