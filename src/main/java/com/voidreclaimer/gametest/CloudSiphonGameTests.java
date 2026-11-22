@@ -4,6 +4,8 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.CollectorPowerEvent;
+import com.voidreclaimer.compat.cc.MachinePeripheral;
+import com.voidreclaimer.display.ReadoutKinds;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.RawItems;
@@ -352,6 +354,37 @@ public final class CloudSiphonGameTests {
             tick(siphon, 64f, 25);
             String full = goggleLine(level, siphon, client).getKey();
             helper.assertTrue(full.equals("goggles.void_reclaimer.siphon.full"), "a siphon with a full output said " + full);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer and a wall display are told what the goggles say: CC's {@code getStatus()} and the first line of the holo readout follow a
+     * siphon from working, to standing with no power, to standing with a full output (t1121a-siphon-status-elsewhere).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSiphonTellsAComputerAndAWallDisplayWhatItMakesAndWhyItStands(GameTestHelper helper) {
+        inCloud(helper, -2, (level, pos, raw) -> {
+            CloudSiphonBlockEntity siphon = place(level, pos);
+            MachinePeripheral lua = new MachinePeripheral();
+
+            tick(siphon, 64f, TICKS);
+            helper.assertTrue("making".equals(lua.getStatus(siphon)), "a working siphon told a computer " + lua.getStatus(siphon));
+            List<String> making = ReadoutKinds.SIPHON.get().lines(level, pos);
+            helper.assertTrue(making.size() > 1 && making.get(1).equals("Making " + raw.getDescription().getString()), "a wall display said " + making);
+
+            tick(siphon, 0f, 25);
+            helper.assertTrue("no_power".equals(lua.getStatus(siphon)), "a siphon with no shaft told a computer " + lua.getStatus(siphon));
+            List<String> unpowered = ReadoutKinds.SIPHON.get().lines(level, pos);
+            helper.assertTrue(unpowered.size() > 1 && unpowered.get(1).equals("Idle: no power"), "a wall display said " + unpowered);
+
+            for (int slot = 0; slot < CloudSiphonBlockEntity.SLOTS; slot++) {
+                siphon.inventory().setStackInSlot(slot, new ItemStack(raw, raw.getDefaultMaxStackSize()));
+            }
+            tick(siphon, 64f, 25);
+            helper.assertTrue("full".equals(lua.getStatus(siphon)), "a siphon with a full output told a computer " + lua.getStatus(siphon));
+            List<String> full = ReadoutKinds.SIPHON.get().lines(level, pos);
+            helper.assertTrue(full.size() > 1 && full.get(1).equals("Waiting: output full"), "a wall display said " + full);
             helper.succeed();
         });
     }
