@@ -319,6 +319,18 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug jumpcheck}: a dry run of {@code player}'s jump to a place they know ({@code Jumps.check}): every rule's fact, what a start would
+     * say, the far end, the spot it would land at and the riders. Nothing is spooled or paid. Gives 1 when a pilot's start would spool, else 0.
+     */
+    private static int jumpCheck(CommandSourceStack source, ServerPlayer player, String place) {
+        var check = com.voidreclaimer.ship.jump.Jumps.check(player, place);
+        for (String line : check.lines()) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return check.refusals().isEmpty() ? 1 : 0;
+    }
+
     private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
         var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
         source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
@@ -1085,6 +1097,10 @@ public final class ModCommands {
                         .then(Commands.literal("jumpstop")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> jumpStop(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("jumpcheck")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "place"))))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
