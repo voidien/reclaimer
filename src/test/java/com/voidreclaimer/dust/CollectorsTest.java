@@ -35,6 +35,21 @@ class CollectorsTest {
     }
 
     @Test
+    void aPlayersCarryIsKeptBetweenStepsPerOutputAndSeparateFromAnotherPlayers() {
+        var a = java.util.UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000c1");
+        var b = java.util.UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000c2");
+        var grains = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "metallic_grains");
+        var ice = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ice_chunk");
+        assertEquals(0, Collectors.step(a, grains, 0.6f).whole(), "less than one item so far");
+        Collectors.Step second = Collectors.step(a, grains, 0.6f);
+        assertEquals(1, second.whole(), "the first step's 0.6 was kept");
+        assertEquals(0.2f, second.carry(), 1e-6f);
+        assertEquals(0, Collectors.step(b, grains, 0.9f).whole(), "another player has carried nothing (a's 0.2 would make it 1)");
+        assertEquals(0, Collectors.step(a, ice, 0.9f).whole(), "another output has carried nothing (grains' 0.2 would make it 1)");
+        assertEquals(1, Collectors.step(a, ice, 0.2f).whole(), "and keeps its own 0.9");
+    }
+
+    @Test
     void producedScalesWithYieldAndMultiplier() {
         assertEquals(3f, Collectors.produced(2f, 1.5f, 1.0), 1e-6f);
         assertEquals(1f, Collectors.produced(2f, 1.0f, 0.5), 1e-6f);
