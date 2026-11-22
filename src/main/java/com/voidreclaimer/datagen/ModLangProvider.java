@@ -1060,6 +1060,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.launcher_coil.tooltip", "Goes in a Probe Launcher, which holds twelve: each coil sends a probe farther, and a little faster.");
         add("item.void_reclaimer.shield_cell.tooltip", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. It doesn't stack, so a load wants a vessel with a hold.");
         add("item.void_reclaimer.portal_igniter.tooltip", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
+        // The Running Lights' hand use and the Remote Shells, which had no line anywhere (ModuleItem and RemoteShellItem show them through DescribedItem).
+        add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
+        add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.ship_shell.tooltip", "A folded Frigate shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.shuttle_shell.tooltip", "A folded Shuttle shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.titan_shell.tooltip", "A folded Titan shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");

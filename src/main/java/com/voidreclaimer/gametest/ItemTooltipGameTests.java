@@ -77,6 +77,35 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Running Lights say what using them in the hand does, above the pattern they are set to; the Remote Shells (a link item that
+     * took no line before) each show theirs.
+     */
+    @GameTest(template = "empty")
+    public static void theRunningLightsAndTheRemoteShellsShowWhatTheyAreFor(GameTestHelper helper) {
+        shows(helper, ModItems.RUNNING_LIGHTS.get(), "running_lights");
+        List<Component> lights = tooltip(ModItems.RUNNING_LIGHTS.get());
+        int said = -1;
+        int pattern = -1;
+        for (int i = 0; i < lights.size(); i++) {
+            if (lights.get(i).getContents() instanceof TranslatableContents translatable) {
+                if (translatable.getKey().equals("item.void_reclaimer.running_lights.tooltip")) {
+                    said = i;
+                } else if (translatable.getKey().equals("tooltip.void_reclaimer.module.light_pattern")) {
+                    pattern = i;
+                }
+            }
+        }
+        helper.assertTrue(said >= 0 && pattern > said, "the Running Lights' line is not above their pattern: " + lights);
+        shows(helper, ModItems.DRONE_SHELL.get(), "drone_shell");
+        shows(helper, ModItems.MECH_SHELL.get(), "mech_shell");
+        shows(helper, ModItems.SHIP_SHELL.get(), "ship_shell");
+        shows(helper, ModItems.SHUTTLE_SHELL.get(), "shuttle_shell");
+        shows(helper, ModItems.TITAN_SHELL.get(), "titan_shell");
+        shows(helper, ModItems.COLOSSUS_SHELL.get(), "colossus_shell");
+        helper.succeed();
+    }
+
     /** A material with no line of its own adds nothing under its name. */
     @GameTest(template = "empty")
     public static void aMaterialWithNoLineShowsOnlyItsName(GameTestHelper helper) {
