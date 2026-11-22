@@ -25,14 +25,14 @@ import org.junit.jupiter.api.Test;
  */
 class DescribedItemTextTest {
     /**
-     * The items whose line this keeps: what a player holds in the first hours, then the tool, sensor and link modules that show no stats
-     * line saying what they do, the Cortex, and the plain items of the late game (the Ion Shield Upgrade, the Filter Cartridge, the probe
+     * The items whose line this keeps: what a player holds in the first hours, then the tool, sensor, link and utility modules that show no stats
+     * line saying what they do (the Seed Vault too), the Cortex, and the plain items of the late game (the Ion Shield Upgrade, the Filter Cartridge, the probe
      * parts, the Shield Cell) and the Portal Igniter, then the Running Lights and the six Remote Shells.
      */
     private static final List<String> DESCRIBED = List.of("relic_scrap", "plate", "motor", "circuit", "power_cell", "superconductor", "void_alloy",
             "carbon_flakes", "metallic_grains", "raw_ice_shards", "silicon_grit",
             "matter_harvester", "mechanical_drill", "cutting_torch", "mining_laser", "tractor_beam", "repair_arm", "wreck_finder", "ore_prospector", "relic_scanner",
-            "storm_scanner", "gravimeter", "minds_eye", "signal_mapper", "range_module", "uplink_module", "cortex",
+            "storm_scanner", "gravimeter", "minds_eye", "signal_mapper", "range_module", "uplink_module", "seed_vault", "cortex",
             "ion_shield_upgrade", "filter_cartridge", "probe_casing", "survey_probe", "launcher_coil", "shield_cell", "portal_igniter",
             "running_lights", "drone_shell", "mech_shell", "ship_shell", "shuttle_shell", "titan_shell", "colossus_shell");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */

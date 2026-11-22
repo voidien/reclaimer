@@ -63,6 +63,7 @@ public final class ItemTooltipGameTests {
         shows(helper, ModItems.TRACTOR_BEAM.get(), "tractor_beam");
         shows(helper, ModItems.ORE_PROSPECTOR.get(), "ore_prospector");
         shows(helper, ModItems.UPLINK_MODULE.get(), "uplink_module");
+        shows(helper, ModItems.SEED_VAULT.get(), "seed_vault");
         shows(helper, ModItems.CORTEX.get(), "cortex");
         helper.succeed();
     }

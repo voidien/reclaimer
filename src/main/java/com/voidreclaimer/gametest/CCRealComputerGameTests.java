@@ -95,6 +95,8 @@ public final class CCRealComputerGameTests {
     private static final int STOWAGE_MENDED_COMPUTER = 5_226_015;
     private static final int STOKE_FOUND_COMPUTER = 5_226_090;
     private static final int STOKE_MENDED_COMPUTER = 5_226_091;
+    private static final int DESK_FOUND_COMPUTER = 5_226_092;
+    private static final int DESK_MENDED_COMPUTER = 5_226_093;
     private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
@@ -235,6 +237,16 @@ public final class CCRealComputerGameTests {
         entity.loadWithComponents(saved, level.registryAccess());
         entity.setChanged();
         return folder;
+    }
+
+    /** Whether the computer's folder holds the marker file a test's own startup writes when the program has got so far. */
+    private static boolean marked(GameTestHelper helper, WritableMount folder, String marker) {
+        try {
+            return folder.exists(marker);
+        } catch (IOException e) {
+            helper.fail("reading the computer's folder: " + e);
+            return false;
+        }
     }
 
     /** The lines the program printed, once the computer has finished; an assertion failure (and so a retry) until then. */
@@ -1633,6 +1645,106 @@ public final class CCRealComputerGameTests {
                         && counted.get(2).equals(counted.get(1).replace("Stroke 1", "Stroke 2"))
                         && counted.get(3).equals(counted.get(1).replace("Stroke 1", "Stroke 3")),
                         "the mended file did not count three strokes from one side and stop: " + counted);
+                for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                    level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /**
+     * The found script {@code desk}, broken on purpose (ship log 7, "Manifest"), run by two real computers, each beside a real disk drive. A Data Core
+     * with no kind (a disk with the README alone) is put into each drive and taken out again. The file as found waits for an event called
+     * {@code disk_insert} for a disk going in, and CC's drive sends {@code disk}, so it says nothing of the disk going in and does say when it
+     * comes out; the same file with that one name mended says what the disk is, the side it is in, its label and its one file, and then that it came
+     * out. The mended computer's file is mended before it is on. Each computer writes a marker file when its drive is on its network ({@code up.txt}) and
+     * when its window shows the disk in ({@code in.txt}), which the test waits for before it puts the disk in and takes it out, so no event comes before
+     * the program is waiting; the test is held to a real-time pace ({@link #pace}) and has a batch of its own, as the other real computers' tests have.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_desk")
+    public static void aRealComputerRunsDeskAsFoundAndMendedBesideARealDiskDriveAndOnlyTheMendedOneSaysTheDiskIn(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(439_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Block driveBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "disk_drive"));
+            helper.assertTrue(driveBlock != Blocks.AIR, "CC's Disk Drive block is not registered");
+            for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(computerAt.east(), driveBlock.defaultBlockState(), 3);
+            }
+            // The program runs beside a second job that marks what the window shows: the drive is on the network, then the disk is said, then it is said out.
+            String startup = wrapped("""
+                    local function shows(text)
+                      for y = 1, 40 do
+                        if window.getLine(y):find(text, 1, true) then return true end
+                      end
+                      return false
+                    end
+                    local function mark(name) fs.open(name, "w").close() end
+                    parallel.waitForAny(function() shell.run("desk") end, function()
+                      repeat sleep(0.05) until peripheral.find("drive")
+                      mark("up.txt")
+                      local said = false
+                      repeat
+                        sleep(0.05)
+                        if not said and shows("Disk in ") then
+                          said = true
+                          mark("in.txt")
+                        end
+                      until shows("Disk out of ")
+                    end)""");
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DESK_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/7/desk.lua");
+                String text = read(before, "desk.lua");
+                helper.assertTrue(text.contains("event == \"disk_insert\""), "the shipped file has no wrong name for the test to mend");
+                write(before, "desk.lua", text.replace("event == \"disk_insert\"", "event == \"disk\""));
+                // Markers of an earlier run are gone before either computer is on: the world keeps a computer's folder between runs.
+                for (WritableMount folder : new WritableMount[] {before, ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DESK_FOUND_COMPUTER, 1_000_000L)}) {
+                    for (String marker : new String[] {"up.txt", "in.txt"}) {
+                        if (folder.exists(marker)) {
+                            folder.delete(marker);
+                        }
+                    }
+                }
+                found = startComputerWith(helper, level, foundAt, DESK_FOUND_COMPUTER, startup, "void_reclaimer/ship/7/desk.lua");
+                mended = startComputerWith(helper, level, mendedAt, DESK_MENDED_COMPUTER, startup);
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            int[] stage = {0};
+            helper.succeedWhen(() -> {
+                pace();
+                if (stage[0] == 0) {
+                    helper.assertTrue(marked(helper, found, "up.txt") && marked(helper, mended, "up.txt"), "a computer has not found its drive yet");
+                    for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                        ((net.minecraft.world.Container) level.getBlockEntity(computerAt.east())).setItem(0, new ItemStack(com.voidreclaimer.registry.ModItems.DATA_CORE.get()));
+                    }
+                    stage[0] = 1;
+                }
+                if (stage[0] == 1) {
+                    // The mended computer says the disk in; the one as found never will, so the test waits on the mended one and takes the disk out then:
+                    // the computers hear their events in order, so the one as found has had the disk going in before it has the disk coming out.
+                    helper.assertTrue(marked(helper, mended, "in.txt"), "the mended computer has not said the disk in yet");
+                    for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                        ((net.minecraft.world.Container) level.getBlockEntity(computerAt.east())).setItem(0, ItemStack.EMPTY);
+                    }
+                    stage[0] = 2;
+                }
+                List<String> asFound = printed(helper, found);
+                List<String> described = printed(helper, mended);
+                helper.assertTrue(asFound.size() == 2 && asFound.get(0).equals("Desk: watching the drives. Hold Ctrl+T to stop.") && asFound.get(1).matches("Disk out of the \\w+ drive\\."),
+                        "the file as found did not say only that the disk came out: " + asFound);
+                helper.assertTrue(described.size() == 3 && described.get(0).equals("Desk: watching the drives. Hold Ctrl+T to stop.")
+                        && described.get(1).matches("Disk in the \\w+ drive: \"[^\"]+\", 1 file\\.") && described.get(2).matches("Disk out of the \\w+ drive\\.")
+                        && described.get(1).replaceFirst("^Disk in the (\\w+) drive.*$", "$1").equals(described.get(2).replaceFirst("^Disk out of the (\\w+) drive\\.$", "$1")),
+                        "the mended file did not say the disk in, with its label and its one file, and then out of the same drive: " + described);
                 for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
                     level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
                     level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
