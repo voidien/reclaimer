@@ -147,15 +147,17 @@ public final class ItemTooltipGameTests {
             Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id(id));
             helper.assertTrue(item instanceof net.minecraft.world.item.BlockItem && lineOf(tooltip(item), key) != null, id + " shows no line " + key + ": " + tooltip(item));
         }
-        helper.assertTrue(shown >= 22, "only " + shown + " block items show a line, and the language holds at least 22");
+        helper.assertTrue(shown >= 60, "only " + shown + " block items show a line, and the language holds at least 60");
         helper.succeed();
     }
 
-    /** A block item with no line of its own (the Scaffold) shows only its name, and a plain item's own line is not shown twice. */
+    /** A block item with no line of its own (a rock of an asteroid, which has no Replicator description) shows only its name, and a plain item's own line is not shown twice. */
     @GameTest(template = "empty")
     public static void aBlockItemWithNoLineShowsOnlyItsNameAndAPlainItemsLineIsNotDoubled(GameTestHelper helper) {
-        List<Component> scaffold = tooltip(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id("scaffold")));
-        helper.assertTrue(scaffold.size() == 1, "the Scaffold shows more than its name: " + scaffold);
+        Item granite = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id("asteroid_granite"));
+        helper.assertTrue(granite instanceof net.minecraft.world.item.BlockItem, "asteroid_granite is not a block item of ours: " + granite);
+        List<Component> rock = tooltip(granite);
+        helper.assertTrue(rock.size() == 1, "the Asteroid Granite shows more than its name: " + rock);
         List<Component> plate = tooltip(ModMaterials.PLATE.get());
         int said = 0;
         for (Component line : plate) {
