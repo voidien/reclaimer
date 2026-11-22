@@ -97,6 +97,8 @@ public final class CCRealComputerGameTests {
     private static final int STOKE_MENDED_COMPUTER = 5_226_091;
     private static final int DESK_FOUND_COMPUTER = 5_226_092;
     private static final int DESK_MENDED_COMPUTER = 5_226_093;
+    private static final int WORTH_FOUND_COMPUTER = 5_226_094;
+    private static final int WORTH_MENDED_COMPUTER = 5_226_095;
     private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
@@ -1578,6 +1580,65 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(counted.size() == 4 && counted.get(0).matches("\\w+: 3 of 27 slots in use, 75 items\\.")
                         && counted.subList(1, 4).equals(List.of("  64 minecraft:stone", "  8 minecraft:wheat_seeds", "  3 minecraft:diamond")),
                         "the mended file did not count every slot: " + counted);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /** A real chest at {@code at} holding oak logs and diamonds in its first two slots and seeds in its last one, nothing else (the unit test's three stacks). */
+    private static void worthChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        fill(level, at, new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code worth}, broken on purpose (ship log 3, "The Forest Trade"), run by two real computers, each beside a real chest holding the
+     * same three stacks. CC's own {@code inventory} peripheral gives the program the chest's {@code list()}: the file as found prints every line of the
+     * list, oak logs, diamonds and the seeds that are not on its price list, and then stops with CC's own error for calling a name nobody defined
+     * ({@code pluarl}) where it should say what the stock is worth. The same file with the two letters put right says "Worth: 100 emeralds." That is the
+     * break and the mend the unit test runs on CC's VM, here on CC's real one with a real peripheral, so the shipped file is known to be broken the way
+     * the player will find it and mendable by the one edit the header points at.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_worth")
+    public static void aRealComputerRunsWorthAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneSaysWhatItIsWorth(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(440_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            worthChest(level, foundAt.east());
+            worthChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + WORTH_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/3/worth.lua");
+                String broken = "pluarl(total, \"emerald\")";
+                String text = read(before, "worth.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no call for the test to mend");
+                write(before, "worth.lua", text.replace(broken, "plural(total, \"emerald\")"));
+                found = startComputerWith(helper, level, foundAt, WORTH_FOUND_COMPUTER, startup("worth"), "void_reclaimer/ship/3/worth.lua");
+                mended = startComputerWith(helper, level, mendedAt, WORTH_MENDED_COMPUTER, startup("worth"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                List<String> list = List.of("  64 minecraft:oak_log at 1 each: 64 emeralds", "  3 minecraft:diamond at 12 each: 36 emeralds", "  8 minecraft:wheat_seeds: not on the list");
+                helper.assertTrue(asFound.size() >= 4 && asFound.subList(0, 3).equals(list)
+                        && asFound.get(3).matches("/?worth\\.lua:\\d+: attempt to call global 'pluarl' \\(a nil value\\)")
+                        && asFound.stream().noneMatch(line -> line.startsWith("Worth:")),
+                        "the file as found did not print its list and stop with an error naming the misspelt global, before it said what the stock is worth: " + asFound);
+                helper.assertTrue(said.equals(List.of(list.get(0), list.get(1), list.get(2), "Worth: 100 emeralds.")),
+                        "the mended file did not say what the three stacks are worth: " + said);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
