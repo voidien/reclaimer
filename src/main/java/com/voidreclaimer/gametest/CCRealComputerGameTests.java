@@ -2235,4 +2235,66 @@ public final class CCRealComputerGameTests {
         level.setBlock(at, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
         return (RailgunCatcherBlockEntity) level.getBlockEntity(at);
     }
+
+    private static final int SHORT_FOUND_COMPUTER = 5_226_096;
+    private static final int SHORT_MENDED_COMPUTER = 5_226_097;
+
+    /** A real chest at {@code at} holding logs, iron and diamonds in its first three slots and seeds in its last one, nothing else (the unit test's four stacks). */
+    private static void shortChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        fill(level, at, new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.IRON_INGOT, 12), new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code short}, broken on purpose (ship log 1, "The Count"), run by two real computers, each beside a real chest holding the same
+     * four stacks and each told {@code short 50}. A program's arguments are text, and the file as found checks that the number is digits and then keeps
+     * the digits as text: it prints its first line and stops at the first comparison of a count with it, with CC's own error ("attempt to compare number
+     * with string") and none of the list. The same file with the one name wrapped in {@code tonumber} lists the three kinds there are fewer than fifty of,
+     * the fewest first. That is the break and the mend the unit test runs on CC's VM, here on CC's real one with a real peripheral and real arguments, so
+     * the shipped file is known to be broken the way the player will find it and mendable by the one edit the header points at.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_short")
+    public static void aRealComputerRunsShortAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneListsWhatIsShort(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(443_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            shortChest(level, foundAt.east());
+            shortChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + SHORT_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/1/short.lua");
+                String broken = "  limit = (...)\n";
+                String text = read(before, "short.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "short.lua", text.replace(broken, "  limit = tonumber((...))\n"));
+                found = startComputerWith(helper, level, foundAt, SHORT_FOUND_COMPUTER, startup("short 50"), "void_reclaimer/ship/1/short.lua");
+                mended = startComputerWith(helper, level, mendedAt, SHORT_MENDED_COMPUTER, startup("short 50"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                helper.assertTrue(asFound.size() >= 2 && asFound.get(0).equals("Short of 50:")
+                        && asFound.get(1).matches("/?short\\.lua:\\d+: attempt to compare number with string")
+                        && asFound.stream().noneMatch(line -> line.startsWith("  ") || line.contains("kinds short")),
+                        "the file as found did not say what it counts short of and stop with an error that compares a number with a string, before it listed anything: " + asFound);
+                helper.assertTrue(said.equals(List.of("Short of 50:", "  3 minecraft:diamond, 47 short", "  8 minecraft:wheat_seeds, 42 short",
+                        "  12 minecraft:iron_ingot, 38 short", "3 kinds short of 50.")),
+                        "the mended file did not list the three kinds there are fewer than fifty of, the fewest first: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
 }
