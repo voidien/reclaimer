@@ -11,7 +11,7 @@
 #   tools/client-test/quick.sh ponder ITEM [s] [n]  play an item's Ponder scene, a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
 #   tools/client-test/quick.sh crop NAME WxH+X+Y [OUT]  a part of a shot, to read at a fraction of the whole one's cost (build/client-shots/OUT.png, NAME-crop by default)
-#   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen)
+#   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen); says "no screen open" and exits 1 when none is
 #   tools/client-test/quick.sh test NAME       run a GameTest in the live client and print its result, to watch it: the method name, any case
 #   tools/client-test/quick.sh gclick X Y      left click at GUI coordinates (the window is 1280x720 at GUI scale 3)
 #   tools/client-test/quick.sh gsclick X Y     the same with shift held
@@ -303,8 +303,15 @@ compare)
     ;;
 gui)
     # F6 twice leaves the outlines as they were and writes the list for the screen open now, whichever way round they started.
+    # With no screen open neither press writes anything, and the file still holds the last screen's list: it is printed only if the presses rewrote it.
     report=run/debug/gui.txt
+    before=$(stat -c %y "$report" 2>/dev/null || echo none)
     $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
+    after=$(stat -c %y "$report" 2>/dev/null || echo none)
+    if [ "$after" = "$before" ]; then
+        echo "no screen open: F6 wrote no list (the file $report is from an earlier screen, if there is one)"
+        exit 1
+    fi
     cat "$report"
     ;;
 test)
