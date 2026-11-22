@@ -2130,7 +2130,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
-        add("key.void_reclaimer.far_screens", "Far screens (machines to open from afar)");
+        add("key.void_reclaimer.far_screens", "Far Screens (machines to open from afar)");
         add("screen.void_reclaimer.far_screens.title", "Far screens");
         add("screen.void_reclaimer.far_screens.blocks", "%s, %s blocks");
         add("screen.void_reclaimer.far_screens.elsewhere", "%s, in %s");
@@ -2184,8 +2184,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("black_hole_kind.void_reclaimer.small", "Small");
         add("black_hole_kind.void_reclaimer.medium", "Medium");
         add("black_hole_kind.void_reclaimer.large", "Large");
-        add("key.void_reclaimer.relic_scan", "Relic Scanner: ping");
-        add("key.void_reclaimer.toggle_black_hole_marks", "Black hole marks (show or hide)");
+        add("key.void_reclaimer.relic_scan", "Relic Scanner: Ping");
+        add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
@@ -2484,7 +2484,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
-        add("key.void_reclaimer.jump_list", "Jump list (at a Helm)");
+        add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");
 
         add("subtitles.void_reclaimer.thruster", "Thrusters fire");
