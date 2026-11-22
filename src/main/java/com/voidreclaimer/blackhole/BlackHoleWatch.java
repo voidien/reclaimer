@@ -34,9 +34,9 @@ public final class BlackHoleWatch {
     public static final double WARN = 1.5;
     private static final int EVERY_TICKS = 20;
     /** What each player was last told. Server thread only. */
-    private static final PlayerCache<BlackHoleNearPayload> TOLD = PlayerCache.create();
+    private static final PlayerCache<BlackHoleNearPayload> TOLD = PlayerCache.create("black hole near");
     /** The found black holes each player was last told of. Server thread only. */
-    private static final PlayerCache<KnownBlackHolesPayload> TOLD_KNOWN = PlayerCache.create();
+    private static final PlayerCache<KnownBlackHolesPayload> TOLD_KNOWN = PlayerCache.create("known black holes");
 
     private BlackHoleWatch() {}
 

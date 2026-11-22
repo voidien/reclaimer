@@ -1,9 +1,11 @@
 package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
@@ -23,19 +25,28 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * <p>One subscriber here clears every cache, so a sender has no listeners of its own to forget. Server thread only, as the senders'
  * ticks and these events are; a cache made from another thread is still registered safely. The clearing itself names no game object but a UUID,
  * so it is unit tested ({@link #forgetEverywhere}, {@link #clearEverything}).
+ *
+ * <p>Every cache has a name, so {@code debug playercaches} ({@code debug/PlayerCachesReadout}) can say which sender holds whom
+ * ({@link #rows}), the owner's idea {@code t1121a-playercache-readout}.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class PlayerCache<T> {
     /** Every cache {@link #create made}, for as long as the game runs: a cache is held by its sender's static field. */
     private static final List<PlayerCache<?>> ALL = new CopyOnWriteArrayList<>();
 
+    private final String name;
     private final Map<UUID, T> told = new HashMap<>();
 
-    private PlayerCache() {}
+    private PlayerCache(String name) {
+        this.name = name;
+    }
 
-    /** A new cache, forgotten per player at logout and emptied at the server's stop. Keep it in a static final field. */
-    public static <T> PlayerCache<T> create() {
-        PlayerCache<T> cache = new PlayerCache<>();
+    /**
+     * A new cache called {@code name} (the sender's, as {@code debug playercaches} shows it), forgotten per player at logout and emptied
+     * at the server's stop. Keep it in a static final field.
+     */
+    public static <T> PlayerCache<T> create(String name) {
+        PlayerCache<T> cache = new PlayerCache<>(name);
         ALL.add(cache);
         return cache;
     }
@@ -55,6 +66,18 @@ public final class PlayerCache<T> {
     /** How many players have something recorded. */
     public int size() {
         return told.size();
+    }
+
+    /** One cache as {@code debug playercaches} reads it: its name and the players it holds something for. */
+    public record Row(String name, Set<UUID> players) {}
+
+    /** Every cache made so far, in the order they were made, each with a copy of the players it holds something for. */
+    public static List<Row> rows() {
+        List<Row> rows = new ArrayList<>();
+        for (PlayerCache<?> cache : ALL) {
+            rows.add(new Row(cache.name, Set.copyOf(cache.told.keySet())));
+        }
+        return rows;
     }
 
     /** Forgets {@code player} in every cache: a player who logs out is told everything again when it comes back. */
