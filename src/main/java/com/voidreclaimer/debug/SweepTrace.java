@@ -65,11 +65,68 @@ public final class SweepTrace {
         public double took;
         /** Its passes ran out while a stop still changed something: what was left went into Sable's step unswept. */
         public boolean ranOut;
+        /** How long the physics step was, in seconds, and the furthest a part may go in one that is safe, in blocks; NaN until the sweep took it. */
+        public double seconds = Double.NaN;
+        public double safeStep;
+        /** Its spin before the sweep, in radians a second, and how far its furthest block is from its centre of mass, in blocks. */
+        public double spin;
+        public double reach;
+        /** Whether {@link #reach} was measured from its own boxes, and not taken from its box in the world, which can be the square root of 3 too far. */
+        public boolean reachMeasured;
+        /** How many boxes its blocks make, and how many pieces they were cut into for the sweep (a turning ship's boxes are cut fine). */
+        public int ownBoxes;
+        public int pieces;
 
         public Step(long tick, int index, double speed) {
             this.tick = tick;
             this.index = index;
             this.speed = speed;
+        }
+
+        /** Whether the sweep took this step and left why: a slow ship's step that only a fast one pushed has no reason of its own. */
+        public boolean explained() {
+            return fast && !Double.isNaN(seconds);
+        }
+
+        /** Its speed alone, at the start of the step, took a part further than the safe step. */
+        public boolean bySpeed() {
+            return explained() && speed * seconds > safeStep;
+        }
+
+        /** Its speed alone did not, but its spin, carrying its furthest block round, did. */
+        public boolean byTurnAlone() {
+            return explained() && !bySpeed() && (speed + spin * reach) * seconds > safeStep;
+        }
+
+        /** Neither did at the start: a stop earlier in the step changed its speed, and then it was swept. */
+        public boolean afterAStop() {
+            return explained() && !bySpeed() && !byTurnAlone();
+        }
+
+        /** Why this step was swept, from what the ship was doing at its start; null when the sweep left no reason ({@link #explained}). */
+        public String why() {
+            if (!explained()) {
+                return null;
+            }
+            double turning = spin * reach;
+            String furthest = String.format(Locale.ROOT, "%.1f blocks%s", reach, reachMeasured ? "" : " at most");
+            String reason;
+            if (bySpeed()) {
+                reason = String.format(Locale.ROOT, "fast by its speed: %.1f b/s goes %.2f blocks a step, past the %.2f that is safe", speed, speed * seconds,
+                        safeStep);
+                if (turning > 0.05) {
+                    reason += String.format(Locale.ROOT, "; its spin %.2f rad/s at a reach of %s adds up to %.1f b/s at its furthest block", spin, furthest, turning);
+                }
+            } else if (byTurnAlone()) {
+                reason = String.format(Locale.ROOT, "fast by its turn alone: its speed %.1f b/s goes %.2f blocks a step, under the %.2f that is safe, but its spin "
+                                + "%.2f rad/s at a reach of %s moves its furthest block %.1f b/s, %.2f blocks a step with its speed", speed, speed * seconds,
+                        safeStep, spin, furthest, turning, (speed + turning) * seconds);
+            } else {
+                reason = String.format(Locale.ROOT, "swept after a stop changed its speed: it set out at %.1f b/s and turned its furthest block %.1f b/s, "
+                        + "%.2f blocks a step, under the %.2f that is safe", speed, turning, (speed + turning) * seconds, safeStep);
+            }
+            return reason + String.format(Locale.ROOT, "; its %d %s swept as %d %s", ownBoxes, ownBoxes == 1 ? "box is" : "boxes are", pieces,
+                    pieces == 1 ? "piece" : "pieces");
         }
 
         /** Nothing met and nothing pushed: a sweep through open space. */
@@ -102,6 +159,10 @@ public final class SweepTrace {
         Step last = steps.peekLast();
         lines.add(String.format(Locale.ROOT, "Sweep of %s: %d steps kept, from %s to %s, Sable %d steps a tick", name, steps.size(), when(first),
                 when(last), stepsPerTick));
+        String why = whyLine();
+        if (why != null) {
+            lines.add(why);
+        }
         List<Step> quiet = new ArrayList<>();
         for (Step step : steps) {
             if (step.quiet()) {
@@ -114,6 +175,36 @@ public final class SweepTrace {
         quietLine(quiet, lines);
         lines.add(totals());
         return lines;
+    }
+
+    /**
+     * Why the ship is swept at all (the owner's idea n1116z-debug-sweep-why): the reason of its last fast step, and how many of the fast steps
+     * kept were fast by their speed, by their turn alone, or only after a stop. A ring spun for gravity says "by its turn alone" on every step.
+     * Null when no kept step left a reason.
+     */
+    private String whyLine() {
+        Step last = null;
+        int bySpeed = 0;
+        int byTurn = 0;
+        int afterStop = 0;
+        for (Step step : steps) {
+            if (!step.explained()) {
+                continue;
+            }
+            last = step;
+            if (step.bySpeed()) {
+                bySpeed++;
+            } else if (step.byTurnAlone()) {
+                byTurn++;
+            } else {
+                afterStop++;
+            }
+        }
+        if (last == null) {
+            return null;
+        }
+        return String.format(Locale.ROOT, "  Why it is swept (%s): %s; of the %d fast steps kept, %d fast by speed, %d by turn alone, %d only after a stop",
+                when(last), last.why(), bySpeed + byTurn + afterStop, bySpeed, byTurn, afterStop);
     }
 
     /** Counts over the kept steps. */

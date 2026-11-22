@@ -152,8 +152,9 @@ public final class ShipSweeper {
         final double boxReach;
         /** The same from its own boxes ({@link #measureReach}), once a step when its box says it could be fast; NaN until then. */
         private double shapeReach = Double.NaN;
-        /** Its speed before the sweep, for the trace. */
+        /** Its speed and its spin before the sweep, for the trace. */
         final double speed;
+        final double spinStart;
         /** This step in its trace, once the sweep has done anything with it. */
         @Nullable SweepTrace.Step traced;
 
@@ -163,6 +164,7 @@ public final class ShipSweeper {
             this.handle = handle;
             this.speed = velocity.length();
             this.spin = handle.getAngularVelocity(new Vector3d());
+            this.spinStart = spin.length();
             this.centre = ShipHistory.centreOfMass(ship);
             var box = ship.boundingBox();
             this.boxReach = ShipSweep.farthest(new Vector3d(centre.x, centre.y, centre.z), new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
@@ -171,6 +173,11 @@ public final class ShipSweeper {
         /** How far its furthest block can be from its centre of mass: from its own boxes once measured, from its box in the world till then. */
         double reach() {
             return Double.isNaN(shapeReach) ? boxReach : shapeReach;
+        }
+
+        /** Whether {@link #reach} is from its own boxes: it is once a step's turn made it matter. */
+        boolean reachMeasured() {
+            return !Double.isNaN(shapeReach);
         }
 
         /**
@@ -447,6 +454,14 @@ public final class ShipSweeper {
         SweepTrace.Step traced = moving.traced(level);
         traced.fast = true;
         traced.passes = pass + 1;
+        if (Double.isNaN(traced.seconds)) {
+            // Why it is swept (debug sweep): what it was doing at the start of the step, which is what made it fast.
+            traced.seconds = seconds;
+            traced.safeStep = ShipSpeedLimit.SAFE_STEP;
+            traced.spin = moving.spinStart;
+            traced.reach = moving.reach();
+            traced.reachMeasured = moving.reachMeasured();
+        }
         if (moving.boxes == null) {
             // Once a step, however many passes it takes.
             sweeps.fastSteps++;
@@ -456,6 +471,8 @@ public final class ShipSweeper {
                 boxes.add(BoxCollision.onShip(pose, part));
             }
             moving.boxes = moving.pieces(boxes, seconds);
+            traced.ownBoxes = boxes.size();
+            traced.pieces = moving.boxes.size();
         }
         if (moving.near == null) {
             // At its first pass, and after any stop: along its speed as it is now.

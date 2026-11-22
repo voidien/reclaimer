@@ -101,6 +101,100 @@ class SweepTraceTest {
         assertTrue(lines.get(3).contains("2 turn stops"), text);
     }
 
+    private static final double STEP = 1.0 / 40.0;
+    private static final double SAFE = 5.0 / 6.0;
+
+    /** A fast step with its reason left: Sable's two steps a tick, the safe step of the speed limit, {@code spin} rad/s at {@code reach} blocks. */
+    private static SweepTrace.Step explained(long tick, int index, double speed, double spin, double reach) {
+        SweepTrace.Step step = new SweepTrace.Step(tick, index, speed);
+        step.fast = true;
+        step.passes = 1;
+        step.seconds = STEP;
+        step.safeStep = SAFE;
+        step.spin = spin;
+        step.reach = reach;
+        step.reachMeasured = true;
+        step.ownBoxes = 4;
+        step.pieces = 9;
+        return step;
+    }
+
+    /** n1116z-debug-sweep-why: a ship swept for its speed says so, with how far the step takes it past what is safe. */
+    @Test
+    void aShipSweptForItsSpeedSaysSo() {
+        SweepTrace.Step step = explained(80, 1, 200.0, 0.0, 6.0);
+        assertTrue(step.bySpeed() && !step.byTurnAlone() && !step.afterAStop());
+        String why = step.why();
+        assertTrue(why.startsWith("fast by its speed: 200.0 b/s goes 5.00 blocks a step, past the 0.83 that is safe"), why);
+        assertTrue(!why.contains("its spin"), "a ship that does not turn has no spin to tell of: " + why);
+        assertTrue(why.endsWith("its 4 boxes are swept as 9 pieces"), why);
+    }
+
+    /** A spin-gravity ring sits still and is swept every step: its furthest block is what is fast. */
+    @Test
+    void aShipSweptForItsTurnAloneSaysSoAndWhatItsFurthestBlockDoes() {
+        SweepTrace.Step step = explained(80, 1, 0.4, 3.0, 20.0);
+        assertTrue(!step.bySpeed() && step.byTurnAlone() && !step.afterAStop());
+        String why = step.why();
+        assertTrue(why.startsWith("fast by its turn alone: its speed 0.4 b/s goes 0.01 blocks a step, under the 0.83 that is safe, but its spin 3.00 rad/s "
+                + "at a reach of 20.0 blocks moves its furthest block 60.0 b/s, 1.51 blocks a step with its speed"), why);
+    }
+
+    @Test
+    void aShipFastByBothSaysItsSpeedFirstAndWhatItsTurnAdds() {
+        SweepTrace.Step step = explained(80, 1, 100.0, 2.0, 10.0);
+        step.reachMeasured = false;
+        assertTrue(step.bySpeed() && !step.byTurnAlone());
+        assertTrue(step.why().contains("; its spin 2.00 rad/s at a reach of 10.0 blocks at most adds up to 20.0 b/s at its furthest block"), step.why());
+    }
+
+    @Test
+    void aShipSlowAtTheStartAndSweptOnlyAfterAStopSaysThat() {
+        SweepTrace.Step step = explained(80, 1, 1.0, 0.2, 5.0);
+        assertTrue(!step.bySpeed() && !step.byTurnAlone() && step.afterAStop());
+        assertTrue(step.why().startsWith("swept after a stop changed its speed: it set out at 1.0 b/s and turned its furthest block 1.0 b/s, 0.05 blocks a step, "
+                + "under the 0.83 that is safe"), step.why());
+    }
+
+    @Test
+    void justUnderTheSafeStepIsNotFastAndOnePieceIsNotPlural() {
+        SweepTrace.Step step = explained(80, 1, 33.0, 0.0, 0.0);
+        assertTrue(!step.bySpeed() && !step.byTurnAlone() && step.afterAStop(), "0.825 blocks a step is not past the 0.83 that is safe");
+        SweepTrace.Step over = explained(80, 1, 34.0, 0.0, 0.0);
+        assertTrue(over.bySpeed(), "0.85 blocks a step is");
+        step.ownBoxes = 1;
+        step.pieces = 1;
+        assertTrue(step.why().endsWith("its 1 box is swept as 1 piece"), step.why());
+    }
+
+    @Test
+    void aStepTheSweepNeverTookHasNoReason() {
+        SweepTrace.Step pushed = new SweepTrace.Step(50, 1, 0.0);
+        pushed.events.add(new SweepTrace.Pushed(1, "rammer", 100.0));
+        assertTrue(!pushed.explained() && pushed.why() == null && !pushed.bySpeed() && !pushed.byTurnAlone() && !pushed.afterAStop());
+        SweepTrace.Step fastNoReason = open(51, 0);
+        assertTrue(!fastNoReason.explained(), "a fast step with no seconds left has no reason either");
+    }
+
+    /** The reason is one line after the head, of the last fast step, with how the kept steps divide; a ring is "by its turn alone" in all of them. */
+    @Test
+    void theTraceSaysWhyAfterItsHeadAndCountsHowTheFastStepsDivide() {
+        SweepTrace trace = new SweepTrace();
+        trace.record(explained(90, 0, 150.0, 0.0, 4.0));
+        trace.record(explained(90, 1, 0.2, 3.0, 20.0));
+        trace.record(explained(91, 0, 0.2, 3.0, 20.0));
+        trace.record(explained(91, 1, 2.0, 0.1, 5.0));
+        SweepTrace.Step pushed = new SweepTrace.Step(92, 0, 0.0);
+        pushed.events.add(new SweepTrace.Pushed(1, "rammer", 5.0));
+        trace.record(pushed);
+        List<String> lines = trace.lines("ring", 2);
+        String text = String.join("\n", lines);
+        assertTrue(lines.get(0).contains("5 steps kept"), text);
+        assertTrue(lines.get(1).startsWith("  Why it is swept (tick 91.1): swept after a stop changed its speed"), text);
+        assertTrue(lines.get(1).endsWith("of the 4 fast steps kept, 1 fast by speed, 2 by turn alone, 1 only after a stop"), text);
+        assertTrue(lines.get(2).startsWith("  tick 90.0 to tick 91.1: 4 steps, nothing met"), "the steps follow the reason: " + text);
+    }
+
     @Test
     void anEmptyTraceSaysSo() {
         assertTrue(new SweepTrace().lines("deck", 2).get(0).contains("no fast step kept"));
