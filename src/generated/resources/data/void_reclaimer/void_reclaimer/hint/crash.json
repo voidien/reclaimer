@@ -1,0 +1,4 @@
+{
+  "order": 60,
+  "when": "void_reclaimer:crashed"
+}

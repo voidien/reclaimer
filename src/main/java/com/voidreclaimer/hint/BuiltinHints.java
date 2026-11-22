@@ -23,6 +23,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> TETHER = key("tether");
     public static final ResourceKey<Hint> LOW_POWER = key("low_power");
     public static final ResourceKey<Hint> HELM = key("helm");
+    public static final ResourceKey<Hint> CRASH = key("crash");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -44,6 +45,9 @@ public final class BuiltinHints {
         map.put(HELM, withKeys(HELM, HintConditions.AT_HELM, null, Optional.empty(), 50, 30,
                 "key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak", "key.void_reclaimer.roll_left",
                 "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat"));
+        // The first crash that cost the body something (n1121c-crash-hint): nothing else says that a hit hurts, and a head-on hit at a Drone's
+        // top speed takes all its health. After the others, so a card already due is not pushed off by it.
+        map.put(CRASH, new Hint(id(HintConditions.CRASHED), Optional.empty(), Optional.empty(), 60, Hint.DEFAULT_SECONDS));
         return map;
     }
 

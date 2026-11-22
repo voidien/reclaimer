@@ -151,6 +151,13 @@ public final class ModAttachments {
                     .build());
 
     /**
+     * The server tick of the last crash that hurt this body ({@code body.BodyCrash}), or {@code CrashRules.NEVER_HURT}: what the
+     * {@code crashed} hint condition reads. Server only, not saved, not kept on death.
+     */
+    public static final Supplier<AttachmentType<Long>> LAST_HURT_BY_CRASH = ATTACHMENT_TYPES.register("last_hurt_by_crash",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.CrashRules.NEVER_HURT).build());
+
+    /**
      * Deep space level only: how much is left of each big asteroid that has been mined, which scales its gravity
      * ({@code space.NaturalFields}). Saved with the level and synced to every client in it.
      */

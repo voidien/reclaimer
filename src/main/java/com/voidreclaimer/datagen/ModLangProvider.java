@@ -1709,6 +1709,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.helm.title", "Helm linked");
         add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s up and down, "
                 + "%7$s and %8$s roll it. %9$s gets me up.");
+        add("hint.void_reclaimer.crash.title", "Hull struck");
+        add("hint.void_reclaimer.crash.text", "That hit cost me. Slow down before I touch anything.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
