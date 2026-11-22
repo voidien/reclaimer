@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class JumpRulesTest {
@@ -40,6 +41,25 @@ class JumpRulesTest {
     void theFirstRuleBrokenIsTheOneSaid() {
         assertEquals(JumpRefusal.NOT_DEEP_SPACE, JumpRules.refusal(new JumpRules.Facts(false, false, true, false, 0, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
         assertEquals(JumpRefusal.TOO_FAR, JumpRules.refusal(new JumpRules.Facts(true, true, false, false, 1, 5_000.0, 1_000.0, true, true, true, 0L, 1L)));
+    }
+
+    @Test
+    void everyRuleBrokenIsListedInTheOrderTheyAreAsked() {
+        JumpRules.Facts everything = new JumpRules.Facts(false, false, true, true, 0, 5_000.0, 1_000.0, true, true, true, 0L, 1L);
+        assertEquals(JumpRules.RULES, JumpRules.broken(everything), "a vessel that breaks them all breaks each rule once, in the order they are asked");
+        assertEquals(List.of(JumpRefusal.HOLDING, JumpRefusal.NOT_CHARGED),
+                JumpRules.broken(new JumpRules.Facts(true, true, false, false, 1, 900.0, 1_000.0, true, false, false, 10L, 40_000L)));
+        assertEquals(List.of(), JumpRules.broken(READY));
+    }
+
+    @Test
+    void theRuleSaidIsTheFirstOfThoseBroken() {
+        for (int bits = 0; bits < 1 << 9; bits++) {
+            JumpRules.Facts facts = new JumpRules.Facts((bits & 1) == 0, (bits & 2) == 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) == 0 ? 1 : 0,
+                    (bits & 32) == 0 ? 900.0 : 1_100.0, 1_000.0, (bits & 64) != 0, (bits & 128) != 0, (bits & 256) != 0, 100L, 50L);
+            List<JumpRefusal> broken = JumpRules.broken(facts);
+            assertEquals(broken.isEmpty() ? null : broken.get(0), JumpRules.refusal(facts), "bits " + bits);
+        }
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.voidreclaimer.api.event.ShipJumpEvent;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.blackhole.BlackHolePull;
+import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.link.SignalMath;
@@ -363,9 +364,7 @@ public final class Jumps {
         }
         Vec3 from = middle(ship);
         AABB box = box(ship.boundingBox());
-        double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
-        Vec3 spot = JumpClear.find(level, ship, box, from, spool.target(), Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get(),
-                at -> from.distanceTo(at) <= range && !inPull(level, at), ARRIVED);
+        Vec3 spot = clearSpot(level, ship, box, from, spool.target());
         if (spot == null) {
             return late ? JumpRefusal.NO_CLEAR_SPOT : null;
         }
@@ -389,6 +388,61 @@ public final class Jumps {
         ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, spool.place(), cost, riders), "the jump stands");
         tell(level.getServer(), spool, Component.translatable("message.void_reclaimer.jump.jumped", Math.round(from.distanceTo(spot)), spool.place()));
         return null;
+    }
+
+    /**
+     * The first clear spot a jump of {@code ship} (its hull's {@code box} now, its middle {@code from}) would land at near {@code target}, or
+     * null: within the range, out of a black hole's pull, in the chunks loaded now ({@link JumpClear#find}). A spool's look and {@link #check}
+     * ask it the same way, so a dry run lands where a jump would.
+     */
+    @Nullable
+    private static Vec3 clearSpot(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 target) {
+        double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
+        return JumpClear.find(level, ship, box, from, target, Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get(),
+                at -> from.distanceTo(at) <= range && !inPull(level, at), ARRIVED);
+    }
+
+    /**
+     * A dry run of {@code pilot}'s jump to the place they know by {@code name} ({@code debug jumpcheck}, row {@code n1120w-debug-jumpcheck}):
+     * the vessel they sit at the Helm of, else the one they are aboard, and what {@link #start} would meet, gathered the same way, with
+     * nothing started. It spools nothing, pays nothing, loads and holds no chunk (the far end reads as it is now, so a place never visited
+     * reads unloaded where a spool would load it), fires no event and moves nothing. Server thread only.
+     */
+    public static JumpCheck check(ServerPlayer pilot, String name) {
+        ServerLevel level = pilot.serverLevel();
+        ServerSubLevel seated = seatedAt(pilot);
+        ServerSubLevel ship = seated != null ? seated : BlackHoleShips.vesselOf(pilot) instanceof ServerSubLevel aboard && !aboard.isRemoved() ? aboard : null;
+        JumpList.Place place = JumpList.named(JumpList.placesOf(pilot), name).orElse(null);
+        JumpCheck.Target target = place == null ? null : new JumpCheck.Target(place.name(), place.kind(), place.dimension(), place.at());
+        String who = pilot.getScoreboardName();
+        if (ship == null) {
+            return new JumpCheck(who, name, null, false, target, null, null, null, List.of(), 0);
+        }
+        String vessel = "Vessel " + (ship.getName() == null || ship.getName().isBlank() ? ship.getUniqueId().toString().substring(0, 8) : ship.getName());
+        List<Entity> loose = level.getEntities((Entity) null, box(ship.boundingBox()), entity -> loose(entity, ship));
+        List<String> riders = loose.stream().limit(JumpCheck.MOST_RIDERS).map(entity -> entity.getName().getString()).toList();
+        if (place == null) {
+            return new JumpCheck(who, name, vessel, seated != null, null, null, null, null, riders, loose.size());
+        }
+        JumpRules.Facts facts = facts(level, ship, place.dimension(), place.at(), false);
+        JumpCheck.FarEnd farEnd = null;
+        JumpCheck.Landing landing = null;
+        if (place.dimension().equals(level.dimension())) {
+            ChunkPos chunk = new ChunkPos(BlockPos.containing(place.at()));
+            int radius = Config.JUMP_FAR_CHUNKS.get();
+            int loaded = 0;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    loaded += level.getChunkSource().getChunkNow(chunk.x + dx, chunk.z + dz) == null ? 0 : 1;
+                }
+            }
+            farEnd = new JumpCheck.FarEnd(chunk.x, chunk.z, radius, loaded, (2 * radius + 1) * (2 * radius + 1));
+            Vec3 from = middle(ship);
+            Vec3 spot = clearSpot(level, ship, box(ship.boundingBox()), from, place.at());
+            landing = new JumpCheck.Landing(spot, Config.JUMP_CLEAR_REACH.get(), spot == null ? 0.0 : spot.distanceTo(place.at()),
+                    spot == null ? 0L : cost(ship, from.distanceTo(spot)));
+        }
+        return new JumpCheck(who, name, vessel, seated != null, target, facts, farEnd, landing, riders, loose.size());
     }
 
     /**
