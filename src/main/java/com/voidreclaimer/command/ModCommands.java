@@ -1153,6 +1153,7 @@ public final class ModCommands {
                                         .executes(ctx -> gravsync(ctx.getSource(), java.util.List.of(EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("playercaches")
                                 .executes(ctx -> playerCaches(ctx.getSource())))
+                        .then(com.voidreclaimer.debug.LedgerDebug.node())
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());

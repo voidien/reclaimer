@@ -115,7 +115,7 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
     }
 
     /** Writes {@code line} down for {@code owner}, who is not here to be told. */
-    static void write(MinecraftServer server, UUID owner, Line line) {
+    public static void write(MinecraftServer server, UUID owner, Line line) {
         var ledger = server.overworld();
         AnchorMissed was = ledger.getData(ModAttachments.ANCHOR_MISSED);
         AnchorMissed now = was.plus(owner, line);
@@ -162,21 +162,32 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
         return told;
     }
 
+    /** Hands over everything written down for {@code owner} and takes it out of the ledger. */
+    public static List<Line> take(MinecraftServer server, UUID owner) {
+        var ledger = server.overworld();
+        AnchorMissed was = ledger.getData(ModAttachments.ANCHOR_MISSED);
+        List<Line> lines = was.of(owner);
+        if (!lines.isEmpty()) {
+            ledger.setData(ModAttachments.ANCHOR_MISSED, was.without(owner));
+        }
+        return lines;
+    }
+
+    /** Tells {@code player} what {@code lines} hold, as login does: the toasts of {@link #notices}. Returns how many were sent. */
+    public static int tell(ServerPlayer player, List<Line> lines) {
+        List<NoticePayload> told = notices(lines);
+        for (NoticePayload notice : told) {
+            PacketDistributor.sendToPlayer(player, notice);
+        }
+        return told.size();
+    }
+
     /** What was written while the owner was away is told at login, and leaves the ledger. */
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) {
             return;
         }
-        var ledger = player.getServer().overworld();
-        AnchorMissed ours = ledger.getData(ModAttachments.ANCHOR_MISSED);
-        List<Line> lines = ours.of(player.getUUID());
-        if (lines.isEmpty()) {
-            return;
-        }
-        ledger.setData(ModAttachments.ANCHOR_MISSED, ours.without(player.getUUID()));
-        for (NoticePayload notice : notices(lines)) {
-            PacketDistributor.sendToPlayer(player, notice);
-        }
+        tell(player, take(player.getServer(), player.getUUID()));
     }
 }
