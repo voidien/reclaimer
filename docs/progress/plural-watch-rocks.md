@@ -1,8 +1,0 @@
-## A watch drone says "1 rock on course" (2026-11-21, `plural-watch-rocks`)
-Player-read wording, part of the owner's "Start on polishing the content in the mod". A watch drone with one rock on course told whoever heard it "Watch drone at 3 4 5: 1 rocks on course". Now it says "1 rock on course". Nothing is saved or sent differently: the `vr_watch` event, the redstone signal and `WatchDroneWarningEvent` are as they were.
-- **`WatchWarnings.key(kind, rocks)`** chooses the new `message.void_reclaimer.helper.watch.rocks_one` line for one rock and the old key for any other count and for every weather line; `WatchWarnings.line` uses it. It is the pattern of `holo.text_one` in `HoloGoggles`. The singular text reads the pad by position (`%1$s`) and is given the same two arguments as the plural one. The lang file is generated: `ModLangProvider` and `en_us.json` carry the one new key.
-- **Tests:** `WatchWarningsTextTest` (new, unit): the key for 0, 1, 2 and 40 rocks, that no weather line changes its key, and that both lines are in the lang file with the singular naming no count. `CCDroneJobGameTests.aWatchDroneTellsEachChangeOfTheWeatherAndRocksOnCourse` already put one rock on course and pinned the key a player's action bar got; it now pins `rocks_one`, so the call site is read through the real drone, pad and player.
-
-Seen to fail (`tools/fault.py`, 2026-11-21): 3 of 3 caught. The key choice turned off (the unit test); the singular line's text put back to "1 rocks on course" (the unit test); and `line` reading the plain key again (the GameTest above).
-
-Not seen in a client: an action-bar line, read through its key and the lang file, and through the packet the GameTest's player got.

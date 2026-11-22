@@ -1,8 +1,0 @@
-## The Probe Launcher's goggles say "with 1 coil" (2026-11-21, `plural-probe-coils`)
-Player-read wording, part of the owner's "Start on polishing the content in the mod". Engineer's Goggles and Jade told a player a Probe Launcher with one coil fitted had "Range: 2000 blocks, with 1 coils". Now it says "with 1 coil". Nothing is saved or sent differently.
-- **`ProbeLauncherBlockEntity.rangeLine(range, coils)`** builds the goggles' line and chooses the new `goggles.void_reclaimer.probe.range_one` for one coil and `probe.range` for any other count (none included: "with 0 coils"); `addMachineLines` uses it. It is the pattern of `holo.text_one` in `HoloGoggles`. The singular text reads the range by position (`%1$s`) and is given the same two arguments as the plural one. The lang file is generated: `ModLangProvider` and `en_us.json` carry the one new key. The probe screen's own line, "Range: %s blocks" (`screen.void_reclaimer.probe.range`), names no coils and stays as it was.
-- **Tests:** `ProbeGogglesTextTest` (new, unit): the key for 0, 1 and 3 coils, that both lines are given the range and then the coil count, and that both are in the lang file, the singular naming no count and the plural taking one.
-
-Seen to fail (`tools/fault.py`, 2026-11-21): 3 of 3 caught. The one-coil choice turned off; the singular line's text put back to "with 1 coils"; and the arguments swapped. What no test sees: that `addMachineLines` passes the real `range()` and `coilCount()` to `rangeLine` (one line, read in review); no GameTest reads the launcher's goggles lines.
-
-Not seen in a client: a goggles line, read through its key and the lang file in the unit test.
