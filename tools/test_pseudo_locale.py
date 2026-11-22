@@ -63,8 +63,17 @@ class Lengthen(unittest.TestCase):
         self.assertEqual('%2$s' + pseudo.stretch(' of ') + '%1$s', pseudo.lengthen('%2$s of %1$s'))
         self.assertEqual('%1$s' + pseudo.stretch(' / ') + '%2$s', pseudo.lengthen('%1$s / %2$s'))
 
-    def test_a_run_with_no_letter_gets_tildes(self):
-        self.assertEqual('..~', pseudo.lengthen('..'))
+    def test_a_run_with_no_letter_doubles_its_own_marks_and_adds_none(self):
+        self.assertEqual('...', pseudo.lengthen('..'))
+        # The Replicator's queue counter read "Queue 0/~5" in a client (the Omen, 2026-11-22): a `~` between two numbers said "about".
+        self.assertEqual(pseudo.stretch('Queue ') + '%s//%s', pseudo.lengthen('Queue %s/%s'))
+        self.assertNotIn('~', pseudo.lengthen('Queue %s/%s'))
+        self.assertNotIn('~', pseudo.lengthen('%s: %s'))
+
+    def test_a_run_of_digits_is_never_doubled_into_another_number(self):
+        self.assertEqual('%s16~%s', pseudo.lengthen('%s16%s'))
+        # A `%` that is no mark is not doubled either: two of them would be one.
+        self.assertEqual('50%~~', pseudo.lengthen('50%'))
 
     def test_the_extra_letters_are_spread_over_the_word(self):
         # Two letters to be 40% longer need one more; ten letters need four, spread over the word and not all on one letter.
@@ -84,6 +93,8 @@ class Lengthen(unittest.TestCase):
                 wrong.append(key + ': its format marks changed')
             elif text.strip(' ') and sum(map(len, runs(new))) < sum(math.ceil(len(r) * 1.4) for r in runs(text)):
                 wrong.append(key + ': it is not 40% longer')
+            elif new.count('~') > text.count('~') and not any(r and all(c.isdigit() or c == '%' for c in r) for r in runs(text)):
+                wrong.append(key + ': it gained a "~" and has no run of digits to blame')
         self.assertEqual([], wrong[:10], '%d lines' % len(wrong))
 
 

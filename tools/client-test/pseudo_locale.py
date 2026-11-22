@@ -35,11 +35,16 @@ FORMAT = re.compile(r'%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]')
 def stretch(chunk, grow=GROW):
     """A run of words with no format mark, longer by at least `grow`: letters spread along it are doubled, or more than doubled for a short one.
 
-    Letters, so the words stay as wide as real ones and wrap where words wrap. A run with no letter in it gets tildes."""
+    Letters, so the words stay as wide as real ones and wrap where words wrap. A run with no letter in it (the `/` between two numbers, the
+    `: ` before one) doubles its own marks and spaces instead, so no character is added that the line did not have: a `~` there read as
+    "about" in the first look (the Omen, 2026-11-22, "Queue 0/~5"). Only a run of digits and `%` alone, which cannot be doubled without
+    changing a number, gets tildes."""
     extra = math.ceil(len(chunk) * grow)
     if extra == 0:
         return chunk
     letters = [i for i, c in enumerate(chunk) if c.isalpha()]
+    if not letters:
+        letters = [i for i, c in enumerate(chunk) if not c.isdigit() and c != '%']
     if not letters:
         return chunk + '~' * extra
     repeats = {}
