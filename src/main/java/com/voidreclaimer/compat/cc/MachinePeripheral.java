@@ -38,6 +38,15 @@ public final class MachinePeripheral implements GenericPeripheral {
         return siphon.getSpeed();
     }
 
+    /**
+     * What the siphon is doing, as the word its goggles say: {@code "making"}, or why it stands, {@code "no_cloud"} (outside a cloud),
+     * {@code "thin"} (the dust is thinner than it works in), {@code "full"} (its output is full) or {@code "no_power"}. As of its last tick.
+     */
+    @LuaFunction(mainThread = true)
+    public final String getStatus(CloudSiphonBlockEntity siphon) {
+        return siphon.state();
+    }
+
     /** Forge Energy in the buffer. */
     @LuaFunction(mainThread = true)
     public final int getEnergy(CloudSiphonBlockEntity siphon) {

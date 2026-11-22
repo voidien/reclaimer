@@ -24,6 +24,7 @@
 #   tools/client-test/quick.sh look YAW PITCH  turn the view by real mouse motion, in degrees: the way to check Helm and body steering
 #   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick takes scale 3)
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
+#   tools/client-test/quick.sh pseudo on|off|status  every line of ours 40% longer (language vr_long, tools/client-test/pseudo_locale.py): stop the game, run `pseudo on`, `start`; `off` puts English back
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt
 #   tools/client-test/quick.sh stop            close the game
 #   tools/client-test/quick.sh crash           kill the game at once (kill -9), nothing saved: `start` on the same world loads what reached the disk
@@ -409,6 +410,15 @@ crash)
     done
     echo "the game or its Gradle run was still there 20 s after kill -9 (pid $p)" >&2
     exit 1
+    ;;
+pseudo)
+    # The pseudo-language (docs/design/ui.md, "40% room to grow"): the game reads its language and packs at start, so on and off need it stopped.
+    action=${2:-status}
+    if [ "$action" != status ] && [ -n "$(pid)" ]; then
+        echo "the game is running: stop it first, it reads its language when it starts" >&2
+        exit 1
+    fi
+    python3 -I "$ROOT/tools/client-test/pseudo_locale.py" "$action" --root "$ROOT"
     ;;
 stop)
     p=$(pid)
