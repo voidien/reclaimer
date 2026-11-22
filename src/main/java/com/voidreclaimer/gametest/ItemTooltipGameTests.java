@@ -107,6 +107,66 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /**
+     * Every block item of ours whose block has a {@code block.void_reclaimer.<name>.tooltip} line in the language shows it once, directly
+     * under its name (a block item takes no line from {@code DescribedItem}: `BlockItemTooltips` adds it). The machines named here must
+     * be among them, and there must be as many as the language holds, so a handler that stopped running, or an item that left the
+     * registry, fails and not just a shorter list.
+     */
+    @GameTest(template = "empty")
+    public static void aBlockItemWithALineShowsItOnceUnderItsName(GameTestHelper helper) {
+        net.minecraft.locale.Language language = net.minecraft.locale.Language.getInstance();
+        List<String> wrong = new java.util.ArrayList<>();
+        int shown = 0;
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (!(item instanceof net.minecraft.world.item.BlockItem) || !VoidReclaimer.MOD_ID.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace())) {
+                continue;
+            }
+            String key = item.getDescriptionId() + ".tooltip";
+            if (!language.has(key)) {
+                continue;
+            }
+            List<Component> lines = tooltip(item);
+            int count = 0;
+            for (Component line : lines) {
+                if (line.getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(key)) {
+                    count++;
+                }
+            }
+            if (count != 1) {
+                wrong.add(key + " is shown " + count + " times: " + lines);
+            } else if (!(lines.get(1).getContents() instanceof TranslatableContents second && second.getKey().equals(key))) {
+                wrong.add(key + " is not directly under the name: " + lines);
+            } else {
+                shown++;
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), "block items whose line is wrong: " + wrong);
+        for (String id : List.of("fabricator", "cloud_siphon", "backup_core", "kinetic_drive_base", "holo_projector")) {
+            String key = "block.void_reclaimer." + id + ".tooltip";
+            Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id(id));
+            helper.assertTrue(item instanceof net.minecraft.world.item.BlockItem && lineOf(tooltip(item), key) != null, id + " shows no line " + key + ": " + tooltip(item));
+        }
+        helper.assertTrue(shown >= 22, "only " + shown + " block items show a line, and the language holds at least 22");
+        helper.succeed();
+    }
+
+    /** A block item with no line of its own (the Scaffold) shows only its name, and a plain item's own line is not shown twice. */
+    @GameTest(template = "empty")
+    public static void aBlockItemWithNoLineShowsOnlyItsNameAndAPlainItemsLineIsNotDoubled(GameTestHelper helper) {
+        List<Component> scaffold = tooltip(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id("scaffold")));
+        helper.assertTrue(scaffold.size() == 1, "the Scaffold shows more than its name: " + scaffold);
+        List<Component> plate = tooltip(ModMaterials.PLATE.get());
+        int said = 0;
+        for (Component line : plate) {
+            if (line.getContents() instanceof TranslatableContents translatable && translatable.getKey().equals("item.void_reclaimer.plate.tooltip")) {
+                said++;
+            }
+        }
+        helper.assertTrue(said == 1, "the Plate's line is shown " + said + " times: " + plate);
+        helper.succeed();
+    }
+
     /** A material with no line of its own adds nothing under its name. */
     @GameTest(template = "empty")
     public static void aMaterialWithNoLineShowsOnlyItsName(GameTestHelper helper) {
