@@ -99,6 +99,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
     run fault python3 tools/test_fault.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/pseudo_locale|test_pseudo_locale|client-test/quick)'; then
+    run pseudo-locale python3 tools/test_pseudo_locale.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
 fi
