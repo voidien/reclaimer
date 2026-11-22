@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class BlackHoleSight {
     private static final int EVERY_TICKS = 20;
     /** What each player was last told, forgotten at logout and at the server's stop ({@link PlayerCache}). Server thread only. */
-    private static final PlayerCache<BlackHoleSightPayload> TOLD = PlayerCache.create();
+    private static final PlayerCache<BlackHoleSightPayload> TOLD = PlayerCache.create("black hole sight");
 
     private BlackHoleSight() {}
 

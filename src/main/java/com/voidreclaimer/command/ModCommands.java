@@ -786,6 +786,17 @@ public final class ModCommands {
         return sent;
     }
 
+    /** {@code debug playercaches}: every sender's memory of what it told each player, and any kept for a player who has left. Returns how many caches. */
+    private static int playerCaches(CommandSourceStack source) {
+        java.util.Set<java.util.UUID> online = new java.util.HashSet<>();
+        for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
+            online.add(player.getUUID());
+        }
+        var lines = com.voidreclaimer.debug.PlayerCachesReadout.lines(online);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return com.voidreclaimer.network.PlayerCache.rows().size();
+    }
+
     /** {@code debug thrusters on|off}: the thruster switch (X on foot) set without a key, for client checks and scripts. */
     private static int thrusters(CommandSourceStack source, boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
@@ -1140,6 +1151,8 @@ public final class ModCommands {
                                 .executes(ctx -> gravsync(ctx.getSource(), ctx.getSource().getServer().getPlayerList().getPlayers()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> gravsync(ctx.getSource(), java.util.List.of(EntityArgument.getPlayer(ctx, "player"))))))
+                        .then(Commands.literal("playercaches")
+                                .executes(ctx -> playerCaches(ctx.getSource())))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());
