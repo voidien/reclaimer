@@ -89,6 +89,15 @@ class Fold(unittest.TestCase):
         self.assertIn("Closed idea, word for word: (i113, i150) Two ids.", out)
         self.assertIn("Closed idea, word for word: (n1116z-x) X.", out)
 
+    def test_an_idea_that_starts_with_its_id_bare_or_in_backticks_closes(self):
+        progress = PROGRESS.replace("- Old idea.\n", "- Old idea.\n- `n1120z-walk` (the reviewer's): a walker line.\n- n1117k-free: mining drops it whole.\n"
+                                    "- n1117k-freer: another one.\n")
+        out = fold(progress, ["## Both: done\n- Closes: n1120z-walk, n1117k-free\n"], warn=self.fail)
+        ideas = out[out.index("## Ideas"):out.index("## Decisions")]
+        self.assertEqual("## Ideas for the owner\nIntro.\n- Old idea.\n- n1117k-freer: another one.\n\n", ideas)
+        self.assertIn("Closed idea, word for word: `n1120z-walk` (the reviewer's): a walker line.", out)
+        self.assertIn("Closed idea, word for word: n1117k-free: mining drops it whole.", out)
+
     def test_an_id_no_idea_carries_is_said_and_nothing_goes(self):
         said = []
         progress = PROGRESS.replace("- Old idea.\n", "- Old idea.\n- (n1116z-fuzzy) Close, not the same.\n- Mentions n1116z-fuzz without brackets.\n")

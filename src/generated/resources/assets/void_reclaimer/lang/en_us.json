@@ -1028,6 +1028,7 @@
   "item.void_reclaimer.salvage_tool.tooltip": "Tool module: with an empty hand, quickly dismantles things you built and recovers part of their dust.",
   "item.void_reclaimer.schematic": "Schematic",
   "item.void_reclaimer.seed_vault": "Seed Vault",
+  "item.void_reclaimer.seed_vault.tooltip": "Utility module: heavy. Spires near you work twice as fast while you carry it.",
   "item.void_reclaimer.sensor_card": "Sensor Card",
   "item.void_reclaimer.sensor_dome": "Sensor Dome",
   "item.void_reclaimer.shield_cell": "Shield Cell",
