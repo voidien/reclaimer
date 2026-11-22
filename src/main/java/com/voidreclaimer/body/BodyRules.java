@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
 
@@ -286,6 +288,27 @@ public final class BodyRules {
      * Whether {@code socket}'s parent has a section in {@code sections}: a socket with no parent, or one hanging off the core socket
      * (never empty), or off a socket this layout doesn't have (a split half's joint to its other half), always does.
      */
+    /**
+     * The socket to fit before {@code socketId} can take a section ({@link Check#NO_PARENT}): of the empty sockets it hangs from, one
+     * above another, the one nearest the core, whose own parent is there. Empty when its parent holds a section, is the core socket or
+     * is one the layout doesn't have. Pure: {@code filled} says whether a socket holds a section. A loop of parents in a broken datapack
+     * stops after as many steps as there are sockets.
+     */
+    public static Optional<String> firstEmptyParent(Chassis chassis, String socketId, Predicate<String> filled) {
+        Socket socket = chassis.socket(socketId);
+        String found = null;
+        int steps = 0;
+        while (socket != null && socket.parent().isPresent() && steps++ < chassis.sockets().size()) {
+            String parent = socket.parent().get();
+            if (parent.equals(chassis.coreSocket()) || chassis.socket(parent) == null || filled.test(parent)) {
+                break;
+            }
+            found = parent;
+            socket = chassis.socket(parent);
+        }
+        return Optional.ofNullable(found);
+    }
+
     private static boolean hangsOn(Chassis chassis, Socket socket, Map<String, ItemStack> sections) {
         String parent = socket.parent().orElse(null);
         if (parent == null || parent.equals(chassis.coreSocket()) || chassis.socket(parent) == null) {

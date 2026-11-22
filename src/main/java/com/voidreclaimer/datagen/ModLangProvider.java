@@ -2437,6 +2437,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.install_section", "Install section:%s");
         add("body.void_reclaimer.install_module", "Install %s module:");
         add("body.void_reclaimer.no_parts", "Nothing matching in your inventory.");
+        // An empty socket whose parent is empty too: the one to fit first, lower case (BodyPanel, BodyRules.firstEmptyParent).
+        add("body.void_reclaimer.parent_first", "Fit the %s first: this hangs on it.");
         add("body.void_reclaimer.swap_section", "Swap in another section:");
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
