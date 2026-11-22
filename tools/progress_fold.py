@@ -13,7 +13,8 @@ Files fold in name order. A list written as a lower heading ("### Ideas for the 
 is folded or deleted: under "###" its bullets would stay inside the entry.
 
 A line "Closes: <id>" (or "- Closes: <id>, <id>") in a note's entry takes out of "Ideas for the owner" each idea whose first line
-carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", and puts it word for word under the Closes
+carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", or starts with it bare or in backticks
+("- `n1120z-x` ..." or "- n1117k-x: ..."), and puts it word for word under the Closes
 line, so nothing is lost (the owner, 2026-11-16, p1116-idea-closes). An id no idea carries is said on stderr, and the line stays.
 
 A note's "Seen to fail" or "Reviewer" paragraph written inside one of the two lists (often after them, at the note's end) goes to
@@ -88,9 +89,11 @@ def take_idea(lines, ident):
     """Takes the idea carrying (ident) out of the Ideas list, with the lines that carry it on; returns them, or [] if none."""
     start = lines.index(IDEAS)
     tag = re.compile(r"\((?:[^()]*,\s*)?" + re.escape(ident) + r"(?:\s*,[^()]*)?\)")
+    # Some older ideas start with their id bare or in backticks ("- `n1120z-walker-overlay` (the reviewer's): ..."): those close too.
+    lead = re.compile(r"- `?" + re.escape(ident) + r"`?(?=[\s:]|$)")
     at = start + 1
     while at < len(lines) and not lines[at].startswith("## "):
-        if lines[at].startswith("- ") and tag.search(lines[at]):
+        if lines[at].startswith("- ") and (tag.search(lines[at]) or lead.match(lines[at])):
             end = at + 1
             while end < len(lines) and lines[end].strip() and not lines[end].startswith(("- ", "## ")):
                 end += 1
