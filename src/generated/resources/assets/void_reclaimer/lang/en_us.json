@@ -653,7 +653,7 @@
   "gravity_mode.void_reclaimer.point": "Point",
   "gravity_size.void_reclaimer.box": "box %s wide, %s high, %s deep",
   "gravity_size.void_reclaimer.radius": "radius %s",
-  "hint.void_reclaimer.dust_sensor.text": "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is.",
+  "hint.void_reclaimer.dust_sensor.text": "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you.",
   "hint.void_reclaimer.dust_sensor.title": "Dust Sensor online",
   "hint.void_reclaimer.flight.text": "%1$s %2$s %3$s %4$s thrust along my view, %5$s and %6$s up and down. Let go and the dampener stops me; %7$s switches it off.",
   "hint.void_reclaimer.flight.title": "Thrusters online",

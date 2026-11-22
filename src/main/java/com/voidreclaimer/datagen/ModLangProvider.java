@@ -1696,7 +1696,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
                 + "Let go and the dampener stops me; %7$s switches it off.");
         add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
-        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is.");
+        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you.");
         add("hint.void_reclaimer.tool.title", "Tool mount live");
         add("hint.void_reclaimer.tool.text", "A tool works from an empty hand. Hold %s to choose which tool is active.");
         add("hint.void_reclaimer.tether.title", "Tether clipped");
