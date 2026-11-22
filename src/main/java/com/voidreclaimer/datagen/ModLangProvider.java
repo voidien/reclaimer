@@ -2765,5 +2765,43 @@ public final class ModLangProvider extends LanguageProvider {
             blockLine(id);
         }
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
+        blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
+        blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");
+        blockLine("asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered or sneak-used, it grabs the rock and holds it; again lets it go.");
+        blockLine("bio_engine", "A strong engine on Purified Water or Bio-Nutrient Slurry. It needs a shaft and a throttle, and fires only on ruined Earth.");
+        blockLine("blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it.");
+        blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
+        blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
+        blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
+        blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
+        blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces.");
+        blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
+        blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
+        blockLine("ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Nozzle out; redstone opens the throttle.");
+        blockLine("iris_hatch", "Lay iris segments in a square on a floor, ceiling or wall, up to 16 by 16, and they open as one iris: by hand, redstone or a computer.");
+        blockLine("launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame round it, sneak-use it to assemble, and wind it up with a shaft.");
+        blockLine("mag_clamp", "Build it in, face outward. On redstone or a computer it pulls a vessel in front of it close on Forge Energy and locks to it.");
+        blockLine("sky_sensor", "For computers, no power needed. A CC: Tweaked program beside it reads the dust cloud, the space weather and the Dyson Sphere's growth.");
+        blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
+        blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
+        blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
+        blockLine("survey_scanner", "For computers, no power needed. A CC: Tweaked program beside it can list every ore in reach through any rock, nearest first.");
+        blockLine("terraforming_spire", "The heart of a Spire tower. Build its 5 x 5 base and four corner pillars 9 tall, then sneak-use it to restore a sector of ruined Earth.");
+        blockLine("vessel_sensor", "For computers, a little Forge Energy per scan. A CC: Tweaked program beside it can list the vessels around it, nearest first.");
+        blockLine("wired_conduit", "A thin conduit that carries Forge Energy as a wired hull plate does, bending and branching to every plate, lamp, Relay or battery it touches.");
+        blockLine("wired_hull_plate", "A hull plate with a wire in it. Forge Energy put into one runs on through the plates it touches, so one cable lights a whole hull.");
+        blockLine("tether_anchor", "A block you can clip onto. It keeps you from drifting far away; hold your recall key to be pulled back to it.");
+        blockLine("hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates.");
+        blockLine("hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis.");
+        blockLine("hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it.");
+        blockLine("viewport", "A steel-framed window for a hull, sturdier than glass.");
+        blockLine("deck_grating", "An open steel floor you can see through, a third of a plate's weight.");
+        blockLine("hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door.");
+        blockLine("hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer.");
+        blockLine("hull_hatch", "A steel hatch for a floor, a ceiling or a wall. It opens by hand, by redstone, or from a computer.");
+        blockLine("gondola_hull", "Light hull for what hangs under an envelope: it weighs less than an ordinary block.");
+        blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
+        blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
+        blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
     }
 }
