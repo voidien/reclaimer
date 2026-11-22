@@ -6,7 +6,9 @@ import com.voidreclaimer.registry.ModAttachments;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3dc;
 
@@ -26,10 +28,25 @@ public final class JumpMarks {
      * the player already has {@code jump.mostMarks} other marks, or the name is empty once clean, and nothing changes.
      */
     public static Optional<JumpPlaces.Mark> mark(ServerPlayer player, String name) {
-        JumpPlaces.Mark mark = new JumpPlaces.Mark(name, player.level().dimension(), here(player));
+        return markAt(player, name, player.level().dimension(), here(player));
+    }
+
+    /**
+     * Marks {@code at} in {@code dimension} as {@code name} for {@code player}, wherever they are ({@code debug jumpmarkat}): the same rules as
+     * {@link #mark}, and a dimension no level has now is kept as named, as a mark saved with a mod's dimension is when the mod is gone.
+     */
+    public static Optional<JumpPlaces.Mark> markAt(ServerPlayer player, String name, ResourceKey<Level> dimension, Vec3 at) {
+        JumpPlaces.Mark mark = new JumpPlaces.Mark(name, dimension, at);
         Optional<JumpPlaces> next = of(player).withMark(mark, Config.JUMP_MOST_MARKS.get());
         next.ifPresent(places -> player.setData(ModAttachments.JUMP_PLACES, places));
         return next.map(places -> mark);
+    }
+
+    /** Empties {@code player}'s list ({@link JumpPlaces#cleared}); the list as it was, for a count. */
+    public static JumpPlaces clear(ServerPlayer player) {
+        JumpPlaces before = of(player);
+        player.setData(ModAttachments.JUMP_PLACES, before.cleared());
+        return before;
     }
 
     /** Takes the mark named {@code name} off; whether there was one. */

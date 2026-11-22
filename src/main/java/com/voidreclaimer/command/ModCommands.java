@@ -257,6 +257,36 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug jumpmarkat}: a mark for {@code player} at {@code at} in {@code dimension} (the player's own when null), without going there. The
+     * dimension need not be loaded or even exist now; the reply says when no level has it.
+     */
+    private static int jumpMarkAt(CommandSourceStack source, ServerPlayer player, net.minecraft.world.phys.Vec3 at,
+                                  @javax.annotation.Nullable ResourceLocation dimension, String name) {
+        ResourceKey<net.minecraft.world.level.Level> key = dimension == null ? player.level().dimension()
+                : ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension);
+        var mark = com.voidreclaimer.ship.jump.JumpMarks.markAt(player, name, key, at);
+        if (mark.isEmpty()) {
+            source.sendFailure(Component.literal(com.voidreclaimer.ship.jump.JumpPlaces.cleanName(name).isEmpty()
+                    ? "No name is left of \"" + name + "\" once it is clean"
+                    : player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size() + " marks, the most (jump.mostMarks)"));
+            return 0;
+        }
+        String kept = mark.get().name();
+        String where = player.server.getLevel(key) == null ? " (no level has that dimension now)" : "";
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Marked %s at %.1f %.1f %.1f in %s%s", kept, at.x, at.y, at.z,
+                key.location(), where)), false);
+        return 1;
+    }
+
+    /** {@code debug jumpplaces <player> clear}: empties the list the player sees; a mark that could not be read is left as saved. */
+    private static int jumpPlacesClear(CommandSourceStack source, ServerPlayer player) {
+        var before = com.voidreclaimer.ship.jump.JumpMarks.clear(player);
+        source.sendSuccess(() -> Component.literal("Cleared " + player.getScoreboardName() + ": " + before.marks().size() + " marks, " + before.known().size()
+                + " known places" + (before.unreadMarks().isEmpty() ? "" : " (" + before.unreadMarks().size() + " marks that cannot be read are kept as saved)")), false);
+        return 1;
+    }
+
     private static int jumpUnmark(CommandSourceStack source, ServerPlayer player, String name) {
         if (!com.voidreclaimer.ship.jump.JumpMarks.unmark(player, name)) {
             source.sendFailure(Component.literal(player.getScoreboardName() + " has no mark " + name));
@@ -287,6 +317,18 @@ public final class ModCommands {
         }
         source.sendSuccess(() -> Component.literal("Cancelled"), false);
         return 1;
+    }
+
+    /**
+     * {@code debug jumpcheck}: a dry run of {@code player}'s jump to a place they know ({@code Jumps.check}): every rule's fact, what a start would
+     * say, the far end, the spot it would land at and the riders. Nothing is spooled or paid. Gives 1 when a pilot's start would spool, else 0.
+     */
+    private static int jumpCheck(CommandSourceStack source, ServerPlayer player, String place) {
+        var check = com.voidreclaimer.ship.jump.Jumps.check(player, place);
+        for (String line : check.lines()) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return check.refusals().isEmpty() ? 1 : 0;
     }
 
     private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
@@ -1024,13 +1066,30 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                                 .executes(ctx -> jumpMark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("jumpmarkat")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3(false))
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> jumpMarkAt(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos"), null,
+                                                                StringArgumentType.getString(ctx, "name")))))
+                                        .then(Commands.literal("in")
+                                                .then(Commands.argument("dimension", ResourceLocationArgument.id())
+                                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3(false))
+                                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                                        .executes(ctx -> jumpMarkAt(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                                net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos"),
+                                                                                ResourceLocationArgument.getId(ctx, "dimension"),
+                                                                                StringArgumentType.getString(ctx, "name")))))))))
                         .then(Commands.literal("jumpunmark")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                                 .executes(ctx -> jumpUnmark(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "name"))))))
                         .then(Commands.literal("jumpplaces")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                                        .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
+                                        .then(Commands.literal("clear")
+                                                .executes(ctx -> jumpPlacesClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("jumpgo")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("place", StringArgumentType.greedyString())
@@ -1038,6 +1097,10 @@ public final class ModCommands {
                         .then(Commands.literal("jumpstop")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> jumpStop(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("jumpcheck")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                                .executes(ctx -> jumpCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), StringArgumentType.getString(ctx, "place"))))))
                         .then(Commands.literal("shipspin")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
