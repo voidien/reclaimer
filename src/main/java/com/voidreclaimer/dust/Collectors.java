@@ -1,35 +1,33 @@
 package com.voidreclaimer.dust;
 
 import com.voidreclaimer.Config;
-import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorData;
 import com.voidreclaimer.replicator.ReplicatorLogic;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Raw-item collectors: modules whose {@link ModuleStats.Collector} spec turns dust gathered in a cloud into raw items
  * as well. {@link DustTicker} calls {@link #collect} with the dust a tick gained, so the yield follows cloud density,
  * distance flown and the body's dust intake exactly like dust does.
  */
-@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Collectors {
-    /** Fractions of an item not yet produced, per player and item. Lost on logout; under one item each. */
-    private static final Map<UUID, Map<ResourceLocation, Float>> CARRY = new HashMap<>();
+    /**
+     * Fractions of an item not yet produced, per player and item. Lost on logout and at the server's stop ({@code network/PlayerCache}
+     * does both, i112); under one item each.
+     */
+    private static final PlayerCache<Map<ResourceLocation, Float>> CARRY = PlayerCache.create("collector carry");
 
     private Collectors() {}
 
@@ -41,6 +39,21 @@ public final class Collectors {
         float total = carry + Math.max(0f, produced);
         int whole = (int) Math.floor(total);
         return new Step(whole, total - whole);
+    }
+
+    /**
+     * Adds {@code produced} to what {@code player} has carried over of {@code output}, keeps the fraction left and gives the whole items
+     * now due. A player's carry is separate from another's, and per output.
+     */
+    static Step step(java.util.UUID player, ResourceLocation output, float produced) {
+        Map<ResourceLocation, Float> carries = CARRY.get(player);
+        if (carries == null) {
+            carries = new HashMap<>();
+            CARRY.put(player, carries);
+        }
+        Step step = accumulate(carries.getOrDefault(output, 0f), produced);
+        carries.put(output, step.carry());
+        return step;
     }
 
     /** Items produced from {@code dustGain} dust by a module with {@code yield}, under the config multiplier. */
@@ -68,9 +81,7 @@ public final class Collectors {
             }
             ModuleStats.Collector collector = stats.collector().get();
             Energy.consume(player, collector.energyPerSecond() / 20f);
-            Map<ResourceLocation, Float> carries = CARRY.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
-            Step step = accumulate(carries.getOrDefault(output, 0f), produced(dustGain, collector.yield(), Config.COLLECTOR_YIELD.get()));
-            carries.put(output, step.carry());
+            Step step = step(player.getUUID(), output, produced(dustGain, collector.yield(), Config.COLLECTOR_YIELD.get()));
             if (step.whole() > 0) {
                 give(player, new ItemStack(item, step.whole()));
             }
@@ -87,10 +98,5 @@ public final class Collectors {
         if (!stack.isEmpty()) {
             Replicator.store(player, ReplicatorLogic.toBuffer(Replicator.data(player), stack));
         }
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        CARRY.remove(event.getEntity().getUUID());
     }
 }
