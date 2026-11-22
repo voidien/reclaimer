@@ -249,6 +249,27 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void deskIsOnTheShipKindBesideManifestFromTheManifestLog() {
+        FoundScripts.Script desk = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/desk.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), desk.kind());
+        assertEquals(7, desk.order(), "log 7 of the ship kind is Manifest, which the program's comment names");
+    }
+
+    @Test
+    void deskCallsOnlyCcsDiskAndFileCallsAndIsBrokenByAnEventNameCcNeverSends() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/desk.lua");
+        // CC's disk and fs APIs are in a jar the unit tests do not load, so these are its documented calls, by name
+        assertEquals(Set.of("getMountPath", "hasData", "getLabel"), all(Pattern.compile("\\bdisk\\.(\\w+)"), program), "the program asks a drive what its disk is, and sets nothing");
+        assertEquals(Set.of("list", "isDir", "combine"), all(Pattern.compile("\\bfs\\.(\\w+)"), program), "the program only reads the disk's top level");
+        // the events CC's disk drive sends: "disk" when a disk goes in (with the drive's name) and "disk_eject" when it comes out
+        Set<String> waited = all(Pattern.compile("\\bevent == \"(\\w+)\""), program);
+        assertEquals(Set.of("disk_insert", "disk_eject"), waited, "the program tells a disk going in from one coming out by the event's name");
+        assertTrue(waited.contains("disk_eject"), "the name CC sends for a disk coming out is the one the file has right");
+        assertFalse(waited.contains("disk"), "the file as found is broken on purpose by never asking for the name CC sends for a disk going in, which is plain disk");
+        assertTrue(program.contains("while true do print(os.pullEvent()) end"), "its comment gives a player the line that shows the machine's own name for it");
+    }
+
+    @Test
     void stokeIsOnTheShipKindBesideFurnacesFromTheFurnacesLog() {
         FoundScripts.Script stoke = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/2/stoke.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), stoke.kind());

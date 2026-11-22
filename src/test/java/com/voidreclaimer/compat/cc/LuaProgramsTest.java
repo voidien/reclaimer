@@ -41,6 +41,7 @@ class LuaProgramsTest {
     private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
     private static final String STOWAGE_FILE = FOUND + "ship/7/stowage.lua";
     private static final String STOKE_FILE = FOUND + "ship/2/stoke.lua";
+    private static final String DESK_FILE = FOUND + "ship/7/desk.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -3379,5 +3380,114 @@ class LuaProgramsTest {
             assertEquals(List.of("ERR: Use: stoke [strokes]"), result.out(), "'" + bad + "' is no number of strokes");
             assertNull(result.error());
         }
+    }
+
+    /** What the mend of {@code desk} changes: the name of the event the program waits for a disk going in by. */
+    private static final String DESK_WRONG_NAME = "event == \"disk_insert\"";
+    private static final String DESK_RIGHT_NAME = "event == \"disk\"";
+
+    /**
+     * Stand-ins for CC's {@code os.pullEvent}, {@code disk} and {@code fs}: {@code __events} is what the machine tells the program, in order, each
+     * as {@code { name, drive }}, and when they are used up the program ends with "Terminated" (the Ctrl+T). {@code __disks} is what each drive holds
+     * ({@code { label = "x", entries = { "file", "folder/" } }}, a name with a slash after it being a folder, {@code data = false} for a music disk).
+     * CC itself sends {@code disk} when a disk goes into a drive and {@code disk_eject} when it comes out; there is no {@code disk_insert}.
+     */
+    private static final String DESK = """
+            os = os or {}
+            __events = {}
+            __e = 0
+            __disks = {}
+            os.pullEvent = function(filter)
+              while true do
+                __e = __e + 1
+                local event = __events[__e]
+                if not event then error("Terminated", 0) end
+                if filter == nil or event[1] == filter then return event[1], event[2] end
+              end
+            end
+            disk = {
+              hasData = function(drive) local d = __disks[drive]; return d ~= nil and d.data ~= false end,
+              getLabel = function(drive) local d = __disks[drive]; return d and d.label end,
+              getMountPath = function(drive) local d = __disks[drive]; if d and d.data ~= false then return "disk_" .. drive end end,
+            }
+            fs = {
+              combine = function(a, b) return a .. "/" .. b end,
+              list = function(path)
+                local names = {}
+                for _, entry in ipairs(__disks[path:sub(6)].entries) do names[#names + 1] = (entry:gsub("/$", "")) end
+                return names
+              end,
+              isDir = function(path)
+                local drive, name = path:match("^disk_([^/]+)/(.*)$")
+                for _, entry in ipairs(__disks[drive].entries) do if entry == name .. "/" then return true end end
+                return false
+              end,
+            }
+            """;
+
+    private static LuaRun.Result desk(String source, String events, String disks) {
+        return LuaRun.run(DESK + "__events = " + events + "\n__disks = " + disks + "\n", "desk.lua", source);
+    }
+
+    private static String deskMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(DESK_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(DESK_WRONG_NAME), -1).length - 1, "the wrong name is in the file once");
+        return broken.replace(DESK_WRONG_NAME, DESK_RIGHT_NAME);
+    }
+
+    private static final String DESK_START = "Desk: watching the drives. Hold Ctrl+T to stop.";
+
+    /**
+     * The sixth script broken on purpose, of a kind none of the five before it is: a wrong name. {@code desk} says when a disk is put into a drive and
+     * when it comes out, and waits for a disk going in by the name {@code disk_insert}, which CC never sends (it sends {@code disk}). So it
+     * runs, says it is watching, says nothing at all when a disk goes in, and does say when one comes out: a symptom a player who looks can follow to
+     * the name. The mend is the one word the file's own comment points at ("the fault is one word, and the word is a name"), seven characters
+     * for four.
+     */
+    @Test
+    void deskIsBrokenOnPurposeByAWrongEventNameAndWorksOnceItAsksForTheNameCcSends() throws IOException {
+        String broken = Files.readString(ROOT.resolve(DESK_FILE));
+        String events = "{ { \"disk\", \"left\" }, { \"disk_eject\", \"left\" } }";
+        String disks = "{ left = { label = \"Genesis\", entries = { \"a.txt\", \"b.txt\", \"c.txt\", \"books/\" } } }";
+        LuaRun.Result unfixed = desk(broken, events, disks);
+        assertEquals(List.of(DESK_START, "Disk out of the left drive."), unfixed.out(), "as found it says when the disk comes out and not a word when it goes in");
+        assertTrue(unfixed.error() != null && unfixed.error().contains("Terminated"), "it waits until Ctrl+T: " + unfixed.error());
+        String fixed = deskMended();
+        assertEquals(DESK_WRONG_NAME.length() - DESK_RIGHT_NAME.length(), broken.length() - fixed.length(), "the mend changes the one name and nothing else");
+        LuaRun.Result described = desk(fixed, events, disks);
+        assertEquals(List.of(DESK_START, "Disk in the left drive: \"Genesis\", 3 files and 1 folder.", "Disk out of the left drive."), described.out());
+        assertTrue(described.error() != null && described.error().contains("Terminated"), "the mended file waits until Ctrl+T: " + described.error());
+    }
+
+    @Test
+    void deskMendedSaysWhatADiskHoldsWithItsLabelAndThePluralsRight() throws IOException {
+        String fixed = deskMended();
+        assertEquals(List.of(DESK_START, "Disk in the right drive: no label, 0 files."),
+                desk(fixed, "{ { \"disk\", \"right\" } }", "{ right = { entries = {} } }").out(), "a blank disk has no label and no files, and 0 is plural");
+        assertEquals(List.of(DESK_START, "Disk in the top drive: \"Log\", 1 file."),
+                desk(fixed, "{ { \"disk\", \"top\" } }", "{ top = { label = \"Log\", entries = { \"log.txt\" } } }").out(), "one file is not plural");
+        assertEquals(List.of(DESK_START, "Disk in the back drive: no label, 2 files and 2 folders."),
+                desk(fixed, "{ { \"disk\", \"back\" } }", "{ back = { entries = { \"x\", \"y\", \"one/\", \"two/\" } } }").out(), "folders are counted apart from files, and 2 folders is plural");
+        assertEquals(List.of(DESK_START, "Disk in the front drive: no label, 0 files and 1 folder."),
+                desk(fixed, "{ { \"disk\", \"front\" } }", "{ front = { entries = { \"only/\" } } }").out(), "a disk with one folder and no file says both");
+    }
+
+    @Test
+    void deskMendedNamesADriveOnTheNetworkByItsNameAndAMusicDiskHasNothingToRead() throws IOException {
+        String fixed = deskMended();
+        assertEquals(List.of(DESK_START, "Disk in drive_0: \"Atlas\", 1 file.", "Disk out of drive_0."),
+                desk(fixed, "{ { \"disk\", \"drive_0\" }, { \"disk_eject\", \"drive_0\" } }", "{ drive_0 = { label = \"Atlas\", entries = { \"map\" } } }").out(),
+                "a drive on the wired network is named as the network names it, with no 'the' and no 'drive' after it");
+        assertEquals(List.of(DESK_START, "Disk in the left drive: nothing to read on it."),
+                desk(fixed, "{ { \"disk\", \"left\" } }", "{ left = { data = false } }").out(), "a music disk has nothing to read");
+        assertEquals(List.of(DESK_START, "Disk in the left drive: nothing to read on it."),
+                desk(fixed, "{ { \"disk\", \"left\" } }", "{}").out(), "a disk gone again before the desk looks has nothing to read");
+    }
+
+    @Test
+    void deskMendedIgnoresEveryOtherEventAndSaysNothingOfADiskAlreadyInADriveAtStart() throws IOException {
+        String fixed = deskMended();
+        assertEquals(List.of(DESK_START), desk(fixed, "{ { \"key\", \"left\" }, { \"timer\", \"left\" }, { \"redstone\" }, { \"peripheral\", \"left\" } }",
+                "{ left = { label = \"Old\", entries = { \"a\" } } }").out(), "a disk that was in the drive when it started is not said, and no other event is a disk");
     }
 }
