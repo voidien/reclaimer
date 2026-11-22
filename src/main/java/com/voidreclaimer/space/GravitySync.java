@@ -198,7 +198,7 @@ public final class GravitySync {
     public record Told(ResourceKey<Level> dimension, Set<Sent> fields, Map<UUID, Far> far, long tick, long firstTick, int sends) {}
 
     /** What each player was last sent, forgotten at logout and at the server's stop ({@link PlayerCache}). Server thread only. */
-    private static final PlayerCache<Told> TOLD = PlayerCache.create();
+    private static final PlayerCache<Told> TOLD = PlayerCache.create("gravity fields");
 
     private GravitySync() {}
 

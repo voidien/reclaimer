@@ -13,7 +13,7 @@ class PlayerCacheTest {
 
     @Test
     void whatAPlayerWasToldIsReadBackAndAnotherPlayerWasToldNothing() {
-        PlayerCache<String> cache = PlayerCache.create();
+        PlayerCache<String> cache = PlayerCache.create("test");
         assertNull(cache.get(A), "nothing told yet");
         assertNull(cache.put(A, "first"), "nothing was told before");
         assertEquals("first", cache.put(A, "second"), "put gives what was told before");
@@ -24,8 +24,8 @@ class PlayerCacheTest {
 
     @Test
     void aPlayerWhoLogsOutIsForgottenInEveryCacheAndOnlyThatPlayer() {
-        PlayerCache<String> fields = PlayerCache.create();
-        PlayerCache<Integer> spins = PlayerCache.create();
+        PlayerCache<String> fields = PlayerCache.create("test");
+        PlayerCache<Integer> spins = PlayerCache.create("test");
         fields.put(A, "fields");
         fields.put(B, "fields");
         spins.put(A, 1);
@@ -37,9 +37,9 @@ class PlayerCacheTest {
 
     @Test
     void theServersStopEmptiesEveryCacheEvenOneMadeAfterAnother() {
-        PlayerCache<String> early = PlayerCache.create();
+        PlayerCache<String> early = PlayerCache.create("test");
         early.put(A, "told");
-        PlayerCache<String> late = PlayerCache.create();
+        PlayerCache<String> late = PlayerCache.create("test");
         late.put(B, "told");
         PlayerCache.clearEverything();
         assertEquals(0, early.size());

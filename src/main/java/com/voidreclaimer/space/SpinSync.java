@@ -97,7 +97,7 @@ public final class SpinSync {
     private record Told(ResourceKey<Level> dimension, Map<UUID, Spin> spins) {}
 
     /** What each player was last sent, forgotten at logout and at the server's stop ({@link PlayerCache}). Server thread only. */
-    private static final PlayerCache<Told> TOLD = PlayerCache.create();
+    private static final PlayerCache<Told> TOLD = PlayerCache.create("spin");
 
     private SpinSync() {}
 

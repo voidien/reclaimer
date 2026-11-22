@@ -52,7 +52,7 @@ public final class BlackHoleEdge {
     }
 
     /** Where each player's middle was at their last tick. Server thread only. */
-    private static final PlayerCache<Last> LAST = PlayerCache.create();
+    private static final PlayerCache<Last> LAST = PlayerCache.create("black hole edge");
 
     private BlackHoleEdge() {}
 

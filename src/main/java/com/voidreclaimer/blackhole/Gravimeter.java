@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Gravimeter {
     private static final int EVERY_TICKS = 20;
     /** What each player was last told. Server thread only. */
-    private static final PlayerCache<GravimeterPayload> TOLD = PlayerCache.create();
+    private static final PlayerCache<GravimeterPayload> TOLD = PlayerCache.create("gravimeter");
 
     private Gravimeter() {}
 
