@@ -30,7 +30,7 @@ class PlayerCacheGuardTest {
      * cleanly (i112), or stays: {@code ObjectivesSync} is one of the two senders {@code i144} does not force onto it. A file that stops
      * being one fails {@link #theOldOnesAreStillTheOnesToMove}, so this list only shrinks.
      */
-    private static final Set<String> OLD = Set.of("body/Wear.java", "dust/Collectors.java", "replicator/ObjectivesSync.java");
+    private static final Set<String> OLD = Set.of("body/Wear.java", "replicator/ObjectivesSync.java");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
