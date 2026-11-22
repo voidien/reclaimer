@@ -97,6 +97,19 @@ class CrashRulesTest {
         assertEquals(0.0, CrashRules.stopSpeed(10.0, Double.NaN), "no speed now");
     }
 
+    /** The {@code crashed} hint condition: a crash that cost the body something counts for ten seconds, and a body no crash hurt never. */
+    @Test
+    void aCrashThatHurtCountsForTenSeconds() {
+        assertTrue(!CrashRules.hurtRecently(CrashRules.NEVER_HURT, 0L), "a body never hurt, at the very start");
+        assertTrue(!CrashRules.hurtRecently(CrashRules.NEVER_HURT, 1_000L), "a body never hurt");
+        assertTrue(CrashRules.hurtRecently(1_000L, 1_000L), "the tick of the hit");
+        assertTrue(CrashRules.hurtRecently(1_000L, 1_000L + CrashRules.HURT_HINT_TICKS), "the last tick of the window");
+        assertTrue(!CrashRules.hurtRecently(1_000L, 1_001L + CrashRules.HURT_HINT_TICKS), "one tick past it");
+        assertTrue(!CrashRules.hurtRecently(1_000L, 999L), "a stamp from after now is not recent");
+        assertTrue(CrashRules.hurtRecently(0L, 5L), "a hit at tick 0 is a hit");
+        assertEquals(200, CrashRules.HURT_HINT_TICKS, "ten seconds");
+    }
+
     @Test
     void aCrashHarmsFromTheSpeedWhoseSpikeIsTheInstantLimit() {
         assertEquals(2.4, CrashRules.hurtsFrom(30.0, 5.0), 1e-9, "30 g is a hit at 2.4 blocks a second");

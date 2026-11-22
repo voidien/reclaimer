@@ -5,6 +5,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.hint.HintCondition;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.dust.DustSensor;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmSeat;
@@ -28,8 +29,10 @@ public final class HintConditions {
     public static final String LOW_POWER = "low_power";
     /** Sitting at a Helm. */
     public static final String AT_HELM = "at_helm";
+    /** A crash cost the body health or wear in the last ten seconds ({@code CrashRules.HURT_HINT_TICKS}); a gentle bump does not. */
+    public static final String CRASHED = "crashed";
     /** Every built-in name, for tests that check the built-in hints name only these. */
-    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM);
+    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -39,6 +42,7 @@ public final class HintConditions {
         CONDITIONS.register(TETHERED, () -> player -> player.getData(ModAttachments.TETHER).clipped());
         CONDITIONS.register(LOW_POWER, () -> player -> player.getData(ModAttachments.ENERGY).lowPower());
         CONDITIONS.register(AT_HELM, () -> player -> player.getVehicle() instanceof HelmSeat);
+        CONDITIONS.register(CRASHED, () -> BodyCrash::hurtRecently);
     }
 
     private HintConditions() {}
