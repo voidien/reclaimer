@@ -459,6 +459,7 @@ With the arms' pass emptied (`extra` moving no boxes), the strider flew through 
 - (n1121f-mount-letters) **Give each empty mount a letter of its own** (from the first-hour client pass, part 6): an empty mount in the Body tab shows the first letter of its kind (`BodyPanel.kindLetter`), and two pairs share one: Core and Cosmetic are both "C", Storage and Sensor both "S". On the Drone Hull a new player reads "S C U" and may take the C for a core mount. The hover names the kind, so nothing is lost, but a glance misleads. A lang key per kind for its mount mark (Sensor "N" or a small dome glyph, Cosmetic "P" for paint, or two letters), or the kind's icon drawn faint, would part them. It changes the Body tab's look, so it waits for your call.
 - (n1121b-lost-unreadable-home) **A body lost while the main body can't be read** (from the review): today it stands at 1 health and every hit tries the wake again. It could instead become a wreck where it is and leave the player in a fresh starter shell beside it, or keep the player there with a line saying the main body must be mended first. Your call on what a lost body owes a player with no main body to go back to.
 - (n1121b-unreadable-home-early) **Say early that the main body can't be read** (from the review): a line in `link status`, or a HUD mark while linked, so a player knows before a wake is refused.
+- (n1121h-recipe-toast) **Vanilla's "New Recipes Unlocked!" toast on the torso swap** (from the first-hour client pass, part 7): swapping the Drone Hull for the Mech Torso puts the Drone's parts in the inventory, and vanilla's recipe book shows its "New Recipes Unlocked!" toast, though the AI builds through the Replicator and the Fabricator. Which recipes it unlocked was not read. It could be left, or the recipe-book toast hidden (a client option, or always); worth a look at whether any other early pickup sets it off too.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -14429,6 +14430,34 @@ The two lines under the bar are now drawn within 200 px (`BackupCoreScreen.REASO
 Client look: `/vrphoto screen backup_core narrow` before (the line past the panel's right edge) and after, at 1280 x 720 (GUI scale 3): the line ends "Needs room for 10 Metallic; you can h..." inside the panel, and with the mouse on it the tooltip reads the whole sentence over three lines. `backup_core poor` ("Needs 6 more Metallic.") is unchanged.
 
 Not seen in a client: other GUI sizes, and a language whose line fits or does not.
+
+## Four key names in the Controls screen take the title case of the rest (2026-11-21, `key-label-case`)
+Player-read wording. Of the 39 `key.void_reclaimer.*` names in the Controls screen, 35 are in title case ("Toggle Thrusters", "Free Look (hold)", "Match Speed With Nearest Vessel (at the Helm)") and four were not: "Far screens (machines to open from afar)", "Jump list (at a Helm)", "Black hole marks (show or hide)" and "Relic Scanner: ping". Now "Far Screens", "Jump List", "Black Hole Marks" and "Relic Scanner: Ping". The words in brackets, which say how a key is used, stay lower case as before.
+- **Only the key names:** the screens' own titles (`screen.void_reclaimer.far_screens.title` "Far screens", `jump_list.title` "Jump list") and the messages are not touched, and no text names a key by its label (a key goes into text as a keybind component, `BoundKeysInTextTest`), so nothing else reads these words. The far screens and the jump list are the Omen's; only the case of their key names changed here, no logic.
+- **Test:** `KeyLabelCaseTest` (unit, 3): every `key.void_reclaimer.*` name in the generated lang file has no word that begins with a small letter before its bracket, but the small ones (`a`, `an`, `and`, `at`, `of`, `or`, `the`, `to`). It also pins the rule on four made-up labels. A new key named in sentence case fails it, with the key and the word.
+
+Seen to fail (`tools/fault.py`, 2026-11-21): 6 of 6 caught. In the generated lang file: the four names above put back to their old case, and another ("Toggle Thrusters") put in sentence case. In the test itself: the small-letter check switched off, which fails the two tests that pin the rule.
+Not seen in a client: the Controls screen. The test reads the generated lang file, not the screen; a key bound from a datapack or another mod is not ours and not read.
+
+## A section's mounts line has commas (2026-11-21, `mount-commas`)
+Found in the first-hour pass, part 8 (the owner's briefing of 2026-11-21: the first hour in a client, small fixes as small PRs). The Mech Torso's tooltip read "Mounts: 1 Core 2 Storage 1 Cosmetic 1 Utility", the kinds run together, while the bonuses line just above it has commas.
+- **The line:** now "Mounts: 1 Core, 2 Storage, 1 Cosmetic, 1 Utility". `SectionItem.listed(head, items)` puts a space after the head and commas between the items. The lang lines are unchanged.
+
+Tests: `SectionMountsLineTest` (unit, new): commas between kinds; one kind has none. Fault-checked: with the old space-only separator, `theKindsHaveCommasBetween` fails.
+
+Client look: none. The change is only the separator, and the unit test checks the whole joined line.
+
+## The Dust Sensor's hint names the scanner key (2026-11-21, `sensor-hint-scanner`)
+Found in the first-hour pass, part 1 (the owner's briefing of 2026-11-21: the first hour in a client, small fixes as small PRs). The hint "Dust Sensor online" named only B, the pulse. N, the cloud scanner, is on at first, so a player who pressed it by chance had nothing to say how to get the clouds' outlines back, short of the item's tooltip.
+- **The text:** "B sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. N shows or hides the outlines of clouds near you." The key is the bound one: `BuiltinHints` gives the hint `key.void_reclaimer.cloud_scanner` after `sensor_pulse`, and the generated `hint/dust_sensor.json` carries both.
+- `docs/design/world-and-dust.md`, "Cloud scanner", says so.
+
+Tests: `HintTest.theDustSensorHintNamesThePulseAndTheScanner` (unit, new): the hint's text names both keys, pulse first. Fault-checked: with the generated file naming the pulse twice, it fails.
+
+Client look: (2026-11-21, w21, world vrtest, 1280 x 720 at GUI scale 3) `hint show @s dust_sensor`: the card is four lines under its title, right of the crosshair and clear of the hotbar and the chat.
+
+## The stretch of 2026-11-21, its last half hour (2026-11-21)
+After the stretch's fold, two more small fixes from the first-hour client pass landed (`mount-commas`, `sensor-hint-scanner`, their own entries), and one finding stays an idea, since hiding a vanilla message is the owner's call.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
