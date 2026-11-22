@@ -581,6 +581,20 @@ final class BodyPanel {
             ty += 10;
         }
         ty += 1;
+        // An empty socket below another empty one can't take a section yet: say which to fit first (first-hour pass, 2026-11-21: a fresh
+        // Mech's empty foot offered to queue a foot, which its empty shin and thigh would refuse).
+        if (selectedMount == null && !filled) {
+            var first = BodyRules.firstEmptyParent(view.chassis(), socketId, id -> !view.data().section(id).isEmpty());
+            if (first.isPresent()) {
+                String name = socketName(first.get()).getString();
+                name = name.isEmpty() ? name : Character.toLowerCase(name.charAt(0)) + name.substring(1);
+                for (var seq : font.split(Component.translatable("body.void_reclaimer.parent_first", name), rightWidth() - 4)) {
+                    graphics.drawString(font, seq, tx, ty, Kit.CAUTION, false);
+                    ty += 10;
+                }
+                ty += 1;
+            }
+        }
         List<Integer> candidates = selectedMount == null ? sectionCandidates(player, view, socketId) : moduleCandidates(player, selectedMount.kind());
         if (candidates.isEmpty()) {
             for (var seq : font.split(Component.translatable(filled ? "body.void_reclaimer.no_other_parts" : "body.void_reclaimer.no_parts"),

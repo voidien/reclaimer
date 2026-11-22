@@ -2,6 +2,7 @@ package com.voidreclaimer.link;
 
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.registry.DescribedItem;
 import com.voidreclaimer.registry.ModDataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
  * A Remote Shell, folded up. Use sets it down ahead of the player, owned by them, wearing the basic body of the chassis in its
  * {@code shell_body} component (a datapack's chassis declares it in its {@code basic_body}). It then lies inert until it is linked to from an Uplink Seat.
  */
-public class RemoteShellItem extends Item {
+public class RemoteShellItem extends DescribedItem {
     public RemoteShellItem(Properties properties) {
         super(properties);
     }
