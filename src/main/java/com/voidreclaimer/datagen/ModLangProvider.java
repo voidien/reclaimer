@@ -1035,9 +1035,9 @@ public final class ModLangProvider extends LanguageProvider {
         // What the tool, sensor and link modules do, and the Cortex (the same list, in DescribedItemTextTest). The words are the Replicator's
         // own description of each, with the "needs a ... body" sentence left out, which the module's own stats line shows, and with a
         // number left out that a config sets (the Tractor Beam's reach, the Range Module's relay range).
-        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines asteroid rock slowly, but lets the blocks drop as items.");
+        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines asteroid rock slowly, but lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
-        add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy.");
+        add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
         add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
@@ -2608,7 +2608,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.kinetic_drive_base", "The base of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
-        add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly, but lets the blocks drop as items.");
+        add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
         add("replicator.void_reclaimer.description.mech_foot", "A Mech foot. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_forearm", "A Mech forearm. Attach it between the upper arm and the hand.");
