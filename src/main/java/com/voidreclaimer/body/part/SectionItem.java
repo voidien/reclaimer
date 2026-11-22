@@ -4,6 +4,7 @@ import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.registry.DescribedItem;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -52,15 +53,23 @@ public class SectionItem extends Item {
             tooltip.add(bonuses.withStyle(ChatFormatting.GRAY));
         }
         if (!stats.mounts().isEmpty()) {
-            MutableComponent mounts = Component.translatable("tooltip.void_reclaimer.section.mounts");
+            List<Component> kinds = new ArrayList<>();
             for (ModuleKind kind : ModuleKind.values()) {
                 int count = stats.mounts(kind);
                 if (count > 0) {
-                    mounts.append(" ").append(Component.translatable("tooltip.void_reclaimer.section.mount", count, kind.displayName()));
+                    kinds.add(Component.translatable("tooltip.void_reclaimer.section.mount", count, kind.displayName()));
                 }
             }
-            tooltip.add(mounts.withStyle(ChatFormatting.GRAY));
+            tooltip.add(listed(Component.translatable("tooltip.void_reclaimer.section.mounts"), kinds).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** The head, a space, then the items with commas between, as the bonuses line reads: "Mounts: 1 Core, 2 Storage". */
+    static MutableComponent listed(MutableComponent head, List<Component> items) {
+        for (int i = 0; i < items.size(); i++) {
+            head.append(i == 0 ? " " : ", ").append(items.get(i));
+        }
+        return head;
     }
 
     private static void bonus(MutableComponent line, String key, float value) {
