@@ -1677,6 +1677,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.why.items", "Needs %s more %s.");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();
+        addBlockTooltips();
         add("replicator.void_reclaimer.unreadable", "Unreadable: waits for its mod");
         add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
@@ -2724,5 +2725,41 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.titan_saucer", "The core of a Titan body. It holds your power core and storage; every other Titan piece attaches to it.");
         add("replicator.void_reclaimer.description.titan_sensor_array", "A Titan sensor array with two sensor mounts.");
         add("replicator.void_reclaimer.description.tool_claw", "A claw for the Drone with two tool mounts.");
+    }
+
+    /** What {@link #add} was given, by key, so a block's tooltip can say the Replicator's own words without a second copy of them. */
+    private final java.util.Map<String, String> said = new java.util.HashMap<>();
+
+    @Override
+    public void add(String key, String value) {
+        said.put(key, value);
+        super.add(key, value);
+    }
+
+    /** The gray line under a block item's name ({@code BlockItemTooltips}), the Replicator's description of it word for word. */
+    private void blockLine(String id) {
+        String description = said.get("replicator.void_reclaimer.description." + id);
+        if (description == null) {
+            throw new IllegalStateException(id + " has no Replicator description to show under its name");
+        }
+        blockLine(id, description);
+    }
+
+    /** The gray line under a block item's name, for a block whose Replicator description does not read as one (a batch, too long). */
+    private void blockLine(String id, String text) {
+        add("block.void_reclaimer." + id + ".tooltip", text);
+    }
+
+    /**
+     * One line under the name of each machine block item that has one. The machines first (the Replicator descriptions that fit and say
+     * what the placed block does); the hull blocks and the long descriptions are written by hand in a later pass.
+     */
+    private void addBlockTooltips() {
+        for (String id : List.of("backup_core", "cargo_railgun", "charging_pad", "cloud_siphon", "data_monolith", "electrolyzer", "fabricator",
+                "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
+                "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
+            blockLine(id);
+        }
+        blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
     }
 }
