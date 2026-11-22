@@ -1,0 +1,835 @@
+# Running Decisions: answered, archived
+
+The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
+
+## Moved 2026-11-21: 829 answers from before 11-19
+
+- `n1118c-ki-looks` Known issues: things never seen in a client: **Keep: one section (recommended)** Kept as built.
+- `n1118c-ki-untested` Known issues: gaps in what the tests cover: **Keep: open issues, by area (recommended)** Kept as built.
+- `n1118c-ki-accepted` Known issues: limits left on purpose: **Keep: listed, marked (accepted) (recommended)** Kept as built.
+- `n1118c-ki-scope` Known issues: what the triage read: **Keep: all of them (recommended)** Kept as built.
+- `n1118e-drone-for` Block wear: the words over a waiting repair drone: **Keep: "Waiting for Hull Plate" (recommended)** Kept as built.
+- `n1118c-g-spread` Block wear: which blocks G-force wears first: **Keep: the furthest first, spread, a second's rest (recommended)** Kept as built.
+- `n1118c-g-rate` Block wear: how fast G-force wears a vessel: **Keep: 4 a second at twice the limit (recommended)** Kept as built.
+- `n1118c-g-limit` Block wear: the G-force a vessel's blocks hold (blockWear.gLimit): **Keep: 5 g (recommended)** Kept as built.
+- `n1118c-arm-block-first` Block wear: what the Repair Arm mends first (i045): **Keep: an aimed worn block first (recommended)** Kept as built.
+- `n1118c-g-load` Block wear: how a vessel's G-force load builds up: **Keep: the body's rise and fall (recommended)** Kept as built.
+- `n1118c-g-fields` Block wear: which pulls a vessel's blocks don't feel: **Keep: black holes out, Earth's gravity in (recommended)** Kept as built.
+- `n1118c-g-reading-most` Block wear: what a vessel's G-force reading is: **Keep: the most any block can feel (recommended)** Kept as built.
+- `n1118c-drone-wants-mark` Block wear: when a repair drone's mark shows what it wants: **Keep: only while waiting (recommended)** Kept as built.
+- `n1118c-drone-wants-which` Block wear: what a repair drone says it is short of: **Keep: the nearest work's first lack (recommended)** Kept as built.
+- `n1118c-wear-holo-off` Block wear: the wear readout on a projector that is on no vessel: **Keep: "Not aboard a vessel" (recommended)** Kept as built.
+- `n1118c-wear-holo-lines` Block wear: what the holo-display's "Vessel condition" readout shows: **Keep: share, counts, three most missing (recommended)** Kept as built.
+- `n1118c-wear-cc-pace` Block wear: how often a computer or display reads a vessel's wear: **Keep: at most once a second (recommended)** Kept as built.
+- `n1118c-wear-cc-shape` Block wear: what the Helm's computer gets from getWear(): **Keep: counts and the missing blocks by id (recommended)** Kept as built.
+- `n1118g-helm-grav` At a Helm in a gravity field: which line shows in the Leave Seat line's place?: **Keep: GRAV takes the Leave Seat line's place and gives way to the G-force meter (recommended)** Kept as built.
+- `n1118e-death-reach` Death screen: a shell the new body can't reach from the spawn: **Keep: listed dim, "Out of range from the spawn" (recommended)** Kept as built.
+- `n1118e-probe-aim` Probe Launcher: where the Aim button goes so the aim boxes show a whole coordinate: **Keep: Aim under Map, X and Z show eight characters (recommended)** Kept as built.
+- `n1118e-anchor-fresh` Station Anchor: does a new Anchor with no charge say so?: **Keep: a new Anchor says nothing until its charge runs out (recommended)** Kept as built.
+- `n1118b-drone-repair-pace` Block wear: how fast a repair drone works: **Keep: a second each** Kept as built (wear-drone-work, f1b8c9dd7).
+- `n1118b-drone-repair-order` Block wear: which work a repair drone takes first: **Keep: the nearest first** Kept as built (wear-drone-work, f1b8c9dd7).
+- `n1118b-repair-no-pad` Block wear: a repair drone whose Charging Pad is gone: **Keep: it holds still and keeps its job** Kept as built (wear-drone-work, f1b8c9dd7).
+- `n1118b-refill-mend-first` Block wear: a Swarm use aimed at a worn block, with ghosts in reach: **Keep: an aimed worn block is mended first** Kept as built (wear-ghosts-reach, b301b8c2a).
+- `n1118b-refill-which` Block wear: which ghost a click with the Swarm puts back: **Every ghost in reach, two a click, as printing does** Built as you answered (b301b8c2a, wear-ghosts-reach, block wear PR 6d): a plain use of the Swarm puts back up to two ghosts within the print reach (16), the nearest first, with nothing to aim, and again in the same use while one just filled holds the next; aimed at a worn block, the use mends it instead (n1118b-refill-mend-first).
+- `n1118b-refill-event` Block wear: how an addon refuses a ghost being put back: **Keep: NeoForge's place event (recommended)** Kept as built (fb01d5538, wear-ghosts-swarm).
+- `n1118b-refill-beside` Block wear: a ghost hanging on other ghosts waits: **Keep: only beside a block of the vessel (recommended)** Kept as built (fb01d5538, wear-ghosts-swarm).
+- `n1118a-ghost-show-swarm` Block wear: when ghosts are drawn: **Keep: only with the Swarm in hand (recommended)** Kept as built (96681b433, wear-ghosts-look).
+- `n1118a-ghost-rock` Block wear: which blocks leave no ghost: **Keep: rock and replaceable blocks leave none (recommended)** Kept as built (f401429c0, wear-ghosts).
+- `n1118a-ghost-most` Block wear: how many ghosts a vessel keeps: **Keep 2048 (recommended)** Kept as built (f401429c0, wear-ghosts).
+- `n1118a-ghost-split` Block wear: when a ghost goes, with no split event from Sable: **Keep: a ghost stands while it reaches the vessel (recommended)** Kept as built (f401429c0, wear-ghosts).
+- `n1118a-ghost-wearing` Block wear: does a block that wears leave a ghost when it breaks?: **Keep: every block broken aboard leaves a ghost (recommended)** Kept as built (f401429c0, wear-ghosts).
+- `n1118a-worn-drop-shares` Block wear: a damaged or failing block's chance of a plate, block by block: **Keep: each block's own share of a plate (recommended)** Kept as built (28e76504e, wear-drops).
+- `n1117k-crash-worn-count` Block wear: what the CC event vr_ship_crash counts: **Add a third value: the worn count (recommended)** Built (5da8e19af, wear-crash-count): vr_ship_crash's third value is how many of the blocks reached wore and stayed; old scripts that read two values still work.
+- `n1117k-crash-step` Block wear: how wide the speed band is where a crash wears: **About 0.5, measured first (recommended)** Built (25ae76a5f, wear-crash-band): measured first, then set to 0.5. A crash now wears over a band of speeds about 58% wide where it was 14% (10.13 to 13.11 blocks a second on the test deck); at 12.26 the nine hull blocks a deck met were all damaged and none broke, where at 0.1 all nine broke. A world's config file written before keeps 0.1.
+- `n1117k-wear-free-repair` Block wear: what a worn block drops when mined: **A damaged or failing block drops scrap or a plate (recommended)** Asked again directly on 2026-11-18, since there is no scrap item and a whole plate is worth four hull blocks: "a 1-in-4 chance of a plate". Built in PR 5a (wear-drops, 28e76504e): a damaged or failing block drops no block, and a plate by its own share of one (a quarter for hull plating); see n1118a-worn-drop-shares.
+- `n1117w-machines` Block wear: a failing machine stops: **A page of its own later (recommended)** Kept as planned: machines get a page of their own later.
+- `n1117w-gforce` Block wear: G-force wear on a ship: **Last, after a per-ship reading that counts spin (recommended)** Kept as planned: G-force wear comes last.
+- `n1117w-stations` Block wear: "stations as well as ships": **Anywhere; the causes keep a base left alone safe (recommended)** Kept as built.
+- `n1117w-drone-reach` Block wear: how far a repair drone goes: **Within homeRange of its pad, 128 blocks (recommended)** Kept as planned: the repair drone (PR 6) is built so.
+- `n1117w-cost` Block wear: what mending a stage costs: **A fifth of the block's recipe and one plate (recommended)** Changed when asked directly on 2026-11-18: a fifth of one block's share of its recipe a stage, and no plate, since a plate a stage cost about four times a new hull plating block (which holds a quarter of a plate). Built in PR 5c (wear-swarm, df63daaa1): a plain click with the Swarm on a worn block mends a stage for a fifth of its worth in dust.
+- `n1117w-blueprint` Block wear: does a blueprint keep wear: **A blueprint saves blocks whole (recommended)** Kept as built (694efad81).
+- `n1117w-blocks` Block wear: which blocks wear: **The hull plating and the other plain ship blocks (recommended)** Kept as built (694efad81, e72169711).
+- `n1117w-store` Block wear: where a block's wear is kept: **In the block's state (recommended)** Kept as built (694efad81).
+- `n1117h-far-fab-computer` Far screens: a Fabricator worked from afar follows a computer's rules: **Use my milestones from afar, still paying from the storage (recommended)** Built (45af5a47c, far-fab-mine): a far job uses your milestones and known recipes and still pays from the Fabricator's storage; its dust comes from the tanks alone, never a body.
+- `n1117l-fold-lower-heading` Tools: the fold refuses a list under a lower heading: **Refuse and name the note (recommended)** Kept as built.
+- `n1117l-manifest-job-branch` Found scripts: manifest's "job changed" line is tested on CC's VM only: **Keep: the unit test owns the job-only branch (recommended)** Kept as built.
+- `n1117l-fuel-gauge-real-tank` Found scripts: fuel-gauge's real-computer test reads no real tank: **Keep: the real test checks the call and keys, the numbers stay in unit tests (recommended)** Kept as built.
+- `t1117f-no-yield-script` Found scripts: no script that loops without waiting: **Leave it out (recommended)** Left out.
+- `t1117f-stowage-kind` Found scripts: what kind of break stowage has: **Keep: an off-by-one at the loop's end (recommended)** Kept as built.
+- `t1117f-stowage-built` Found scripts: a fourth broken script, stowage: **Keep the fourth script (recommended)** Kept as built.
+- `t1117e-rota-gametest` Found scripts: rota's real-computer GameTest covers one ferry: **Keep: one real ferry, the rest in unit tests (recommended)** Kept as built.
+- `t1117e-rota-no-recall` Found scripts: a job taken out of rota's plan is not recalled: **Keep: a removed line leaves its drone working (recommended)** Kept as built.
+- `t1117e-rota-plan-format` Found scripts: how the rota script's plan file is written: **Keep: one job per line, re-read at every look (recommended)** Kept as built.
+- `t1117d-treasure-disks` Found scripts: CC's treasure disks in wreck loot: **Leave them out (recommended)** Left out.
+- `t1117d-log-without-script` Found scripts: a log may have no script: **Keep: a log may have no script (recommended)** Kept as built.
+- `t1117d-lore-per-log` Found scripts: "lore comments for each wreck" read as one header per log: **Keep: one header per log, now tested (recommended)** Kept as built.
+- `t1117d-braking-gametest` Found scripts: no real-computer GameTest for braking: **Keep: unit tests on CC's VM only (recommended)** Kept as built.
+- `t1117d-braking-log` Found scripts: where the braking script is found: **Keep: ship log 6 (recommended)** Kept as built.
+- `t1117d-braking-kind` Found scripts: what kind of break the third one has: **Keep: a unit slip, the other kinds for later scripts (recommended)** Kept as built.
+- `n1117h-picker-battery` Drone takeover: how the shell picker shows a drone: **Keep: icon plus "battery N%" in words (recommended)** Kept as built.
+- `n1117h-hop-home-unreadable` Drone takeover: a hop out of a drone when your main body can't be read: **Keep: refuse any hop out, the same as the wake (recommended)** Kept as built.
+- `n1117h-drone-numbers-gap` Drone takeover: a drone picked up moves the numbers after it: **Keep: a removed drone's row goes, and the numbers after it move up (recommended)** Kept as built.
+- `t1117c-docked-here` A script that starts listening on a ship already docked: **Told once, as built (recommended)** Kept as built.
+- `t1117c-scene-dock` What the <code>scene dock</code> debug scene's computer does when the scene is made: **Keep: the computer docks at once (recommended)** Kept as built.
+- `t1117c-moved-handover` Is ap-moved-handover still needed: **Covered: build nothing more (recommended)** Kept: nothing more built.
+- `t1117c-docked-held` How long a docked ship's computer is handed the dock event: **As built: held 10 s, once; undocked also on a broken clamp (recommended)** Kept as built.
+- `t1117c-docked-name` Whose name the ship's own vr_docked carries: **The station's name, as built (recommended)** Kept as built.
+- `t1117c-mend-nudge` A nudge that a found script's error is the puzzle (the T14's idea): **Later, once a few found scripts are broken on purpose (recommended)** Left for later.
+- `t1117c-weather-note-no-gt` How weather-note is tested: **Keep: the Lua unit test only (recommended)** Kept as built.
+- `t1117c-weather-note-log` Where the weather-note script is found: **Keep: ship log 4, beside shelter (recommended)** Kept as built.
+- `t1117c-weather-note-kind` What is wrong in the found weather-note script: **Keep: a misspelt type, so it finds nothing (recommended)** Kept as built.
+- `t1117c-fuel-gauge-no-gt` How fuel-gauge is tested: **Keep: the Lua unit test only (recommended)** Kept as built.
+- `t1117c-fuel-gauge-bug` What is wrong in the found fuel-gauge script: **Keep: one plain bug, with a hint in its comment (recommended)** Kept as built.
+- `t1117c-formation-place` A Helm command to hold a place beside a vessel (the T14's idea): **Later, after the Helm's state class (recommended)** Left for later, after the Helm's state class.
+- `t1117c-formation-poll` How the formation script keeps up with its lead: **Keep: it looks every 2 seconds (recommended)** Kept as built.
+- `t1117c-formation-log` Where the formation script is found: **Keep: ship log 6, beside last-burn (recommended)** Kept as built.
+- `t1117c-formation-pace` What the found formation script keeps (the T14's formation, merged ac7a90f01): **Keep: it keeps pace with the nearest vessel (recommended)** Kept as built.
+- `t1117c-helm-count-unflown` A Helm nobody flies reads 0 thrusters (found by the T14's ap-burn-test): **Later: leave the Helm as it is, the script asks again (recommended)** Left for later.
+- `t1117c-state-class-later` The Helm's script and match state as one tested class (ap-state-class): left for later: **Build it first thing next stretch, with the reviewer (recommended)** Go: the T14 builds the Helm's state class first this stretch, with the reviewer.
+- `t1117c-match-owns-target` What ends a <code>matchVelocity()</code> command now that it keeps its own vessel (ap-match-owns-target, merged 45785c283): **Keep: only clearAutopilot() ends a match command (recommended)** Kept as built.
+- `n1117g-drone-numbers` How your drones are numbered on the shell list (drone takeover 2c): **One numbering, drones and shells together, in the order added (recommended)** To build: the Omen builds it in drone takeover 2c this stretch.
+- `n1117g-drone-death-list` After a death, does the wake list offer your drones? (drone takeover 2c): **Shells only after a death; drones at a seat and with the Uplink key (recommended)** To build: the Omen builds it in drone takeover 2c this stretch.
+- `n1117e-drone-portal` A drone body flown through the Atmospheric Portal and left on Earth: **Keep: it may go through, and left there it idles with no job (recommended)** Kept as built.
+- `n1117f-titan-split-saucer` The saucer of a parked Titan that comes apart: **Keep: the saucer is let go and the drive half stays parked (recommended)** Kept as built.
+- `n1117f-titan-join-place` Where the whole Titan stands when the saucer joins its drive half: **Onto a parked half: the whole takes the half's place and stays parked, if it fits there (recommended)** To build: the Omen builds it this stretch (a joined Titan takes the parked half's place).
+- `n1117c-clamp-key` Mag Clamp: which key at the Helm switches every clamp aboard, and whose switch it is: **Keep: Ctrl+P, one switch shared with computers (recommended)** Kept as built.
+- `n1117d-drone-entity` Drone takeover: what you fly when you take over a drone: **Keep: the drone becomes the body for the link (recommended)** Planned so (plans.md, "Next, drone takeover").
+- `n1117d-drone-list` Drone takeover: where your drones are listed to pick from: **Keep: on the shell list, marked as a drone (recommended)** Planned so.
+- `n1117d-drone-death` Drone takeover: what happens when the drone you fly is destroyed: **Keep: a wreck like a shell's (recommended)** Planned so.
+- `t1117b-face-keeps-speed` Is 0.05 blocks/s the right lower speed for faceVelocity's hysteresis? (ap-face-hysteresis): **Keep 0.05 (recommended)** Kept as built.
+- `t1117b-vr-here-lines` What should `vr here` say? (ap-vr-here): **Keep as built (recommended)** Kept as built.
+- `n1117a-far-seat` Far screens: which seats' range reaches your main body: **Keep: only the seat your shell is linked from (recommended)** Kept as built.
+- `n1117a-far-api` Far screens: when an addon's machine can be opened from afar: **Keep: move them to the API once every menu of ours uses them (recommended)** Kept as built.
+- `n1117a-far-vessel` Far screens: does an open far screen keep its vessel loaded: **Keep: a far screen never loads a vessel (recommended)** Kept as built.
+- `n1117b-far-key` Far screens: which key opens the list of machines: **Keep it unbound until you pick one (recommended)** Kept as built.
+- `n1117a-turn-hybrid` i113: how the turn stop takes a spinning ship's turn off: **Keep: the smallest change, or the inertia push when that would add energy (recommended)** Kept as built.
+- `t1117a-last-end-where` Where does a script read how the last autopilot command ended? (ap-last-end): **Keep: a separate `getLastAutopilotEnd()` (recommended)** Kept as built.
+- `t1117a-self-flag-lost` Is a lost script (its computer shut down or went silent) the script's own doing? (ap-self-flag): **Keep: `script_lost` is not the script's own doing (recommended)** Kept as built.
+- `t1117a-self-flag-name` What is the self flag called in Lua and the end event? (ap-self-flag): **Keep: `byScript` (recommended)** Kept as built.
+- `t1117a-dock-phases` Which phases does a docking have in getAutopilot()? (ap-autopilot-phase): **Keep: `approaching`, `waiting`, `closing` (recommended)** Kept as built.
+- `t1117a-match-lost-gone` Is the pilot also told when the matched vessel is gone, not only too far? (ap-match-end-hud): **Keep: told only for distance (recommended)** Kept as built.
+- `t1117b-face-reached-band` Is 2 degrees the right band for reached in getAutopilot()? (ap-face-reached): **Keep 2 degrees (recommended)** Kept as built.
+- `n1116z-far-screens-reach` What counts as the network reaching your main body: **A lit Relay's, a Range Module's or a seat's range (recommended)** Far screens PR 2 uses it.
+- `n1116z-i113-turn-stop` i113: a wall a spinning tip already touches: Sable's contact, or a turn stop of our own: **Add a stop rule for a turn into a wall (a crash with no bounce for the spin too) (recommended)** The Omen builds it on branch `sweep-spin` with the review's four fixes, then a reviewer pass.
+- `n1116z-i113-glass` i113: spinning decks at 22 to 30 b/s now break more glass in the crash bench: **Keep: spinning decks crash like still ones (recommended)** Kept as built.
+- `n1116z-batch-readouts` How the heading line and the 60-character line test count: **Keep: as built (recommended)** Kept as built.
+- `n1116z-batch-second-test` Which second GameTest the batch got: the caged magma cube: **Keep: the magma cube test (recommended)** Kept as built.
+- `n1116z-ap-vr-here` A <code>vr here</code> program: **Build it** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-bridge-board` The <code>bridge</code> board beside a Holo Projector pinned to a Helm: **Keep: both, as built (recommended)** Kept as built.
+- `n1116z-ap-stone-visitor` A block of stone as the visitor in a clamp test from the autopilot's side: **Later (recommended)** Left for later (approved list, Later).
+- `n1116z-ap-burn-test` A GameTest of the orbit keeper's burn on a real ship: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-acceleration` A computer can read the ship's acceleration, or its point of no return: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-prune-once` The docking autopilots' list is pruned once a tick: **Later (recommended)** Left for later (approved list, Later).
+- `n1116z-ap-last-end` <code>getAutopilot()</code> says how the last command ended: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-self-flag` An end says when the Helm's own script caused it: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-command-serial` Each autopilot command gets a number: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-autopilot-phase` <code>getAutopilot()</code> says which phase a docking is in: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-scene-dock` A <code>scene dock</code> debug scene: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-match-owns-target` A match command keeps its own target: **Build it** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-autopilot-match-vessel` <code>getAutopilot()</code> names the vessel being matched: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-state-class` The Helm's script and match state as one tested class: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-match-end-hud` The pilot is told when a match ends out of range: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-match-snap-hole` A matched ship follows a slowly changing vessel for free: **Keep: leave it as it is (recommended)** Kept as built.
+- `n1116z-ap-free-speed-debug` <code>debug helm</code> shows the speed the Helm gave or took outside the thrusters: **Later (recommended)** Left for later (approved list, Later).
+- `n1116z-ap-face-hysteresis` No flicker at the speed where facing the drift starts: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-face-reached` A script is told when the ship faces where it was asked: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-face-velocity-matched` Facing the drift against the vessel you match: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-clear-loss-hold` A script can end the hold a lost script left: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-api-fly` Another mod can fly a Helm: **Later (recommended)** Left for later (approved list, Later).
+- `n1116z-ap-goggles-waits` The goggles say a computer is waiting while a pilot sits or the ship is docked: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-debug-helm-script` A debug command flies a Helm with no computer: **Build it (recommended)** On the approved list, first of the autopilot rows ("Build tbis before any more CC integration"); the T14 builds it.
+- `n1116z-ap-loss-switch-screen` The Helm's own screen shows what a lost script leaves behind: **Later (recommended)** Left for later (approved list, Later).
+- `n1116z-ap-moved-handover` A script hears the events of a block that moved: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-docked-here` A restarted script on a docked ship learns where it is: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-docked-ship-events` The docked ship's own computer hears it dock and undock: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ap-speed-cap` A computer can read the Helm's speed cap: **Build it (recommended)** On the approved list (`docs/approved-ideas.md`); the T14 builds it after the debug helm script.
+- `n1116z-ask-timeout-setting` The question timeout for a stretch (p1116-solo-ask-timeout): **Set it to 10m yourself in /config (recommended)** Set: `askUserQuestionTimeout` 10m in the user settings (2026-11-17).
+- `n1116z-ideas-built-scope` What tools/ideas_built.py counts as built: **Keep: dated ideas, by later commits (recommended)** Kept as built.
+- `n1116z-page-old-ids` Decision pages made before the id rule build with a marker: **Keep: old pages carry a marker (recommended)** Kept as built.
+- `t1116a-cable-reach-line` Idea: the Fabricator's screen says what the cables reach: **Later (recommended)** Left for later (approved list, Later).
+- `t1116a-cable-rule` How a cable run links containers: **More cables in a run (say 64)** The T14 raises `fabricator.cableBlocks` to 64 (approved list).
+- `t1116a-cable-price` The Storage Link cable's price and when it opens: **Keep: four for a plate and some dust, at First Dust (recommended)** Kept as built.
+- A shell left wearing a Range Module keeps relaying while dormant, without draining. Keep that?: **Keep: no drain while dormant, power read when left** Kept: built in range-module part 2.
+- The Range Module's name, numbers and place: keep them?: **Keep as built** Kept as built (cca8df087).
+- Idea: the Replicator's detail box cuts a long description after three lines. Build a fix?: **Later: shorten the long descriptions first, then a scroll or hover tooltip** Later: on the approved list, the T14 lane (descriptions shortened first, then a scroll or tooltip).
+- The no-recipe test's allowlist: 62 items with no recipe, each with a reason. And the three old Mass Driver blocks?: **Keep as written, the three old blocks kept** Kept as built (b6c61616c).
+- Which components each Diversified recipe takes (the T14's table): right?: **Keep as built** Kept as built (82c1cd3af).
+- The dead man's switch now acts only on a controller, but no test fails without that check. Keep it untested?: **Keep: untested until a multiblock can be built in a test without reading Propulsion** Kept as built (606a05ae3).
+- i150 also cut what an angled crash breaks (the crash bench: 147 glass in all before, 96 after). Keep it?: **Keep as built: an angled crash breaks what touches (recommended)** Kept as built.
+- i150's touch test: beside the quarter rule, or in its place?: **Keep: beside the quarter rule (recommended)** Kept as built.
+- When a Mag Clamp's pull gives up: 5 seconds without closing?: **Keep: stop after 5 seconds without closing (recommended)** Kept as built.
+- A Helm's dampener and a Mag Clamp's pull: the dampener leaves the pull's closing alone?: **Keep: the dampener leaves the pull alone (recommended)** Kept as built.
+- The Mag Clamp's energy: only the pull costs FE, holding is free?: **Keep: the pull costs 10 FE a tick, holding is free (recommended)** Kept as built.
+- What turns a Mag Clamp on: redstone or a computer, and a right-click only says what it is doing?: **Keep: redstone or a computer, a click only reports (recommended)** Kept as built.
+- The Mag Clamp locks only to other vessels for now, not to the world's blocks. Leave the world's blocks for a later part?: **Keep: vessels only now, the world's blocks in a later part (recommended)** Kept as built.
+- Which key opens the hop picker from inside a shell?: **Keep: the Uplink key (U) (recommended)** Kept as built.
+- May a link hop once the seat it was made from is broken?: **Keep: no hop once the seat is broken (recommended)** Kept as built.
+- A hop from a link made through a body's own Uplink module: does that count as a seat at a station?: **Keep: a body's uplink counts when the body is at a station (recommended)** Kept as built.
+- The Omen's order this stretch: dead-man timeout, then the antenna hop, then the Mag Clamp, then i113 and i150. Leave it?: **Keep that order (recommended)** Kept as built.
+- `debug propulsion` lists what a Helm took of Propulsion's thrusters and frees one. Anything to change?: **Keep as built (recommended)** Kept as built.
+- The Fabricator's Ponder scene is in. Anything to change in what it shows or says?: **Keep as built (recommended)** Kept as built.
+- Held sand falls when a Gravity Generator lights under it. A ship's generator and a big rock's gravity do not wake held sand: leave that?: **Leave as built (recommended)** Kept as built.
+- Create Offroad's wheel mount and tires: the Replicator makes them at Earthfall, dust only. Right gate and prices?: **Keep as built (Earthfall, dust only, these prices) (recommended)** Kept as built.
+- The Diversified tier (16 recipes) is the last part of the early-components repricing still to do: who builds it, and when?: **The T14, next stretch (recommended)** Go: the T14 builds the Diversified tier and b1116-tools this stretch (2026-11-16 late evening).
+- The First Structure tier's price with components: which recipes take plates or a circuit?: **Keep as built (recommended)** Kept as built.
+- The First Dust tier's price with components: which recipes take plates or a circuit, and a motor for the Drill and the Harvester?: **Keep as built (recommended)** Kept as built.
+- The Mag Clamp's Starship recipe (a placeholder price): right?: **Keep as built (recommended)** Kept as built.
+- Which components the three Awakening recipes take: **Keep: a circuit for the Dust Sensor, plates for the Thruster Mk I and the Rotor Arm (recommended)** Kept as built.
+- The Wired plate's pull skips a neighbour that both gives and takes power: **Keep: never pull from a neighbour that both gives and takes (recommended)** Kept as built.
+- The Machine Readout's three defaults (the Display Link source for machines): **Keep all three as built (recommended)** Kept as built.
+- The dead-man could change a thruster in a removed ship's lingering plot, which Sable throws on. Add the guard every other block of ours has?: **Add the guard next stretch: skip the dead-man's setter in a lingering plot, with a GameTest that ticks a removed plot by hand (recommended)** Go: built this stretch (2026-11-16 late evening), with a GameTest; the hash goes here when it lands.
+- A taken Propulsion thruster later built into another thruster's multiblock keeps the Helm's mark, and its dead-man could then hold the new controller at 0. Fix it?: **Fix it next stretch: clear the mark when a thruster leaves the Helm's list, and let the dead-man act only on a controller, with a GameTest (recommended)** Go: built this stretch (2026-11-16 late evening), with a GameTest; the hash goes here when it lands.
+- The Antenna and Mag Clamp page (the Omen): **All recommended** Built on recommended, per the owner's briefing of 2026-11-16, as the Omen reports it (the T14 did not see the briefing). The Omen records the 20 picks in that page's own db. The Mag Clamp is a new ship block at Starship with a placeholder price; the T14 sets its recipe once the Omen sends the id.
+- Should the Helm's readout count a Propulsion solid fuel thruster's fuel?: **Left out, as built (recommended)** Kept as built (the Omen): the readout leaves a solid fuel thruster fuel out.
+- Keep the Helm's saved list of taken Propulsion thrusters?: **Keep the saved list (recommended)** Kept as built (the Omen, ce9d1280a): the Helm keeps its saved list of taken Propulsion thrusters.
+- The price with components is paid whenever the body can pay it: **A held Shift on Replicate pays dust alone (recommended)** Built as you answered (ae23f2fc3, replicate-shift-dust): a held Shift on Replicate pays dust alone, and keeps the components it could have paid with; a recipe with one price is a plain Replicate. The Replicate screen says so in a hint line. No client look at the hint yet.
+- Which recipes before Expansion get a price with components (your "every recipe, from the very start"): **Every recipe whose dust covers a component, tier by tier from Awakening (recommended)** Built as you answered (0c92856bd, early-components-awakening): the Awakening tier is repriced, with the Dust Sensor taking a circuit and the Thruster Mk I and the Rotor Arm taking plates, each keeping its old dust as the second price. First Dust, First Structure and Diversified stay dust only until their turn. Repair and salvage price from the cheapest recipe, so a repaired Rotor Arm costs 0.3 Metallic, not 0.5.
+- i021: close it, or reshape it as fetch-the-next-batch's-chunks-early?: **Leave it open with the measurement noted, build nothing (recommended)** Kept: left open with the measurement noted, nothing built (the Omen, bdbff1967, docs only).
+- Should the Helm pulse each thruster once, to learn its full force at once?: **Leave it so: nothing fires that was not asked to (recommended)** Kept as built (the Omen, ce9d1280a): a taken thruster full force counts as 0 until it has fired steadily (input held 10 ticks at a fifth or more, not spooling), then the Helm reads it from Propulsion. Nothing fires that was not asked to.
+- When i100 is built: **In a stretch, reviewer and full CI after (recommended)** Done as you answered (ce9d1280a, i100-helm-takes): built in a stretch by the Omen with the reviewer after. The full CI on b18d8eafe, which includes it, is running on the Omen and ends about 10:33.
+- Propulsion's vector thrusters, which swing their push: **At their current swing, not steered (recommended)** Built as you answered (ce9d1280a, i100-helm-takes): a vector thruster counts at the way it points now, to the nearest block direction, and the Helm does not steer it.
+- A Propulsion thruster a computer already flies: **Leave them to the computer (recommended)** Built as you answered (ce9d1280a, i100-helm-takes, the Omen): a Propulsion thruster already in its computer mode when the Helm comes to it is a computer and is left alone.
+- Should the walker exhibit wait until a mod adds a walker block?: **Skip it until a mod adds a walker block (recommended)** Kept as built (the Omen, 36371fbd3): the rover exhibit and its two tests stay; the walker exhibit is skipped until a mod adds a walker block.
+- A Create part in a Motor is worth 1 Metallic: **2 Metallic** Built as you answered (93cfb115a, motor-alloy-2): a Create part in a Motor is worth 2 Metallic. The Fabricator motor takes 4 Metallic of dust where it took 5, and the Replicator recipes that price a motor (about 25) and the figures in the docs moved by 1 Metallic.
+- What "pull as well as push" means for the Wired plate and Conduit (n1113v): **A run also pulls from a neighbour that offers energy, at the rate it passes it on (recommended)** Built as you answered (6e8deab4b, wired-pull): a Wired plate and a Wired Conduit pull from a neighbour that gives power and takes none, at the rate they pass it on. A neighbour that both gives and takes power (a battery) is only handed power and never pulled from; that default is in the progress note.
+- How mine learns which way a turtle faces (n1113v): **Keep: an optional word, else one step and a second scan (recommended); Also add getFacing() to the prospector, and let mine use it when it is there (recommended)** Built as you answered (1feb40b25, prospector-facing): the Ore Prospector answers getFacing(), and mine uses it when it is there. The words of the game win over a typed word, and the turtle says so. A vessel turned off every compass way gets nil, so mine falls back to the typed word or the step and second scan.
+- What are the "items waiting on prices" that finish step 5 of the build order (docs/design/plans.md, Build order)?: **Step 5 is done: go on to the approved ideas' Build it list (recommended)** Recorded: step 5 is done. Going on with the Build it list in docs/approved-ideas.md, one small pull request each.
+- Should a saved blueprint also be copied to the game's own schematics folder, so Create's Schematic Table lists it and the file is easy to find and share?: **Only to uploaded/<player> (recommended)** Kept as built.
+- How does a survival player get an Empty Schematic, the item that saves a ship as a blueprint?: **A Fabricator recipe, open from the start (recommended)** Kept as built.
+- When does the Blueprint Printer open, and where is it made?: **A Replicator recipe at Starship (recommended)** Kept as built.
+- How much does the Blueprint Printer cost to run, and how far and how fast does it print?: **500 FE a block, 32 blocks, 5 a second (recommended)** Kept as built.
+- How is the Blueprint Printer used: with no screen, or with one?: **No screen, skip what it can't pay for (recommended)** Kept as built.
+- How a puff shows itself: **A line in the action bar to whoever broke it (recommended)** Built as you answered (3fa9dfb02, the Omens spill-shows): a player who breaks a spilling Dust Tank reads a line in the action bar saying how much dust it spilled; an empty tank, an explosion or a drill says nothing.
+- What the cortex reads, and what it leaves out (n1113v, item 9): **Keep these five readings (recommended); Add both the weather and the parts** Built as you answered (832271e5d, cortex-weather-parts): the Cortex now has getWeather() (the Sky Sensors weather table for the dimension) and getParts() (core socket, sections and modules by item id) beside its five readings. The status program is unchanged.
+- The boot lines on the death screen (idea, not built): **Hide the boot lines on the death screen too (recommended)** Built as you answered (3dfcc581a, the Omens death-boot-lines): SYSTEMS ONLINE and the frames name now give way to the death screen, as the world marks already do; a boot still playing is back after respawn.
+- Should an Ion Thruster's energy draw fall with its push in air?: **The draw falls with the push (weaker, not wasteful)** Built as you answered (77a97846d, the Omens ion-draw-falls): in air an Ion Thruster now draws the same share of its energy as it keeps of its push, so it is weaker and not wasteful; a short buffer still gives a proportional push.
+- A contact map shows a vessel's height in three steps: **Keep: three steps, above, level, below (recommended)** Kept as built.
+- A cut button label shows its whole text in a tooltip: **Keep: a tooltip with the whole label (recommended)** Kept as built.
+- 25 recipes that take a motor ask 1 Metallic more per motor: **Keep: 1 more Metallic per motor (recommended)** Kept as built.
+- A computer uses the placer's milestones only while the placer is in the game: **Keep: only while the placer is online (recommended)** Kept as built.
+- The placer pays only within 8 blocks: **Keep: only within 8 blocks (recommended)** Kept as built.
+- A Fabricator nobody placed takes no dust and uses no milestone: **Keep: no dust and no milestones until a player places it (recommended)** Kept as built.
+- Three edge cases of a spill (tick any to change): **Keep: all three as built (recommended)** Kept as built.
+- A puff gives every kind at once, and a tank broken inside a puff adds to it: **Keep: every kind at once (recommended); Keep: a tank broken inside a puff adds to it (recommended)** Kept as built.
+- How big and how rich a spill is: **Keep: 3 blocks out, 100 times a cloud (recommended)** Kept as built.
+- A blueprint pays the dust-only price for a part whose recipe takes components: **Keep: the dust-only price (recommended)** Kept as built.
+- What roll-call lists besides relays (n1113v, the CC track): built, as recommended: **Also list every Uplink Seat: free or linked to whom, its reach, shielded or not (recommended)** Kept as built.
+- Four small defaults of mine (n1113v; tick any to change): **Keep all four as built (recommended)** Kept as built.
+- How many blocks mine digs when no count is given (n1113v, the CC track): **Keep: 8 blocks when no number is given (recommended)** Kept as built.
+- A Dust Sensor as a pocket upgrade too (idea, not built; n1113v, item 3's "coming next"): **Leave it for now (recommended)** Kept as built.
+- A pocket computer in a parked shell never runs (the Remote Shell answer: item 9 for item 16): **Keep: item 16 uses a computer block, not a pocket computer in a shell (recommended)** Kept as built.
+- The Cortex is a new plain item, made at the Replicator (n1113v, item 9): **Keep: a plain Cortex item, at Expansion, at this price (recommended)** Kept as built.
+- Where the cortex lives: a pocket computer upgrade, not a computer of our own (n1113v, item 9): **Keep: a pocket computer upgrade (recommended)** Kept as built.
+- A count is short when it is under three fifths of what the good counts averaged: **Keep: 0.6, and 0.8 for the cloud and the shaft (recommended)** Kept as built.
+- The Count sits on the ship's first log, "The Count": **Keep: the ship's first log (recommended)** Kept as built.
+- A dust-farm turtle is a turtle that tends a Cloud Siphon (n1113v, item 11): **Keep: a turtle that tends a Cloud Siphon (recommended)** Kept as built.
+- A machine is "turning" when its shaft speed is anything but 0, in either direction: **Keep: any speed but 0 (recommended)** Kept as built.
+- The board covers three machines: the Cloud Siphon, the Electrolyzer and the Spinner: **Keep: these three (recommended)** Kept as built.
+- The machines board sits on the ship's second log, "The Furnaces" (n1113v, item 11): **Keep: the ship's second log (recommended)** Kept as built.
+- A store that joins, leaves or goes dark starts the count again; it is not a sale or a purchase: **Keep: say it and start again (recommended)** Kept as built.
+- The ledger reads every inventory on the network, a machine's output slots too: **Keep: every inventory (recommended)** Kept as built.
+- The book of a network's stores sits on the ship's third log, "The Forest Trade" (n1113v, item 11): **Keep: the ship's third log (recommended)** Kept as built.
+- vr is a library only the Helm board calls; the ten other found scripts keep their own copies: **Keep: only the Helm board calls it (recommended)** Kept as built.
+- The Helm board only reads, looks every 2 seconds, and leaves a line off when it has nothing to say: **Keep: reads only (recommended)** Kept as built.
+- The Helm board sits beside square on the ship's fifth log, "The Lots", in the voice of one of the forty who went up (n1113v, item 11): **Keep: the ship's fifth log, beside square (recommended)** Kept as built.
+- ledger and furnaces now end on a Ctrl+T that lands inside a read; shelter's door calls are left as they are: **Leave shelter as it is (recommended)** Kept as built.
+- Should the screen show how many of an order's item the Fabricator holds from the server's count, not one made on the client?: **Counted on the server (recommended)** Kept as built.
+- Should the orders and how they stand be sent to the screen by the menu, as the patterns are, instead of in the block's updates?: **The menu sends them (recommended)** Kept as built.
+- Should an order given from the screen need the same gate as a pattern: a recipe the player could queue now?: **The same gate as a pattern (recommended)** Kept as built.
+- What should the goggles line for a Fabricator's orders say?: **How many orders (recommended)** Kept as built.
+- Should the Orders tab show an order for a recipe the screen's list does not have?: **Leave it out of the tab (recommended)** Kept as built.
+- What should a click on a row of the Orders tab do?: **Open the Keep panel (recommended)** Kept as built.
+- Should the screen say why the server refused an order?: **Nobody is told; grey where it would fail (recommended)** Kept as built.
+- What amount should the Keep panel start on?: **One stack of what the recipe makes (recommended)** Kept as built.
+- Where should a player give a standing order from the screen?: **The Grid's Keep button and a panel (recommended)** Kept as built.
+- Should RCS Thrusters be weakened in air?: **Keep: not weakened (recommended)** Kept as built.
+- How should the loss grow as the air thins out?: **Keep: a straight line with the air pressure (recommended)** Kept as built.
+- How weak should an Ion Thruster be in air?: **Keep: 0.2 of its push in full air (recommended)** Kept as built.
+- Should a message leave a Relay the energy for its next tick?: **Keep: a message never takes a Relay's next tick of energy (recommended)** Kept as built.
+- How much does a scoop give and cost?: **no box ticked** Built as you wrote (09e76d0a9): a scoop gives 0.4 dust at full density (it was 0.2) and costs 1 fuel. I read .4 as per scoop, not per second; the note is in docs/progress/dust-turtle-scoop.md. Your note: ".4 dust and 1 fuel".
+- Should a message cost the sending relay Forge Energy?: **A few FE from the sender's buffer for each message** Built as you answered (81234089b): each message takes 5 FE (config relayModemMessageFe) from the sending Relay's buffer, heard or not. I added one stop, asked as the new row n1116m-reserve: a message never takes the energy for the Relay's next tick. Your note: "Not excessive".
+- How much richer should a vein get far from spawn?: **Three times at most** Built as you answered (abd9568b1, the Omen's veins-three-times): the most a vein can grow is now three times (config veinRicherMost 3.0; twice at 12,000 blocks, three times from 22,000). A config file a world already has keeps its 2.0.
+- How is the distance from spawn measured?: **Keep: across the map (x and z), as for wrecks (recommended)** Kept as built (c57bded18).
+- Which rock should grow richer with distance?: **Keep: every ore, the rich rock and Void Alloy; not stones, ice or snow (recommended)** Kept as built (c57bded18).
+- What does a richer vein mean?: **Keep: more of the rock is ore, bigger lumps of the same blocks (recommended)** Kept as built (c57bded18).
+- Should the rover test and the walker exhibit be built with only the public block ids of Offroad and Aeronautics?: **Build both now, placing the blocks by id and reading none of their code** Go: passed to the Omen on 2026-11-16, which builds both as its next build, placing the blocks by id and reading none of their code (it names this row in its progress note).
+- Which item is the Dust Collecting Turtle's upgrade?: **The Cloud Collector (recommended)** Kept as built (f1229516b).
+- How does a turtle gather dust, and where does the dust go?: **attack() into the Dust Tank it faces (recommended)** Kept as built (f1229516b).
+- Should a turtle cut a Data Core out of a wreck whole?: **Whole, as for a body (recommended)** Kept as built (11861a196).
+- What should a Salvage Turtle's dig cost in fuel?: **1 fuel a dig (recommended)** Kept as built (11861a196).
+- How much dust does a turtle's salvage give back?: **The same as a body's tool (recommended)** Kept as built (11861a196).
+- Where does the dust of a salvaged block go, since a turtle has no dust of its own?: **Into a Dust Tank touching the turtle; refuse a dig with nowhere to put it (recommended)** Kept as built (11861a196).
+- Should the Relay's isWireless() say true?: **True (recommended)** Kept as built (f6b780f07).
+- What distance should the modem_message event give?: **The straight line between the two relays (recommended)** Kept as built (f6b780f07).
+- Should a message cross from one dimension to another?: **One dimension (recommended)** Kept as built (f6b780f07).
+- How should an ion storm treat a message sent over the relay network?: **Thin it as a link is thinned (recommended)** Kept as built (f6b780f07).
+- What happens when Earth's drag files disagree or say nothing: **Keep: highest priority, lower drag on a tie, nothing given back when unknown (recommended)** Kept as built.
+- Whether thin air gives back a vessel's spin too: **Keep: straight-line speed only, for now (recommended)** Kept as built.
+- FlightStats moved into the api beside BodyStats: **Keep: api.body (recommended)** Kept as built.
+- The lightest module keeps a twentieth of a section's room: **Keep: 0.05 (recommended)** Kept as built.
+- A module's G-force room goes by its mass: **Keep: by mass (recommended)** Kept as built.
+- A computer at a Charging Pad directs only its owner's drones (n1113v7): **Keep all four as built (recommended)** Kept as built.
+- A helper drone keeps up with a moving ship by going with it (n1113v3): **Keep: goes with the ship, up to 10 blocks a second (recommended)** Kept as built.
+- A contact map gets none of the client's own dots, not even your body standing by it: **Keep: no client dots at all on a contact map (recommended)** Kept as built.
+- On a ship the contact map turns with the ship, so each mark points at its vessel: **Keep: turns with the ship (recommended)** Kept as built.
+- Without energy the contact map's reach goes grey and no vessel is shown; with no sensor, only the projector's mark: **Keep: as built (recommended)** Kept as built.
+- A contact map takes one scan's energy from its sensor for each picture (2 FE a tick): **Keep: one scan a picture, 2 FE a tick (recommended)** Kept as built.
+- How the contact map looks (tick any to change): **Mark how far above or below a vessel is (brighter above, darker below)** To build (this machine's list, docs/approved-ideas.md): the contact map marks how far above or below a vessel is, brighter above and darker below.
+- Which Vessel Sensor a contact map reads: **Keep: the pinned one, else the nearest within 8 blocks (recommended)** Kept as built.
+- The Vessel Sensor's Holo Projector display is a kind of map, beside the relay map: **Keep: a kind of map, beside the relay map (recommended)** Kept as built.
+- The Sky readout's new line tells how much of the Dyson shell is built, and nothing about the swarm: **Keep: the shell's share only, always shown (recommended)** Kept as built.
+- What the orbit keeper counts as near the edge, and when it gives up (tick any to change): **Keep all as built (recommended)** Kept as built.
+- The orbit keeper is an old script found with the &quot;Watch&quot; log, the earlier minds' third: **Keep: the mind kind's third log, Watch (recommended)** Kept as built.
+- Three details of the orbit reading (tick any to change): **Keep all three as built (recommended)** Kept as built.
+- The Helm tells a computer the orbit its vessel is on round a black hole: **Keep: the Helm hosts it (recommended)** Kept as built.
+- The Survey Scanner is built round an Ore Prospector: **Keep: the module in the recipe, at Expansion (recommended)** Kept as built.
+- The Survey Scanner waits 10 seconds between scans: **Keep: 10 s, not saved, an error (recommended)** Kept as built.
+- A Prospecting Turtle's scan burns 10 fuel: **Keep: 10 fuel a scan, an empty scan costs, an error (recommended)** Kept as built.
+- The Drilling Turtle burns 1 fuel for each block it digs: **Keep: 1 fuel a broken block, attacks free (recommended)** Kept as built.
+- What a listening Vessel Sensor tells: changes only, docked as left, one unpowered event: **Keep all three as built (recommended)** Kept as built.
+- A listening Vessel Sensor checks every second for a scan's energy: **Keep: a scan's cost, every 20 ticks (recommended)** Kept as built.
+- The Vessel Sensor tells what is docked at a station: **Keep as built (recommended)** Kept as built.
+- The Vessel Sensor runs on Forge Energy, 200 FE a scan: **Keep as built (recommended)** Kept as built.
+- The vr command: old names kept, the ROM's copy run, no library or tab completion yet (n1113v): **Keep all four as built (recommended)** Kept as built.
+- A Motor's dust price stayed as it was after it gained a Create part: **Lower its Metallic by what an alloy is worth now** Passed to the T14 (its list, docs/approved-ideas.md): a Motor's Metallic drops by what an alloy is worth now.
+- A Motor takes a Shaft or an Andesite Alloy, either one: **Keep: either one (recommended)** Kept as built.
+- Components and the reprice: two rows for an item, or one row with two prices?: **One row with two prices (recommended)** Passed to the T14 (its list, docs/approved-ideas.md): an item gets one row with two prices, dust only and with components.
+- A Fabricator's saved patterns are not sent with the block: **Keep: sent only to the open Patterns tab (recommended)** Kept as built.
+- A buildable tree's panel shows four one-line entries: **Keep: one line each, cut, whole in a tooltip (recommended)** Kept as built.
+- A player's own job still costs body energy, even with storage linked: **Keep: only computers' jobs cost FE (recommended)** Kept as built.
+- A computer's job costs 100 Forge Energy per unit of energy: **Keep: 100 per unit, tune later (recommended)** Kept as built.
+- planTree does not check the queue or the dust: **Keep: only queueTree checks the queue and dust (recommended)** Kept as built.
+- Which saved patterns a computer may use for a tree: **Keep: no milestone patterns, no crafting-table patterns when crafting is limited (recommended)** Kept as built.
+- A computer uses the crafting recipes the Fabricator's owner has learned: **Milestone recipes too, once the owner has reached the milestone** Passed to the T14 (its list, docs/approved-ideas.md): a computer may also use the Fabricator's milestone recipes once its owner has reached the milestone.
+- A player standing near pays the dust of a job nobody queued by hand: **Only the player who placed the Fabricator** Passed to the T14 (its list, docs/approved-ideas.md): only the player who placed the Fabricator pays a job's dust from nearby.
+- How much of the storage the Storage tab is sent: **Keep: up to 2,048 kinds sent, searched on the screen (recommended)** Kept as built.
+- Taking items in the Fabricator's Storage tab: **Keep: a click into the cursor, a shift-click to the inventory (recommended)** Kept as built.
+- How a recipe's tooltip counts what is in storage: **Keep: only when storage holds some (recommended)** Kept as built.
+- When a computer may cancel a job: **Keep: refused unless the output slots have room (recommended)** Kept as built.
+- A body's cancel and the items that came from storage: **Keep: back to storage in every pay mode (recommended)** Kept as built.
+- Where a cancelled job's items from storage go back to: **Keep: any storage beside it now (recommended)** Kept as built.
+- A body's own job and the tanks beside the Fabricator: **Keep: a body pays for its own jobs (recommended)** Kept as built.
+- Where a cancelled job's dust goes when several tanks are linked: **Keep: whole, into the first with room (recommended)** Kept as built.
+- A pay or output mode name this version does not know: **Keep: read it as the default (recommended)** Kept as built.
+- A computer's jobs on a Fabricator set to pay from the body only: **Keep: a computer's jobs wait (recommended)** Kept as built.
+- Where a Fabricator set to output to storage puts a finished job: **Keep: the output slots, then a push into storage (recommended)** Kept as built.
+- A dust source takes dust back as well as paying it: **Keep: sources take dust back (recommended)** Kept as built.
+- Which blocks count as storage beside a Fabricator: **Keep: a tag lists what counts as storage (recommended)** Kept as built.
+- Milestones and addons when dust moves through a tank: **Keep: no milestone credit and no event (recommended)** Kept as built.
+- The Dust Tank's price: **Keep: 25 Metallic and 15 Silicate at First Dust (recommended)** Kept as built.
+- What a broken Dust Tank does with its dust: **The dust spills as a small dust cloud where it broke** To build (this machine's list, docs/approved-ideas.md): a broken tank's dust spills as a small saved cloud, about 6 blocks, where it broke; flying through it gathers the dust as a cloud does, and it is gone when empty (a save change: the reviewer and a full CI).
+- Storing dust in the tank and taking it back: **Keep: a click stores everything, a sneaking click with empty hands takes everything back (recommended)** Kept as built.
+- How much a Dust Tank holds: **Keep: 1,000 of each kind (recommended)** Kept as built.
+- Mag Boots hold to the Hull Battery; Sable mass 1.2: **Keep: magnetic, mass 1.2 (recommended)** Kept as built.
+- Cables can pull power out of a Hull Battery: **Keep: in and out from any side (recommended)** Kept as built.
+- Batteries and wired plates even out by how full each is, and a plate serves its batteries last: **Keep: by how full, batteries last (recommended)** Kept as built.
+- The Hull Battery comes from the Replicator at Diversified, for dust only: **Keep: Replicator, Diversified, dust only (recommended)** Kept as built.
+- A broken Hull Battery drops empty: **Keep: drops empty (recommended)** Kept as built.
+- It holds 100,000 FE and moves 1,000 FE a tick: **Keep: 100,000 FE and 1,000 FE a tick (recommended)** Kept as built.
+- The battery block is called the Hull Battery: **Keep: Hull Battery (recommended)** Kept as built.
+- The found marks' hide key leaves the Signal Map's black holes: **Keep: the key hides the HUD's marks only (recommended)** Kept as built.
+- Where the Signal Map shows deep space's black holes while you are on Earth: **Keep: on the rim, by the same x and z (recommended)** Kept as built.
+- Far off, the Gravimeter shows a bearing with no distance: **Keep: the arrowhead alone (recommended)** Kept as built.
+- The found black holes' hide key does not hide the Gravimeter: **Keep: the key hides the found marks only (recommended)** Kept as built.
+- What the Gravimeter drains while fitted: **Keep: 0.2 a second (recommended)** Kept as built.
+- An ion storm blinds the Gravimeter: **Keep: a storm blinds it, as every sensor (recommended)** Kept as built.
+- The debug made-up black hole bends no dust: **Keep: no bend (recommended)** Kept as built.
+- As a black hole grows, the dust near it shifts a little: **Keep: follows the black hole as it is now (recommended)** Kept as built.
+- The field's clouds right by the middle are drawn into the black hole: **Keep: drawn in (recommended)** Kept as built.
+- Dust near black holes changes in worlds already made: **Keep: old worlds bend too (recommended)** Kept as built.
+- How strong the bend is: drawn in by up to 0.35 of the reach, up to 1.5 times thicker at the middle: **Keep: constants, as they are (recommended)** Kept as built.
+- Dust bends toward a black hole as far out as its pull reaches: **Keep: the pull's reach (recommended)** Kept as built.
+- /damage with the black hole's damage leaves no marker: **Keep: the edge only (recommended)** Kept as built.
+- Two marks on one spot: the black hole's and the death marker: **Keep both (recommended)** Kept as built.
+- The black hole's marker replaces an earlier one: **Keep: it replaces the old marker (recommended)** Kept as built.
+- The marker reads "LOST TO BLACK HOLE 1234 b": **Keep these words (recommended)** Kept as built.
+- The marker clears once a body is back within the black hole's reach: **Keep: clears within the reach (recommended)** Kept as built.
+- keepInventory gives no marker at a black hole: **Keep: no marker (recommended)** Kept as built.
+- Only the main body leaves a marker at a black hole: **Keep: main body only (recommended)** Kept as built.
+- A vessel with no working thrust reads red anywhere in the reach: **Keep: red anywhere in the reach (recommended)** Kept as built.
+- The pilot's black hole row keeps its words: **Keep: the pilot's words (recommended)** Kept as built.
+- A vessel's point of no return goes by its strongest way, not the way it faces: **Keep: the strongest way (recommended)** Kept as built.
+- A crash still counts no more than about top speed: **Keep: the clamp as it is (recommended)** Kept as built.
+- A fall goes no faster than 7 blocks a tick (140 blocks a second): **Keep: 7 blocks a tick, a constant (recommended)** Kept as built.
+- Speed brought into a black hole's reach past what a fall gives is lost: **Keep: lost at once (recommended)** Kept as built.
+- Speed past the top speed that no longer falls bleeds off at 8% a tick: **Keep: bleeds off at 8% a tick (recommended)** Kept as built.
+- Only the fall goes past the top speed, not thrust: **Keep: only the fall goes past the top speed (recommended)** Kept as built.
+- Rock inside the edge breaks too: **Keep: the whole ball (recommended)** Kept as built.
+- Rock only wears while a body is near: **Keep: only while a body is near (recommended)** Kept as built.
+- Torn rock breaks to nothing: **Keep: no drops (recommended)** Kept as built.
+- Rock at the edge breaks about 2.5% a second: **Keep: about 2.5% a second at the edge (recommended)** Kept as built.
+- Only asteroid rock breaks in the band, not what a player builds: **Keep: rock only (recommended)** Kept as built.
+- No HUD line of its own for the wear: **Keep: no new line (recommended)** Kept as built.
+- A parked shell in the band is not worn: **Keep: parked shells not worn (recommended)** Kept as built.
+- A body aboard a vessel in the band wears too: **Keep: aboard wears too (recommended)** Kept as built.
+- The band can wear a body's parts right out: **Keep: right out, thrusters keep 1% (recommended)** Kept as built.
+- A body in the inner band wears 5% a second at the edge: **Keep: 5% a second at the edge (recommended)** Kept as built.
+- A block an addon keeps is asked about only when it would break: **Keep: asked only once affordable (recommended)** Kept as built.
+- The debug shells stay after debug screen clear: **Keep: the shells stay (recommended)** Kept as built.
+- The working Shell Picker gets two ready shells only: an empty Drone and an empty Mech: **More shells, enough for a second page** To build (this machine's list, docs/approved-ideas.md): the working Shell Picker gets more shells, enough for a second page.
+- A long action bar line wraps beside the pilot HUD: **Keep: wrap, up to three rows (recommended)** Kept as built.
+- On the smallest GUI the tool module's name becomes a short name in capitals: DRILL, SALVAGE, SWARM, HARVEST, COLLECT, TORCH, REPAIR, LASER, TRACTOR: **Keep: one word in capitals (recommended)** Kept as built.
+- A spectator looking into a Station Core's chest sees its page buttons drawn as off: **Keep: buttons drawn as off (recommended)** Kept as built.
+- A station name cut with "..." on the Anchor's or the Core's screen shows whole in a tooltip under the mouse: **Keep: tooltip on hover (recommended)** Kept as built.
+- My own words for the Watch log and Event Horizon: **Keep my words (recommended)** Kept as built.
+- The four Dyson Sphere tier logs: **Keep: as written (recommended)** Kept as built.
+- The Starship, Earthfall, First Green and Restoration logs: **Keep: as written (recommended)** Kept as built.
+- The death screen's line and the three shell messages: **Keep: as written (recommended)** Kept as built.
+- Idea 9: close i072? Its last piece, the Monolith, already has a working screen through the debug village commands: **Close i072: the debug village route is the Monolith's working screen (recommended)** Closed: i072 is done; the debug village route is the Monolith's working screen.
+- Idea 8: land.sh bumps the full CI's counter itself when a landing is mended by hand (not built): **Build it: land.sh does the bump (recommended)** To build (this machine's list, docs/approved-ideas.md): `land.sh` bumps the full CI's counter itself when a landing is mended by hand.
+- Idea 7: ci_due.py takes a read-only chunk lookup for chunk handling (not built): **Keep: any chunk word counts, a person decides (recommended)** Kept as built.
+- Idea 6: debug held says what holds a body: a gravity field, the Mag Boots or a ship's spin (not built): **Build it, in a session you are around for (recommended)** To build in a session you attend (docs/approved-ideas.md): `debug held` names what holds a body: a gravity field, the Mag Boots or a ship's spin.
+- Idea 5: a button label too long for its button (not built): **Shrink a label that does not fit, down to three quarters, then cut it with ... (recommended)** To build (this machine's list, docs/approved-ideas.md): a label too long for its button shrinks down to three quarters, then is cut with ...
+- Idea 4: commas in the goggles' energy line (not built): **Group the line on every block that uses it (recommended)** To build (this machine's list, docs/approved-ideas.md): the goggles' energy line is grouped with commas on every block that uses it.
+- Idea 3: hide the HUD's marks while the death screen is up (not built): **Hide the marks while the death screen is up (recommended)** To build (this machine's list, docs/approved-ideas.md): the HUD's marks hide while the death screen is up.
+- Idea 2: a client command that opens JEI's recipes for an exact item id (not built): **Build it: /vrphoto jei <item id> (recommended)** To build (this machine's list, docs/approved-ideas.md): `/vrphoto jei <item id>` opens JEI's recipes for that exact item.
+- Idea 1: the GRAV row at a Helm (not built): **Leave it as it is (recommended)** Left as it is.
+- Every player is told where the Watch log's black hole lies: **No chat line: the HUD mark and the toast only** Built: no chat line; the HUD mark and the Codex toast tell of it (0f69aee7b).
+- Every listening Helm of the level hears a black hole found: **Only the finder's own vessel** Built: only the Helms on the finder's own vessel hear it; a decoded log, with no finder, tells no Helm (53974560b).
+- A hard block holds and shields the blocks behind it: **Keep: a hard block holds and shields (recommended)** Kept as built.
+- One tear breaks a block as hard as stone (1.5): **Keep: 1.5, stone's (recommended)** Kept as built.
+- A block's cost has no cap: **Keep: no cap (recommended)** Kept as built.
+- Outside deep space a Survey Probe is still used up: **Keep: used up anywhere (recommended)** Kept as built.
+- The Survey Probe's price: **Keep: as built, set with the other prices later (recommended)** Kept as built.
+- "Still Calling" now waits on the Watch log: **Keep: Watch counts (recommended)** Kept as built.
+- A probe lost to a black hole does not find it: **Keep: a lost probe finds nothing (recommended)** Kept as built.
+- The lost-probe message says how far out: **Keep: with the distance (recommended)** Kept as built.
+- A probe is lost at once, when fired: **Keep: told at once (recommended)** Kept as built.
+- Which black hole the Watch log finds: **Keep: the nearest, found or not (recommended)** Kept as built.
+- Event Horizon in the advancements tab: **Keep: shown under Starship (recommended)** Kept as built.
+- Event Horizon's place in the log: **Keep: between Starship and Earth (recommended)** Kept as built.
+- Event Horizon is given by code: **Keep: given by code (recommended)** Kept as built.
+- While held, thrust toward the hole also pays the pull: **Keep: thrust pays the pull every way (recommended)** Kept as built.
+- Holding against a weak pull costs energy, as hovering does: **Keep: it costs the pull's share (recommended)** Kept as built.
+- A pull of exactly a quarter is not held: **Keep: under a quarter (recommended)** Kept as built.
+- Only a flying body is held against a weak pull: **Keep: bodies only (recommended)** Kept as built.
+- Space weather does not hide getBlackHoles(): **Keep: storms do not hide it (recommended)** Kept as built.
+- What each black hole row holds for a computer: **Keep: as built (recommended)** Kept as built.
+- How heavy a vessel feels the whole wind over Earth (i041, built): **Keep: up to mass 20** Kept as built (1d37cc13).
+- The two block tags for clicks near a ghost: their names, and which wins (i016, built): **Keep: these names, used wins** Kept as built (2b6c6f51).
+- A seated body still can't leave through its Uplink, even on a parked ship (i046, built): **Keep: riders are refused** Kept as built (64b9cdd0).
+- What counts as a parked ship for the Uplink (i046, built): **Keep: under 0.02 blocks a second** Kept as built (64b9cdd0).
+- Should the Helm fly Create Propulsion's thrusters? (i100, not built): **Build it later, with our own saved list of the thrusters taken** To build (docs/approved-ideas.md): later, with our own saved list of the thrusters a Helm takes over, each reset as it loads (a save change: the reviewer and a full CI).
+- Touching electric thrusters pass charge on, as ship lights do (i099, built): **Keep: as built; Also build the ship battery block** Kept as built, and to build (docs/approved-ideas.md): a ship battery block that feeds everything it touches.
+- No Uplink link from aboard a ship (i046, built): **Refuse only on a moving ship** To build (docs/approved-ideas.md): linking is refused only on a moving ship; a parked ship's deck links again.
+- A computer's docking approach gives up after 30 s at a clamp that isn't ready (built by the T14): **Keep: as built** Kept as built.
+- A docked ship's computer hears how its docking ended (built by the T14): **Keep: as built** Kept as built.
+- The Titan's second core is paid for on the Titan shell, not the Core Kit (i044, built): **Keep: the shell takes a Core Mk IV, the kit is unchanged** Kept as built.
+- A Titan neck fitted by hand comes with an empty core mount (i044, built): **Keep: an empty mount, the player fits a core** Kept as built.
+- A Titan from an older save runs at tier 1 until its new core is swapped (i044, built): **Keep: a Mk I, tier 1 until swapped** Kept as built.
+- How the Dyson Sphere's bonus works with two cores (i044, built): **Keep: each core gains what it would alone** Kept as built.
+- The Titan's neck is lighter by its new core's weight, so a Titan still turns in 12 s (i044, built): **Keep: a lighter neck, 12 s** Kept as built.
+- Near a ghost, a click on a lever, a door or a Helm uses it instead of printing (i016, built): **Add block tags a datapack can use to mark blocks to use or to print on** To build (docs/approved-ideas.md): two block tags, one marking blocks to use and one marking blocks to print on, near a ghost.
+- A Holo Projector is pinned to one machine only from a computer or a debug command (i036, built): **Keep: from a computer or the debug command only** Kept as built.
+- Milestone toasts wait until a screen closes (i175, built): **Keep: milestones wait, warnings show at once** Kept as built.
+- A dim "ORBIT: O to stop" line while the orbit camera is on (i163, built): **Keep: as built** Kept as built.
+- A debug command names the block you look at in the showcase (i090, built): **Keep: a command only** Kept as built.
+- A Replicator job whose results come from a removed mod waits at the back of the queue (i146, built): **Keep: it waits behind the others** Kept as built.
+- A probe carrying an item from a removed mod waits in the air (i118, built): **Keep: it waits in the air** Kept as built.
+- A Helper Drone carrying an item from a removed mod stops until the mod is back (i118, built): **Keep: the drone waits** Kept as built.
+- The link census counts items a removed mod left behind (i143, i147, built): **Keep: as built** Kept as built.
+- Log 0004 is in your words now, but its title is still "Redundancy" (i140): **Log 0004: Variety** To build (docs/approved-ideas.md): the title becomes "Log 0004: Variety".
+- Who gets the "Standing" log when a Data Monolith rises? (i068, built): **Keep: every player online when it rises** Kept as built.
+- The Charging Pad's Ponder scene shows a Helper Drone hovering over it (i077, built): **Keep: it hovers; Add a Ponder scene for the drones themselves** Kept as built, and to build (docs/approved-ideas.md): a Ponder scene for the helper drones themselves.
+- How hard should the wind hold back a heavy ship? (i041, "propellers push little"): **Scale the wind's pull by mass: a light hull drifts as now, a heavy ship barely** To build (this machine's list, docs/approved-ideas.md): the wind's pull on a ship scales by its mass, so a light hull drifts as now and a heavy ship barely.
+- Should Earth's air hold back a heavy ship less? (i041, the drag half): **Let the drag grow with the air as sectors are restored, like the pressure** To build (this machine's list, docs/approved-ideas.md): Earth's drag grows with the air as sectors are restored, like the pressure, so the thin air of a ruined Earth holds a ship back less. First a measure of whether the drag can change while the game runs (measured only, never Sable's source).
+- Which Ship sections take plates, motors, circuits or a power cell: **Keep: by what each section is** Kept as built.
+- The Shuttle's sections take components the same way as the Ship's: **Keep: the same as the Ship's** Kept as built.
+- Which Starship machines take components: **Keep: these four** Kept as built.
+- Which Dyson tier 2 parts take components: **Keep: these three** Kept as built.
+- What a black hole pulls besides bodies and vessels: items, XP, falling blocks and storm rocks: **Keep: items, XP, falling blocks and storm rocks** Kept as built.
+- A loose thing on a vessel's deck is not pulled on its own: it falls with its vessel: **Keep: it falls with its vessel** Kept as built.
+- Blocks the inner band breaks drop what they hold, as a crash's do: **Keep: they drop** Kept as built.
+- The blocks nearest the black hole break first, however hard they are: **Harder blocks hold longer (Void Alloy hulls last)** To build (this machine's list, docs/approved-ideas.md): harder blocks hold longer in the inner band (Void Alloy hulls last), not simply nearest first.
+- Only vessels are torn: rock, wrecks and bodies in the band are left alone: **Rock in the band breaks too; A body's modules wear in the band** To build (this machine's list, docs/approved-ideas.md): rock in the band breaks too, and a body's modules wear in the band.
+- How fast: 20 blocks a second at the edge, by the vessel's deepest block: **Keep: 20 a second, by the deepest block** Kept as built.
+- What a crash never breaks, the band never breaks either: **Keep: one tag** Kept as built.
+- The pilot's row still marks three edge radii for every vessel: **Send the vessel's acceleration and mark its own point** To build (this machine's list, docs/approved-ideas.md): the server sends a vessel's acceleration and the pilot's row marks that vessel's own point of no return (a packet change).
+- A body's point of no return uses its forward thrust only: **Keep: forward thrust** Kept as built.
+- On the smallest GUI the row shows only the distance to the edge: **Keep: the edge's distance** Kept as built.
+- What the edge leaves alone of loose things: **Keep: as listed** Kept as built.
+- A mob the edge takes is killed, not removed on the spot: **Keep: killed, dropping nothing** Kept as built.
+- No XP for a death by a black hole, a player's included: **Keep: no XP** Kept as built.
+- Everything aboard a vessel the edge takes goes with it, each told of on its own: **Keep: each told of on its own** Kept as built.
+- Core Mk III and the Ion Drive take a superconductor, so a Huge-asteroid trip for gold stands in front of both: **Keep: a superconductor in both** Kept as built.
+- Which 10 Starship parts and modules take components: **Keep: these ten** Kept as built.
+- How many components a wreck gives (placeholder weights, one rule): **Keep: these weights** Kept as built.
+- A wreck gives our own plate, motor and circuit, never another mod's stand-in: **Keep: our own items** Kept as built.
+- Which 10 Starship blocks take components: **Keep: these ten** Kept as built.
+- A vessel the edge takes takes its crew with it, even those still just outside the edge: **Keep: the crew go with it** Kept as built.
+- A vessel is taken when its middle crosses the edge, not its nearest block: **Keep: its middle** Kept as built.
+- Aboard a vessel, only the vessel's crossing counts: a player or anything else aboard lives until the ship's middle crosses: **Keep: only the vessel's crossing counts** Kept as built.
+- What a Plate, a Motor and a Circuit cost at the Fabricator (placeholders): **Keep: placeholders for now** Kept as built.
+- A Motor takes copper and redstone, a Circuit redstone and quartz: ore, not Create parts: **A Motor takes a Create part (Shaft or Andesite Alloy)** Passed to the T14 (its list, docs/approved-ideas.md): a Motor takes a Create part (a Shaft or Andesite Alloy).
+- Plates, Motors and Circuits open with the Fabricator, at Awakening: **Keep: open with the Fabricator** Kept as built.
+- Power Cells open at Expansion, Superconductors at Starship: **Keep: Expansion and Starship** Kept as built.
+- The Capacitors of Crafts & Additions and TFMG count as Power Cells; nothing stands in for a Superconductor: **Keep: the two capacitors** Kept as built.
+- What a Power Cell and a Superconductor cost (placeholders): **Keep: placeholders for now** Kept as built.
+- A component takes the place of the dust it costs to make, so a recipe's dust bill stays the same: **Keep: components replace their dust** Kept as built.
+- Recipes take components from Expansion on; Awakening to Diversified stay dust only: **Every recipe, from the very start** Your note: "Make dust only recipes, but component recipes would be cheaper from the start". Passed to the T14 (its list, docs/approved-ideas.md): every recipe gets a component version from the very start, and the dust-only recipes stay beside them, the component one cheaper.
+- Which 19 Expansion recipes take components: **Keep: as chosen** Kept as built.
+- With the keepInventory game rule on, a main body taken by a black hole still keeps what it carried: **Keep: keepInventory keeps it, as at any death** Kept as built.
+- A body gone into a black hole leaves no death marker, and a marker from an earlier death stays: **A marker at the black hole, labelled as such** To build (this machine's list, docs/approved-ideas.md): a body gone into a black hole leaves a death marker at the black hole, labelled as such.
+- A Replicator job's items go with a body the edge takes; its dust comes back: **Keep: items go, dust comes back** Kept as built.
+- The black-hole damage kills even a creative body; the edge check leaves creative and spectating bodies alone: **Keep: creative and spectators are left alone** Kept as built.
+- A gone mod's parts on a body the edge takes go with it: **Keep: they go with the body** Kept as built.
+- With keepInventory on, a shell being flown still loses all it carried at the edge: **Keep: the rule keeps the main body only** Kept as built.
+- A body is taken when its middle crosses the edge, not the edge of its box: **Keep: the middle** Kept as built.
+- A move of over 32 blocks in one tick is a jump: a teleport across a black hole is not a crossing: **Keep: 32 blocks a tick** Kept as built.
+- An addon that saves a body at the edge is asked again every tick it stays inside: **Keep: asked every tick, no grace** Kept as built.
+- An idle body falls anywhere in a black hole's reach, however weak the pull: **Hold against a pull weaker than a share of the body's thrust (notes)** Your note: "Less than 1/4". To build (this machine's list, docs/approved-ideas.md): an idle body is held when the pull is under a quarter of its thrust, and falls when it is stronger.
+- A body's fall into a black hole is capped at its top speed: **No cap near a black hole, with the speed check widened** To build (this machine's list, docs/approved-ideas.md): no top-speed cap on a fall near a black hole, with the server's speed check widened to match (with the reviewer).
+- A body in a ship's frame falls with its ship: **Keep: leave the lag for Phase 5** Kept as built.
+- Entities another mod carries feel no black hole: **Keep: left alone** Kept as built.
+- Stock orders are given by a computer first: **Keep: computer first, screen later** Kept as built.
+- What "held" counts for a stock order: **Keep: as built** Kept as built.
+- Orders queue one job per check, at most 2 waiting, and leave the last place to players: **Let orders fill the queue** Passed to the T14 (its list, docs/approved-ideas.md): stock orders may fill the queue.
+- Orders are lost with the block: **Keep: lost with the block** Kept as built.
+- An order's job has no owner and costs no body energy: **no box ticked** Your note: "Pull energy from batteries". Passed to the T14 (its list, docs/approved-ideas.md): an order's job draws its energy from batteries.
+- Orders share the queue with players: **Keep: one shared queue** Kept as built.
+- A plate is an iron, copper, brass or gold plate: **Keep** Kept as built.
+- A motor is Create Crafts & Additions' electric motor only: **no box ticked** Your note: "We need our own motors". Passed to the T14 (its list, docs/approved-ideas.md): our own Motor item, not Crafts & Additions' electric motor.
+- A circuit is TFMG's circuit board only: **no box ticked** Your note: "We need our own circuits". Passed to the T14 (its list, docs/approved-ideas.md): our own Circuit item, not TFMG's circuit board.
+- Modules have no wear resistance of their own: **Keep: no resistance** Kept as built.
+- A repair mends a section and every module on it together: **Keep: per section** Kept as built.
+- Only G-force (and a crash, with crash.wearsFirst on) wears modules: **Keep: G-force only** Kept as built.
+- Cheap modules soak up G-force like armour: **Weight a module's room by its mass or recipe against its section's** To build (this machine's list, docs/approved-ideas.md): a module's share of the G-force is weighted by its mass or recipe against its section's, so cheap modules stop soaking it up like armour.
+- Fabricator screen: one "you have" number for body and storage together: **Split it: "3 (+12 in storage)"** Passed to the T14 (its list, docs/approved-ideas.md): the Fabricator screen splits the count: "3 (+12 in storage)".
+- Fabricator screen: the storage list is sent once a second, only when it changed: **Keep: once a second, on a change** Kept as built.
+- A computer's Fabricator job costs no body energy: **Charge the Fabricator's FE buffer per job** Passed to the T14 (its list, docs/approved-ideas.md): a computer's Fabricator job is charged to the Fabricator's FE buffer.
+- A computer may not craft recipes that take dust or sit behind a milestone: **Let a computer pay dust from the storage (notes)** Your note: "If I am near it, it can pull from a body or shell". Passed to the T14 (its list, docs/approved-ideas.md): a computer may pay dust from the storage, and from a body or shell standing near the Fabricator.
+- With doLimitedCrafting on, a computer crafts no crafting-table recipes: **Use the recipes the Fabricator's owner has learned** Passed to the T14 (its list, docs/approved-ideas.md): with doLimitedCrafting on, a computer uses the recipes the Fabricator's owner has learned.
+- Addons hear of a computer's job through the same event, with a fake player: **Keep: the same event, a fake player** Kept as built.
+- Black hole and wreck heights follow the install, not the world: **Keep: by install, files left alone** Kept as built.
+- A clamp keeping a rock is told only: an addon can't call it off: **Keep: told only** Kept as built.
+- Fabricator storage: a "link" is any container touching the Fabricator: **Keep: touching only** Kept as built.
+- Fabricator storage: the body pays first, then the storage touching it: **Storage first, keeping pockets for flying** Passed to the T14 (its list, docs/approved-ideas.md): the storage pays first, leaving the body's pockets for flying.
+- Fabricator storage: a cancelled job gives everything back to the body: **Each item back to where it came from** Passed to the T14 (its list, docs/approved-ideas.md): a cancelled job gives each item back to where it came from.
+- Fabricator storage: another Fabricator's output counts as storage: **Keep: yes, chaining works** Kept as built.
+- Fabricator storage: the same items are payable as from the body: **Keep: same filters** Kept as built.
+- A Spire pulse an addon refuses ends its charge: **Keep: the charge ends** Kept as built.
+- A rock docked as blocks: the clamp forgets cells as they are mined: **Keep: forget mined cells** Kept as built.
+- A tug at a rock a clamp keeps refuses it: **Keep: refuse** Kept as built.
+- ci_due.py and debug/: **Keep: as built** Kept as built.
+- A helper link made in another dimension: **Keep: as built** Kept as built.
+- Drones and chests on vessels: **A faster follow speed; Routing round the hull** Passed to the T14 (its list, docs/approved-ideas.md): drones follow a vessel faster and route round the hull.
+- Solar Core Mk IV in tier4_cores: **Add it (a balance call)** Done (232788c9): Solar Core Mk IV is in `tier4_cores`, so it pays the Titan shell's second core as the Core Mk IV does; the shell still unfolds with a Core Mk IV on each mount.
+- Wired plate and Wired Conduit numbers: **Keep: as built; Waterloggable; Pull as well as push** Passed to the T14 (its list, docs/approved-ideas.md): kept as built, and the Wired plate and Conduit become waterloggable and pull as well as push.
+- Weekly bench timer: **Keep: left for you to install** Kept as built.
+- Drone jobs from CC (item 8): **A per-owner rule** Passed to the T14 (its list, docs/approved-ideas.md): drone jobs from CC follow a per-owner rule.
+- Drilling Turtle (item 3, first step): **A fuel cost** Passed to the T14 (its list, docs/approved-ideas.md): the Drilling Turtle costs fuel.
+- Data cores and log shards as CC disks (item 5): **Keep: as built** Kept as built.
+- Sky Sensor block (item 7): **Keep: as built** Kept as built.
+- Prospecting Turtle (item 3, second step): **A cooldown or fuel cost** Passed to the T14 (its list, docs/approved-ideas.md): the Prospecting Turtle gets a cooldown or a fuel cost.
+- Survey Scanner block (item 12): **An energy cost or cooldown; A dearer price or later milestone so the module comes first** Passed to the T14 (its list, docs/approved-ideas.md): the Survey Scanner costs energy or has a cooldown, and costs more or opens later so the module comes first.
+- Vessel Sensor block (item 10): **A docked flag from the clamp; Power; A Holo Projector contact display and a listen() event for vessels coming into range (later steps)** Passed to the T14 (its list, docs/approved-ideas.md): the Vessel Sensor gets a docked flag from the clamp, needs power, and later a Holo Projector contact display and a listen() event for vessels coming into range.
+- Display Link source for our blocks (item 18, part 1): **Keep: as built** Kept as built.
+- survey and vessels programs in CC's ROM (item 13): **Write vr first and make these vr survey / vr vessels; A dead-reckoning mine program** Passed to the T14 (its list, docs/approved-ideas.md): write vr first and make these vr survey and vr vessels; also a dead-reckoning mine program.
+- Sky readout for the Display Link (item 18, part 2): **The Dyson build percentage** Done (b90571df): a Sky Sensor's Display Link shows a fourth line, "Dyson shell N%"; the default taken is a row at the top.
+- Item 9 spike: a Cortex (computer in the body): **Build the pocket upgrade as item 9's first PR after a GameTest answers the Remote Shell question** Passed to the T14 (its list, docs/approved-ideas.md): item 9's first PR is the pocket upgrade, after a GameTest answers the Remote Shell question.
+- Old programs found on data cores (item 11, first step): **A registry later if addons need typed metadata; The other nine programs of item 11** Passed to the T14 (its list, docs/approved-ideas.md): the other nine programs of item 11, and a registry later if addons need typed metadata.
+- Lua runs in unit tests on CC's own VM: **Keep: as built** Kept as built.
+- Item 4 (Relay modem) not started: which block carries the modem?: **(b) make the Relay's primary type "modem" and keep the old functions as extra methods (breaks scripts that find the relay by its type)** Passed to the T14 (its list, docs/approved-ideas.md): (b): the Relay's primary type becomes "modem", the old functions stay as extra methods (scripts that find the relay by its type break).
+- Second found script: `advisory` on the mind kind (item 11): **Keep: as built** Kept as built.
+- A real CC computer runs our programs in a GameTest: **Extend to dock and the found scripts** Done in part: a real computer's test is built for `dock` (c02e020c, the Omen's), the orbit keeper (acf68de3); the other found scripts stay on the list (docs/approved-ideas.md).
+- Item 14 (orbit telemetry) is unblocked by the black hole pull (Phase 2 PR 1), not started: **Tell me to build it** Done (8a4533d0): the Helm's `getOrbit()` tells the orbit round a black hole; the defaults taken are rows at the top.
+- Third found script: `roll-call` on the mind kind (item 11): **Keep: as built; A version that also lists links and ion-shield state** Passed to the T14 (its list, docs/approved-ideas.md): kept, plus a version of roll-call that also lists links and the ion shield's state.
+- Real CC computers run the found scripts too: **One test that also goes through a real disk drive and a data core (not done: CCDataDiskGameTests checks the disk's files, these check the programs); Real-computer tests for shelter and dock too (they need a Sky Sensor with weather, or a Helm on a vessel)** Done in part (T14): the real-computer tests for `dock` (c02e020c, the Omen's), the orbit keeper (acf68de3) are built; the test through a real disk drive and a data core is not built yet.
+- Fourth found script: `manifest` on the ship kind (item 11): **Keep: as built** Kept as built.
+- Fifth found script: `last-burn` on the ship kind (item 11): **Keep: as built** Kept as built.
+- Sixth found script: `square` on the ship kind (item 11): **A Helm board (a vessel's speed and heading) or a station's machines as separate programs; A vr library that square calls** Passed to the T14 (its list, docs/approved-ideas.md): a Helm board or a station's machines as separate programs, and a vr library that square calls.
+- Seventh found script: `dispatch` on the ship kind, beside `manifest` (item 11): **Keep: as built** Kept as built.
+- <code>debug screen</code> leaves the block it placed, and the gravity blocks get no energy (i072, built by the T14, 6af5de31 and 18dea863): **Add debug screen clear to remove the last block** Passed to the T14 (its list, docs/approved-ideas.md): add debug screen clear, to remove the last block it placed.
+- A black hole the level has a row for keeps the kind it was when the row was written: **Also write a row when a body first comes within reach (Phase 2)** Done (16c28c87): a black hole gets its saved row once a player comes within its reach, so one a player has met keeps its kind.
+- G-force: "the frame" is the core section, and "parts" are the other sections: **Modules gain a condition and wear too (a save change)** Done (38e7a733): a module has a condition saved on its item; G-force wears the frame first, then the other sections and the modules, each down to half; below half a module loses effect, times its section's; a repair mends a section and its modules together. The reviewer read it; four defaults it took are rows at the top.
+- Click rewind: only placing, breaking and using blocks; an open screen still closes out of reach: **Screens too: an open screen stays open while it was in reach half a second ago** Done (5f096524): an open screen on a fast ship stays open while its block was in reach in the last half second.
+- No event or computer message yet when a clamp keeps or lets go of a rock: **Add an event and a computer message (next PR)** Done (34a9e62c): RockKeptEvent (Kept, and LetGo with released, lost or broken), and computers hear vr_rock_kept and vr_rock_let_go. Whether an addon may call the keeping off is a row at the top.
+- Branch clean-up: bundled, but not deleted (blocked): **Allow it: add a permission rule, and a session deletes them** Done (89a1c79e): a permission rule allows deleting a forge branch; the 22 landed forge branches, parked/client-check and 11 local heads are deleted, all kept in bundles in reclaimer-archive.
+- Black holes lie within 200 blocks above or below spawn's height: **Anywhere in deep space's height** Your note: "Wrecks should also be anywhere within the height". Done (abfa3dc8): black holes and wrecks both lie anywhere in deep space's height, 64 blocks in from the floor and ceiling. A new install gets it; an install whose config file already exists keeps its old heights (a row at the top).
+- Black holes: kinds come 70 small, 25 medium, 5 large in 100: **More medium ones: 55 / 35 / 10** Done (553c18ff): small, medium and large black holes come 55 / 35 / 10.
+- The tug's limit stays 500 blocks; the bench says much bigger rocks are cheap: **8,000** Done (b27f79ef): the tug takes rocks of up to 8,000 blocks (asteroids.tugMostBlocks), and its description says so.
+- G-force: a crash wears the body first, so a fresh body lives through a head-on hit at top speed: **Turn crash.wearsFirst off: a crash takes health at once, as before** Done (dde0bd72): a crash takes health at once again; wearing first stays a config switch, crash.wearsFirst.
+- <code>ci_due.py</code> counts a codec field as saved data (built by the T14, 9a044554): **Keep: these two words** Kept as built.
+- <code>debug lookups</code>: the lookup trap's mixin ships in the mod, off until switched on (i019, built by the T14, a929e915): **Keep: ships, off until switched on** Kept as built.
+- The burner's number: hotAirStrength 1.2 (measured, merged): **Keep: add the number when measured** Done by the T14: measured, and set to 1.2 (about 3 blocks a second climb for the showcase airship, 20% over break-even) in the README and docs/pack/defaultconfigs/aeronautics-server.toml. Its numbers: 0.9 no rise, 1.0 break-even, 1.1 1.6, 1.2 3.1, 1.3 4.5, 1.4 5.9, 1.5 (default) 7.4.
+- G-force: a change of over 16 blocks a tick, in one tick, is a teleport, not a spike: **Keep: a change of 16 blocks a tick** Kept as built.
+- G-force: the meter step is split in two: **Keep: two PRs** Kept as built.
+- G-force: a free-flying body is measured on its own client: **Keep: the client measures, the server bounds it** Kept as built.
+- G-force: speed set in one tick counts like any other change: **Keep: count it, list the causes** Kept as built.
+- G-force: the dampener's braking does not hurt by default: **Keep: off by default** Kept as built.
+- G-force: crashes hurt from 2.4 blocks a second (built, step 3c): **Keep: follow my numbers (from 2.4 blocks a second)** Kept as built.
+- i010 (print as the Replicator charges) moves to a new "Waiting on the owner" list: **Keep: waiting on me** Kept: waiting on you.
+- <code>fix-spire-one-per-sector</code> is kept, though main does it another way: **Keep it** Kept: the branch stays.
+- G-force: the client sends its reading to 0.05 g, on a change and once a second: **Keep: 0.05 g, on a change and once a second** Kept as built.
+- G-force: what a body's own client says is held to one tick of its flight plus 1 g (step 2b): **Keep: its flight plus 1 g** Kept as built.
+- G-force: the warning near a limit is amber from 70%, red at the limit, with a glowing edge and a tone: **Keep: as built** Kept as built.
+- G-force: the meter is a line and a bar right of the hotbar, and at a Helm it takes the Leave Seat line's place: **Keep: as built** Kept as built.
+- G-force: the HUD's meter comes before the harm: **Keep: the HUD first, then the harm** Kept as built.
+- G-force hurts as vanilla's "experienced kinetic energy": **Keep: fly_into_wall** Kept as built.
+- G-force: the other sections wear in a new random order every tick: **Keep: a new order every tick** Kept as built.
+- G-force wears a section only down to half its condition, then health takes the rest: **Keep: down to 50%, then health** Kept as built.
+- G-force: how much a load over a limit harms a body: **Keep: as built** Kept as built.
+- G-force: a mob's landing takes no instant harm for two ticks: **Keep: the fall alone** Kept as built.
+- G-force: a helper drone counts as one point of health, and breaks to its item: **Keep: one point, it breaks** Kept as built.
+- G-force: a mob's top is the instant limit, so 60 g takes all its health: **Keep: twice the limit takes all** Kept as built.
+- G-force: the dampener setting waits: no dampener comes near a limit: **Keep: build it when a dampener can reach a limit** Kept: built when a dampener can reach a limit.
+- A debris rock still takes health at once, with no wear first: **Keep: rocks take health at once** Kept as built.
+- The Landing Module touches down at 2 blocks a second (was 3): **Keep: 2 blocks a second** Kept as built.
+- Click rewind: four PRs, in this order: **Keep this order** Kept as built.
+- Click rewind: any click the plain check refuses gets the second look: **Keep: any refused click** Kept as built.
+- Click rewind: a click is checked against the ship's last 10 ticks (half a second), in config: **Keep: 10 ticks** Kept as built.
+- Click rewind, fragments: only a piece that broke off a rock splits again when drilled: **Keep: broken-off pieces only** Kept as built.
+- Click rewind, nanites: the server takes the client's aim only for a block aboard a ship: **Keep: ship blocks only** Kept as built.
+- A black hole lies at least a tenth of its 20,000-block region in from the region's edges: **Keep: a tenth of the region** Kept as built.
+- A player in creative can't mine a towed rock either: **Keep** Kept as built.
+- The Asteroid Tug: Replicator, Starship milestone, 50 / 40 / 10 / 60 dust: **Keep** Kept as built.
+- A rock that is already a ship is grabbed only if it broke off a rock or a tug let it go: **Keep** Kept as built.
+- The tug holds its rock with a Sable fixed joint, not by moving the rock's blocks into the ship: **Keep: a joint, any angle** Kept as built.
+- Only rocks are kept a ship; a vessel at a clamp set to keep rocks still docks as blocks: **Keep: rocks only** Kept as built.
+- A Docking Clamp's rock mode is changed by a use with an empty hand: **Keep: an empty-hand use** Kept as built.
+- The pilot's black hole row: amber in its reach, red within three edge radii: **Keep: as built** Kept as built.
+- Black holes Phase 2 starts with vessels: their pull first, then the pilot's warning: **Keep this order** Kept: bodies' pull is next, and the dampener will not hold a body against it (your answer of 2026-11-13: the player must thrust away); then the edge with the reviewer.
+- The Module Wheel moves off Left Alt to the key under Esc (audit; branch <code>left-alt-wheel</code>): **Keep: the wheel on the key under Esc** Kept as built (5d0dd38b).
+- The api name `SystemKind` for what was `OnlineSystems.Kind`: **Keep: SystemKind** Kept as built (d8c15353).
+- The Replicator's queue keeps its 300 ms pause after a cancel: **Keep the 300 ms pause** Kept: the pause stays, in the i186 branch.
+- Replicator job ids are random numbers, not a saved counter: **Keep: random ids** Kept: random ids, in the i186 branch (it ships after the T14's review).
+- The no-model-names rule is guarded in tools/ship.sh: **Keep: the guard in ship.sh** Kept as built (afcceaca).
+- The CC docking program's name: `dock`: **Keep: dock** Kept as built (386888e9).
+- The per-player cache helper (i112): no stale state found, so not built: **Keep: on the list, unbuilt, with the finding beside it** Kept: i112 stays on the list, unbuilt, with the finding beside it.
+- Which changes make the full CI due at once (ci-due, built as 0d146205): **Keep: these words, a person decides from the named file and word** Kept as built (0d146205).
+- Old commits on main that carry a personal address: **Keep: leave main's history as it is** Kept: main's history stays as it is.
+- The Levitite Blend by hopper: which change to the silicon recipes? (i095; nothing built): **(a) A heated Basin turns Silicon-Carbide Slurry into Levitite Blend; (b) Liquid Silicon takes two Pure Silicon Dust at a time** Done (8c1d3d63): (a) only, as you said in the briefing of 2026-11-13; a heated Basin turns slurry into blend, so the dust and powder go in either order; slurry for tiles and coatings is mixed unheated.
+- Printing "as the Replicator charges": what should change? (i010; nothing built): **Leave it as it is until I say more** Left as it is until you say more.
+- The waiting Backup Core's line is 79 characters, and Jade draws its box smaller for it (i137): **Shorten to "Not on your list: place N in line for a slot"** Done (51ee41bf): it reads Not on your list: place N in line for a slot.
+- The test client does not start beside a heavy job (i180, built): **Keep: refuse at the start only** Kept as built.
+- A body takes no melee, drowning or suffocation (i028, built): **As built** Kept as built (6773c493).
+- Coloured ship lights (i008, built): all sixteen dyes, tinted, dropped as a plain light: **As built** Kept as built (merged, 846e8833; the full CI on it is green).
+- How the made-up Fabricator looks in the screen picture (i072, built): **As built** Kept as built (merged, 841d0aca).
+- Where the art page's builder lives (i188, built): **Re-publish the page now from the new builder (541 rows)** Done: the page at its link is re-published from the new builder, version 3, 541 rows.
+- The Probe Launcher's aim boxes show only the last five characters of a coordinate (found by the picture): **As built (the boxes stay as they are)** Kept as built (the boxes stay as they are).
+- How the made-up Probe Launcher looks in the screen picture (i072, built): **As built** Kept as built.
+- Where the made-up Backup Core stands in the screen picture (i072, built): **Stand the core at a fixed place (the origin), as the Artificial Mass picture does** Done (ceb05854): the made-up core stands at the origin.
+- Which game types an addon no longer has to link against (i189; built, two of four): **As built** Kept as built.
+- Which screens `/vrphoto screen` opens, and with whose data (i072; built): **As built** Kept as built.
+- `/vrphoto screen`: a shown screen's buttons do nothing: **Make a working version too (server command)** Not built yet: a server command that opens a working screen on made-up data.
+- Three screen lines were shortened so they no longer run over a button (UI): **Keep the short forms** Kept as built.
+- The Diversified log still introduces the Backup Core (i140; proposed words only, not in the game): **Use my words** Done (2ea62c6e): your words are in the log; its title is a question at the top.
+- A log when the first Monolith rises (i068; proposed words only, not in the game): **Use my words and add the milestone** Done (dec75574): a new milestone, Standing, with your words as its log, given when a Data Monolith rises; who gets it is a default at the top.
+- A later gate for the Bio Engine (i043; nothing built): **Add First Green (first sector healed) for the Bio Engine** Done (3c55cedd): First Green is a milestone for the first healed sector; the Bio Engine's recipe waits on it, not on Earthfall.
+- Printing a pylon on a preset Mech runs out of energy (i010; nothing built): **Print as the Replicator charges (no stop-and-wait)** Not built: what to change is unclear (a print already runs at the recharge rate once the buffer is empty), so there is a question at the top.
+- Climate Shield pylons are cheap in stress (i009; nothing built): **512: four pylons need the whole shell** Done (1a69f47a): the default is 512 SU per RPM; a world keeps what its config file says.
+- The Titan's drive half has no core: it runs 79 s (i044; nothing built): **A second core mount on the neck** Not built yet: a second core mount on the Titan's neck is a body and save change, left for a later pass.
+- What can destroy a shell (i028; nothing built): **Yes: only the environment and deliberate acts** Done (6773c493): a body ignores melee, drowning and suffocation, and a stuck body is moved out. The tag's contents and the move's radius are three defaults at the top.
+- What `debug crash` keeps of a crash, and for how long (i151; built): **As built** Kept as built.
+- How long a GameTest server may run before it ends itself (i031; built): **As built** Kept as built.
+- How many lanes the full CI runs its restart tests in (i071; built): **Two lanes (as built)** Kept as built.
+- Does a broken Uplink Seat stop charging the main body? (i116; built, small): **Stops at once (as built)** Kept as built.
+- The i119 fix fails one keeper test: what should a deck leaning on a wall do? (i119): **Keep: one give-back of the leftover is fine** Kept as built; the fix is merged (8c5b1d27).
+- A landed ship on Earth never sleeps: build the fix? (i119): **Go: the simple fix (both leave ships under 0.02 b/s alone)** Done (8c5b1d27): a landed hull sleeps. The wall test it broke is diagnosed and settled in the row above; a reviewer read it, and the corrector still corrects a ship that turns in place.
+- Reduce flashing holds every Running Light steady (i159): **Only fast patterns (steps under a quarter second)** Done (1d761ee3): Double Flash and Pulse (0.2 s steps) hold steady, the Beacon still blinks.
+- When the tone may sound again (i023): **Keep: after it is 10 points clear** Kept as built (a9daa9d8).
+- The weak-signal tone is the prospector's ping, lower and quieter (i023): **Keep: the ping, lower** Kept as built (a9daa9d8).
+- SIGNAL WEAK is a steady line, with no sound and no flash (i023): **A soft tone once when it first shows** Built: the prospector's ping, lower and quieter, once as the warning comes up (two small calls about it are rows at the top).
+- SIGNAL WEAK shows under 15% signal (i023): **Keep: 15%** Kept as built (8b1b257e).
+- Toasts over the signal map: the map moves, not the toast (i162): **Keep: the map steps down** Kept: nothing to build
+- When a helper drone's mark reads "Working, low" (i165): **Keep: under 20%, a drone with nowhere to charge** Kept as built (579684f6).
+- How the Journal sorts once hints have times too (i004): **Keep: hints and Online rows by time, milestone logs first** Built (e9a5d874).
+- The Body tab's colour swatches stay click-only (i001): **Colour N of M (one new lang key)** Built (013f7e60): it reads Colour 3 of 8.
+- quick.sh safe is its own step; start does not run it (i133): **Keep: a separate step** Kept as built.
+- A miner's reach is drawn as a box, not a sphere (i164): **Keep: a box, as the drone searches** Kept as built.
+- The Replicate key is Ctrl+Enter (i173): **Keep: Ctrl+Enter** Kept as built (b5676274).
+- A flood of milestones shares one toast, from four on (i172): **From three** Changed on the branch before it ships: three or more share one toast.
+- The shared toast names no log (i172): **Keep: the count only** Kept as built.
+- debug shipspeed reading as a crash (i061): dropped as already answered: **Keep: dropped** Stays dropped; nothing to build.
+- Ship log lines (i020): in test runs only: **Also in the real game, at debug level** Done on the branch before it ships: the lines are written at debug level in every game, so latest.log stays quiet and debug.log has them.
+- The HUD layer list sits under /vrphoto (i156): **Keep under /vrphoto** Kept as built.
+- A throwing addon handler (i153): the guard stays in ship/motion: **Keep it where it is** Kept as built.
+- Helm holdPosition: the three config values: **Make arrival and damping config too** Passed to the T14: five config values, arrival distance and damping added.
+- Fabricator: where the "kept for a missing mod" line shows: **Keep: goggles and Jade only** Kept as built.
+- The tooltip-as-text command sits under /vrphoto: **Keep under /vrphoto** Kept as built.
+- GameTest failures say the game tick; ship lines left out: **Build the ship lines next** Built: branch ship-log-lines, shipping now.
+- scene ship's generator (i057): skipped, needs your choice: **Leave it: debug charge is enough** Left alone.
+- Datapack ids that name nothing: only a warning: **Keep: warn only** Kept as built.
+- GameTest spots: what may still share a spot: **Keep: different batches may share** Kept as built.
+- Debug: fabricator unreadable plants an item, not a job: **Keep: items only** Kept as built.
+- Autopilot ended: the new reason words: **Keep these words** Kept as built.
+- Autopilot ended: a renewed command is no end: **Keep: silent renewal** Kept as built.
+- Autopilot ended: a script hears its own clear: **Keep as built** Kept as built.
+- Station Core chest: old config files keep 27 and 256: **Keep: old files are left alone** Kept as built.
+- Helm holdPosition: its numbers are constants, not config: **Make them config values** Passed to the T14: built, three server config values (see the new row above); it ships after the every-end change.
+- Helm getPosition() for CC scripts is new, not in the plan: **Keep: the Helm knows its position** Kept as built.
+- Autopilot ended event: the reason is a word, not a fixed set: **Keep: a word** Kept as built.
+- Autopilot ended event: told only when the command itself ends: **Tell every end, with its cause** Passed to the T14: built and fault-checked, waiting on its review before it ships (its reason words are a new row above).
+- Debug: systems forget takes an id alone: **Keep: the id alone** Kept as built.
+- Debug: scene ship renames a wreck and keeps it: **Keep: rename and keep the wreck** Kept as built.
+- CC approachDock: the stand-off and seat are fixed numbers: **Keep: constants** Kept as built.
+- CC approachDock: a clamp that is not ready makes the ship wait: **End with a new "not_ready" after a time** Passed to the T14: not started; it ends `not_ready` after 30 s (600 ticks), a constant, as you said.
+- CC approachDock: who hears "docked": **Find the Helm's new block in the station and tell its computer there** Passed to the T14: not started.
+- CC approachDock: "refused" means only that the landing cell is taken: **Keep: as built** Kept as built.
+- CC getModes(): the names it lists: **Keep: match getMode()** Kept as built.
+- CC setMode(): a built-in mode is checked as its own function checks it: **Keep: checked like its own function** Kept as built.
+- CC setMode(): an addon mode's subject is at most 256 characters: **Keep: 256 in the peripheral** Kept as built.
+- GameTests without CC: done with a mixin, not by moving tests: **Keep: the mixin** Kept as built.
+- GameTests without CC: a new Gradle switch: **Keep the switch** Kept as built.
+- Station Core: its chest already has 27 slots: **no box ticked** Your note: "Start with 16, cap at 512". Done (cae09f8e): 16 slots to start, 512 at most. Slots past 256 needed a new save list; a reviewer caught one bug in it before it shipped.
+- Station Core: how fast its chest grows: **One slot per 16 blocks, like the Anchor** Done (cae09f8e): one slot per 16 blocks, full-grown at 7,936 blocks.
+- Station Anchor: your two answers read together: **An Anchor also holds a Station Core's station** Done (f04482bf).
+- Station Anchor: the Anchor that assembled the station is broken: **Any Anchor aboard an Anchor's station holds it** Done (f04482bf): an Anchor holds any ship marked as a station.
+- CC ship control: a script that stops while its computer stays on: **A dead man's switch: input ends unless the script renews it** Passed to the T14, which built it (b369ebcc).
+- CC ship control: a pilot takes the seat: **Keep: the pilot zeroes the script's input** Passed to the T14: kept.
+- CC ship control: the RCS lock under a script: **Add setRcsLock** Passed to the T14, which built it (a070aa42).
+- CC ship control: faceVelocity(): **Keep it in** Passed to the T14: kept.
+- Station Anchor: its four numbers: **Keep as placeholders until I have tried it** Kept as placeholders.
+- Station Anchor: a held station shifts a little under a hit: **Leave it: a hit nudges it a hair** Left as it is.
+- Station Anchor: what a steady push costs (thrusters, mass pull): **Keep: by energy, steady pushes are cheap** Kept.
+- Station Anchor: an Anchor aboard a ship that is not its own station: **Hold only the station the Anchor assembled** Done (6799c369): an Anchor holds only a station an Anchor aboard assembled.
+- Station Anchor: two Anchors on one station: **Share one upkeep between them** Done (1c423b2c): the parts add up to one upkeep exactly.
+- Station Anchor: how the chest grows: **Keep as placeholders until I have tried it** Kept as placeholders.
+- Station Core: its growing storage: **Same paged chest: start 9, cap 256** Done (26e252b6): cap 256 as you said; it starts at 27, not 9, because the Core already had 27 slots (see the new row).
+- Station Anchor: the low-reserve warning: **A toast or HUD warning instead of chat** Done (800aa30c): a toast with the station's name in amber; seen in the client.
+- Station Anchor: a new one says "reserve empty": **Keep it** Kept.
+- CC: vr_ship_crash, once a tick or once a block (from the T14): **Once a tick, with a count of the blocks broken** Passed to the T14, which is building it (cc-crash-count).
+- CC: vr_relay_offline's reason is always "unpowered" (from the T14): **Keep: a reason, always "unpowered"** Passed to the T14: kept.
+- The landing push: should a landing that only wakes the ship tell addons?: **Post it for every hard landing, with a zero push and the landing's speed** To build this stretch.
+- The landing push: two fields with a gap on one ship: **Leave it: it needs a ship built for it** Left as it is.
+- The landing push: what a mob weighs: **Keep: 1.0 a block, a cow is about a Drone** Kept as built (d2a02eb0).
+- A pulse in an unloaded chunk holds its sector: **Keep: held until the player goes back** Passed to the T14: kept as built (88e0bd2e).
+- The landing push: walking off a ledge drives the ship: **While a body is in the air the field pulls the deck toward it, so a landing about cancels** Done (3c283e6c): only the speed a body brings into the field pushes; a fall inside it wakes the ship and cancels. Two things it left open are rows at the top.
+- CC events: their names start with vr_: **Keep: vr_** Passed to the T14.
+- CC events: a script calls listen() once: **Keep: listen() once** Passed to the T14.
+- The landing push: the slowest landing that counts: **Keep: 10 blocks a second, so a jump pushes nothing** Kept as built (24d4c2ba).
+- The landing push: players' bodies only: **Mobs too, with a mass by their size** Done (d2a02eb0): mobs push, by the size of their box; what a mob weighs is a row at the top.
+- The far-out row: it shares a row with Earth's vertical speed: **Keep: one shared row, no far-out row on Earth** Kept as built (9b9a974f).
+- The far-out row: its words: **Keep these words**
+- CC: Tweaked track: may the T14 start on code?: **Yes: build the track in the order proposed** Passed to the T14: it starts at item 1, computer events.
+- Waking a ship when a body lands on it: what should happen: **Wake it, and a landing pushes the ship by the body's mass and speed** Recorded in docs/design/ships-and-stations.md; I build it next, with the reviewer.
+- A mining drone may dig the rock your base stands on: **Leave it: the player chose the mine point** Left as it is.
+- The far-out warning: how far is "past the safe distance": **Two steps: a note at 1,000,000, a warning at 4,000,000** Your note: "Can we fix this like we do for drift?". Done (9b9a974f): a pilot HUD row, amber FAR OUT from 1,000,000 and red TOO FAR OUT from 4,000,000. Your note: not the way drift is fixed. The corrector keeps the true path, but the place is still stored in coarser steps out there; only the shelved Sable 64 trial would remove the steps, and that is your call.
+- The Colossus: one box at scale 5: **One box, plus boxes for the arms only** Recorded in docs/design/hit-boxes.md (d41d5c8d); built with the Colossus, after the approved work.
+- A vessel that arrives through the portal in loose blocks: **Keep: the crew follows the loose blocks** Kept as built (31f52acf).
+- The Compact Gyro's numbers: **Keep all of it**
+- How a top-centre line wraps: **Two rows at most** Done (2324bec2): two rows, then cut. Right of the hotbar still wraps onto three.
+- Its name: **Colossus**
+- How big: **Other (notes)** Your note: "Scale 5".
+- What it is for: **Heavy worker: mining, ramming, long reach; Hauler on legs: big storage; Builder: long reach and more tool mounts**
+- Which parts fit it: **Rank 2: Mech parts and Frigate-grade parts**
+- How its body is made: **Composed, with its own heavy sections**
+- Its model: **Placeholder: the Mech's model scaled up, new art later**
+- Walking: **Walks as the Mech does**
+- Turning and roll: **Turns with weight, like the big bodies**
+- Hit box: **One box, as the Mech** One point about this at scale 5 is asked again at the top (n1111h-colossus-box).
+- On a ship's deck: **Walks a deck when it fits, as any body**
+- When it unlocks: **Starship, beside the Frigate**
+- Shell and Core Kit: **Both, as every class**
+- The Titan: **Right: the Titan is untouched**
+- When to build it: **After the approved work** All fourteen answers are recorded in docs/design/body.md; built after the approved work.
+- A shell's wreck after a crash drifts: **Leave it: a crash is rare**
+- The Mech shell costs more, with its Mk II core: **Keep: the price follows the parts**
+- Roll speed: the numbers: **A gyro module for the Drone and Mech too (new part)** Done (f3979991): the Compact Gyro; its numbers are a row at the top.
+- Your note: the Titan as a bigger mech: **A new class above the Mech instead, and the Titan stays a ship** A new class above the Mech, and the Titan stays a ship: its questions are the second section of this page. No code yet.
+- Your tick on "Approved ideas live in docs/approved-ideas.md": **It was a yes: leave them in docs/approved-ideas.md**
+- The shortened station lines: **Keep these words**
+- How much dearer the mass block is to run: **Keep: doubled**
+- The words for which way a mass block is pulled: **Show the direction on the screen too** Done (5d1cd269).
+- The hollow-rock limit is a constant: **Keep: a constant**
+- Which Station Anchor lines were shortened: **Shorten the others too (notes)** Done (5d1cd269); the words are a row at the top.
+- Our own hatches stay magnetic: **Keep: hatches hold boots**
+- "debug still" ends at logout: **Keep: not saved**
+- First Green's log has placeholder words (i043, built): **Keep the placeholder until I write one** Kept as built: the placeholder stays until you write one.
+- The Levitite Blend's puzzle is answered by a JEI note, not a recipe change (i095, built): **Also change the recipe so a hopper can feed it** Not built yet: a recipe that a hopper can feed needs a choice between designs, since our three silicon recipes share inputs and a Basin starts the first that matches. The ways I see are a new row at the top (n1112z-levitite-design); the JEI note stands, and your answer is on the backlog.
+- A waiting Backup Core says so on the block, with its place in line (i137, built): **As built** Kept as built. I then found the line is 79 characters and makes Jade's box small: a new row at the top asks again (n1112z-waiting-line-width); nothing changed.
+- A Charging Pad holds 6,000 FE, enough to charge one drone (i012, built): **6,000 (as built)** Kept as built (6,000).
+- The Titan's second core: how two cores add up in a whole Titan, and what an old Titan gets (i044; nothing built): **As proposed: add up, the weakest tier counts, an old Titan gets a Mk I core** Recorded in docs/design/body.md ("Two cores in a Titan") and on the backlog (i044). Not built yet: a body and saved-data change that wants a reviewer and a full CI straight after, too big for the end of a stretch.
+- How much an addon's block may be pulled: **Keep: at most one mass block's worth**
+- When the gravity field event fires: **Keep: every tick, both sides**
+- Space Ball: **Leave it unbuilt** Left unbuilt.
+- The ThinkPad T14's next work: **CC track first, then the workshop addons**
+- HUD marks under Jade's box: **Keep: marks stay, labels move**
+- How big Jade's box and the goggles readout may get: **Keep these limits**
+- Top-centre lines can run under the map: **Wrap the line** Done (b892f8b3); how it wraps is a row at the top.
+- Shorter Jade lines for the Station Anchor: **Shorten them** Done (f8bb968e).
+- A reset hook for tests' own statics on the warm server: **Build it** Done (59ebe2f8).
+- Run a test filter twice on the warm server: **Build it** Done (59ebe2f8).
+- Natural gravity's numbers: **Keep: one pull for every big rock**
+- The GRAV line on the HUD: **Keep: any field**
+- Loose items fall to a big rock: **Keep: drops settle on the rock**
+- How a mined rock's pull weakens: **Keep: evenly with the blocks left**
+- Which block is a rock's core: **Unmarked, but the Dust Sensor or goggles mark it** You chose the visible Dense Core on 11-10 and it is built, so I read this tick as a confirmation and built no extra mark. Say so if you do want a Dust Sensor mark as well.
+- A hollowed rock still holds walkers: **Under a tenth left, the field ends** Done (47dac871).
+- What a box field costs: **Keep the two-thirds power**
+- Changing a Gravity Generator's shape: **A small screen with each side settable** Already built on 11-10 (19cfd912): the generator's screen has a stepper for each side of a box. The row was stale.
+- Your note: "Maybe you need a core to make a great aitu generator?": **no box ticked** Your note: "Already answered?". Yes: it was answered on 11-10 (the Dense Core goes into the plain generator, built). I re-asked by mistake; before a row goes on this page I now check for an earlier answer.
+- Gravity: the plumbing: **All fine as built**
+- The Mag Boots module's price: **Keep the placeholders for now**
+- What the boots cost to run: **Keep 0.25 a second**
+- How the boots feel: **Keep: full weight, as in a field**
+- The boots' pull-in: **Keep both numbers**
+- What counts as magnetic: **Take out trapdoors, the Hull Door and our Scaffold** Done (40239f44).
+- The slowest spin that makes gravity: **no box ticked** Your note: "Already answered?". Settled on 11-10 with the hold share (0.25); kept.
+- Which ships' spin throws loose things: **Keep: every spinning ship**
+- How hard a spin must pull to hold a body: **Keep 0.1 and 55 degrees**
+- The X key away from the Helm: **Keep: split by seat**
+- How heavy a mass block is to a field: **Keep: one block is a real push**
+- What a mass block weighs on its own vessel: **Keep: no extra weight**
+- The gravity drive is free thrust for FE: **Keep: it is a real drive**
+- The mass block's power and price: **Dearer to run** Done (f2faaa78); the number is a row at the top.
+- The mass block's goggles line: **Add which way it pulls** Done (f2faaa78).
+- A point field on a flat deck: **Keep: along the pull, no slide**
+- How a Shuttle parks: **Keep: X switches off, then it parks**
+- A Shuttle hovering low is lifted to fit: **Keep the half-block lift**
+- Big bodies are only ever parked: **Keep: big bodies park or float**
+- A parked big body that loses its boxes: **Keep: it becomes a normal held body**
+- A switched-off Drone in a field: **Keep: it lands and is held**
+- Roll rate: **Faster, as Space Engineers feels; Scale with the body's gyros** Done (7c0d3aef); the numbers are a row at the top.
+- Big bodies bank on a diagonal turn: **Keep the bank in both modes**
+- Settling upright when thrusters go off in a field: **Keep: hand over at once, the camera eases**
+- What may shatter asteroid rock: **Keep: all three**
+- Old installs keep held bodies off: **Keep: leave old files alone**
+- The plain Mech preset's core can't run its own arms: **(c) The Mech chassis declares its basic body in data, core and all** Done (79b8bdfd): a Mk II core, in the Mech's data. The shell's price is a row at the top.
+- "Wire-order replay test helper": **Drop it** Dropped.
+- Leaving a Hypertube in zero-G: **Keep: as Hypertubes makes it**
+- Held bodies across saves and unloads: **All fine as built**
+- The order of the whole CC track: **The list's order, 1 to 18** In the CC plan (7c0d3aef); the T14 runs the track.
+- What carries old scripts found in wrecks: **Both** In the CC plan (7c0d3aef).
+- Do old scripts work as found: **A few are broken on purpose, to fix** In the CC plan (7c0d3aef).
+- How shipped Lua scripts are tested: **Both** In the CC plan (7c0d3aef).
+- When the flying script's computer stops or detaches: **A setting on the Helm** In the CC plan (7c0d3aef): a setting on the Helm.
+- The config screen's two vessel sections: **Rename to "Helm" and "Vessel physics"** Done (f8bb968e).
+- Frigate and vessel wording: **Every text naming the size class says Frigate, item names too (Frigate Keel, Frigate Core Kit); Hull Segment, Engine Nacelle and Hardpoint keep their names** Frigate was your choice of 11-06; kept as built.
+- Leaving the Helm's seat: **All fine as built**
+- The vessel's name on the pilot HUD: **All fine as built**
+- The docking approach readout: **All fine as built**
+- Goggles lines on our blocks: **All fine as built**
+- Assembling a station by hand: **All fine as built**
+- Holo-display API for addons: **Let an addon replace a built-in picture (last one wins, with a log line)** Done (f427468e).
+- Failure wordings: **All fine as built**
+- Pilot rows: **The short energy form is "PWR 19%", not "ENERGY 19%"** Kept: "PWR 19%" ("ENERGY 100%" is 64 px against a 62 px row).
+- The drift marker: **All fine as built**
+- The orbit camera: **Keep as built**
+- The boot scan and "online" lines: **All fine as built**
+- Marks and labels in the world: **All fine as built**
+- Hint cards: **All fine as built**
+- Colours: **All fine as built**
+- The Codex: **All fine as built**
+- Binding keys in the Codex: **All fine as built**
+- The advancements tab: **All fine as built**
+- JEI and recipes: **All fine as built**
+- The Fabricator's JEI costs fix is waiting: **settled, no box needed:** the branch landed on 11-07 (8f7f97c8); the row was stale.
+- Fabricator and queue: **All fine as built**
+- Inventory and other screens: **All fine as built**
+- Narrator and keyboard: **All fine as built**
+- The Climate Shield's moment: **All fine as built**
+- The six whole models from 10-29 count as your art: **Some should be redone (notes)** Your note: "I may want to change the titan from a big ship like entity to being a bigger mech". Nothing changed; asked back in a row at the top.
+- Few animations per model: **Keep it to that**
+- The "still needing art" list: **Keep them in the list**
+- Publishing the API jar: **Keep mavenLocal only**
+- Steam 'n' Rails compat: **Keep: build against the port**
+- Is a warm GameTest run light or heavy: **you answered on 11-11:** a warm run is light while it only runs tests, heavy when it must compile first. Built.
+- The T14's part: **you answered on 11-11:** its own track, the CC track first, then the workshop addons.
+- Housekeeping: **Approved ideas live in docs/approved-ideas.md, not PROGRESS.md** Asked back in a row at the top: a yes, or a change?
+- GitHub: it waits. No GitHub calls, and the guard stays untouched (11-11).
+- Only a merge that changes the mod's source counts toward the full check after every fifth merge (11-11).
+- Goggles at the Helm: hidden while seated, plus a config switch (11-10). Both built: the client option `hud.gogglesAtHelm`, off by default.
+- A box field's cost goes by volume (11-10); the formula is a row above.
+- Helper drone state marks, Spire map marks and the gate mark's colour (11-07).
+- The second pass over the open decisions (idea of 11-08): this page is it.

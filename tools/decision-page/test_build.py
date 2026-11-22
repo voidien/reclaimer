@@ -10,7 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import json
 import tempfile
 
-from build import answer, answered, build, extract, problems
+from build import answer, answered, build, extract, markdown, problems, trim
 
 ROW = {"id": "n1116a-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
        "opts": ["Keep: a box (recommended)", "A sphere"]}
@@ -103,6 +103,37 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(extract(live), PAGE)
         with self.assertRaises(ValueError):
             extract("<p>not a page</p>")
+
+
+    def test_trim_moves_older_and_undated_lines_to_the_archive_word_for_word(self):
+        page = copy.deepcopy(PAGE)
+        page["answered"] = ["<code>n1121b-a</code> New: <b>Keep</b> Kept as built.",
+                            "<code>n1119j-c</code> On the day: <b>Keep</b> Kept.",
+                            "<code>t1118c-b</code> Fish &amp; chips: <b>A sphere (recommended)</b> Built (abc123).",
+                            "An old row: <b>Keep</b> Kept as built."]
+        page, text = trim(page, "", "1119", "2026-11-21")
+        self.assertEqual(page["answered"], ["<code>n1121b-a</code> New: <b>Keep</b> Kept as built.",
+                                            "<code>n1119j-c</code> On the day: <b>Keep</b> Kept."], "the day itself stays")
+        self.assertIn("## Moved 2026-11-21: 2 answers from before 11-19\n\n"
+                      "- `t1118c-b` Fish & chips: **A sphere (recommended)** Built (abc123).\n"
+                      "- An old row: **Keep** Kept as built.\n", text)
+        self.assertTrue(text.startswith("# Running Decisions: answered, archived\n"))
+        page["archive"] = "docs/history/running-decisions-answered.md"
+        built = build(page)
+        self.assertIn("kept word for word in <code>docs/history/running-decisions-answered.md</code>", built)
+        self.assertEqual(extract(built), page, "the page keeps naming its archive through an extract")
+        # A later trim goes on top of the earlier batch, under the same header.
+        page, text = trim(page, text, "1122", "2026-11-28")
+        self.assertEqual(page["answered"], [])
+        self.assertLess(text.index("## Moved 2026-11-28"), text.index("## Moved 2026-11-21"))
+        self.assertEqual(text.count("# Running Decisions: answered, archived"), 1)
+        self.assertIn("- `n1121b-a` New: **Keep** Kept as built.", text)
+
+    def test_trim_with_nothing_old_changes_nothing(self):
+        page = copy.deepcopy(PAGE)
+        page["answered"] = ["<code>n1121b-a</code> New: <b>Keep</b> Kept."]
+        self.assertEqual(trim(page, "kept", "1119", "2026-11-21"), (page, "kept"))
+        self.assertEqual(markdown("<code>a&lt;b</code> <b>x</b>"), "`a<b` **x**")
 
 
 if __name__ == "__main__":
