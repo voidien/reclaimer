@@ -87,6 +87,19 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
         return power;
     }
 
+    /**
+     * What the siphon is doing as of its last tick, as one of {@link CloudSiphonMath}'s words ({@code making}, {@code no_cloud},
+     * {@code thin}, {@code no_power}, {@code full}): the word the goggles, the holo readout and CC's {@code getStatus()} all say.
+     */
+    public String state() {
+        return state;
+    }
+
+    /** What the cloud the siphon stands in condenses to as of the last sample, or null outside a cloud. */
+    public Item cloudItem() {
+        return item;
+    }
+
     @Override
     public void tick() {
         super.tick();
