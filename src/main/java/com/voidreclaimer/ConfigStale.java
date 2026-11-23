@@ -28,7 +28,15 @@ public final class ConfigStale {
                 new Changed(Config.CORE_CHEST_SLOTS, 27, "2026-11-11"), new Changed(Config.CORE_CHEST_MAX_SLOTS, 256, "2026-11-11"),
                 new Changed(Config.VEIN_RICHER_MOST, 2.0, "2026-11-16"),
                 // Nearer and slower (the owner, 2026-11-21, row n1120b-dock-numbers).
-                new Changed(Config.LINK_DOCK_REACH, 3.0, "2026-11-21"), new Changed(Config.LINK_DOCK_MOST_SPEED, 2.0, "2026-11-21"));
+                new Changed(Config.LINK_DOCK_REACH, 3.0, "2026-11-21"), new Changed(Config.LINK_DOCK_MOST_SPEED, 2.0, "2026-11-21"),
+                // The numbers whose defaults changed from 2026-11-11 to 2026-11-18 before this list covered them (config-stale-fill);
+                // an old file kept each of these with no warning. wearsFirst (true before 2026-11-13) is a boolean: Changed holds numbers.
+                new Changed(Config.MASS_FE_BASE, 5, "2026-11-11"), new Changed(Config.MASS_FE_PER_MASS, 40, "2026-11-11"),
+                new Changed(Config.HELPER_PAD_FE_BUFFER, 4000, "2026-11-12"), new Changed(Config.PYLON_STRESS, 128, "2026-11-12"),
+                new Changed(Config.BLACK_HOLE_HEIGHT_RANGE, 200, "2026-11-13"), new Changed(Config.RELIC_HEIGHT_RANGE, 160, "2026-11-13"),
+                new Changed(Config.TUG_MOST_BLOCKS, 500, "2026-11-13"), new Changed(Config.HELPER_SHIP_SPEED, 4.0, "2026-11-14"),
+                new Changed(Config.DUST_COLLECTOR_TURTLE_SCOOP, 0.2, "2026-11-16"), new Changed(Config.FABRICATOR_CABLE_BLOCKS, 32, "2026-11-17"),
+                new Changed(Config.BLOCK_WEAR_CRASH_STEP, 0.1, "2026-11-18"));
     }
 
     @SubscribeEvent
