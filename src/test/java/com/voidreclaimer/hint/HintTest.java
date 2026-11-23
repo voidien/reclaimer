@@ -100,7 +100,7 @@ class HintTest {
             files = list.toList();
         }
         // Eight built in; BuiltinHints itself isn't loaded here, as its milestone key would load every built-in milestone's items.
-        assertTrue(files.size() >= 8, "hint files: " + files);
+        assertTrue(files.size() >= 9, "hint files: " + files);
         for (Path file : files) {
             String name = file.getFileName().toString().replace(".json", "");
             JsonElement json;

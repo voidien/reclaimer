@@ -39,6 +39,12 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
                 .add(com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get());
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.SHELL_TOOLS).add(ModItems.REPAIR_ARM.get());
+        // The first of these in the inventory brings the "nothing falls here" hint: the machines a new player throws items at.
+        var fed = tag(ModTags.FED_MACHINES).add(com.voidreclaimer.registry.ModBlocks.SPINNER.get().asItem());
+        for (String machine : java.util.List.of("crushing_wheel", "millstone", "basin", "mechanical_press", "mechanical_mixer", "depot", "deployer", "spout",
+                "encased_fan")) {
+            fed.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", machine));
+        }
         tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());
         tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());
@@ -69,6 +75,9 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.DUST_SENSOR_MODULES).add(ModItems.DUST_SENSOR.get());
         tag(ModTags.UPLINK_MODULES).add(ModItems.UPLINK_MODULE.get());
         tag(ModTags.NANITE_FILL).add(ModItems.SCAFFOLD.get());
+        // Never put into a machine fed by click (machine/HandFeeding): the block has its own use for them in the hand.
+        tag(ModTags.KEPT_IN_HAND).add(net.minecraft.world.item.Items.SPONGE)
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
         tag(ModTags.BODY_BLUEPRINTS).add(ModItems.BODY_BLUEPRINT.get());
         tag(ModTags.SAVES_BLUEPRINTS).addOptional(net.minecraft.resources.ResourceLocation.parse("create:empty_schematic"));
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());
