@@ -22,6 +22,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
+    public static final ModConfigSpec.BooleanValue RECIPE_TOASTS;
     public static final ModConfigSpec.BooleanValue SHIP_VIEW_ROLL;
     public static final ModConfigSpec.BooleanValue FREE_FLIGHT_TURN;
     public static final ModConfigSpec.BooleanValue CRAFT_MOUSE_TURN;
@@ -78,6 +79,9 @@ public final class ClientConfig {
         PINNED_OBJECTIVE = BUILDER
                 .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Codex's Journal lists the next three.")
                 .define("pinnedObjective", true);
+        RECIPE_TOASTS = BUILDER
+                .comment("Show the game's own \"New Recipes Unlocked!\" toast when you pick up something a crafting table could use. Off by default: you build through the Replicator and the Fabricator, and the toast points at a recipe book you do not have.")
+                .define("recipeToasts", false);
         REDUCE_FLASHING = BUILDER
                 .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"
                         + " at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's fast Running Lights (steps under a quarter second), which hold their brightest.")

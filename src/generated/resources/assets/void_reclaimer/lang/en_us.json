@@ -3282,6 +3282,8 @@
   "void_reclaimer.configuration.receiverMaxStress.tooltip": "Stress in SU the Receiver gives once the shell is complete; before that it is proportional to the trusses launched.\nDefault: 262144.0",
   "void_reclaimer.configuration.receiverRpm": "Receiver RPM",
   "void_reclaimer.configuration.receiverRpm.tooltip": "Rotation speed the Quantum Receiver outputs.\nDefault: 128",
+  "void_reclaimer.configuration.recipeToasts": "New Recipes toast",
+  "void_reclaimer.configuration.recipeToasts.tooltip": "Show the game's own \"New Recipes Unlocked!\" toast when you pick up something a crafting table could use. Off by default: you build through the Replicator and the Fabricator, and the toast points at a recipe book you do not have.",
   "void_reclaimer.configuration.reduceFlashing": "Reduce flashing",
   "void_reclaimer.configuration.reduceFlashing.tooltip": "Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's fast Running Lights (steps under a quarter second), which hold their brightest.",
   "void_reclaimer.configuration.refreshTicks": "Refresh ticks",
