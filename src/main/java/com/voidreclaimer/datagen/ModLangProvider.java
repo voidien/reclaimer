@@ -41,6 +41,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("hud.void_reclaimer.falling.short", "FALLING: DMP OFF");
+        add("message.void_reclaimer.filter_set", "Filter set: click it with an empty hand to clear");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
         add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
         add("message.void_reclaimer.no_planetary_anchor", "No planetary anchor detected. This device needs gravity to function.");

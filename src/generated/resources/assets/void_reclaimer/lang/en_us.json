@@ -1472,6 +1472,7 @@
   "message.void_reclaimer.far_screen.not_listed": "That machine is not on my list of far screens",
   "message.void_reclaimer.far_screen.not_loaded": "That machine is not there to reach: its vessel or its world is not loaded",
   "message.void_reclaimer.far_screen.out_of_reach": "No signal reaches that machine from here",
+  "message.void_reclaimer.filter_set": "Filter set: click it with an empty hand to clear",
   "message.void_reclaimer.gravity_generator.dark": "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t",
   "message.void_reclaimer.gravity_generator.on": "Gravity Generator on: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t",
   "message.void_reclaimer.gravity_generator.switched_off": "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t",
