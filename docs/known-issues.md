@@ -19,6 +19,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A stalactite held in zero-G (`PointedDripstoneMixin`) does not fall when a Gravity Generator lights under it later: `HeldFalling` keeps only falling blocks. It falls when its roof is next disturbed under gravity. (dripstone-zero-g, 2026-11-19)
 - Free Look turns about the world's up, so with a rolled view it swings at an angle to the screen; it also works on foot and on a deck, which may want narrowing. (Camera: Free Look, 2026-11-09, not rechecked)
 - In a big body the roll keys add to the mouse's turn, so rolling and turning together can reach the three-tick lead, where the mouse waits for the body. (Flight: the mouse turns a big body, 2026-11-09, not rechecked)
+- Nothing in play tells the kind of a far rock: redstone is only in large Metallic and Carbon rocks and iron only in Metallic ones, and six `asteroid locate large` answers up to 2,400 blocks apart were Silicate five times (idea `n1123d-rock-kinds-afar`). (playtest-belt-line, 2026-11-23)
+- One solar flare takes a Mech in the open from 20 health to about 6, after a 10 s warning; a second straight after would kill it. The owner's number to keep or change (idea `n1123d-flare-harm`). (playtest-belt-line, 2026-11-23)
 
 ## Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
 
@@ -139,6 +141,9 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A click on the middle of a Basin's side, or on a Deployer's filter slot, sets Create's filter and leaves the item in the hand, with nothing to say why; a Basin takes the item from its rim (idea `n1123c-filter-slot-hint`). (playtest-dyson-tier1, 2026-11-23)
 - An assembled Launch Controller is hard to find: from the pad's side the camera is inside the model and Jade says "Launch Pad"; it is reached from behind, beside its shaft (idea `n1123c-pad-click-loads`). (playtest-dyson-tier1, 2026-11-23)
 - `docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70). (playtest-dyson-tier1, 2026-11-23)
+- A belt cannot be fed by hand in deep space: Create's belt takes no item from a click, and an item let go over one is pushed out and drifts off for good, so a line starts from a container with a funnel; nothing of ours says so (idea `n1123d-belt-hand-feed`). (playtest-belt-line, 2026-11-23)
+- A belt cannot reach the Launch Controller: its four sides are two ring blocks, the pad and its shaft, and nothing falls into its top; a funnel on the belt's last tile into a Hopper, into a second Hopper on the controller, works (idea `n1123d-controller-belt-input`). (playtest-belt-line, 2026-11-23)
+- A Mechanical Mixer needs 30 RPM and a Solar Tracker gives 16: on a tracker alone it stands still and only goggles say why; a Large Cogwheel diagonal to it doubles the speed, and nothing of ours says so (idea `n1123d-mixer-speed-hint`). (playtest-belt-line, 2026-11-23)
 
 ## Black holes
 
@@ -184,6 +189,9 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. Seen 2026-11-19 (`quick.sh hud`, a full Mech and a Drone holding a pickaxe, both with vanilla's first-person hand): only at GUI 480x270 and smaller do the speed and dampener lines reach the held item's handle; they are drawn over it and stay readable. (Phases list)
 - All our sounds are placeholders (vanilla sounds) until the owner's audio, and none was heard in testing (the headless client has no audio): volume and pitch, the weak-signal warning and the Climate Shield's low-power sound want an ear. (Phases list; UI 6.5c, 2026-11-07; i023, 2026-11-12)
+- A tool held on rock past its reach does nothing and says nothing: a Mech's hand reaches 5.5 blocks and the Mining Laser 16, the only cue is vanilla's block outline, and the Prospector's mark gives the distance to the ore, not to the face (idea `n1123d-out-of-reach-cue`). (playtest-belt-line, 2026-11-23)
+- Two Ore Prospector labels sit on top of each other when their marks are close (Zinc and Quartz at one rock). (playtest-belt-line, 2026-11-23)
+- The Dyson objective's bar counts tiers, not launches: "Dyson Sphere tier 1 of 2" stands at half with 1 satellite of 51, and "tier 2 of 3" reads 67% with no truss launched (idea `n1123d-objective-bar-launches`). (playtest-belt-line, 2026-11-23)
 
 ## Extension points and API
 
