@@ -299,6 +299,90 @@ class Due(unittest.TestCase):
         self.assertEqual(merged, tree)
         self.assertIsNone(line)
 
+    # A block entity's client-sync methods (idea t1122b-ci-due-update-tag): the Payload Chamber's getUpdateTag made "due now" with the
+    # save format untouched.
+    CHAMBER = (
+        "class Chamber {\n"
+        "    @Override\n"
+        "    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {\n"
+        "        tag.putInt(\"n\", 1);\n"
+        "    }\n"
+        "\n"
+        "    @Override\n"
+        "    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {\n"
+        "        return new CompoundTag();\n"
+        "    }\n"
+        "\n"
+        "    @Override\n"
+        "    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {\n"
+        "        int seen = 1;\n"
+        "    }\n"
+        "}\n")
+
+    def chamber(self, text=None):
+        self.write(JAVA + "machine/Chamber.java", text or self.CHAMBER)
+        self.commit("a chamber")
+        self.git("branch", "-f", "base")
+
+    def test_a_new_getUpdateTag_is_not_saved_data(self):
+        self.chamber("class Chamber {\n    int n;\n}\n")
+        self.write(JAVA + "machine/Chamber.java", "class Chamber {\n    int n;\n\n    @Override\n    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {\n        return saveCustomOnly(registries);\n    }\n}\n")
+        self.commit("sync it")
+        line, handoff = self.run_tool("--bump")
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+        self.assertIn("Code merges since: 4.", handoff)
+
+    def test_a_changed_line_in_handleUpdateTag_or_getUpdateTag_is_not_saved_data(self):
+        self.chamber()
+        self.write(JAVA + "machine/Chamber.java", self.CHAMBER.replace("int seen = 1;", "int seen = 2; CompoundTag copy = tag;").replace("return new CompoundTag();", "return new CompoundTag().copy();"))
+        self.commit("change both")
+        line, _ = self.run_tool()
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+
+    def test_a_removed_line_in_a_sync_method_is_not_saved_data(self):
+        self.chamber()
+        self.write(JAVA + "machine/Chamber.java", self.CHAMBER.replace("        return new CompoundTag();\n", "        return null;\n"))
+        self.commit("a removed CompoundTag")
+        line, _ = self.run_tool()
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+
+    def test_a_line_after_an_inner_block_of_a_sync_method_is_not_saved_data(self):
+        body = "        CompoundTag out = new CompoundTag();\n        if (out.isEmpty()) {\n            out.putInt(\"n\", 1);\n        }\n        return out;\n"
+        text = self.CHAMBER.replace("        return new CompoundTag();\n", body)
+        self.chamber(text)
+        self.write(JAVA + "machine/Chamber.java", text.replace("        return out;\n", "        CompoundTag copy = out.copy();\n        return copy;\n"))
+        self.commit("a line after the inner block")
+        line, _ = self.run_tool()
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+
+    def test_a_one_line_sync_method_is_not_saved_data(self):
+        self.chamber("class Chamber {\n    int n;\n}\n")
+        self.write(JAVA + "machine/Chamber.java", "class Chamber {\n    int n;\n    public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveCustomOnly(r); }\n}\n")
+        self.commit("a one-line sync")
+        line, _ = self.run_tool()
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+
+    def test_a_changed_save_method_beside_a_sync_method_is_still_saved_data(self):
+        self.chamber()
+        self.write(JAVA + "machine/Chamber.java", self.CHAMBER.replace("saveAdditional(CompoundTag tag,", "saveAdditional(CompoundTag saved,").replace("return new CompoundTag();", "return null;"))
+        self.commit("save and sync")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (Chamber.java: ", line)
+
+    def test_a_chunk_word_in_a_sync_method_is_still_chunk_handling(self):
+        self.chamber()
+        self.write(JAVA + "machine/Chamber.java", self.CHAMBER.replace("return new CompoundTag();", "return load(LevelChunk.class);"))
+        self.commit("a chunk call in a sync")
+        line, _ = self.run_tool()
+        self.assertIn("may touch chunk handling (Chamber.java: LevelChunk", line)
+
+    def test_a_save_word_between_two_sync_methods_is_still_saved_data(self):
+        self.chamber()
+        self.write(JAVA + "machine/Chamber.java", self.CHAMBER.replace("    @Override\n    public void handleUpdateTag", "    void between(CompoundTag tag) {}\n\n    @Override\n    public void handleUpdateTag"))
+        self.commit("a method between")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (Chamber.java: CompoundTag", line)
+
 
 if __name__ == "__main__":
     unittest.main()
