@@ -151,6 +151,12 @@ public final class Hold {
     double banked = Holds.MOST_BANKED;
     long bankedTick;
     /**
+     * The most speed along its up that any move claim since the rule last ran ({@code Holds.decide}) told of, negative infinity for none: a
+     * jump is one claim's, and the claims that come bunched after it in the same tick would hide it in {@link #velocity}, which each one
+     * replaces (the Mag Boots' jump check, {@code Holds.bootsPull}). Not saved.
+     */
+    double risen = Double.NEGATIVE_INFINITY;
+    /**
      * A held player's moves taken since the G-force meter last asked ({@link Holds#takeMoves}): its client sends one a tick, and a tick that
      * took none or several (a server hitch bunches them) moved it by no real speed.
      */

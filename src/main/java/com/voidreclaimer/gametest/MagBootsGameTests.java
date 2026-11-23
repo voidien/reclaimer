@@ -457,6 +457,84 @@ public final class MagBootsGameTests {
     }
 
     /**
+     * The boots hear every move of a tick when they ask whether the body jumped (the idea {@code t1123b-boots-jump-keep}, built on the
+     * owner's answer of 2026-11-23). A player's client sends one move a tick and a server hitch bunches several into one, and each move
+     * replaces the speed the one before told of: the jump is the first move's up speed, and moves after it that are slower hid it. A Mech
+     * with its thrusters off on a block of iron: moves that rise no faster than {@link Holds#BOOTS_LET_GO} keep the hold; a move that
+     * rises fast while its feet stay on the iron (it does not leave) is not counted in the next pass; and a jump's move followed by two
+     * slower ones in the same tick lets the boots go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_boots")
+    public static void aJumpHeardEarlierInATickStillLetsTheBootsGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(339_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 4, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            helper.runAfterDelay(3, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    boolean took = hold != null && hold.boots && Holds.isWorld(hold.ship) && hold.up == Direction.UP;
+                    if (!took) {
+                        helper.fail("the Mech's boots did not hold it to the iron");
+                        return;
+                    }
+                    Vec3 stand = hold.feet;
+                    // Slow moves only, two in a tick: the boots keep it.
+                    claim(player, hold, stand.add(0.0, 0.02, 0.0), 0.1);
+                    claim(player, hold, stand.add(0.0, 0.03, 0.0), 0.15);
+                    Holds.decide(player);
+                    boolean keptSlow = Holds.isHeld(player);
+                    // A fast move that does not leave the iron (the feet do not rise): it stands, so it has not jumped, and it is
+                    // not counted again in the next pass, where a slow move that has left the iron must not let it go.
+                    claim(player, hold, stand, 0.42);
+                    boolean stoodStill = Holds.isHeld(player) && hold.grounded;
+                    Holds.decide(player);
+                    boolean keptStanding = Holds.isHeld(player);
+                    claim(player, hold, stand.add(0.0, 0.05, 0.0), 0.05);
+                    boolean off = !hold.grounded;
+                    Holds.decide(player);
+                    boolean keptAfter = Holds.isHeld(player);
+                    // The jump: its move, and two slower ones after it before the rule looks.
+                    claim(player, hold, stand.add(0.0, 0.3, 0.0), 0.42);
+                    claim(player, hold, stand.add(0.0, 0.5, 0.0), 0.3);
+                    claim(player, hold, stand.add(0.0, 0.6, 0.0), 0.1);
+                    boolean airborne = !hold.grounded;
+                    Holds.decide(player);
+                    boolean letGo = !Holds.isHeld(player);
+                    String facts = "kept by slow moves " + keptSlow + ", standing " + stoodStill + "/" + keptStanding + ", off the iron " + off + "/" + keptAfter
+                            + ", airborne after the jump " + airborne + ", let go " + letGo;
+                    helper.assertTrue(keptSlow, "slow moves let the boots go: " + facts);
+                    helper.assertTrue(stoodStill && keptStanding, "a fast move that did not leave the iron let the boots go: " + facts);
+                    helper.assertTrue(off && keptAfter, "a slow move after a fast one that stood let the boots go: " + facts);
+                    helper.assertTrue(airborne, "the jump's moves did not leave the iron: " + facts);
+                    helper.assertTrue(letGo, "a jump heard before two slower moves in a tick did not let the boots go: " + facts);
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 2, 1))) {
+                        space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            });
+        });
+    }
+
+    /** One move of a held player's client: its feet where it says and its speed up the frame's up, as the client sends it each tick. */
+    private static void claim(ServerPlayer player, Hold hold, Vec3 feet, double up) {
+        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, feet, new Vec3(0.0, up, 0.0)));
+    }
+
+    /**
      * The handover between a field and the boots (a known issue of the Mag Boots module, 2026-11-10): a Mech with its thrusters off on an
      * iron wall, which a Gravity Generator's plane field holds it to with east as its up, is held by the field, and its boots take no
      * energy. With the generator gone its boots keep that same hold, frame and face (a free body's boots take it only feet down), now
