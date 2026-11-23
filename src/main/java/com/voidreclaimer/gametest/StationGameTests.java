@@ -1412,6 +1412,62 @@ public final class StationGameTests {
     }
 
     /**
+     * {@code debug clamp} on a clamp that answers "no visitor" says how far off the nearest vessel is (idea t1122b-clamp-no-visitor-why): a
+     * three-stone bar two cells clear of the clamp's face lies about 2 south of the cell in front of it, and lifted a block and a third it lies
+     * about that far above it, the largest offset first.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aClampWithNoVisitorSaysHowFarOffTheNearestVesselIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(116_200, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("WhyNone");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String name = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, name);
+                    var clamp = clampOf(space, "WhyNone");
+                    helper.assertTrue(visitor != null && clamp != null, "no visitor or clamp");
+                    helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.NO_VISITOR, "the clamp found a visitor two cells off");
+                    String far = clampLine(space, "WhyNone");
+                    java.util.regex.Pattern ahead = java.util.regex.Pattern.compile("no visitor in front of it: the nearest vessel, \"" + name
+                            + "\", has a block 2(\\.\\d)? south of the cell in front of the clamp, \\d(\\.\\d)? blocks off\\)");
+                    helper.assertTrue(ahead.matcher(far).find(), "two cells off, the clamp's line reads: " + far);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 1.3, -1.0), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var status = clamp.dock();
+                        String high = clampLine(space, "WhyNone");
+                        remove(server, space, pos, "WhyNone");
+                        remove(server, space, pos, name);
+                        helper.assertTrue(status == com.voidreclaimer.station.DockingClampBlockEntity.Status.NO_VISITOR, "a bar a block and a third too high docked: " + status);
+                        java.util.regex.Pattern above = java.util.regex.Pattern.compile("has a block 1\\.[23] above and 1(\\.\\d)? south of the cell in front of the clamp");
+                        helper.assertTrue(above.matcher(high).find(), "lifted, the clamp's line reads: " + high);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** The line {@code debug clamp} gives the clamp on the station named {@code station}. */
+    private static String clampLine(ServerLevel space, String station) {
+        return com.voidreclaimer.debug.ClampsReadout.lines(space, Vec3.ZERO).stream().filter(line -> line.contains(station + ": clamp at")).findFirst().orElse("(no line for " + station + ")");
+    }
+
+    /**
      * A computer that asked a Docking Clamp to be told hears {@code vr_docked} and {@code vr_undocked}, each with the ship's name; one
      * that did not ask hears nothing, and neither does one that stopped listening.
      */
