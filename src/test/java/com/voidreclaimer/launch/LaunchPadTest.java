@@ -92,4 +92,23 @@ class LaunchPadTest {
         assertEquals((pivotY + reach * Math.cos(lean)) / 16.0, LaunchPad.MUZZLE_HEIGHT, 0.02);
         assertEquals((reach * Math.sin(lean) - pivotZ) / 16.0, LaunchPad.MUZZLE_FORWARD, 0.02);
     }
+
+    @Test
+    void onPadIsTheRingAndTheInteriorAndNothingElseWhicheverWayTheControllerFaces() {
+        BlockPos controller = new BlockPos(10, 64, -20);
+        for (Direction facing : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            for (BlockPos cell : LaunchPad.ring(controller, facing)) {
+                assertTrue(LaunchPad.onPad(controller, facing, cell), "a ring cell, facing " + facing + ": " + cell);
+            }
+            for (BlockPos cell : LaunchPad.interior(controller, facing)) {
+                assertTrue(LaunchPad.onPad(controller, facing, cell), "an interior cell, facing " + facing + ": " + cell);
+            }
+            assertFalse(LaunchPad.onPad(controller, facing, controller), "the controller's own cell");
+            assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.cell(controller, facing, 0, -1)), "behind the controller");
+            assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.cell(controller, facing, 0, LaunchPad.SIZE)), "past the far edge");
+            assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.cell(controller, facing, LaunchPad.HALF + 1, 3)), "past the right edge");
+            assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.cell(controller, facing, -LaunchPad.HALF - 1, 3)), "past the left edge");
+            assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.centre(controller, facing).above()), "a block above the pad");
+        }
+    }
 }

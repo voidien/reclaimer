@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -68,6 +69,59 @@ public final class LaunchComplex {
         }
         controller.setAssembled(false);
         return Result.DISASSEMBLED;
+    }
+
+    /**
+     * The assembled controller whose pad holds {@code cell}, ring or interior, or null. It reads only chunks that are loaded: a pad's
+     * cell is at most {@link LaunchPad#SIZE} - 1 blocks from its controller, so the controller is in one of the chunks round the cell.
+     */
+    @Nullable
+    public static LaunchControllerBlockEntity controllerOf(Level level, BlockPos cell) {
+        int reach = LaunchPad.SIZE - 1;
+        for (int chunkX = (cell.getX() - reach) >> 4; chunkX <= (cell.getX() + reach) >> 4; chunkX++) {
+            for (int chunkZ = (cell.getZ() - reach) >> 4; chunkZ <= (cell.getZ() + reach) >> 4; chunkZ++) {
+                if (!(level.getChunkSource().getChunkNow(chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
+                    continue;
+                }
+                for (net.minecraft.world.level.block.entity.BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof LaunchControllerBlockEntity controller && controller.assembled() && !controller.isRemoved()
+                            && LaunchPad.onPad(controller.getBlockPos(), controller.facing(), cell)) {
+                        return controller;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Where a payload put into the pad goes (the owner's answers of 2026-11-23, rows n1123c-pad-click-loads and
+     * n1123d-controller-belt-input): the controller's own insert-only handler, for a Launch Pad block or a ring block of an assembled
+     * complex, so a funnel, a belt, a hopper or a hand reaches the controller from anywhere on the pad. Null for any other block.
+     */
+    @Nullable
+    public static net.neoforged.neoforge.items.IItemHandler intake(Level level, BlockPos cell, BlockState state) {
+        if (!state.is(ModBlocks.LAUNCH_PAD.get()) && !state.is(ModBlocks.LAUNCH_FRAME)) {
+            return null;
+        }
+        LaunchControllerBlockEntity controller = controllerOf(level, cell);
+        return controller == null ? null : controller.items();
+    }
+
+    /**
+     * Tells whatever holds an item handler of the pad's cells to ask again: the ring's blocks stay as they are when a complex is
+     * assembled, set down or loaded, but what they pass on changes; and a Launch Pad block has no block entity, so nothing else
+     * tells a chute above the pad that the block under it came or went.
+     */
+    static void invalidate(LaunchControllerBlockEntity controller) {
+        if (controller.getLevel() instanceof ServerLevel level) {
+            for (BlockPos cell : LaunchPad.ring(controller.getBlockPos(), controller.facing())) {
+                level.invalidateCapabilities(cell);
+            }
+            for (BlockPos cell : LaunchPad.interior(controller.getBlockPos(), controller.facing())) {
+                level.invalidateCapabilities(cell);
+            }
+        }
     }
 
     /** The first ring cell without a frame block, or null when the ring is complete. */
