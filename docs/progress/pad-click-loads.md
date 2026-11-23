@@ -13,7 +13,7 @@ The owner's answers on the Running page: row `n1123c-pad-click-loads` ("Build it
 
 Faults caught, three of three after a green baseline: the pad's far edge moved one cell out (`LaunchPadTest`: "past the far edge ==> expected: <false> but was: <true>"), the ring's blocks left out of `intake` ("a ring block gives null and a pad block ...Handler"), and the pad's click without its load ("a payload clicked on the pad at ...: the hand holds 3 ... (want 3 payloads in the controller)"). A fourth showed dead code and it went: the pad block also refused a sneaking click itself, and with that taken out the sneaking click still loaded nothing, because the game does not ask a block about a click made sneaking with an item in the hand; the test still checks that such a click loads nothing.
 
-CLIENTLOOK
+Client look: in `scene launch` (16 payloads loaded, one launched while looking) a use of a Launch Pad block four cells in with 5 payloads in a survival hand emptied the hand; a real right-click straight down on another pad block from a creative hand loaded 4 more and the hand kept its stack, as on the controller; a Hopper set on a ring block with 2 payloads was empty three seconds later, and one with 2 sticks kept them. The controller then held 26 (16 + 5 + 4 + 2 less the one launched). Jade on a Launch Pad block now lists the controller's payloads ("26x Dyson Swarm Satellite Payload"), since the pad gives the controller's handler.
 
 **Defaults taken alone:** the whole ring and every pad block pass payloads, not only the outer row; a click loads only on the Launch Pad blocks, not on the ring's blocks (they are the player's own blocks, with their own clicks); a ring block that has an item handler of its own (a pack that tags a chest as a frame) may keep its own.
 
