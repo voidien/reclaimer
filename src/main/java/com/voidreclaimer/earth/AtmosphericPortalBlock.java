@@ -29,7 +29,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class AtmosphericPortalBlock extends Block implements Portal {
     /** The axis the portal's width runs along. */
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
-    public static final int TRAVEL_TICKS = 5;
+    /**
+     * Ticks a body must have spent in the pane before the tick that sends it: none. Vanilla counts ticks in a row inside the pane's block,
+     * and a body flying at it is there for one or two (a Mech at 10 blocks a second crosses its 1.72 blocks in under four): with 5 here it
+     * came out of the far side of the frame, still in deep space (the playtest's eighth leg, 2026-11-23).
+     */
+    public static final int TRAVEL_TICKS = 0;
     private static final VoxelShape ACROSS_X = Block.box(0, 0, 6, 16, 16, 10);
     private static final VoxelShape ACROSS_Z = Block.box(6, 0, 0, 10, 16, 16);
 
@@ -93,7 +98,7 @@ public class AtmosphericPortalBlock extends Block implements Portal {
         }
     }
 
-    /** Ticks inside the pane before the trip; short, because a ship passes through quickly. */
+    /** Ticks inside the pane before the trip: {@link #TRAVEL_TICKS}, so the first tick a body is found in the pane sends it. */
     @Override
     public int getPortalTransitionTime(ServerLevel level, Entity entity) {
         return TRAVEL_TICKS;

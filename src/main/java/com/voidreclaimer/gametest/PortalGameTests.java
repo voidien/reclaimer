@@ -234,6 +234,47 @@ public final class PortalGameTests {
         helper.succeed();
     }
 
+    /**
+     * A body flying at the portal is in its pane for a tick or two, not for as long as one walking in: one tick there is enough
+     * (the playtest's eighth leg, 2026-11-23: a Mech at flying speed came out of the far side of the frame, still in deep space).
+     * A batch of its own: the trip sets the level's one way back, which {@link #aPlayerTravelsToTheReturnGateAndBack} reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "portal_one_tick")
+    public static void aBodyOneTickInThePaneStillTravels(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos origin = new BlockPos(13_500, 64, 0);
+        space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true);
+        space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clear(space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "frame did not light");
+            BlockPos pane = origin.east(WIDTH / 2).above(1);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pane.getX() + 0.5, pane.getY(), pane.getZ() + 0.5);
+            Runnable cleanup = () -> {
+                TestPlayers.remove(player);
+                clear(space, origin);
+                space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
+                space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
+            };
+            try {
+                // One tick in the pane, then out of it for good, as a body at speed is. A player left standing in the pane would be
+                // found there again by every tick of its own, so it is moved three blocks on, clear of the frame.
+                standIn(player, pane);
+                if (player.level().dimension() != RuinedEarth.DIMENSION) {
+                    player.teleportTo(pane.getX() + 0.5, pane.getY(), pane.getZ() + 3.5);
+                }
+                until(helper, "trip after one tick in the pane", player, 20, () -> player.level().dimension() == RuinedEarth.DIMENSION, player::doTick, () -> {
+                    cleanup.run();
+                    helper.succeed();
+                });
+            } catch (RuntimeException e) {
+                cleanup.run();
+                throw e;
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aPlayerTravelsToTheReturnGateAndBack(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
