@@ -138,7 +138,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A block cannot be placed in open space: a right-click with Scaffold at nothing does nothing, so a build has to grow out from a rock or a machine, and the Scaffold's text does not say so (the owner's Later, `n1121b-place-in-space`; a second way: set it at arm's length). (playtest-dyson-tier1, 2026-11-23)
 - The Spout casts a Quartz Wafer whenever its Depot is empty and it holds 250 mB of Liquid Silicon, so taking a half-made assembly off the Depot with an empty hand casts the silicon meant for its fill; a click with an item in hand swaps and keeps the Depot full (idea `n1123c-cast-wants-a-mold`). (playtest-dyson-tier1, 2026-11-23)
 - `docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70). (playtest-dyson-tier1, 2026-11-23)
-- A belt cannot be fed by hand in deep space: Create's belt takes no item from a click, and an item let go over one is pushed out and drifts off for good, so a line starts from a container with a funnel; nothing of ours says so (idea `n1123d-belt-hand-feed`). (playtest-belt-line, 2026-11-23)
 
 ## Black holes
 
