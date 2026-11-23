@@ -6,6 +6,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.Archive;
+import com.voidreclaimer.relic.ArchiveDisk;
 import com.voidreclaimer.relic.FoundScripts;
 import com.voidreclaimer.relic.Relics;
 import dan200.computercraft.api.filesystem.Mount;
@@ -121,6 +122,26 @@ public final class CCDataDiskGameTests {
         }
     }
 
+    /**
+     * The programs a disk of {@code kind} shows once {@code logs} of its logs are decoded: the scripts the data folder holds that come with one of
+     * those logs, in the order the disk lists them (by log, then name). Read from {@link FoundScripts}, so a new script on the kind changes the
+     * expected list and not these tests' numbers.
+     */
+    private static List<String> programsAfter(ServerLevel level, ResourceLocation kind, int logs) {
+        return FoundScripts.of(FoundScripts.all(level.getServer().getResourceManager()), kind).stream()
+                .filter(script -> script.order() <= logs).map(FoundScripts.Script::fileName).toList();
+    }
+
+    /** A disk's whole listing once {@code logs} logs of {@code kind} are decoded: the README, the logs in order, then the programs. */
+    private static List<String> filesAfter(ServerLevel level, ResourceLocation kind, int logs) {
+        List<String> files = new ArrayList<>(List.of(ArchiveDisk.README));
+        for (int order = 1; order <= logs; order++) {
+            files.add(ArchiveDisk.logName(order));
+        }
+        files.addAll(programsAfter(level, kind, logs));
+        return files;
+    }
+
     /** Puts {@code stack} into the drive as a player would, and returns the one mount the drive then gives the computer, or null if it gave none. */
     private static Mount insert(Container drive, IPeripheral peripheral, Mounts computer, ItemStack stack) {
         drive.setItem(0, ItemStack.EMPTY);
@@ -159,9 +180,9 @@ public final class CCDataDiskGameTests {
                 Mount core = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(core != null, "the drive gave the computer no mount for a data core: " + computer.mounted);
                 List<String> files = names(core);
-                helper.assertTrue(files.size() == 7 && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt")
-                        && files.get(2).equals("log-02.txt") && files.get(3).equals("short.lua") && files.get(4).equals("the-count.lua") && files.get(5).equals("furnaces.lua")
-                        && files.get(6).equals("stoke.lua"), "the core's files are " + files);
+                List<String> two = filesAfter(level, Relics.SHIP, 2);
+                helper.assertTrue(files.equals(two) && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt") && files.get(2).equals("log-02.txt"),
+                        "the core's files are " + files + ", not " + two);
                 String first = read(core, "log-01.txt");
                 helper.assertTrue(first.contains("The Count") && !first.startsWith("log."), "the first log reads: " + first);
                 helper.assertTrue(read(core, "log-02.txt").contains("The Furnaces"), "the second log reads: " + read(core, "log-02.txt"));
@@ -181,14 +202,15 @@ public final class CCDataDiskGameTests {
 
                 // A log decoded since is on the disk after it is put back in; before that the drive keeps what it had.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
-                helper.assertTrue(names(core).size() == 7, "the disk changed under the computer: " + names(core));
+                helper.assertTrue(names(core).equals(two), "the disk changed under the computer: " + names(core));
                 Mount again = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
-                helper.assertTrue(again != null && names(again).size() == 10 && names(again).contains("short.lua") && names(again).contains("ledger.lua") && names(again).contains("worth.lua"), "put back, the disk lists " + (again == null ? "nothing" : names(again)));
+                List<String> three = filesAfter(level, Relics.SHIP, 3);
+                helper.assertTrue(again != null && names(again).equals(three) && three.size() > two.size(), "put back, the disk lists " + (again == null ? "nothing" : names(again)) + ", not " + three);
 
                 // Another kind holds its own logs, and a shard is a disk like a core.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND));
                 Mount shard = insert((Container) entity, drive, computer, carrying(ModItems.DATA_SHARD.get(), Relics.MIND));
-                helper.assertTrue(shard != null && names(shard).equals(List.of("README.txt", "log-01.txt", "advisory.lua")),
+                helper.assertTrue(shard != null && names(shard).equals(filesAfter(level, Relics.MIND, 1)) && names(shard).subList(0, 2).equals(List.of("README.txt", "log-01.txt")),
                         "a shard of the mind kind lists " + (shard == null ? "nothing" : names(shard)));
                 helper.assertTrue(!read(shard, "log-01.txt").contains("The Count"), "a mind log is the ship's log: " + read(shard, "log-01.txt"));
 
@@ -250,15 +272,15 @@ public final class CCDataDiskGameTests {
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
                 Mount early = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(early != null && !early.exists("shelter.lua"), "the program is on the disk before its log: " + (early == null ? "no mount" : names(early)));
-                helper.assertTrue(early.exists("short.lua") && early.exists("the-count.lua") && early.exists("furnaces.lua") && early.exists("stoke.lua") && early.exists("ledger.lua") && early.exists("worth.lua"), "the first three logs' programs are not on the disk: " + names(early));
-                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 6 of " + shipPrograms + "."), "the README reads: " + read(early, "README.txt"));
+                helper.assertTrue(names(early).equals(filesAfter(level, Relics.SHIP, 3)), "the first three logs' programs are not on the disk: " + names(early) + ", not " + filesAfter(level, Relics.SHIP, 3));
+                helper.assertTrue(read(early, "README.txt").contains("Programs saved: " + programsAfter(level, Relics.SHIP, 3).size() + " of " + shipPrograms + "."), "the README reads: " + read(early, "README.txt"));
 
                 // The Rain decoded: its programs come with it (shelter, then weather-note, which is broken on purpose), after the logs and the earlier programs, and are the files the mod ships.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
                 Mount late = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(late != null, "the drive gave no mount for the core");
                 List<String> files = names(late);
-                helper.assertTrue(files.equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt", "short.lua", "the-count.lua", "furnaces.lua", "stoke.lua", "ledger.lua", "worth.lua", "shelter.lua", "weather-note.lua")), "the core's files are " + files);
+                helper.assertTrue(files.equals(filesAfter(level, Relics.SHIP, 4)) && files.subList(0, 5).equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt")), "the core's files are " + files + ", not " + filesAfter(level, Relics.SHIP, 4));
                 String program = read(late, "shelter.lua");
                 helper.assertTrue(program.startsWith("-- shelter") && program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "shelter.lua reads: " + program);
                 helper.assertTrue(read(late, "the-count.lua").startsWith("-- the-count") && read(late, "the-count.lua").contains("peripheral.find(\"void_reclaimer:cloud_siphon\")"), "the-count.lua reads: " + read(late, "the-count.lua"));
@@ -267,7 +289,7 @@ public final class CCDataDiskGameTests {
                 helper.assertTrue(read(late, "weather-note.lua").startsWith("-- weather-note") && read(late, "weather-note.lua").contains("peripheral.find(\"void_reclaimer:sky-sensor\")"), "weather-note.lua is the file as found, broken on purpose: " + read(late, "weather-note.lua"));
                 helper.assertTrue(read(late, "worth.lua").startsWith("-- worth") && read(late, "worth.lua").contains("peripheral.find(\"inventory\")"), "worth.lua reads: " + read(late, "worth.lua"));
                 helper.assertTrue(read(late, "short.lua").startsWith("-- short") && read(late, "short.lua").contains("peripheral.find(\"inventory\")"), "short.lua reads: " + read(late, "short.lua"));
-                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 8 of " + shipPrograms + "."), "the README reads: " + read(late, "README.txt"));
+                helper.assertTrue(read(late, "README.txt").contains("Programs saved: " + programsAfter(level, Relics.SHIP, 4).size() + " of " + shipPrograms + "."), "the README reads: " + read(late, "README.txt"));
 
                 // Another kind's disk has none of the ship's programs; a datapack's program shows on its own kind from its own log.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND).with(Relics.MIND));

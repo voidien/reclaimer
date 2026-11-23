@@ -38,6 +38,7 @@ public final class ConfigNames {
             Map.entry("prospectorPing", "Prospector pings faster when close"),
             Map.entry("hud", "HUD"),
             Map.entry("pinnedObjective", "Pinned objective"),
+            Map.entry("recipeToasts", "New Recipes toast"),
             Map.entry("reduceFlashing", "Reduce flashing"),
             Map.entry("hudScale", "HUD corner size"),
             Map.entry("backgroundOpacityPercent", "HUD background opacity"),
