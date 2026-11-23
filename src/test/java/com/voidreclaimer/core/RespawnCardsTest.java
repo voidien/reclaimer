@@ -83,6 +83,14 @@ class RespawnCardsTest {
     }
 
     @Test
+    void theWreckLineShowsOnlyForAWreckAndReadsOneStackInTheSingular() {
+        assertEquals(java.util.Optional.empty(), RespawnCards.wreckLineKey(0), "no wreck, no line");
+        assertEquals(java.util.Optional.of("screen.void_reclaimer.respawn.wreck_line_one"), RespawnCards.wreckLineKey(1));
+        assertEquals(java.util.Optional.of("screen.void_reclaimer.respawn.wreck_line"), RespawnCards.wreckLineKey(2));
+        assertEquals(java.util.Optional.of("screen.void_reclaimer.respawn.wreck_line"), RespawnCards.wreckLineKey(42));
+    }
+
+    @Test
     void aRebuildKeepsTheChoiceWhileItsCardCanStillBeChosen() {
         assertEquals("core b", RespawnCards.kept("core b", java.util.List.of("spawn", "core a", "core b"), "spawn"));
         assertEquals("spawn", RespawnCards.kept("core b", java.util.List.of("spawn", "core a"), "spawn"), "a core that lost its last charge");

@@ -46,6 +46,8 @@ public final class DeathScreenCores {
     private static final int GAP = 4;
     private static final int RIGHT_OF_CARDS = X + CARD_WIDTH + GAP * 2;
     private static final int MORE_HEIGHT = 12;
+    /** Where the death screen's second button ends, below a quarter of the screen's height (vanilla: the button at 96, 20 high). */
+    private static final int BUTTONS_END = 116;
 
     private static Choice selected = Choice.SPAWN;
     private static final List<Card> cards = new ArrayList<>();
@@ -58,6 +60,9 @@ public final class DeathScreenCores {
     private static List<ShellRow> shells = List.of();
     /** Whether the server said this death left nothing behind (a black hole's edge), for the AI's line. */
     private static boolean nothingCameBack;
+    /** The stacks the server said this death's wreck holds (0 with no wreck) and the new body carries, for the line under the buttons. */
+    private static int wreckStacks;
+    private static int carryStacks;
     /** The cores with a charge the cards were built from, to build them again when one gains or loses a charge while the screen is open. */
     private static List<BackupCoreList.Entry> coresShown = List.of();
     /** Set while the cards are built again over the same screen, so the choice and the page stay as they were. */
@@ -73,6 +78,8 @@ public final class DeathScreenCores {
             selected = Choice.SPAWN;
             shells = List.of();
             nothingCameBack = false;
+            wreckStacks = 0;
+            carryStacks = 0;
             coresShown = List.of();
             remaking = false;
         });
@@ -84,6 +91,8 @@ public final class DeathScreenCores {
     public static void onShells(com.voidreclaimer.network.DeathShellsPayload payload) {
         shells = payload.rows();
         nothingCameBack = payload.nothingCameBack();
+        wreckStacks = payload.wreckStacks();
+        carryStacks = payload.carryStacks();
     }
 
     /**
@@ -350,6 +359,14 @@ public final class DeathScreenCores {
         for (var text : font.split(Component.translatable(aiLine(nothingCameBack)), width)) {
             graphics.drawCenteredString(font, text, left + width / 2, 116 + line++ * font.lineHeight, Kit.DIM);
         }
+        // Under the screen's two buttons, what the way back will take: the wreck's stacks and the new body's (n1123e-death-trips).
+        int under = event.getScreen().height / 4 + BUTTONS_END + GAP * 2;
+        RespawnCards.wreckLineKey(wreckStacks).ifPresent(key -> {
+            int row = 0;
+            for (var text : font.split(Component.translatable(key, wreckStacks, carryStacks), width)) {
+                graphics.drawCenteredString(font, text, left + width / 2, under + row++ * font.lineHeight, Kit.TEXT);
+            }
+        });
         if (!cards.isEmpty()) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.respawn.title"), X, TOP - 12, Kit.ACCENT);
         }
