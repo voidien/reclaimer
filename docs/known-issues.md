@@ -187,7 +187,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. Checked 2026-11-23, still so. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. Seen 2026-11-19 (`quick.sh hud`, a full Mech and a Drone holding a pickaxe, both with vanilla's first-person hand): only at GUI 480x270 and smaller do the speed and dampener lines reach the held item's handle; they are drawn over it and stay readable. (Phases list)
 - All our sounds are placeholders (vanilla sounds) until the owner's audio, and none was heard in testing (the headless client has no audio): volume and pitch, the weak-signal warning and the Climate Shield's low-power sound want an ear. (Phases list; UI 6.5c, 2026-11-07; i023, 2026-11-12)
-- A tool held on rock past its reach does nothing and says nothing: a Mech's hand reaches 5.5 blocks and the Mining Laser 16, the only cue is vanilla's block outline, and the Prospector's mark gives the distance to the ore, not to the face (idea `n1123d-out-of-reach-cue`). (playtest-belt-line, 2026-11-23)
 - Two Ore Prospector labels sit on top of each other when their marks are close (Zinc and Quartz at one rock). (playtest-belt-line, 2026-11-23)
 
 ## Extension points and API

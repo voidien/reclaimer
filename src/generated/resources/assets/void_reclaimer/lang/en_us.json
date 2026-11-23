@@ -928,6 +928,8 @@
   "hud.void_reclaimer.thrusters_offline": "THRUSTERS OFFLINE",
   "hud.void_reclaimer.thrusters_offline.short": "THR OFFLINE",
   "hud.void_reclaimer.too_heavy": "TOO HEAVY: SINKING",
+  "hud.void_reclaimer.tool.out_of_reach": "OUT OF REACH %s b",
+  "hud.void_reclaimer.tool.reach": "%s %s b",
   "hud.void_reclaimer.way_home": "GATE %s b",
   "hud.void_reclaimer.weather.active": "%s, %s s left",
   "hud.void_reclaimer.weather.forming": "Weather forming: %s s",
