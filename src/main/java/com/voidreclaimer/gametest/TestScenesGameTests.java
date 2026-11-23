@@ -1,7 +1,9 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameScenes;
 import com.voidreclaimer.debug.GateTimer;
+import com.voidreclaimer.debug.SceneArrival;
 import com.voidreclaimer.debug.Speedway;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.helper.HelperDrone;
@@ -10,7 +12,10 @@ import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import java.util.function.BooleanSupplier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -663,5 +668,64 @@ public final class TestScenesGameTests {
         helper.assertTrue(Double.isFinite(rate) && worst[0] < 0.01, "a Titan the mouse turns fell behind its view: " + facts);
         helper.assertTrue(worst[1] > 3 * rate, "an eased Titan kept to its view, so the test shows nothing: " + facts);
         helper.succeed();
+    }
+    /**
+     * A scene that takes its old ships away is built half a second after they go (idea t1122b-scene-rebuild-settle): the {@code scene frames}
+     * command run where the scene stands takes the three decks of the first build away at once, and builds the new three
+     * {@link TestScenes#SETTLE_TICKS} ticks later, not in the tick the old ones went (ships assembled then are pushed about by the removal).
+     * Its own batch.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "scene_settle")
+    public static void aSceneThatReplacesItsShipsBuildsTheNewOnesAfterTheOldGoAndSettle(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.FRAMES);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        forceChunks(space, origin, true);
+        ServerPlayer player = TestPlayers.join(helper);
+        waitFor(helper, 300, () -> SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS), "the chunks round the frames scene never loaded", () -> {
+            TestScenes.build(space, TestScenes.Scene.FRAMES, null);
+            helper.assertTrue(FrameScenes.ships(space).size() == 3, "the first build has " + FrameScenes.ships(space).size() + " ships, not 3");
+            java.util.Set<Object> first = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            first.addAll(FrameScenes.ships(space));
+            long before = space.getGameTime();
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "void_reclaimer scene frames");
+            helper.assertTrue(FrameScenes.ships(space).isEmpty(), "the old ships were not taken away at once, or the new ones were built in the same tick: "
+                    + FrameScenes.ships(space).stream().map(ship -> String.valueOf(ship.getName())).toList());
+            helper.assertTrue(SceneArrival.waiting(player.getUUID()), "the scene is not waiting to be built");
+            // The request is watched, not the level's ships: frames ships of an earlier test in the same run come back from storage a tick after
+            // the old ones go, and the first run of this test in the whole suite took them for the new build.
+            waitFor(helper, 100, () -> !SceneArrival.waiting(player.getUUID()), "the scene was not built again", () -> {
+                long waited = space.getGameTime() - before;
+                var ships = FrameScenes.ships(space);
+                int count = ships.size();
+                boolean oldBack = ships.stream().anyMatch(first::contains);
+                FrameScenes.remove(space, origin);
+                forceChunks(space, origin, false);
+                TestPlayers.remove(player);
+                helper.assertTrue(waited >= TestScenes.SETTLE_TICKS, "the new ships were built " + waited + " ticks after the old went, not " + TestScenes.SETTLE_TICKS + " or more");
+                helper.assertTrue(count >= 3 && !oldBack, "the scene has " + count + " ships after the wait (not 3 or more), or one of the old is back: " + oldBack);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Forces (or lets go) the chunks of the frames scene: its spinner stands {@link FrameScenes#SPINNER_AT} blocks east, and a ship built in chunks that are not loaded is unloaded the tick after. */
+    private static void forceChunks(ServerLevel space, BlockPos origin, boolean force) {
+        int east = (FrameScenes.SPINNER_AT + FrameScenes.DECK_FIELD) / 16 + 1;
+        for (int dx = -SceneArrival.RADIUS; dx <= east; dx++) {
+            for (int dz = -SceneArrival.RADIUS; dz <= SceneArrival.RADIUS; dz++) {
+                space.setChunkForced((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz, force);
+            }
+        }
+    }
+
+    private static void waitFor(GameTestHelper helper, int ticks, BooleanSupplier done, String failure, Runnable then) {
+        if (done.getAsBoolean()) {
+            then.run();
+        } else if (ticks <= 0) {
+            helper.fail(failure);
+        } else {
+            helper.runAfterDelay(1, () -> waitFor(helper, ticks - 1, done, failure, then));
+        }
     }
 }

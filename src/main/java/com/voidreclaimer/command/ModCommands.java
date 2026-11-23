@@ -787,7 +787,19 @@ public final class ModCommands {
             player.teleportTo(space, origin.getX() + 0.5, origin.getY() + 4, origin.getZ() + 0.5, player.getYRot(), player.getXRot());
             source.sendSuccess(() -> Component.literal("Moved to the " + name + " scene: it is built when the chunks round it are loaded, and its old ships with them (" + com.voidreclaimer.debug.SceneArrival.GRACE_TICKS / 20 + " seconds more)"), false);
         }
-        com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), loaded, build, () -> {
+        // A scene that takes its old ships away is built half a second after they go (idea t1122b-scene-rebuild-settle): ships assembled in the
+        // tick another is removed are pushed about by it.
+        Runnable start = () -> {
+            int removed = com.voidreclaimer.debug.TestScenes.removeOldShips(space, which, origin);
+            if (removed == 0) {
+                build.run();
+                return;
+            }
+            source.sendSuccess(() -> Component.literal("Took " + removed + " old ships of the " + name + " scene away: building it " + com.voidreclaimer.debug.TestScenes.SETTLE_TICKS + " ticks later"), false);
+            long removedAt = space.getGameTime();
+            com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), () -> space.getGameTime() - removedAt >= com.voidreclaimer.debug.TestScenes.SETTLE_TICKS, build, () -> {});
+        };
+        com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), loaded, start, () -> {
             if (!chunks.getAsBoolean()) {
                 source.sendFailure(Component.literal("The chunks round the " + name + " scene were not loaded after " + com.voidreclaimer.debug.SceneArrival.MOST_TICKS / 20 + " seconds: building it anyway"));
             }

@@ -136,6 +136,45 @@ public final class TestScenes {
         };
     }
 
+    /**
+     * The name every ship of a scene that takes its old ships away and builds new ones in the same command starts with, or null for a scene
+     * that does not (the ring waits for its own, the ship scene leaves its old ones, the others build ships of no scene's name). Ships
+     * assembled in the tick another is removed are pushed about by it (the ring's rebuild had a vessel 0.9 of a block up and one rolled 8
+     * degrees before its clamps looked): a scene in this list is built {@link #SETTLE_TICKS} ticks after its old ships go (idea
+     * t1122b-scene-rebuild-settle), and the `scene` command does that.
+     */
+    @Nullable
+    public static String replacedShipsPrefix(Scene scene) {
+        return switch (scene) {
+            case HEAVY -> HeavyShips.PREFIX;
+            case FRAMES -> FrameScenes.PREFIX;
+            case ORBIT -> OrbitScene.PREFIX;
+            case BOOTS -> BootsScene.PREFIX;
+            default -> null;
+        };
+    }
+
+    /** Ticks between taking a scene's old ships away and building the new ones: the ring's own settle. */
+    public static final int SETTLE_TICKS = RingScene.SETTLE_TICKS;
+
+    /** Takes away the old ships of a scene the way its own build would, and returns how many it took: 0 for a scene that has none to take ({@link #replacedShipsPrefix}). */
+    public static int removeOldShips(ServerLevel space, Scene scene, BlockPos origin) {
+        String prefix = replacedShipsPrefix(scene);
+        if (prefix == null) {
+            return 0;
+        }
+        int old = (int) SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(prefix)).count();
+        switch (scene) {
+            case HEAVY -> HeavyShips.removeAll(space);
+            case FRAMES -> FrameScenes.remove(space, origin);
+            case ORBIT -> OrbitScene.removeAll(space);
+            case BOOTS -> BootsScene.remove(space, origin);
+            default -> { }
+        }
+        return old;
+    }
+
     /** The speedway's gates, first to last. */
     public static List<GateTimer.Gate> speedwayGates(BlockPos origin) {
         List<GateTimer.Gate> gates = new ArrayList<>();
