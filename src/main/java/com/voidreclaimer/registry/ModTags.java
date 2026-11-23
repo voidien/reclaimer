@@ -21,6 +21,13 @@ public final class ModTags {
     public static final TagKey<Item> SAVES_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("saves_blueprints"));
     /** Blocks a deployed schematic is used on, past Create's schematic tools (the Blueprint Printer; {@code blueprint/SchematicClicks}). */
     public static final TagKey<net.minecraft.world.level.block.Block> TAKES_SCHEMATICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("takes_schematics"));
+    /**
+     * Blocks a right-click with an item feeds: the held stack goes into the block's item handler ({@code machine/HandFeeding}), since
+     * nothing thrown falls into a machine in deep space. Create's Basin by default.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> FED_BY_CLICK = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("fed_by_click"));
+    /** Items a click never puts into a block of {@link #FED_BY_CLICK}, because the block has a use for them in the hand: wrenches and the sponge. */
+    public static final TagKey<Item> KEPT_IN_HAND = ItemTags.create(VoidReclaimer.id("kept_in_hand"));
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     /**
