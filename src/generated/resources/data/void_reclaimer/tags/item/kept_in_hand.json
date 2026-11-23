@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:sponge",
+    {
+      "id": "#c:tools/wrench",
+      "required": false
+    }
+  ]
+}
