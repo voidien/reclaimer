@@ -35,6 +35,19 @@ class DysonTiersTest {
     }
 
     @Test
+    void aTierAsksForSatellitesThenTrussesAndNeverCountsPastItsNeed() {
+        assertEquals(new DysonTiers.Toward(0, 1, false), DysonTiers.toward(1, 0, 0, LATTICE, SHELL), "tier 1: one satellite");
+        assertEquals(new DysonTiers.Toward(1, 51, false), DysonTiers.toward(2, 1, 0, LATTICE, SHELL), "tier 2: fifty-one");
+        assertEquals(1f / 51f, DysonTiers.toward(2, 1, 7, LATTICE, SHELL).share(), 1.0e-6f, "one launch of fifty-one, whatever the trusses");
+        assertEquals(new DysonTiers.Toward(51, 51, false), DysonTiers.toward(2, 400, 0, LATTICE, SHELL), "no more than it asks");
+        assertEquals(new DysonTiers.Toward(3, 10, true), DysonTiers.toward(3, 400, 3, LATTICE, SHELL), "tier 3: the lattice's trusses");
+        assertEquals(new DysonTiers.Toward(60, 100, true), DysonTiers.toward(4, 0, 60, LATTICE, SHELL), "tier 4: the whole shell");
+        assertEquals(0.6f, DysonTiers.toward(4, 0, 60, LATTICE, SHELL).share(), 1.0e-6f);
+        assertEquals(new DysonTiers.Toward(0, 5, true), DysonTiers.toward(4, 0, 0, 5, 1), "a shell smaller than the lattice asks for the lattice");
+        assertEquals(1f, DysonTiers.toward(0, 0, 0, LATTICE, SHELL).share(), 0f, "tier 0 asks for nothing");
+    }
+
+    @Test
     void thresholdsAreClampedToBeSane() {
         // A shell total below the lattice start can never skip tier 3's start.
         assertEquals(4, DysonTiers.tier(0, 5, 5, 1));
