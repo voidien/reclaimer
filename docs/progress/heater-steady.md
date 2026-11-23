@@ -22,7 +22,7 @@ Built from the owner's answer of 2026-11-23 on the Running row `n1123f-heater-st
 - The goggles' line broken in `HeaterBlockEntity`: "the goggles do not say what it needs".
 - "Short of power" made wrong in `HeaterRules`, so a Heater with enough still counts as short: "a superheated Heater still says it needs power".
 
-**Seen in the client** (the test arena, Engineer's Goggles on, two looks):
+**Client look:** the test arena, Engineer's Goggles on, two looks:
 - **One Solar Panel:** cold in every sample, "Energy: 9 / 8,000 FE", and in red "Needs 40 FE a tick, gets 9". (That panel read 9 there, not 10: the light at its spot. Not looked into.)
 - **Four panels** (east, west, top, south; clear weather): 38 FE a tick, two of them reading 9. Cold in every sample, "Needs 40 FE a tick, gets 38". Before this change those 38 would have superheated 19 ticks in 20. One under the Heater is in its shade and gives nothing.
 - **A fifth panel**, touching one of the four (panels share): Seething, and the buffer grew by about 7 FE a tick, to some 700 in five seconds.
