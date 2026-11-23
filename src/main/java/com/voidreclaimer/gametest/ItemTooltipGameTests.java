@@ -142,12 +142,12 @@ public final class ItemTooltipGameTests {
             }
         }
         helper.assertTrue(wrong.isEmpty(), "block items whose line is wrong: " + wrong);
-        for (String id : List.of("fabricator", "cloud_siphon", "backup_core", "kinetic_drive_base", "holo_projector")) {
+        for (String id : List.of("fabricator", "cloud_siphon", "backup_core", "kinetic_drive_base", "holo_projector", "rcs_thruster", "reaction_wheel_gyroscope", "solar_panel", "jump_drive")) {
             String key = "block.void_reclaimer." + id + ".tooltip";
             Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id(id));
             helper.assertTrue(item instanceof net.minecraft.world.item.BlockItem && lineOf(tooltip(item), key) != null, id + " shows no line " + key + ": " + tooltip(item));
         }
-        helper.assertTrue(shown >= 60, "only " + shown + " block items show a line, and the language holds at least 60");
+        helper.assertTrue(shown >= 68, "only " + shown + " block items show a line, and the language holds at least 68");
         helper.succeed();
     }
 

@@ -1714,6 +1714,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.crash.text", "That hit cost me. Slow down before I touch anything.");
         add("hint.void_reclaimer.hands_full.title", "No free hand");
         add("hint.void_reclaimer.hands_full.text", "Every hotbar slot is full, so my tool has no hand to work from. Clear one.");
+        add("hint.void_reclaimer.feeding.title", "Nothing falls here");
+        add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2816,5 +2818,14 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
+        // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
+        blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
+        blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
+        blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
+        blockLine("solar_tracker", "Turns a shaft by sunlight alone: a rotation source for space. It needs open sky above it and gives full power in deep space's sun.");
+        blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
+        blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
+        blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
+        blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
     }
 }
