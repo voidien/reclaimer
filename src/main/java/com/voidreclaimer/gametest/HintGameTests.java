@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.hint.HintData;
@@ -9,6 +10,7 @@ import com.voidreclaimer.hint.Hints;
 import com.voidreclaimer.network.HintPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -24,6 +26,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -178,6 +182,31 @@ public final class HintGameTests {
         Hints.check(player);
         helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true))), "told to take down a card whose time was up: " + sent);
         TestPlayers.stopRecording(player);
+        helper.succeed();
+    }
+
+    /**
+     * A tool fitted and every hotbar slot full brings the {@code hands_full} hint (n1122b-hand-full-hint): the tool has no empty hand to work
+     * from. A full hotbar with no tool does not, nor does a tool with one slot still empty.
+     */
+    @GameTest(template = "empty")
+    public static void aFullHotbarWithAToolFittedBringsItsHint(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 80, 96.5);
+        ResourceLocation hint = VoidReclaimer.id("hands_full");
+        onlyLeave(player, hint);
+        for (int slot = 0; slot < 9; slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.STICK));
+        }
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "a full hotbar with no tool brought " + Hints.showing(player));
+        TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+        player.getInventory().setItem(8, ItemStack.EMPTY);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "a tool with a slot still empty brought " + Hints.showing(player));
+        player.getInventory().setItem(8, new ItemStack(Items.STICK));
+        Hints.check(player);
+        helper.assertTrue(hint.equals(Hints.showing(player).id()), "a tool and a full hotbar did not bring the hint: " + Hints.showing(player));
+        helper.assertTrue(Hints.data(player).has(hint), "the hint was not remembered");
         helper.succeed();
     }
 

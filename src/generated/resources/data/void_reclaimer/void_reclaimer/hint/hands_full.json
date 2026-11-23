@@ -1,0 +1,4 @@
+{
+  "order": 70,
+  "when": "void_reclaimer:hands_full"
+}
