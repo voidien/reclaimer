@@ -54,6 +54,8 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         }
         // The one-pass line the showcase's exhibit builds for the frame, which factory_run_assembly runs.
         helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.getId(), "assembly_line", MachineScenes::assemblyLine);
+        // The whole belt line from a sheet to a payload, as the 11-23 playtest built it (n1123d-payload-line-blueprint).
+        helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.getId(), "payload_line", MachineScenes::payloadLine);
         helper.addStoryBoard(ModBlocks.SHIELD_PYLON.getId(), "shield_pylon", MachineScenes::shieldPylon);
         helper.addStoryBoard(ModBlocks.HULL_BATTERY.getId(), "hull_battery", MachineScenes::hullBattery);
         helper.addStoryBoard(ModBlocks.IRIS_HATCH.getId(), "iris_hatch", MachineScenes::irisHatch);
