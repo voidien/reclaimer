@@ -12,6 +12,7 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.weather.DebrisRock;
@@ -275,8 +276,9 @@ public final class BlackHoleLooseGameTests {
 
     /**
      * What the edge leaves alone inside it stays: a cow a player rides (the player's crossing decides for it), a body's mirror (the main
-     * body is the player's) and an item another mod carries ({@link CarriedEntities#FLAG}). An item beside them that nothing carries is
-     * taken, so they lie inside a working edge. They lie below the middle on -x +z, clear of the other tests' sides. The fourth case, one
+     * body is the player's), an item another mod carries ({@link CarriedEntities#FLAG}) and a railgun's Cargo Crate (named by the
+     * {@code black_hole_ignores} tag). An item beside them that nothing carries is taken, so they lie inside a working edge. They lie
+     * below the middle on -x +z, clear of the other tests' sides. The fifth case, one
      * in a ship's plot, has no test: a plot lies where Sable puts it, never by a black hole a test can choose.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
@@ -285,7 +287,7 @@ public final class BlackHoleLooseGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         double r = hole.edge();
         Vec3 p = hole.centre().add(-6, -(r - 6), 6);
-        for (Vec3 spot : List.of(p, p.add(2, 0, 0), p.add(-2, 0, 0), p.add(0, 0, 2))) {
+        for (Vec3 spot : List.of(p, p.add(2, 0, 0), p.add(-2, 0, 0), p.add(0, 0, 2), p.add(0, 0, -2))) {
             helper.assertTrue(spot.distanceTo(hole.centre()) < r - 1.0, "a test's spot is not inside the edge, " + r + " blocks out: "
                     + spot.distanceTo(hole.centre()));
         }
@@ -303,10 +305,15 @@ public final class BlackHoleLooseGameTests {
             space.addFreshEntity(carried);
             ItemEntity loose = new ItemEntity(space, p.x, p.y, p.z + 2, new ItemStack(Items.COAL), 0, 0, 0);
             space.addFreshEntity(loose);
+            // The tag's other member that has an entity: a railgun's Cargo Crate (datagen puts it in #void_reclaimer:black_hole_ignores).
+            CargoCrate crate = CargoCrate.make(space, p.add(0, 0, -2), Vec3.ZERO,
+                    List.of(new ItemStack(Items.IRON_INGOT, 4).save(space.registryAccess())), UUID.randomUUID(), null);
+            helper.assertTrue(crate != null, "the test's Cargo Crate was refused");
             Map<String, Entity> alone = new LinkedHashMap<>();
             alone.put("the cow a player rides", mount);
             alone.put("the body's mirror", mirror);
             alone.put("the item another mod carries", carried);
+            alone.put("a railgun's Cargo Crate (the tag)", crate);
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(loose.isRemoved(), "the edge did not take the item nothing carries"))
                     .thenIdle(10)
