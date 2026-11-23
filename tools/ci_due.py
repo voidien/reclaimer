@@ -12,6 +12,8 @@ the merge changes game code (so running it twice counts once). It prints one lin
 match on the changed lines, so it names the file and the word: a person decides whether it is real. A codec field counts as saved data
 (`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id, i004's hint times) has none of the NBT words,
 and on the last 100 merges these two words fired on 4, each a real save change.
+A changed line inside a block entity's getUpdateTag or handleUpdateTag is not saved data: what those send a client is never kept, though
+they name CompoundTag (the Payload Chamber's getUpdateTag once made "due now"). Chunk words still count there.
 
 --land counts again at the landing. tools/ship.sh counts against main as it was when it merged main in, minutes before
 tools/land.sh lands. A branch that landed between the two from the same main wrote the same "N+1" line, and git merges two
@@ -48,25 +50,62 @@ SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditio
 # that store something count there (the owner's idea n1117j-ci-due-payload: a payload's CompoundTag made it "due now").
 NOT_KEPT = re.compile(r"^src/main/java/com/voidreclaimer/(debug|network|client)/")
 STORED = re.compile(r"\b(SavedData|saveAdditional|loadAdditional|AttachmentType)\b")
-CHUNKS = re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
+# A block entity's client-sync methods (getUpdateTag, handleUpdateTag) name CompoundTag in their signature, but what they send a client is
+# never kept: a changed line inside one is not saved data (the owner's idea t1122b-ci-due-update-tag: the Payload Chamber's getUpdateTag
+# made "Full CI: due now" with saveAdditional and loadAdditional untouched). Chunk words still count there.
+SYNC_METHOD = re.compile(r"^(\s*)(?:@Override\s+)?(?:public|protected)\s[^=;]*\b(?:getUpdateTag|handleUpdateTag)\(")
+CHUNKS =re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
 
 
 def git(*args, env=None, given=None):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True, env=env, input=given).stdout
 
 
+def sync_spans(text):
+    """The line numbers (from 1) of each client-sync method a block entity declares (getUpdateTag, handleUpdateTag) in a Java file's
+    text: from its signature to the method's own closing brace, the first line after it indented as the signature is. A one-line
+    method is its own line."""
+    lines, spans = text.splitlines(), []
+    for i, line in enumerate(lines):
+        found = SYNC_METHOD.match(line)
+        if found:
+            end = i if line.rstrip().endswith(("}", ";")) else next(
+                (j for j in range(i + 1, len(lines)) if lines[j].rstrip() == found.group(1) + "}"), len(lines) - 1)
+            spans.append(range(i + 1, end + 2))
+    return spans
+
+
 def hits(base, head="HEAD"):
     """(file, word) for the first saved-data or chunk word in each changed game-code file."""
-    out, file, seen = [], None, set()
+    out, file, seen, spans = [], None, set(), {}
+    old_at = new_at = 0
     for line in git("diff", "--no-renames", "-U0", base, head, "--", "src/main").splitlines():
         if line.startswith("+++ ") or line.startswith("--- "):
             name = line[6:] if line[4:6] in ("a/", "b/") else None
             if name:
                 file = name
             continue
-        if not file or TESTS.search(file) or file in seen or line[:1] not in "+-":
+        hunk = HUNK.match(line)
+        if hunk:
+            old_at, new_at = int(hunk.group(1)), int(hunk.group(3))
             continue
-        saved = (STORED if NOT_KEPT.search(file) else SAVED).search(line)
+        if line[:1] not in ("+", "-"):
+            continue
+        # The line's own number, in the revision it belongs to: a removed line is in base, an added one in head.
+        if line[0] == "-":
+            number, rev = old_at, base
+            old_at += 1
+        else:
+            number, rev = new_at, head
+            new_at += 1
+        if not file or TESTS.search(file) or file in seen:
+            continue
+        if NOT_KEPT.search(file):
+            saved = STORED.search(line)
+        elif any(number in span for span in spans.setdefault((rev, file), sync_spans(show(rev, file)))):
+            saved = None  # a client-sync method changes what a client is sent, not what is saved
+        else:
+            saved = SAVED.search(line)
         found = saved or CHUNKS.search(line)
         if found:
             seen.add(file)
