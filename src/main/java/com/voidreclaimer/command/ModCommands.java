@@ -763,13 +763,35 @@ public final class ModCommands {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.no_box", name));
             return 0;
         }
-        var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, com.voidreclaimer.debug.TestScenes.origin(scene.get()), true)
-                : com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
-        player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
-        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
-        if ((scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
-            source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
+        // The player goes first and the scene is built once the chunks round it are loaded (idea t1122d-scene-arrive-first): built first, every
+        // ship it made was unloaded until the player's chunks came, and a scene that did something in its first ticks met none of them.
+        var which = scene.get();
+        net.minecraft.core.BlockPos origin = com.voidreclaimer.debug.TestScenes.origin(which);
+        Runnable build = () -> {
+            if (player.hasDisconnected()) {
+                return;
+            }
+            var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
+                    : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
+            player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
+            source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
+            if ((which == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || which == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
+                source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
+            }
+        };
+        java.util.function.BooleanSupplier chunks = () -> com.voidreclaimer.debug.SceneArrival.chunksLoaded(space, origin, com.voidreclaimer.debug.SceneArrival.radiusFor(which.id()));
+        boolean alreadyThere = chunks.getAsBoolean();
+        // A player who had to be moved waits a little longer than the chunks: the scene's old ships load after them, and are taken away only once they are back.
+        java.util.function.BooleanSupplier loaded = com.voidreclaimer.debug.SceneArrival.afterGrace(chunks, alreadyThere);
+        if (!alreadyThere) {
+            player.teleportTo(space, origin.getX() + 0.5, origin.getY() + 4, origin.getZ() + 0.5, player.getYRot(), player.getXRot());
+            source.sendSuccess(() -> Component.literal("Moved to the " + name + " scene: it is built when the chunks round it are loaded, and its old ships with them (" + com.voidreclaimer.debug.SceneArrival.GRACE_TICKS / 20 + " seconds more)"), false);
         }
+        com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), loaded, build, () -> {
+            if (!chunks.getAsBoolean()) {
+                source.sendFailure(Component.literal("The chunks round the " + name + " scene were not loaded after " + com.voidreclaimer.debug.SceneArrival.MOST_TICKS / 20 + " seconds: building it anyway"));
+            }
+        });
         return 1;
     }
 
