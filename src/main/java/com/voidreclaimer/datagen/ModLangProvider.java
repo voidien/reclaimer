@@ -1714,6 +1714,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.crash.text", "That hit cost me. Slow down before I touch anything.");
         add("hint.void_reclaimer.hands_full.title", "No free hand");
         add("hint.void_reclaimer.hands_full.text", "Every hotbar slot is full, so my tool has no hand to work from. Clear one.");
+        add("hint.void_reclaimer.feeding.title", "Nothing falls here");
+        add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2276,6 +2278,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.kind.tool", "Tool");
         add("body.void_reclaimer.kind.cosmetic", "Cosmetic");
         add("body.void_reclaimer.kind.utility", "Utility");
+        // The mark in an empty mount of each kind: two letters, no two alike (MountMarksTest).
+        add("body.void_reclaimer.kind.core.mark", "Cr");
+        add("body.void_reclaimer.kind.thruster.mark", "Th");
+        add("body.void_reclaimer.kind.storage.mark", "St");
+        add("body.void_reclaimer.kind.sensor.mark", "Sn");
+        add("body.void_reclaimer.kind.tool.mark", "Tl");
+        add("body.void_reclaimer.kind.cosmetic.mark", "Cm");
+        add("body.void_reclaimer.kind.utility.mark", "Ut");
 
         // ---- sections ----
         add(ModItems.DRONE_HULL.get(), "Drone Hull");
