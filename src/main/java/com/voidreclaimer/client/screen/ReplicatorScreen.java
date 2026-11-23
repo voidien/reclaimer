@@ -472,6 +472,22 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return pricing(recipe, minecraft.player).recipe();
     }
 
+    /**
+     * Whether Collect would move nothing: there is output, no open slot is empty and none holds the same item with room. The inventory's own
+     * two questions, which the body's locked rows already answer ({@code InventoryLockMixin}), so this agrees with what the server's add will do.
+     */
+    static boolean noRoomFor(net.minecraft.world.entity.player.Inventory inventory, List<ItemStack> output) {
+        if (output.isEmpty() || inventory.getFreeSlot() != -1) {
+            return false;
+        }
+        for (ItemStack stack : output) {
+            if (inventory.getSlotWithRemainingSpace(stack) != -1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     public void tick() {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -490,7 +506,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         assemblyButton.visible = tab == bodyTab;
         bodyPanel.show(tab == bodyTab);
         replicateButton.active = recipeTab && canReplicate(player, data);
-        collectButton.active = !data.buffer().isEmpty();
+        // With no room for any of it the button says so, where a press would do nothing and say nothing (n1122b-collect-full-says-so).
+        boolean full = noRoomFor(player.getInventory(), data.buffer());
+        collectButton.active = !data.buffer().isEmpty() && !full;
+        collectButton.setMessage(Component.translatable(full ? "replicator.void_reclaimer.collect.full" : "replicator.void_reclaimer.collect"));
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
         }

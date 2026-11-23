@@ -1238,6 +1238,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.replicate", "Replicate");
         add("replicator.void_reclaimer.replicate.tooltip", "Makes the chosen design. On a design in the list, %s chooses and makes it in one go.");
         add("replicator.void_reclaimer.collect", "Collect output");
+        add("replicator.void_reclaimer.collect.full", "Inventory full");
         add("commands.void_reclaimer.link.census", "Carried: %s items. Nearby, lying or in a Fabricator: %s items.");
         add("commands.void_reclaimer.link.census.changed", "Changed since the last count: %s");
         add("commands.void_reclaimer.link.census.same", "Nothing changed since the last count.");
