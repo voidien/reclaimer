@@ -52,14 +52,39 @@ public final class RingScene {
     public static final int HALF = 1;
     /** How far from the axis a vessel's keel runs, in blocks: the clamp's front, one past the clamp on the ring's outside. */
     public static final int KEEL = RADIUS + THICK + 1;
-    /** The most blocks the ring's assembly gathers: more than it has. */
-    private static final int BLOCKS = 4000;
     /** Half a vessel's keel, in blocks. */
     private static final int KEEL_HALF = 2;
     /** Radians a second squared times blocks that pull normal gravity, since {@code SpinGravity} divides it by 20 twice. */
     private static final double FULL = GravityField.NORMAL * 400.0;
     /** The ring's spin, in radians a second: its floor is pulled outward by normal gravity, and not more. */
     public static final double SPIN = Math.sqrt(FULL / RADIUS);
+
+    /**
+     * A ring's size: how far its floor is from the axis, in blocks, and the most blocks its assembly gathers (more than it has). The scene
+     * {@code ring} is {@link #RING}; {@code bigring} is {@link #BIG}, to see where the sweep's cost stops being small (the owner's yes of
+     * 2026-11-23, row t1122c-ring-choices: "Add a big ring too, and raise the assembly cap for it"). Both are built of the same names, so
+     * building one takes the other away.
+     */
+    public record Size(String id, int radius, int blocks) {
+        public static final Size RING = new Size("ring", RADIUS, 4000);
+        /** Twice the ring's radius, about four times the blocks of its wall (a cap of 8,000 is more than it has). */
+        public static final Size BIG = new Size("bigring", 79, 8000);
+
+        /** How far from the axis a vessel's keel runs: the clamp's front, one past the clamp on the ring's outside. */
+        public int keel() {
+            return radius + THICK + 1;
+        }
+
+        /** The ring's spin, in radians a second: its floor is pulled outward by normal gravity, and not more. */
+        public double spin() {
+            return Math.sqrt(FULL / radius);
+        }
+
+        /** How fast the floor goes, in blocks a second. */
+        public double floorSpeed() {
+            return spin() * radius;
+        }
+    }
 
     /**
      * Ticks the ring and its vessels run before the clamps take the vessels in and the ring starts to turn. Sable's own checks of a new
@@ -82,7 +107,7 @@ public final class RingScene {
      * A level's ring that is waiting: for the old ring to be gone before the new one is built at {@code rebuildAt} (when that is not null),
      * or to dock. The game time of its next step, and how many docking rounds it has had.
      */
-    private record Waiting(long due, int rounds, BlockPos rebuildAt, long awaySince) {}
+    private record Waiting(long due, int rounds, BlockPos rebuildAt, long awaySince, Size size) {}
 
     /** {@link Waiting#awaySince}: the ring has not been missing. */
     private static final long HERE = -1L;
@@ -107,14 +132,20 @@ public final class RingScene {
 
     /** Whether the ring has a block of its wall at {@code (x, y, z)} from its middle: the floor's {@code THICK} blocks outward, or a kerb. */
     public static boolean wall(int x, int y, int z) {
+        return wall(Size.RING, x, y, z);
+    }
+
+    /** {@link #wall(int, int, int)} for a ring of {@code size}. */
+    public static boolean wall(Size size, int x, int y, int z) {
+        int radius = size.radius();
         int out = x * x + z * z;
         if (Math.abs(y) > HALF) {
             return false;
         }
-        if (out >= RADIUS * RADIUS && out < (RADIUS + THICK) * (RADIUS + THICK)) {
+        if (out >= radius * radius && out < (radius + THICK) * (radius + THICK)) {
             return true;
         }
-        return Math.abs(y) == HALF && out >= (RADIUS - THICK) * (RADIUS - THICK) && out < RADIUS * RADIUS;
+        return Math.abs(y) == HALF && out >= (radius - THICK) * (radius - THICK) && out < radius * radius;
     }
 
     /**
@@ -122,40 +153,47 @@ public final class RingScene {
      * away now and is built {@link #SETTLE_TICKS} ticks later: ships assembled in the tick another is removed are pushed about by it.
      */
     public static TestScenes.View build(ServerLevel level, BlockPos origin) {
+        return build(level, origin, Size.RING);
+    }
+
+    /** {@link #build(ServerLevel, BlockPos)} for a ring of {@code size}; one that is looked at from as far as its radius is more than the ring's. */
+    public static TestScenes.View build(ServerLevel level, BlockPos origin, Size size) {
         boolean replacing = !ships(level).isEmpty() || WAITING.containsKey(level.dimension());
-        remove(level, origin);
+        remove(level, origin, size);
         if (replacing) {
-            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin, HERE));
+            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin, HERE, size));
         } else {
-            place(level, origin);
+            place(level, origin, size);
         }
-        return new TestScenes.View(Vec3.atCenterOf(origin).add(0, 90, 55), 180f, 60f);
+        double far = size.radius() / (double) RADIUS;
+        return new TestScenes.View(Vec3.atCenterOf(origin).add(0, 90 * far, 55 * far), 180f, 60f);
     }
 
     /** Puts the ring and its vessels at {@code origin}, and waits for them to settle before the clamps take the vessels in. */
-    private static void place(ServerLevel level, BlockPos origin) {
-        for (BlockPos at : BlockPos.betweenClosed(origin.offset(-RADIUS - THICK, -HALF, -RADIUS - THICK), origin.offset(RADIUS + THICK, HALF, RADIUS + THICK))) {
-            if (wall(at.getX() - origin.getX(), at.getY() - origin.getY(), at.getZ() - origin.getZ())) {
+    private static void place(ServerLevel level, BlockPos origin, Size size) {
+        int radius = size.radius();
+        for (BlockPos at : BlockPos.betweenClosed(origin.offset(-radius - THICK, -HALF, -radius - THICK), origin.offset(radius + THICK, HALF, radius + THICK))) {
+            if (wall(size, at.getX() - origin.getX(), at.getY() - origin.getY(), at.getZ() - origin.getZ())) {
                 level.setBlock(at, Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
         for (Direction side : SIDES) {
-            BlockPos clamp = origin.relative(side, RADIUS + THICK);
+            BlockPos clamp = origin.relative(side, radius + THICK);
             level.setBlock(clamp, ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, side), Block.UPDATE_ALL);
         }
-        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(origin.east(RADIUS), level, BLOCKS, null);
-        ServerSubLevel ring = SubLevelAssemblyHelper.assembleBlocks(level, origin.east(RADIUS), gathered.blocks(), gathered.boundingBox());
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(origin.east(radius), level, size.blocks(), null);
+        ServerSubLevel ring = SubLevelAssemblyHelper.assembleBlocks(level, origin.east(radius), gathered.blocks(), gathered.boundingBox());
         ring.setName(NAME);
         // The vessels stand in front of their clamps; the clamps take them in, and the ring starts to turn, once the ships have settled.
         for (int i = 0; i < SIDES.length; i++) {
-            vessel(level, origin, SIDES[i], i + 1);
+            vessel(level, origin, SIDES[i], i + 1, size);
         }
-        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null, HERE));
+        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null, HERE, size));
     }
 
     /** A keel of iron along the ring's edge, five long, with a Helm over its middle, its middle in front of the clamp at {@code side}. */
-    private static void vessel(ServerLevel level, BlockPos origin, Direction side, int number) {
-        BlockPos middle = origin.relative(side, KEEL);
+    private static void vessel(ServerLevel level, BlockPos origin, Direction side, int number, Size size) {
+        BlockPos middle = origin.relative(side, size.keel());
         Direction along = side.getClockWise();
         for (int step = -KEEL_HALF; step <= KEEL_HALF; step++) {
             level.setBlock(middle.relative(along, step), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
@@ -179,7 +217,7 @@ public final class RingScene {
             } else if (level.getGameTime() >= waiting.due()) {
                 if (waiting.rebuildAt() != null) {
                     WAITING.remove(key);
-                    place(level, waiting.rebuildAt());
+                    place(level, waiting.rebuildAt(), waiting.size());
                 } else {
                     dockOrWait(key, level, waiting);
                 }
@@ -200,14 +238,14 @@ public final class RingScene {
                 WAITING.remove(key);
                 VoidReclaimer.LOGGER.warn("ring scene: the ring was not loaded for {} ticks, so its vessels are not docked and it does not turn; stand near it and build it again", MAX_AWAY);
             } else {
-                WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds(), null, since));
+                WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds(), null, since, waiting.size()));
             }
         } else if (waiting.awaySince() != HERE) {
-            WAITING.put(key, new Waiting(now + SETTLE_TICKS, waiting.rounds(), null, HERE));
-        } else if (dockRound(level, ring, waiting.rounds())) {
+            WAITING.put(key, new Waiting(now + SETTLE_TICKS, waiting.rounds(), null, HERE, waiting.size()));
+        } else if (dockRound(level, ring, waiting.rounds(), waiting.size())) {
             WAITING.remove(key);
         } else {
-            WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds() + 1, null, HERE));
+            WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds() + 1, null, HERE, waiting.size()));
         }
     }
 
@@ -225,7 +263,7 @@ public final class RingScene {
      * One round of docking: the first clamp of the ring that has no vessel and finds one takes it in, one clamp a round. When every clamp
      * holds a vessel, or {@link #MAX_ROUNDS} rounds have gone by, the ring is set turning. Returns whether that is done.
      */
-    private static boolean dockRound(ServerLevel level, ServerSubLevel ring, int rounds) {
+    private static boolean dockRound(ServerLevel level, ServerSubLevel ring, int rounds, Size size) {
         List<DockingClampBlockEntity> open = new ArrayList<>();
         for (BlockPos block : Ships.blocksOf(level, ring)) {
             if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && !clamp.isDocked()) {
@@ -248,7 +286,7 @@ public final class RingScene {
         if (left > 0) {
             VoidReclaimer.LOGGER.warn("ring scene: {} clamps did not take a vessel in after {} rounds: {}; {}", left, rounds + 1, missed, where(level, ring, open));
         }
-        ShipSpeed.spin(ring, new Vec3(0.0, Math.toDegrees(SPIN), 0.0));
+        ShipSpeed.spin(ring, new Vec3(0.0, Math.toDegrees(size.spin()), 0.0));
         return true;
     }
 
@@ -296,13 +334,13 @@ public final class RingScene {
                 .map(ship -> (ServerSubLevel) ship).toList();
     }
 
-    private static void remove(ServerLevel level, BlockPos origin) {
+    private static void remove(ServerLevel level, BlockPos origin, Size size) {
         WAITING.remove(level.dimension());
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         for (ServerSubLevel ship : ships(level)) {
             container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         }
-        int reach = RADIUS + THICK + 4;
+        int reach = size.radius() + THICK + 4;
         for (BlockPos at : BlockPos.betweenClosed(origin.offset(-reach, -HALF - 2, -reach), origin.offset(reach, HALF + 3, reach))) {
             if (!level.getBlockState(at).isAir()) {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
