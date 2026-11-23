@@ -116,6 +116,39 @@ grep -q "landed bad-note" <<< "$out" && fail "a refused note landed: $out"
 printf '## A: done\n- A.\n\n## Ideas for the owner\n- An idea.\n' > docs/progress/bad.md
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "a ship with the note fixed: $out"
 grep -q "landed bad-note" <<< "$out" || fail "the fixed note lands: $out"
+
+# Only the fold writes PROGRESS.md (idea t1122d-ship-guards-progress): a branch that edits it by hand is stopped, with the way out said;
+# a branch that removes the notes it folds, adds an entry (a note copied in and folded in the same branch) or says SHIP_PROGRESS_MEANT=1 lands.
+git checkout -q main && git merge -q --ff-only origin/main
+printf '## An entry (2026-11-01, `first`)\n- Said.\n' > PROGRESS.md
+mkdir -p docs/progress && printf '## A pending note\n- Said.\n' > docs/progress/pending.md
+g add -A && g commit -qm "a folded entry and a note waiting" && git push -q origin HEAD:main
+git checkout -q -b hand origin/main
+echo '- A look added afterwards.' >> PROGRESS.md
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) && fail "a hand edit of PROGRESS.md went on: $out"
+grep -q "edits PROGRESS.md and is not a fold" <<< "$out" || fail "the PROGRESS.md check says why: $out"
+grep -q "SHIP_PROGRESS_MEANT=1" <<< "$out" || fail "the PROGRESS.md check says the way out: $out"
+grep -q "landed hand" <<< "$out" && fail "a hand edit of PROGRESS.md landed"
+out=$(SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a meant edit of PROGRESS.md: $out"
+grep -q "landed hand" <<< "$out" || fail "a meant edit of PROGRESS.md lands: $out"
+git checkout -q -b hand-note origin/main
+echo '- A look added afterwards.' >> PROGRESS.md
+printf '## A new note\n- Said.\n' > docs/progress/new.md
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) && fail "a hand edit with a new note beside it went on (only a removed note says fold): $out"
+grep -q "landed hand-note" <<< "$out" && fail "a hand edit with a new note beside it landed"
+git checkout -q -b notes-only origin/main
+echo '- Said.' >> docs/progress/pending.md
+out=$(bash tools/ship.sh "q" "Q" ../body.md 2>&1) || fail "a note edit, PROGRESS.md untouched: $out"
+grep -q "landed notes-only" <<< "$out" || fail "a note edit lands: $out"
+git checkout -q -b folded origin/main
+echo '- The fold wrote this.' >> PROGRESS.md
+git rm -q docs/progress/pending.md
+out=$(bash tools/ship.sh "f" "F" ../body.md 2>&1) || fail "a fold that removes its note: $out"
+grep -q "landed folded" <<< "$out" || fail "a fold that removes its note lands: $out"
+git checkout -q -b entry origin/main
+printf '\n## Another entry (2026-11-02, `second`)\n- Said.\n' >> PROGRESS.md
+out=$(bash tools/ship.sh "e" "E" ../body.md 2>&1) || fail "a branch that adds an entry: $out"
+grep -q "landed entry" <<< "$out" || fail "a branch that adds an entry lands: $out"
 git checkout -q uncounted
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay. The stand-in fold reads no note.
