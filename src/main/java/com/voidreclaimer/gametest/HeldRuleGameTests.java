@@ -541,6 +541,60 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * A body held on a deck steps up onto the world's block beside it ({@code Holds.worldSweep}, the step the known issue "the step where the
+     * world's blocks are beside a deck is untested" named): a pig walking off an unturned deck's east edge onto a world slab flush against it,
+     * half a block above the deck's top and so within a pig's step (0.6), climbs onto the slab and stands on it, its feet half a block above the
+     * deck's plane. Without the step it would stop at the slab's face, a foot short of the deck's edge.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_step_beside_deck")
+    public static void aHeldPigStepsUpOntoTheWorldsSlabBesideItsDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(580_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> {});
+            // Three slabs deep and three wide, flush against the deck's east edge, their tops half a block above the deck's: placed after the
+            // deck is assembled, so they are the world's and not the ship's.
+            Vec3 edge = deck.world(deck.local(3.5, 0.0, 0.0));
+            java.util.List<BlockPos> slabs = new java.util.ArrayList<>();
+            for (int x = 0; x < 3; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    BlockPos at = BlockPos.containing(edge.x + 0.5 + x, edge.y + 0.5, edge.z + z);
+                    slabs.add(at);
+                    space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState(), 3);
+                }
+            }
+            helper.runAfterDelay(5, () -> {
+                Entity pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(2.0, 0.3, 0.0));
+                helper.runAfterDelay(20, () -> {
+                    Hold hold = Holds.of(pig);
+                    boolean settled = hold != null && hold.grounded && Math.abs(deck.above(pig)) < 0.02;
+                    if (hold != null) {
+                        hold.walk = new Vec3(0.1, 0.0, 0.0);
+                    }
+                    helper.runAfterDelay(30, () -> {
+                        Hold now = Holds.of(pig);
+                        double above = now == null ? Double.NaN : deck.above(pig);
+                        double along = now == null ? Double.NaN : now.feet.x - deck.top().x;
+                        String facts = String.format(Locale.ROOT, "settled on the deck first %s, held %s, standing %s, %.3f along the deck (its edge at 3.5) and %.3f above it "
+                                + "(the slabs' tops at 0.5)", settled, now != null, now != null && now.grounded, along, above);
+                        VoidReclaimer.LOGGER.info("World step beside a deck: {}", facts);
+                        if (now != null) {
+                            Holds.release(pig);
+                        }
+                        pig.discard();
+                        slabs.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                        deck.remove(space);
+                        helper.assertTrue(settled, "the pig did not settle on the deck before it walked: " + facts);
+                        helper.assertTrue(now != null && now.grounded && along > 3.6, "the pig did not walk off the deck onto the slabs: " + facts);
+                        helper.assertTrue(Math.abs(above - 0.5) < 0.05, "the pig did not climb onto the slabs: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** A running Gravity Generator at {@code at} with a point field reaching 8 blocks: for {@link HeldDecks#build}'s {@code extra}. */
     private static void pointGenerator(ServerLevel level, BlockPos at) {
         HeldDecks.generatorOn(level, at, BlockPos.ZERO, 8);
