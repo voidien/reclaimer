@@ -37,9 +37,11 @@
 - A Solar Tracker's network gained one tracker's stress at every load of the world (`tracker-load-capacity`).
 - The Body tab's "Queue in the Replicator" row named a frame's kit as its first part (`queue-row-kits`).
 
+**Rows on the Running page:** the two fixes' choices, and one row for each idea below (`n1123c-*`).
+
 **Known issues (each also a line in `docs/known-issues.md`):**
 - A world saved before `tracker-load-capacity` keeps the stress its tracker networks had gained until each tracker is picked up and placed again. `vrstar1` has 1,280 SU on its Mk I network and 4,096 on its Mk II's.
-- A block cannot be placed in open space: a right-click with Scaffold at nothing does nothing, so a ring has to grow out from a rock or a machine. The Scaffold's own text says only "Place them by hand or build with them using the Nanite Swarm".
+- A block cannot be placed in open space: a right-click with Scaffold at nothing does nothing, so a ring has to grow out from a rock or a machine. The Scaffold's own text says only "Place them by hand or build with them using the Nanite Swarm". This is the owner's Later of 2026-11-22 (`n1121b-place-in-space`, a line that says how); a second way seen here would be to set the block at arm's length when the click meets nothing.
 - The Spout casts a Quartz Wafer whenever its Depot is empty and it holds 250 mB of Liquid Silicon, so taking a half-made payload off the Depot with an empty hand casts the silicon meant for its fill. A click with an item in hand swaps, which keeps the Depot full.
 - A click on the middle of a Basin's side, or on a Deployer's filter slot, lands on Create's filter slot: it sets a filter, the item stays in the hand, and nothing says why. `basin-click`'s put works from the rim.
 - An assembled Launch Controller is hard to find: from the pad's side the camera is inside the model and Jade says "Launch Pad". It is reached from behind, beside its shaft.
@@ -50,7 +52,6 @@
 
 ## Ideas for the owner
 
-- (n1123c-scaffold-in-space) **Place a Scaffold in open space.** When a right-click with a Scaffold meets nothing, set it at arm's length. Today the first block of anything has to touch a rock or a machine, and nothing says so.
 - (n1123c-pad-click-loads) **A payload clicked on any Launch Pad block loads its controller.** The controller is one block of 225 and hard to find once the model draws; the pad is what a player sees.
 - (n1123c-filter-slot-hint) **Say when Create's filter slot took the click.** On a Basin or Deployer in deep space, either our hand feeding wins over the filter slot, or a line says "Filter set" so the player knows where the click went.
 - (n1123c-cast-wants-a-mold) **Cast a wafer only when asked.** The Spout casting onto any empty Depot eats silicon meant for a fill. A mold item on the Depot, or a mode on the Spout, would make casting a choice.
