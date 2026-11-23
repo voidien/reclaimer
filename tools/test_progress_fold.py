@@ -107,6 +107,18 @@ class Fold(unittest.TestCase):
         for line in progress.splitlines():
             self.assertIn(line, out)
 
+    def test_a_closes_line_finds_an_idea_a_later_note_of_the_same_fold_brings(self):
+        out = fold(PROGRESS, ["## A: done\n- Built.\n- Closes: n1123c-late\n", "## B: done\n- b\n\n## Ideas for the owner\n- (n1123c-late) Comes later.\n- (n1123c-stays) Stays.\n"],
+                   warn=self.fail)
+        ideas = out[out.index("## Ideas"):out.index("## Decisions")]
+        self.assertEqual("## Ideas for the owner\nIntro.\n- Old idea.\n- (n1123c-stays) Stays.\n\n", ideas)
+        self.assertIn("## A: done\n- Built.\n- Closes: n1123c-late\n  - Closed idea, word for word: (n1123c-late) Comes later.\n\n## B: done\n- b\n", out)
+
+    def test_a_closes_line_finds_an_idea_of_its_own_note(self):
+        out = fold(PROGRESS, ["## A: done\n- Closes: n1123c-own\n\n## Ideas for the owner\n- (n1123c-own) Raised and built in one PR.\n"], warn=self.fail)
+        self.assertNotIn("n1123c-own", out[out.index("## Ideas"):out.index("## Decisions")])
+        self.assertIn("Closed idea, word for word: (n1123c-own) Raised and built in one PR.", out)
+
     def test_fragments_keep_their_order(self):
         out = fold(PROGRESS, ["## A\n- a\n", "## B\n- b\n"])
         self.assertLess(out.index("## A"), out.index("## B"))
