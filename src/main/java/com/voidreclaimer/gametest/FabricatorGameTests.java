@@ -1432,6 +1432,53 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * What the screen names is what is spent (n1123d-pay-says-which): for a Circuit with a brass sheet in the chest and a Plate in the
+     * pockets, the plate input's share is the brass sheet, a stand-in the line names, and the job then takes that sheet; with the Plate
+     * alone left, the share is the Plate and there is no stand-in to name. An input one item pays never names one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTaggedInputNamesTheStandInItWillTake(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(283_600, 80, 0);
+        var plate = com.voidreclaimer.registry.ModMaterials.PLATE.get();
+        var brassSheet = com.simibubi.create.AllItems.BRASS_SHEET.get();
+        withFabricator(helper, pos, List.of(new ItemStack(plate), new ItemStack(Items.REDSTONE, 8), new ItemStack(Items.QUARTZ, 4)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(40, 40, 0, 0));
+            var chest = chestWith(level, pos.east(), new ItemStack(brassSheet));
+            var recipe = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/circuit")).value();
+            int plateInput = -1;
+            for (int i = 0; i < recipe.inputs().size(); i++) {
+                if (recipe.inputs().get(i).ingredient().test(new ItemStack(plate))) {
+                    plateInput = i;
+                }
+            }
+            helper.assertTrue(plateInput >= 0, "the circuit takes no plate any more: " + recipe.inputs());
+            var plateIngredient = recipe.inputs().get(plateInput).ingredient();
+            var pool = Fabricator.pool(player, fabricator);
+            var takes = Fabricator.ownTakes(pool.stacks(), pool.storageSlots(), recipe);
+            var named = Fabricator.standIns(plateIngredient, takes.get(plateInput));
+            helper.assertTrue(takes.size() == recipe.inputs().size() && named.size() == 1 && named.get(0).is(brassSheet) && named.get(0).getCount() == 1,
+                    "with a brass sheet in the chest and a Plate in the pockets the plate input names " + named + " (want 1 brass sheet), of " + takes);
+            for (int i = 0; i < recipe.inputs().size(); i++) {
+                if (recipe.inputs().get(i).ingredient().getItems().length == 1) {
+                    helper.assertTrue(Fabricator.standIns(recipe.inputs().get(i).ingredient(), takes.get(i)).isEmpty() && !takes.get(i).isEmpty(),
+                            "an input one item pays names a stand-in, or takes nothing: " + takes.get(i));
+                }
+            }
+            Result queued = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
+            helper.assertTrue(queued == Result.QUEUED && held(chest, brassSheet) == 0 && carried(player, plate) == 1,
+                    "the job took what was named: " + queued + ", brass sheets left " + held(chest, brassSheet) + " (want 0), Plates " + carried(player, plate) + " (want 1)");
+            pool = Fabricator.pool(player, fabricator);
+            takes = Fabricator.ownTakes(pool.stacks(), pool.storageSlots(), recipe);
+            helper.assertTrue(takes.get(plateInput).size() == 1 && takes.get(plateInput).get(0).is(plate)
+                            && Fabricator.standIns(plateIngredient, takes.get(plateInput)).isEmpty(),
+                    "with the Plate alone the plate input takes " + takes.get(plateInput) + " and names "
+                            + Fabricator.standIns(plateIngredient, takes.get(plateInput)) + " (want the Plate, and nothing named)");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
     /** With {@code fabricator.storageLinks} off, a touching chest is ignored. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_no_storage")
     public static void aFabricatorIgnoresStorageWhenLinksAreOff(GameTestHelper helper) {

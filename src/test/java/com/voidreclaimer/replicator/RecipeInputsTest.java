@@ -155,6 +155,32 @@ class RecipeInputsTest {
     }
 
     @Test
+    void sharesAreWhatAPlanSpendsInputByInputAndWhatThereIsForAShortOne() {
+        // Iron stands for our Plate, gold for a brass sheet; the first slot is a Fabricator's storage.
+        SizedIngredient plate = new SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT), 2);
+        SizedIngredient gold = SizedIngredient.of(Items.GOLD_INGOT, 1);
+        List<ItemStack> slots = inventory(new ItemStack(Items.GOLD_INGOT, 2), new ItemStack(Items.IRON_INGOT, 5));
+        List<List<ItemStack>> shares = RecipeInputs.shares(slots, List.of(gold, plate), 1);
+        assertEquals(2, shares.size());
+        assertEquals(List.of("1 gold_ingot"), shares.get(0).stream().map(RecipeInputsTest::said).toList(), "the gold input takes the storage's gold");
+        assertEquals(List.of("1 gold_ingot", "1 iron_ingot"), shares.get(1).stream().map(RecipeInputsTest::said).toList(),
+                "the plate input takes the storage's last gold before the pockets' iron");
+        RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(gold, plate), 1);
+        assertNotNull(plan);
+        assertEquals(plan.items().stream().map(RecipeInputsTest::said).toList(),
+                shares.stream().flatMap(List::stream).map(RecipeInputsTest::said).toList(), "the shares together are the plan's items");
+        assertEquals(2, slots.get(0).getCount(), "nothing is changed");
+
+        List<List<ItemStack>> shortOf = RecipeInputs.shares(inventory(new ItemStack(Items.GOLD_INGOT, 1)), List.of(plate, SizedIngredient.of(Items.STICK, 1)), 0);
+        assertEquals(List.of("1 gold_ingot"), shortOf.get(0).stream().map(RecipeInputsTest::said).toList(), "a short input lists what there is");
+        assertTrue(shortOf.get(1).isEmpty(), "and an input with nothing lists nothing");
+    }
+
+    private static String said(ItemStack stack) {
+        return stack.getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+    }
+
+    @Test
     void anInputOneItemPaysStillTakesTheFirstSlot() {
         List<ItemStack> slots = inventory(new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.IRON_INGOT, 5));
         RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(SizedIngredient.of(Items.IRON_INGOT, 2)));

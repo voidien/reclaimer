@@ -40,6 +40,29 @@ public final class DysonTiers {
         return satellites > 0 ? 1 : 0;
     }
 
+    /**
+     * What a tier asks for, counted in launches: {@code have} of {@code need}, satellites for tiers 1 and 2 and truss modules for 3 and
+     * 4. {@code have} never passes {@code need}. For the objective's line and bar, which stood at half from the first launch while they
+     * counted tiers (the owner's yes of 2026-11-23, row n1123d-objective-bar-launches).
+     */
+    public record Toward(long have, long need, boolean trusses) {
+        public float share() {
+            return need <= 0 ? 1f : clamp01(have / (float) need);
+        }
+    }
+
+    /** The launches toward {@code tier} (1 to 4; anything lower asks for nothing). */
+    public static Toward toward(int tier, long satellites, long trusses, long latticeStart, long shellTotal) {
+        long start = Math.max(1, latticeStart);
+        long total = Math.max(start, shellTotal);
+        if (tier >= 3) {
+            long need = tier >= 4 ? total : start;
+            return new Toward(Math.max(0, Math.min(trusses, need)), need, true);
+        }
+        long need = tier == 2 ? SWARM_TIER_1_MAX + 1 : tier == 1 ? 1 : 0;
+        return new Toward(Math.max(0, Math.min(satellites, need)), need, false);
+    }
+
     public static float swarmDensity(long satellites) {
         return clamp01(satellites / (float) SWARM_FULL);
     }

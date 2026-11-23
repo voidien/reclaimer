@@ -47,7 +47,7 @@ public final class ObjectivesSync {
             }
         };
         var context = Replicator.context(player, Replicator.data(player));
-        return Objectives.next(Milestones.all(access), context, names, Objectives.SHOWN).stream()
+        return Objectives.next(Milestones.all(access), context, names, Objectives.SHOWN, com.voidreclaimer.dyson.DysonSphereData.of(player.serverLevel())).stream()
                 .map(objective -> new ObjectivesPayload.Entry(Milestones.title(access, objective.key()), Milestones.hint(access, objective.key()),
                         objective.share(), objective.line()))
                 .toList();
