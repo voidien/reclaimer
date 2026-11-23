@@ -25,11 +25,13 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * Feeding another mod's machine by hand. In deep space nothing falls, so an item thrown at Create's Basin floats beside it, and Q
  * rolls a flying body rather than dropping anything. A right-click with an item on a block of {@code #void_reclaimer:fed_by_click}
  * puts the held stack into that block's item handler instead (the owner's answer of 2026-11-23, n1122a-drop-while-flying). Create's
- * Basin is in the tag; a pack adds its own.
+ * Basin and its belt are in the tag (the belt by the owner's answer of the same day, n1123d-belt-hand-feed: a belt took no item from a
+ * click, so a line could only start from a container with a funnel); a pack adds its own.
  *
  * <p>What the block already does with a click stays its own: a sneaking click, a fluid container (a bucket fills or empties a Basin),
  * an item Create can empty or fill (a bottle), and anything in {@code #void_reclaimer:kept_in_hand} (a wrench, the sponge that
- * empties a Basin) all go on to the block as before.
+ * empties a Basin) all go on to the block as before. So does an item in the block's own list, {@link ModTags#keptInHandAt}: a belt
+ * keeps its shaft, its casings, its dyes and the Mechanical Belt item that joins or shortens it.
  *
  * <p>A fluid container on a block of {@code #void_reclaimer:filled_by_click} pours into its tank or fills from it: Create's Spout,
  * which takes no bucket of its own, so Liquid Silicon had to be piped to it (n1122b-spout-bucket).
@@ -52,10 +54,14 @@ public final class HandFeeding {
             pour(event);
             return;
         }
-        if (!state.is(ModTags.FED_BY_CLICK) || staysInHand(level, stack)) {
+        if (!state.is(ModTags.FED_BY_CLICK) || staysInHand(level, stack) || stack.is(ModTags.keptInHandAt(state.getBlock()))) {
             return;
         }
         IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, event.getFace());
+        if (items == null && event.getFace() != Direction.UP) {
+            // Create's belt gives its handler to its top and its open sides only: a click on its end or underside feeds it through the top.
+            items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
+        }
         if (items == null || ItemHandlerHelper.insertItem(items, stack, true).getCount() == stack.getCount()) {
             return;
         }

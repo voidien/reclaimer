@@ -78,6 +78,14 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         // Never put into a machine fed by click (machine/HandFeeding): the block has its own use for them in the hand.
         tag(ModTags.KEPT_IN_HAND).add(net.minecraft.world.item.Items.SPONGE)
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
+        // Create's belt has its own use for these in the hand: a shaft and a casing go into it, a dye colours it, the Mechanical Belt
+        // item joins or shortens it. A Basin takes them all as ingredients, so the list is the belt's alone (ModTags.keptInHandAt).
+        tag(ModTags.keptInHandAt(com.simibubi.create.AllBlocks.BELT.get()))
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "dyes"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "shaft"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "belt_connector"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "andesite_casing"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "brass_casing"));
         tag(ModTags.BODY_BLUEPRINTS).add(ModItems.BODY_BLUEPRINT.get());
         tag(ModTags.SAVES_BLUEPRINTS).addOptional(net.minecraft.resources.ResourceLocation.parse("create:empty_schematic"));
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());

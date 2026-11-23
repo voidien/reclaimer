@@ -80,10 +80,86 @@ public class HandFeedingGameTests {
             helper.assertTrue(held(level, pos) == 3 && player.getMainHandItem().isEmpty(), "the Dropper holds " + held(level, pos) + " of the 3 nuggets");
             click(player, level, pos.east(3), new ItemStack(Items.IRON_NUGGET, 3));
             helper.assertTrue(held(level, pos.east(3)) == 0, "a Dispenser, in no tag, was fed " + held(level, pos.east(3)));
+            // A block's own list (ModTags.keptInHandAt): the test pack's kept_in_hand/minecraft/dropper names the stick.
+            click(player, level, pos, new ItemStack(Items.STICK, 2));
+            helper.assertTrue(held(level, pos) == 3 && player.getMainHandItem().getCount() == 2, "a stick, in the Dropper's own kept-in-hand tag, was fed: the Dropper holds "
+                    + held(level, pos) + " (want 3)");
             player.closeContainer();
             TestPlayers.remove(player);
             helper.succeed();
         });
+    }
+
+    /**
+     * A right-click with an item puts it on a Create belt (n1123d-belt-hand-feed), a real belt made as the Mechanical Belt item makes
+     * one: the whole stack is on the belt and the hand is empty. The belt's own clicks stay: a dye and a shaft are never put on it
+     * as items, and a sneaking click puts nothing on it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClickPutsTheHeldStackOnABelt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(687_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (int x = 0; x <= 3; x++) {
+                level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
+            }
+            var shaft = AllBlocks.SHAFT.getDefaultState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.Z);
+            level.setBlock(pos, shaft, 3);
+            level.setBlock(pos.east(3), shaft, 3);
+            com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem.createBelts(level, pos, pos.east(3));
+            BlockPos middle = pos.east(1);
+            helper.assertTrue(level.getBlockEntity(middle) instanceof com.simibubi.create.content.kinetics.belt.BeltBlockEntity, "no belt was made: " + level.getBlockState(middle));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 0.5);
+
+            player.setShiftKeyDown(true);
+            clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
+            player.setShiftKeyDown(false);
+            helper.assertTrue(onBelt(level, middle).isEmpty() && player.getMainHandItem().getCount() == 5, "a sneaking click put " + onBelt(level, middle) + " on the belt");
+
+            clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 5 nuggets on the belt left the hand holding " + player.getMainHandItem());
+            // The belt takes what it is given into its row on its own next tick.
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("5 iron_nugget")),
+                        "a click with 5 nuggets on the belt: the belt carries " + onBelt(level, middle) + " (want 5 iron_nugget)");
+                // The belt's underside gives no handler: a click there feeds it through its top.
+                click(player, level, pos.east(2), Direction.DOWN, new ItemStack(Items.GOLD_NUGGET, 3));
+                helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 3 gold nuggets on the belt's underside left the hand holding " + player.getMainHandItem());
+                clickTop(player, level, pos.east(2), new ItemStack(Items.RED_DYE, 2));
+                clickTop(player, level, pos.east(2), new ItemStack(AllBlocks.SHAFT.asStack().getItem(), 2));
+                helper.runAfterDelay(4, () -> {
+                    helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("3 gold_nugget", "5 iron_nugget")),
+                            "after a click on the underside, a dye and a shaft the belt carries " + onBelt(level, middle) + " (want 3 gold_nugget and 5 iron_nugget)");
+                    for (int x = 0; x <= 3; x++) {
+                        level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    for (var dropped : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) {
+                        dropped.discard();
+                    }
+                    TestPlayers.remove(player);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Everything the belt through {@code pos} carries, as "count item". */
+    private static java.util.List<String> onBelt(ServerLevel level, BlockPos pos) {
+        var belt = ((com.simibubi.create.content.kinetics.belt.BeltBlockEntity) level.getBlockEntity(pos)).getControllerBE();
+        return belt.getInventory().getTransportedItems().stream()
+                .map(carried -> carried.stack.getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(carried.stack.getItem()).getPath())
+                .sorted().toList();
+    }
+
+    private static InteractionResult clickTop(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack stack) {
+        return click(player, level, pos, Direction.UP, stack);
+    }
+
+    private static InteractionResult click(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(face.getStepX() * 0.4, face.getStepY() * 0.4, face.getStepZ() * 0.4), face, pos, false);
+        return player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit);
     }
 
     /**
