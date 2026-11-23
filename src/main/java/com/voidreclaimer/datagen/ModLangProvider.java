@@ -1620,6 +1620,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.pair_hint", "Shift-click: both sides");
         add("body.void_reclaimer.can_queue", "Queue in the Replicator:");
         add("body.void_reclaimer.click_queue", "Click to queue in the Replicator");
+        add("body.void_reclaimer.click_queue_kit", "Click to queue the %s: %s parts");
         add("assembly.void_reclaimer.stat.mass", "Mass");
         add("assembly.void_reclaimer.stat.budget", "Mass budget");
         add("assembly.void_reclaimer.stat.acceleration", "Acceleration");
