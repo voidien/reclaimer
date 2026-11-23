@@ -40,6 +40,13 @@ out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a ship with a fault s
 grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to put it back: $out"
 [ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
 rm .fault-backup.json c.txt
+# The copy of src/generated a datagen fault keeps is a fault that may still be in too (tools/fault.py, idea t1122b-fault-datagen).
+git checkout -q -b faulted-datagen origin/main
+echo g > g.txt
+mkdir .fault-generated
+out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) && fail "a ship with a datagen fault's copy still there went on: $out"
+grep -q "fault.py --restore" <<< "$out" || fail "a datagen fault's copy still there says how to put it back: $out"
+rmdir .fault-generated && rm g.txt
 
 # Player text with no client-look line in the note is warned about, and still lands (owner, 2026-11-16, b1116-client-look).
 git checkout -q -b words origin/main
