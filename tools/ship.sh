@@ -7,6 +7,8 @@
 #   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
+#   SHIP_PROGRESS_MEANT=1 tools/ship.sh ...   says a hand edit of PROGRESS.md is meant: a branch that edits it and removes no note and adds no
+#                                     entry is not a fold, and is refused without this
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
 # It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address, or whose
@@ -83,6 +85,21 @@ ship() {
     if [ -n "$notes" ] && ! python3 tools/progress_fold.py --check $notes; then
         echo "Fix the note's headings (docs/progress/README.md) and ship again. The commit was made; nothing was merged or pushed." >&2
         exit 1
+    fi
+    # Only the fold writes PROGRESS.md (HANDOFF.md, "Docs"; owner's rule, idea t1122d-ship-guards-progress): a hand edit of a folded entry once
+    # passed every check and was flagged only afterwards by a hook one session runs. A fold shows in the branch's diff by the notes it removes,
+    # or by an entry it adds (a note copied in and folded in the same branch leaves no removed file), or SHIP_FOLD=1 says it is one.
+    if [ -z "${SHIP_PROGRESS_MEANT:-}" ] && [ -z "${SHIP_FOLD:-}" ] && [ -n "$(git diff --name-only origin/main...HEAD -- PROGRESS.md)" ]; then
+        local folded entry
+        folded=$(git diff --name-only --diff-filter=D origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+        entry=$(git diff -U0 origin/main...HEAD -- PROGRESS.md | grep -E '^\+## .*\(20[0-9]{2}-[0-9]{2}-[0-9]{2}, `[A-Za-z0-9_-]+`\)' || true)
+        if [ -z "$folded" ] && [ -z "$entry" ]; then
+            echo "This branch edits PROGRESS.md and is not a fold: only python3 tools/progress_fold.py writes it, from the notes in docs/progress" >&2
+            echo "(HANDOFF.md, \"Docs\"). Put the news in docs/progress/<slug>.md instead (a client look that came after a merge too: its own note)," >&2
+            echo "or fold the notes in this branch, which removes them. If a hand edit is meant (pruning the owner's lists, say), run it again" >&2
+            echo "with SHIP_PROGRESS_MEANT=1. The commit was made; nothing was merged or pushed." >&2
+            exit 1
+        fi
     fi
     # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
     # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
