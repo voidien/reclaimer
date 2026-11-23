@@ -1302,6 +1302,10 @@ public final class ModCommands {
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "on")))
                                 .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "off")))
                                 .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "clear"))))
+                        .then(Commands.literal("look")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3())
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugLook.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos")))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
