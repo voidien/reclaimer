@@ -10,7 +10,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Art and Ponder
 
 - ~~(n1119m-walk-poses) **Walk and run poses for walkers** (the owner, 2026-11-19, the ideas page): The Mech model's `menace_walk` and `menace_run` animations are unused.~~ **Built (2026-11-20, `walk-poses`):** a body on the ground that is going somewhere on its own legs walks, or runs while sprinting, in the rig's `menace_walk` and `menace_run` (`BodyLook.Pose.WALK` and `RUN`; the Mech's and the Colossus's rigs); in the air or in deep space it flies as before; see docs/progress/walk-poses.md.
-- (n1121b-tracker-mk2-look) **Tell the Solar Tracker and its Mk II apart** (the owner, 2026-11-22, the Running page: Build it): The two have their own texture names but look the same plain box in play, with the same Jade icon, so in a build of both only the goggles' SU tells them apart. A brass trim, a second sail or a different icon for the Mk II would do.
 
 ### Balance, design and lore
 
