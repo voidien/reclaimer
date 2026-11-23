@@ -1732,6 +1732,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.hands_full.text", "Every hotbar slot is full, so my tool has no hand to work from. Clear one.");
         add("hint.void_reclaimer.feeding.title", "Nothing falls here");
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
+        add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
+        add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2043,6 +2045,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
         add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
         add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
+        add("void_reclaimer.ponder.truss_line.header", "Making Dyson Shell Truss Modules on Two Belts");
+        add("void_reclaimer.ponder.truss_line.text_1", "A Dyson Shell Truss Module takes three rounds of four steps. With a Solar Tracker after each Spout that is fifteen stations, so it wants a belt of its own");
+        add("void_reclaimer.ponder.truss_line.text_2", "Each round: a Deployer with a Thermal Shielding Tile, a Deployer with a Micro-Alloy Sheet, a Spout of Coolant Fluid and a Press");
+        add("void_reclaimer.ponder.truss_line.text_3", "The Zero-G Precision Frames are made on a second belt. Take each off its Depot and click it onto the start of the truss belt");
+        add("void_reclaimer.ponder.truss_line.text_4", "An empty Deployer or Spout holds whatever comes under it, so the whole line stands still when one runs out, and a Spout holds only one bucket");
+        add("void_reclaimer.ponder.truss_line.text_5", "For a long run, pipe Coolant Fluid to all three Spouts: one Mechanical Pump on a Solar Tracker of its own feeds them from a Fluid Tank, filled by bucket");
+        add("void_reclaimer.ponder.truss_line.text_6", "Lay the pipe beside the Solar Trackers and never over one: a block above a tracker costs it light, and the machines it turns stop");
+        add("void_reclaimer.ponder.truss_line.text_7", "A funnel over the belt's end, against a block of the launch ring, sends each truss on to the Launch Controller");
         add("void_reclaimer.ponder.mixing.header", "Mixing Parts in a Basin");
         add("void_reclaimer.ponder.mixing.text_1", "Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer");
         add("void_reclaimer.ponder.mixing.text_2", "Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze");
@@ -2855,7 +2865,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
-        blockLine("solar_tracker", "Turns a shaft by sunlight alone, at 16 RPM in deep space's sun; it needs open sky above it. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
+        blockLine("solar_tracker", "Sunlight turns it at 16 RPM. Keep the block above it clear: even a pipe takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");

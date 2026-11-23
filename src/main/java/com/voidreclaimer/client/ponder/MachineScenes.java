@@ -1878,6 +1878,86 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/truss_line.nbt}: the truss line of the 2026-11-23 playtest's fifth and sixth legs (the owner's answer of that
+     * day, row n1123j-truss-scene). The truss's recipe three times over on a belt of its own, a Solar Tracker in the row at its head and
+     * after each Spout; the Frames' one-pass line on a second belt in front, five blocks clear; and behind, one block up, a Fluid Tank, a Mechanical Pump and
+     * a pipe run with a branch down into each Spout, clear of the trackers. Nothing in it runs, as in the payload line's scene.
+     */
+    static void trussLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("truss_line", "Making Dyson Shell Truss Modules on Two Belts");
+        // 18 long and 7 deep: the plate's square is set back so its middle is the lines', and the view is drawn small.
+        scene.configureBasePlate(0, -6, 18);
+        scene.scaleSceneView(0.42f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection belt = util.select().fromTo(0, 1, 5, 16, 1, 6);
+        Selection machines = util.select().fromTo(0, 3, 5, 15, 3, 5);
+        Selection end = util.select().fromTo(16, 2, 5, 17, 2, 5);
+        Selection frameBelt = util.select().fromTo(0, 1, 0, 8, 1, 1);
+        Selection frameMachines = util.select().fromTo(0, 3, 0, 6, 3, 0);
+        Selection feed = util.select().fromTo(0, 4, 6, 13, 5, 6).add(util.select().position(3, 4, 5)).add(util.select().position(8, 4, 5))
+                .add(util.select().position(13, 4, 5));
+        scene.world().showSection(belt, Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(machines, Direction.DOWN);
+        scene.idle(10);
+        // As in the payload line: the belt's motor faces north, so a negative speed runs the belt east, under the machines.
+        scene.world().setKineticSpeed(belt, -32f);
+        scene.world().setKineticSpeed(machines, 16f);
+        scene.overlay().showText(110).text("A Dyson Shell Truss Module takes three rounds of four steps. With a Solar Tracker after each Spout that is fifteen stations, so it wants a belt of its own")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 3, 5)));
+        scene.idle(120);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.GREEN, "round1", util.select().fromTo(1, 3, 5, 5, 3, 5), 110);
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.BLUE, "round2", util.select().fromTo(6, 3, 5, 10, 3, 5), 110);
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.GREEN, "round3", util.select().fromTo(11, 3, 5, 15, 3, 5), 110);
+        scene.overlay().showText(110).text("Each round: a Deployer with a Thermal Shielding Tile, a Deployer with a Micro-Alloy Sheet, a Spout of Coolant Fluid and a Press")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 3, 5), Direction.NORTH));
+        scene.idle(120);
+
+        scene.world().showSection(frameBelt, Direction.DOWN);
+        scene.world().showSection(frameMachines, Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(frameBelt, -32f);
+        scene.world().setKineticSpeed(frameMachines, 16f);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(0, 1, 5)), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.get()));
+        scene.overlay().showText(110).text("The Zero-G Precision Frames are made on a second belt. Take each off its Depot and click it onto the start of the truss belt")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 1, 0)));
+        scene.idle(120);
+
+        scene.overlay().showText(110).text("An empty Deployer or Spout holds whatever comes under it, so the whole line stands still when one runs out, and a Spout holds only one bucket")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 3, 5)));
+        scene.idle(120);
+
+        scene.world().showSection(feed, Direction.DOWN);
+        scene.idle(15);
+        // A pump meshes with the cogwheel over it as a small cogwheel does, so it turns the other way.
+        scene.world().setKineticSpeed(util.select().fromTo(1, 5, 6, 2, 5, 6), 16f);
+        scene.world().setKineticSpeed(util.select().position(1, 4, 6), -16f);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(0, 4, 6)), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModFluids.COOLANT_FLUID.bucket().get()));
+        scene.overlay().showText(120).text("For a long run, pipe Coolant Fluid to all three Spouts: one Mechanical Pump on a Solar Tracker of its own feeds them from a Fluid Tank, filled by bucket")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(1, 4, 6), Direction.NORTH));
+        scene.idle(130);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.RED, "tracker1", util.select().position(4, 3, 5), 110);
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.RED, "tracker2", util.select().position(9, 3, 5), 110);
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.RED, "tracker3", util.select().position(14, 3, 5), 110);
+        scene.overlay().showText(110).text("Lay the pipe beside the Solar Trackers and never over one: a block above a tracker costs it light, and the machines it turns stop")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(9, 3, 5)));
+        scene.idle(120);
+
+        scene.world().showSection(end, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("A funnel over the belt's end, against a block of the launch ring, sends each truss on to the Launch Controller")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(16, 2, 5), Direction.WEST));
+        scene.idle(110);
+    }
+
+    /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
      */

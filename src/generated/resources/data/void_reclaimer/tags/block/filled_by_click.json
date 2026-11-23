@@ -3,6 +3,10 @@
     {
       "id": "create:spout",
       "required": false
+    },
+    {
+      "id": "create:fluid_tank",
+      "required": false
     }
   ]
 }
