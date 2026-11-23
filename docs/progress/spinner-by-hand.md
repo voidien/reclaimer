@@ -1,4 +1,4 @@
-# spinner-by-hand: the Spinner takes graphite and gives thread by hand
+## The Spinner takes graphite and gives thread by hand (2026-11-23, spinner-by-hand)
 
 **Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1122b-spinner-by-hand`: "Build it: graphite in by hand, thread out to an empty hand".
 
