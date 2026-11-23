@@ -451,6 +451,49 @@ public final class Fabricator {
         return RecipeInputs.plan(usable, inputs, storageSlots);
     }
 
+    /**
+     * What each input of {@code recipe} would take as {@link #planOwn} pays it, one list for each of {@code recipe.inputs()} in their
+     * own order, the stacks of one item joined: for the screen's line "1 x Plate (takes Brass Sheet; you have 4)". An input that is
+     * short lists what there is of it.
+     */
+    public static List<List<ItemStack>> ownTakes(List<ItemStack> inventory, int storageSlots, FabricatingRecipe recipe) {
+        List<ItemStack> usable = inventory.stream().map(stack -> usable(stack) ? stack : ItemStack.EMPTY).toList();
+        List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = recipe.inputs();
+        // The same order planOwn pays in: the narrowest inputs first (a stable sort, as there).
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < inputs.size(); i++) {
+            order.add(i);
+        }
+        order.sort(java.util.Comparator.comparingInt(i -> inputs.get(i).ingredient().getItems().length));
+        List<List<ItemStack>> paid = RecipeInputs.shares(usable, order.stream().map(inputs::get).toList(), storageSlots);
+        List<List<ItemStack>> takes = new ArrayList<>(java.util.Collections.nCopies(inputs.size(), List.of()));
+        for (int at = 0; at < order.size(); at++) {
+            List<ItemStack> joined = new ArrayList<>();
+            for (ItemStack stack : paid.get(at)) {
+                ItemStack same = joined.stream().filter(known -> ItemStack.isSameItem(known, stack)).findFirst().orElse(null);
+                if (same == null) {
+                    joined.add(stack.copy());
+                } else {
+                    same.grow(stack.getCount());
+                }
+            }
+            takes.set(order.get(at), joined);
+        }
+        return takes;
+    }
+
+    /**
+     * The items a line should name for an input that reads as {@code ingredient}'s first item ("Plate"): {@code taken} when any of it
+     * is another item (a stand-in, which should never be spent unseen), else nothing.
+     */
+    public static List<ItemStack> standIns(Ingredient ingredient, List<ItemStack> taken) {
+        ItemStack[] listed = ingredient.getItems();
+        if (listed.length < 2) {
+            return List.of();
+        }
+        return taken.stream().anyMatch(stack -> !stack.is(listed[0].getItem())) ? taken : List.of();
+    }
+
     /** Every one of the Fabricator's own recipes it makes (none kept out by {@code #void_reclaimer:not_fabricated}), for its list and JEI. */
     public static List<RecipeHolder<FabricatingRecipe>> ownRecipes(Level level) {
         return level.getRecipeManager().getAllRecipesFor(com.voidreclaimer.registry.ModRecipeTypes.FABRICATING.get()).stream()
