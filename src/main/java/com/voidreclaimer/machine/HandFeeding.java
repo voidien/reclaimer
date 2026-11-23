@@ -34,7 +34,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * keeps its shaft, its casings, its dyes and the Mechanical Belt item that joins or shortens it.
  *
  * <p>A fluid container on a block of {@code #void_reclaimer:filled_by_click} pours into its tank or fills from it: Create's Spout,
- * which takes no bucket of its own, so Liquid Silicon had to be piped to it (n1122b-spout-bucket).
+ * which takes no bucket of its own, so Liquid Silicon had to be piped to it (n1122b-spout-bucket), and Create's Fluid Tank, which
+ * takes a bucket from a creative player only and passes a survival player's click on, to be emptied beside it (n1123k-tank-bucket).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class HandFeeding {
