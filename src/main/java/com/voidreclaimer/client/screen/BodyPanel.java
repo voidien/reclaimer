@@ -525,7 +525,7 @@ final class BodyPanel {
                 }
                 ItemStack module = view.data().module(mount);
                 if (module.isEmpty()) {
-                    graphics.drawCenteredString(font, kindLetter(mount.kind()), mx + 8, ty + 4, Kit.RIM);
+                    graphics.drawCenteredString(font, kindMark(mount.kind()), mx + 8, ty + 4, Kit.RIM);
                 } else {
                     graphics.renderItem(module, mx, ty);
                 }
@@ -710,7 +710,10 @@ final class BodyPanel {
         for (int i = 0; i < recipes.size(); i++) {
             int sx = tx + 1 + (i % perRow) * STEP;
             int sy = ty + 12 + (i / perRow) * STEP;
-            ItemStack result = recipes.get(i).value().result();
+            ReplicatorRecipe recipe = recipes.get(i).value();
+            ItemStack result = recipe.result();
+            // A kit is drawn as its first part: the narrator and the tooltip's last line name the design, not that part.
+            Component design = recipe.displayName();
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
             Kit.slot(graphics, sx - 1, sy - 1, false);
             if (over) {
@@ -719,12 +722,12 @@ final class BodyPanel {
             graphics.renderItem(result, sx, sy);
             if (over) {
                 hover.item(result, sx, sy);
-                hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(Kit.ACCENT);
+                hover.line = RecipeRows.queueHint(design, recipe.totalCount()).copy().withColor(Kit.ACCENT);
             }
             var id = recipes.get(i).id();
             Runnable queue = () -> PacketDistributor.sendToServer(ReplicatorActionPayload.queue(id));
             regions.add(new Region(sx, sy, SLOT, SLOT, queue));
-            spot(graphics, sx, sy, (n, of) -> RecipeRows.queue(n, of, result.getHoverName()), queue);
+            spot(graphics, sx, sy, (n, of) -> RecipeRows.queue(n, of, design), queue);
         }
     }
 
@@ -1267,8 +1270,16 @@ final class BodyPanel {
         return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
-    private static String kindLetter(ModuleKind kind) {
-        return kind.getSerializedName().substring(0, 1).toUpperCase(Locale.ROOT);
+    /**
+     * The mark in an empty mount: two letters from the lang file, its own for each kind. The first letter alone made Core and Cosmetic
+     * both "C" and Storage and Sensor both "S" (the owner's Build it of 2026-11-22, n1121f-mount-letters; {@code MountMarksTest}).
+     */
+    static Component kindMark(ModuleKind kind) {
+        return Component.translatable(markKey(kind));
+    }
+
+    static String markKey(ModuleKind kind) {
+        return "body.void_reclaimer.kind." + kind.getSerializedName() + ".mark";
     }
 
     private static String fmt(double value) {

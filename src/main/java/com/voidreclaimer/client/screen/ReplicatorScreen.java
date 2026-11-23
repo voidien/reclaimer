@@ -72,6 +72,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
     private static final int VISIBLE_ROWS = 5;
+    /** The search box, in the bottom row's gap between Replicate (90 wide from 6) and Collect (from the list's width and 14). */
+    private static final int SEARCH_X = 6 + 90 + 5;
+    private static final int SEARCH_WIDTH = LIST_WIDTH + 14 - 5 - SEARCH_X;
     /** The Codex's Journal (the Logs tab before UI 4.2b): its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
     private static final int LOG_TOP = DETAIL_TOP + 3;
     private static final int LOG_ROWS = 4;
@@ -89,6 +92,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int scroll;
     @Nullable
     private RecipeHolder<ReplicatorRecipe> selected;
+    /** The search over the open category's designs ({@link DesignSearch}); between Replicate and Collect, shown on the recipe tabs. */
+    private net.minecraft.client.gui.components.EditBox search;
     /** The log being read, or -1 until the tab first opens on the newest. */
     private int selectedLog = -1;
     private int logScroll;
@@ -203,6 +208,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (int slot = 0; slot < VISIBLE_ROWS; slot++) {
             rows.add(addRenderableWidget(new RecipeRow(slot, left + 6, top + 38 + slot * ROW)));
         }
+        // Next in the Tab order, the search over the rows (idea n1121b-replicator-search). What was typed is kept when the screen is laid out again.
+        String typed = search == null ? "" : search.getValue();
+        search = new net.minecraft.client.gui.components.EditBox(font, left + SEARCH_X, top + HEIGHT - 21, SEARCH_WIDTH, 12,
+                Component.translatable("replicator.void_reclaimer.search"));
+        search.setHint(Component.translatable("replicator.void_reclaimer.search").withColor(Kit.DIM));
+        search.setMaxLength(32);
+        search.setValue(typed);
+        search.setResponder(text -> searched());
+        addRenderableWidget(search);
         // The Codex's own row: its three pages as chips (UI 4.2b).
         codex = new CodexView(font);
         codex.layout(left + 6, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
@@ -513,6 +527,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
         }
+        search.visible = recipeTab;
+        if (!recipeTab && search.isFocused()) {
+            search.setFocused(false);
+            setFocused(null);
+        }
         int recipeCount = recipesForTab(data).size();
         for (RecipeRow row : rows) {
             row.visible = recipeTab && scroll + row.slot < recipeCount;
@@ -603,7 +622,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + 6;
         int y = top + 38;
         if (recipes.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.empty_tab"), x + 6, y + 6, Kit.DIM, false);
+            graphics.drawString(font, Component.translatable(searching() ? "replicator.void_reclaimer.no_match" : "replicator.void_reclaimer.empty_tab"),
+                    x + 6, y + 6, Kit.DIM, false);
+            // The search looks through the open category only: say which others hold a match, so nobody clicks through all five.
+            String elsewhere = searching() ? matchesElsewhere(data) : "";
+            if (!elsewhere.isEmpty()) {
+                graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.match_elsewhere", elsewhere).getString(), LIST_WIDTH - 12),
+                        x + 6, y + 6 + font.lineHeight + 2, Kit.TEXT, false);
+            }
         }
         List<Component> costHover = null;
         Component rowHover = null;
@@ -1096,6 +1122,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (codexView() && codex.mouseBinds(codexPage, button)) {
             return true;
         }
+        // A click anywhere but the search box ends typing, so R and the inventory key work again.
+        if (search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
+            search.setFocused(false);
+            setFocused(null);
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -1290,6 +1321,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         // Controls waiting for a key takes every key first, Esc and R included (Esc gives up waiting rather than closing).
         if (codexView() && codex.keyPressed(codexPage, keyCode, scanCode)) {
             return true;
+        }
+        // While the search box is in use, a key is for the box: R must not close the screen, nor E open the Inventory. Tab still leaves it.
+        if (search.isFocused() && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+            return search.keyPressed(keyCode, scanCode, modifiers) || search.canConsumeInput();
         }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
         if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
@@ -1621,7 +1656,37 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     /** Recipes in the current tab: unlocked ones first (cheapest first), then locked ones. */
+    /** Whether something is typed in the search box. */
+    private boolean searching() {
+        return search != null && !search.getValue().isBlank();
+    }
+
+    /** The search changed: the list starts from its top, and a chosen design the search no longer shows is let go. */
+    private void searched() {
+        scroll = 0;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (selected != null && player != null && !recipesForTab(player.getData(ModAttachments.REPLICATOR)).contains(selected)) {
+            selected = null;
+        }
+    }
+
+    /** The other categories whose lists the typed search finds a design in, by name with commas between; empty when none does. */
+    private String matchesElsewhere(ReplicatorData data) {
+        List<String> names = new ArrayList<>();
+        for (int other = 0; other < categoryTabs; other++) {
+            if (other != tab && !recipesFor(data, other).isEmpty()) {
+                names.add(ReplicatorCategories.title(categories.get(other)).getString());
+            }
+        }
+        return String.join(", ", names);
+    }
+
     private List<RecipeHolder<ReplicatorRecipe>> recipesForTab(ReplicatorData data) {
+        return recipesFor(data, tab);
+    }
+
+    /** The designs of the category under chip {@code tab}, as the search box filters them; none for the bar's other tabs. */
+    private List<RecipeHolder<ReplicatorRecipe>> recipesFor(ReplicatorData data, int tab) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || tab >= categoryTabs) {
             return List.of();
@@ -1629,6 +1694,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ResourceKey<ReplicatorCategory> category = categories.get(tab).key();
         List<RecipeHolder<ReplicatorRecipe>> list = new ArrayList<>(mc.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()));
         list.removeIf(h -> !h.value().category().equals(category));
+        if (searching()) {
+            String typed = search.getValue();
+            list.removeIf(h -> !DesignSearch.shows(typed, data.isUnlocked(h.value().milestone()), h.value().displayName().getString()));
+        }
         list.sort(Comparator.<RecipeHolder<ReplicatorRecipe>, Boolean>comparing(h -> !data.isUnlocked(h.value().milestone()))
                 .thenComparing(h -> h.value().ticks())
                 .thenComparing(h -> h.id().toString()));
