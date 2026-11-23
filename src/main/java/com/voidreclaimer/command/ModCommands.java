@@ -796,8 +796,8 @@ public final class ModCommands {
                 return;
             }
             source.sendSuccess(() -> Component.literal("Took " + removed + " old ships of the " + name + " scene away: building it " + com.voidreclaimer.debug.TestScenes.SETTLE_TICKS + " ticks later"), false);
-            int[] ticks = {0};
-            com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), () -> ++ticks[0] > com.voidreclaimer.debug.TestScenes.SETTLE_TICKS, build, () -> {});
+            long removedAt = space.getGameTime();
+            com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), () -> space.getGameTime() - removedAt >= com.voidreclaimer.debug.TestScenes.SETTLE_TICKS, build, () -> {});
         };
         com.voidreclaimer.debug.SceneArrival.whenLoaded(player.getUUID(), loaded, start, () -> {
             if (!chunks.getAsBoolean()) {
