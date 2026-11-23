@@ -57,20 +57,50 @@ public final class RecipeInputs {
         List<ItemStack> items = new ArrayList<>();
         for (SizedIngredient input : inputs) {
             int needed = input.count();
-            for (int slot = 0; slot < spare.length && needed > 0; slot++) {
-                ItemStack stack = inventory.get(slot);
-                if (spare[slot] > 0 && takes(input, stack)) {
-                    int taken = Math.min(needed, spare[slot]);
-                    spare[slot] -= taken;
-                    needed -= taken;
-                    slots.merge(slot, taken, Integer::sum);
-                    items.add(stack.copyWithCount(taken));
+            for (int slot : payers(inventory, spare, input)) {
+                if (needed <= 0) {
+                    break;
                 }
+                int taken = Math.min(needed, spare[slot]);
+                spare[slot] -= taken;
+                needed -= taken;
+                slots.merge(slot, taken, Integer::sum);
+                items.add(inventory.get(slot).copyWithCount(taken));
             }
             if (needed > 0) {
                 return null;
             }
         }
         return new Plan(slots, items);
+    }
+
+    /**
+     * The slots that can pay {@code input}, in the order they are spent. An input several items can pay (a tag) spends them in its own
+     * order, slot order within one item: {@code #void_reclaimer:components/plate} lists our Plate before the iron, copper, brass and gold
+     * sheets, so a Circuit takes a Plate and leaves the brass (playtest of 2026-11-23: with slot order alone a Circuit and a Motor spent
+     * three brass sheets as plates). An item the input's list does not name goes last.
+     */
+    private static List<Integer> payers(List<ItemStack> inventory, int[] spare, SizedIngredient input) {
+        List<Integer> payers = new ArrayList<>();
+        for (int slot = 0; slot < spare.length; slot++) {
+            if (spare[slot] > 0 && takes(input, inventory.get(slot))) {
+                payers.add(slot);
+            }
+        }
+        ItemStack[] listed = input.ingredient().getItems();
+        if (payers.size() > 1 && listed.length > 1) {
+            payers.sort(java.util.Comparator.comparingInt(slot -> rank(listed, inventory.get(slot))));
+        }
+        return payers;
+    }
+
+    /** Where {@code stack}'s item stands in an input's list of items; past the end when it is not there. */
+    private static int rank(ItemStack[] listed, ItemStack stack) {
+        for (int place = 0; place < listed.length; place++) {
+            if (stack.is(listed[place].getItem())) {
+                return place;
+            }
+        }
+        return listed.length;
     }
 }
