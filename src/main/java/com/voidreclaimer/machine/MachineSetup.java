@@ -136,6 +136,15 @@ public final class MachineSetup {
                 (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(),
                 (entity, side) -> entity.items());
+        // The pad passes payloads on to its controller (n1123d-controller-belt-input): its own blocks, and the ring's while a complex
+        // is assembled round them. The ring is whatever #void_reclaimer:launch_frame names, a pack's blocks too, and tags are not
+        // loaded yet here, so every block is asked: LaunchComplex.intake reads the tag first and says no at once for any block
+        // that is no frame, and for a frame block on no assembled pad. A block with a handler of its own keeps it when that
+        // was registered first.
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            event.registerBlock(Capabilities.ItemHandler.BLOCK,
+                    (level, pos, state, entity, side) -> com.voidreclaimer.launch.LaunchComplex.intake(level, pos, state), block);
+        }
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get(), (entity, side) -> entity.insertOnly());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(), (entity, side) -> entity.chest());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_CORE.get(),

@@ -131,6 +131,83 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /**
+     * A payload clicked on a Launch Pad block loads the controller (n1123c-pad-click-loads): the stack leaves the hand and is in the
+     * controller. A sneaking click and another item are left alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPayloadClickedOnThePadLoadsTheController(GameTestHelper helper) {
+        inArea(helper, 89_452, (level, pos) -> {
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            BlockPos far = LaunchPad.cell(pos, FACING, -4, 9);
+            var player = TestPlayers.survivalInDeepSpace(helper, far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(far).add(0, 0.5, 0), Direction.UP, far, false);
+            ItemStack payloads = new ItemStack(ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get(), 3);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, payloads);
+            player.setShiftKeyDown(true);
+            player.gameMode.useItemOn(player, level, payloads, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(controller.firstPayloadSlot() < 0 && player.getMainHandItem().getCount() == 3, "a sneaking click loaded the controller");
+            player.gameMode.useItemOn(player, level, payloads, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(player.getMainHandItem().isEmpty() && controller.inventory().getStackInSlot(0).getCount() == 3,
+                    "a payload clicked on the pad at " + far + ": the hand holds " + player.getMainHandItem() + ", the controller "
+                            + controller.inventory().getStackInSlot(0) + " (want 3 payloads in the controller)");
+            ItemStack sticks = new ItemStack(Items.STICK, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sticks);
+            player.gameMode.useItemOn(player, level, sticks, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(player.getMainHandItem().getCount() == 2, "sticks clicked on the pad left the hand");
+            TestPlayers.remove(player);
+            controller.clearContent();
+            LaunchComplex.disassemble(controller);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The pad's edge passes payloads to the controller (n1123d-controller-belt-input): a ring block and a Launch Pad block of an
+     * assembled complex give the controller's own handler, which takes a payload and refuses a stick; set down, the ring gives
+     * none, and a frame block that is on no pad never did; a frame block a pack adds to the tag passes payloads too (the test pack's
+     * Chiseled Tuff). A real Hopper on a ring block then moves its payload into the controller.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theRingPassesPayloadsToTheController(GameTestHelper helper) {
+        inArea(helper, 89_484, (level, pos) -> {
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            BlockPos ringCell = LaunchPad.cell(pos, FACING, LaunchPad.HALF, 6);
+            BlockPos padCell = LaunchPad.cell(pos, FACING, 2, 3);
+            BlockPos loose = pos.above(3);
+            level.setBlock(loose, ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+            IItemHandler ring = items(level, ringCell);
+            helper.assertTrue(ring != null && items(level, padCell) != null, "a ring block gives " + ring + " and a pad block " + items(level, padCell));
+            helper.assertTrue(items(level, loose) == null, "a Scaffold block on no pad gives an item handler");
+            helper.assertTrue(ring.insertItem(0, new ItemStack(Items.STICK), false).getCount() == 1, "the ring took a stick");
+            helper.assertTrue(ring.insertItem(0, new ItemStack(ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get()), false).isEmpty()
+                    && controller.inventory().getStackInSlot(0).getCount() == 1, "a payload put into the ring is not in the controller: "
+                    + controller.inventory().getStackInSlot(0));
+            helper.assertTrue(ring.extractItem(0, 1, false).isEmpty(), "the ring gave a payload back");
+            // A pack's frame block passes payloads as ours do: the test pack adds Chiseled Tuff to #void_reclaimer:launch_frame.
+            BlockPos packCell = LaunchPad.cell(pos, FACING, -LaunchPad.HALF, 4);
+            level.setBlock(packCell, Blocks.CHISELED_TUFF.defaultBlockState(), 3);
+            helper.assertTrue(items(level, packCell) != null, "a ring block from a pack's #void_reclaimer:launch_frame gives no item handler");
+            level.setBlock(packCell, ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+
+            level.setBlock(ringCell.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(ringCell.above(), Blocks.HOPPER.defaultBlockState(), 3);
+            ((net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(ringCell.above()))
+                    .setItem(0, new ItemStack(ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get()));
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(controller.inventory().getStackInSlot(0).getCount() == 2,
+                        "a Hopper on a ring block left the controller with " + controller.inventory().getStackInSlot(0) + " (want 2 payloads)");
+                level.setBlock(ringCell.above(), Blocks.AIR.defaultBlockState(), 3);
+                controller.clearContent();
+                LaunchComplex.disassemble(controller);
+                helper.assertTrue(items(level, ringCell) == null, "a ring block of a complex that was set down still gives an item handler");
+                level.setBlock(loose, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aGapOrAnObstacleRefusesAssembly(GameTestHelper helper) {
         inArea(helper, 89_032, (level, pos) -> {
