@@ -1267,6 +1267,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
+        add("goggles.void_reclaimer.heater.needs", "Needs %s FE a tick, gets %s");
         add("message.void_reclaimer.fabricator.queued", "Fabricating: %s");
         add("message.void_reclaimer.fabricator.queued_many", "Fabricating: %s, %s jobs");
         add("message.void_reclaimer.fabricator.cancelled", "Cancelled: %s. Its items are back");

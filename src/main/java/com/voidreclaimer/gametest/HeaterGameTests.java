@@ -134,4 +134,50 @@ public class HeaterGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A Heater given a quarter of the power a superheated tick takes (one Solar Panel's 10 FE for 40) never superheats, not for a tick,
+     * keeps none of it, and its goggles say what it needs and gets; on its full 40 it superheats every tick and the line is gone (the
+     * owner's answer of 2026-11-23, n1123f-heater-steady-choices). Before, the 10s added up to one superheated tick in four.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHeaterOnTooLittlePowerHoldsSteadyAndSaysWhatItNeeds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(218_500, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            int need = com.voidreclaimer.Config.HEATER_FE_PER_TICK.get();
+            int[] seething = new int[1];
+            feed(helper, level, pos, need / 4, 60, () -> seething[0] += heater.heat() == HeatLevel.SEETHING ? 1 : 0, () -> {
+                helper.assertTrue(seething[0] == 0, "on a quarter of its power it superheated for " + seething[0] + " of 60 ticks");
+                helper.assertTrue(heater.storedEnergy() < need, "it kept power it cannot use: " + heater.storedEnergy());
+                String lines = heater.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                helper.assertTrue(lines.contains("Needs " + need + " FE a tick, gets " + need / 4), "the goggles do not say what it needs: " + lines);
+                helper.assertTrue(heater.getUpdateTag(level.registryAccess()).getInt("income") == need / 4, "the client is not sent what it gets: "
+                        + heater.getUpdateTag(level.registryAccess()));
+                int[] cold = new int[1];
+                int[] ticks = new int[1];
+                feed(helper, level, pos, need, 40, () -> cold[0] += ticks[0]++ >= 3 && heater.heat() != HeatLevel.SEETHING ? 1 : 0, () -> {
+                    helper.assertTrue(cold[0] == 0, "on its full power it was not superheated for " + cold[0] + " ticks");
+                    String after = heater.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                    helper.assertFalse(after.contains("Needs "), "a superheated Heater still says it needs power: " + after);
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Gives the Heater {@code fe} each tick for {@code ticks} ticks, looking at it after each, then runs {@code done}. A new task each tick. */
+    private static void feed(GameTestHelper helper, ServerLevel level, BlockPos pos, int fe, int ticks, Runnable look, Runnable done) {
+        if (ticks <= 0) {
+            done.run();
+            return;
+        }
+        look.run();
+        level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null).receiveEnergy(fe, false);
+        helper.runAfterDelay(1, () -> feed(helper, level, pos, fe, ticks - 1, look, done));
+    }
 }

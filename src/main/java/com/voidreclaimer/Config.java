@@ -1015,7 +1015,7 @@ public final class Config {
 
         BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");
         HEATER_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel keeps a Heater heated (800 = 40 s; a Blaze Burner gets 1,600 from coal).").defineInRange("fuelTicks", 800, 1, 1_000_000);
-        HEATER_FE_PER_TICK = BUILDER.comment("Forge Energy a Heater uses per tick to stay superheated. Without that much it falls back to its fuel.").defineInRange("fePerTick", 40, 1, 1_000_000);
+        HEATER_FE_PER_TICK = BUILDER.comment("Forge Energy a Heater uses per tick to stay superheated. Without that much it falls back to its fuel, and what little power it holds is used up for nothing.").defineInRange("fePerTick", 40, 1, 1_000_000);
         HEATER_FE_BUFFER = BUILDER.comment("Forge Energy a Heater holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         BUILDER.pop();
 
