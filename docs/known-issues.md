@@ -139,6 +139,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Spout casts a Quartz Wafer whenever its Depot is empty and it holds 250 mB of Liquid Silicon, so taking a half-made assembly off the Depot with an empty hand casts the silicon meant for its fill; a click with an item in hand swaps and keeps the Depot full (idea `n1123c-cast-wants-a-mold`). (playtest-dyson-tier1, 2026-11-23)
 - `docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70). (playtest-dyson-tier1, 2026-11-23)
 - A Heater given its power in bursts that average under 40 FE a tick (100 FE every fourth tick, say) still superheats for the ticks a burst covers, so it can flicker; a steady source such as Solar Panels cannot. No such source is known in the pack. (heater-steady, 2026-11-23)
+- While vanilla's rain runs in deep space (nothing shows it there), Solar Trackers give 80% of their stress and Solar Panels 8 FE a tick for 10, so a network sized to a tracker's full output stops: a Launch Controller at 64 RPM on one Mk II (2,048 SU) stood still with its payload loaded (idea `n1123h-space-rain-sun`). (playtest-truss2, 2026-11-23)
 
 ## Black holes
 
