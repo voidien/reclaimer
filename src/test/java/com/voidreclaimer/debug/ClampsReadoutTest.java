@@ -17,11 +17,11 @@ class ClampsReadoutTest {
     private static final BlockPos AT = new BlockPos(12, 64, 8);
 
     private static Row empty(String ship, double distance, Status status) {
-        return new Row(ship, AT, "south", distance, true, true, status, null, 0, 0, false);
+        return new Row(ship, AT, "south", distance, true, true, status, null, 0, 0, false, null);
     }
 
     private static Row holding(String holds, int held, int inPlot, boolean byPower) {
-        return new Row("Alpha", AT, "south", 5, true, true, Status.DOCKED, holds, held, inPlot, byPower);
+        return new Row("Alpha", AT, "south", 5, true, true, Status.DOCKED, holds, held, inPlot, byPower, null);
     }
 
     @Test
@@ -30,6 +30,47 @@ class ClampsReadoutTest {
                 ClampsReadout.line(empty("Alpha", 5, Status.NO_VISITOR)));
         assertEquals("Alpha: clamp at 12, 64, 8 facing south, 5 blocks away, powered, face clear: empty (turned a ship away: not lined up)",
                 ClampsReadout.line(empty("Alpha", 5, Status.MISALIGNED)));
+    }
+
+    private static Row noVisitor(String why) {
+        return new Row("Alpha", AT, "south", 5, true, true, Status.NO_VISITOR, null, 0, 0, false, why);
+    }
+
+    @Test
+    void aClampThatFoundNoVisitorSaysHowFarOffTheNearestVesselIs() {
+        // The ring's docking took three runs to show that a vessel stood 0.7 of a block high (idea t1122b-clamp-no-visitor-why).
+        assertEquals("the nearest vessel, \"Visitor\", has a block 0.7 above and 0.2 east of the cell in front of the clamp, 0.7 blocks off",
+                ClampsReadout.why("Visitor", 0.2, 0.7, 0));
+        assertEquals("the nearest vessel, \"Visitor\", has a block 0.7 above the cell in front of the clamp, 0.7 blocks off", ClampsReadout.why("Visitor", 0, 0.7, 0));
+        assertEquals("Alpha: clamp at 12, 64, 8 facing south, 5 blocks away, powered, face clear: empty (no visitor in front of it: the nearest vessel, \"V\", "
+                + "has a block 0.7 above the cell in front of the clamp, 0.7 blocks off)", ClampsReadout.line(noVisitor(ClampsReadout.why("V", 0, 0.7, 0))));
+    }
+
+    @Test
+    void theOffsetIsSaidLargestFirstWithAWordForEachDirection() {
+        assertEquals("the nearest vessel, \"V\", has a block 3 south, 2 below and 1 east of the cell in front of the clamp, 3.7 blocks off", ClampsReadout.why("V", 1, -2, 3));
+        assertEquals("the nearest vessel, \"V\", has a block 2 north and 1.5 west of the cell in front of the clamp, 2.5 blocks off", ClampsReadout.why("V", -1.5, 0, -2));
+        assertTrue(ClampsReadout.why("V", 0.04, 0, 0).contains("has a block in the cell in front of the clamp, 0.0 blocks off"), ClampsReadout.why("V", 0.04, 0, 0));
+    }
+
+    @Test
+    void aVesselFarOffOnlyHasItsDistanceSaid() {
+        assertEquals("the nearest vessel, \"Far\", is 50 blocks off", ClampsReadout.why("Far", 30, 0, 40));
+        assertTrue(ClampsReadout.why("Near", 4, 4, 4).contains("has a block 4 "), "6.9 blocks is inside the limit of " + ClampsReadout.NEAR + ": " + ClampsReadout.why("Near", 4, 4, 4));
+        assertTrue(ClampsReadout.why("Edge", 0, 0, 8.5).contains(" is 8.5 blocks off"), ClampsReadout.why("Edge", 0, 0, 8.5));
+    }
+
+    @Test
+    void anUnnamedVesselAndNoVesselAreSaidToo() {
+        assertTrue(ClampsReadout.why("", 0, 1, 0).startsWith("the nearest vessel, an unnamed vessel, has a block 1 above"), ClampsReadout.why("", 0, 1, 0));
+        assertTrue(ClampsReadout.why(null, 0, 1, 0).startsWith("the nearest vessel, an unnamed vessel,"), ClampsReadout.why(null, 0, 1, 0));
+        assertTrue(ClampsReadout.line(noVisitor(ClampsReadout.NO_OTHER_VESSEL)).endsWith("empty (no visitor in front of it: no other vessel is loaded)"));
+    }
+
+    @Test
+    void aReasonIsOnlyAddedWhereOneIsGiven() {
+        assertTrue(ClampsReadout.line(noVisitor(null)).endsWith("empty (no visitor in front of it)"), ClampsReadout.line(noVisitor(null)));
+        assertTrue(ClampsReadout.line(empty("Alpha", 5, Status.MISALIGNED)).endsWith("empty (turned a ship away: not lined up)"));
     }
 
     @Test
@@ -58,7 +99,7 @@ class ClampsReadoutTest {
 
     @Test
     void powerAndFaceAreShown() {
-        Row cold = new Row("Alpha", AT, "up", 2.5, false, false, Status.BLOCKED, null, 0, 0, false);
+        Row cold = new Row("Alpha", AT, "up", 2.5, false, false, Status.BLOCKED, null, 0, 0, false, null);
         String line = ClampsReadout.line(cold);
         assertTrue(line.contains("facing up, 2.5 blocks away, unpowered, face taken"), line);
         assertTrue(line.endsWith("empty (turned a ship away: its face or a landing cell is taken)"), line);

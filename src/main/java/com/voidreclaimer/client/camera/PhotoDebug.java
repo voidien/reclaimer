@@ -409,6 +409,8 @@ public final class PhotoDebug {
         }
         lines.add("Client: player at " + place(mc.player.position())
                 + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
+        // The view's widening with the size class's walking pace taken back out (PaceFov): a wrong view width in a big walker shows here.
+        lines.add(PaceFov.readoutLine());
         // The Gravity Generators this client has loaded, and the fields it flies by (the server's near ones once a list has come, gravity
         // sync): a field missing here is one its player can't feel.
         var fields = com.voidreclaimer.space.GravityFields.fields(mc.level);
@@ -429,6 +431,8 @@ public final class PhotoDebug {
                 com.voidreclaimer.space.ZeroGravity.isZeroG(mc.player) ? "zero-G" : "gravity",
                 mc.player.onGround() ? "on the ground" : "off the ground",
                 com.voidreclaimer.flight.ThrusterFlight.canEngage(mc.player) ? "can engage" : "can't engage"));
+        // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
+        lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);
         if (ships != null) {
             for (dev.ryanhcode.sable.sublevel.SubLevel ship : ships.getAllSubLevels()) {
