@@ -105,7 +105,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
         tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
         // A right-click with an item puts it into these (machine/HandFeeding): nothing thrown falls into a Basin in deep space.
-        tag(com.voidreclaimer.registry.ModTags.FED_BY_CLICK).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "basin"));
+        tag(com.voidreclaimer.registry.ModTags.FED_BY_CLICK).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "basin"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "belt"));
         // A right-click with a bucket pours into these or fills from them (machine/HandFeeding): Create's Spout takes none of its own.
         tag(com.voidreclaimer.registry.ModTags.FILLED_BY_CLICK).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"));
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).

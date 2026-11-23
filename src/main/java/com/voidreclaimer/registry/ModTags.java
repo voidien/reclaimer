@@ -38,6 +38,16 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.level.block.Block> FILLED_BY_CLICK = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("filled_by_click"));
     /** Items a click never puts into a block of {@link #FED_BY_CLICK}, because the block has a use for them in the hand: wrenches and the sponge. */
     public static final TagKey<Item> KEPT_IN_HAND = ItemTags.create(VoidReclaimer.id("kept_in_hand"));
+
+    /**
+     * Items a click never puts into one block of {@link #FED_BY_CLICK}: the item tag {@code void_reclaimer:kept_in_hand/<namespace>/<path>}
+     * of that block's id, beside {@link #KEPT_IN_HAND}, which holds for every fed block. Create's belt keeps its shaft, casings, dyes and
+     * Mechanical Belt item ({@code kept_in_hand/create/belt}), which a Basin takes as ingredients (n1123d-belt-hand-feed).
+     */
+    public static TagKey<Item> keptInHandAt(net.minecraft.world.level.block.Block block) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        return ItemTags.create(VoidReclaimer.id("kept_in_hand/" + id.getNamespace() + "/" + id.getPath()));
+    }
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     /**
