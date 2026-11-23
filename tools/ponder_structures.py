@@ -198,6 +198,21 @@ STRUCTURES = {
                           + [((x, 1, 2), belt('middle')) for x in range(1, 7)]
                           + [((7, 1, 2), belt('end')), ((8, 1, 2), {'Name': 'create:depot'}), ((0, 3, 2), MOTOR)]
                           + [((x, 3, 2), PRESS if x % 3 == 0 else DEPLOYER) for x in range(1, 7)]),
+    # The payload line of the 11-23 playtest (docs/progress/playtest-belt-line.md): one belt 18 long under 14 stations in the order of the
+    # Zero-G Precision Frame's recipe and then the Swarm Satellite Payload's, each twice over. A Spout turns no shaft, so a Solar Tracker
+    # stands in the row after each Spout, as one does at its head. At the belt's end a funnel over it, against a Scaffold block standing
+    # for the launch ring, one block above the belt.
+    'payload_line': dict([((0, 1, 3), MOTOR_NORTH), ((0, 1, 2), belt('start'))]
+                         + [((x, 1, 2), belt('middle')) for x in range(1, 17)]
+                         + [((17, 1, 2), belt('end')),
+                            ((17, 2, 2), {'Name': 'create:andesite_belt_funnel',
+                                          'Properties': {'facing': 'west', 'powered': 'false', 'shape': 'pulling', 'waterlogged': 'false'}}),
+                            ((18, 2, 2), {'Name': 'void_reclaimer:scaffold'})]
+                         + [((x, 3, 2), machine('solar_tracker')) for x in (0, 10, 15)]
+                         + [((x, 3, 2), PRESS if x % 3 == 0 else DEPLOYER) for x in range(1, 7)]
+                         + [((x, 3, 2), DEPLOYER) for x in (7, 8, 12, 13)]
+                         + [((x, 3, 2), {'Name': 'create:spout'}) for x in (9, 14)]
+                         + [((x, 3, 2), PRESS) for x in (11, 16)]),
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

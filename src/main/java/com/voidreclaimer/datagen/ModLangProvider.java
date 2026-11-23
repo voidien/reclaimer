@@ -2033,6 +2033,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.assembly_line.text_1", "A line with a machine for each step, in the recipe's order, makes a part in one pass, with no belt back to the start");
         add("void_reclaimer.ponder.assembly_line.text_2", "The Zero-G Precision Frame's recipe loops twice: a Deployer adds Graphite, another a Micro-Alloy Sheet, then a Press, and again");
         add("void_reclaimer.ponder.assembly_line.text_3", "Give each Deployer its part, put a Micro-Alloy Sheet on the start of the belt, and the frame comes off on the Depot");
+        add("void_reclaimer.ponder.payload_line.header", "Making Swarm Satellite Payloads on One Belt");
+        add("void_reclaimer.ponder.payload_line.text_1", "One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order");
+        add("void_reclaimer.ponder.payload_line.text_2", "First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over");
+        add("void_reclaimer.ponder.payload_line.text_3", "Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over");
+        add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
+        add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
+        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
         add("void_reclaimer.ponder.mixing.header", "Mixing Parts in a Basin");
         add("void_reclaimer.ponder.mixing.text_1", "Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer");
         add("void_reclaimer.ponder.mixing.text_2", "Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze");
