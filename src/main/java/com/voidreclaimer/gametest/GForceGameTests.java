@@ -378,6 +378,56 @@ public final class GForceGameTests {
         });
     }
 
+    /**
+     * A hurt that something refuses (here an invulnerable body; in the game a respawn's grace or an addon) is lost, not kept to be charged when
+     * the body can be hurt again: {@code GForceBodyHarm.pay} clears what is owed as it takes it. The same owed hurts a body that can take it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRefusedGForceHurtIsLostNotChargedLater(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(501_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = shipBody(helper, pos);
+            float full;
+            float spared;
+            float refused;
+            double owedAfterRefusal;
+            float later;
+            float hurt;
+            try {
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                full = player.getHealth();
+                spared = Bodies.healthUnderPlating(player);
+                // Three health points of harm: over the least that hurts (1), and well under what the body has.
+                double share = 3.0 / spared;
+                track.paid();
+                track.owe(share);
+                player.setInvulnerable(true);
+                GForceBodyHarm.pay(player, track);
+                refused = player.getHealth();
+                owedAfterRefusal = track.owe(0.0);
+                player.setInvulnerable(false);
+                player.invulnerableTime = 0;
+                GForceBodyHarm.pay(player, track);
+                later = player.getHealth();
+                track.owe(share);
+                GForceBodyHarm.pay(player, track);
+                hurt = player.getHealth();
+            } finally {
+                player.setInvulnerable(false);
+                TestPlayers.remove(player);
+            }
+            String facts = String.format(java.util.Locale.ROOT, "health %.2f of the body's %.2f under its plating: %.2f after the refused hurt, %.2f once it could be hurt, %.2f after "
+                    + "the same owed again; still owed after the refusal %.4f", full, spared, refused, later, hurt, owedAfterRefusal);
+            helper.assertTrue(spared > 4f, "the Ship has too little health to try this on: " + facts);
+            helper.assertTrue(refused == full, "an invulnerable body was hurt: " + facts);
+            helper.assertTrue(owedAfterRefusal == 0.0, "the refused hurt is still owed: " + facts);
+            helper.assertTrue(later == full, "the refused hurt was charged when the body could be hurt: " + facts);
+            helper.assertTrue(Math.abs((full - hurt) - 3.0f) < 0.05f, "the same owed did not hurt a body that can take it by 3: " + facts);
+            helper.succeed();
+        });
+    }
+
     /** A listener of GForceEvent can spare a body (the GameTest listener cancels it for a tagged player): nothing wears, nothing hurts. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aGForceEventCanSpareABody(GameTestHelper helper) {
