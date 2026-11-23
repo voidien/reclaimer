@@ -458,6 +458,7 @@ From the agents' reads; none built.
 - (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
 - (n1123l-receiver-named-early) **Name the Receiver when the first truss goes up.** One truss already gives a Receiver 131 SU at 128 RPM, and six match the truss line's three station trackers, but no Journal entry comes with the first truss and tier 3's names only the Titan and a core. A short Journal entry at the first truss would do ("something down here could drink from it"), or a sentence added to tier 3's.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
+- (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -16726,6 +16727,43 @@ Client look, with a trace on the server (temporary log lines in the pane, not in
 **One run not explained:** an earlier look at 17:14, 12 seconds after the world had loaded, flew the same line with the wait at 0 and went through the sheet. It had no trace on. The three traced flights after it all crossed, and the playtest's note (`playtest-earthfall`, folded) was written between the two looks and says the fix did not hold: this note corrects it.
 
 **Known issues:** a body that crosses the whole pane between two ticks (a Mech above 34 blocks a second) still misses it; in `docs/known-issues.md`.
+
+## A GameTest puts a railgun's Cargo Crate inside a working black-hole edge (2026-11-23, `crate-at-the-edge`)
+From the idea `t1123b-black-hole-gaps-tests`, its test that was left (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"). `BlackHoleLoose.ignores` leaves alone what `#void_reclaimer:black_hole_ignores` names, and `ModEntityTypeTagsProvider` puts `cargo_crate` there, but the only test of the tag branch used a marker, so nothing showed that a real crate is spared or that datagen still names it. This adds a case to a test that exists and changes no game code.
+- `whatTheEdgeLeavesAloneIsNotTaken` (`BlackHoleLooseGameTests`, batch `black_hole_pull`, the same spot as before) now makes a real `CargoCrate` (`CargoCrate.make`, one stack of four iron ingots, no owner) two blocks from the others, inside the edge (the same distance check as the other spots), and puts it in the list of what must be alive after the loose item beside them was taken. The crate is discarded with the rest, which drops its `CrateList` row.
+- The idea is not closed: its other tests are not built (a plot cannot be placed by a black hole, and two decks joined by a neck is a heavy scene), and the known-issues line for crates still stands, now with this test.
+
+Seen to fail: the test passed cold (the batch's six tests, 16 ticks for this one), and two faults (`tools/fault.py`) were each caught with "the edge took a railgun's Cargo Crate (the tag): DISCARDED". With `"void_reclaimer:cargo_crate"` in the generated `black_hole_ignores.json` changed to `"minecraft:marker"` (the tag is read at run time, so datagen dropping the crate is caught), and with `BlackHoleLoose.ignores` made to ask `!(entity instanceof CargoCrate)` as well as the tag. No other test of the batch failed in either run.
+
+Not seen in a client: the edge's rule was not seen in a client; the test runs the real black hole on the server.
+
+## First Green: one Spire, one Solar Tracker Mk II, and a sector of Ruined Earth turned to grass (2026-11-23, playtest-first-green)
+**What it was:** the tenth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `c2bb18a14`), from 17:45 to 17:54, nine minutes of play. First Green has been the HUD's objective since the Mech first reached Earth. **A Terraforming Spire and the Scaffold for its tower came out of the Replicator, the tower assembled on the first sneak-use, one Solar Tracker Mk II turned it, and one Genesis Pulse turned the sector from ash to grass in 15 seconds: "Log: First Green", and the HUD moved on to "Restoration: 1 / 16 sectors restored".** Nothing broke. This leg leaned on commands more than any before it: everything the pulse burns was given, not made. What stood in is listed below, and it is long.
+
+**Played:**
+- **The Replicator, with its Search box.** Blocks tab: "Terraforming Spire. New design, 24 Metallic, 34 Silicate, ...", with two Power Cells, 60 seconds. Typing "scaffold" in the Search box (built this morning) left one row, "Scaffold, 8 Silicate, 5 seconds", and six presses of Replicate made 48. The queue read 4/5 on the way. A tower takes 47: 15 in the base's ring beside the Spire and 32 in the four pillars.
+- **Down in a minute.** Through the portal at speed (the fix of this afternoon), Space, then Shift in long holds: about one minute from the portal to the ground.
+- **A landing with Shift held costs a quarter of a Mech.** I held Shift 1.6 seconds from six blocks up and met the ground still sinking: health 20 to 15.5. It grew back within two minutes. The arrival line does say "Ease off the way down before the ground"; leg eight's short holds landed for nothing.
+- **The tower assembles at once.** With the frame standing, one sneak-use on the Spire with an empty hand: assembled, the column's model in the middle, and `debug spires` listed it in sector 13, idle.
+- **One Solar Tracker Mk II runs a Spire, under Earth's haze.** Set against the Spire's back, the tracker turned at its full 32 RPM and the pair read 1,024 of 2,048 SU. 32 RPM is exactly the slowest shaft a Spire charges on, so one Mk II is enough and a plain tracker (16 RPM) alone is not.
+- **The empty Spire says what it wants.** A right-click: "The Spire needs an Atmospheric Catalyst Core."
+- **Loaded by hand in 21 clicks.** One Catalyst Core, then 8 buckets of Purified Water, 4 of Bio-Nutrient Slurry and 8 of Oxygen Gas, each a right-click with the item in hand; every one went in (8,000, 4,000 and 8,000 mB). Twenty full buckets do not stack: with the core they are 21 pockets of a Mech's 36.
+- **Charge, pulse, green.** A right-click with an empty hand: "... charging for a Genesis Pulse." On the one tracker the charge took 40 seconds. Then the pulse swept out for 15 seconds: the Ashen Slag around the tower turned to grass over dirt as far as could be seen, with green sparks along the front; the sky stayed brown. As it ended a toast read "Log: First Green. A new design. Press R to open the Replicator." and the HUD's objective became "Restoration: 1 / 16 sectors restored". `milestone why`: "First Green (reached): [met] sectors restored: 1/1". From the click to the milestone was one minute.
+
+**What stood in:**
+- **Given by command, never made in the playtest:** the Atmospheric Catalyst Core and all 20 buckets. The three chains behind them (the core's sequenced assembly, oxygen from an Electrolyzer, slurry from a Basin with Purified Water, Fine Carbon Powder and Ashen Slag) have not been played in any leg. **This is the real cost of First Green and it is not measured.**
+- **Given by command:** Metallic and Silicate dust for the Spire and the Scaffold (the Mech held 7 and 1 after the portal; set to 40 and 100), two Power Cells, and the Solar Tracker Mk II (trackers were made for real in leg two).
+- **Placed by command:** the 47 Scaffold and the Spire, taken from the pockets, on a pad of 15 slag blocks that levelled the ground; and the tracker.
+- **Removed by command:** the salvaged Mech sections, to make room in the pockets.
+- **Clicks** were made with `debug use`, and the Mech was set in place for the camera by `/tp` (one of them left it nine blocks in the air: two health, mine).
+
+**Real:** the Replicator's seven jobs and the search, the crossing and the descent on the keys, the sneak-use that assembled the tower, each of the 21 loading uses and the firing use as the server sees a use, the 40 seconds of charge on a tracker's own rotation, the pulse and the milestone.
+
+**Not played:** making the pulse's inputs and carrying them down; the new design the log speaks of (the Bio Engine); a second sector; a Spire fed by pipes and funnels.
+
+**Recorded:** one clip of 45 seconds (the end of the charge, the sweep, the toast), sent to the owner. It is not in the repo.
+
+**Known issues:** none new.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
