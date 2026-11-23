@@ -175,7 +175,7 @@ public final class MachineGameTests {
     /** A hand feeds and empties the Spinner by the rules a hopper has, and a full hand takes nothing out (n1122b-spinner-by-hand). */
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void aHandFeedsAndEmptiesTheSpinner(GameTestHelper helper) {
-        inArea(helper, 6, (level, pos) -> {
+        inArea(helper, 8, (level, pos) -> {
             level.setBlock(pos, ModBlocks.SPINNER.get().defaultBlockState(), 3);
             SpinnerBlockEntity machine = (SpinnerBlockEntity) level.getBlockEntity(pos);
             settle(machine);
