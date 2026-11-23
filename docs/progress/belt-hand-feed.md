@@ -10,7 +10,7 @@ The owner's answer on the Running page (row `n1123d-belt-hand-feed`, "Build it")
 
 Faults caught, two of two after a green baseline: the block's own kept-in-hand list not read ("a stick, in the Dropper's own kept-in-hand tag, was fed: the Dropper holds 5 (want 3)") and the belt taken out of the generated `fed_by_click.json` ("a click with 5 nuggets on the belt left the hand holding 5 minecraft:iron_nugget"). A third showed dead code and it went: a fall-back that fed a block through its top when the clicked face gave no handler; with it taken out the click on the belt's underside still fed it, because Create's belt gives its handler to every face. The test waits five ticks after it makes the belt: a belt learns its length on its own first tick and carries nothing before.
 
-CLIENTLOOK
+Client look: over the arena a belt of four made with the Mechanical Belt item between two shafts. A real right-click straight down on it with 5 iron nuggets in a survival hand emptied the hand and the belt carried 5 iron nuggets where it was clicked; a real click on its north side with 3 gold nuggets put those on the next segment; a click with red dye dyed the belt red and put no dye on it. Both stacks lie on the belt in the shot.
 
 **Defaults taken alone:** the whole stack goes on at one click, as at the Basin; a block item goes on too, so placing a block against a belt needs a sneaking click; the per-block list is a tag named after the block.
 
