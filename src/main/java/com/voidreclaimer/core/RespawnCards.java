@@ -57,4 +57,13 @@ public final class RespawnCards {
     public static String distanceKey(long blocks) {
         return blocks == 1 ? "screen.void_reclaimer.respawn.distance_one" : "screen.void_reclaimer.respawn.distance";
     }
+
+    /**
+     * The lang key of the death screen's line on the way back, "Your body's wreck holds 42 stacks; this Drone carries 18" (the owner's
+     * answer n1123e-death-trips): its own for a wreck of one stack, and none when the death left no wreck, which draws no line.
+     */
+    public static java.util.Optional<String> wreckLineKey(int wreckStacks) {
+        return wreckStacks <= 0 ? java.util.Optional.empty()
+                : java.util.Optional.of(wreckStacks == 1 ? "screen.void_reclaimer.respawn.wreck_line_one" : "screen.void_reclaimer.respawn.wreck_line");
+    }
 }

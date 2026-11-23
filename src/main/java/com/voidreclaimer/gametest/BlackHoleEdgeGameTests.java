@@ -75,6 +75,7 @@ public final class BlackHoleEdgeGameTests {
             // The death screen gets its own line: nothing came back (n1118g-bh-death-line).
             helper.assertTrue(told.size() == 1 && ((com.voidreclaimer.network.DeathShellsPayload) told.get(0)).nothingCameBack(),
                     "a body the black hole took told the screen " + told);
+            helper.assertTrue(((com.voidreclaimer.network.DeathShellsPayload) told.get(0)).wreckStacks() == 0, "no wreck was left, and the screen was told of one: " + told);
             DeathMarker marker = player.getData(ModAttachments.DEATH_MARKER);
             GlobalPos centre = GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre()));
             helper.assertTrue(marker.pos().filter(centre::equals).isPresent(), "the marker is not at the black hole: " + marker);
