@@ -14,7 +14,7 @@ class HeaterRulesTest {
     @Test
     void nothingToBurnIsCold() {
         assertEquals(new HeaterRules.Tick(0, 0, false, HeatLevel.NONE), HeaterRules.step(0, 0, false, FE, FUEL));
-        assertEquals(HeatLevel.NONE, HeaterRules.step(0, FE - 1, false, FE, FUEL).heat(), "not enough power for a tick");
+        assertEquals(new HeaterRules.Tick(0, 0, false, HeatLevel.NONE), HeaterRules.step(0, FE - 1, false, FE, FUEL), "not enough power for a tick");
     }
 
     @Test
@@ -38,6 +38,40 @@ class HeaterRulesTest {
         assertEquals(300, tick.fuelTicks(), "fuel burned while power superheated");
         assertFalse(tick.tookFuel());
         assertEquals(HeatLevel.KINDLED, HeaterRules.step(300, FE - 1, true, FE, FUEL).heat(), "falls back to its fuel when power runs short");
+    }
+
+    /** One Solar Panel gives 10 FE a tick for 40: kept, it added up to one superheated tick in four, and the Heater flickered. */
+    @Test
+    void tooLittlePowerNeverSuperheatsAndIsUsedUp() {
+        int energy = 0;
+        for (int tick = 0; tick < 200; tick++) {
+            HeaterRules.Tick step = HeaterRules.step(0, energy + 10, false, FE, FUEL);
+            assertEquals(HeatLevel.NONE, step.heat(), "superheated on a quarter of its power, tick " + tick);
+            assertEquals(0, step.energy(), "kept power it cannot use, tick " + tick);
+            energy = step.energy();
+        }
+        assertEquals(HeatLevel.KINDLED, HeaterRules.step(300, 39, true, FE, FUEL).heat(), "its fuel still heats it");
+        assertEquals(0, HeaterRules.step(300, 39, true, FE, FUEL).energy());
+    }
+
+    @Test
+    void enoughPowerSuperheatsEveryTickAndTheRestIsKept() {
+        int energy = 0;
+        for (int tick = 0; tick < 200; tick++) {
+            HeaterRules.Tick step = HeaterRules.step(0, energy + 50, false, FE, FUEL);
+            assertEquals(HeatLevel.SEETHING, step.heat(), "tick " + tick);
+            energy = step.energy();
+        }
+        assertEquals(200 * 10, energy, "what is over is kept for later");
+        assertEquals(HeatLevel.SEETHING, HeaterRules.step(0, 8000, false, FE, FUEL).heat(), "a full buffer given at once superheats");
+    }
+
+    @Test
+    void shortOfPowerMeansSomeAndNotEnough() {
+        assertTrue(HeaterRules.shortOfPower(10, FE));
+        assertTrue(HeaterRules.shortOfPower(FE - 1, FE));
+        assertFalse(HeaterRules.shortOfPower(0, FE), "a Heater on fuel alone is not short of power");
+        assertFalse(HeaterRules.shortOfPower(FE, FE));
     }
 
     @Test

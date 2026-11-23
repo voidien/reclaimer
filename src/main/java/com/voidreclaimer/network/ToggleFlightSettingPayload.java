@@ -29,7 +29,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         PARKING_HOLD,
         /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
         MATCH_SPEED,
-        /** A body with legs or a Mag Boots module switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
+        /** Every body switches its thrusters off or on ({@code FlightSettings.thrustersOff}; the owner's answer of 2026-11-11, {@code ThrusterFlight.hasSwitch}). */
         THRUSTERS,
         /** Not the player's own: every Mag Clamp aboard the vessel of the Helm they sit in ({@code ship/MagClamps.toggleAtHelm}). */
         MAG_CLAMPS;

@@ -10,6 +10,9 @@
   "ingredients": [
     {
       "item": "void_reclaimer:silicon_carbide_slurry"
+    },
+    {
+      "item": "void_reclaimer:carbon_flakes"
     }
   ],
   "results": [

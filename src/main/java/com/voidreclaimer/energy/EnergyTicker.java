@@ -78,7 +78,7 @@ public final class EnergyTicker {
         if (!level.dimensionType().hasSkyLight()) {
             return 0f;
         }
-        int effective = level.getBrightness(LightLayer.SKY, BlockPos.containing(at)) - level.getSkyDarken();
+        int effective = level.getBrightness(LightLayer.SKY, BlockPos.containing(at)) - com.voidreclaimer.machine.Sunlight.skyDarken(level);
         if (effective <= 0 || com.voidreclaimer.ship.Ships.hullOverhead(level, at, looker)) {
             return 0f;
         }
