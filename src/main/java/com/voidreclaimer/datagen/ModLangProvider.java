@@ -2857,7 +2857,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
-        blockLine("solar_tracker", "Turns a shaft by sunlight alone, at 16 RPM in deep space's sun; it needs open sky above it. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
+        blockLine("solar_tracker", "Sunlight turns it at 16 RPM. Keep the block above it clear: even a pipe takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
