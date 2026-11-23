@@ -146,6 +146,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A belt cannot be fed by hand in deep space: Create's belt takes no item from a click, and an item let go over one is pushed out and drifts off for good, so a line starts from a container with a funnel; nothing of ours says so (idea `n1123d-belt-hand-feed`). (playtest-belt-line, 2026-11-23)
 - A belt cannot reach the Launch Controller: its four sides are two ring blocks, the pad and its shaft, and nothing falls into its top; a funnel on the belt's last tile into a Hopper, into a second Hopper on the controller, works (idea `n1123d-controller-belt-input`). (playtest-belt-line, 2026-11-23)
 - A Mechanical Mixer needs 30 RPM and a Solar Tracker gives 16: on a tracker alone it stands still and only goggles say why; a Large Cogwheel diagonal to it doubles the speed, and nothing of ours says so (idea `n1123d-mixer-speed-hint`). (playtest-belt-line, 2026-11-23)
+- A Heater fed less than its 40 FE a tick (one Solar Panel gives 10) flips between Seething and cold or Kindled every few ticks, never fills its 8,000 FE buffer and never starts a superheated recipe; nothing says it needs more power (idea `n1123e-heater-steady`, Running row `n1123f-heater-steady-choices`). (playtest-truss, 2026-11-23)
 
 ## Black holes
 
