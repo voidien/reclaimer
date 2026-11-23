@@ -157,8 +157,10 @@ public final class GForceMeter {
     }
 
     /**
-     * A black hole's pull on {@code entity}, which is gravity too: a body falling in feels none of it. Only a player for now, as only a
-     * player's flight and the ships are pulled ({@link BlackHoleGravity}): a player riding a ship that falls falls with it.
+     * A black hole's pull on {@code entity}, which is gravity too: a body falling in feels none of it. Only a player's is read here: its
+     * flight is pulled by the hole ({@link BlackHoleGravity}), and a player riding a ship that falls falls with it. A vessel is pulled whole
+     * ({@code BlackHolePull}), and the loose things {@code #void_reclaimer:pulled_by_black_holes} names (items, XP orbs, falling blocks,
+     * storm rocks; {@link BlackHoleGravity#pullLoose}) are none the meter reads.
      */
     private static Vec3 blackHole(Entity entity) {
         return entity instanceof Player ? BlackHoleGravity.perTick(entity) : Vec3.ZERO;

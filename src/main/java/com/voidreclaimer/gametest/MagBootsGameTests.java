@@ -384,9 +384,10 @@ public final class MagBootsGameTests {
     }
 
     /**
-     * Plan step 4.2, the Mag Boots module: a Drone has no thruster switch and no boots; with the module in a utility mount it has both,
-     * and is held to the world's iron with its thrusters off; the hold costs the module's own share of the boots' energy, read from the
-     * stack's component and not from the item; and with the module out again it is let go.
+     * Plan step 4.2, the Mag Boots module: a Drone has no boots (it has the thruster switch like every body, since the owner's answer of
+     * 2026-11-11, so the test switches it off itself); with the module in a utility mount it has boots, and is held to the world's iron
+     * with its thrusters off; the hold costs the module's own share of the boots' energy, read from the stack's component and not from
+     * the item; and with the module out again it is let go.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_boots")
     public static void aBootsModuleGivesADroneTheSwitchAndTheHold(GameTestHelper helper) {

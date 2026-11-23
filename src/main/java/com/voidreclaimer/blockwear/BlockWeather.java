@@ -28,10 +28,14 @@ public final class BlockWeather {
 
     /**
      * Nothing over the block: the heightmap, as {@code AcidDrizzle.underOpenSky} reads it, so a roof counts the moment it is placed (sky
-     * light catches up later).
+     * light catches up later). Read twice for a block aboard a vessel, whose blocks stand in a column of its plot, far from the world:
+     * at the block's own position, where only the vessel's own blocks over it count, and at {@code at}, where the block is in the world
+     * ({@link Ships#worldCentre}), where only the world's roof counts. For a block in the world they are the one place.
      */
-    private static boolean openAbove(ServerLevel level, BlockPos pos) {
-        return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
+    private static boolean openAbove(ServerLevel level, BlockPos pos, Vec3 at) {
+        var map = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING;
+        return level.getHeight(map, pos.getX(), pos.getZ()) <= pos.getY() + 1
+                && level.getHeight(map, Mth.floor(at.x), Mth.floor(at.z)) <= Mth.floor(at.y) + 1;
     }
 
     /** A wearing block's random tick: anywhere but Ruined Earth it ends at the first check, so a hull in deep space costs next to nothing. */
@@ -41,15 +45,16 @@ public final class BlockWeather {
 
     /**
      * One random tick's weather at {@code pos}, with the roll and the chance given (a test gives its own): only on Ruined Earth, with
-     * Acid Drizzle on in the config, for a block with nothing over it, aboard a vessel too (read where the vessel is). Returns whether it
-     * wore.
+     * Acid Drizzle on in the config, for a block with nothing over it, aboard a vessel too: a vessel parked under a roof in the world is
+     * sheltered by it, as one block of the vessel over another shelters it, and the drizzle is the one where the vessel is. A block
+     * aboard a vessel that is not loaded is not weathered. Returns whether it wore.
      */
     public static boolean weather(BlockState state, ServerLevel level, BlockPos pos, double roll, double chance) {
-        if (!RuinedEarth.is(level) || !BlockWear.wearsNow(state) || !Config.EARTH_ACID_DRIZZLE.get() || !openAbove(level, pos)) {
+        if (!RuinedEarth.is(level) || !BlockWear.wearsNow(state) || !Config.EARTH_ACID_DRIZZLE.get()) {
             return false;
         }
         Vec3 at = Ships.worldCentre(level, pos);
-        if (at == null) {
+        if (at == null || !openAbove(level, pos, at)) {
             return false;
         }
         float drizzle = EarthAtmosphere.drizzle(SectorMap.of(level), Mth.floor(at.x), Mth.floor(at.z));
