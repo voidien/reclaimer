@@ -457,6 +457,7 @@ From the agents' reads; none built.
 - (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
 - (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
 - (n1123l-receiver-named-early) **Name the Receiver when the first truss goes up.** One truss already gives a Receiver 131 SU at 128 RPM, and six match the truss line's three station trackers, but no Journal entry comes with the first truss and tier 3's names only the Titan and a core. A short Journal entry at the first truss would do ("something down here could drink from it"), or a sentence added to tier 3's.
+- (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -16649,6 +16650,82 @@ Not seen in a client: a vessel parked under a roof on Earth was not looked at in
 
 ## Known issues
 - Only the world's heightmap is read for the roof: another vessel's blocks over a vessel (a bridge of hulls) are in their own plots and no heightmap sees them, so they do not shelter it; a body's own check (`AcidDrizzle.underOpenSky`) also looks straight up and counts them ("a hull is a roof"). The vessel is read at its centre point, so a tilted vessel half under the edge of a roof is judged block by block.
+
+## A GameTest shows the dead-man lapses only a stamped thruster still in `PERIPHERAL` mode (2026-11-23, `dead-man-peripheral`)
+From the idea `t1123b-dead-man-ion-test`, the second of its two tests (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"): "a stamped thruster not in `PERIPHERAL` that is not lapsed". `PropulsionThrusters.lapsed` says a thruster has lapsed only when a Helm stamped it more than `DEAD_MAN_TICKS` ago and it is still in `PERIPHERAL`; the other dead-man tests ran its `PERIPHERAL` check on its true path only. This adds one test and changes no game code.
+- `theDeadManLapsesOnlyAStampedThrusterStillInPeripheralMode` (`PropulsionHoldGameTests`, the Aeronautics suite, spot 129 600, 80, 6 200): a lone ion thruster, no Helm and no ship, set and read by hand in one tick, so it never ticks and takes its input from redstone between two cases. A computer's thruster (`PERIPHERAL`, open, never stamped) has not lapsed. A thruster stamped long ago and back in `NORMAL` has not lapsed, and `deadMan` leaves its input at 1. The same stamp in `PERIPHERAL` has lapsed, and `deadMan` takes its input to 0. A stamp exactly `DEAD_MAN_TICKS` old has not lapsed, one tick older has. The test reads every value, removes the thruster, then asserts.
+- The idea's first half, an ion thruster in a copy of `aTakenThrusterStopsWhenItsHelmStopsTicking`, is not built: it would not test the mixin it names. `ThrusterBlockEntity.sable$physicsTick` (read with `javap` in `create-propulsion-simulated-1.1.5`) returns early for a part of a multiblock that is not its controller and calls the parent's `AbstractThrusterBlockEntity.sable$physicsTick` for a single block, which `PropulsionDeadManMixin` already guards; so a lone ion thruster stops with `PropulsionMultiblockDeadManMixin`'s `ci.cancel()` taken out too. Only a formed multiblock reaches it. `docs/known-issues.md` says so on a new line, and the dead-man line there no longer calls the `PERIPHERAL` check untested.
+
+Seen to fail: the test passed cold (an ion thruster alone, game time 28), and five faults (`tools/fault.py`) were caught. With `lapsed`'s last line `return true;` instead of the `PERIPHERAL` check, and with it inverted (`!=`): "the dead-man lapsed a stamped thruster that is no longer in PERIPHERAL mode" (the second only because the inverted check lapses the `NORMAL` one). With the age limit `< DEAD_MAN_TICKS` and with `<= DEAD_MAN_TICKS + 1`: "the dead-man's age limit is not 'more than DEAD_MAN_TICKS'". Taking the `at == NOT_TAKEN` test out alone is not caught: the age sum `gameTime - Long.MIN_VALUE` overflows to a negative, which counts as recent, so an unstamped thruster is spared by luck; with an unstamped thruster read as stamped at game time 0 (`if (at == NOT_TAKEN) { at = 0L; }` in its place) the test fails, "the dead-man lapsed a thruster no Helm stamped, which a computer flies".
+
+Not seen in a client: a taken thruster that stays in `NORMAL` was not seen in a client; the test calls `lapsed` and `deadMan` by hand on the server.
+
+## Known issues
+- A test with a lone ion or vector thruster cannot fail `PropulsionMultiblockDeadManMixin`, so the mixin still has no test that can fail it (the line in `docs/known-issues.md`).
+
+## A unit scan for a static a GameTest leaves set between warm runs (2026-11-23, `gametest-statics-scan`)
+From the idea `t1123b-warm-statics-scan` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"). The warm GameTest server runs test after test in one JVM, and resets only what a stop resets and what a class registers with `WarmRuns.onBegin`; a test class with a static it sets and no `onBegin` leaves it set for the next run (the known issue "The warm GameTest server does not reset statics ..."). This adds a unit test and changes no game code.
+- `GameTestStaticsTest` (`src/test/java/com/voidreclaimer/gametest/`, in `fastTest`) reads the source of every class under `gametest/`: a field of the top-level class that is `static` and not `final`, in a class with no call of `WarmRuns.onBegin`, must be in the test's `KNOWN` set or the test fails and says to reset it in an `onBegin` or make it final. A listed field that is no longer such a static fails too, so the list only shrinks. Two small tests run the scan on a fixture (comments, a final, a method, a nested class and a class with an `onBegin` are all left alone).
+- `KNOWN` holds the 17 that stood on 2026-11-23: `AssemblyRigGameTests.lastSeen`, `GravityGameTests.farPlayer`, the `...Before` values of `ShipCrashGameTests`, `ShipKeeperGameTests` and `ShipSpeedLimitGameTests` (a config value saved to be put back), four hooks of `TestEventListeners` (`fieldAnswer`, `noFractures`, `SPIRE_COST_AT`, `SPIRE_COST_MODE`) and `WarmRuns`'s own `run` and `listening`. None was looked at one by one for a test that fails half way and leaves it set; the list says so, and so does the known-issues line.
+- The idea is not closed: it says "mutable static fields", and a `static final` collection is one too. About fifty sit in `TestEventListeners` and `GameTestPack`, keyed by position or id, and the scan leaves them to the tests that fill them; a list of fifty would be a file to keep current for little.
+
+Seen to fail: the three tests passed (the scan finds 17 fields in 100 or more classes), and five faults (`tools/fault.py`, `unit *GameTestStaticsTest`) were each caught. With `final` dropped from `PropulsionHoldGameTests.PERIPHERAL` (a new non-final static in a test class): the scan test fails and names it. With the check for `WarmRuns.onBegin` made never to match, and with it taken out (`if (false)`): the scan test fails on the classes with a reset (`AeronauticsGameTests`, `ShipWatch`, ...) and so does the fixture test of a class that registers one. With the `final` check taken out: the fixture tests fail on the final fields. With the `static` check taken out: the fixture test fails on the instance field. Taking `volatile` out of the modifier pattern changes nothing and is not a fault: the type pattern takes the word as part of the type.
+
+Not seen in a client: a source scan has nothing to see in a client.
+
+## Known issues
+- `GameTestStaticsTest` lists 17 non-final statics of the test classes as known, none looked at one by one, and does not scan a `static final` collection or a field of a nested class (the line in `docs/known-issues.md`).
+
+## The way back: a wreck salvaged on Earth and a Mech flown home through the gate (2026-11-23, playtest-return)
+**What it was:** the ninth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `6501b8d2c`, so with `portal-fast-cross` merged), from 17:35 to 17:41, about five minutes of play. Leg eight left a Mech standing on Ruined Earth beside its own wrecks, with the salvage and the way back not played. **One click took 40 stacks out of the wreck, and the Mech flew the 474 blocks to the return gate and through it, and was back in front of its own portal in deep space two and a half minutes after it left the ground, with full health.** Nothing broke. What was moved by command is listed under "What stood in".
+
+**The portal fix, seen on main:** before the leg, in a client started fresh on `main` with no trace on, two flights at the lit portal at speed (W held 2.2 seconds from 8.5 blocks back, then 3.5 seconds from 14.5 back) both arrived over Ruined Earth. Two of two; the failed look of 17:14 that the fix's note calls unexplained did not repeat.
+
+**Played:**
+- **A wreck is the body itself, standing where it died.** Three of my Mechs stood upright on the Ashen Slag within a block of each other, two of them in the very same spot: every body that dies of the arrival's fall comes down the same column.
+- **One right-click, 40 stacks.** With the crosshair on a wreck's torso from 3.5 blocks: "Salvaged 40 stacks; 5 more will not fit" on the action bar, and the pockets read full: the tools, the raw gold and zinc, the buckets, the Mech's own 13 sections, two cores and the modules. That was the first Mech's wreck, the one the death screen had counted at 45 stacks. The other five stacks wait in it.
+- **Space lifts, W flies, and letting go stops.** From the ground, Space held 3 seconds rose 29 blocks (y 67 to 96) and the HUD said HOVER. W then covered 42 blocks in the first 5 seconds and about 11 blocks a second after that (166 blocks in 15 seconds), at a height the Mech held by itself; with the key up it stood still in the air within a couple of seconds. 425 blocks took 40 seconds of W. Health stayed at 20.
+- **The marks lead home.** "GATE 474 b" was on the HUD from the ground beside the wrecks, and "WRECK n b" joined it once the wrecks were left behind. With both out of view they sat one above the other at the screen's bottom edge and did not overlap.
+- **The gate is not seen from far.** From y 96 at 55 blocks the gate could not be made out in the brown haze: the mark alone said where it was. Its top frame showed over a rise at 43 blocks, and the whole 12 x 6 sheet at 25.
+- **Through the gate at speed.** From 25 blocks back, at the opening's height, W held 4 seconds: the Mech met the sheet at 10 blocks a second and crossed on the first try, a second of "Loading terrain", and it hung at rest (0.0 b/s, "Dampener ON") 3.2 blocks in front of its own portal in deep space, on the side it had first gone in from, with 20 of 20 health and its hotbar as it was. No line of chat came with the return, and none is missed.
+- **The time:** off the ground at 17:38:00, in deep space at about 17:40:30.
+
+**Small things met on the way:**
+- **Shift sinks all the way to the ground.** Twice a hold of Shift meant to bring the Mech level with the gate set it down instead (the ground there is at the gate's own height), HOVER went out, and the Mech was a walker again: a slag bank one block ahead held it (W for 2 seconds moved it 3 blocks). A tap of Space lifted it over. Nothing wrong; a player learns it once.
+- **A click between two wrecks does nothing and says nothing.** My first click had the crosshair in the gap between two wrecks standing shoulder to shoulder and hit the ground behind them. My aim.
+
+**What stood in:**
+- **Moved by command:** the Mech turned to face the wrecks, and turned north before the take-off, each by a `/tp` on the spot; the two flights at the portal before the leg began from a `/tp`.
+- **Not emptied:** the pockets were full after the first click and nothing was stowed, so five stacks stay in the first wreck and the two later wrecks (preset bodies with empty pockets) were not touched.
+
+**Real:** the right-click on the wreck, the take-off, the whole flight on W, the two descents on Shift, the flight through the gate.
+
+**Not played:** the rest of the salvage and the body rebuilt from it, a walk on the ground, the debris belt (not met on this line either, at y 96), and anything toward First Green.
+
+**Recorded:** one clip, the approach to the gate and the crossing (12 seconds), sent to the owner. It is not in the repo.
+
+**Known issues:** none new.
+
+## A body flying at the Atmospheric Portal goes through it (2026-11-23, portal-fast-cross)
+**Found by:** the playtest's eighth leg (`playtest-earthfall`). A Mech flown at a lit 3 x 3 portal, W held for 4 seconds from 8 blocks back, passed the pane and coasted 38 blocks beyond it, still in deep space, with no message. A half-second tap from close by crossed.
+
+**Why:** the portal waited `AtmosphericPortalBlock.TRAVEL_TICKS` (5) before sending a body, and vanilla counts those as ticks in a row inside the pane's block: six in all. The pane's block is 1 deep and a Mech's box 0.72, so a Mech faster than 5.7 blocks a second was out again before the count ended. Anything flown at the portal is faster than that; only a body that drifted or was stood in the pane ever crossed, which is what the tests did.
+
+**Changed:** `TRAVEL_TICKS` is 0: the first tick a body is found in a pane sends it. Nothing else: the "No Landing Module" line is still sent from the pane as before, and a Ship or Titan is still told to stay in orbit.
+
+**Default taken alone:** no wait at all, where 1 or 2 ticks would also have let a Mech through. A wait only gives a body a chance to back out of a portal it touched, and a body in zero-g cannot stop in a tick anyway. It is on the Running page in the row `n1123m-portal-fly-through`.
+
+**Known issue removed:** the line "A body flown at a lit Atmospheric Portal passes through the sheet" (playtest-earthfall) is deleted from `docs/known-issues.md`.
+
+**Tests:** `PortalGameTests.aBodyOneTickInThePaneStillTravels` puts a survival player in a lit pane for one tick and never again, and it must be in Ruined Earth within 20 ticks. It has a batch of its own (`portal_one_tick`): a trip sets the level's one way back, which `aPlayerTravelsToTheReturnGateAndBack` reads.
+
+Faults caught: 1 of 1, after a green baseline. With the wait put back to 5 the new test failed, "timed out waiting for the trip after one tick in the pane: player in void_reclaimer:deep_space". The test's first version was not caught: a test player left standing in the pane is found there again by each of its own ticks, so it now moves the player three blocks on after its one tick. The seven portal tests pass.
+
+Client look, with a trace on the server (temporary log lines in the pane, not in this PR): with the wait at 5 and W held 2.2 seconds from 8.5 blocks back, the server found the Mech in the pane on four ticks in a row, 0.6 blocks apart (12 blocks a second), asked the wait each time and never asked for a destination: the Mech came out of the far side. With the wait at 0 the same flight asked for the destination on the first tick and the Mech was over Ruined Earth; so were two more (the second with W held 3.5 seconds from 14.5 blocks back), each caught with Space on arrival. Three of three.
+
+**One run not explained:** an earlier look at 17:14, 12 seconds after the world had loaded, flew the same line with the wait at 0 and went through the sheet. It had no trace on. The three traced flights after it all crossed, and the playtest's note (`playtest-earthfall`, folded) was written between the two looks and says the fix did not hold: this note corrects it.
+
+**Known issues:** a body that crosses the whole pane between two ticks (a Mech above 34 blocks a second) still misses it; in `docs/known-issues.md`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
