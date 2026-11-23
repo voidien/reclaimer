@@ -1,7 +1,0 @@
-## The Omen's client look at the turning ring (2026-11-22, `ring-look-note`)
-Docs only. The `ring-turns` entry (main `45b364190`) said the picture of the turning ring and its docks was the Omen's look, owed. The Omen has looked, and this entry is that look. (An earlier PR of this stretch, `ring-client-look`, wrote it into `PROGRESS.md` directly, which only the fold does; this note puts `PROGRESS.md` back as the fold wrote it and carries the look here.)
-
-- **Client look** (the Omen, 2026-11-22, main `45b364190`, world `vrtest`, after `/sable remove @e` took away the old ring that had never turned, "Removed 5 sub-levels"): `scene ring`, 20 s later two shots 4 s apart from the scene's view differed over the whole ring (1,361 pixels inside 390 x 348) and read as a turning ring: the rim's steps at an angle, the four vessels at the diagonal points outside the rim. `debug clamp` listed four clamps, each "face taken: holds Ring Vessel N, 7 blocks, all in its ship's plot". `debug spin` from the axis said the body is held from 25% of normal, 9.7 blocks out; the Omen cut the head line, so it did not read the 0.906 rad/s itself (the T14's headless client did, in the `ring-turns` entry). No "ring scene:" warning in the log.
-- **Not seen.** The docks and the vessels up close: the picture was judged from pixels, not from a near look.
-
-Seen to fail: nothing to fail, no code or test changed; the look is a client check of the code `ring-turns` shipped.
