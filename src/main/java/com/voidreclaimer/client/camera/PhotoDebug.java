@@ -409,6 +409,8 @@ public final class PhotoDebug {
         }
         lines.add("Client: player at " + place(mc.player.position())
                 + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
+        // The view's widening with the size class's walking pace taken back out (PaceFov): a wrong view width in a big walker shows here.
+        lines.add(PaceFov.readoutLine());
         // The Gravity Generators this client has loaded, and the fields it flies by (the server's near ones once a list has come, gravity
         // sync): a field missing here is one its player can't feel.
         var fields = com.voidreclaimer.space.GravityFields.fields(mc.level);

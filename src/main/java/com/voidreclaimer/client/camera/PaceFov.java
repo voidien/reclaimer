@@ -24,7 +24,18 @@ import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class PaceFov {
+    /** What the last look at the view's widening found, for the debug facts ({@link #readoutLine}): before, after, the pace and the setting. */
+    private static float lastBefore = 1f;
+    private static float lastAfter = 1f;
+    private static float lastPace = 1f;
+    private static double lastScale = 1.0;
+
     private PaceFov() {}
+
+    /** The view's widening with and without the pace, as the last frame's tick had it (idea n1120z-debug-walk). */
+    public static String readoutLine() {
+        return com.voidreclaimer.debug.WalkReadout.viewLine(lastBefore, lastAfter, lastPace, lastScale);
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onFov(ComputeFovModifierEvent event) {
@@ -32,10 +43,18 @@ public final class PaceFov {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeModifier pace = speed == null ? null : speed.getModifier(Bodies.PACE);
         if (pace == null || pace.amount() == 0.0) {
+            lastPace = 1f;
             return;
         }
-        event.setNewFovModifier(withoutPace(event.getNewFovModifier(), event.getFovModifier(), Minecraft.getInstance().options.fovEffectScale().get(),
-                (float) speed.getValue(), player.getAbilities().getWalkingSpeed(), (float) (1.0 + pace.amount())));
+        double scale = Minecraft.getInstance().options.fovEffectScale().get();
+        float before = event.getNewFovModifier();
+        float after = withoutPace(before, event.getFovModifier(), scale, (float) speed.getValue(), player.getAbilities().getWalkingSpeed(),
+                (float) (1.0 + pace.amount()));
+        event.setNewFovModifier(after);
+        lastBefore = before;
+        lastAfter = after;
+        lastPace = (float) (1.0 + pace.amount());
+        lastScale = scale;
     }
 
     /**
