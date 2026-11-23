@@ -2278,6 +2278,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.kind.tool", "Tool");
         add("body.void_reclaimer.kind.cosmetic", "Cosmetic");
         add("body.void_reclaimer.kind.utility", "Utility");
+        // The mark in an empty mount of each kind: two letters, no two alike (MountMarksTest).
+        add("body.void_reclaimer.kind.core.mark", "Cr");
+        add("body.void_reclaimer.kind.thruster.mark", "Th");
+        add("body.void_reclaimer.kind.storage.mark", "St");
+        add("body.void_reclaimer.kind.sensor.mark", "Sn");
+        add("body.void_reclaimer.kind.tool.mark", "Tl");
+        add("body.void_reclaimer.kind.cosmetic.mark", "Cm");
+        add("body.void_reclaimer.kind.utility.mark", "Ut");
 
         // ---- sections ----
         add(ModItems.DRONE_HULL.get(), "Drone Hull");

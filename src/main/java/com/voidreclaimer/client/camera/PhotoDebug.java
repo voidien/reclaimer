@@ -431,6 +431,8 @@ public final class PhotoDebug {
                 com.voidreclaimer.space.ZeroGravity.isZeroG(mc.player) ? "zero-G" : "gravity",
                 mc.player.onGround() ? "on the ground" : "off the ground",
                 com.voidreclaimer.flight.ThrusterFlight.canEngage(mc.player) ? "can engage" : "can't engage"));
+        // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
+        lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);
         if (ships != null) {
             for (dev.ryanhcode.sable.sublevel.SubLevel ship : ships.getAllSubLevels()) {
