@@ -217,7 +217,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Aeronautics thruster tests that sometimes failed with a ship that never moved may or may not be cured; their failure message now shows the thruster's state. Watch. (Phases list)
 - The railgun restart pair covers a Catcher short of charge, not a full one (`fits` false), which takes the same path. (A railgun restart pair, i115, 2026-11-13)
 - A config file written before a default changed keeps the old value, since NeoForge leaves a value already in the file: the spin numbers (2026-11-10), `coreChestSlots` and `coreChestMaxSlots` (2026-11-12), `veinRicherMost` (2026-11-16), `dockReach` and `dockMostSpeed` (2026-11-21). The owner's run directory may have old ones. Since config-stale (n1118c-config-stale) the log names each such value with a warning when the file loads, and `ConfigStale.changed` lists the old defaults. (scene boots; core-chest-512; richer veins, n1116v-amount)
-- A Mech's camera sits about 3.2 blocks above its feet and moves with pitch, while the server's eye anchor is at 1.94: `execute anchored eyes ... facing` aims about 1.3 low and a `/tp` pitch is guesswork, so click with `debug use`. `/vrphoto shot` enters photo mode: keys sent after it move the photo camera until `/vrphoto exit` (idea `n1123c-debug-look`). (playtest-dyson-tier1, 2026-11-23)
 
 ## Still to look at in a running game
 
