@@ -618,6 +618,11 @@ public final class Holds {
         if (hold != null && !hold.byRule) {
             return;
         }
+        // The fastest it rose at in the moves heard since the last pass, for the boots' jump check below; counted again from here.
+        double risen = hold == null ? Double.NEGATIVE_INFINITY : hold.risen;
+        if (hold != null) {
+            hold.risen = Double.NEGATIVE_INFINITY;
+        }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         boolean may = on && eligible(entity);
@@ -643,7 +648,7 @@ public final class Holds {
             }
         }
         // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
-        HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
+        HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold, risen) : null;
         boolean wasBoots = hold != null && hold.boots;
         boolean wasSpin = hold != null && hold.spin;
         boolean spun = false;
@@ -895,16 +900,17 @@ public final class Holds {
     /**
      * What {@code entity}'s Mag Boots hold it with where no field does, or null: toward a block tagged {@code #void_reclaimer:magnetic}
      * under its feet. A body already held keeps its frame and face while such a block is within {@link #BOOTS_KEEP} under its feet and
-     * it hasn't jumped (rising faster than {@link #BOOTS_LET_GO} off the ground): it then leaves with its real speed, the deck's at that
-     * point and its jump. A free body is taken, feet first, by one within {@link #BOOTS_REACH}: the world's own under it, or a ship's,
-     * on the ship's face nearest the world's up. Call only where {@link #bootsOn}.
+     * it hasn't jumped (rising faster than {@link #BOOTS_LET_GO} off the ground, in its speed now or in any move heard since the last
+     * ask, {@code risen}: a jump is one claim's, and the ones bunched after it in the tick would hide it): it then leaves with its real
+     * speed, the deck's at that point and its jump. A free body is taken, feet first, by one within {@link #BOOTS_REACH}: the world's
+     * own under it, or a ship's, on the ship's face nearest the world's up. Call only where {@link #bootsOn}.
      */
     @Nullable
-    static HoldRule.Pull bootsPull(Entity entity, @Nullable Hold hold) {
+    static HoldRule.Pull bootsPull(Entity entity, @Nullable Hold hold, double risen) {
         Level level = entity.level();
         double half = entity.getBbWidth() / 2.0;
         if (hold != null) {
-            if (!hold.grounded && hold.velocity.dot(hold.upVector()) > BOOTS_LET_GO) {
+            if (!hold.grounded && Math.max(hold.velocity.dot(hold.upVector()), risen) > BOOTS_LET_GO) {
                 return null;
             }
             // Off the surface it is still being drawn in, from as far as it was taken, and gently; standing, it is held as under gravity.
@@ -1684,6 +1690,7 @@ public final class Holds {
         hold.grounded = stands(player, hold);
         Vec3 speed = payload.velocity();
         hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
+        hold.risen = Math.max(hold.risen, hold.velocity.dot(hold.upVector()));
         if (hold.enteredDown < 0.0) {
             // Its first claim in this hold: less the tick of pull already in it, no more than its body could fly at, and no more than
             // the claim itself moved it down, so a body that claims a speed it isn't moving at brings nothing.
