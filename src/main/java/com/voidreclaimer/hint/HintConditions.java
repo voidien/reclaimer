@@ -35,8 +35,10 @@ public final class HintConditions {
     public static final String CRASHED = "crashed";
     /** A tool is fitted and every hotbar slot holds something: there is no empty hand for the tool to work from (n1122b-hand-full-hint). */
     public static final String HANDS_FULL = "hands_full";
+    public static final String HOLDS_FED_MACHINE = "holds_fed_machine";
     /** Every built-in name, for tests that check the built-in hints name only these. */
-    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL);
+    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
+            HOLDS_FED_MACHINE);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -48,6 +50,8 @@ public final class HintConditions {
         CONDITIONS.register(AT_HELM, () -> player -> player.getVehicle() instanceof HelmSeat);
         CONDITIONS.register(CRASHED, () -> BodyCrash::hurtRecently);
         CONDITIONS.register(HANDS_FULL, () -> HintConditions::handsFull);
+        // The first machine that has to be fed is in the inventory: the moment before the first item is thrown at it.
+        CONDITIONS.register(HOLDS_FED_MACHINE, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.FED_MACHINES));
     }
 
     private HintConditions() {}

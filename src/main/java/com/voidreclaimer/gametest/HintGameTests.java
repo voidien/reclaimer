@@ -210,6 +210,25 @@ public final class HintGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first machine that has to be fed brings the {@code feeding} hint when it reaches the inventory (n1122b-feed-by-hopper-hint): a
+     * thrown item never falls into it out here. Other items do not bring it.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstMachineToFeedBringsItsHint(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 80, 128.5);
+        ResourceLocation hint = VoidReclaimer.id("feeding");
+        onlyLeave(player, hint);
+        player.getInventory().setItem(3, new ItemStack(Items.STICK));
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "a stick brought " + Hints.showing(player));
+        player.getInventory().setItem(12, new ItemStack(com.simibubi.create.AllBlocks.BASIN.asItem()));
+        Hints.check(player);
+        helper.assertTrue(hint.equals(Hints.showing(player).id()), "a Basin in the inventory did not bring the hint: " + Hints.showing(player));
+        helper.assertTrue(Hints.data(player).has(hint), "the hint was not remembered");
+        helper.succeed();
+    }
+
     /** Marks every hint seen but {@code ids}, and ends any card on show. */
     private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
         Set<ResourceLocation> seen = new LinkedHashSet<>();
