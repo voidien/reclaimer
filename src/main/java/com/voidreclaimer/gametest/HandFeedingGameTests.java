@@ -152,35 +152,38 @@ public class HandFeedingGameTests {
             com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem.createBelts(level, pos, pos.east(3));
             BlockPos middle = pos.east(1);
             helper.assertTrue(level.getBlockEntity(middle) instanceof com.simibubi.create.content.kinetics.belt.BeltBlockEntity, "no belt was made: " + level.getBlockState(middle));
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 0.5);
+            // A belt learns its length and its first block on its own first tick: until then it carries nothing and takes nothing.
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 0.5);
 
-            player.setShiftKeyDown(true);
-            clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
-            player.setShiftKeyDown(false);
-            helper.assertTrue(onBelt(level, middle).isEmpty() && player.getMainHandItem().getCount() == 5, "a sneaking click put " + onBelt(level, middle) + " on the belt");
+                player.setShiftKeyDown(true);
+                clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
+                player.setShiftKeyDown(false);
+                helper.assertTrue(onBelt(level, middle).isEmpty() && player.getMainHandItem().getCount() == 5, "a sneaking click put " + onBelt(level, middle) + " on the belt");
 
-            clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
-            helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 5 nuggets on the belt left the hand holding " + player.getMainHandItem());
-            // The belt takes what it is given into its row on its own next tick.
-            helper.runAfterDelay(4, () -> {
-                helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("5 iron_nugget")),
-                        "a click with 5 nuggets on the belt: the belt carries " + onBelt(level, middle) + " (want 5 iron_nugget)");
-                // The belt's underside gives no handler: a click there feeds it through its top.
-                click(player, level, pos.east(2), Direction.DOWN, new ItemStack(Items.GOLD_NUGGET, 3));
-                helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 3 gold nuggets on the belt's underside left the hand holding " + player.getMainHandItem());
-                clickTop(player, level, pos.east(2), new ItemStack(Items.RED_DYE, 2));
-                clickTop(player, level, pos.east(2), new ItemStack(AllBlocks.SHAFT.asStack().getItem(), 2));
+                clickTop(player, level, middle, new ItemStack(Items.IRON_NUGGET, 5));
+                helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 5 nuggets on the belt left the hand holding " + player.getMainHandItem());
+                // The belt takes what it is given into its row on its own next tick.
                 helper.runAfterDelay(4, () -> {
-                    helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("3 gold_nugget", "5 iron_nugget")),
-                            "after a click on the underside, a dye and a shaft the belt carries " + onBelt(level, middle) + " (want 3 gold_nugget and 5 iron_nugget)");
-                    for (int x = 0; x <= 3; x++) {
-                        level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
-                    }
-                    for (var dropped : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) {
-                        dropped.discard();
-                    }
-                    TestPlayers.remove(player);
-                    helper.succeed();
+                    helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("5 iron_nugget")),
+                            "a click with 5 nuggets on the belt: the belt carries " + onBelt(level, middle) + " (want 5 iron_nugget)");
+                    // A belt gives its handler to every face: a click on its underside feeds it too.
+                    click(player, level, pos.east(2), Direction.DOWN, new ItemStack(Items.GOLD_NUGGET, 3));
+                    helper.assertTrue(player.getMainHandItem().isEmpty(), "a click with 3 gold nuggets on the belt's underside left the hand holding " + player.getMainHandItem());
+                    clickTop(player, level, pos.east(2), new ItemStack(Items.RED_DYE, 2));
+                    clickTop(player, level, pos.east(2), new ItemStack(AllBlocks.SHAFT.asStack().getItem(), 2));
+                    helper.runAfterDelay(4, () -> {
+                        helper.assertTrue(onBelt(level, middle).equals(java.util.List.of("3 gold_nugget", "5 iron_nugget")),
+                                "after a click on the underside, a dye and a shaft the belt carries " + onBelt(level, middle) + " (want 3 gold_nugget and 5 iron_nugget)");
+                        for (int x = 0; x <= 3; x++) {
+                            level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        for (var dropped : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) {
+                            dropped.discard();
+                        }
+                        TestPlayers.remove(player);
+                        helper.succeed();
+                    });
                 });
             });
         });

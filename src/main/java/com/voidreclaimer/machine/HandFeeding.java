@@ -58,10 +58,6 @@ public final class HandFeeding {
             return;
         }
         IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, event.getFace());
-        if (items == null && event.getFace() != Direction.UP) {
-            // Create's belt gives its handler to its top and its open sides only: a click on its end or underside feeds it through the top.
-            items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
-        }
         if (items == null || ItemHandlerHelper.insertItem(items, stack, true).getCount() == stack.getCount()) {
             return;
         }
