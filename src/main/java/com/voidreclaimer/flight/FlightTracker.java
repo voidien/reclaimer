@@ -114,6 +114,11 @@ public final class FlightTracker {
         deepTicks = 0;
     }
 
+    /** Counts a body's time deep in something from nothing again, with where it was last clear kept: it is looked at again after the same wait. */
+    void restartDeep() {
+        deepTicks = 0;
+    }
+
     /** Counts {@code ticks} more of a body deep in something. Returns how long that has lasted, in ticks. */
     int deepFor(int ticks) {
         deepTicks += ticks;

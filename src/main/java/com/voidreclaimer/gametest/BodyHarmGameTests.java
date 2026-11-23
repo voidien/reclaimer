@@ -260,6 +260,64 @@ public class BodyHarmGameTests {
         });
     }
 
+    /**
+     * A block put on a big body that stood clear was a trap: the flight rules sent it back to where it was last clear, which is where it
+     * stands, and left it as deep in the block as before. Now, with that spot deep in the block too, they send it to the nearest spot where its boxes
+     * are clear, after the same two seconds (the owner's answer of 2026-11-23, row ship-stuck-in-blocks).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBigBodyWithABlockPlacedOnItIsMovedToTheNearestClearSpot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            // In the open for a second, so the flight rules see it clear and keep that spot.
+            for (int tick = 0; tick < 24; tick++) {
+                player.tickCount++;
+                player.doTick();
+            }
+            net.minecraft.world.phys.AABB extent = null;
+            for (var box : com.voidreclaimer.body.BoxCollision.footprint(player)) {
+                extent = extent == null ? box.bounds() : extent.minmax(box.bounds());
+            }
+            BlockPos middle = BlockPos.containing(extent.getCenter());
+            double inTheOpen = com.voidreclaimer.body.BoxCollision.overlap(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(middle.offset(-1, -1, -1), middle.offset(1, 1, 1));
+            Vec3 start = player.position();
+            int ticks = 0;
+            double stuck;
+            double after;
+            double moved;
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                stuck = com.voidreclaimer.body.BoxCollision.overlap(player);
+                while (ticks < 160 && player.position().distanceToSqr(start) < 0.01) {
+                    player.tickCount++;
+                    player.doTick();
+                    ticks++;
+                }
+                after = com.voidreclaimer.body.BoxCollision.overlap(player);
+                moved = player.position().distanceTo(start);
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            String facts = String.format(java.util.Locale.ROOT, "in the open %.3f deep, stuck %.3f deep, after %d ticks %.3f deep, moved %.2f blocks; the Ship's boxes span %.1f x %.1f x %.1f",
+                    inTheOpen, stuck, ticks, after, moved, extent.getXsize(), extent.getYsize(), extent.getZsize());
+            helper.assertTrue(inTheOpen < 1.0E-3, "the Ship should start clear: " + facts);
+            helper.assertTrue(stuck >= 0.5, "the block should be deep in the Ship, or the flight rules leave it alone: " + facts);
+            helper.assertTrue(moved > 0.5, "the Ship was not moved out of the block it stands in: " + facts);
+            helper.assertTrue(ticks >= 30, "it was moved after only " + ticks + " ticks, before the two seconds were up: " + facts);
+            helper.assertTrue(after < 1.0E-3, "the Ship is moved and is still in the block: " + facts);
+            helper.assertTrue(moved <= 14.0, "the nearest clear spot is not that far: " + facts);
+            helper.succeed();
+        });
+    }
+
     /** A body that is seated is left where it is, stuck or not: something else is moving it. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aSeatedBodyIsNotMovedOut(GameTestHelper helper) {
