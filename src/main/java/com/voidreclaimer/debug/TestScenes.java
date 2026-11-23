@@ -87,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -125,6 +125,7 @@ public final class TestScenes {
             case BOOTS -> BootsScene.build(space, origin);
             case DOCK -> dock(space, origin, owner);
             case RING -> RingScene.build(space, origin);
+            case BIGRING -> RingScene.build(space, origin, RingScene.Size.BIG);
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {

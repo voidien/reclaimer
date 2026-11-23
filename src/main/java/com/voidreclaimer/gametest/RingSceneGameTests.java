@@ -82,6 +82,105 @@ public final class RingSceneGameTests {
     }
 
     /**
+     * How many chunks each way round the big ring's middle the test forces. Sable unloads a ship whose bounding box, widened by a block, reaches
+     * a chunk that is not loaded, and that box is the ring's turned by its spin: a ring about 90 blocks across the middle (the wall 82 out, a clamp
+     * and its vessel past it) has a box 127 blocks out when it has turned an eighth, which is eight chunks, not the six the scene waits for
+     * ({@code SceneArrival.BIG_RING_RADIUS}: the player's own chunks are far more). With six, the ring was unloaded sixteen ticks after its last
+     * vessel docked, with all of its 169 chunks still loaded.
+     */
+    private static final int BIG_RING_FORCED = 8;
+
+    /**
+     * The {@code bigring} scene (the owner's yes of 2026-11-23, row t1122c-ring-choices): the ring at twice the radius is assembled whole under
+     * the raised cap (the old cap of 4,000 blocks would cut it: it has about 5,000), and it docks its four vessels and turns at its own,
+     * slower spin, its floor going faster than the ring's. Its own batch, for its size.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "scene_bigring")
+    public static void theBigRingSceneIsAssembledWholeUnderTheRaisedCapAndTurnsAtItsOwnSpin(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.BIGRING);
+        RingScene.Size size = RingScene.Size.BIG;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        forceAround(space, origin, BIG_RING_FORCED, true);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.BIGRING, null);
+            ServerSubLevel ring = RingScene.ships(space).stream().filter(ship -> RingScene.NAME.equals(ship.getName())).findFirst().orElse(null);
+            helper.assertTrue(ring != null, "the big ring was not built");
+            int expected = wallCells(size) + RingScene.SIDES.length;
+            int has = StationAssembly.blocksOf(space, ring).size();
+            helper.assertTrue(expected > RingScene.Size.RING.blocks(), "the big ring's " + expected + " blocks fit the old cap: the scene proves nothing about the cap");
+            helper.assertTrue(has == expected, "the big ring was assembled with " + has + " blocks, not the " + expected + " it has: the assembly cap cut it");
+            watchBigRing(helper, space, origin, 0, 0, new String[] {"it was never seen"}, () -> {
+                // Read first: letting the chunks go unloads the ring, and the read then finds no ship.
+                try {
+                    read(helper, space, size);
+                } finally {
+                    forceAround(space, origin, BIG_RING_FORCED, false);
+                }
+            });
+        });
+    }
+
+    /**
+     * Polls each tick: while the ring is docking nothing is read; {@code 20} ticks after it is done {@code then} runs. A ring that goes away
+     * on the way (it was there a tick before) fails at that tick with what was seen the tick before and what is seen now, as the end of the
+     * test finding no ship at all says nothing of when or why.
+     */
+    private static void watchBigRing(GameTestHelper helper, ServerLevel space, BlockPos origin, int tick, int doneFor, String[] last, Runnable then) {
+        boolean here = RingScene.ships(space).stream().anyMatch(ship -> RingScene.NAME.equals(ship.getName()));
+        if (here) {
+            last[0] = "tick " + tick + ": " + sample(space, origin);
+        } else if (!last[0].startsWith("it was never")) {
+            helper.fail("the big ring went away at tick " + tick + " after the build; the tick before, " + last[0] + "; now, " + sample(space, origin));
+            return;
+        }
+        int done = RingScene.docking(space) ? 0 : doneFor + 1;
+        if (done >= 20) {
+            VoidReclaimer.LOGGER.info("big ring {} ticks after its last dock, {} ticks after the build: {}", done, tick, sample(space, origin));
+            then.run();
+        } else if (tick >= 600) {
+            helper.fail("the big ring was still docking after " + tick + " ticks: " + last[0]);
+        } else {
+            helper.runAfterDelay(1, () -> watchBigRing(helper, space, origin, tick + 1, done, last, then));
+        }
+    }
+
+    /**
+     * What the scene's level looks like now, for a failure's message: the ships, the ring's spin and box (the chunks Sable asks to be loaded
+     * are the box's, widened by a block), whether it still docks and how many of the chunks forced round it are loaded.
+     */
+    private static String sample(ServerLevel space, BlockPos origin) {
+        List<ServerSubLevel> ships = RingScene.ships(space);
+        ServerSubLevel ring = ships.stream().filter(ship -> RingScene.NAME.equals(ship.getName())).findFirst().orElse(null);
+        int loaded = 0;
+        int all = (2 * BIG_RING_FORCED + 1) * (2 * BIG_RING_FORCED + 1);
+        for (int dx = -BIG_RING_FORCED; dx <= BIG_RING_FORCED; dx++) {
+            for (int dz = -BIG_RING_FORCED; dz <= BIG_RING_FORCED; dz++) {
+                if (space.getChunkSource().getChunkNow((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz) != null) {
+                    loaded++;
+                }
+            }
+        }
+        String spin = "no ring";
+        if (ring != null) {
+            var box = ring.boundingBox();
+            spin = "spin " + RigidBodyHandle.of(ring).getAngularVelocity(new Vector3d()).y
+                    + ", box x " + (int) (box.minX() - origin.getX()) + " to " + (int) (box.maxX() - origin.getX())
+                    + " z " + (int) (box.minZ() - origin.getZ()) + " to " + (int) (box.maxZ() - origin.getZ()) + " from the middle";
+        }
+        return ships.size() + " ships (" + ships.stream().map(ship -> String.valueOf(ship.getName())).toList() + "), " + spin + ", docking " + RingScene.docking(space) + ", " + loaded + " of " + all
+                + " chunks loaded, all sub-levels " + SubLevelContainer.getContainer(space).getAllSubLevels().size();
+    }
+
+    /** Forces (or lets go) the chunks within {@code radius} chunks of {@code origin}. */
+    private static void forceAround(ServerLevel space, BlockPos origin, int radius, boolean force) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                space.setChunkForced((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz, force);
+            }
+        }
+    }
+
+    /**
      * Polls each tick: the tick the ring is first in the level's list again is kept in {@code backAt[0]}; when the first clamp holds a vessel,
      * that came {@link RingScene#SETTLE_TICKS} ticks after the ring was back (a tick less is allowed for the order the two look in), as a
      * new ship's does, and not at the scene's first look at it. Then {@code then} runs.
@@ -126,6 +225,26 @@ public final class RingSceneGameTests {
     }
 
     private static void read(GameTestHelper helper, ServerLevel space) {
+        read(helper, space, RingScene.Size.RING);
+    }
+
+    /** How many blocks the wall of a ring of {@code size} has (without its clamps). */
+    private static int wallCells(RingScene.Size size) {
+        int edge = size.radius() + RingScene.THICK + 1;
+        int cells = 0;
+        for (int x = -edge; x <= edge; x++) {
+            for (int y = -RingScene.HALF; y <= RingScene.HALF; y++) {
+                for (int z = -edge; z <= edge; z++) {
+                    if (RingScene.wall(size, x, y, z)) {
+                        cells++;
+                    }
+                }
+            }
+        }
+        return cells;
+    }
+
+    private static void read(GameTestHelper helper, ServerLevel space, RingScene.Size size) {
         try {
             List<ServerSubLevel> ships = RingScene.ships(space);
             String names = ships.stream().map(ship -> String.valueOf(ship.getName())).toList().toString();
@@ -143,12 +262,13 @@ public final class RingSceneGameTests {
                 helper.assertTrue(clamp.isDocked(), "a clamp holds no vessel: " + clamp.status() + " at " + clamp.getBlockPos());
             }
             int blocks = StationAssembly.blocksOf(space, ring).size();
-            helper.assertTrue(blocks > 2_400, "the ring has " + blocks + " blocks, not more than 2400");
+            int wall = wallCells(size) + RingScene.SIDES.length;
+            helper.assertTrue(blocks >= wall && blocks > 2_400, "the ring has " + blocks + " blocks, not the " + wall + " of its wall and clamps and the vessels it took in");
             double turn = RigidBodyHandle.of(ring).getAngularVelocity(new Vector3d()).y;
-            helper.assertTrue(Math.abs(turn - RingScene.SPIN) < RingScene.SPIN * 0.15, "the ring turns at " + turn + " rad/s, not near " + RingScene.SPIN);
+            helper.assertTrue(Math.abs(turn - size.spin()) < size.spin() * 0.15, "the ring turns at " + turn + " rad/s, not near " + size.spin());
             SweepTrace trace = ShipSweeper.trace(ring);
             long fast = trace == null ? 0 : trace.steps().stream().filter(step -> step.fast).count();
-            helper.assertTrue(fast > 0, "the sweep kept no fast step of the ring: its floor goes " + RingScene.floorSpeed() + " b/s");
+            helper.assertTrue(fast > 0, "the sweep kept no fast step of the ring: its floor goes " + size.floorSpeed() + " b/s");
             helper.succeed();
         } finally {
             SubLevelContainer container = SubLevelContainer.getContainer(space);
