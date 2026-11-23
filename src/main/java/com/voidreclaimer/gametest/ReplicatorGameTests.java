@@ -647,6 +647,44 @@ public final class ReplicatorGameTests {
     }
 
     /**
+     * The Dyson objectives count launches (n1123d-objective-bar-launches): with one satellite up, what a player past Starship is sent
+     * for tier 2 reads "1 / 51 satellites (tier 2)" with its bar at one fifty-first, not at half. All in one tick, and the sphere is
+     * put back, so no other test sees the count.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDysonObjectiveCountsLaunches(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 281_600.5, 300, 0.5);
+        for (var reached : List.of(com.voidreclaimer.replicator.Milestones.AWAKENING, com.voidreclaimer.replicator.Milestones.FIRST_DUST,
+                com.voidreclaimer.replicator.Milestones.DIVERSIFIED, com.voidreclaimer.replicator.Milestones.FIRST_STRUCTURE,
+                com.voidreclaimer.replicator.Milestones.EXPANSION, com.voidreclaimer.replicator.Milestones.STARSHIP)) {
+            com.voidreclaimer.replicator.Replicator.grant(player, reached);
+        }
+        var server = helper.getLevel().getServer();
+        var before = com.voidreclaimer.dyson.DysonSphereData.of(server);
+        List<com.voidreclaimer.network.ObjectivesPayload.Entry> sent;
+        try {
+            com.voidreclaimer.dyson.Dyson.set(server, before.withSatellites(1).withTrusses(0));
+            sent = com.voidreclaimer.replicator.ObjectivesSync.of(player);
+        } finally {
+            com.voidreclaimer.dyson.Dyson.set(server, before);
+        }
+        String tierTwo = null;
+        float share = -1f;
+        for (var entry : sent) {
+            if (entry.line().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                    && line.getKey().equals("objective.void_reclaimer.dyson_satellites")) {
+                tierTwo = java.util.Arrays.toString(line.getArgs());
+                share = entry.share();
+            }
+        }
+        helper.assertTrue("[1, 2, 1, 51]".equals(tierTwo) && Math.abs(share - 1f / 51f) < 1.0e-4f,
+                "tier 2's objective with one satellite up: " + tierTwo + " at " + share + " (want [1, 2, 1, 51] at 0.0196), of "
+                        + sent.stream().map(entry -> entry.line().getString()).toList());
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
      * Extensibility rule 9: a job's items and results, a whole job, and an output item that can't be read (their mod gone) are kept as
      * saved and written back; a cancel, a finish or a body gone sends a job's unread items to the output's unread list, never nowhere.
      */
