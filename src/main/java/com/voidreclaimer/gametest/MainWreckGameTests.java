@@ -78,6 +78,11 @@ public final class MainWreckGameTests {
             helper.assertTrue(count(wreck.items(), Items.IRON_BOOTS, registries) == 1, "the boots are not in the wreck");
             helper.assertTrue(count(wreck.items(), Items.SHIELD, registries) == 1, "the shield is not in the wreck");
             helper.assertTrue(wreck.items().size() >= sections + 3, "the sections are not in the wreck: " + wreck.items().size() + " stacks");
+            // The death screen's line on the way back: the wreck's stacks and the new body's (n1123e-death-trips).
+            var screen = (com.voidreclaimer.network.DeathShellsPayload) told.get(0);
+            helper.assertTrue(screen.wreckStacks() == wreck.items().size(),
+                    "the screen was told the wreck holds " + screen.wreckStacks() + " stacks, and it holds " + wreck.items().size());
+            helper.assertTrue(screen.carryStacks() == 18, "the screen was told the new Drone carries " + screen.carryStacks() + " stacks, not its 18");
             helper.assertTrue(player.getInventory().isEmpty(), "the player still has items");
             helper.assertTrue(Bodies.data(player).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player))), "the player is not in a new starter body");
             helper.assertTrue(player.isDeadOrDying(), "the player is not dead");
