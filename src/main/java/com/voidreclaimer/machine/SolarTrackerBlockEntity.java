@@ -33,6 +33,26 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
         this(ModBlockEntities.SOLAR_TRACKER.get(), pos, state);
     }
 
+    /**
+     * A tracker just loaded reads its light before Create adds it to the network it was saved in. Create takes a loaded source's
+     * saved capacity back out of what the network remembers at the speed the source says it gives at that moment
+     * ({@code KineticNetwork.addSilently}); a tracker that did not know its light yet said 0, so the network kept the saved capacity
+     * and got the tracker's own again a tick later: one more tracker's worth of stress at every load of the world (seen in a client on
+     * 2026-11-23, 256 SU grown to 1,280). A tracker just placed starts here too, as it did on its first look at the light.
+     */
+    @Override
+    public void initialize() {
+        boolean first = light < 0 && level != null && !level.isClientSide;
+        if (first) {
+            light = Sunlight.at(level, worldPosition);
+        }
+        super.initialize();
+        if (first) {
+            updateGeneratedRotation();
+            sendData();
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();

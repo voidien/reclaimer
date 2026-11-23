@@ -91,4 +91,51 @@ public final class SolarTrackerGameTests {
             helper.succeed();
         });
     }
+    private static final BlockPos RESTART_SPOT = AREA.east(2_000);
+
+    /** What the tracker's network can carry, as Create counts it: every loaded source and what it remembers of the ones not loaded. */
+    private static float capacity(SolarTrackerBlockEntity tracker) {
+        return tracker.getOrCreateNetwork().calculateCapacity();
+    }
+
+    /**
+     * A tracker turning a shaft, and the server stops and saves. Its network is saved with the tracker's capacity in it, which
+     * {@link #aTrackerGivesNoMoreStressAfterARestartAfterRestart} must find again and no more: a tracker that read as stopped while it
+     * loaded left its saved capacity in the network and added its own again, 256 SU more at every load (seen in a client, 2026-11-23).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTrackerGivesNoMoreStressAfterARestartBeforeRestart(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, RESTART_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(RESTART_SPOT, ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            SolarTrackerBlockEntity tracker = (SolarTrackerBlockEntity) level.getBlockEntity(RESTART_SPOT);
+            float wanted = Config.SOLAR_TRACKER_STRESS.get().floatValue();
+            SpireGameTests.until(helper, 100, () -> tracker.getSpeed() == Config.SOLAR_TRACKER_RPM.get() && Math.abs(capacity(tracker) - wanted) < 0.01f,
+                    () -> helper.runAfterDelay(10, helper::succeed),
+                    () -> helper.fail("a new tracker's network carries " + capacity(tracker) + " SU at speed " + tracker.getSpeed() + ", wanted " + wanted));
+        });
+    }
+
+    /**
+     * After the restart the tracker turns again and its network carries one tracker's stress, as before the stop. The area is not
+     * cleared here ({@code inLoadedArea} would take the tracker away): the chunk is forced and the tracker waited for.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTrackerGivesNoMoreStressAfterARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        level.setChunkForced(RESTART_SPOT.getX() >> 4, RESTART_SPOT.getZ() >> 4, true);
+        float wanted = Config.SOLAR_TRACKER_STRESS.get().floatValue();
+        // Twenty ticks on from its first turn: the old fault added the second share a tick after the load.
+        int[] turning = {0};
+        helper.runAfterDelay(5, () -> SpireGameTests.until(helper, 300,
+                () -> level.getBlockEntity(RESTART_SPOT) instanceof SolarTrackerBlockEntity tracker && tracker.light() > 0
+                        && tracker.getSpeed() == Config.SOLAR_TRACKER_RPM.get() && ++turning[0] > 20,
+                () -> {
+                    float carries = capacity((SolarTrackerBlockEntity) level.getBlockEntity(RESTART_SPOT));
+                    level.setBlock(RESTART_SPOT, Blocks.AIR.defaultBlockState(), 3);
+                    helper.assertTrue(Math.abs(carries - wanted) < 0.01f, "after a restart the tracker's network carries " + carries + " SU, wanted " + wanted);
+                    helper.succeed();
+                },
+                () -> helper.fail("no tracker turned after the restart: " + level.getBlockState(RESTART_SPOT))));
+    }
 }
