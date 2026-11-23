@@ -838,6 +838,11 @@ final class MachineScenes {
         scene.overlay().showText(90).text("Four of them, or one Solar Tracker Mk II at 32 RPM, run an Alternator for the first Forge Energy").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(tracker));
         scene.idle(100);
+
+        // The belt-line playtest of 2026-11-23: a Mixer on a tracker alone stood still and only goggles said why (n1123d-mixer-speed-hint).
+        scene.overlay().showText(100).text("A Mechanical Mixer wants 30 RPM: a Large Cogwheel on the shaft driving a small Cogwheel doubles the tracker's 16 to 32")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 2, 2), Direction.WEST));
+        scene.idle(110);
     }
 
     /**
