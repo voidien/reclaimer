@@ -11,6 +11,8 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.blockwear.BlockWeather;
 import com.voidreclaimer.debug.showcase.Placed;
 import com.voidreclaimer.debug.showcase.earth.RoverExhibit;
 import com.voidreclaimer.earth.EarthRestoration;
@@ -18,6 +20,9 @@ import com.voidreclaimer.earth.EarthWind;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +33,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -682,6 +691,105 @@ public final class RuinedEarthShipGameTests {
                         helper.succeed();
                     }
                 });
+            });
+        });
+    }
+
+    /**
+     * Block wear's weather aboard a vessel that stands under a roof in the world, pinned as it is today (the Omen's row
+     * {@code t1123b-weather-aboard-roof}, 2026-11-23). {@code BlockWeather.openAbove} reads the heightmap at the block's own position, and
+     * aboard a vessel that is a column of its plot, far from the world, where nothing but the vessel's own blocks stand: so a hull block
+     * with nothing over it on the vessel weathers whatever roof the world has over the vessel, and one with a block of the vessel over it
+     * does not. A world block under the same roof does not weather. Pinned as a fact, not as the wanted rule: if the owner decides a
+     * vessel under a roof is sheltered, the first check below flips, and the row says what to change.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aVesselUnderAWorldRoofWeathersTodayBecauseTheCheckReadsItsOwnColumn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(136_000, 200, 3_008);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        for (int dx : new int[] {-16, 0, 16}) {
+            for (int dz : new int[] {-16, 0, 16}) {
+                earth.setChunkForced((pos.getX() + dx) >> 4, (pos.getZ() + dz) >> 4, true);
+            }
+        }
+        helper.runAfterDelay(10, () -> {
+            prepare(server, earth, pos);
+            BlockState hull = ModBlocks.GONDOLA_HULL.get().defaultBlockState();
+            BlockState stone = Blocks.STONE.defaultBlockState();
+            BlockPos ashore = pos.east(8);
+            BlockPos roofFrom = pos.offset(-2, 5, -2), roofTo = pos.offset(10, 5, 2);
+            // The vessel: two hull blocks side by side, a stone block over the first. The second has nothing over it on the vessel.
+            earth.setBlock(pos, hull, 3);
+            earth.setBlock(pos.south(), hull, 3);
+            earth.setBlock(pos.above(), stone, 3);
+            // A hull block in the world, to stand under the same roof as the control.
+            earth.setBlock(ashore, hull, 3);
+            helper.runAfterDelay(10, () -> {
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, earth, 64, null);
+                var ship = SubLevelAssemblyHelper.assembleBlocks(earth, pos, gathered.blocks(), gathered.boundingBox());
+                if (ship == null) {
+                    helper.fail("it did not assemble: " + gathered.assemblyState());
+                    return;
+                }
+                ship.setName("vr_test_" + pos.getX());
+                // Where the hull blocks are in the vessel's own plot: the one with a block over it, and the one with none.
+                var box = ship.getPlot().getBoundingBox();
+                BlockPos roofedAboard = null, openAboard = null;
+                for (BlockPos at : BlockPos.betweenClosed(box.minX() - 1, box.minY() - 1, box.minZ() - 1, box.maxX() + 1, box.maxY() + 1, box.maxZ() + 1)) {
+                    if (earth.getBlockState(at).is(hull.getBlock())) {
+                        if (earth.getBlockState(at.above()).isAir()) {
+                            openAboard = at.immutable();
+                        } else {
+                            roofedAboard = at.immutable();
+                        }
+                    }
+                }
+                if (openAboard == null || roofedAboard == null) {
+                    removeShip(server, earth, pos);
+                    helper.fail("no hull block with and without a block over it in the plot " + box + ": " + openAboard + ", " + roofedAboard);
+                    return;
+                }
+                // The roof, in the world, over the vessel and over the control block, the same tick: the vessel has not yet fallen from where it was made.
+                for (BlockPos at : BlockPos.betweenClosed(roofFrom, roofTo)) {
+                    earth.setBlock(at, stone, 3);
+                }
+                Vec3 centre = Ships.worldCentre(earth, openAboard);
+                int worldHeight = centre == null ? Integer.MIN_VALUE
+                        : earth.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(centre.x), Mth.floor(centre.z));
+                int plotHeight = earth.getHeight(Heightmap.Types.MOTION_BLOCKING, openAboard.getX(), openAboard.getZ());
+                boolean unrestored = EarthRestoration.map(server).count() < Sectors.COUNT;
+                // The checks, all read before anything is cleaned up (the weather wears the block it reaches).
+                boolean openWore = BlockWeather.weather(earth.getBlockState(openAboard), earth, openAboard, 0.0, 1e9);
+                int openStage = BlockWearStage.of(earth.getBlockState(openAboard));
+                boolean roofedWore = BlockWeather.weather(earth.getBlockState(roofedAboard), earth, roofedAboard, 0.0, 1e9);
+                int roofedStage = BlockWearStage.of(earth.getBlockState(roofedAboard));
+                boolean ashoreWore = BlockWeather.weather(hull, earth, ashore, 0.0, 1e9);
+                int ashoreStage = BlockWearStage.of(earth.getBlockState(ashore));
+                int ashoreHeight = earth.getHeight(Heightmap.Types.MOTION_BLOCKING, ashore.getX(), ashore.getZ());
+                boolean drizzleOn = Config.EARTH_ACID_DRIZZLE.get();
+                // Clean up first: a failed assert leaves nothing in the world for the next test.
+                removeShip(server, earth, pos);
+                for (BlockPos at : BlockPos.betweenClosed(roofFrom, roofTo)) {
+                    earth.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                earth.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
+                String seen = "the vessel's open hull block " + openAboard + " (plot column height " + plotHeight + ") is at " + centre
+                        + " in the world, under a roof (world column height " + worldHeight + "); the control hull block at " + ashore + " has column height " + ashoreHeight;
+                if (!unrestored || !drizzleOn) {
+                    helper.fail("the test needs an unrestored planet and Acid Drizzle on: " + unrestored + ", " + drizzleOn);
+                } else if (centre == null || worldHeight <= centre.y || plotHeight > openAboard.getY() + 1) {
+                    helper.fail("the setup is not a vessel under a world roof with an open plot column: " + seen);
+                } else if (ashoreWore || ashoreStage != BlockWearStage.WHOLE) {
+                    helper.fail("a world hull block under the roof weathered (stage " + ashoreStage + "), so the roof does not shelter anything: " + seen);
+                } else if (roofedWore || roofedStage != BlockWearStage.WHOLE) {
+                    helper.fail("a vessel hull block under a block of its own vessel weathered (stage " + roofedStage + "): " + seen);
+                } else if (!openWore || openStage != BlockWearStage.WORN) {
+                    helper.fail("the vessel under the world roof did not weather (stage " + openStage + "): today it does, because the check reads its own plot column; "
+                            + "if the row t1123b-weather-aboard-roof was built, change this test with it: " + seen);
+                } else {
+                    helper.succeed();
+                }
             });
         });
     }
