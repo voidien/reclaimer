@@ -36,9 +36,11 @@ public final class HintConditions {
     /** A tool is fitted and every hotbar slot holds something: there is no empty hand for the tool to work from (n1122b-hand-full-hint). */
     public static final String HANDS_FULL = "hands_full";
     public static final String HOLDS_FED_MACHINE = "holds_fed_machine";
+    /** The inventory holds a machine that stops a belt while it is empty, an item of {@code #void_reclaimer:belt_holders} (n1123j-held-hint). */
+    public static final String HOLDS_BELT_HOLDER = "holds_belt_holder";
     /** Every built-in name, for tests that check the built-in hints name only these. */
     public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
-            HOLDS_FED_MACHINE);
+            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -52,6 +54,8 @@ public final class HintConditions {
         CONDITIONS.register(HANDS_FULL, () -> HintConditions::handsFull);
         // The first machine that has to be fed is in the inventory: the moment before the first item is thrown at it.
         CONDITIONS.register(HOLDS_FED_MACHINE, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.FED_MACHINES));
+        // A Deployer or a Spout is in the inventory: before the first belt line stands still under one that ran out.
+        CONDITIONS.register(HOLDS_BELT_HOLDER, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.BELT_HOLDERS));
     }
 
     private HintConditions() {}

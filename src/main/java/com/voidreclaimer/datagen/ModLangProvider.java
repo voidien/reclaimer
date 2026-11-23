@@ -1732,6 +1732,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.hands_full.text", "Every hotbar slot is full, so my tool has no hand to work from. Clear one.");
         add("hint.void_reclaimer.feeding.title", "Nothing falls here");
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
+        add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
+        add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2863,7 +2865,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
-        blockLine("solar_tracker", "Turns a shaft by sunlight alone, at 16 RPM in deep space's sun; it needs open sky above it. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
+        blockLine("solar_tracker", "Sunlight turns it at 16 RPM. Keep the block above it clear: even a pipe takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");

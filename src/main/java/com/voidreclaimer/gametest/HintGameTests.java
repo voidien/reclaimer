@@ -229,6 +229,30 @@ public final class HintGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first Deployer or Spout in the inventory brings the {@code belt_hold} hint (n1123j-held-hint): empty, either holds what a belt
+     * brings under it. A Basin, which only has to be fed, does not bring it.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstDeployerOrSpoutBringsItsHint(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 80, 160.5);
+        ResourceLocation hint = VoidReclaimer.id("belt_hold");
+        onlyLeave(player, hint);
+        player.getInventory().setItem(12, new ItemStack(com.simibubi.create.AllBlocks.BASIN.asItem()));
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "a Basin brought " + Hints.showing(player));
+        player.getInventory().setItem(12, new ItemStack(com.simibubi.create.AllBlocks.DEPLOYER.asItem()));
+        Hints.check(player);
+        helper.assertTrue(hint.equals(Hints.showing(player).id()), "a Deployer in the inventory did not bring the hint: " + Hints.showing(player));
+        helper.assertTrue(Hints.data(player).has(hint), "the hint was not remembered");
+
+        onlyLeave(player, hint);
+        player.getInventory().setItem(12, new ItemStack(com.simibubi.create.AllBlocks.SPOUT.asItem()));
+        Hints.check(player);
+        helper.assertTrue(hint.equals(Hints.showing(player).id()), "a Spout in the inventory did not bring the hint: " + Hints.showing(player));
+        helper.succeed();
+    }
+
     /** Marks every hint seen but {@code ids}, and ends any card on show. */
     private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
         Set<ResourceLocation> seen = new LinkedHashSet<>();

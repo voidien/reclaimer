@@ -20,6 +20,11 @@ public final class ModTags {
      * hint that nothing falls into a machine out here ({@code hint/HintConditions}, n1122b-feed-by-hopper-hint).
      */
     public static final TagKey<Item> FED_MACHINES = ItemTags.create(VoidReclaimer.id("fed_machines"));
+    /**
+     * Machines that hold what comes under them on a belt while they are empty: the first of them in the inventory brings the hint that
+     * says so ({@code hint/HintConditions}, n1123j-held-hint).
+     */
+    public static final TagKey<Item> BELT_HOLDERS = ItemTags.create(VoidReclaimer.id("belt_holders"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
