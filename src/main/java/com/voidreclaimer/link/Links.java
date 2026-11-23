@@ -280,16 +280,19 @@ public final class Links {
     static void onMainBodyDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
             boolean gone = false;
+            int wreckStacks = 0;
             if (!player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
                 if (event.getSource().is(ModTags.LEAVES_NO_WRECK)) {
                     loseForGood(player);
                     gone = true;
                 } else {
-                    leaveWreck(player);
+                    wreckStacks = leaveWreck(player);
                 }
             }
             WAKE_CHOICES.remove(player.getUUID());
-            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player), gone));
+            // The new body is on the player by now (startOver), so its slots are what the way back to the wreck is flown with.
+            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player), gone, wreckStacks,
+                    com.voidreclaimer.body.InventoryLock.openSlots(player)));
         }
     }
 
@@ -354,8 +357,10 @@ public final class Links {
      * The main body stays where it died as a wreck, with everything it carried and was built from, and what it paid into the Replicator
      * queue. The player goes on in a new starter body. The order is {@link #wake}'s, and for the same reason: the player file and the
      * chunk save apart, so the body is in the outbox before it leaves the player, and a crash at any point leaves it in one place.
+     *
+     * @return the stacks the wreck holds, for the death screen's line; 0 when the body could not be saved or its wreck is not in the world yet
      */
-    private static void leaveWreck(ServerPlayer player) {
+    private static int leaveWreck(ServerPlayer player) {
         LinkState state = state(player);
         // A dead player's open menu throws its crafting grid on the floor, and a living one's puts it back in the inventory.
         player.setHealth(1f);
@@ -365,7 +370,7 @@ public final class Links {
         BodySnapshot body = taken.withPending(queued.items());
         CompoundTag tag = saved(body, player);
         if (tag == null) {
-            return;
+            return 0;
         }
         UUID id = UUID.randomUUID();
         LinkState.Place at = inWorld(player.serverLevel(), place(player));
@@ -382,6 +387,7 @@ public final class Links {
         startOver(player);
         saveNow(player.server);
         tell(new MainBodyWreckedEvent(player, id));
+        return wreck.map(host -> host.items().size()).orElse(0);
     }
 
     /**
