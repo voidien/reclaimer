@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import pathlib
+import shutil
 import signal
 import subprocess
 import time
@@ -234,5 +235,88 @@ with tempfile.TemporaryDirectory() as root:
     assert stopped.returncode == 3, (stopped.returncode, stopped.stdout, stopped.stderr)
     assert 'fails before any fault' in stopped.stderr, stopped.stderr
     assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a red baseline left a fault in'
+
+# The datagen kind (idea t1122b-fault-datagen): runData under the fault, caught when src/generated comes out different, and the tree is
+# put back whatever happened. A stand-in "runData" writes out.json from mod.py.
+assert fault.command(['datagen']) == ['./gradlew', 'runData', '-q'], 'datagen runs runData'
+assert fault.command(['datagen'], warm=True) == fault.command(['datagen']), 'datagen is never warm'
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    generated = root / 'generated'
+    saved = root / 'saved'
+    (generated / 'resources' / 'deep').mkdir(parents=True)
+    (generated / 'resources' / '.cache').mkdir()
+    (generated / 'resources' / 'deep' / 'keep.json').write_text('{"keep": 1}')
+    (generated / 'resources' / '.cache' / 'cache').write_text('abc')
+    (generated / 'resources' / 'out.json').write_text('3')
+    mod = root / 'mod.py'
+    gen = root / 'gen.py'
+    mod.write_text('def add(a, b):\n    return a + b\n')
+    gen.write_text('import sys, os\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport mod\n'
+                   'open(os.path.join(sys.argv[1], "resources", "out.json"), "w").write(str(mod.add(1, 2)))\n')
+    # -B: no compiled mod.py kept between the faults (a fault of the same size in the same second would run as the one before it)
+    run = [sys.executable, '-B', str(gen), str(generated)]
+    backup = root / 'backup.json'
+
+    def tree():
+        return {str(p.relative_to(generated)): (p.read_bytes() if p.is_file() else None) for p in sorted(generated.rglob('*'))}
+
+    # generated_changes: added, removed, changed (even a same-size one), nested, and nothing.
+    before = tree()
+    shutil.copytree(generated, root / 'other')
+    assert fault.generated_changes(generated, root / 'other') == [], 'the same tree has no changes'
+    (root / 'other' / 'resources' / 'new.json').write_text('{}')
+    (root / 'other' / 'resources' / 'deep' / 'keep.json').write_text('{"keep": 2}')
+    (root / 'other' / 'resources' / '.cache' / 'cache').unlink()
+    # datagen's .cache (git ignores it) is no change, gone or different: only the two files are
+    assert fault.generated_changes(generated, root / 'other') == ['resources/deep/keep.json', 'resources/new.json'], (
+        fault.generated_changes(generated, root / 'other'))
+    shutil.rmtree(root / 'other')
+    # A file of the same size and time with other bytes (dircmp's quick look calls it the same): read and seen.
+    shutil.copytree(generated, root / 'same')
+    odd = root / 'same' / 'resources' / 'out.json'
+    stat = (generated / 'resources' / 'out.json').stat()
+    odd.write_text('9')
+    os.utime(odd, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert fault.generated_changes(generated, root / 'same') == ['resources/out.json'], fault.generated_changes(generated, root / 'same')
+    shutil.rmtree(root / 'same')
+
+    # snapshot and restore: the tree comes back exactly, with what a run added gone and what it removed back.
+    fault.snapshot_generated(generated, saved)
+    (generated / 'resources' / 'junk.json').write_text('x')
+    (generated / 'resources' / 'deep' / 'keep.json').unlink()
+    assert fault.restore_generated(generated, saved) is True and tree() == before and not saved.exists(), 'the tree was not put back'
+    assert fault.restore_generated(generated, saved) is False, 'nothing to put back'
+    fault.snapshot_generated(generated, saved)
+    try:
+        fault.snapshot_generated(generated, saved)
+        raise AssertionError('a second snapshot went over the first')
+    except SystemExit as refused:
+        assert refused.code == 2, refused.code
+    fault.restore_generated(generated, saved)
+
+    # the verdict
+    assert fault.datagen_verdict('', 0, ['a.json']) == ('caught', ['src/generated/a.json']), 'a changed file is a catch'
+    assert fault.datagen_verdict('', 0, []) == ('passed', []), 'the same files are not'
+    assert fault.datagen_verdict('boom\n', 1, ['a.json'])[0] == 'nothing', 'a failed runData proves nothing, whatever changed'
+    assert fault.datagen_verdict('', None, [])[0] == 'nothing', 'a run that ran out of time proves nothing'
+
+    # end to end: 0 caught, 1 not caught, 3 proved nothing; the code and the tree are back after each.
+    assert fault.one_datagen(run, fault.plan([(mod, 'a + b', 'a - b')]), backup, generated, saved) == 0, 'a wrong sum written to the generated file is caught'
+    assert fault.one_datagen(run, fault.plan([(mod, 'a + b', 'b + a')]), backup, generated, saved) == 1, 'a fault that writes the same file is not caught'
+    assert fault.one_datagen(run, fault.plan([(mod, 'a + b', 'a +')]), backup, generated, saved) == 3, 'a runData that fails proves nothing'
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n' and not backup.exists(), 'every fault was put back'
+    assert tree() == before and not saved.exists(), 'a datagen run left src/generated changed'
+
+    # the baseline: runData with no fault must change nothing.
+    (generated / 'resources' / 'out.json').write_text('9')
+    stale = tree()
+    assert fault.baseline_datagen(run, generated=generated, saved=saved) == 3, 'a tree runData would change is a stale baseline'
+    assert tree() == stale, 'the baseline left its output behind'
+    (generated / 'resources' / 'out.json').write_text('3')
+    assert fault.baseline_datagen(run, generated=generated, saved=saved) == 0, 'a tree runData writes again as it is is green'
+    gen.write_text('import sys\nsys.exit(1)\n')
+    assert fault.baseline_datagen([sys.executable, '-B', str(gen)], generated=generated, saved=saved) == 3, 'a runData that fails proves nothing'
+    assert tree() == before and not saved.exists()
 
 print('ok fault.py')
