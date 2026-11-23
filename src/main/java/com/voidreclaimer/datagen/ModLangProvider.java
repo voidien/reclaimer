@@ -2808,5 +2808,14 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
+        // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
+        blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
+        blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
+        blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
+        blockLine("solar_tracker", "Turns a shaft by sunlight alone: a rotation source for space. It needs open sky above it and gives full power in deep space's sun.");
+        blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
+        blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
+        blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
+        blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
     }
 }
