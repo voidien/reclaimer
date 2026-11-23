@@ -172,6 +172,46 @@ public final class MachineGameTests {
         });
     }
 
+    /** A hand feeds and empties the Spinner by the rules a hopper has, and a full hand takes nothing out (n1122b-spinner-by-hand). */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void aHandFeedsAndEmptiesTheSpinner(GameTestHelper helper) {
+        inArea(helper, 8, (level, pos) -> {
+            level.setBlock(pos, ModBlocks.SPINNER.get().defaultBlockState(), 3);
+            SpinnerBlockEntity machine = (SpinnerBlockEntity) level.getBlockEntity(pos);
+            settle(machine);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+            ItemStack graphite = new ItemStack(ModMaterials.HIGH_PURITY_GRAPHITE.get(), 3);
+
+            click(player, level, pos, new ItemStack(Items.STICK));
+            helper.assertTrue(player.getMainHandItem().is(Items.STICK) && machine.inventory().getStackInSlot(0).isEmpty(), "the Spinner took a stick from a hand");
+            click(player, level, pos, graphite);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "the hand kept " + player.getMainHandItem() + " of its graphite");
+            helper.assertTrue(machine.inventory().getStackInSlot(0).getCount() == 3, "the Spinner holds " + machine.inventory().getStackInSlot(0) + ", not 3 graphite");
+            click(player, level, pos, ItemStack.EMPTY);
+            helper.assertTrue(player.getMainHandItem().isEmpty() && machine.inventory().getStackInSlot(0).getCount() == 3,
+                    "an empty hand took the graphite back out: " + player.getMainHandItem());
+
+            machine.inventory().setStackInSlot(1, new ItemStack(ModMaterials.CARBON_THREAD.get(), 4));
+            click(player, level, pos, new ItemStack(Items.STICK));
+            helper.assertTrue(machine.inventory().getStackInSlot(1).getCount() == 4, "a full hand took thread out");
+            click(player, level, pos, ItemStack.EMPTY);
+            ItemStack held = player.getMainHandItem();
+            helper.assertTrue(held.is(ModMaterials.CARBON_THREAD.get()) && held.getCount() == 4, "the empty hand holds " + held + ", not 4 thread");
+            helper.assertTrue(machine.inventory().getStackInSlot(1).isEmpty(), "the thread stayed in the Spinner too");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A click on the block's north face with {@code stack} in the main hand, through the server's own path for a player's click. */
+    private static void click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack stack) {
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(
+                net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -0.5), net.minecraft.core.Direction.NORTH, pos, false);
+        player.gameMode.useItemOn(player, level, stack, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+    }
+
     // ---- Stress ------------------------------------------------------------------------------------------
 
     @GameTest(template = "empty")
