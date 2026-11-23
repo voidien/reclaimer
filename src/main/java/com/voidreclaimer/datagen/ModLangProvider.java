@@ -1640,6 +1640,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.output", "Output");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
+        add("replicator.void_reclaimer.search", "Search");
+        add("replicator.void_reclaimer.no_match", "No known design here matches.");
+        add("replicator.void_reclaimer.match_elsewhere", "Found under: %s");
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
         add("replicator.void_reclaimer.online_log", "Online: %s");
@@ -2278,6 +2281,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.kind.tool", "Tool");
         add("body.void_reclaimer.kind.cosmetic", "Cosmetic");
         add("body.void_reclaimer.kind.utility", "Utility");
+        // The mark in an empty mount of each kind: two letters, no two alike (MountMarksTest).
+        add("body.void_reclaimer.kind.core.mark", "Cr");
+        add("body.void_reclaimer.kind.thruster.mark", "Th");
+        add("body.void_reclaimer.kind.storage.mark", "St");
+        add("body.void_reclaimer.kind.sensor.mark", "Sn");
+        add("body.void_reclaimer.kind.tool.mark", "Tl");
+        add("body.void_reclaimer.kind.cosmetic.mark", "Cm");
+        add("body.void_reclaimer.kind.utility.mark", "Ut");
 
         // ---- sections ----
         add(ModItems.DRONE_HULL.get(), "Drone Hull");
