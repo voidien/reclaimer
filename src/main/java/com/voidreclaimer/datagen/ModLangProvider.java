@@ -1640,6 +1640,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.output", "Output");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
+        add("replicator.void_reclaimer.search", "Search");
+        add("replicator.void_reclaimer.no_match", "No known design here matches.");
+        add("replicator.void_reclaimer.match_elsewhere", "Found under: %s");
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
         add("replicator.void_reclaimer.online_log", "Online: %s");
