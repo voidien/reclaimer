@@ -158,6 +158,8 @@ public class BodyHarmGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.COLOSSUS));
             TestPlayers.endSpawnProtection(player);
+            // The scale attribute is set, but the box only follows it on the body's next tick: refresh it now so the first look sees the Colossus.
+            player.refreshDimensions();
             // A column of stone as wide as the Colossus and taller than it, so its eyes are in a block.
             Iterable<BlockPos> column = BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 10, 1));
             Vec3 start = player.position();
