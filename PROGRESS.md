@@ -407,8 +407,6 @@ The agent's recommendations, none built (each changes what a player sees or how 
 - (t1123b-ki-stale-lines) **A script listing, for each known-issues line with a date, the commits since that date that touched the files it names.** Why: the rest of the sweep is about 290 lines checked on 2026-11-19 or earlier; the script says which ones the code has moved under since, so a read goes to those first. Not built: a new tool wants the owner's yes.
 From the agent's read; none built (the first two change what the code does, the third and fourth are tests whose shape wants a call):
 - (t1123b-parked-boxes-once) **Build a parked body's boxes once a tick.** `Holds.bigBody` builds them anew at each of its five calls a tick for one parked body (the known issue "A parked body's boxes are built several times a tick"); keeping them on the `Hold`, keyed by the tick, the feet and the yaw, would close it. Hot path in `space/hold`, so not built without a yes.
-- (t1123b-config-stale-pair) **A test pairing each changed default with `ConfigStale`.** It would hold a snapshot of the defaults and fail when one changes with no `ConfigStale.changed` entry, so the file of old defaults and the known-issues line stay in step without anyone remembering. The snapshot is a file to keep current, so the owner's call.
-From the agents' reads; none built:
 - (t1123b-blueprint-name-shadow) **A look at the blueprint hologram's own-folder rule.** `BlueprintHolograms.inOwnFolder` checks the file name only, so a player's own `schematics/ship.nbt` would stand in for another owner's blueprint of the same file name and show the wrong hologram. Whether Create's own reading is by owner too is not read; it needs a look in a client with two files of one name, and a fix changes what a player sees.
 - (t1123b-jump-clear-timing) **A debug readout of how long `JumpClear.find` takes.** It is the "not measured" of the jump drive's search cost, and `Jumps.check` runs the same search for a computer or pilot that polls it.
 - (t1123b-dead-man-ion-test) **Two small GameTests for the dead-man mixin.** An ion thruster (a `ThrusterBlockEntity`) in a copy of `aTakenThrusterStopsWhenItsHelmStopsTicking` would run `PropulsionMultiblockDeadManMixin` without building a multiblock, and a stamped thruster not in `PERIPHERAL` that is not lapsed would close the other half of the known issue. Tests only.
@@ -416,30 +414,23 @@ From the agents' reads; none built:
 - (t1123b-helm-list-ship-id) **Save the ship's id with the Helm's Propulsion list,** so a copied Helm drops the list instead of giving back strangers' thrusters. A saved format, so the owner's yes.
 - (t1123b-lost-shell-log-once) **Log "lost a shell and could not wake" once per link,** not at every hit: a black hole's edge repeats it each tick the body stays at 1 health.
 From the agents' reads; none built. The log line of a lost shell that repeats every tick is `t1123b-lost-shell-log-once` (in `known-issues-recheck3`), and the wear readout's names are the Running row `n1118c-wear-holo-lines`.
-- (t1123b-weather-aboard-roof) **A look at Acid Drizzle on a vessel parked under a roof.** `BlockWeather.openAbove` reads the heightmap at the block's own position, which aboard a vessel is a column of its plot, so "nothing over it" sees only the vessel's own blocks and a vessel under a world roof on Ruined Earth may weather. A GameTest calling `BlockWeather.weather` on a plot position under a world roof would settle it; a fix changes what a player sees.
 - (t1123b-cable-far-tickets) **Keep the chunks along a Storage Link Cable run while a far screen is open.** `FarMenus.hold` tickets only the far machine's own chunk, and the `StorageLinks` walk already holds the positions, so a ticket for each chunk it touches is cheap.
 - (t1123b-black-hole-gaps-tests) **Four small GameTests for the black hole known issues:** a body in a deck's frame near the hole (`ThrusterFlight.step`'s framed branch has no test); `BlackHoleLoose.leftAlone` made visible so an entity in a plot can be asserted left alone; two decks joined by a one-block neck pointing at the hole, counting the sub-levels after the band's first look; and a Cargo Crate taken at the edge, to ask whether the `black_hole_ignores` tag still has a reason (`CargoCrate.remove` already drops its `CrateList` row). Tests only.
 - (t1123b-taken-vessels-login) **Remember a taken vessel for a player who is logged out.** `BlackHoleShips.crewOf` reads online players only, so one who logs back in aboard a taken vessel comes back where it was, with no ship. A small `SavedData` of taken vessel ids checked at login would do it, whether Sable keeps any record of the ship is not read; a saved format, so the owner's yes.
-- (t1123b-gforce-javadoc) **A one-line javadoc fix:** `GForceMeter.blackHole` still says "only a player's flight and the ships are pulled", out of date since `bh-pull-loose`.
 - (t1123b-edge-entities-near) **Look only near the vessel when it is taken.** `BlackHoleShips.take` loops `level.getAllEntities()`; a box of the vessel's world extent would limit it, with care for held bodies, which `aboard` counts by ship id.
 From the agents' reads; none built. The flare's harm is already the idea `n1123d-flare-harm`, and the far rock's kind `n1123d-rock-kinds-afar`.
 - (t1123b-ring-spin-rcs-rerun) **Rerun the 3 rad/s ring case with the Helm's RCS lock off, or the pilot standing.** If the spin then holds, the fall to 2.1 rad/s is the lock doing its job and its known issue can say so; the 6.8 g was the body's `GForce.reading`, which `shipg-reset` does not cover.
 - (t1123b-held-outside-zeroing) **Look at vanilla's 0.003 zeroing against `Holds.OUTSIDE`.** `LivingEntityTravelMixin` zeroes a small speed on all three axes, which together is about 0.0052, over `OUTSIDE` (0.005), so it can count as an outside push and slide a grounded held player; skipping the zeroing for a held player would remove the only writer the line knows. Needs a client to see; a small fix to game code.
-- (t1123b-boots-jump-keep) **Keep the highest up-speed seen since the last `decide` for the Mag Boots' jump check.** `acceptMove` overwrites `hold.velocity` with each claim, so a jump is missed when three or more claims land in one tick; no change to the payload is needed. Changes what a player sees.
 - (t1123b-locked-tp-message) **A locked cross-dimension `/tp` should not print "Teleported ...".** A small mixin on `TeleportCommand` (counting whether any target moved, with a condition on `sendSuccess`), and a GameTest with a recording command source. An op command only, so a low priority.
 - (t1123b-held-stalactite-falls) **Let a held stalactite fall when a Gravity Generator lights under it.** `PointedDripstoneMixin` could call `HeldFalling.hold` and `sweep` could schedule a dripstone's tick; a copy of `aHeldSandFallsWhenAGeneratorLightsUnderIt` with a stalactite would pin it.
 - (t1123b-spin-fields-tests) **Two small GameTests for spin gravity and the fast drive:** a ship tilted 45 degrees with an item in a corner of its box but outside its blocks (the "Sable's world-aligned box" question), and a look at `aFastVesselDoesNotOutrunItsOwnField`, whose javadoc says "the speed limit of 30 blocks a second" when `ships.speedLimit` has defaulted to 200, so the test may no longer reach the limit.
 - (t1123b-stale-switch-comments) **Two comments say the old thruster-switch rule:** `ToggleFlightSettingPayload`'s javadoc ("a body with legs or a Mag Boots module switches; any other body's stay on", its `!hasSwitch` branch can never run) and the javadoc of `MagBootsGameTests.aBootsModuleGivesADroneTheSwitchAndTheHold` ("a Drone has no thruster switch"). Comment and dead-branch cleanup.
 - (t1123b-fields-pose-word) **One word per field in `/vrphoto fields`** (`ClientGravityFields.describe`): whether the field was placed by the game's own view of a vessel or by the place the server sent, the tool gap the stale-pose line names.
 From the agents' reads; none built.
-- (t1123b-gforce-refused-hurt-test) **A GameTest where a listener cancels the `fly_into_wall` hurt in `GForceBodyHarm.pay`.** It would pin the "a refused hurt is lost" line, which no test shows.
 - (t1123b-dock-on-deck-test) **A GameTest that undocks a Drone from a Mech parked on a `HeldDecks` deck.** No GameTest docks or undocks on a deck, so the line about the frame and the hold is read from code only.
 - (t1123b-body-format-guard) **Log, or refuse, a body saved with a `FORMAT` newer than the game's.** `BodyData` reads `docked` only since format 2 and nothing guards a newer one; a saved format, so the owner's call.
-- (t1123b-colossus-stuck-test) **A GameTest for a Colossus stuck in a placed block**, which is moved out by its vanilla box since 228fa3314 and has no test.
-- (t1123b-ship-stuck-in-blocks) **A Ship, Shuttle or Titan stuck in a placed block cannot be freed:** `checkOverlap` sends it back to where it last stood clear, the same spot, and `BodyHarm.relieve` skips it. An owner question: free it by the nearest clear spot, or leave it as the line says.
 - (t1123b-gforce-ship-tp-event) **Nothing hears a ship's teleport,** so the bodies it carries read the jump as flight (line 63). A `Sable` hook or a check in `GForceTrack` for a carried body's whole-ship move.
 - (t1123b-anchor-moved-missed-test) **An aero GameTest that writes an `AnchorMissed` line, copies the Anchor's block entity with `saveWithFullMetadata` to another place and sets the old one to air**, which would show the lost line (line 93) cheaply.
-- (t1123b-anchor-spectator-pages) **The Station Anchor's chest screen draws a spectator's page buttons as active** (`StationAnchorScreen.render`), while the server drops their presses; reusing `StationCoreScreen.canTurn` there is a one-line fix (84c630671 did it for the Core). Changes what a player sees.
 - (t1123b-old-lamp-sable-test) **An aero GameTest that writes an old-format lamp into a ship's saved plot tag and reloads it**, to close the Sable part of line 100.
 - (t1123b-jump-rest-on-stop) **Only `Jumps.cancel` sets a rest; `stop` does not,** so a spool stopped by a Mag Clamp or a tug taking hold can start again at once (and `RESTS` is not saved). If the owner wants the loader fully shut, put the rest in `stop`.
 - (t1123b-replicate-press-log) **A debug log line when the Replicate button is pressed while `canReplicate` is false, or when a `QUEUE` payload arrives,** so a silent kit (line 129) shows which side dropped it.
@@ -448,11 +439,24 @@ From the agents' reads; none built.
 - (n1123d-flare-harm) **Is a flare's harm right?** 14 of a Mech's 20 health for one flare in the open, with 10 s of warning. Recommended: keep, since cover is cheap, but it is the owner's number.
 - (n1123c-cast-wants-a-mold) **Cast a wafer only when asked.** The Spout casting onto any empty Depot eats silicon meant for a fill. A mold item on the Depot, or a mode on the Spout, would make casting a choice.
 - (n1123c-tier1-unlock) **Give Dyson tier 1 something to open.** Already open in `docs/progression.md`; the playtest felt it: the first launch is the leg's goal and it hands over a Codex entry and nothing to build.
-- (n1123e-heater-steady) **A Heater on too little power should hold steady or say so.** Either it seethes only from a reserve (and then runs it down), or it stays Kindled and its goggles read "needs 40 FE a tick, gets 10". Today it flickers five times a second and looks broken. (Running row `n1123f-heater-steady-choices`.)
 - (n1123e-wreck-drift) **A wreck beside the player's own machines drifts away.** At 270 blocks an hour a player who takes an hour to fly 670 blocks back finds the wreck a long way off. It could hold still when it is made within a few blocks of a placed block, or stop drifting after a minute.
-- (n1123e-death-trips) **Say on the death screen what the walk back will take.** The Drone holds 18 stacks and the wreck held 42: three trips, with somewhere to empty the pockets between. One line, "Your body's wreck holds 42 stacks; this Drone carries 18", would say so before the flight.
 - (t1123b-what-it-is-short) **Write a short line of its own for the Replicator's box** for each of the 39 blocks, 64 characters or fewer (two lines of the box), under its own key beside the long one; the long text stays the tooltip's. Today the box shows the first two lines of the 170-character tooltip text and cuts the rest, so the line often ends in "..." and reads whole only on hover. It needs 39 lines written and a width test beside the tooltips' (`PseudoLangFitTest` already reports the tight ones). It changes what a player reads, so it is the owner's yes.
 - (n1123a-electrolyzer-bucket) **The Electrolyzer could take a water bucket by hand** (2026-11-23, the Omen): it has a water tank and no click of its own, so its water comes only by pipe. Adding it to `#void_reclaimer:filled_by_click` is one line of datagen (the test pack already does it for the test).
+- (n1123i-heater-income-cc) **Let a computer read what the Heater gets.** `getIncome()` on the Heater's peripheral, beside `getEnergy()`, so a script can tell "short of power" from "cold". One method and a line in its test.
+From the agents' reads; none built.
+- (t1123b-idle-helm-parked-rest) **When the drafted patch `n1119a-idle-helm-supplies` lands, it should cover the parked-at-rest branch of `HelmBlockEntity`'s tick too**, which also reads 0 thrusters, or a parked vessel keeps it.
+- (t1123b-undock-autopilot-done) **`CCEventBridge.onShipUndocked` could move a held `vr_autopilot_done` from the docked Helm's place to its new place**, about ten lines, closing the "lapses unheard" half of line 178; it holds `vr_undocked` there already.
+- (t1123b-approach-dock-off-spot) **Count the ticks off the waiting spot, or give the approach one overall cap** (line 179): one line in `ApproachDock.counted`, and `aClampThatTurnsReadyForAMomentStartsTheWaitAgain` would show the change. It changes what a script sees, so the owner's call.
+- (t1123b-warm-statics-scan) **A unit scan of `gametest/` for mutable static fields in a class that registers no `WarmRuns.onBegin`**, to catch the next test that leaves a static behind between warm runs (line 206).
+- (t1123b-vrphoto-scale-got) **`/vrphoto scale` could print the scale it got** (`mc.getWindow().getGuiScale()`), so `quick.sh scale 4` at 1280 x 720 says "got 3" and not nothing; reopening the screen after the resize may also refresh JEI (untried).
+- (t1123b-art-page-seeded-storage) **Let `art_page_dom.js` seed its stub `localStorage` with a few `artSel` keys**, so the node run draws the ticked-row commands and `PageScript` can check them with `selection()`.
+- (t1123b-lookup-trap-chunk-future) **A second `@Inject` on `getChunkFuture` handing its result to `LookupTrap`** would cover lookups made off the main thread; only worth it if a missed caller ever turns up.
+- (t1123d-clamp-stall-distance) **Read the Mag Clamp's stall by the ships' distance, not their speed.** Why: against rock between the ships the pull's own push reads as a closing speed of about 0.025 blocks a second, over the 0.01 limit, so the clamp pays about 10 FE a tick for as long as it is on (measured 2026-11-23, `mag-clamp-stall-rock`); keeping the distance at the first look and calling it a stall when it has changed by under a few hundredths of a block after 20 looks would stop it, and a GameTest with two blocks of stone in the gap would show it. Changes what a player sees (a clamp that gives up); not built without a yes.
+- (n1123m-arrival-names-space) **Name the key in the Mech's arrival line, and put it where it is read in time.** "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat. A Mech arrives in free fall and has about seven seconds; the line now says "a Mech engages them first" in the middle of three rows of chat.
+- (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
+- (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
+- (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
+- (n1123l-receiver-named-early) **Name the Receiver when the first truss goes up.** One truss already gives a Receiver 131 SU at 128 RPM, and six match the truss line's three station trackers, but no Journal entry comes with the first truss and tier 3's names only the Titan and a core. A short Journal entry at the first truss would do ("something down here could drink from it"), or a sentence added to tier 3's.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -16064,6 +16068,587 @@ Client look: not applicable, a GameTest of the server's held-body sweep; no scre
 
 - Closes: t1123b-world-sweep-test
   - Closed idea, word for word: (t1123b-world-sweep-test) **A GameTest of a step of world blocks beside a deck.** Taking `step` out of `Holds.worldSweep` fails no test today (`HeldWorldGameTests` only steps in the world frame, where `worldNear` is empty); one with a step beside a turned deck would cover the known issue "Leaning over 40 degrees toward a step".
+
+## The Station Anchor's chest draws a spectator's page buttons as off (2026-11-23, `anchor-spectator-pages`)
+From the idea `t1123b-anchor-spectator-pages` (known-issues-recheck4), built on the owner's answer of 2026-11-23 to its row, "Build it: reuse the Core's check on the Anchor's screen". A spectator can open the Anchor's chest but the server drops its button presses, so the chest stays on page 1 while the `<` and `>` buttons drew as live. `StationAnchorScreen.render` now asks `StationCoreScreen.canTurn`, as the Core's screen has since `84c630671`; a player in any other mode pages as before. A one-line change in the screen, and the check it uses is the one `StationCoreScreenTest` already covers (the buttons at the first and last page; a spectator's both off).
+
+Seen to fail: nothing to fail here; the screen's `render` needs a client, and the shared check is the one the Core's unit test pins.
+
+Not seen in a client: a spectator at an Anchor's chest with more than one page was not looked at in the client (the test client has no spectator at a station); the Core's screen has drawn the same way since 84c630671.
+
+## Known issues
+- A spectator still sees only page 1 of a big Anchor chest, as of the Core's (the paging would have to move to the client); the known-issues line is updated and a "Fixed since" line added.
+
+## A GameTest shows a body in a ship's frame falls with the ship in a black hole's pull (2026-11-23, `black-hole-framed-test`)
+From the idea `t1123b-black-hole-gaps-tests`, the first of its four tests (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"). `ThrusterFlight.step` has a framed branch for a body held on a ship (`ShipFrame.ship(player) != null`): the dampener holds the body to the ship's own speed, and the black hole's pull is added after it, because the ship is pulled by the hole too (`BlackHolePull`) and the body falls with it. The two black hole tests that run `step` use a free body, and `ShipFrame` appeared in no black hole test. This adds one test and changes no game code.
+- `aBodyInAShipsFrameFallsWithItWhereTheDampenerHoldsAFreeBody` (`BlackHoleBodyGameTests`, batch `black_hole_pull`, no spot of its own: it builds ten edge radii out from the nearest black hole along a dust-free way, as the other black hole tests do): a small deck (`HeldDecks.build`) stands there, a body is held on it (`HeldDecks.heldAt`) and a free body stands six blocks aside, both idle with the dampener on. The test reads every value, cleans up, then asserts: the held body is in the deck's frame and the free one is not; the pull is above 1e-6 and under a quarter of the body's thrust (so the dampener holds a free body against it); the free body's step is held to nothing (under 1e-9); and the framed body's step, less the ship's own speed, is the pull to within 1e-9.
+- The test does not move the ship: it reads `ShipFrame.speed` (zero for a deck standing still) and calls `step` once for each body, so it needs no ticks of flight, and it keeps `BlackHolePull`'s own effect on the ship (Sable's side) out of the question.
+- The line "The framed path (a body in a ship's frame falls with the ship) has no GameTest" in `docs/known-issues.md` is deleted, and a line in "Fixed since" says so. The idea's other three tests (an entity in a plot left alone, two decks joined by a neck, a Cargo Crate at the edge) are not built and stay on their known-issues lines.
+
+Seen to fail: the test passed cold (240 blocks out from a medium black hole of edge 24: the pull 0.0027 a tick for a thrust of 0.03; the framed body moved by exactly the pull, the free body by nothing), and two faults (`tools/fault.py`) were each caught. With `boolean framed = ShipFrame.ship(player) != null;` changed to `boolean framed = false;` (the body held on the ship is treated as free, so the dampener holds it still): "the body in the ship's frame did not fall with the ship by the pull". With the framed branch's `.add(framed ? pull : Vec3.ZERO);` changed to `.add(Vec3.ZERO);` (the pull is never added after the dampener): the same message.
+
+Not seen in a client: a held body falling with its ship was not seen in a client; the step is the client's flight code run by the test on the server's players, with the facts logged as `BLACK HOLE framed`.
+
+## The Mag Boots hear every move of a tick when they ask whether the body jumped (2026-11-23, `boots-jump-keep`)
+From the idea `t1123b-boots-jump-keep`, built on the owner's answer of 2026-11-23 to its row, "Build it: keep the highest up-speed seen since the last `decide`, no change to the payload". A held player's client sends one move a tick, and a server hitch bunches several into one tick. `Holds.acceptMove` replaced `hold.velocity` with each move's speed, and the boots' let-go check (`Holds.bootsPull`) read `hold.velocity` once a `decide`, so a jump (one move's up speed over `BOOTS_LET_GO`, 0.2) was missed when the moves after it in the tick were slower, and the boots held a body that had jumped. Now `acceptMove` also keeps the fastest rise heard in `Hold.risen`, `decide` takes it and starts it again each pass, and `bootsPull` lets the body go if its speed now or that fastest rise is over the limit while it is not standing. No change to `HeldMovePayload`; `risen` is not saved and not sent.
+- `aJumpHeardEarlierInATickStillLetsTheBootsGo` (`MagBootsGameTests`, the main suite, its own batch spot at x 339 400): a Mech with its thrusters off on a block of iron in deep space. Slow moves (up speeds 0.1 and 0.15) keep the hold; a fast move (0.42) with its feet still on the iron does not let it go and is not counted in the next pass, where a slow move off the iron keeps it; a jump's move (0.42) followed by two slower ones (0.3, 0.1) in the same tick lets the boots go.
+- Closes: t1123b-boots-jump-keep
+  - Closed idea, word for word: (t1123b-boots-jump-keep) **Keep the highest up-speed seen since the last `decide` for the Mag Boots' jump check.** `acceptMove` overwrites `hold.velocity` with each claim, so a jump is missed when three or more claims land in one tick; no change to the payload is needed. Changes what a player sees.
+
+Seen to fail: the test passed cold on the new code (8 ticks), and three faults (`tools/fault.py`) were each caught. Without the line in `acceptMove` that keeps `hold.risen`, and with `bootsPull` reading only the speed now (the old check), the jump's step fails with "a jump heard before two slower moves in a tick did not let the boots go: kept by slow moves true, standing true/true, off ...". With `decide` never starting `risen` again, the step after the stood fast move fails with "a slow move after a fast one that stood let the boots go: kept by slow moves true, standing true/true, off the iron true/fa...".
+
+Not seen in a client: the jump is a client's move (one a tick); the test sends the moves itself, and a hitch that bunches real moves was not made in a client.
+
+## A GameTest shows a Colossus stuck in a placed block is moved out (2026-11-23, `colossus-stuck-test`)
+From the idea `t1123b-colossus-stuck-test` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"). A Colossus (scale 5, a box 3 wide) is moved out of a block put on it by its vanilla box, as a Mech is: `BodyHarm.isBig` counts only a body flown on its own boxes (a Ship, Shuttle or Titan) as big, and leaves it to the flight rules (since 228fa3314). That had no test; this adds one and changes no game code.
+- `aColossusStuckInBlocksIsMovedOutInsteadOfSuffocating` (`BodyHarmGameTests`, spot x 268 712): a Colossus preset stands in the open, and a column of stone 3 x 12 x 3 is put on it. The test ticks the body until it has no collision (at most six seconds, so the wide look that comes every fifth second is covered). It reads every value, cleans up, then asserts: the body is a Colossus (width over 2.5), it started inside the stone, it ends free, it moved more than half a block and no more than 14, and its health is unchanged.
+- The test calls `player.refreshDimensions()` after the preset is stored: the scale attribute is set at once but the box follows it on the body's next tick, so without it the first look saw a 0.6 wide body.
+- Closes: t1123b-colossus-stuck-test
+  - Closed idea, word for word: (t1123b-colossus-stuck-test) **A GameTest for a Colossus stuck in a placed block**, which is moved out by its vanilla box since 228fa3314 and has no test.
+
+Seen to fail: the test passed cold (the Colossus, 3.00 wide, was moved 3.00 blocks) and two faults (`tools/fault.py`) were each caught. With `BodyHarm.isBig` always true (a Colossus left to the flight rules, which do not see a walker's vanilla box): "the Colossus was not moved out of the block it stands in: width 3.00, started stuck true, after 120 ticks free false ...". With the spot's `level.noCollision(player, moved)` check removed from `relieve`: the same message, and the body was still stuck after 120 ticks.
+
+Not seen in a client: a Colossus with a block placed on it was not seen in a client; the move is the server's `BodyHarm.relieve`, which the test reads as the player's position.
+
+## The stale-config warning knows the eleven numeric defaults it missed, and a test keeps the list whole (2026-11-23, `config-stale-fill`)
+From the ideas `t1123b-config-stale-fill` and `t1123b-config-stale-pair`, built on the owner's answers of 2026-11-23 to their rows ("fill the list" and "a snapshot test"). `ConfigStale.changed` lists each numeric option whose default changed with its old default, and the log warns when a config file still holds one. The 2026-11-23 recheck found eleven more numeric defaults that had changed since 2026-11-10 and were on no list, so an old file kept each with no warning. Each is added now with its old default and the day it changed (found in the git history, the commits named): `massFeBase` 5 and `massFePerMass` 40 (2026-11-11, 9c167d0b7), `padFeBuffer` 4000 (2026-11-12, 98e35f375), `pylonStress` 128 (2026-11-12, 20e4493fc), `blackHoles.heightRange` 200 and `relics.heightRange` 160 (2026-11-13, 44c69492d), `tugMostBlocks` 500 (2026-11-13, e92293850), `vesselSpeed` 4 (2026-11-14, e4d3bdf2c), `dustCollectorTurtleScoop` 0.2 (2026-11-16, 17832e330), `cableBlocks` 32 (2026-11-17, f5dca71c2) and `crashStageStep` 0.1 (2026-11-18, c9e8eb88b). `wearsFirst` (true before 2026-11-13) is a boolean, which `Changed` cannot hold, so it stays off the list.
+
+`ConfigStaleTest.everyChangedDefaultIsInTheSnapshotAndItsOldValueIsOnTheList` walks every numeric option of the common config (`Config.SPEC`, the way `ConfigNames` walks it for the lang file) against `src/test/resources/config_defaults.txt`, a file of `path=default` lines (406 options). A default that differs from its line fails the test with a message that names the option, both values and the entry to add (`new Changed(Config.<FIELD>, <old>, "<today>")`, or "its old value is on the list, so set the line" when it already is); an option with no line, or a line with no option, fails too, and the file for today's defaults is written to `build/config_defaults.txt` to copy over. A second test, `everyOptionOnTheListIsInTheSnapshot`, keeps the list and the file in step the other way.
+- `ConfigStale.java`: the eleven entries. `config_defaults.txt` and `ConfigStaleTest`: the snapshot and the two tests.
+- `docs/known-issues.md`: the config line says the list is filled and what is still not covered.
+- Closes: t1123b-config-stale-fill, t1123b-config-stale-pair
+  - Closed idea, word for word: (t1123b-config-stale-fill) **Put the eleven numeric defaults of line 219 into `ConfigStale.changed`.** The recheck2 idea `t1123b-config-stale-pair` (a test pairing each changed default with `ConfigStale`) now has its first list: `massFeBase`, `massFePerMass`, `padFeBuffer`, `pylonStress`, both `heightRange`, `tugMostBlocks`, `vesselSpeed`, `dustCollectorTurtleScoop`, `cableBlocks` and `crashStageStep`; `wearsFirst` is a boolean, which `Changed` takes no type for. Game code, and a log warning for an old file, so the owner's call.
+  - Closed idea, word for word: (t1123b-config-stale-pair) **A test pairing each changed default with `ConfigStale`.** It would hold a snapshot of the defaults and fail when one changes with no `ConfigStale.changed` entry, so the file of old defaults and the known-issues line stay in step without anyone remembering. The snapshot is a file to keep current, so the owner's call.
+  From the agents' reads; none built:
+
+Seen to fail: four faults (`tools/fault.py`, the unit suite on `ConfigStaleTest`) were each caught. `massFeBase`'s default changed from 10 to 11 with nothing else touched: "shipBlocks.massFeBase was 10 in config_defaults.txt and is 11 now: add new Changed(Config.<FIELD>...". `padFeBuffer` from 6000 to 7000: "helper.padFeBuffer was 6000 in config_defaults.txt and is 7000 now: add...". A snapshot line deleted: "helper.padFeBuffer is not in config_defaults.txt: add the line helper.padFeBuffer=6000", and the second test as well ("helper.padFeBuffer is on ConfigStale.changed and not in config_defaults.txt"). `padFeBuffer` changed with its `Changed` entry added but the snapshot left: "helper.padFeBuffer was 6000 in config_defaults.txt and is 7000 now: its old value is on ConfigStale..." (the snapshot has to follow).
+
+Not seen in a client: a log line at load; the unit test builds the warning from the real spec and the entries, and `ConfigStale.tell` is the code that already ran for the earlier seven.
+
+## Known issues
+- The snapshot is edited by hand, so a default changed with its snapshot line set to the new value and no `ConfigStale.changed` entry is not caught: the test sees only that the line and the default agree. The failing message names both steps, and the file's diff in review shows an old value changed.
+- A boolean or a string option is not in the snapshot or on the list (`wearsFirst` was true before 2026-11-13): `Changed` holds numbers, and a flipped default of another type is not warned about.
+
+## The config known-issues line is two lines, one for each known issue its note listed (2026-11-23, `config-stale-lines`)
+A follow-up to `config-stale-fill`: its note listed two known issues and `docs/known-issues.md` had one line for both, which `progress_fold.py --check` warned of ("lists 2 known issue(s), and docs/known-issues.md has 1 line(s)"). The line about the hand-edited snapshot stays with the stale-config line; the boolean and string options, `crash.wearsFirst` among them, get a line of their own. Docs only.
+
+Not seen in a client: docs only, no game code.
+
+## The death screen says what the way back will take (2026-11-23, death-trips)
+Built from the owner's answer of 2026-11-23 on the Running row `n1123e-death-trips` ("Build it: one line, 'Your body's wreck holds 42 stacks; this Drone carries 18'"). The playtest's death had left a wreck of 42 stacks to a Drone that opens 18: three flights, and nothing said so before the first.
+
+**What changed:**
+- **The line.** After a death that leaves a wreck, the death screen says under its two buttons: "Your body's wreck holds 42 stacks; this Drone carries 18" (a wreck of one stack reads "1 stack"). A death that leaves no wreck draws no line: a black hole's edge, or the game rule that keeps inventories.
+- **The numbers** are the server's, counted at the death and sent in the payload the screen already gets (`DeathShellsPayload.wreckStacks` and `carryStacks`): the wreck's item stacks, the old body's sections among them, as its salvage line counts them, and the main-inventory slots the new starter body opens (`InventoryLock.openSlots`, 18).
+
+**The small choices, taken alone** (one row on the Running page, `n1123i-death-trips-choices`):
+- The line sits **under the buttons**, not with the AI's line above them: on the smallest window the AI's line already ends where the Respawn button starts.
+- It shows for **any** wreck, also one the new Drone can carry in a single flight.
+- It says "this Drone" whichever card is chosen: a Backup Core or a Remote Shell changes where the mind wakes, and the new Drone is still the body the death left.
+
+**Tests:** `RespawnCardsTest` (no wreck, no line; one stack in the singular), `DeathShellsPayloadTest` (the two numbers survive the wire), and the GameTests `MainWreckGameTests` (the payload's wreck count is the wreck's own, and the new Drone's is 18) and `BlackHoleEdgeGameTests` (no wreck, a count of 0).
+
+**Fault checks** (`tools/fault.py`, six, each caught and read):
+- The wreck's count not passed on (`Links.onMainBodyDeath`): "the screen was told the wreck holds 0 stacks, and it holds 48".
+- 36 sent for the new body's slots: "the screen was told the new Drone carries 36 stacks, not its 18".
+- A count of 42 sent after a black hole's edge: "no wreck was left, and the screen was told of one".
+- The payload writing the new body's count where the wreck's goes: `DeathShellsPayloadTest` saw the two differ after the wire.
+- The line shown for a count of 0: "no wreck, no line".
+- The singular key given for 0 stacks, not 1: `RespawnCardsTest` got the plural key for one stack.
+
+**Client look:** a full preset Mech carrying 24 stacks, killed by command at the test arena (a 640 x 360 GUI). The death screen reads, centred under "Title Screen": "Your body's wreck holds 52 stacks; this Drone carries 18" (the 24 stacks and the Mech's sections and parts). The AI's line stands above the buttons as before, and `quick.sh gui` finds no overlap. Not looked at: a window so small that the chat's last lines reach it, and the screen with Backup Core cards on its left.
+
+- Closes: n1123e-death-trips
+  - Closed idea, word for word: (n1123e-death-trips) **Say on the death screen what the walk back will take.** The Drone holds 18 stacks and the wreck held 42: three trips, with somewhere to empty the pockets between. One line, "Your body's wreck holds 42 stacks; this Drone carries 18", would say so before the flight.
+
+## The fast-vessel GameTest says what speed it runs at (2026-11-23, `fast-vessel-javadoc`)
+From the second half of the idea `t1123b-spin-fields-tests` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"), the look at `aFastVesselDoesNotOutrunItsOwnField`. Its javadoc said the vessel reaches "the speed limit of 30 blocks a second", and its first assertion said it "flies down at the speed limit"; `ships.speedLimit` has defaulted to 200 since 2026-11-05 (`ab822d813`), before the test was written (`4906b2592`, 2026-11-11). The look: the test never met the limit. It sets the deck's speed to 29 blocks a second itself (`ShipSpeed.set`), and the push of its own field takes it past 29.9 (the assertion), so the test does what it says, a vessel that trails its own fields by a block and a half is pushed every tick, at any limit. Only the words were wrong.
+- `MassPullGameTests`: the javadoc says the test sets 29 blocks a second itself and that the config's limit (200) is never met, and the first assertion's message says "flies down past the 29 blocks a second it was set to". No code, no number and no assertion changed.
+- The idea's first half (a ship tilted 45 degrees with an item in a corner of its box outside its blocks) is not built: a test would show where Sable's world-aligned box puts the item, which the known issue already names as a gap.
+
+Seen to fail: nothing to fail, a comment and a failure message changed; the test is unchanged and was green in the full CI on e0ae16584.
+
+Not seen in a client: a comment and an assertion message, so nothing to see.
+
+## A GameTest shows a G-force hurt that is refused is lost, not charged later (2026-11-23, `gforce-refused-hurt-test`)
+From the idea `t1123b-gforce-refused-hurt-test` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"). `GForceBodyHarm.pay` takes the health G-force owes once it comes to `GForceHarm.LEAST_HURT` and vanilla's grace would not swallow it, and clears what is owed as it takes it (`track.paid()` before `player.hurt(...)`), so a hurt that something refuses, a respawn's grace or an addon, is lost and never charged twice. The known issue says so (G-force 3a and 3c), and no test showed it. This adds one and changes no game code.
+- `aRefusedGForceHurtIsLostNotChargedLater` (`GForceGameTests`, spot x 501 000): a Ship body is owed three health points of harm (`3 / healthUnderPlating` of its health) while it is invulnerable, which refuses the `fly_into_wall` hurt. The test reads every value, cleans up, then asserts: health is unchanged after the refused `pay`, nothing is still owed on the track, a second `pay` once the body can be hurt again leaves health unchanged (the refused hurt was lost, not kept), and the same owed on that body then hurts it by 3 (the control: the body can be hurt, so the first refusal was the invulnerability's).
+- The idea asked for a listener that cancels the hurt; an invulnerable body refuses it the same way (`hurt` returns false), which is all `pay` sees, so the test needs no listener.
+- Closes: t1123b-gforce-refused-hurt-test
+  - Closed idea, word for word: (t1123b-gforce-refused-hurt-test) **A GameTest where a listener cancels the `fly_into_wall` hurt in `GForceBodyHarm.pay`.** It would pin the "a refused hurt is lost" line, which no test shows.
+
+Seen to fail: the test passed cold (health 40.00 both after the refusal and at the second `pay`, 37.00 after the control), and two faults (`tools/fault.py`) were each caught. With `track.paid()` moved to after a successful `hurt` (the refused hurt stays owed): "the refused hurt is still owed: health 40.00 of the body's 40.00 under its plating: 40.00 after the refused hurt, 37.00 once ...". With `track.paid()` taken out of `pay`: the same message.
+
+Not seen in a client: a refused G-force hurt was not seen in a client; `pay` is the server's, which the test calls directly.
+
+## A Heater on too little power holds steady and says what it needs (2026-11-23, heater-steady)
+Built from the owner's answer of 2026-11-23 on the Running row `n1123f-heater-steady-choices`: "It stays Kindled or cold until it gets its 40 FE a tick, and its goggles say 'needs 40 FE a tick, gets 10'". The playtest had found a Heater on one Solar Panel flipping between Seething and cold five times a second (`playtest-truss`).
+
+**What changed:**
+- **The rule (`HeaterRules.step`).** A superheated tick takes `heater.fePerTick` (40) Forge Energy, as before. Power that is too little for a tick is now used up and superheats nothing. Kept, one panel's 10 FE a tick added up to 40 every fourth tick, which was the flicker. A Heater fed less than it needs now stays Kindled on its fuel, or cold, for as long as that lasts; on its full 40 it superheats every tick, and what is over is kept in the buffer as before. A buffer filled at once (a battery, a cable) still superheats until it is spent.
+- **The goggles (and Jade).** The Heater counts what it took a tick over the last second. When that is more than nothing and less than it needs, a red line follows its power line: "Needs 40 FE a tick, gets 10". A Heater on fuel alone, and one with enough, show no such line. The number goes to the client in the block's update tag; it is not saved.
+- **The config's comment** on `heater.fePerTick` says that too little power is used up for nothing.
+
+**The small choices, taken alone** (they go on the Running page as one row, `n1123i-heater-steady-choices`):
+- Too little power is **used up**, not kept: a Heater on one panel no longer fills its 8,000 FE buffer. Keeping it would bring the flicker back as soon as 40 had gathered, or call for the reserve rule the owner did not pick.
+- "Gets" is what the Heater **took** over the last 20 ticks, a whole number; it shows only on the goggles and Jade, not in the right-click line or the peripheral.
+- The line is red and shows whatever the fuel is doing: a Kindled Heater on one panel says it too.
+- It also shows while a filled buffer is still superheating on too little power: there it says the buffer is running down.
+- **The rule has an edge:** 38 of 40 FE a tick gives no superheat at all, where it gave 19 ticks in 20 before. That is the answer as given ("until it gets its 40 FE a tick"); the red line says how much is missing. Rain in deep space (`n1123h-space-rain-sun`) now turns a Heater on exactly four panels cold for as long as it rains.
+
+**Tests:** `HeaterRulesTest` (too little power never superheats and is used up over 200 ticks; enough superheats every tick and keeps the rest; a full buffer given at once superheats; what "short of power" means), and the GameTest `HeaterGameTests.aHeaterOnTooLittlePowerHoldsSteadyAndSaysWhatItNeeds`: 10 FE a tick for 60 ticks never superheats, keeps nothing, the goggles say "Needs 40 FE a tick, gets 10" and the update tag carries 10; then 40 FE a tick superheats every tick and the line is gone. The older Heater, Basin rig, goggles and display tests pass unchanged (24 in the run).
+
+**Fault checks** (`tools/fault.py`, four, each caught and read):
+- The too-little power kept, as before (`HeaterRules.step`): the GameTest failed with "on a quarter of its power it superheated for 14 of 60 ticks".
+- The same fault against the unit tests: `nothingToBurnIsCold` saw 39 FE kept and `tooLittlePowerNeverSuperheatsAndIsUsedUp` saw 10 kept at tick 0.
+- The goggles' line broken in `HeaterBlockEntity`: "the goggles do not say what it needs".
+- "Short of power" made wrong in `HeaterRules`, so a Heater with enough still counts as short: "a superheated Heater still says it needs power".
+
+**Client look:** the test arena, Engineer's Goggles on, two looks:
+- **One Solar Panel:** cold in every sample, "Energy: 9 / 8,000 FE", and in red "Needs 40 FE a tick, gets 9". (That panel read 9 there, not 10: the light at its spot. Not looked into.)
+- **Four panels** (east, west, top, south; clear weather): 38 FE a tick, two of them reading 9. Cold in every sample, "Needs 40 FE a tick, gets 38". Before this change those 38 would have superheated 19 ticks in 20. One under the Heater is in its shade and gives nothing.
+- **A fifth panel**, touching one of the four (panels share): Seething, and the buffer grew by about 7 FE a tick, to some 700 in five seconds.
+- **Then `/weather rain`:** the five gave 38. The Heater went on superheating from its buffer (689, 633, 573 FE over three samples) with the red line showing, "Needs 40 FE a tick, gets 38", which here says the buffer is running down.
+
+**Known issue:** A Heater given its power in bursts that average under 40 FE a tick (100 FE every fourth tick, say) still superheats for the ticks a burst covers, so it can flicker; a steady source such as Solar Panels cannot. No such source is known in the pack.
+
+- Closes: n1123e-heater-steady
+  - Closed idea, word for word: (n1123e-heater-steady) **A Heater on too little power should hold steady or say so.** Either it seethes only from a reserve (and then runs it down), or it stays Kindled and its goggles read "needs 40 FE a tick, gets 10". Today it flickers five times a second and looks broken. (Running row `n1123f-heater-steady-choices`.)
+
+## A hint card: an empty Deployer or Spout holds the belt (2026-11-23, held-hint)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123j-held-hint`: "Build it: a hint card, once, with the first Deployer or Spout" (as recommended).
+
+**Why:** on a belt, a Deployer with nothing in its hand holds whatever comes under it, and so does a Spout with nothing in its tank. It is Create's rule and neither machine shows it. In the playtest's fifth and sixth legs the truss line stood still three times this way (`playtest-truss-line`, `playtest-after-lattice`), and it happens the moment any station on a line uses its last item.
+
+**Built:** a tenth one-time hint, `belt_hold`. Title "An empty machine holds the belt"; text "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank." It comes the first time the inventory holds a Deployer or a Spout, after the `feeding` card ("Nothing falls here"), which the same machines bring: one card at a time, this one next. Like every hint it is kept in the Codex's Journal.
+
+**Extension points:** the hint condition `void_reclaimer:holds_belt_holder` and the item tag `#void_reclaimer:belt_holders` (Create's Deployer and Spout), both in `docs/design/extension-points.md`. A pack that adds its own machine of this kind adds it to the tag.
+
+**Defaults taken alone (on the Running page, `n1123k-hint-choices`):**
+- The title, which the row did not give.
+- Order 90: after `feeding` (80), so the card about feeding comes first.
+- It comes when the machine reaches the inventory, as `feeding` does, not when it is placed.
+
+**Tests:** `HintGameTests.theFirstDeployerOrSpoutBringsItsHint` (a Basin does not bring it; a Deployer does and it is remembered; a Spout does).
+
+Client look: a survival player given a Spout, with `feeding` and `belt_hold` unseen: "Nothing falls here" came first, and when it went (about 20 s) the new card came by itself, the title in cyan and the text on three lines, whole, above the hotbar. `hint list` then read both as seen.
+
+**Known issues:** none.
+
+- Closes: n1123j-held-hint
+  - Closed idea, word for word: (n1123j-held-hint) **A hint card for the stop nobody explains.** "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank." Once, the first time the player holds a Deployer or a Spout, as the "Nothing falls here" card comes with the first machine. It is one entry in the hint registry.
+
+Seen to fail: three faults, three caught (the hint's condition swapped for the feeding one in the generated hint: "a Basin brought" it; the Spout swapped out of the generated tag; the condition made always false).
+
+## Twenty-four known issues in the CC, HUD, api and test-tool sections read against today's code (2026-11-23, `known-issues-recheck7`)
+Seventh and last step of the known-issues sweep of `docs/known-issues.md` (after `known-issues-recheck` to `known-issues-recheck6`). Nothing in the game changed.
+
+The lines of the CC: Tweaked, HUD, api, test-tool and config sections (177 to 219 of the file as it was this morning) with no date of 2026-11-23 and a claim the code can show were split between two read-only agents, asked what the code does today and not whether the line is right, with file and line for each claim. The lines written today (`pay-order`, `playtest-*`, `big-ring`) and the section "Still to look at in a running game", which needs a game, were left out. I spot-checked the verdicts that changed a line: `WarmRuns.onBegin` and its three users (801bf35a7), the parked-at-rest branch of `HelmBlockEntity`'s tick that reads 0 thrusters, the old and new value of each default named under the config line (`git show` of 9c167d0b7, 98e35f375, 20e4493fc, e4d3bdf2c, 44c69492d, e92293850, 17832e330, f5dca71c2 and c9e8eb88b against `Config`), the two `ci_due.py` narrowings (1718a07f4, 4ffccdd90), `DebugScreens`' `FAKE_ID` and its class comment, and the text `test_the_template_prints_what_python_built_and_builds_nothing_itself` pins in the art page's template.
+
+- **Still so, 17 lines (dated, text kept):** the idle Helm's zero counts, the docked end's listener and its 10 s lapse, `approachDock()` waiting without end, the Spire claim lost in a crash, the label stacks and the far label, the goggles' size and Jade, the placeholder sounds, the addon tool module's aim, the api's unmodifiable views, the one attractor of a level, `debug use`'s server half, the lookup trap's `getChunk`, `ci_due.py`'s words (with two narrowings since: 1718a07f4 and 4ffccdd90), the thruster tests' failure log, the railgun restart pair's uncharged Catcher, and `/vrphoto scale`.
+- **Changed, 4 lines:**
+  - 206: a test can register a reset that runs as each warm run begins, `WarmRuns.onBegin` (801bf35a7), so the line says "unless it registers" it.
+  - 215: the `/vrphoto screen` buttons do not "do nothing": clicks in the made-up menus reach no real menu, but an order button still sends its order (the server turns it down), and the `replicator`, `journal`, `codex` and `body` entries open the real screen on the player's real state, whose buttons act. It was so from the first commit; the line was loose.
+  - 216: a test does pin the template's `--method` and `--asset` text, so "a reordered flag would not be seen" was wrong; what no test sees is the script running.
+  - 219: the listed defaults are exactly what `ConfigStale.changed` holds, but twelve more options' defaults changed since 2026-11-10 and an old file keeps them with no warning (listed on the line).
+- **Cannot tell from code, 3 lines (noted):** whether the flight HUD's stack overlaps the first-person hand (192, an on-screen fact), the workshop repo's `new-addon` skill (202, not in this checkout; the api half holds), and the test client's 1.4 b/s drift (207, a client-run fact).
+
+Seen to fail: nothing to fail, docs only.
+
+Client look: not applicable, nothing built.
+
+## The Mag Clamp's stall rule does not fire against rock: measured, and its known-issues line corrected (2026-11-23, `mag-clamp-stall-rock`)
+From the idea `t1123b-mag-clamp-anchor-test` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"), the stall half. The idea asked for a GameTest of the stall rule (`MagClampBlockEntity.stalled`: 20 looks of 5 ticks in a row closing under 0.01 blocks a second, then `STALLED` and no more energy), and the known issue said a clamp aimed through rock stops paying after 5 s. A GameTest was written for it and it failed: the rule does not fire against rock. So no test is added (one that passed would pin the bug) and this PR changes docs only: the line is corrected, the finding is recorded, and the fix is an idea for the owner.
+- What was run (a throwaway `@GameTest` in `MagClampGameTests`, batch `mag_clamp`, spot z 140, not committed): `twoShips` with a gap of 2, two blocks of stone set in the gap, the clamp full (4000 FE) and turned on, the closing speed (`speedX(ship) - speedX(other)`) read every tick. After 130 ticks the clamp said PULLING with 2700 FE left; after 170 still PULLING with 2300 (about 10 FE a tick); the other ship had moved 0.001 blocks (it lay against the stone); in 167 of 169 ticks the two read as closing at 0.01 or more (mean 0.0254, at most 0.040). The control, the same setup with the clamp off: IDLE, 4000 FE, closing 0.000 in all 170 ticks. So the closing speed is what the pull itself adds each tick, which the stone takes away again before the ships move; `stalled` reads it at every look, and 20 looks in a row under 0.01 never come while the pull goes on.
+- The rule would fire where something takes the pull's speed away after each physics step (an Anchor-held pair, `AnchorHold.hold`), not against rock, which is what its javadoc says ("held by something stronger, or against rock between them"). No GameTest of that pair was written: it needs two Anchor-held stations, a large aero setup.
+- `docs/known-issues.md`: the Mag Clamp line's "(the stall rule stops it paying after 5 s)" now says it does not, and a new line holds the measurement.
+
+Seen to fail: nothing to fail, docs only; the failing GameTest above is the measurement (it failed on "the clamp did not say it stalled: after 130 ticks PULLING with 2700 of 4000 FE, after 170 PULLING with 2300"), and the clamp-off control read 0.000.
+
+Not seen in a client: a clamp pulling a ship against rock was not seen in a client; the numbers are the server's.
+
+## Known issues
+- The Mag Clamp's stall rule does not fire against rock between the ships: the clamp keeps paying for a pull that closes nothing (measured, the line in `docs/known-issues.md`).
+
+## After the lattice: Coolant piped to the truss line, and the closed shell (2026-11-23, playtest-after-lattice)
+**What it was:** the sixth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `1768051d4`), 28 minutes by the clock (15:05 to 15:33) and a 3-minute second look at 15:36. Three things: what tier 3 drafted, a Coolant feed for the truss line's three Spouts, and what the game does when the shell closes. **The feed worked and the line launched six more trusses through it, after a run that failed on my own pipe.** Tier 4 was reached on a truss the line made, with 1,943 of the last 1,944 set by command. Every machine step ran on its real recipe; the materials were given and the blocks were placed by command, as listed under "What stood in".
+
+**Played on real recipes and real machines:**
+- **Coolant in by an Item Drain.** A Coolant Fluid Bucket clicked on an Item Drain: 1,000 mB in it and the bucket back. Create's own way in, and it takes our bucket.
+- **One pump feeds three Spouts.** A Mechanical Pump at 16 RPM (64 SU, on a tracker of its own) and a pipe run with a branch into each Spout: 9 s after the bucket all three Spouts were full (from 750 mB), with 250 mB left in the drain. Under load the first Spout went 1,000, 822, 982 and 750 mB, and was back at 1,000 within 5 s of the next bucket.
+- **Recovery of half-made parts.** Six Incomplete Truss Modules, each one loop done, clicked back onto the belt's first tile one at a time (they do not stack). Each picked up where it was: Tile, sheet, Coolant and Press of its second loop, then the third, a finished truss at the end. All six launched, one every 20 s. A half-made part fed back at the belt's start loses nothing.
+- **The closing truss.** With the count set to 1,999, one Frame went down the line and launched at about +82 s. `dyson get`: "51 satellites, 2000 truss modules (shell complete at 2000), skybox tier 4". The milestone Complete Shell is reached.
+
+**Findings:**
+- **A Fluid Tank takes no bucket by hand.** Four clicks with a Coolant Fluid Bucket on a Fluid Tank: nothing, the bucket still full. It is Create's rule (only a creative player's bucket fills a tank). Our bucket click covers the Spout alone (`#void_reclaimer:filled_by_click`, this morning's answer), so bucketed fluid reaches a tank only through an Item Drain, or by pipe straight from a Basin. The idea `n1123k-tank-bucket`.
+- **A pipe above a Solar Tracker takes a tenth of its light, and a group with no margin then stands still.** My first pipe run went straight over two trackers. Each gave 14.4 SU a RPM for 16: 230 SU for the 256 its Press and two Deployers ask. Both groups were overstressed and stopped. The tracker's goggles have a line for it ("Sunlight: 90% of full", by the code); I had not looked. It is the trap of this morning's rain again: a group sized to exactly one tracker has nothing to spare. The idea `n1123k-tracker-shade`.
+- **Stopped stations let the belt's items pass unworked.** Create's rule: a Deployer or Press that does not turn is not in the way. Six Frames rode past the two dead groups, were pressed once by the third, and dropped into the end Hoppers as Incomplete Truss Modules. Six Frames in, no truss, no launch, and nothing on the screen.
+- **What the controller refuses clogs the Hopper on it.** That Hopper held 3 Incomplete Gyroscopes (leg 5's) and 2 Incomplete Trusses: five stacks of things the Launch Controller will never take, so no truss could reach it any more. A Hopper passes on only what its target takes. Create's answer is a filter on the Funnel before it; noted only.
+- **The pump fills the nearest Spout first.** At the end of the recovery the three Spouts held 250, 140 and 1,000 mB with the drain empty: the far one stood full while the second ran down to less than one fill. One pump does not level them; the drain has to be kept ahead of the line.
+- **Tier 3's drafts are a long errand, not a next step.** The Replicator's search finds "Remote Shell: Titan. New design" with, in orange, "Needs room for 1400 Metallic; you can hold 600." From the recipe files: every Titan section wants Void Alloy (1 to 8, the Titan Core Kit 13) and more dust than the Mech holds at once (the Core Kit 1,650 Metallic; the Mech holds 600 of a kind). This world holds no Void Alloy. Not played.
+- **The shell's closing shows at the sun, and the sun is overhead.** From beside the line the sky looked the same at tiers 2, 3 and 4, and leg 5 said so too. Looking straight up, with the count set by command: at 56 trusses a bright sun in a cloud of specks; at 1,000 a dim sun behind a fine lattice; at 1,999 no sun, a dark disc with a faint lattice; at 2,000 a gold-rimmed shell of bright rings and spokes. The last truss changes the sky more than the 1,943 before it. Pictures: `build/client-shots/t34-row.png` in `reclaimer-w21` (not in the repo).
+- **What the game says at tier 4.** A toast for under 15 s: "Dyson Sphere: Complete Shell / Press R to read it in the Codex." The Journal's entry: "The shell is closed. Nothing this star gives off leaves without passing through something I made. It is more power than one machine should hold, and I am still one machine." The HUD's objective stays "Earthfall: Set foot in Ruined Earth", and that is the list's order, not a gap: Complete Shell stands behind Earthfall, First Green and Restoration (order 103), so the 2,000 trusses are never the pinned objective. This settles leg 5's open question.
+- **Tier 4 opens no recipe.** No design and no recipe names it. It gives the advancement, the entry, the sky, and the Quantum Receiver's full 262,144 SU. `docs/progression.md` keeps "a last core or thruster" open, the owner's.
+
+**What 2,000 trusses take** (from the recipes and this line's pace): 12,000 sheets, 6,000 Tiles and 1,500 buckets of Coolant, and at one launch every 20 s, 11 hours of launching on one Launch Controller. `docs/progression.md`: tier 4 "stays a long goal". The figures only; no change is proposed.
+
+**My errors:**
+- **The pipe.** I laid it over the trackers without reading what a block above one costs, and started a six-Frame run without a look at the stress. The re-pipe (one block north, a branch above each Spout only) also left the run open for a few seconds, and the pump emptied the drain's 750 mB into space.
+- **A second jam.** To load the first two Deployers I emptied the last two, and an empty Deployer holds what comes under it, finished trusses too: leg 5's finding of an hour before, not applied. Two trusses stood for 3 minutes with four parts behind them, until a Carbon Composite Plate in each empty hand let them pass.
+- **Full pockets.** My stow script crashed twice on 26 of 27 slots. Nothing was lost (counted); the click helper now stops instead.
+- **A wrong line in my notes.** I wrote that nothing opens the Codex from the toast. The code does: R opens the Journal while a log's toast shows (`ClientReplicatorController.start`). My R came after a restart, with the toast long gone.
+
+**What stood in:**
+- **Given by command:** 7 Zero-G Precision Frames, 21 Thermal Shielding Tiles, 21 Micro-Alloy Sheets and 6 Coolant Fluid Buckets. Each was made for real in an earlier leg.
+- **Placed by command:** the Fluid Tank, then the Item Drain in its place, the pump, its cogwheel and tracker, every pipe, and the re-pipe.
+- **Moved by command:** the two end Hoppers emptied (standing in for opening them), and 17 stacks of spares put in a chest.
+- **1,943 trusses** by `dyson set trusses 1999`. Of the shell's 2,000, 13 are real (1 by hand in leg 4, 12 by the line) and 1,987 are the command's.
+- **The four sky pictures:** `dyson set trusses` at 56, 1,000, 1,999 and back to 2,000.
+- **Clicks** were made with `debug use` from a spot reached by `/tp`. **The body** was the preset Mech.
+
+**Real:** every bucket through the drain, the pump's feed, the six incompletes put back by a click and finished by the line, seven trusses made and launched, the closing launch and its toast.
+
+**Not seen:** the toast's sound (the headless client has none); R pressed while the toast showed. **Not played:** the Titan, Void Alloy, the Jump Drive; the Tiles' and the Coolant's own steps at any scale; a Quantum Receiver on the closed shell.
+
+**Known issues:** none of ours. The tank's bucket rule, the passing of unworked items, the Hopper's and the pump's order are Create's.
+
+## Earthfall: a portal from the Mech's own dust, a fly-through, and a fall that killed the body (2026-11-23, playtest-earthfall)
+**What it was:** the eighth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `e816ebb96`), in three sittings between 16:59 and 17:21, about 15 minutes of play. Earthfall has been the HUD's objective since tier 2 and had never been played. **The portal was made and lit from what the Mech carried, and on the fourth crossing a Mech stood on Ruined Earth with full health, two minutes after the portal.** On the way there one Mech flew through the lit portal without crossing, one died of the arrival's fall, and one died of a command of mine. What was given or moved by command is listed under "What stood in".
+
+**Played on real recipes and real machines:**
+- **The Replicator makes a portal from one Mech's dust.** Tools tab, Portal Igniter; Blocks tab, Atmospheric Portal Frame, marked "New design", twice. The queue read 3/5 and the dust went from 99 / 75 / 130 / 112 to 7 / 1 / 74 / 68 at once; a third batch said "Needs 33 more Metallic." in orange. Sixteen frames and the igniter were in the output 55 seconds later. Sixteen frames are one 3 x 3 portal with its corners, the smallest the tooltip allows.
+- **Lit by one click.** The igniter on a frame block: the ring went pale and a teal sheet filled it; the igniter was used up. No line of chat and no toast came with it.
+- **Crossed, slowly.** From a block and a half in front, W tapped for half a second: through, with the arrival line in chat, 300 blocks up over the far side of the planet.
+- **Space engages the thrusters.** On the second trip, Space held for three seconds on arrival: the HUD said HOVER and the fall stopped 27 blocks down, at y 273. The Mech hangs there at no cost: its energy rose from 135 to 157 of 250 in half a minute of hovering. The HUD's objective had moved on to "First Green: 0 / 1 sectors restored", with marks for the wreck ("WRECK 208 b") and the way back ("GATE 516 b").
+
+**Findings:**
+- **A Mech flown at the portal goes through it, and this is not fixed.** W held for 4 seconds from 8 blocks back: the Mech passed the sheet and coasted 38 blocks beyond it, still in deep space, with nothing said. Only a slow drift crosses (a half-second tap from a block and a half away). The portal waits for a body to be in its pane six ticks in a row (`AtmosphericPortalBlock.TRAVEL_TICKS`), and I took that for the cause: a branch with the wait at 0 and a new GameTest (a player one tick in the pane must travel; its fault was caught) passed its tests. In the client it changed nothing: at 9 to 13 blocks a second the Mech went through again, while the action bar showed the pane's own line, "No Landing Module: the way down is open, but a landing at speed is a crash". So the client finds the body in the pane and the server never sends it, wait or no wait. The branch is not shipped. What is left is a trace on the server while flying at the portal. It is the first thing a player does with a portal, so it is the next fix.
+- **Pressing nothing on arrival kills the body in under 13 seconds.** On Earth a Mech moves like a walking player until Space engages its thrusters (`docs/design/earth.md`, "Walk or fly"), so it arrives at y 300 in free fall. On the first trip I was reading my position by command and pressed nothing: "Dev fell from a high place", 233 blocks down. The arrival line says "Thrusters powered, dampener on, and a Mech engages them first", which names no key, and it is three rows of chat to read in about seven seconds of fall. The idea `n1123m-arrival-names-space`.
+- **Earthfall was earned by the fall that killed the body.** `milestone why` after the death: "[met] set foot in void_reclaimer:ruined_earth". The milestone, its designs and the next objective all came with a death screen. Whether a fatal landing should count is the owner's; the idea `n1123m-earthfall-alive`.
+- **A frame block at speed costs two thirds of a Mech.** My first run was aimed 0.3 blocks low. After 3 seconds of W the Mech hit the bottom of the frame and stopped dead: a red "G-FORCE" line on the HUD, health 20 to 7. It grew back in about 80 seconds. The rule is the owner's (blocks hurt by speed); the frame of a 3 x 3 portal is a narrow target for a body 2.2 tall.
+- **The death screen's new line was seen in play.** "Your body's wreck holds 45 stacks; this Drone carries 18" (today's `death-trips`), under "Signal lost. The body is gone; I am not. Restoring from the last backup." The wreck lies on Earth, 464 blocks from the gate, and the respawn is a bare Drone in deep space: getting it back means a second crossing and a descent in a Drone.
+- **Lighting the portal says nothing.** A frame that will not light gets a line from the igniter (too small, not closed); one that lights gets none. Not asked for; noted.
+
+**The descent, once Space is held:**
+- **Shift sinks, and letting go stops.** Two seconds of Shift is 12 blocks, eight seconds 88: about 11 blocks a second once moving, and the Mech hangs still again when the key is up. From rest a short hold does little: 0.4 seconds sinks 0.4 blocks, a second 2.4.
+- **The debris belt was not met.** On a straight line down from y 281 no rock came near and none was seen; the sky is a flat brown haze until the ground shows at about y 100. The belt's rocks may lie off that line; nothing was looked for.
+- **Landed.** Short holds for the last 15 blocks, the last ones half a second each: on the ground at y 67 with 20 of 20 health, on Ashen Slag, the HUD's HOVER gone. Energy was 234 of 250. Both of my wrecks stood about 15 blocks off, with their mark on the HUD.
+
+**My errors:**
+- **The low aim.** Feet set 0.3 blocks under the opening's floor by `/tp`; the Mech took 13 damage on the frame.
+- **Hands off the keys on arrival.** I sent commands to read the position instead of pressing Space, and the body died. A player reading the chat line would lose the same seconds.
+- **A second death, by my own command.** At y 99 I turned the view with a `/tp` to film the landing. The teleport dropped the hover and the Mech fell the last 32 blocks. Not the game's fault; the view is turned with the mouse now.
+- **A fix that did not fix.** I wrote the wait's change and its test before flying the case in the client. The look came before the ship, so nothing wrong was merged; it cost about ten minutes.
+
+**What stood in:**
+- **Placed by command:** the 16 frames, taken from the pockets and set as a ring at the base (a block cannot be placed in open space, the owner's Later `n1121b-place-in-space`).
+- **Restored by command:** the Mech body after each of the two deaths (`body preset`), its pockets empty, and its health after the second. The first Mech's wreck, with 45 stacks, is on Earth.
+- **Moved by command:** the Mech to the portal's front for each run, and out of Earth when the client was stopped after the second crossing.
+- **Clicks** were made with `debug use`.
+
+**Real:** the Replicator's three jobs on the Mech's own dust, the lighting, every flight at the portal on the W key, the four crossings, the fall and the first death, the Space key and the hover, the whole descent on the Shift key, the landing.
+
+**Not played:** the wrecks' salvage, anything on the ground, the 459 blocks to the gate and the way back. The Mech is left standing on Earth.
+
+**Recorded:** clips of the lighting, the hit on the frame, the fly-through, the crossing with the hover, and the last of the descent; three were sent to the owner (the lighting, the fly-through, the crossing and hover). They are not in the repo.
+
+**Known issues:** the fly-through and the arrival fall, both in `docs/known-issues.md`.
+
+## A Quantum Receiver on the closed shell: gold, a Precision Mechanism and the Receiver off the truss line (2026-11-23, playtest-receiver)
+**What it was:** the seventh leg of the survival playtest, in the test client on the Omen (world `vrstar1`), in two sittings: 15:43 to 15:48 on `main` at `558a86c1e` (gold), and 16:28 to 16:41 at `7c71fe451` (the rest), about 18 minutes of play. It was paused in between for the owner's four answers of 15:41. The Dyson path had been played to the closed shell; the Sub-Light Quantum Receiver is what the shell pays out, and it had never been made in play. **It was made, on the truss line, by changing only what the six Deployers hold, and it turns at 128 RPM with 262,144 SU the moment it is placed.** Every machine step ran on its real recipe; what was given or moved by command is listed under "What stood in".
+
+**Played on real recipes and real machines:**
+- **Gold.** The Ore Prospector's marks on a giant Silicate rock showed a gold patch open on its top. The Mining Laser took three ore blocks from 8 blocks away in 14, 10 and 10 seconds, the Tractor Beam pulled the drops in within 8: 6 raw gold and 5 raw zinc in about a minute. Gold drops 2 a block.
+- **Tools changed on the body.** The preset Mech carried a Matter Harvester and a Mechanical Drill. The Body tab, Arms, the hand's tool mount, "Install Mining Laser", then the Tractor Beam on the other hand: six clicks.
+- **A Precision Mechanism on the truss line.** Create's own recipe: a Golden Sheet, then Cogwheel, Large Cogwheel, Iron Nugget, five times, with 4 chances in 5 of a mechanism. The line's six Deployers took cogs, large cogs and nuggets in place of Tiles and sheets, so one pass down the belt is two loops. Three passes, each under a minute, with the half-made part taken from the end Hopper and clicked back onto the belt's start: a Precision Mechanism. The line's Coolant Spouts and its Presses let the part pass untouched.
+- **The Receiver in one pass.** A Micro-Alloy Sheet clicked onto the belt's start; a Carbon Composite Plate at the first Deployer, a High-Efficiency Solar Cell at the second, the Precision Mechanism at the third, 250 mB of Coolant at the Spout after it. A Sub-Light Quantum Receiver lay in the end Hopper under 50 seconds after the click.
+- **Placed.** A sneak click on a chest's top with the Receiver in hand. At once: 128 RPM, 262,144 SU of capacity, a shaft turning on top, and a pale blue beam from the block straight up to the centre of the gold-rimmed shell. Jade's box, which shows the goggles' line, reads "Dyson shell: 2000 of 2000 Shell Truss Modules".
+- **With the count set by command:** at 56 trusses 128 RPM and 7,340 SU with a faint beam; at none, speed 0, no beam, and in orange "No Shell Truss Module launched yet: it makes nothing"; at 2,000 the bright beam again. Each change showed within 2.5 seconds.
+
+**What the numbers mean in play:** one truss is 131 SU. Six trusses give a Receiver the 768 SU of the truss line's three station trackers. At tier 3's 50 trusses it is 6,554 SU, 25 trackers' worth, and it turns 8 times as fast as a tracker. The closed shell is 1,024 trackers' worth. So the Receiver is worth making long before the shell closes, and nothing in play says so: no Journal entry comes with the first truss, and tier 3's ("Structural Lattice") names the Titan and a core, not the Receiver.
+
+**Findings:**
+- **A bucket does nothing on a Spout that is not empty, and nothing says why.** The Spout that would fill the Receiver held 140 mB, less than one fill, so it would have held the part for ever. A Coolant Fluid Bucket clicked on it: nothing, the bucket still full. A Spout holds 1,000 mB and a bucket is 1,000 mB, so the click of this morning works on an empty Spout only (`HandFeeding.pour` ends the click when the bucket does not fit, by design, so the bucket is never poured into space). Fed by buckets alone a Spout goes 1,000, 750, 500, 250, 0 and is empty when it needs one, so it does not show; with a pump's odd amounts it does. The way in was the Item Drain: the pump took that Spout to 388 mB in 8 seconds. The idea `n1123l-bucket-no-room`.
+- **Nothing in play says which rocks hold gold.** From the vein files: gold lies only in Metallic and Silicate rocks 80 blocks wide or more, nickel, platinum and ochrum in Metallic ones 60 wide or more, Void Alloy in rocks 200 wide or more. Leg 3's 50-wide Metallic rock had none, and the Prospector there marked iron, redstone and rich rock with no word about what a bigger rock would add. I found the giant rock with `asteroid locate giant`. It is the far-rock gap of `n1123d-rock-kinds-afar` (the owner's Later) seen from the other side: there the kind, here the size. The idea `n1123l-ore-needs-size`.
+- **An emptied Deployer lets the piece it just worked go on.** The third Deployer held one Precision Mechanism, used it, and the Receiver moved on to the Spout. The stop comes with the next piece. The hint card's text ("holds what comes under it") is right; my row said a station stops "the moment" it uses its last item, which is one piece early.
+- **The Receiver's Ponder scene named the Mass Driver.** Its third line read "Each truss a Mass Driver launches into the shell". The Mass Driver's blocks are inert since the Launch Complex. Fixed in its own PR, `receiver-scene-words`.
+- **The design doc had the Receiver's first two steps the wrong way round** (cell, then plate; the recipe and `docs/progression.md` say plate, then cell). Corrected in `receiver-scene-words`.
+- **A second machine on the same line costs only the hands.** The truss line made a Create part and the Receiver with no block moved: three stacks swapped for the mechanism, three for the Receiver. What made it safe is leg 5's rule, kept this time: every hand holds something, and what it holds has no recipe on the part going by.
+
+**Recorded:** the owner asked at 16:12 whether a snippet of the playtest could be recorded. `ffmpeg -f x11grab` on the test client's display does it (1280 x 720, 30 frames a second, no sound). Five clips were taken and two sent to the owner: the Receiver's whole pass down the line (40 s) and the placed Receiver with a pan up its beam to the shell (26 s). They are not in the repo.
+
+**My errors:** none that cost anything this leg. My reading of Create's Deployer said the part would stay under the emptied hand; it did not, and the note above says what happens.
+
+**What stood in:**
+- **Given by command:** 1 Golden Sheet for 1 of the raw gold (the fan and the Press were played with copper in leg 3), 7 Cogwheels, 7 Large Cogwheels, 7 Iron Nuggets, 1 Micro-Alloy Sheet, 1 Coolant Fluid Bucket.
+- **Moved by command:** two High-Efficiency Solar Cells out of the spares chest (leg 3's, real), and the end Hopper emptied four times (standing in for opening it).
+- **Found by command:** `asteroid locate giant` for the search and `debug prospect` for the K key; the flight to the rock and back by `/tp`.
+- **Set by command:** `dyson set trusses` to 56, to 0 and back to 2,000 for the three readings.
+- **Clicks** were made with `debug use` from a spot reached by `/tp`. **The body** was the preset Mech.
+
+**Real:** the gold mined and pulled in, the two tools installed, every Deployer hand loaded by a click, fifteen deploys of the mechanism and its 4-in-5 roll, the Receiver's three deploys and its fill, the bucket through the Item Drain, the Receiver placed by a click, its speed, capacity, beam and line.
+
+**Not seen:** Create's goggles on the Receiver (Jade's box was read instead). **Not played:** anything driven by the Receiver (128 RPM into the line's groups wants the belt's network read first: a speed clash breaks blocks); a Shield Pylon on it; the Receiver on Ruined Earth; smelting and pressing the gold.
+
+**Known issues:** the bucket click on a part-full Spout, in `docs/known-issues.md`.
+
+## The belt line re-tooled for trusses, and tier 3 (2026-11-23, playtest-truss-line)
+**What it was:** the fifth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `d0bc93139`), 32 minutes by the clock (14:30 to 15:02). The satellite belt line of the third leg was re-tooled for Dyson Shell Truss Modules and **made and launched five trusses with no hand on them between the belt's start and the sky**. Tier 3 was then reached on a truss the line made, with 44 of the 50 set by command. Every machine step ran on its real recipe; the materials were given and the blocks were moved by command, as listed under "What stood in".
+
+**Played on real recipes and real machines:**
+- **Frames on the front six stations.** Three sheets clicked onto the belt's first tile as one stack (the belt hand feed of this morning) were three Zero-G Precision Frames 36 s later: the first step at +4 s, the first Frame at +24 s, then one every 6 s. A stack on a belt is worked one item at a time by each station.
+- **Frames taken off by hand.** An empty-hand click on a belt takes what lies on that tile (Create's own). The Deployer after the Frame stations, its hand emptied on purpose, held each Frame under it until I took it: an empty Deployer is a stop.
+- **The re-tool.** New layout, west to east: Deployer (Tile), Deployer (sheet), Spout, Solar Tracker, Press, three times over (x 503 to 517). Twelve blocks changed place. It needed **one new Spout** (three for two); a Press and two Deployers were left over, and the three trackers at the head now carry 128 of 768 SU. Every group turned at 16 RPM at once: each tracker after a Spout drives a Press and two Deployers, 256 of 256 SU.
+- **Loading.** Four Thermal Shielding Tiles or four sheets into each Deployer's hand by a click; a Coolant Fluid Bucket on each Spout (1,000 mB, the bucket back empty).
+- **Run 1, one Frame:** first step at +3 s, the truss done at +49 s (twelve steps: 3 s a Deployer, about 6 s a Press, the Spout in passing), in the controller at +54 s, launched at +74 s. It worked the first time.
+- **Run 2, three Frames as one stack:** trusses done at +51, +59 and +66 s; the controller held all three; launches at +74, +94 and +114 s. A truss comes off every 7 to 8 s, and the launcher's 20 s wind-up is the pace, as it was for satellites: three a minute, fifty in about 17 minutes.
+- **Tier 3:** with the count set to 49, the fiftieth truss went down the line and launched at +74 s. `dyson get`: "51 satellites, 50 truss modules (shell complete at 2000), skybox tier 3". The milestone Structural Lattice is reached, and the Journal has its entry ("... the Titan is drafted, and a core strong enough to drive it.").
+
+**Findings:**
+- **An empty-handed Deployer stops the belt, and nothing says so.** I had emptied the four payload Deployers to let Frames ride through to the end. The first Frame stopped under the first of them and the other three queued behind it, back into the Press. Create's rule: an empty hand waits for an item. The Deployer shows no sign, and the same happens the moment any Deployer on a line uses its last item. The idea `n1123j-held-hint`.
+- **A silicon Spout turns bare Frames into gyroscopes.** With the Deployers made to pass, the satellite Spout (750 mB of Liquid Silicon left from the third leg) filled three Frames: Liquid Silicon on a Precision Frame is the first step of the Reaction Wheel Gyroscope. Three Incomplete Reaction Wheel Gyroscopes went on to the end and lie in the Hopper on the controller, which refuses them. On a satellite line that is loaded right no bare Frame reaches the Spout (the plate Deployer changes it first), so this bites only someone taking Frames off the far end, as I was.
+- **An empty Spout stops the belt too.** The fourth Frame stood under the drained Spout for 70 s and would have for good: a Spout with nothing in it holds any item that some fluid could fill.
+- **So one belt cannot serve as both lines.** Frames have to leave the belt before the payload stations. And a truss line does not fit behind its Frame stations: 6 stations for the Frame and 15 for the truss (12 machines and a tracker after each Spout) are 21, and this belt is 18 long. Trusses want two belts, or a re-tool between batches as here.
+- **The Spouts are what a player feeds.** After four trusses every hand and every Spout was empty: a Deployer's hand takes a stack (64 trusses' worth), a Spout one bucket (four trusses' worth). For fifty trusses that is 13 buckets a Spout, 38 bucket clicks, one every 80 s at launch pace, unless Coolant is piped to all three. The idea `n1123j-truss-scene`.
+- **A click with a stack swaps hands with a Deployer.** It does not add to what the Deployer holds: to top one up I took its three out and handed four in. Noted only.
+- **After tier 3 nothing names the shell.** The Journal's objectives read Earthfall, First Green and Restoration, and the HUD's pinned objective stayed "Earthfall: Set foot in Ruined Earth" through all the truss work. The 2,000 trusses of tier 4 show only in `dyson get`. I did not look into whether that is the list's order or a gap.
+
+**What 50 trusses take** (counted from the recipes): 50 Frames (150 sheets, 100 graphite), 150 Tiles (150 Slurry: 150 Pure Silicon Dust and 150 Fine Carbon Powder), 150 more sheets, and 37,500 mB of Coolant (150 batches of Purified Water and Crushed Cryo-Ice). 300 sheets are 30 minutes of one Press at 16 RPM. The time is upstream of the line, as it was for satellites.
+
+**My errors:** I read the three gyroscopes at first as the doing of the solar cells I had handed the Deployers; the recipes showed it was the Spout, and no command had been run on the wrong reading. Three Frames went to it (7 sheets in, 4 Frames out). I planned the Frames run without reading what an empty Deployer or the Spout does to a bare Frame.
+
+**What stood in:**
+- **Given by command:** 28 Micro-Alloy Sheets, 8 High-Purity Graphite, 15 Thermal Shielding Tiles, 6 Coolant Fluid Buckets and, for the tier 3 run, 1 Precision Frame. Each was made for real once in the earlier legs.
+- **Moved by command:** the re-tool's twelve blocks and the new Spout (`/fill` and `/setblock`), standing in for a wrench and hands. The 750 mB of Liquid Silicon in the second Spout went with its block.
+- **44 trusses** by `dyson set trusses 49`.
+- **Clicks** were made with `debug use` from a spot under the line reached by `/tp`.
+- **The body** was the preset Mech.
+
+**Real:** every Deployer hand loaded and emptied by a click, every Spout filled by a bucket click, sheets and Frames put on the belt by a click, Frames taken off it by an empty hand; seven Frames (three of them then lost to the Spout) and five trusses made by the line, and the five launched from it.
+
+**Not seen:** the moment tier 3 came (a toast, a sound): my picture was 2 s late and the chat was full of my own commands. From beside the line the sky looked the same before and after (a picture compare showed only the chat changing); I did not look toward the sun. **Not played:** a Coolant pipe to the Spouts; the Tiles' and the Coolant's own steps at this scale; the Titan that tier 3 drafts.
+
+**Known issues:** none of ours. The three holds are Create's rules.
+
+## The first Dyson Shell Truss Module, made and launched (2026-11-23, playtest-truss2)
+**What it was:** the rest of the fourth leg of the survival playtest, in the test client on the Omen (world `vrstar1`, `main` at `f4ee285b3`), 30 minutes by the clock. It went from tier 2 (51 satellites, no truss) to **one Dyson Shell Truss Module made on the single rigs and launched**: `dyson get` reads "51 satellites, 1 truss modules". Every machine step ran on its real recipe; the two powders, most of the cryo-ice and the carrying were given, as listed under "What stood in".
+
+**Played on real recipes and real machines:**
+- **Four Solar Panels on the Heater:** the three panels from the chest went on by a sneaking click each, on the Heater's south, north and bottom faces (the fourth was on its east). All four are lit, the one underneath too. The Heater then reads Seething in every sample, with its buffer level (40 FE a tick in, 40 out).
+- **Purified Water:** 1 Crushed Cryo-Ice clicked into the Basin melted in about 4 s, and the 250 mB of water was Purified Water 12 s later. The Spout's 1,000 mB of water, taken by bucket and poured into the Basin, was Purified Water in under a minute.
+- **Coolant Fluid, and the question the first part left open:** with Purified Water and Crushed Cryo-Ice both in the hot Basin, Coolant is made first (250 mB, about 10 s). The "water from cryo-ice" recipe only runs on ice that has no Purified Water left to pair with: I clicked a stack of three in beside 250 mB, got one Coolant, and the other two ice melted into 500 mB of plain water. Two more ice beside 500 mB gave the rest: 750 mB of Coolant in the Spout, the truss's three fills.
+- **Liquid Silicon and Slurry:** three Pure Silicon Dust in the hot Basin were 750 mB of Liquid Silicon in 20 s; three Fine Carbon Powder clicked in after them were three Silicon-Carbide Slurry, one every 4 s.
+- **Tiles:** the three Slurry on the Press's Depot were three Thermal Shielding Tiles, 6 s each at 16 RPM.
+- **The Zero-G Precision Frame** by hand: two loops of Deployer (graphite), Deployer (sheet), Press, the part carried between two Depots. No step failed or mis-pressed.
+- **The truss** by hand: three loops of Deployer (Tile), Deployer (sheet), Spout (Coolant), Press. Twelve station steps and six loads of the Deployer's hand, none failed. The Spout was empty after the third fill.
+- **The launch:** a click with the truss on the Launch Controller loaded it. It did not wind up (see the rain, below); once the weather was clear it wound up in 20 s and launched.
+
+**Findings:**
+- **Rain dims the sun in deep space, unseen.** Vanilla's weather cycle runs in deep space, where nothing shows it. While it "rains" the effective sky light is 12 of 15, so a Solar Tracker gives 80% of its stress and a Solar Panel 8 FE a tick for 10. The Launch Controller at 64 RPM needs 2,048 SU, exactly one Mk II's full output: in the rain its network read 1,638 of 2,048 and it stood still with the truss loaded, with no word why. The Heater on four panels ran its buffer down (62, 54, 46 FE) and would flicker again in a long rain. A known issue below and the idea `n1123h-space-rain-sun`.
+- **The hot Basin eats the Slurry.** The first three Slurry lay in the Basin's output for 8 s, and then the Heater's heat turned them, one after another, into 750 mB of Levitite Blend ("levitite blend from slurry" is a heated recipe, and a Basin's recipes read its output too). All three were gone in 20 s. The second three were taken out with an empty hand as soon as the third was mixed. Liquid Silicon needs the heat and the Slurry is made from it in the same Basin, so the natural place to make Slurry is the one place it does not last. The idea `n1123h-slurry-levitite`.
+- **A pump on the Basin takes what is poured in.** Create's pipes draw from a Basin's input tank as well as its output: Purified Water poured in by bucket went straight back to the Spout until the Spout was full (1,000 mB), and only the 250 mB that did not fit stayed to become Coolant. It is also where the first part's 1,000 mB of water had gone. With one Basin, one pump and one Spout the fluids are juggled by bucket: the Spout holds one fluid, and whatever does not match it stays in the Basin. Create's rule, not ours; noted for the day a second Basin is the answer.
+- **Surplus cryo-ice melts.** A click puts the whole held stack in the Basin, so ice beyond what the Purified Water can pair with becomes plain water on a hot Heater. Noted only.
+
+**What stood in:**
+- **Given by command:** 5 of the 6 Crushed Cryo-Ice (one was in the chest), 6 Pure Silicon Dust and 8 Fine Carbon Powder (no washing fan or Millstone stands in this world; the two graphite for the Frame were pressed for real from two of the powder).
+- **Carried by command:** the three Solar Panels, the eight Micro-Alloy Sheets and a bucket from the chest 20 blocks off; single items split off a stack for the Deployer's hand.
+- **Clicks** were made with `debug use` (the server's half of a right-click, on the face nearest the eyes) from spots reached by `/tp`.
+- **The body** was the preset Mech of the first part.
+- **The weather** was set clear by command to see the launch.
+- **The machines** stood from the earlier legs, some placed by command then.
+
+**Not played:** the powders' own steps (Silicon Grit through a washing fan, Carbon Flakes through a Millstone, Raw Ice Shards through Crushing Wheels); a belt line for 50 trusses (the Dyson objective reads "0 / 50 truss modules (tier 3)"); the 750 mB of Levitite Blend still in the Basin.
+
+**Known issue:** While vanilla's rain runs in deep space (nothing shows it there), Solar Trackers give 80% of their stress and Solar Panels 8 FE a tick for 10, so a network sized to a tracker's full output stops: a Launch Controller at 64 RPM on one Mk II stood still with its payload loaded.
+
+## The Quantum Receiver's Ponder scene names the Launch Controller, not the Mass Driver (2026-11-23, receiver-scene-words)
+**Found by:** the playtest's seventh leg (`playtest-receiver`), reading the Receiver's lines before making one.
+
+**Why:** the scene "Drawing Power from the Dyson Sphere" said in its third line "Each truss a Mass Driver launches into the shell adds to its stress capacity". The Launch Complex took the Mass Driver's place (`docs/design/machines-and-materials.md`, "Replaced since"): its three blocks have no recipe and their own tooltips call them inert. A player who reads the scene would look for a machine that cannot be made.
+
+**Changed:** the line now reads "Each truss a Launch Controller launches into the shell adds to its stress capacity, up to the full amount once the shell is whole" (`MachineScenes.quantumReceiver`, and the same line in `ModLangProvider`). Nothing else in the scene changed.
+
+**Default taken alone:** the words "a Launch Controller", the block the player loads and that the Launch Controller's own scene and tooltip name. It is the row `n1123l-receiver-scene-words` on the Running page.
+
+**Also:** `docs/design/machines-and-materials.md` gave the Receiver's first two steps the wrong way round. The recipe, and `docs/progression.md`, deploy the Carbon Composite Plate first and the High-Efficiency Solar Cell second; the doc now says so. The recipe is unchanged.
+
+**Not changed:** the config names (`massDriver`, `massDriverStress` and the rest) still cover the Launch Complex, as the design doc says; the sound's subtitle "Mass Driver fires" belongs to the old blocks.
+
+**Tests:** none new; the line is text. `./gradlew runData` wrote it.
+
+Client look: `/ponder` on the Sub-Light Quantum Receiver, a picture every 3 seconds: at 11 s and 14 s the third line reads "Each truss a Launch Controller launches into the shell adds to its stress capacity, up to the full amount once the shell is whole", on four rows, whole, beside the turning Receiver. The other four lines are as before.
+
+**Known issues:** none.
+
+## Three javadocs say what the code did before (2026-11-23, `recheck-tidy`)
+From the decision row `t1123c-recheck-tidy` and the ideas `t1123b-gforce-javadoc` and `t1123b-stale-switch-comments` (known-issues-recheck4), built on the owner's answer of 2026-11-23 to the row, "Build the two comment fixes now, keep the other five on the list". Comments only, no code changed:
+- `GForceMeter.blackHole` said only a player's flight and the ships are pulled by a black hole; since `bh-pull-loose` the loose things `#void_reclaimer:pulled_by_black_holes` names are pulled too, by `BlackHoleGravity.pullLoose`. It now says what the meter reads (a player's) and where the vessel and the loose things are pulled.
+- `ToggleFlightSettingPayload.Setting.THRUSTERS` said a body with legs or a Mag Boots module switches and any other body's thrusters stay on; every body has the switch since the owner's answer of 2026-11-11 (`ThrusterFlight.hasSwitch`).
+- `MagBootsGameTests.aBootsModuleGivesADroneTheSwitchAndTheHold` said a Drone has no thruster switch; it has no boots, and the test switches the thrusters off itself.
+- Closes: t1123b-gforce-javadoc, t1123b-anchor-spectator-pages
+  - Closed idea, word for word: (t1123b-gforce-javadoc) **A one-line javadoc fix:** `GForceMeter.blackHole` still says "only a player's flight and the ships are pulled", out of date since `bh-pull-loose`.
+  - Closed idea, word for word: (t1123b-anchor-spectator-pages) **The Station Anchor's chest screen draws a spectator's page buttons as active** (`StationAnchorScreen.render`), while the server drops their presses; reusing `StationCoreScreen.canTurn` there is a one-line fix (84c630671 did it for the Core). Changes what a player sees.
+
+Seen to fail: nothing to fail, comments only; compile and `fastTest` are the check that a javadoc `{@link}` still resolves.
+
+Not seen in a client: nothing a player sees changed.
+
+## Known issues
+- Left alone on purpose, as the row says: the `!hasSwitch` guard in `ToggleFlightSettingPayload`'s `THRUSTERS` case can never run (`hasSwitch` is always true), so the idea `t1123b-stale-switch-comments` stays open for it; the test's own name and two of its assertion messages ("the module gave the Drone no thruster switch") and the javadoc of `ThrusterFlight.switchedOff` ("Any other body has no such switch") still say the old rule.
+
+## A Ship, Shuttle or Titan with a block placed on it is moved to the nearest clear spot (2026-11-23, `ship-stuck-in-blocks`)
+From the idea `t1123b-ship-stuck-in-blocks`, built on the owner's answer of 2026-11-23 to its row. Before, a big body (its own boxes, not the vanilla one) stuck deep in a block put on it stayed stuck: the flight rules' check (`ServerFlightHandler.checkOverlap`) saw it deep for two seconds and sent it back to where it last stood clear, which is where it stands, so it was pulled to the same spot and stayed in the block. Now, when that last clear spot is itself deep (0.5 or more) in the world's blocks, the check asks `BoxCollision.nearestClear` for the nearest spot, a whole number of blocks off and within `BodyHarm.RELIEF_RADIUS` (8) each way, where the body's boxes are clear (`BodyHarm.wideOffsets`, nearest first, the higher one on a tie), and sends it there. A body that wandered into rock from a last spot that is still clear goes back to that spot as before, and a body that was never clear is left alone, as before. Where no spot within reach is clear the body stays, unharmed, and the check looks again two seconds later (`FlightTracker.restartDeep`).
+- `aBigBodyWithABlockPlacedOnItIsMovedToTheNearestClearSpot` (`BodyHarmGameTests`): a Ship stands in the open for a second, a 3 x 3 x 3 stone cube is put at the middle of its boxes, and the test ticks it until it moves. Asserts that it started clear, that the cube is at least 0.5 deep in it, that it moved more than half a block, that this took 30 ticks or more (the two seconds are not skipped), that it is clear afterwards and that it moved no more than 14 blocks.
+- The existing `aBigBodyStuckInBlocksIsLeftWhereItIs` (relief, `BodyHarm.relieve`) is untouched: relief still skips a big body.
+- Closes: t1123b-ship-stuck-in-blocks
+  - Closed idea, word for word: (t1123b-ship-stuck-in-blocks) **A Ship, Shuttle or Titan stuck in a placed block cannot be freed:** `checkOverlap` sends it back to where it last stood clear, the same spot, and `BodyHarm.relieve` skips it. An owner question: free it by the nearest clear spot, or leave it as the line says.
+
+Seen to fail: the test passed cold on the new code, with the cube 1.340 deep in the Ship's boxes, and four faults (`tools/fault.py`) were each caught. Without `back = nearest.get()` (the old pull-back to the last clear spot): "the Ship was not moved out of the block it stands in: in the open 0.000 deep, stuck 1.340 deep, after 160 ticks ...", the old trap. With `nearestClear` always empty: the same message (the body stays and the check looks again). With the deep-spot condition never true (the old behaviour again): the same. With `DEEP_OVERLAP_TICKS` 5 instead of 40: "it was moved after only 6 ticks, before the two seconds were up".
+
+Not seen in a client: a Ship with a block placed on it was not seen in a client; the move is the server's `pullBack`, which the test reads as the player's position.
+
+## Known issues
+- A big body stuck in rock with no clear spot within 8 blocks each way of it stays where it is, unharmed, and the flight rules look again every two seconds; that case has no test (it would need a stone cube of radius about 19, some 59 000 `setBlock`s). A Colossus stuck in a placed block is moved out by its vanilla box (since 228fa3314) and has no test either.
+
+## Slurry stays slurry in a hot Basin: Levitite Blend from it takes Carbon Flakes (2026-11-23, slurry-levitite)
+Built from the owner's answer of 2026-11-23 on the Running row `n1123h-slurry-levitite`: "Levitite Blend from Slurry asks for a second ingredient, so it is a choice" (I had recommended a tooltip line). In the playtest the hot Basin that melts Liquid Silicon turned the first three Silicon-Carbide Slurry mixed in it into Levitite Blend within 20 seconds (`playtest-truss2`).
+
+**What changed:**
+- **The recipe** `air/levitite_blend_from_slurry` now takes Silicon-Carbide Slurry **and Carbon Flakes** in a heated Basin, for the same 250 mB of Levitite Blend. Slurry alone is left alone by the heat, so slurry for tiles can be mixed in the Basin that melts its silicon.
+- **The JEI note** on Levitite Blend now reads: "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder, the powder in first. Fed the dust first, the Basin melts it and makes Silicon-Carbide Slurry of the powder: Carbon Flakes added to slurry in a heated Basin make the blend of it."
+- **What it costs:** a line that feeds dust and powder to a hot Basin no longer ends in the blend whatever the order (the owner's (a) of 2026-11-13 did that): fed the dust first it makes slurry, and stops there until flakes are fed too.
+
+**The small choice, taken alone** (the row `n1123i-slurry-flakes-choices`): the second ingredient is **Carbon Flakes**. No other Basin recipe takes them, so none lie in a Basin by chance, and whoever mixes slurry has them: they are the Heater's fuel and what the powder is milled from. Fine Carbon Powder or Pure Silicon Dust would keep a dust-and-powder line ending in the blend, but a click puts a whole stack in a Basin, and what is over would eat the slurry as the heat did.
+
+**Tests:** `BasinRigGameTests.aHeatedBasinFedTheDustFirstMakesSlurryThatStaysUntilCarbonFlakesJoinIt` (was `...StillMakesLevititeBlend`): the dust, then the powder, make slurry; 300 ticks later it is still slurry and there is no blend; Carbon Flakes put in make the blend and the slurry is gone. The powder-first test and the run of every Basin recipe on its rig pass as before.
+
+**Fault checks** (`tools/fault.py`, two, in the generated recipe, each caught and read):
+- The Carbon Flakes taken out of the recipe, as it was: "the hot Basin made the blend of the slurry by itself".
+- Crushed Cryo-Ice asked for in their place: "no Levitite Blend of the slurry and the Carbon Flakes".
+
+**Client look:** in the test client (`vrtest`, 2026-11-23), JEI's uses of Carbon Flakes show a Mixing page with Silicon-Carbide Slurry and Carbon Flakes, "Heated", making Levitite Blend. A click on the blend there opens its pages: Item Draining, Mixing and Information, and the Information page shows the new note whole in nine lines, on one page, with nothing cut off.
+
+- Closes: n1123h-slurry-levitite
+  - Closed idea, word for word: (n1123h-slurry-levitite) **Slurry should outlast the Basin it is made in.** On a lit Heater the Slurry turns into Levitite Blend 8 s after it is mixed. Either "levitite blend from slurry" asks for something more than heat (a second ingredient, so it is a choice), or the Thermal Shielding Tile is pressed from something the Basin gives as a fluid, or a line in the Tile's or the Slurry's tooltip says "take it out, or the heat makes Levitite of it".
+
+## Rain no longer dims the sun in deep space (2026-11-23, space-rain-sun)
+Built from the owner's answer of 2026-11-23 on the Running row `n1123h-space-rain-sun`: "Build it: the sun in deep space never dims in rain". The playtest's fourth leg had a Launch Controller on one Solar Tracker Mk II stand still with a truss loaded, in rain nothing showed (`playtest-truss2`).
+
+**What changed:**
+- **Sunlight in deep space is read without the weather.** Vanilla's rain and thunder still run there unseen, and still darken the sky the game keeps (5 in clear weather, 7 in rain, 8 in a thunderstorm: a panel's light of 10 fell to 8 and to 7). Everything of ours that runs on sunlight now takes off the clear-weather number in deep space: Solar Trackers, Solar Panels, the Backup Core's charging, the Greenhouse, and the body's and the helper drones' own charging (`machine/Sunlight.skyDarken`, `SolarOutput.clearSkyDarken`). A tracker gives its full stress and a panel its 10 FE a tick in any weather.
+- **Other dimensions** read vanilla's number as before. Ruined Earth has no vanilla weather (`EarthWeatherMixin`).
+
+**The small choice, taken alone:** the weather itself still runs in deep space, as the answer says (the other option, clear weather for good, was not ticked). Anything else that asks the level whether it rains there still hears yes; nothing of ours does.
+
+**Tests:** `SolarOutputTest.theClearSkyIsDarkenedByTheTimeOfDayAlone` (noon 0, midnight 11, deep space's fixed time 5, which is the full sun of 10), and the GameTest `SolarPanelGameTests.aStormInDeepSpaceDoesNotDimTheSun`: with rain and thunder full, vanilla's number rises, and a panel's light and the body's share of sunlight stay what they were in clear weather; the overworld in a storm at noon is still read with vanilla's number.
+
+**Fault checks** (`tools/fault.py`, four, each caught and read):
+- Vanilla's number read in deep space again: "a storm in deep space dimmed a panel's light from 10 to 7".
+- The clear-weather number read everywhere: "the overworld's storm at noon darkens its sky by 5, and its sunlight is read with 0".
+- The body's charging left on vanilla's number: "a storm in deep space dimmed the body's sunlight from 0.6666667 to 0.46666667".
+- The sum scaled to 15, not 11: the unit test's midnight read 15.
+
+Not seen in a client: nothing a player reads changed; a panel's and a tracker's goggles show the same lines with the clear-weather numbers.
+
+The known-issues line "While vanilla's rain runs in deep space" (playtest-truss2) is deleted.
+
+- Closes: n1123h-space-rain-sun
+  - Closed idea, word for word: (n1123h-space-rain-sun) **The sun in deep space should not dim in rain.** Deep space has no weather to see, yet vanilla's rain cycle takes a fifth off every Solar Tracker and Solar Panel there, and a launcher on one Mk II stops with no sign why. Read the sky light without the rain's darkening in deep space (`Sunlight.at`, shared by the trackers, the panels and the Backup Core), or keep deep space's weather clear for good. Ruined Earth keeps its rain.
+
+## A bucket fills a Fluid Tank by hand (2026-11-23, tank-bucket)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123k-tank-bucket`: "Build it: a bucket click fills a Fluid Tank, and an empty bucket fills from it" (as recommended).
+
+**Why:** Create's Fluid Tank takes a bucket from a creative player only. In the playtest's sixth leg (`playtest-after-lattice`) four clicks with a Coolant Fluid Bucket on a tank did nothing, and the way in was an Item Drain. Worse than nothing in a real hand: Create passes a survival player's click on, so the game then uses the bucket and pours it out beside the tank.
+
+**Built:** `create:fluid_tank` joins the block tag `#void_reclaimer:filled_by_click`, which held the Spout since this morning (`machine/HandFeeding`, no change to its code). A right-click on any block of a tank with a full bucket pours it in; an empty bucket fills from the tank; the click ends at the tank. A sneaking click is left alone, and so is Create's Creative Fluid Tank, which is not in the tag.
+
+**Extension point:** none new. `docs/design/extension-points.md` names the tank in the tag's row.
+
+**Tests:** `HandFeedingGameTests.aBucketFillsAFluidTankByHand`: a survival player's bucket pours 1,000 mB into a tank two blocks high and the click is not passed on, a second bucket on the upper block makes it 2,000, and an empty bucket takes 1,000 back.
+
+**Known issues:** none.
+
+- Closes: n1123k-tank-bucket
+  - Closed idea, word for word: (n1123k-tank-bucket) **A bucket fills a Fluid Tank by a click.** One line: `create:fluid_tank` joins `#void_reclaimer:filled_by_click`, as the Spout did this morning. A player with a bucket and a tank expects it, and the Item Drain is not an obvious door. The yes of this morning was for the Spout only, so it is asked.
+
+Seen to fail: with the tank out of the generated tag, "the tank holds 0 mB, not the bucket's 1000".
+
+## The Solar Tracker's tooltip says what a block above it costs (2026-11-23, tracker-shade)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123k-tracker-shade`: "Build it: the tracker's tooltip says "Keep the block above it clear: even a pipe takes a tenth of its light"" (as recommended).
+
+**Why:** in the playtest's sixth leg (`playtest-after-lattice`) a Fluid Pipe laid straight over two Solar Trackers left each 230 SU of its 256. Their groups, sized to exactly one tracker, were overstressed and stood still, and six Frames rode past the stopped machines unworked. The goggles' sunlight line said 90%, to a player who thought to look.
+
+**Built:** the Solar Tracker's line under its name, and the same line in the Replicator's detail box, now reads: "Sunlight turns it at 16 RPM. Keep the block above it clear: even a pipe takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it." The new sentence takes the place of "it needs open sky above it", which said the same with less.
+
+**Default taken alone:** a machine's line may be 170 characters (`BlockItemTooltipsTest`), and the old line with the new sentence was 205. Your sentence and the Mixer sentence are kept word for word; the first sentence was shortened from "Turns a shaft by sunlight alone, at 16 RPM in deep space's sun" to "Sunlight turns it at 16 RPM". The Ponder scene and the Replicator's description still say the rest. It is in the row's outcome on the Running page. Text only: the light rule (`machine/Sunlight`) is as it was.
+
+**Not changed:** the Mk II's line ("the same sunlight rule"), the Ponder scene (its third line shows a solid block putting the tracker in the dark), the Solar Panel and the Greenhouse.
+
+**Tests:** none new; the line is text, and `BlockItemTooltipsTest` holds it to 170 characters (it failed the first ship at 205). `./gradlew runData` wrote it.
+
+Client look: the Inventory tab, the pointer on a Solar Tracker: the name, then the line on two rows, whole, inside a 1280-wide window, then "Hold [W] to Ponder".
+
+**Known issues:** none.
+
+- Closes: n1123k-tracker-shade
+  - Closed idea, word for word: (n1123k-tracker-shade) **Say that a block above a tracker costs light.** A line on the Solar Tracker's tooltip, such as "Keep the block above it clear: even a pipe takes a tenth of its light." The goggles say 90% once the player looks, and by then a full group has stopped. The other way, letting see-through blocks pass all the light, would change the Solar Panel and the Greenhouse too (`machine/Sunlight`).
+
+## The truss line is a Ponder scene (2026-11-23, truss-scene)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123j-truss-scene`: "Build it: a scene with the two belts and one pipe feeding the three Spouts" (a change from the recommended option, which was Later).
+
+**Why:** the satellite line has a scene since this morning. The truss line is a different shape, and the playtest's fifth and sixth legs (`playtest-truss-line`, `playtest-after-lattice`) worked it out from the recipe and then met four things nothing said: it does not fit on the Frames' belt, its Spouts run dry every few trusses, an empty Deployer or Spout holds the belt, and a pipe laid over a Solar Tracker stops the machines that tracker turns.
+
+**Built:**
+- A second scene on the Dyson Shell Truss Module, "Making Dyson Shell Truss Modules on Two Belts" (`MachineScenes.trussLine`, structure `truss_line`, 18 long and 7 deep, drawn small like the payload line's).
+- **The truss belt:** 15 stations over a belt 17 long: Deployer, Deployer, Spout, Solar Tracker, Press, three times, with a tracker at the head and a funnel over the end against a Scaffold block standing for the launch ring. The three rounds are outlined in green, blue and green.
+- **The Frame belt** in front, five blocks nearer the camera: the one-pass line of six stations with a tracker at its head, ending on a Depot. A click mark shows a Frame put on the truss belt's start.
+- **The Coolant feed** behind and one block up: a Fluid Tank, a Mechanical Pump with its cogwheel and a tracker of its own, and a pipe run with a branch down into each Spout. No pipe stands over a tracker; the three trackers in the row are outlined in red while the scene says why.
+- Seven lines of words: why two belts; what a round is; that Frames are clicked onto the truss belt's start; that an empty Deployer or Spout holds the belt and a Spout holds one bucket; that one pump feeds the three Spouts from a tank a bucket fills; that a pipe goes beside the trackers and never over one; and the funnel against the ring.
+- `tools/ponder_structures.py` has the structure and a small `pipe(*sides)` for a Fluid Pipe joined on named sides. `docs/ponder-catalog.md`; `docs/design/machines-and-materials.md`, "Ponder scenes".
+
+**Tests:** `PonderCatalogTest` (the scene and its structure are listed). The words are data, written by `./gradlew runData`.
+
+Client look: `/ponder` on the Dyson Shell Truss Module, then D for the second scene. All seven lines come in turn and none is cut (the fifth's box reaches the right edge of a 1280-wide window, as the payload line's does). The first layout was wrong and was turned round after the look: Ponder's camera looks from the low z side, so the Frame belt I had put "in front" at a higher z was hidden behind the truss line, and the pipe ran across the stations' faces. Now the Frame belt stands five blocks nearer the camera with its Depot at its end, the truss belt behind it, and the pipe behind and above that, with a copper bend down into each Spout; the tank, the pump, its cogwheel and its tracker show at the belt's start, and the red outline is on each tracker in the row while the sixth line shows.
+
+**Defaults taken alone (on the Running page, `n1123k-scene-choices`):**
+- Nothing rides the belts and no fluid moves: the scene shows where things stand and says what to do, as the payload line's does.
+- The Frames cross by hand (a Depot, then a click), as in the playtest; the scene does not join the two belts.
+- The feed starts at a Fluid Tank filled by bucket, which leans on `tank-bucket` of the same day; the playtest used an Item Drain.
+- No numbers for how long a Spout lasts or what a tracker loses: the amounts are recipe and config values.
+
+**Known issues:** none.
+
+- Closes: n1123j-truss-scene
+  - Closed idea, word for word: (n1123j-truss-scene) **A Ponder scene for the truss line.** The satellite line has one since this morning; the truss line is a different shape (three groups of Deployer, Deployer, Spout, tracker, Press on a belt of its own, Frames from a second belt) and its Spouts run dry every four trusses. The scene would show the two belts and one pipe feeding the three Spouts from a tank.
+
+## A vessel under a world roof weathers today: a GameTest pins it (2026-11-23, `weather-aboard-roof-test`)
+From the idea `t1123b-weather-aboard-roof` (the Omen's request of the 23rd, test only, no game code; the idea stays open for the owner). `BlockWeather.openAbove` reads the heightmap at the block's own position, and aboard a vessel that is a column of its plot, where only the vessel's own blocks stand, so a roof in the world over a vessel on Ruined Earth is not seen. Read from the code first (`Ships.worldCentre` is used only for the drizzle's strength); this PR shows it in play.
+
+`aVesselUnderAWorldRoofWeathersTodayBecauseTheCheckReadsItsOwnColumn` (`RuinedEarthShipGameTests`, the aero suite, its own spot at x 136 000) builds a vessel on Ruined Earth (two Gondola Hull blocks side by side, a stone block over the first), assembles it, puts a stone slab in the world five blocks over it, and calls `BlockWeather.weather` with roll 0 and chance 1e9 on:
+- the vessel's hull block with nothing over it on the vessel: it **wears one stage** (today's behaviour, pinned);
+- the vessel's hull block with the stone block over it: it stays whole;
+- a Gondola Hull block in the world under the same slab: it stays whole (a roof shelters a world block, as `earthsWeatherWearsABlockUnderTheOpenSkyOnly` shows).
+
+Before the checks it reads, and fails on, the setup: the world column over the vessel is higher than the vessel, its plot column is open, the planet is unrestored and Acid Drizzle is on. Everything is read and the ship, the slab and the control block are removed before any assert. The spot is off the planet's 1024-block square (as the other aero tests' are), where `Sectors.at` is `NONE` and the drizzle is `1 - fraction`; the on-planet sector rule is the world test's. If the owner decides a vessel under a roof is sheltered, the first check flips and the idea says what to change (`openAbove` would read `Ships.worldCentre`).
+
+Seen to fail: three faults, each caught with its own message. `openAbove` reading the vessel's world column, "the vessel under the world roof did not weather (stage 0)"; `openAbove` always true, "a world hull block under the roof weathered (stage 1)"; a vessel block always open, "a vessel hull block under a block of its own vessel weathered (stage 1)". The test passed cold on the good code in 20 ticks.
+
+Not seen in a client: a GameTest only, nothing a player reads or sees changed.
+
+Known issues: none new; one line in `docs/known-issues.md` ("Block wear": a vessel under a roof in the world weathers), and the line on random ticks aboard a vessel now names this test.
+
+## A roof in the world shelters a vessel parked under it from Acid Drizzle's wear (2026-11-23, `weather-aboard-roof`)
+From the idea `t1123b-weather-aboard-roof`, built on the owner's answer of 2026-11-23 to its row, "Build it: read the world's heightmap at the vessel block's world position, with a GameTest". Before, `BlockWeather.openAbove` read the heightmap at the block's own position, which aboard a vessel is a column of its plot, so a vessel parked under a roof on Ruined Earth was worn by the drizzle as if under open sky (the weather test `weather-aboard-roof-test` showed it). Now `weather` finds where the block is in the world first (`Ships.worldCentre`; none for a block of a vessel that is not loaded, which does not weather) and `openAbove` reads two columns: the plot's, where a block of the vessel over another shelters it as before, and the world's at that place, where a roof the world has over the vessel shelters it. For a block in the world the two are one place, so nothing changes there.
+- `aVesselUnderAWorldRoofIsShelteredBecauseTheCheckReadsItsWorldColumn` (`RuinedEarthShipGameTests`, the aero suite, the old test turned round): a vessel of two Gondola Hull blocks with a stone block over the first, a stone roof five blocks over it in the world. Under the roof neither of its hull blocks weathers and nor does a hull block of the world. Then, the same tick, the roof taken away: its open hull block wears one stage, the one with the vessel's stone over it still does not (the plot's own column still counts).
+- Closes: t1123b-weather-aboard-roof
+  - Closed idea, word for word: (t1123b-weather-aboard-roof) **A look at Acid Drizzle on a vessel parked under a roof.** `BlockWeather.openAbove` reads the heightmap at the block's own position, which aboard a vessel is a column of its plot, so "nothing over it" sees only the vessel's own blocks and a vessel under a world roof on Ruined Earth may weather. A GameTest calling `BlockWeather.weather` on a plot position under a world roof would settle it; a fix changes what a player sees.
+
+Seen to fail: the test passed cold on the new code in 20 ticks, and three faults (`tools/fault.py`) were each caught with a message of their own. `openAbove` without the world's column: "the vessel's open hull block under the world roof weathered (stage 1): the check read its own plot". Without the plot's column: "a vessel hull block under a block of its own vessel weathered with no world roof (stage 1)". With the world's column always true (`|| true`): "a world hull block under the roof weathered (stage 1), so the roof does not shelter anything".
+
+Not seen in a client: a vessel parked under a roof on Earth was not looked at in a client; the wear shows only when a hull block's stage changes, and the test reads the stage.
+
+## Known issues
+- Only the world's heightmap is read for the roof: another vessel's blocks over a vessel (a bridge of hulls) are in their own plots and no heightmap sees them, so they do not shelter it; a body's own check (`AcidDrizzle.underOpenSky`) also looks straight up and counts them ("a hull is a roof"). The vessel is read at its centre point, so a tilted vessel half under the edge of a roof is judged block by block.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

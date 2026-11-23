@@ -1,8 +1,0 @@
-## The fast-vessel GameTest says what speed it runs at (2026-11-23, `fast-vessel-javadoc`)
-From the second half of the idea `t1123b-spin-fields-tests` (row `t1123c-recheck-tests`, the owner's answer of 2026-11-23: "Build them: one small PR each, as time allows"), the look at `aFastVesselDoesNotOutrunItsOwnField`. Its javadoc said the vessel reaches "the speed limit of 30 blocks a second", and its first assertion said it "flies down at the speed limit"; `ships.speedLimit` has defaulted to 200 since 2026-11-05 (`ab822d813`), before the test was written (`4906b2592`, 2026-11-11). The look: the test never met the limit. It sets the deck's speed to 29 blocks a second itself (`ShipSpeed.set`), and the push of its own field takes it past 29.9 (the assertion), so the test does what it says, a vessel that trails its own fields by a block and a half is pushed every tick, at any limit. Only the words were wrong.
-- `MassPullGameTests`: the javadoc says the test sets 29 blocks a second itself and that the config's limit (200) is never met, and the first assertion's message says "flies down past the 29 blocks a second it was set to". No code, no number and no assertion changed.
-- The idea's first half (a ship tilted 45 degrees with an item in a corner of its box outside its blocks) is not built: a test would show where Sable's world-aligned box puts the item, which the known issue already names as a gap.
-
-Seen to fail: nothing to fail, a comment and a failure message changed; the test is unchanged and was green in the full CI on e0ae16584.
-
-Not seen in a client: a comment and an assertion message, so nothing to see.
