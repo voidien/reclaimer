@@ -43,6 +43,12 @@ def pump(facing):
     return {'Name': 'create:mechanical_pump', 'Properties': {'facing': facing, 'waterlogged': 'false'}}
 
 
+def pipe(*sides):
+    # A Fluid Pipe joined on the named sides.
+    return {'Name': 'create:fluid_pipe', 'Properties': {side: str(side in sides).lower() for side in ('north', 'south', 'east', 'west', 'up', 'down')}
+            | {'waterlogged': 'false'}}
+
+
 def belt(part):
     return {'Name': 'create:belt', 'Properties': {'casing': 'false', 'facing': 'east', 'part': part, 'slope': 'horizontal', 'waterlogged': 'false'}}
 
@@ -213,6 +219,35 @@ STRUCTURES = {
                          + [((x, 3, 2), DEPLOYER) for x in (7, 8, 12, 13)]
                          + [((x, 3, 2), {'Name': 'create:spout'}) for x in (9, 14)]
                          + [((x, 3, 2), PRESS) for x in (11, 16)]),
+    # The truss line of the 11-23 playtest's fifth and sixth legs (docs/progress/playtest-truss-line.md, playtest-after-lattice.md): the
+    # Dyson Shell Truss Module's recipe three times over, Deployer (Tile), Deployer (sheet), Spout, Press, with a Solar Tracker in the row
+    # at its head and after each Spout, on a belt of its own (z 5), ending at a funnel against a Scaffold block standing for the launch
+    # ring. The Zero-G Precision Frames come from a second belt (z 0), the one-pass line with a tracker for its motor: Ponder's camera
+    # looks from the low z side, so it stands in front, five blocks clear, and hides nothing of the truss line. Behind the truss line
+    # (z 6) and one block above it, a Fluid Tank, a Mechanical Pump with its cogwheel and tracker, and a pipe run with a branch forward
+    # and down into each Spout: no pipe stands over a tracker, which would cost it light.
+    'truss_line': dict([((0, 1, 6), MOTOR_NORTH), ((0, 1, 5), belt('start'))]
+                       + [((x, 1, 5), belt('middle')) for x in range(1, 16)]
+                       + [((16, 1, 5), belt('end')),
+                          ((16, 2, 5), {'Name': 'create:andesite_belt_funnel',
+                                        'Properties': {'facing': 'west', 'powered': 'false', 'shape': 'pulling', 'waterlogged': 'false'}}),
+                          ((17, 2, 5), {'Name': 'void_reclaimer:scaffold'})]
+                       + [((x, 3, 5), machine('solar_tracker')) for x in (0, 4, 9, 14)]
+                       + [((x, 3, 5), DEPLOYER) for x in (1, 2, 6, 7, 11, 12)]
+                       + [((x, 3, 5), {'Name': 'create:spout'}) for x in (3, 8, 13)]
+                       + [((x, 3, 5), PRESS) for x in (5, 10, 15)]
+                       # The Frame belt.
+                       + [((0, 1, 1), MOTOR_NORTH), ((0, 1, 0), belt('start'))]
+                       + [((x, 1, 0), belt('middle')) for x in range(1, 7)]
+                       + [((7, 1, 0), belt('end')), ((8, 1, 0), {'Name': 'create:depot'}), ((0, 3, 0), machine('solar_tracker'))]
+                       + [((x, 3, 0), PRESS if x % 3 == 0 else DEPLOYER) for x in range(1, 7)]
+                       # The Coolant feed.
+                       + [((0, 4, 6), TANK), ((1, 4, 6), pump('east')),
+                          ((1, 5, 6), {'Name': 'create:cogwheel', 'Properties': {'axis': 'x', 'waterlogged': 'false'}}),
+                          ((2, 5, 6), machine('solar_tracker'))]
+                       + [((x, 4, 6), pipe('west', 'east', 'north') if x in (3, 8) else pipe('west', 'north') if x == 13 else pipe('west', 'east'))
+                          for x in range(2, 14)]
+                       + [((x, 4, 5), pipe('south', 'down')) for x in (3, 8, 13)]),
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

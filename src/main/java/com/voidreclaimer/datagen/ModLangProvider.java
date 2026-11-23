@@ -2043,6 +2043,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
         add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
         add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
+        add("void_reclaimer.ponder.truss_line.header", "Making Dyson Shell Truss Modules on Two Belts");
+        add("void_reclaimer.ponder.truss_line.text_1", "A Dyson Shell Truss Module takes three rounds of four steps. With a Solar Tracker after each Spout that is fifteen stations, so it wants a belt of its own");
+        add("void_reclaimer.ponder.truss_line.text_2", "Each round: a Deployer with a Thermal Shielding Tile, a Deployer with a Micro-Alloy Sheet, a Spout of Coolant Fluid and a Press");
+        add("void_reclaimer.ponder.truss_line.text_3", "The Zero-G Precision Frames are made on a second belt. Take each off its Depot and click it onto the start of the truss belt");
+        add("void_reclaimer.ponder.truss_line.text_4", "An empty Deployer or Spout holds whatever comes under it, so the whole line stands still when one runs out, and a Spout holds only one bucket");
+        add("void_reclaimer.ponder.truss_line.text_5", "For a long run, pipe Coolant Fluid to all three Spouts: one Mechanical Pump on a Solar Tracker of its own feeds them from a Fluid Tank, filled by bucket");
+        add("void_reclaimer.ponder.truss_line.text_6", "Lay the pipe beside the Solar Trackers and never over one: a block above a tracker costs it light, and the machines it turns stop");
+        add("void_reclaimer.ponder.truss_line.text_7", "A funnel over the belt's end, against a block of the launch ring, sends each truss on to the Launch Controller");
         add("void_reclaimer.ponder.mixing.header", "Mixing Parts in a Basin");
         add("void_reclaimer.ponder.mixing.text_1", "Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer");
         add("void_reclaimer.ponder.mixing.text_2", "Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze");
