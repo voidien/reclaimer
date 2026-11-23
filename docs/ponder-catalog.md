@@ -38,6 +38,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Artificial Mass | `artificial_mass` | Pulling a Vessel by Gravity with Artificial Mass |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
+| Swarm Satellite Payload | `payload_line` | Making Swarm Satellite Payloads on One Belt (the 11-23 playtest's line of 14 stations, Solar Trackers in the row and a funnel against the launch ring; not a rig, and nothing in it runs) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 | Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |

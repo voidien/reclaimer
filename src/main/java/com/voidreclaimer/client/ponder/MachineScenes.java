@@ -1815,6 +1815,69 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/payload_line.nbt}: the belt line of the 2026-11-23 playtest, which turned a Micro-Alloy Sheet into a launched
+     * satellite with no hand on it (the owner's answer of that day, row n1123d-payload-line-blueprint). Fourteen stations over one belt, in
+     * the order of the frame's recipe and then the payload's, a Solar Tracker in the row at its head and after each Spout, and a funnel at
+     * the belt's end against a block of the launch ring.
+     */
+    static void payloadLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("payload_line", "Making Swarm Satellite Payloads on One Belt");
+        // The line is 19 long and 5 deep: the plate's square is set back so its middle is the line's, and the view is drawn small.
+        scene.configureBasePlate(0, -7, 19);
+        scene.scaleSceneView(0.42f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection belt = util.select().fromTo(0, 1, 2, 17, 1, 3);
+        Selection machines = util.select().fromTo(0, 3, 2, 16, 3, 2);
+        Selection end = util.select().fromTo(17, 2, 2, 18, 2, 2);
+        scene.world().showSection(belt, Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(machines, Direction.DOWN);
+        scene.idle(10);
+        // As in the one-pass line: the belt's motor faces north, so a negative speed runs the belt east, under the machines.
+        scene.world().setKineticSpeed(belt, -32f);
+        scene.world().setKineticSpeed(machines, 16f);
+        scene.overlay().showText(100).text("One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 3, 2)));
+        scene.idle(110);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.GREEN, "frame", util.select().fromTo(1, 3, 2, 6, 3, 2), 100);
+        scene.overlay().showText(100).text("First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 3, 2), Direction.NORTH));
+        scene.idle(110);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.BLUE, "payload", util.select().fromTo(7, 3, 2, 16, 3, 2), 110);
+        scene.overlay().showText(110)
+                .text("Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(11, 3, 2), Direction.NORTH));
+        scene.idle(120);
+
+        scene.overlay().showText(100).text("A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(10, 3, 2)));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(7, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE.get()));
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(9, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModFluids.LIQUID_SILICON.bucket().get()));
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(0, 1, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET.get()));
+        scene.overlay().showText(100).text("Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(0, 1, 2)));
+        scene.idle(110);
+
+        scene.world().showSection(end, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(110).text("A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(17, 2, 2), Direction.WEST));
+        scene.idle(120);
+    }
+
+    /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
      */
