@@ -84,7 +84,7 @@ public final class DustMeterLayer {
             DustData dust = player.getData(ModAttachments.DUST);
             int widest = 0;
             for (DustKinds.Entry entry : kinds(player)) {
-                widest = Math.max(widest, font.width(Integer.toString(Mth.floor(dust.get(entry.id())))));
+                widest = Math.max(widest, font.width(DustMeterAmount.text(dust.get(entry.id()))));
             }
             return right(widest);
         });
@@ -111,7 +111,7 @@ public final class DustMeterLayer {
         long now = player.level().getGameTime();
         boolean changed = false;
         for (DustKinds.Entry entry : kinds(player)) {
-            int shown = Mth.floor(dust.get(entry.id()));
+            int shown = DustMeterAmount.step(dust.get(entry.id()));
             Integer before = SHOWN.put(entry.id(), shown);
             changed |= before != null && before != shown;
         }
@@ -146,7 +146,7 @@ public final class DustMeterLayer {
                 graphics.fill(barX, y + 2, barX + filled, y + 6, color);
             }
             int textX = barX + BAR_WIDTH + AMOUNT_GAP;
-            String number = Integer.toString(Mth.floor(amount));
+            String number = DustMeterAmount.text(amount);
             graphics.drawString(mc.font, number, textX, y, alphaBits | 0xDDDDDD);
             if (names) {
                 graphics.drawString(mc.font, entry.kind().displayName(entry.id()), textX + mc.font.width(number) + 5, y, alphaBits | 0x99AABB);

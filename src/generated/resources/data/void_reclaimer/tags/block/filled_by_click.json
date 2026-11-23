@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "create:spout",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "order": 80,
+  "when": "void_reclaimer:holds_fed_machine"
+}

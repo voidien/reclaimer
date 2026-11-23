@@ -21,15 +21,16 @@ import org.junit.jupiter.api.Test;
  * file, read from the generated file so this needs no game. What a stack really shows is {@code ItemTooltipGameTests}.
  */
 class BlockItemTooltipsTest {
-    /** The block items whose line this keeps: the machines, the legacy Mass Driver, the holo-display, the thrusters, hatches, sensors and the hull blocks. */
-    private static final List<String> BLOCKS = List.of("airship_envelope", "airship_propeller", "artificial_mass", "asteroid_tug", "backup_core",
-            "bio_engine", "blueprint_printer", "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "data_monolith", "deck_grating",
-            "docking_clamp", "dust_tank", "electrolyzer", "fabricator", "gondola_hull", "gravity_generator", "greenhouse", "hazard_plating",
-            "heater", "helm", "holo_projector", "hull_battery", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_plating", "hull_truss",
-            "ion_thruster", "iris_hatch", "kinetic_drive_base", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "monolith_stone",
-            "payload_chamber", "portal_frame", "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "scaffold", "shield_pylon", "sky_sensor",
-            "sliding_hatch", "spinner", "station_anchor", "station_core", "storage_link_cable", "survey_scanner", "terraforming_spire",
-            "tether_anchor", "uplink_seat", "vessel_sensor", "viewport", "wired_conduit", "wired_hull_plate");
+    /** The block items whose line this keeps: the machines, the legacy Mass Driver, the holo-display, the thrusters, hatches, sensors, the hull blocks and the machines placed by hand. */
+    private static final List<String> BLOCKS = List.of("airship_envelope", "airship_propeller", "artificial_mass", "asteroid_tug", "backup_core", "bio_engine", "blueprint_printer",
+            "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "data_monolith", "deck_grating", "docking_clamp", "dust_tank",
+            "electrolyzer", "fabricator", "gondola_hull", "gravity_generator", "greenhouse", "hazard_plating", "heater", "helm", "holo_projector",
+            "hull_battery", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_plating", "hull_truss", "ion_thruster", "iris_hatch",
+            "jump_drive", "kinetic_drive_base", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber",
+            "portal_frame", "probe_launcher", "pylon_stone", "quantum_receiver", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
+            "relay", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
+            "station_anchor", "station_core", "steam_turbine", "storage_link_cable", "survey_scanner", "terraforming_spire", "tether_anchor",
+            "uplink_seat", "vessel_sensor", "viewport", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
     private static final String BLOCK = "block.void_reclaimer.fabricator";
