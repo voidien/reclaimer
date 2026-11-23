@@ -16,6 +16,8 @@ A line "Closes: <id>" (or "- Closes: <id>, <id>") in a note's entry takes out of
 carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", or starts with it bare or in backticks
 ("- `n1120z-x` ..." or "- n1117k-x: ..."), and puts it word for word under the Closes
 line, so nothing is lost (the owner, 2026-11-16, p1116-idea-closes). An id no idea carries is said on stderr, and the line stays.
+Every note's ideas are added before any Closes line is read, so a note may close an idea that another note of the same fold
+brings, whichever folds first by name, or its own (the owner, 2026-11-23, n1123c-fold-ideas-before-closes).
 
 A note's "Seen to fail" or "Reviewer" paragraph written inside one of the two lists (often after them, at the note's end) goes to
 the end of the note's own entry instead, as it reports on the PR rather than asking anything (the owner, 2026-11-16,
@@ -166,6 +168,9 @@ def move_reports(found, warn):
 def fold(progress, fragments, warn=lambda message: print(message, file=sys.stderr)):
     """Returns PROGRESS.md's text with every fragment's text folded in."""
     lines = progress.splitlines()
+    entries = []
+    # Every note's two lists go in first, and only then is a Closes line read: an idea and the note that closes it may
+    # come in the same fold, in either order by name (the owner, 2026-11-23, n1123c-fold-ideas-before-closes).
     for fragment in fragments:
         found = sections(fragment)
         move_reports(found, warn)
@@ -179,9 +184,11 @@ def fold(progress, fragments, warn=lambda message: print(message, file=sys.stder
                 if body:
                     add_to_list(lines, heading, body)
             else:
-                body = close_ideas(lines, body, warn)
-                at = lines.index(PHASES)
-                lines[at:at] = [heading, *body, ""]
+                entries.append((heading, body))
+    for heading, body in entries:
+        body = close_ideas(lines, body, warn)
+        at = lines.index(PHASES)
+        lines[at:at] = [heading, *body, ""]
     return "\n".join(lines) + "\n"
 
 
