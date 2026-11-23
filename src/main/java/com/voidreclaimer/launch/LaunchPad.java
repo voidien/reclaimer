@@ -41,6 +41,22 @@ public final class LaunchPad {
                 .add(facing.getStepX() * MUZZLE_FORWARD, MUZZLE_HEIGHT, facing.getStepZ() * MUZZLE_FORWARD);
     }
 
+    /**
+     * Whether {@code cell} is one of the pad's cells, ring or interior, of a controller at {@code controller} facing {@code facing}:
+     * on its level, within the {@value #SIZE} x {@value #SIZE} square in front of it, and not the controller's own cell.
+     */
+    public static boolean onPad(BlockPos controller, Direction facing, BlockPos cell) {
+        if (cell.getY() != controller.getY() || cell.equals(controller)) {
+            return false;
+        }
+        Direction right = facing.getClockWise();
+        int dx = cell.getX() - controller.getX();
+        int dz = cell.getZ() - controller.getZ();
+        int across = dx * right.getStepX() + dz * right.getStepZ();
+        int forward = dx * facing.getStepX() + dz * facing.getStepZ();
+        return across >= -HALF && across <= HALF && forward >= 0 && forward < SIZE;
+    }
+
     /** The pad's outer row of cells, without the controller's own cell: these must be frame blocks. */
     public static List<BlockPos> ring(BlockPos controller, Direction facing) {
         List<BlockPos> cells = new ArrayList<>(4 * SIZE - 4 - 1);

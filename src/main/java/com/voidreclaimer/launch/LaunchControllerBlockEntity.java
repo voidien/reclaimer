@@ -67,6 +67,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
     };
     private final IItemHandler handler = new Handler();
     private boolean assembled;
+    /** Whether the ring's item handlers were told to ask again since this controller loaded ({@link LaunchComplex#invalidate}). */
+    private boolean toldRing;
     private float progress;
     private int launches;
     private int checkIn;
@@ -164,6 +166,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         progress = 0f;
         checkIn = 0;
         setChanged();
+        LaunchComplex.invalidate(this);
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
@@ -174,6 +177,13 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         super.tick();
         if (!(level instanceof ServerLevel server)) {
             return;
+        }
+        if (!toldRing) {
+            // Loaded after its ring, or with it: whatever asked a ring block for an item handler before now was told there is none.
+            toldRing = true;
+            if (assembled) {
+                LaunchComplex.invalidate(this);
+            }
         }
         if (assembled && ++checkIn >= CHECK_TICKS) {
             checkIn = 0;

@@ -3,6 +3,10 @@
     {
       "id": "create:basin",
       "required": false
+    },
+    {
+      "id": "create:belt",
+      "required": false
     }
   ]
 }

@@ -20,6 +20,8 @@ public final class ModLangProvider extends LanguageProvider {
     protected void addTranslations() {
         add("biome.void_reclaimer.deep_space", "Deep Space");
 
+        add("hud.void_reclaimer.tool.reach", "%s %s b");
+        add("hud.void_reclaimer.tool.out_of_reach", "OUT OF REACH %s b");
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
@@ -39,6 +41,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("hud.void_reclaimer.falling.short", "FALLING: DMP OFF");
+        add("message.void_reclaimer.filter_set", "Filter set: click it with an empty hand to clear");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
         add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
         add("message.void_reclaimer.no_planetary_anchor", "No planetary anchor detected. This device needs gravity to function.");
@@ -1321,6 +1324,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
         add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
+        add("screen.void_reclaimer.fabricator.takes_which", "%s x %s (takes %s; you have %s)");
+        add("screen.void_reclaimer.fabricator.takes_which.some", "%s %s");
         add("screen.void_reclaimer.fabricator.in_storage", "%s (+%s in storage)");
         add("screen.void_reclaimer.fabricator.pay.both", "Pay: both");
         add("screen.void_reclaimer.fabricator.pay.storage", "Pay: storage");
@@ -1852,6 +1857,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
         add("void_reclaimer.ponder.solar_tracker.text_3", "A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it stops");
         add("void_reclaimer.ponder.solar_tracker.text_4", "Four of them, or one Solar Tracker Mk II at 32 RPM, run an Alternator for the first Forge Energy");
+        add("void_reclaimer.ponder.solar_tracker.text_5", "A Mechanical Mixer wants 30 RPM: a Large Cogwheel on the shaft driving a small Cogwheel doubles the tracker's 16 to 32");
         add("void_reclaimer.ponder.solar_tracker_mk2.header", "Making Forge Energy with a Solar Tracker Mk II");
         add("void_reclaimer.ponder.solar_tracker_mk2.text_1", "The Solar Tracker Mk II is made in the Fabricator from a Solar Tracker and a High-Output Solar Sail");
         add("void_reclaimer.ponder.solar_tracker_mk2.text_2", "It follows the same sunlight, at 32 RPM with up to 2,048 stress units in deep space's sun");
@@ -2027,6 +2033,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.assembly_line.text_1", "A line with a machine for each step, in the recipe's order, makes a part in one pass, with no belt back to the start");
         add("void_reclaimer.ponder.assembly_line.text_2", "The Zero-G Precision Frame's recipe loops twice: a Deployer adds Graphite, another a Micro-Alloy Sheet, then a Press, and again");
         add("void_reclaimer.ponder.assembly_line.text_3", "Give each Deployer its part, put a Micro-Alloy Sheet on the start of the belt, and the frame comes off on the Depot");
+        add("void_reclaimer.ponder.payload_line.header", "Making Swarm Satellite Payloads on One Belt");
+        add("void_reclaimer.ponder.payload_line.text_1", "One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order");
+        add("void_reclaimer.ponder.payload_line.text_2", "First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over");
+        add("void_reclaimer.ponder.payload_line.text_3", "Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over");
+        add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
+        add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
+        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
         add("void_reclaimer.ponder.mixing.header", "Mixing Parts in a Basin");
         add("void_reclaimer.ponder.mixing.text_1", "Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer");
         add("void_reclaimer.ponder.mixing.text_2", "Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze");
@@ -2839,7 +2852,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
-        blockLine("solar_tracker", "Turns a shaft by sunlight alone: a rotation source for space. It needs open sky above it and gives full power in deep space's sun.");
+        blockLine("solar_tracker", "Turns a shaft by sunlight alone, at 16 RPM in deep space's sun; it needs open sky above it. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");

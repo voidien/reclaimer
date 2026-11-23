@@ -1,6 +1,7 @@
 // Runs the art page's script against a stub DOM and prints the commands it draws, as JSON: {"commands": [[label, command], ...]}.
 // The label is the line above a command ("All 66 rows · $3.00"), empty for the two commands for the whole list.
-// test_art_page.py uses it: what the script draws is what a reader copies. Usage: node art_page_dom.js PAGE.html
+// test_art_page.py uses it: what the script draws is what a reader copies. Usage: node art_page_dom.js PAGE.html [STORAGE.json]
+// STORAGE.json seeds the page's localStorage as {key: value}, as a reader's earlier ticks would (artSel: the ticked rows' keys).
 const fs = require('fs');
 
 const html = fs.readFileSync(process.argv[2], 'utf8');
@@ -28,7 +29,8 @@ global.document = {
   addEventListener() {}, createRange: () => ({ selectNodeContents() {} }), body: element('body'),
 };
 global.window = global;
-global.localStorage = { getItem: () => null, setItem() {} };
+const seeded = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : {};
+global.localStorage = { getItem: k => (k in seeded ? JSON.stringify(seeded[k]) : null), setItem() {} };
 global.getSelection = () => ({ removeAllRanges() {}, addRange() {} });
 global.navigator = { clipboard: { writeText() {} } };
 (0, eval)(script);
