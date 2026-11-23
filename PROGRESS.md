@@ -402,6 +402,13 @@ With the arms' pass emptied (`extra` moving no boxes), the strider flew through 
 - (t1122b-clamp-no-visitor-why) **`debug clamp` could say how far off the nearest vessel is when a clamp answers `NO_VISITOR`** (2026-11-22, the T14, `scene-spin-ring`): the ring's docking took three runs and two added log lines to show that a vessel stood 0.7 of a block high, because the clamp only answers the status. "Nearest vessel's block is 0.7 above the cell in front of the clamp" (or "no ship within 3 blocks") is what the readout would say, and what a player with a clamp that will not dock needs.
 - (t1122b-fault-datagen) **`tools/fault.py` could take a `datagen` kind** (2026-11-22, the T14, `crash-hint`): a fault in the code only datagen reads (a built-in hint's condition in `BuiltinHints`, a lang line, a recipe) is "NOT caught: every test passed", because the tests' server loads the generated JSON and no test runs datagen. Only `verify.sh`'s `runData` diff step sees it, so the fault had to be run by hand (back up `src/generated`, edit, `runData`, read the file, restore). A kind `datagen` that runs `runData` under the fault, passes when `src/generated` changes and always restores `src/generated` would let the fault scripts say it in one line like the others.
 - (t1122d-scene-arrive-first) **`scene <name>` could move the player first and build once the chunks around the scene are loaded** (2026-11-22, the T14, `ring-turns`): the command builds, then teleports, so for the second or so before the player's chunks load every ship the scene made is unloaded, and anything the scene does in its first ticks meets none (the ring's docking and spin did, and the Omen found a ring that never turned). The ring now waits for itself. A scene built the other way round would never need to, a GameTest would no longer have to build the unloaded case on purpose, and the old ring a second `scene ring` meets would be loaded, so it would be taken away (run from far away today, it leaves two rings in one place). The other scenes that do something a few ticks after the build (`drones`, `ship`, `heavy`) may need the same wait; not checked in any of them.
+- (t1122d-ship-guards-progress) **`tools/ship.sh` could refuse a branch that edits `PROGRESS.md` unless it is a fold** (2026-11-22, the T14, `ring-look-note`): the rule is that only `python3 tools/progress_fold.py` writes `PROGRESS.md` and a PR carries its news in a `docs/progress/<slug>.md` note, but nothing in `tools/` checks it: a docs PR that hand-edited the folded `ring-turns` entry (`089a73f76`) passed `verify`, `ship.sh` and the merge, and was flagged only afterwards by a session-side guard hook that a person or another machine may not run. It was put right by a second PR (`c35261316`). A check in `ship.sh` (the branch's diff touches `PROGRESS.md` and is neither `SHIP_FOLD=1` nor a diff that also deletes the notes it folds) would stop the first PR, for every machine, with the same message. A fold PR that hand-records a late client look (the crash-hint one did) is the case to allow, so the check would want a way to say "this is the fold", such as the notes it deletes. Not built.
+- (n1122b-spinner-by-hand) **The Spinner could take graphite from a hand and give its thread to an empty one** (2026-11-22, the Omen, the survival run), as the Heater and the Steam Turbine take what a hand holds. Today it needs a Hopper on it and another under it for one item.
+- (n1122b-spout-bucket) **Say that a Spout fills by pipe, or let a bucket fill it** (2026-11-22, the Omen, the survival run): the Quartz Wafer is the one step of the four chains that needs fluid moved, and a bucket of Liquid Silicon is a dead end. A line on the bucket and in the casting scene, or our own right-click on a Spout.
+- (n1122b-feed-by-hopper-hint) **A first-machine hint: "nothing falls out here"** (2026-11-22, the Omen, the survival run): one line when the first Create machine is made, saying machines are fed by Hopper, funnel or hand and that a Depot takes items on its top. It would have saved the hour I spent dropping shards on Crushing Wheels.
+- (n1122b-andesite-findable) **Andesite could be easier to tell from the rock** (2026-11-22, the Omen, the survival run): a lighter texture, or the Dust Sensor's markers showing the nearest andesite. The count is fine (3,168 blocks in one large rock); finding it in the dark took most of the mining time.
+- (n1122b-tab-strip-fit) **The Replicator's top tabs could fit longer words** (2026-11-22, the Omen, seen with the pseudo-locale): at +40% the four labels run over their tabs.
+- (n1122b-chest-sooner) **Point at a chest once the inventory first fills** (2026-11-22, the Omen, the survival run): a hint card the first time a pick-up or a Collect finds no room, naming the Chest in the Fabricator (8 planks).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -14995,6 +15002,76 @@ The Omen's client look at `scene ring` (main `86219976f`, world `vrtest`) found 
 Seen to fail (`tools/fault.py`, 5 faults, all caught, the fifth only after a check was added for it): the give-up rule's `>=` made `>` (`RingSceneTest`, "the minute"); `MAX_AWAY` 1200 made 600 (`RingSceneTest`, "a minute of ticks"); the scene made to give up at its first look at a missing ring (`if (true)`: the GameTest, "the scene gave up waiting for the ring in a second or two"); the wait dropped after one look at a missing ring (`WAITING.remove(key)`: the GameTest, the same message); the settle after the ring is back taken out (`else if (false)`: at first every test passed with it in, so the GameTest now keeps the tick the ring is back and the tick of the first docked clamp, and fails with "a clamp docked 1 ticks after the ring was back, not 10 or more: it did not settle first").
 
 Client look: the headless client on this branch (world `vrtest`): `scene ring` from the spawn (it builds, then moves the player), 8 s later `tp` into the ring's middle: `debug spin` said "Test Ring: turning 0.906 rad/s (8.65 turns a minute)", and again 3 s after, the same; `debug clamp` listed four clamps each holding a "Ring Vessel"; no "ring scene" warning in the log. The same steps on main `1785dd4a5` said "Test Ring: not turning". Not seen: the picture of the turning ring and its docks (the Omen's look, owed).
+
+## The Omen's client look at the turning ring (2026-11-22, `ring-look-note`)
+Docs only. The `ring-turns` entry (main `45b364190`) said the picture of the turning ring and its docks was the Omen's look, owed. The Omen has looked, and this entry is that look. (An earlier PR of this stretch, `ring-client-look`, wrote it into `PROGRESS.md` directly, which only the fold does; this note puts `PROGRESS.md` back as the fold wrote it and carries the look here.)
+
+- **Client look** (the Omen, 2026-11-22, main `45b364190`, world `vrtest`, after `/sable remove @e` took away the old ring that had never turned, "Removed 5 sub-levels"): `scene ring`, 20 s later two shots 4 s apart from the scene's view differed over the whole ring (1,361 pixels inside 390 x 348) and read as a turning ring: the rim's steps at an angle, the four vessels at the diagonal points outside the rim. `debug clamp` listed four clamps, each "face taken: holds Ring Vessel N, 7 blocks, all in its ship's plot". `debug spin` from the axis said the body is held from 25% of normal, 9.7 blocks out; the Omen cut the head line, so it did not read the 0.906 rad/s itself (the T14's headless client did, in the `ring-turns` entry). No "ring scene:" warning in the log.
+- **Not seen.** The docks and the vessels up close: the picture was judged from pixels, not from a near look.
+
+Seen to fail: nothing to fail, no code or test changed; the look is a client check of the code `ring-turns` shipped.
+
+## A survival run from the Mech to the Starship, played in the test client (2026-11-22, the Omen)
+Docs only: no code. The run of 2026-11-21 took a new player to the Mech; this one carries the same world (`vrstar1`) on through all four Starship items with real recipes and real machines, in deep space, on Solar Trackers. The card "Log: The Starship, +64 new designs" showed at 18:41 and the objective moved to "First Launches".
+
+**What was played by hand or by a real machine**
+- **Coolant Frame Plate:** andesite mined with the Matter Harvester; Fabricator: iron (4 Metallic an ingot), nuggets, Andesite Alloy, Shafts, an Iron Axe, a Solar Tracker; an oak log stripped and alloyed by hand into Andesite Casing; Mechanical Press, Depot, Basin. Four Raw Ice Shards compacted in the Basin under the press (about 25 s), the Packed Ice pressed on the Depot (about 10 s).
+- **Carbon Composite Plate:** two Crushing Wheels, one straight on a tracker and the other through a cog pair from a second tracker (trackers all turn one way, and there are no belts without kelp), with a Hopper over the gap and a Depot under it: Raw Ice Shards to crushed cryo ice, Carbon Flakes to Fine Carbon Powder (the wheels run the milling recipe, so no Millstone). A Heater lit by hand with Carbon Flakes under a Basin, a Mechanical Mixer at 32 RPM (one tracker on a Large Cogwheel beside it): 3 crushed ice to 750 mB of water in about 15 s, then powder to Carbon Paste using that water where it lay; the paste pressed on the Depot.
+- **Micro-Alloy Sheet:** an Encased Fan on a tracker blowing through the lit Heater onto a Depot: 4 Metallic Grains to 4 Refined Metal Nodules in under 10 s; pressed in about 25 s.
+- **High-Efficiency Solar Cell:** water taken from the Basin with a bucket and set against the fan's front; 4 Silicon Grit washed to Pure Silicon Dust; melted to 1,000 mB of Liquid Silicon; piped (Fluid Pipe, Mechanical Pump meshing with the Mixer's cog) into a Spout that cast four Quartz Wafers on a Depot; powder pressed to High-Purity Graphite; a Spinner at 16 RPM fed by a Hopper made Carbon Thread; a Deployer over the Depot, given the thread by hand, made the cell.
+
+**What a command stood in for** (so nobody reads this as an unbroken run)
+- Machines were set in place with `/setblock`, their items taken from the inventory, and trackers, the hopper and the Depot moved between rigs the same way. Hoppers were filled and Depots emptied by command in most steps.
+- Time skips: 38 andesite in all (after one real mining pass of 13 in 12 minutes), dust top-ups that stand for cloud time, a second Andesite Casing and iron sheets (both made by hand once first), and for the last item the brass sheets, copper casing, copper ingot and sheets, quartz and redstone.
+- **Not played:** finding redstone (large Metallic and Carbon rocks; none visited), mixing brass itself, and finding ore by eye. The ore is there: counted in place, the large Silicate rock the andesite came from (about 96,000 blocks) holds 5,968 copper ore, 3,447 zinc ore, 4,518 quartz ore and 3,168 andesite.
+
+**What the run found**
+- **Items cannot be dropped with a key in space.** Q and E roll the body while it flies, and a body in deep space always flies, so the drop key never fires. An item leaves the inventory only by dragging it out of the screen. (Row `n1122a-drop-while-flying`.)
+- **Nothing dropped is taken by a machine.** A stack let go over Crushing Wheels or a Basin floats or rests on top; machines are fed by Hopper, funnel or their own right-click, as the rigs and the showcase are. Nothing tells a player so.
+- **A full hotbar silently stops the fitted tool** (no empty hand), and **a full inventory silently stops "Collect output"** in the Replicator and a shift-click in the Fabricator. A Mech has 27 slots, and the Drone's old parts fill a third of them. Things dragged out drift back and are picked up again.
+- **A Spout takes no bucket** (Create's rule), and a Basin's input tank, where a bucket pours, cannot be piped out. So Liquid Silicon must be piped from the Basin it was melted in: a pump, pipes and copper sheets the game never mentions.
+- **The Spinner takes nothing from a hand and gives nothing to one,** unlike the Heater and the Steam Turbine.
+- **Create's own face rules bite harder in zero-g,** where a machine is met from any side: a Depot takes an item on its top face only, a Deployer on its hand face only. Jade names the block either way.
+- **A hand-fed Heater takes the whole stack** and burns it piece after piece (40 s each) whether or not anything cooks.
+- **Andesite is the pace of this whole stretch:** every Create machine and every tracker (2 alloy) wants it, about 50 for the four items with trackers reused, and in a rock's shade it reads like the rock around it.
+- **Water set down in deep space falls "down" for ever,** a column hanging in space. Washing works through it.
+- Seen once in a shot: the Ice and Carbon dust numbers at the top left drawn over each other.
+
+Fine and seen: every recipe of the four chains ran on the first try once fed the right way; one tracker (16 RPM, 256 stress) carries a press or two wheels or a mixer with a pump; the Heater heats a Basin and a fan's air; the Basin uses water where a recipe left it.
+
+### Known issues
+- A survival run with nothing stood in by command: hand-placed rigs, the brass chain mixed and pressed, redstone found.
+
+## The Replicator's Collect button says when the inventory is full (2026-11-22, the Omen)
+Client only, one screen. Found in the survival run: with every open slot full (a Mech has 27, and a Drone's old parts take a third), "Collect output" did nothing and said nothing, and I took it for a missed click twice.
+
+- `ReplicatorScreen.noRoomFor`: there is output, no open slot is empty and none holds the same item with room. While that is so the button reads "Inventory full" (`replicator.void_reclaimer.collect.full`) and is greyed, as Replicate is when a design can't be queued; when a slot opens it reads "Collect output" again. The two questions are the inventory's own (`getFreeSlot`, `getSlotWithRemainingSpace`), which `InventoryLockMixin` already answers for the body's locked rows, so the button agrees with what the server's add would do.
+- No test: the check is those two questions and nothing else. Seen in the client instead (below).
+- Not here: a Fabricator's output slots, where a shift-click with no room is vanilla's silent no.
+
+**Client look (the Omen, 2026-11-22, world `vrstar1`, a Mech with 27 open slots):** with all 27 full and an Oak Log in the output the button read "Inventory full", greyed; with one slot freed it read "Collect output", and a press moved the log. A stack that fits an existing stack never reaches the output at all (four Carbon Flakes joined the two held). A trap for whoever repeats the look: `/give` past a full inventory leaves the rest floating beside the body, and they refill any slot that opens.
+
+Closes: n1122b-collect-full-says-so
+  - Closed idea, word for word: (n1122b-collect-full-says-so) **"Collect output" could say when there is no room** (2026-11-22, the Omen, the survival run): with a full inventory the button does nothing, and I took it for a missed click twice. "No room: 5 stacks stay in the output" on the screen would say it. The Fabricator's output slots could say the same.
+
+## A one-time hint when a full hotbar leaves a fitted tool no hand (2026-11-22, the Omen)
+Found in the survival run: a tool works from an empty hand, and with all nine hotbar slots full there is none to select. The Matter Harvester then mined nothing for 160 s of holding attack, with only its name dimmed by the hotbar to show why.
+
+- **Condition `hands_full`** (`hint/HintConditions.handsFull`): a tool module is in a tool mount and every hotbar slot holds something. A held item with another slot still empty does not count: that is the ordinary state, and the dimmed name covers it.
+- **Hint `hands_full`** (`hint/BuiltinHints`, order 70, the usual seconds): "No free hand": "Every hotbar slot is full, so my tool has no hand to work from. Clear one." It comes as the last slot fills, before the first wasted dig, once, and is listed in the Logs tab like the others.
+- `docs/design/extension-points.md` (the built-in conditions) and `docs/design/ui.md` ("Hints") say so.
+
+**Tests:** `HintGameTests.aFullHotbarWithAToolFittedBringsItsHint`: a full hotbar with no tool brings nothing, a tool with one slot empty brings nothing, a tool and a full hotbar bring the card and it is remembered. `HintTest` counts eight hint files.
+
+Seen to fail (`tools/fault.py`, three faults, three caught): the condition without its tool check ("a full hotbar with no tool brought Showing[id=void_reclaimer:hands_full...]"), looking at slot 0 only ("a tool with a slot still empty brought ..."), and never true ("a tool and a full hotbar did not bring the hint: Showing[id=null, endsAt=0]").
+
+**Client look (the Omen, 2026-11-22, world `vrstar1`, a Mech with the Matter Harvester fitted):** with the last two hotbar slots filled the card came up within three seconds, two lines above the hotbar, clear of the crosshair and the health bar.
+
+### Decisions taken alone
+- The hint waits for the whole hotbar to be full, not for a failed dig: the server sees the full hotbar without a new packet, and the player reads it before wasting time. Row `n1122b-collect-hands-choices`.
+
+Closes: n1122b-hand-full-hint
+  - Closed idea, word for word: (n1122b-hand-full-hint) **A fitted tool could say why it does nothing with a full hotbar** (2026-11-22, the Omen, the survival run): holding attack on rock for 160 s mined nothing, with only the tool's name dimmed by the hotbar to show it. An action bar line ("Empty your hand to use the Matter Harvester") the first time attack is held on rock with no free hand.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
