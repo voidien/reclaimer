@@ -104,6 +104,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PRINTED_NEAR_GHOSTS);
         // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
         tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
+        // A right-click with an item puts it into these (machine/HandFeeding): nothing thrown falls into a Basin in deep space.
+        tag(com.voidreclaimer.registry.ModTags.FED_BY_CLICK).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "basin"));
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());

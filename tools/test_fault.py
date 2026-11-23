@@ -196,4 +196,43 @@ with tempfile.TemporaryDirectory() as root:
     assert mod.read_text() == 'def add(a, b):\n    return a + b\n' and not backup.exists(), 'every fault was put back'
     assert not (root / '__pycache__').exists(), 'a tool run left compiled code behind'
 
+# The baseline (idea t1122b-fault-baseline): each distinct test runs once with no fault in, and a test that is red to begin with stops the
+# run with 3, since it would "catch" every fault.
+assert fault.options(['--no-baseline', 'main a', 'F', 'o', 'n']) == (False, True, ['main a', 'F', 'o', 'n']), 'the flag comes off'
+assert fault.options(['--warm', '--no-baseline', 'x']) == (True, True, ['x']), 'both flags'
+assert fault.options(['--no-baseline', '--warm', 'x']) == (True, True, ['x']), 'in either order'
+assert fault.options(['main a']) == (False, False, ['main a']) and fault.options([]) == (False, False, []), 'no flags'
+assert fault.distinct([(['main', 'a'], []), (['unit', 'B'], []), (['main', 'a'], [])]) == [['main', 'a'], ['unit', 'B']], 'a test runs once'
+
+
+def returns(output, code):
+    return lambda run, env=None: (output, code)
+
+
+assert fault.baseline(['main', 'aTest'], run_it=returns('[x] All 1 required tests passed :)', 0)) == 0, 'a green GameTest'
+assert fault.baseline(['main', 'aTest'], run_it=returns('[x] aTest failed at 1, 2, 3! it broke\n1 required tests failed :(', 1)) == 3, 'a red GameTest'
+assert fault.baseline(['main', 'aTest'], run_it=returns('error: cannot find symbol\n', 1)) == 3, 'code that does not compile'
+assert fault.baseline(['main', 'aTest'], run_it=returns('', None)) == 3, 'a run that ran out of time'
+assert fault.baseline(['main', 'aTest'], run_it=returns('server ended with no test summary\n', 1)) == 3, 'a run with no test'
+assert fault.baseline(['restart', 'main', 'aTest'], run_it=returns('All 2 required tests passed', 0)) == 0, 'a green restart test'
+
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    good, red, none, mod = root / 'good.py', root / 'red.py', root / 'none.py', root / 'mod.py'
+    good.write_text('print("OK")\n')
+    red.write_text('assert 1 == 2, "it was red"\n')
+    none.write_text('print("Ran 0 tests in 0.000s")\n')
+    mod.write_text('def add(a, b):\n    return a + b\n')
+    assert fault.baseline(['tool', sys.executable, str(good)]) == 0, 'a green tool test'
+    assert fault.baseline(['tool', sys.executable, str(red)]) == 3, 'a red tool test'
+    assert fault.baseline(['tool', sys.executable, str(none)]) == 3, 'a tool run with no test proves nothing'
+    assert fault.baseline(['tool', sys.executable, str(root / 'missing.py')]) == 3, 'a script that is not there proves nothing'
+    # The whole command: a red test stops it with 3 before any fault goes in, and says why.
+    here = os.path.dirname(os.path.abspath(__file__))
+    stopped = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), f'tool {sys.executable} {red}', str(mod), 'a + b', 'a - b'],
+                             capture_output=True, text=True)
+    assert stopped.returncode == 3, (stopped.returncode, stopped.stdout, stopped.stderr)
+    assert 'fails before any fault' in stopped.stderr, stopped.stderr
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a red baseline left a fault in'
+
 print('ok fault.py')

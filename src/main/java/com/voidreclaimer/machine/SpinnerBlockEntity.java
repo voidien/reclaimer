@@ -14,9 +14,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The Spinner: spun by a shaft, it draws High-Purity Graphite from its input slot and spins it into Carbon Thread in its
- * output slot. Hoppers, funnels and belts see {@link #items()}: graphite goes in, thread comes out.
+ * output slot. Hoppers, funnels, belts and a player's hand ({@link HandFed}) see {@link #items()}: graphite goes in, thread comes out.
  */
-public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems {
+public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems, HandFed {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     private static final int INPUT = 0;
@@ -34,13 +34,14 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
         this(ModBlockEntities.SPINNER.get(), pos, state);
     }
 
-    /** What automation sees: graphite goes in, thread comes out. */
     /** Progress toward the next thread, 0 to 1 (the share of the configured cycle done). */
     public float progress() {
         int cycle = Config.MACHINE_CYCLE_TICKS.get();
         return cycle <= 0 ? 0f : Math.min(1f, Math.max(0f, progress / cycle));
     }
 
+    /** What automation and a hand see: graphite goes in, thread comes out. */
+    @Override
     public IItemHandler items() {
         return handler;
     }
