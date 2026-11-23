@@ -1732,6 +1732,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.hands_full.text", "Every hotbar slot is full, so my tool has no hand to work from. Clear one.");
         add("hint.void_reclaimer.feeding.title", "Nothing falls here");
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
+        add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
+        add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");

@@ -26,6 +26,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> CRASH = key("crash");
     public static final ResourceKey<Hint> HANDS_FULL = key("hands_full");
     public static final ResourceKey<Hint> FEEDING = key("feeding");
+    public static final ResourceKey<Hint> BELT_HOLD = key("belt_hold");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -56,6 +57,10 @@ public final class BuiltinHints {
         // The first machine that has to be fed (n1122b-feed-by-hopper-hint): with no gravity a thrown stack floats beside it, and an hour of
         // the survival run of 2026-11-22 went on throwing shards at Crushing Wheels. It comes when the machine reaches the inventory.
         map.put(FEEDING, new Hint(id(HintConditions.HOLDS_FED_MACHINE), Optional.empty(), Optional.empty(), 80, Hint.DEFAULT_SECONDS));
+        // The first Deployer or Spout (n1123j-held-hint): on a belt an empty one holds whatever reaches it, with no sign on the machine. The
+        // truss line of the playtest of 2026-11-23 stood still three times this way, and it happens the moment a station uses its last item.
+        // After the feeding hint, which the same machines bring.
+        map.put(BELT_HOLD, new Hint(id(HintConditions.HOLDS_BELT_HOLDER), Optional.empty(), Optional.empty(), 90, Hint.DEFAULT_SECONDS));
         return map;
     }
 
