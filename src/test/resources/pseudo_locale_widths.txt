@@ -1,0 +1,20 @@
+11	Fuel: %s
+10	%s of %s
+16	%1$s / %2$s (%3$s)
+18	100%% sure, %s
+11	%-5.2f units
+2	%s
+12	Idle: %s%%
+12	No power
+2	 
+2	.
+0	
+28	Line one Line two %s
+230	A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.
+39	Speed: %s b/s, spin %s rad/s
+11	%s%% of %s
+40	Eight cheap building blocks.
+27	Power: %1$s FE/t (%2$s%%)
+6	%d/%d
+2	x
+59	Two  spaces and a tab-free line, 100% plain
