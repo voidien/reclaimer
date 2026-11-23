@@ -12,7 +12,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Dyson Sphere (foundations, 2026-10-29)**
 - `dyson.DysonSphereData` (saved, synced attachment on the deep space level): satellites and truss modules launched, plus the server's `latticeStart` and `shellTotal` thresholds so clients can draw the shell. `DysonSphereData.of(level)` works from any dimension on the server.
-- `dyson.DysonTiers` (config-free): tier 1 = 1-50 satellites, tier 2 = 51+, tier 3 = `latticeStart` trusses, tier 4 = `shellTotal` trusses. Config `dyson.latticeStart` (default 50) and `dyson.shellTotal` (default 2000) are the owner's numbers (2026-10-29).
+- `dyson.DysonTiers` (config-free): tier 1 = 1-50 satellites, tier 2 = 51+, tier 3 = `latticeStart` trusses, tier 4 = `shellTotal` trusses. `DysonTiers.toward(tier, ...)` is what a tier asks for in launches (1, 51, `latticeStart`, `shellTotal`), for the objective's line and bar. Config `dyson.latticeStart` (default 50) and `dyson.shellTotal` (default 2000) are the owner's numbers (2026-10-29).
 - `dyson.Dyson.launchSatellites/launchTrusses/set` is the one entry point for launchers (the Mass Driver later). A tier change re-checks milestones for every player.
 - Milestones `dyson_tier_1..4` (criterion `dyson_tier`, order 100-103) write the AI log entries. Their texts are placeholders.
 - `/void_reclaimer dyson get|set satellites|trusses <n>` for testing.
