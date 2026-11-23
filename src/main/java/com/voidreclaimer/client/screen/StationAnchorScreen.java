@@ -59,8 +59,10 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         boolean paged = menu.pages() > 1;
         previous.visible = paged;
         next.visible = paged;
-        previous.active = menu.page() > 0;
-        next.active = menu.page() < menu.pages() - 1;
+        // A spectator can look into the chest but the server drops its button presses: the buttons draw as off, as the Core's do.
+        boolean spectator = minecraft.player != null && minecraft.player.isSpectator();
+        previous.active = StationCoreScreen.canTurn(spectator, menu.page(), menu.pages(), false);
+        next.active = StationCoreScreen.canTurn(spectator, menu.page(), menu.pages(), true);
         hold.setMessage(holdText());
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
