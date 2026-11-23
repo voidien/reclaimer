@@ -141,6 +141,20 @@ class RecipeInputsTest {
     }
 
     @Test
+    void theFirstSlotsAreSpentBeforeTheRestAndTheInputsOrderHoldsInsideEachPart() {
+        // Iron stands for our Plate, gold for a brass sheet; the first two slots are a Fabricator's storage, the last two the pockets.
+        SizedIngredient plate = new SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT), 3);
+        List<ItemStack> slots = inventory(new ItemStack(Items.GOLD_INGOT, 1), new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.GOLD_INGOT, 1),
+                new ItemStack(Items.IRON_INGOT, 1));
+        RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(plate), 2);
+        assertNotNull(plan);
+        assertEquals(List.of(1, 0, 3), List.copyOf(plan.slots().keySet()), "the storage's iron, the storage's gold, then the pockets' iron");
+        RecipeInputs.Plan one = RecipeInputs.plan(slots, List.of(new SizedIngredient(plate.ingredient(), 1)), 1);
+        assertNotNull(one);
+        assertEquals(java.util.Map.of(0, 1), one.slots(), "gold in storage pays before iron in the pockets");
+    }
+
+    @Test
     void anInputOneItemPaysStillTakesTheFirstSlot() {
         List<ItemStack> slots = inventory(new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.IRON_INGOT, 5));
         RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(SizedIngredient.of(Items.IRON_INGOT, 2)));

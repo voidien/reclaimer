@@ -49,6 +49,15 @@ public final class RecipeInputs {
     /** How to pay {@code inputs} from {@code inventory}, or null when something is missing. Changes nothing. */
     @Nullable
     public static Plan plan(List<ItemStack> inventory, List<SizedIngredient> inputs) {
+        return plan(inventory, inputs, 0);
+    }
+
+    /**
+     * {@link #plan(List, List)} over a row whose first {@code first} slots are spent before the rest whatever they hold: a Fabricator's
+     * storage, ahead of the body's pockets ({@code PayPool}; the owner's answer of 2026-11-14, "Storage first, keeping pockets for flying").
+     */
+    @Nullable
+    public static Plan plan(List<ItemStack> inventory, List<SizedIngredient> inputs, int first) {
         if (inputs.isEmpty()) {
             return NOTHING;
         }
@@ -57,7 +66,7 @@ public final class RecipeInputs {
         List<ItemStack> items = new ArrayList<>();
         for (SizedIngredient input : inputs) {
             int needed = input.count();
-            for (int slot : payers(inventory, spare, input)) {
+            for (int slot : payers(inventory, spare, input, first)) {
                 if (needed <= 0) {
                     break;
                 }
@@ -78,9 +87,11 @@ public final class RecipeInputs {
      * The slots that can pay {@code input}, in the order they are spent. An input several items can pay (a tag) spends them in its own
      * order, slot order within one item: {@code #void_reclaimer:components/plate} lists our Plate before the iron, copper, brass and gold
      * sheets, so a Circuit takes a Plate and leaves the brass (playtest of 2026-11-23: with slot order alone a Circuit and a Motor spent
-     * three brass sheets as plates). An item the input's list does not name goes last.
+     * three brass sheets as plates). An item the input's list does not name goes last. That order holds inside each part of the row: every
+     * payer among the first {@code first} slots goes before any payer after them, so a brass sheet in storage is spent before a Plate
+     * in the pockets.
      */
-    private static List<Integer> payers(List<ItemStack> inventory, int[] spare, SizedIngredient input) {
+    private static List<Integer> payers(List<ItemStack> inventory, int[] spare, SizedIngredient input, int first) {
         List<Integer> payers = new ArrayList<>();
         for (int slot = 0; slot < spare.length; slot++) {
             if (spare[slot] > 0 && takes(input, inventory.get(slot))) {
@@ -89,7 +100,8 @@ public final class RecipeInputs {
         }
         ItemStack[] listed = input.ingredient().getItems();
         if (payers.size() > 1 && listed.length > 1) {
-            payers.sort(java.util.Comparator.comparingInt(slot -> rank(listed, inventory.get(slot))));
+            payers.sort(java.util.Comparator.<Integer>comparingInt(slot -> slot < first ? 0 : 1)
+                    .thenComparingInt(slot -> rank(listed, inventory.get(slot))));
         }
         return payers;
     }

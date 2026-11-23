@@ -54,6 +54,20 @@ class PayPoolTest {
     }
 
     @Test
+    void theStorageIsSpentBeforeTheBodyForAnInputSeveralItemsPay() {
+        // Iron stands for our Plate, which the plate tag lists first, and gold for a brass sheet.
+        SizedIngredient plate = new SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT), 1);
+        List<ItemStack> body = List.of(new ItemStack(Items.IRON_INGOT, 1));
+        ItemStackHandler stored = chest(new ItemStack(Items.GOLD_INGOT, 1));
+        PayPool pool = PayPool.of(body, List.of(stored), 100);
+        RecipeInputs.Plan plan = RecipeInputs.plan(pool.stacks(), List.of(plate), pool.storageSlots());
+        assertNotNull(plan);
+        assertTrue(pool.take(plan, stack -> {}));
+        assertTrue(stored.getStackInSlot(0).isEmpty(), "the chest's gold pays");
+        assertEquals(1, body.get(0).getCount(), "the body keeps its iron for flying");
+    }
+
+    @Test
     void theBodyPaysWhatTheStorageLacks() {
         List<ItemStack> body = List.of(new ItemStack(Items.OAK_PLANKS, 2));
         ItemStackHandler stored = chest(new ItemStack(Items.OAK_PLANKS, 2));

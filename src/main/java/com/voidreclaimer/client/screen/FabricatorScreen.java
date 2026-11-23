@@ -582,6 +582,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
      */
     private void recount(boolean force) {
         List<ItemStack> inventory = paying(pay());
+        int storageSlots = storageSlots(pay());
         com.voidreclaimer.dust.DustData dust = dust();
         int now = dust.hashCode();
         for (ItemStack stack : inventory) {
@@ -594,7 +595,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         StackedContents contents = Fabricator.contents(inventory);
         java.util.Set<RecipeHolder<?>> can = new java.util.HashSet<>();
         for (RecipeHolder<?> holder : all) {
-            boolean ok = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe own ? Fabricator.ownAffordable(inventory, dust, own)
+            boolean ok = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe own ? Fabricator.ownAffordable(inventory, storageSlots, dust, own)
                     : holder.value() instanceof CraftingRecipe crafting && Fabricator.affordable(contents, crafting);
             if (ok) {
                 can.add(holder);

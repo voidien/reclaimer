@@ -1404,6 +1404,34 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * Storage first holds for an input a tag can pay too (the owner's answer of 2026-11-14, kept by {@code pay-order-storage}): a brass
+     * sheet in a touching chest pays a Circuit's plate before our own Plate in the pockets, though the plate tag lists the Plate first.
+     * Inside the chest the tag's order decides: with a brass sheet and a Plate both there, the Plate goes and the brass stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSheetInAChestPaysBeforeAPlateInThePockets(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(280_600, 80, 0);
+        var plate = com.voidreclaimer.registry.ModMaterials.PLATE.get();
+        var brassSheet = com.simibubi.create.AllItems.BRASS_SHEET.get();
+        withFabricator(helper, pos, List.of(new ItemStack(plate), new ItemStack(Items.REDSTONE, 4), new ItemStack(Items.QUARTZ, 2)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(40, 40, 0, 0));
+            var chest = chestWith(level, pos.east(), new ItemStack(brassSheet));
+            Result stored = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
+            helper.assertTrue(stored == Result.QUEUED && held(chest, brassSheet) == 0 && carried(player, plate) == 1,
+                    "a circuit with a brass sheet in the chest and a Plate in the pockets: " + stored + ", brass sheets left in the chest "
+                            + held(chest, brassSheet) + " (want 0), Plates left in the pockets " + carried(player, plate) + " (want 1)");
+            chest.setItem(0, new ItemStack(brassSheet));
+            chest.setItem(1, new ItemStack(plate));
+            Result both = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
+            helper.assertTrue(both == Result.QUEUED && held(chest, plate) == 0 && held(chest, brassSheet) == 1 && carried(player, plate) == 1,
+                    "a circuit with a brass sheet and a Plate in the chest: " + both + ", Plates left in the chest " + held(chest, plate)
+                            + " (want 0), brass sheets " + held(chest, brassSheet) + " (want 1), Plates left in the pockets " + carried(player, plate) + " (want 1)");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
     /** With {@code fabricator.storageLinks} off, a touching chest is ignored. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_no_storage")
     public static void aFabricatorIgnoresStorageWhenLinksAreOff(GameTestHelper helper) {
