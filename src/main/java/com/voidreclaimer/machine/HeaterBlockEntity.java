@@ -26,6 +26,8 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     private static final String FUEL = "fuel";
     private static final String ENERGY = "energy";
     private static final String BURNING = "burning";
+    /** Only in the tag the client is sent: what the Heater is given a tick, for the goggles. Not saved. */
+    private static final String INCOME = "income";
 
     private final ItemStackHandler fuel = new ItemStackHandler(1) {
         @Override
@@ -41,6 +43,11 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int burning;
+    /** Forge Energy taken in since the last tick, and in each of the last {@link HeaterRules#INCOME_TICKS} ticks. */
+    private int takenThisTick;
+    private final int[] taken = new int[HeaterRules.INCOME_TICKS];
+    /** What it is given a tick, over the last second: on the server counted, on a client as the server said. */
+    private int income;
     /** What the client was last sent for the goggles, so an unchanged Heater sends nothing. */
     private int sent = -1;
     /** Ticks between checks of what the goggles show, which go to the client only when they change. */
@@ -77,6 +84,11 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         return Config.HEATER_FE_BUFFER.get();
     }
 
+    /** The Forge Energy it was given a tick, over the last second. */
+    public int incomePerTick() {
+        return income;
+    }
+
     /** Ticks left on the piece of fuel burning now. */
     public int burningTicks() {
         return burning;
@@ -94,6 +106,9 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, HeaterBlockEntity heater) {
+        heater.taken[(int) (level.getGameTime() % heater.taken.length)] = heater.takenThisTick;
+        heater.takenThisTick = 0;
+        heater.income = (int) (java.util.Arrays.stream(heater.taken).asLongStream().sum() / heater.taken.length);
         HeaterRules.Tick tick = HeaterRules.step(heater.burning, heater.stored, !heater.fuel.getStackInSlot(0).isEmpty(),
                 Config.HEATER_FE_PER_TICK.get(), Config.HEATER_FUEL_TICKS.get());
         if (tick.tookFuel()) {
@@ -108,7 +123,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
             level.setBlock(pos, state.setValue(BlazeBurnerBlock.HEAT_LEVEL, tick.heat()), Block.UPDATE_ALL);
         }
         if (level.getGameTime() % SYNC_TICKS == 0) {
-            int shown = java.util.Objects.hash(heater.fuel.getStackInSlot(0).getCount(), heater.burning / 20, heater.stored / 100);
+            int shown = java.util.Objects.hash(heater.fuel.getStackInSlot(0).getCount(), heater.burning / 20, heater.stored / 100, heater.income);
             if (shown != heater.sent) {
                 heater.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -132,25 +147,31 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: a title, then heat, fuel and power. */
+    /** The goggle lines: a title, then heat, fuel and power, and what it needs when it is given too little power to superheat. */
     public java.util.List<Component> goggleLines() {
         String heat = switch (heat()) {
             case SEETHING -> "superheated";
             case FADING, KINDLED -> "heated";
             case NONE, SMOULDERING -> "cold";
         };
-        return java.util.List.of(
+        java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.heater"),
                 Component.translatable("goggles.void_reclaimer.heater.heat", Component.translatable("message.void_reclaimer.heater." + heat))
                         .withStyle(heat().isAtLeast(HeatLevel.KINDLED) ? ChatFormatting.GOLD : ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.heater.fuel", fuel.getStackInSlot(0).getCount(), burning / 20).withStyle(ChatFormatting.GRAY),
-                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity())));
+        if (HeaterRules.shortOfPower(income, Config.HEATER_FE_PER_TICK.get())) {
+            lines.add(Component.translatable("goggles.void_reclaimer.heater.needs", Config.HEATER_FE_PER_TICK.get(), income).withStyle(ChatFormatting.RED));
+        }
+        return lines;
     }
 
     /** The client gets what the goggles show: the fuel, the burn and the power. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putInt(INCOME, income);
+        return tag;
     }
 
     @Override
@@ -172,6 +193,9 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         fuel.deserializeNBT(registries, tag.getCompound(FUEL));
         stored = Math.max(0, tag.getInt(ENERGY));
         burning = Math.max(0, tag.getInt(BURNING));
+        if (tag.contains(INCOME)) {
+            income = Math.max(0, tag.getInt(INCOME));
+        }
     }
 
     private final class Energy implements IEnergyStorage {
@@ -180,6 +204,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
             int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
             if (!simulate && accepted > 0) {
                 stored += accepted;
+                takenThisTick += accepted;
                 setChanged();
             }
             return accepted;
