@@ -1295,6 +1295,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.dust_full", "%s / %s dust held");
         add("objective.void_reclaimer.blocks", "%s / %s blocks placed");
         add("objective.void_reclaimer.dyson", "Dyson Sphere tier %s of %s");
+        add("objective.void_reclaimer.dyson_satellites", "%3$s / %4$s satellites (tier %2$s)");
+        add("objective.void_reclaimer.dyson_satellite", "%3$s / %4$s satellite (tier %2$s)");
+        add("objective.void_reclaimer.dyson_trusses", "%3$s / %4$s truss modules (tier %2$s)");
+        add("objective.void_reclaimer.dyson_truss", "%3$s / %4$s truss module (tier %2$s)");
         add("objective.void_reclaimer.item_made", "%s made");
         add("objective.void_reclaimer.item_to_make", "Make %s");
         add("objective.void_reclaimer.items", "%s of %s items made");

@@ -23,6 +23,12 @@ public final class Objectives {
 
     /** Up to {@code count} objectives, from {@code ordered} (all milestones, in their order) as {@code context} stands. */
     public static List<Objective> next(List<Milestones.Entry> ordered, MilestoneContext context, MilestoneProgress.Names names, int count) {
+        return next(ordered, context, names, count, null);
+    }
+
+    /** The same, a Dyson tier counted in launches when the sphere's counts are given ({@link MilestoneProgress#parts}). */
+    public static List<Objective> next(List<Milestones.Entry> ordered, MilestoneContext context, MilestoneProgress.Names names, int count,
+                                       @javax.annotation.Nullable com.voidreclaimer.dyson.DysonSphereData dyson) {
         List<Objective> next = new ArrayList<>();
         for (Milestones.Entry entry : ordered) {
             if (next.size() >= count) {
@@ -32,7 +38,7 @@ public final class Objectives {
             if (context.reached().contains(entry.key().location()) || MilestoneProgress.discovery(criterion) || !prerequisitesMet(criterion, context)) {
                 continue;
             }
-            List<MilestoneProgress.Part> parts = MilestoneProgress.parts(criterion, context, names);
+            List<MilestoneProgress.Part> parts = MilestoneProgress.parts(criterion, context, names, dyson);
             next.add(new Objective(entry.key(), MilestoneProgress.share(parts), MilestoneProgress.line(parts)));
         }
         return next;

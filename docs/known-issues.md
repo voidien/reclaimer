@@ -193,7 +193,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - All our sounds are placeholders (vanilla sounds) until the owner's audio, and none was heard in testing (the headless client has no audio): volume and pitch, the weak-signal warning and the Climate Shield's low-power sound want an ear. (Phases list; UI 6.5c, 2026-11-07; i023, 2026-11-12)
 - A tool held on rock past its reach does nothing and says nothing: a Mech's hand reaches 5.5 blocks and the Mining Laser 16, the only cue is vanilla's block outline, and the Prospector's mark gives the distance to the ore, not to the face (idea `n1123d-out-of-reach-cue`). (playtest-belt-line, 2026-11-23)
 - Two Ore Prospector labels sit on top of each other when their marks are close (Zinc and Quartz at one rock). (playtest-belt-line, 2026-11-23)
-- The Dyson objective's bar counts tiers, not launches: "Dyson Sphere tier 1 of 2" stands at half with 1 satellite of 51, and "tier 2 of 3" reads 67% with no truss launched (idea `n1123d-objective-bar-launches`). (playtest-belt-line, 2026-11-23)
 
 ## Extension points and API
 
