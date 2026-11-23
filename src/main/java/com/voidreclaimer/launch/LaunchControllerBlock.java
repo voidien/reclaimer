@@ -62,15 +62,20 @@ public class LaunchControllerBlock extends HorizontalKineticBlock implements IBE
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaunchControllerBlockEntity controller) {
-            ItemStack left = stack.copy();
-            for (int i = 0; i < LaunchControllerBlockEntity.SLOTS && !left.isEmpty(); i++) {
-                left = controller.inventory().insertItem(i, left, false);
-            }
-            if (!player.getAbilities().instabuild) {
-                stack.setCount(left.getCount());
-            }
+            load(controller, stack, player);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Puts as much of the held payload stack into the controller as it has room for; a creative hand keeps its stack. */
+    static void load(LaunchControllerBlockEntity controller, ItemStack stack, Player player) {
+        ItemStack left = stack.copy();
+        for (int i = 0; i < LaunchControllerBlockEntity.SLOTS && !left.isEmpty(); i++) {
+            left = controller.inventory().insertItem(i, left, false);
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.setCount(left.getCount());
+        }
     }
 
     @Override
