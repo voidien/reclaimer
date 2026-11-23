@@ -263,7 +263,7 @@ final class MachineScenes {
         scene.idle(80);
 
         scene.world().setKineticSpeed(util.select().fromTo(1, 1, 2, 3, 1, 2), 128f);
-        scene.overlay().showText(80).text("Each truss a Mass Driver launches into the shell adds to its stress capacity, up to the full amount once the shell is whole")
+        scene.overlay().showText(80).text("Each truss a Launch Controller launches into the shell adds to its stress capacity, up to the full amount once the shell is whole")
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(receiver));
         scene.idle(90);
 

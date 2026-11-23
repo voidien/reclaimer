@@ -2060,7 +2060,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
-        add("void_reclaimer.ponder.quantum_receiver.text_3", "Each truss a Mass Driver launches into the shell adds to its stress capacity, up to the full amount once the shell is whole");
+        add("void_reclaimer.ponder.quantum_receiver.text_3", "Each truss a Launch Controller launches into the shell adds to its stress capacity, up to the full amount once the shell is whole");
         add("void_reclaimer.ponder.quantum_receiver.text_4", "Engineer's Goggles show how much of the shell is up");
         add("void_reclaimer.ponder.quantum_receiver.text_5", "It is the only source that charges a Shield Pylon: another one turns a pylon and charges nothing");
         add("void_reclaimer.ponder.spinner.header", "Spinning Graphite into Carbon Thread");
