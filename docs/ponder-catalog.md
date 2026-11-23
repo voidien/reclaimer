@@ -39,6 +39,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
 | Swarm Satellite Payload | `payload_line` | Making Swarm Satellite Payloads on One Belt (the 11-23 playtest's line of 14 stations, Solar Trackers in the row and a funnel against the launch ring; not a rig, and nothing in it runs) |
+| Dyson Shell Truss Module | `truss_line` | Making Dyson Shell Truss Modules on Two Belts (the 11-23 playtest's truss line: 15 stations on a belt of its own, the Frames' one-pass line on a second belt, and a Fluid Tank, pump and pipe to the three Spouts, clear of the Solar Trackers; not a rig, and nothing in it runs) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 | Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |
