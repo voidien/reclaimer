@@ -34,6 +34,9 @@ public final class RecipeRows {
     public static final String INSTALL = "narrator.void_reclaimer.body.install";
     /** A design that makes a part that fits: Enter queues it. */
     public static final String QUEUE = "narrator.void_reclaimer.body.queue";
+    /** Under a queueable design's tooltip on the Body tab: one part, or a kit by its name and how many parts it makes. */
+    public static final String CLICK_QUEUE = "body.void_reclaimer.click_queue";
+    public static final String CLICK_QUEUE_KIT = "body.void_reclaimer.click_queue_kit";
     /** The Fabricator's own line for a recipe the body can't make now. */
     public static final String FABRICATOR_MISSING = "screen.void_reclaimer.fabricator.missing";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
@@ -162,6 +165,15 @@ public final class RecipeRows {
     /** What the narrator reads for a design that makes a part that fits, at {@code index} of {@code count} (UI 4.4f). */
     public static Component queue(int index, int count, Component name) {
         return at(Component.translatable(QUEUE, name), index, count);
+    }
+
+    /**
+     * The line under a queueable design's tooltip on the Body tab. A design that makes several items (a kit) is drawn as its first
+     * part, so the line names the design and counts what it makes: a click on what looks like a Frigate Keel queues the Frigate Core
+     * Kit (seen in the playtest of 2026-11-23, where the row showed each hull twice).
+     */
+    public static Component queueHint(Component design, int items) {
+        return items > 1 ? Component.translatable(CLICK_QUEUE_KIT, design, items) : Component.translatable(CLICK_QUEUE);
     }
 
     private static Component at(MutableComponent line, int index, int count) {
