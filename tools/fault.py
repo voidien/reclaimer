@@ -28,7 +28,12 @@ It prints the failures, and exits:
     0  the fault was caught: a test failed
     1  the fault was NOT caught: everything passed
     2  it was used wrongly, or the old text isn't there
-    3  it proved nothing: the code didn't compile, or no test ran
+    3  it proved nothing: the code didn't compile, no test ran, or the test was red before any fault
+
+Before the first fault, each distinct test is run once with no fault in (the baseline): a test that is red to begin with "catches" every
+fault, so a red baseline stops the run, prints what failed and exits 3, and no fault goes in. The run is one more run of each test
+(the owner's idea t1122b-fault-baseline); `--no-baseline` as the first argument skips it, for a caller that has just run the test
+itself. A `tool` test that passes with no fault but runs no test counts as nothing, as in a fault run.
 
 `--warm` as the first argument sends "main FILTER" and "aero FILTER" faults to the warm GameTest server (tools/gametest-warm.sh run),
 which has to be up: the fault is swapped into the running server, the test runs in seconds, and the good code is swapped back
@@ -69,6 +74,20 @@ def split(args):
             now.append(arg)
     faults.append(now)
     return faults
+
+
+def options(args):
+    """(warm, no_baseline, the rest): the flags a command line may begin with, in any order."""
+    warm = no_baseline = False
+    while args[:1] in (["--warm"], ["--no-baseline"]):
+        warm, no_baseline = warm or args[0] == "--warm", no_baseline or args[0] == "--no-baseline"
+        args = args[1:]
+    return warm, no_baseline, args
+
+
+def distinct(faults):
+    """The tests of several faults, each once, in the order they first appear: the baseline runs each one a single time."""
+    return list({tuple(target): target for target, _ in faults}.values())
 
 
 def parse(args):
@@ -212,6 +231,61 @@ def _kill(process):
     process.wait()
 
 
+def run_plain(run, env=None, timeout=TIMEOUT_SECONDS):
+    """Runs `run` in its own process group with no fault in, as `run_faulted` does with one: its output and exit code, None if it ran
+    out of time."""
+    process = subprocess.Popen(run, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        out, err = process.communicate(timeout=timeout)
+        return out + err, process.returncode
+    except subprocess.TimeoutExpired:
+        _kill(process)
+        out, err = process.communicate()
+        return (out or "") + (err or ""), None
+    except BaseException:
+        _kill(process)
+        raise
+
+
+def baseline(target, warm=False, run_it=run_plain):
+    """Runs a test once with no fault in. Returns 0 when it is green, and 3 (it proves nothing) when it is not: a test that is red to begin
+    with "catches" every fault, so the failures are said and no fault is run. `run_it(run, env=...)` is what runs it."""
+    run = command(target, warm)
+    started = time.time()
+    output, code = run_it(run, env=tool_env() if target[0] == "tool" else None)
+    name = " ".join(target)
+    if code is None:
+        return say(f"The baseline run of {name} ran out of time, so no fault was run.", 3)
+    if target[0] == "tool":
+        verdict, lines = tool_verdict(output, code)
+        if verdict == "passed":
+            print(f"Baseline green: {name}", flush=True)
+            return 0
+        if verdict == "nothing":
+            return say(f"The baseline run of {name} proves nothing: {lines[0]}. No fault was run.", 3)
+        shown = lines
+    else:
+        failures, passed, compiled, ran = read(output)
+        if target[0] == "unit" and compiled:
+            count, found = unit_results(started)
+            ran = ran or count > 0
+            passed = passed or (count > 0 and not found and code == 0)
+            failures = failures or found
+        if not compiled:
+            return say(f"The code does not compile before any fault ({name}): no fault was run.", 3)
+        if passed and not failures:
+            print(f"Baseline green: {name}", flush=True)
+            return 0
+        if not failures and not ran:
+            return say(f"The baseline run of {name} ran no test, so no fault was run. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+        shown = [(line.split("] ", 2)[-1] if "] " in line else line).split(": ", 1)[-1][:LINE] for line in failures] or [
+            line[:LINE] for line in output.splitlines()[-3:] if line.strip()]
+    for line in shown[:6]:
+        print(line, file=sys.stderr)
+    return say(f"The test fails before any fault ({name}): a fault would be 'caught' by a test that was already red, so none was run. "
+               "Make it pass first (--no-baseline skips this run).", 3)
+
+
 def unit_results(since, folder=ROOT / "build" / "test-results" / "test"):
     """What a unit run wrote, from JUnit's XML: Gradle's -q prints no test names, so the output alone can't say. Tests run, and each failure."""
     ran, failures = 0, []
@@ -273,8 +347,8 @@ def main():
         else:
             print("Put the code back.")
         return
-    warm = sys.argv[1:2] == ["--warm"]
-    faults = [parse(args) for args in split(sys.argv[2:] if warm else sys.argv[1:])]
+    warm, no_baseline, args = options(sys.argv[1:])
+    faults = [parse(part) for part in split(args)]
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
         command(target, warm)
@@ -287,6 +361,11 @@ def main():
             fail(f"No warm {suite} server: tools/gametest-warm.sh start {suite}, or run without --warm.", 2)
     if warm:
         print("Warm: for iterating only. The fault check before a ship is run cold, without --warm.", flush=True)
+    if not no_baseline:
+        for target in distinct(faults):
+            status = baseline(target, warm)
+            if status:
+                sys.exit(status)
     if len(faults) == 1:
         sys.exit(one(*faults[0], warm))
     codes = []
