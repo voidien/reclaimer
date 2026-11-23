@@ -637,6 +637,71 @@ public final class PropulsionHoldGameTests {
     }
 
     /**
+     * What the dead-man counts as lapsed ({@link PropulsionThrusters#lapsed}), by hand on a lone ion thruster with no Helm and no ship:
+     * the {@code PERIPHERAL} check, which the other dead-man tests run only on its true path. A thruster lapses only when its stamp is
+     * more than {@link PropulsionThrusters#DEAD_MAN_TICKS} old and it is still in {@code PERIPHERAL}. One a computer flies (never
+     * stamped) and one a Helm stamped and something put back to {@code NORMAL} are left alone, and the dead-man's tick start
+     * ({@link PropulsionThrusters#deadMan}) leaves the second one's input where it was; the same stamp on the thruster in
+     * {@code PERIPHERAL} lapses it and takes its input to 0. A stamp exactly {@code DEAD_MAN_TICKS} old has not lapsed, one tick older
+     * has. Every case is set and read in one tick, before the thruster ticks and takes its input from redstone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDeadManLapsesOnlyAStampedThrusterStillInPeripheralMode(GameTestHelper helper) {
+        BlockPos at = new BlockPos(129_600, 80, 6_200);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 1, () -> {
+            space.setBlock(at, ionThruster(), 3);
+            if (!(space.getBlockEntity(at) instanceof AbstractThrusterBlockEntity thruster)) {
+                helper.fail("no Propulsion thruster placed at " + at);
+                return;
+            }
+            boolean computers, normal, peripheral, exactly, oneOver;
+            float normalBefore, normalAfter, peripheralBefore, peripheralAfter;
+            long now;
+            try {
+                PropulsionThrusters.Stamped stamped = (PropulsionThrusters.Stamped) thruster;
+                now = space.getGameTime();
+                long old = now - 10L * PropulsionThrusters.DEAD_MAN_TICKS;
+                // A computer's thruster: PERIPHERAL, open, and no Helm ever stamped it.
+                thruster.setControlMode(AbstractThrusterBlockEntity.ControlMode.PERIPHERAL);
+                thruster.setDigitalInput(1f);
+                computers = PropulsionThrusters.lapsed(thruster);
+                // A Helm's stamp, long ago, on a thruster that is back in NORMAL mode.
+                stamped.void_reclaimer$setFlownAt(old);
+                thruster.setControlMode(AbstractThrusterBlockEntity.ControlMode.NORMAL);
+                thruster.setDigitalInput(1f);
+                normalBefore = input(space, thruster);
+                normal = PropulsionThrusters.lapsed(thruster);
+                PropulsionThrusters.deadMan(thruster);
+                normalAfter = input(space, thruster);
+                // The same stamp, the thruster still PERIPHERAL.
+                thruster.setControlMode(AbstractThrusterBlockEntity.ControlMode.PERIPHERAL);
+                thruster.setDigitalInput(1f);
+                peripheralBefore = input(space, thruster);
+                peripheral = PropulsionThrusters.lapsed(thruster);
+                stamped.void_reclaimer$setFlownAt(now - PropulsionThrusters.DEAD_MAN_TICKS);
+                exactly = PropulsionThrusters.lapsed(thruster);
+                stamped.void_reclaimer$setFlownAt(now - PropulsionThrusters.DEAD_MAN_TICKS - 1);
+                oneOver = PropulsionThrusters.lapsed(thruster);
+                stamped.void_reclaimer$setFlownAt(old);
+                PropulsionThrusters.deadMan(thruster);
+                peripheralAfter = input(space, thruster);
+            } finally {
+                space.removeBlock(at, false);
+            }
+            String seen = String.format(Locale.ROOT, "at game time %d: a computer's %b; NORMAL %b, input %.1f then %.1f; PERIPHERAL %b, input %.1f then %.1f;"
+                            + " stamp %d old %b, %d old %b", now, computers, normal, normalBefore, normalAfter, peripheral, peripheralBefore, peripheralAfter,
+                    PropulsionThrusters.DEAD_MAN_TICKS, exactly, PropulsionThrusters.DEAD_MAN_TICKS + 1, oneOver);
+            helper.assertTrue(normalBefore == 1f && peripheralBefore == 1f, "the test's setup did not open the thruster: " + seen);
+            helper.assertTrue(!computers, "the dead-man lapsed a thruster no Helm stamped, which a computer flies: " + seen);
+            helper.assertTrue(!normal && normalAfter == 1f, "the dead-man lapsed a stamped thruster that is no longer in PERIPHERAL mode: " + seen);
+            helper.assertTrue(peripheral && peripheralAfter == 0f, "the dead-man did not lapse an old stamp on a thruster in PERIPHERAL mode: " + seen);
+            helper.assertTrue(!exactly && oneOver, "the dead-man's age limit is not 'more than DEAD_MAN_TICKS': " + seen);
+            helper.succeed();
+        });
+    }
+
+    /**
      * The dead-man leaves a thruster in a removed ship's lingering plot alone ({@code n1116r-deadman-lingering}): its change of input
      * would send a block update there, which Sable refuses. A lapsed ion thruster aboard a deck; the deck is removed, and the thruster's
      * tick start ({@link PropulsionThrusters#deadMan}) is called by hand in the plot left behind, as a plot that ticked on would call it:
