@@ -10,6 +10,8 @@ import com.voidreclaimer.dust.DustSensor;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmSeat;
 import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** The mod's own hint conditions, in the code registry {@code void_reclaimer:hint_condition}. */
@@ -31,8 +33,10 @@ public final class HintConditions {
     public static final String AT_HELM = "at_helm";
     /** A crash cost the body health or wear in the last ten seconds ({@code CrashRules.HURT_HINT_TICKS}); a gentle bump does not. */
     public static final String CRASHED = "crashed";
+    /** A tool is fitted and every hotbar slot holds something: there is no empty hand for the tool to work from (n1122b-hand-full-hint). */
+    public static final String HANDS_FULL = "hands_full";
     /** Every built-in name, for tests that check the built-in hints name only these. */
-    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED);
+    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -43,7 +47,21 @@ public final class HintConditions {
         CONDITIONS.register(LOW_POWER, () -> player -> player.getData(ModAttachments.ENERGY).lowPower());
         CONDITIONS.register(AT_HELM, () -> player -> player.getVehicle() instanceof HelmSeat);
         CONDITIONS.register(CRASHED, () -> BodyCrash::hurtRecently);
+        CONDITIONS.register(HANDS_FULL, () -> HintConditions::handsFull);
     }
 
     private HintConditions() {}
+
+    /** A tool works from an empty hand ({@code ToolModules}), and with all nine hotbar slots full no slot the player can select is one. */
+    private static boolean handsFull(ServerPlayer player) {
+        if (!Bodies.data(player).hasInstalled(ModuleKind.TOOL, stack -> !stack.isEmpty())) {
+            return false;
+        }
+        for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
+            if (player.getInventory().getItem(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

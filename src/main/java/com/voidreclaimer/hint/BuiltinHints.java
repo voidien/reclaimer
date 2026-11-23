@@ -24,6 +24,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> LOW_POWER = key("low_power");
     public static final ResourceKey<Hint> HELM = key("helm");
     public static final ResourceKey<Hint> CRASH = key("crash");
+    public static final ResourceKey<Hint> HANDS_FULL = key("hands_full");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -48,6 +49,9 @@ public final class BuiltinHints {
         // The first crash that cost the body something (n1121c-crash-hint): nothing else says that a hit hurts, and a head-on hit at a Drone's
         // top speed takes all its health. After the others, so a card already due is not pushed off by it.
         map.put(CRASH, new Hint(id(HintConditions.CRASHED), Optional.empty(), Optional.empty(), 60, Hint.DEFAULT_SECONDS));
+        // A full hotbar with a tool fitted (n1122b-hand-full-hint): the tool goes dead without a word, and 160 s of digging mined nothing in the
+        // survival run of 2026-11-22. It comes when the last slot fills, before the first wasted dig.
+        map.put(HANDS_FULL, new Hint(id(HintConditions.HANDS_FULL), Optional.empty(), Optional.empty(), 70, Hint.DEFAULT_SECONDS));
         return map;
     }
 
