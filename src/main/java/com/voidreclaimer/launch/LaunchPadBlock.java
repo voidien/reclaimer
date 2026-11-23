@@ -17,8 +17,9 @@ import net.minecraft.world.phys.BlockHitResult;
  * Placed and removed by {@link LaunchComplex}; it drops nothing and has no item.
  *
  * <p>A payload clicked on it loads the complex's controller, as a click on the controller does (the owner's yes of 2026-11-23, row
- * n1123c-pad-click-loads): the controller is one block of 225 and the drawn pad hides it, and the pad is what a player sees. A
- * sneaking click, or any other item, is left alone.
+ * n1123c-pad-click-loads): the controller is one block of 225 and the drawn pad hides it, and the pad is what a player sees. Any
+ * other item is left alone, and so is a sneaking click: the game does not ask a block about a click made sneaking with an item in the
+ * hand.
  */
 public class LaunchPadBlock extends Block {
     public LaunchPadBlock(Properties properties) {
@@ -33,7 +34,7 @@ public class LaunchPadBlock extends Block {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (!MassDriver.isPayload(stack) || player.isShiftKeyDown()) {
+        if (!MassDriver.isPayload(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {

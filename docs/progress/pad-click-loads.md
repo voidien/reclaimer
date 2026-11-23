@@ -11,7 +11,7 @@ The owner's answers on the Running page: row `n1123c-pad-click-loads` ("Build it
 
 **Tests:** `LaunchPadTest.onPadIsTheRingAndTheInteriorAndNothingElseWhicheverWayTheControllerFaces`; GameTests `LaunchComplexGameTests.aPayloadClickedOnThePadLoadsTheController` and `theRingPassesPayloadsToTheController` (the handler of a ring block and of a pad block, a stick refused, nothing given back, a pack's frame block, a real Hopper on a ring block, and no handler once set down or for a Scaffold block on no pad).
 
-CHECKS
+Faults caught, three of three after a green baseline: the pad's far edge moved one cell out (`LaunchPadTest`: "past the far edge ==> expected: <false> but was: <true>"), the ring's blocks left out of `intake` ("a ring block gives null and a pad block ...Handler"), and the pad's click without its load ("a payload clicked on the pad at ...: the hand holds 3 ... (want 3 payloads in the controller)"). A fourth showed dead code and it went: the pad block also refused a sneaking click itself, and with that taken out the sneaking click still loaded nothing, because the game does not ask a block about a click made sneaking with an item in the hand; the test still checks that such a click loads nothing.
 
 CLIENTLOOK
 
