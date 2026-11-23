@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "create:deployer",
+      "required": false
+    },
+    {
+      "id": "create:spout",
+      "required": false
+    }
+  ]
+}

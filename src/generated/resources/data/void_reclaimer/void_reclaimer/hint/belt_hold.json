@@ -1,0 +1,4 @@
+{
+  "order": 90,
+  "when": "void_reclaimer:holds_belt_holder"
+}
