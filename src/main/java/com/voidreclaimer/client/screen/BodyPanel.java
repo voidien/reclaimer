@@ -710,7 +710,10 @@ final class BodyPanel {
         for (int i = 0; i < recipes.size(); i++) {
             int sx = tx + 1 + (i % perRow) * STEP;
             int sy = ty + 12 + (i / perRow) * STEP;
-            ItemStack result = recipes.get(i).value().result();
+            ReplicatorRecipe recipe = recipes.get(i).value();
+            ItemStack result = recipe.result();
+            // A kit is drawn as its first part: the narrator and the tooltip's last line name the design, not that part.
+            Component design = recipe.displayName();
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
             Kit.slot(graphics, sx - 1, sy - 1, false);
             if (over) {
@@ -719,12 +722,12 @@ final class BodyPanel {
             graphics.renderItem(result, sx, sy);
             if (over) {
                 hover.item(result, sx, sy);
-                hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(Kit.ACCENT);
+                hover.line = RecipeRows.queueHint(design, recipe.totalCount()).copy().withColor(Kit.ACCENT);
             }
             var id = recipes.get(i).id();
             Runnable queue = () -> PacketDistributor.sendToServer(ReplicatorActionPayload.queue(id));
             regions.add(new Region(sx, sy, SLOT, SLOT, queue));
-            spot(graphics, sx, sy, (n, of) -> RecipeRows.queue(n, of, result.getHoverName()), queue);
+            spot(graphics, sx, sy, (n, of) -> RecipeRows.queue(n, of, design), queue);
         }
     }
 

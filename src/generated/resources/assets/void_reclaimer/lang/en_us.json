@@ -302,6 +302,7 @@
   "body.void_reclaimer.chassis.titan": "Titan",
   "body.void_reclaimer.click_install": "Click to install",
   "body.void_reclaimer.click_queue": "Click to queue in the Replicator",
+  "body.void_reclaimer.click_queue_kit": "Click to queue the %s: %s parts",
   "body.void_reclaimer.complete": "All sections installed",
   "body.void_reclaimer.condition": "Condition %s%%",
   "body.void_reclaimer.empty_mount": "%s: empty",
