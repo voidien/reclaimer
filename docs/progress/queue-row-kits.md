@@ -9,4 +9,6 @@
 
 **Tests:** `RecipeRowsTest.aKitInTheQueueRowIsNamedAsAKit`.
 
-**Client look:** to come with the ship (below).
+**Client look (the Omen, 2026-11-23, world `vrstar1`, a Mech with its Torso selected):** hovering the Frigate Core Kit's icon in "Queue in the Replicator" shows the Frigate Keel's tooltip with the last line "Click to queue the Frigate Core Kit: 3 parts"; the Frigate Keel's own icon still ends "Click to queue in the Replicator". The screen's region list (`quick.sh gui`) reads "Queue Frigate Core Kit in the Replicator", "Queue Colossus Core Kit ...", "Queue Shuttle Core Kit ..." and "Queue Drone Kit ..." beside the four hulls, where it read each hull twice.
+
+Seen to fail: one fault, one caught (the kit rule raised from more than 1 item to more than 9: "expected: <Click to queue the Frigate Core Kit: 3 parts> but was: <Click to queue in the Replicator>"), after a green baseline.
