@@ -39,6 +39,8 @@ public final class ClientFlightRoll {
     private static Vec3 heldUp;
     /** When the mouse last turned a big body, by {@link System#nanoTime}; 0 before the first turn. */
     private static long lastCraftTurn;
+    /** The roll and its rate as numbers, for the debug facts ({@code client/camera/PhotoDebug}). */
+    private static final RollReadout READOUT = new RollReadout();
 
     static {
         // i102, 2026-11-12: a tick with no player already forgot the roll; leaving a world now does too, and the last turn's time with it.
@@ -47,6 +49,7 @@ public final class ClientFlightRoll {
             wasFlying = false;
             heldUp = null;
             lastCraftTurn = 0;
+            READOUT.stop();
         });
     }
 
@@ -60,6 +63,7 @@ public final class ClientFlightRoll {
             lastRoll = 0f;
             wasFlying = false;
             heldUp = null;
+            READOUT.stop();
             return;
         }
         boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
@@ -81,8 +85,11 @@ public final class ClientFlightRoll {
                 player.setData(ModAttachments.FLIGHT_ROLL, 0f);
             }
             lastRoll = 0f;
+            READOUT.stop();
             return;
         }
+        // Read at the tick's start, so the turn it gives is the whole of the last tick's: the keys' and the mouse's.
+        READOUT.tick(roll);
         if (mc.screen != null) {
             return;
         }
@@ -114,6 +121,11 @@ public final class ClientFlightRoll {
         player.setData(ModAttachments.FLIGHT_ROLL, roll);
         lastRoll = roll;
         wasFlying = true;
+    }
+
+    /** The roll, how fast it turns and the fastest it has turned lately, as a line for the debug facts ({@link RollReadout#line}). */
+    public static String readoutLine() {
+        return READOUT.line();
     }
 
     /** The local player's roll as drawn {@code partial} of the way through this tick, in degrees. */
