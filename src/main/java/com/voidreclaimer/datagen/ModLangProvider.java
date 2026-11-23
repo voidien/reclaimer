@@ -1145,6 +1145,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
         add("screen.void_reclaimer.respawn.ai_line", "Signal lost. The body is gone; I am not. Restoring from the last backup.");
         add("screen.void_reclaimer.respawn.ai_line_gone", "Nothing came back from beyond the edge. Restoring from the last backup.");
+        add("screen.void_reclaimer.respawn.wreck_line", "Your body's wreck holds %s stacks; this Drone carries %s");
+        add("screen.void_reclaimer.respawn.wreck_line_one", "Your body's wreck holds %s stack; this Drone carries %s");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
@@ -2083,8 +2085,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.climate_shield.text", "Four pylons hold the sky shut. The rain is only rain now, and nothing falls that I did not throw. I have finished what I was built for, or what I was told I was built for. The pylons are quiet. The return on their carrier wave is not, and none of them sent it.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
-        add("jei.void_reclaimer.levitite_blend", "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder, in either order, or from Silicon-Carbide Slurry alone. "
-                + "A heated Basin turns any slurry in it into the blend, so mix slurry for tiles and coatings without heat.");
+        add("jei.void_reclaimer.levitite_blend", "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder, the powder in first. "
+                + "Fed the dust first, the Basin melts it and makes Silicon-Carbide Slurry of the powder: Carbon Flakes added to slurry in a heated Basin make the blend of it.");
         add("milestone.void_reclaimer.first_green", "First Green");
         add("milestone.void_reclaimer.first_green.hint", "Restore your first sector of ruined Earth");
         add("log.void_reclaimer.first_green.title", "Log: First Green");

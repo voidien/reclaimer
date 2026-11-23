@@ -45,4 +45,14 @@ class SolarOutputTest {
     void noSpeedMeansNoCapacity() {
         assertEquals(0f, SolarOutput.capacityPerRpm(10, 128, 0));
     }
+
+    @Test
+    void theClearSkyIsDarkenedByTheTimeOfDayAlone() {
+        assertEquals(0, SolarOutput.clearSkyDarken(0f), "noon");
+        assertEquals(11, SolarOutput.clearSkyDarken(0.5f), "midnight");
+        // Deep space's fixed time (12800, just after sunset) is a time of day of about 0.2507: its 15 of sky light less 5 is the
+        // full sun every tracker and panel is sized to.
+        assertEquals(15 - SolarOutput.FULL_SKY_LIGHT, SolarOutput.clearSkyDarken(0.2507f), "deep space");
+        assertEquals(SolarOutput.clearSkyDarken(0.25f), SolarOutput.clearSkyDarken(0.75f), "dusk and dawn are alike");
+    }
 }

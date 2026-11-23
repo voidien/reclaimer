@@ -119,7 +119,8 @@ public final class BasinRigGameTests {
     /**
      * The Levitite Blend fed one item at a time, {@code gap} ticks apart (i095): a Basin starts the first recipe that matches, so the order
      * decides what comes out. The JEI note on the fluid ({@code jei.void_reclaimer.levitite_blend}) says what the two tests below pin. A
-     * wrong pair fails: the blend where slurry is wanted, or the other way round.
+     * wrong pair fails: the blend where slurry is wanted, or the other way round. Where slurry is wanted it must also stay, and turn
+     * into the blend once Carbon Flakes are put in with it.
      */
     private static void levititeFed(GameTestHelper helper, int x, Item first, Item second, int gap, boolean makesBlend) {
         Rig rig = heated(x, new ItemStack(Items.COAL_BLOCK));
@@ -145,10 +146,17 @@ public final class BasinRigGameTests {
                     .thenExecute(() -> helper.assertTrue(ItemHandlerHelper.insertItem(items, new ItemStack(second), false).isEmpty(), "the basin refused the second item"))
                     .thenWaitUntil(() -> helper.assertTrue(makesBlend ? holds(fluids, blend) : holds(items, slurry),
                             makesBlend ? "no Levitite Blend after the powder and the dust" : "no Silicon-Carbide Slurry after the dust and the powder"))
-                    // Whatever the other order would make has had time to show up by now.
-                    .thenIdle(100)
-                    .thenExecute(() -> helper.assertTrue(makesBlend ? !holds(items, slurry) : !holds(fluids, blend),
-                            makesBlend ? "slurry came out beside the blend" : "the blend came out beside the slurry"))
+                    // Whatever the other order would make has had time to show up by now: slurry alone made the blend within 200 ticks.
+                    .thenIdle(makesBlend ? 100 : 300)
+                    .thenExecute(() -> helper.assertTrue(makesBlend ? !holds(items, slurry) : !holds(fluids, blend) && holds(items, slurry),
+                            makesBlend ? "slurry came out beside the blend" : "the hot Basin made the blend of the slurry by itself"))
+                    .thenExecute(() -> {
+                        if (!makesBlend) {
+                            helper.assertTrue(ItemHandlerHelper.insertItem(items, new ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get()), false).isEmpty(),
+                                    "the basin refused the Carbon Flakes");
+                        }
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(holds(fluids, blend) && !holds(items, slurry), "no Levitite Blend of the slurry and the Carbon Flakes"))
                     .thenSucceed();
         });
     }
@@ -161,13 +169,14 @@ public final class BasinRigGameTests {
     }
 
     /**
-     * The dust first, the powder 40 ticks later: the dust alone has melted into Liquid Silicon by then, the powder makes slurry of that,
-     * and the heated Basin turns the slurry into Levitite Blend (owner, 2026-11-13), so the feeding order no longer matters.
+     * The dust first, the powder 40 ticks later: the dust alone has melted into Liquid Silicon by then, and the powder makes slurry of
+     * that. The slurry stays slurry in the hot Basin (the owner's answer of 2026-11-23, n1123h-slurry-levitite: from 2026-11-13 the heat
+     * alone made Levitite Blend of it, and ate the slurry mixed there for tiles) until Carbon Flakes join it: then it is the blend.
      */
     @GameTest(template = "empty", timeoutTicks = 800)
-    public static void aHeatedBasinFedTheDustFirstStillMakesLevititeBlend(GameTestHelper helper) {
+    public static void aHeatedBasinFedTheDustFirstMakesSlurryThatStaysUntilCarbonFlakesJoinIt(GameTestHelper helper) {
         levititeFed(helper, 217_700, com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST.get(),
-                com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(), 40, true);
+                com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(), 40, false);
     }
 
     private static Rig plain(int x) {

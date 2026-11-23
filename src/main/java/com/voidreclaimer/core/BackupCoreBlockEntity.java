@@ -125,7 +125,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
 
     /** The sky light a core at {@code pos} charges by: the server's charging and the core screen's "why" both read it. */
     public static int skyLight(Level level, BlockPos pos) {
-        return Math.max(0, level.getBrightness(LightLayer.SKY, pos.above()) - level.getSkyDarken());
+        return Math.max(0, level.getBrightness(LightLayer.SKY, pos.above()) - com.voidreclaimer.machine.Sunlight.skyDarken(level));
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, BackupCoreBlockEntity core) {
