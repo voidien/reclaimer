@@ -7,7 +7,7 @@ The owner's answer on the Running page: row `n1123d-payload-line-blueprint`, "Bu
 - Six lines of words: what the line is; the frame's stations; the payload's; that a Spout turns no shaft, so the machines after it want a drive of their own; what to hand each Deployer and Spout, and that sheets are clicked onto the belt's start; and the funnel against the ring, with the belt one block below the pad.
 - `docs/ponder-catalog.md`; `docs/design/machines-and-materials.md`, "Ponder scenes".
 
-**Tests:** `PonderCatalogTest` (the scene and its structure are listed). The words are data: CHECKS
+**Tests:** `PonderCatalogTest` (the scene and its structure are listed). The words are data: a fault in the lang provider (the fourth line cut short) was caught by the datagen check after a green baseline ("1 files differ in src/generated").
 
 CLIENTLOOK
 
