@@ -239,6 +239,39 @@ public class HandFeedingGameTests {
         });
     }
 
+    /**
+     * A bucket pours into a Fluid Tank and an empty one fills from it, through the upper block of a tank two high as well: Create
+     * itself takes a bucket there from a creative player only (n1123k-tank-bucket).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBucketFillsAFluidTankByHand(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(687_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, AllBlocks.FLUID_TANK.getDefaultState(), 3);
+            level.setBlock(pos.above(), AllBlocks.FLUID_TANK.getDefaultState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 0.5);
+            // The two blocks join into one tank a few ticks after they are placed.
+            helper.runAfterDelay(10, () -> {
+                InteractionResult first = click(player, level, pos, Direction.NORTH, new ItemStack(Items.WATER_BUCKET));
+                helper.assertTrue(water(level, pos) == 1000, "the tank holds " + water(level, pos) + " mB, not the bucket's 1000");
+                helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "the hand holds " + player.getMainHandItem() + ", not the emptied bucket");
+                helper.assertTrue(first.consumesAction(), "the click was passed on (" + first + "), to be emptied beside the tank");
+
+                click(player, level, pos.above(), Direction.NORTH, new ItemStack(Items.WATER_BUCKET));
+                helper.assertTrue(water(level, pos) == 2000, "a bucket on the upper block left " + water(level, pos) + " mB in the tank, not 2000");
+
+                click(player, level, pos.above(), Direction.NORTH, new ItemStack(Items.BUCKET));
+                helper.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET) && water(level, pos) == 1000,
+                        "an empty bucket left " + water(level, pos) + " mB and holds " + player.getMainHandItem());
+                TestPlayers.remove(player);
+                level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A pack's own block joins by the tag: the test pack names the Electrolyzer, whose water tank a bucket then fills. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPackBlockInTheTagIsFilledByClickToo(GameTestHelper helper) {
