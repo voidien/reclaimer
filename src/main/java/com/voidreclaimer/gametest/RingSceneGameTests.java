@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.RingScene;
+import com.voidreclaimer.debug.SceneArrival;
 import com.voidreclaimer.debug.SweepTrace;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.ship.Ships;
@@ -14,10 +15,14 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3d;
@@ -79,6 +84,86 @@ public final class RingSceneGameTests {
             }
             watchFirstDock(helper, space, new long[] {-1L}, () -> afterDocking(helper, space, 20, () -> read(helper, space)));
         });
+    }
+
+    /**
+     * {@code scene ring} from far away moves the player first and builds when the chunks round the ring are loaded (idea
+     * t1122d-scene-arrive-first): at once the player stands at the scene, the scene waits and nothing is built; the ring is built on the first
+     * tick the chunks round it are all loaded (not before), the player is moved to its view, and it docks and turns as a ring built in view
+     * does. Its own batch, for the ring's size.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "scene_arrival")
+    public static void theSceneCommandMovesThePlayerFirstAndBuildsOnceTheChunksAreLoaded(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.RING);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        forceChunks(space, origin, false);
+        ServerPlayer player = TestPlayers.join(helper);
+        waitFor(helper, 300, () -> !SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS), "the chunks round the ring never unloaded, so there is no arrival to test", () -> {
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "void_reclaimer scene ring");
+            helper.assertTrue(player.level() == space, "the player was not moved to deep space: " + player.level().dimension().location());
+            helper.assertTrue(player.position().distanceTo(Vec3.atCenterOf(origin)) < 8, "the player was not moved to the scene first: " + player.position());
+            helper.assertTrue(SceneArrival.waiting(player.getUUID()), "the scene is not waiting for its chunks");
+            helper.assertTrue(RingScene.ships(space).isEmpty(), "the scene was built before its chunks were loaded");
+            watchArrival(helper, space, origin, player, 0, new long[] {-1L}, () -> {
+                // Held from here, as a client's player would hold them, so the ring docks and turns where it stands.
+                forceChunks(space, origin, true);
+                Vec3 view = Vec3.atCenterOf(origin).add(0, 90, 55);
+                helper.assertTrue(player.position().distanceTo(view) < 1, "the player is at " + player.position() + ", not at the ring's view " + view);
+                afterDocking(helper, space, 20, () -> {
+                    TestPlayers.remove(player);
+                    // Read first: letting the chunks go unloads the ring, and the read then finds no ship.
+                    try {
+                        read(helper, space);
+                    } finally {
+                        forceChunks(space, origin, false);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * Polls each tick until the ring is in the level. The tick it is, the chunks round it have been loaded for {@link SceneArrival#GRACE_TICKS}
+     * ticks (the scene waited for them and for the ships already there to come back: a scene built without the wait is built with chunks
+     * missing, or before the old ring is loaded to be taken away) and the scene no longer waits.
+     */
+    private static void watchArrival(GameTestHelper helper, ServerLevel space, BlockPos origin, ServerPlayer player, int waited, long[] loadedAt, Runnable then) {
+        if (loadedAt[0] < 0 && SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS)) {
+            loadedAt[0] = waited;
+        }
+        if (!RingScene.ships(space).isEmpty()) {
+            helper.assertTrue(loadedAt[0] >= 0, "the ring was built (after " + waited + " ticks) while chunks round it were not loaded");
+            helper.assertTrue(waited - loadedAt[0] >= SceneArrival.GRACE_TICKS - 3, // a tick or two either way for the order the two look in
+                    "the ring was built " + (waited - loadedAt[0]) + " ticks after its chunks loaded, not " + SceneArrival.GRACE_TICKS + ": the ships already there had no time to come back");
+            helper.assertTrue(!SceneArrival.waiting(player.getUUID()), "the ring is built and the scene still waits for it");
+            then.run();
+        } else if (waited >= 3 * SceneArrival.GRACE_TICKS) {
+            helper.fail("the ring was not built in " + waited + " ticks of the player standing there; waiting " + SceneArrival.waiting(player.getUUID())
+                    + ", chunks loaded " + SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS));
+        } else {
+            helper.runAfterDelay(1, () -> watchArrival(helper, space, origin, player, waited + 1, loadedAt, then));
+        }
+    }
+
+    /** Forces (or lets go) the seven by seven chunks round {@code origin}, the ring's. */
+    private static void forceChunks(ServerLevel space, BlockPos origin, boolean force) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                space.setChunkForced((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz, force);
+            }
+        }
+    }
+
+    /** Runs {@code then} on the first tick {@code done} holds, or fails with {@code failure} after {@code ticks} ticks without. */
+    private static void waitFor(GameTestHelper helper, int ticks, BooleanSupplier done, String failure, Runnable then) {
+        if (done.getAsBoolean()) {
+            then.run();
+        } else if (ticks <= 0) {
+            helper.fail(failure);
+        } else {
+            helper.runAfterDelay(1, () -> waitFor(helper, ticks - 1, done, failure, then));
+        }
     }
 
     /**
