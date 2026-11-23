@@ -85,7 +85,7 @@ public final class StorageCrafting {
             if (result == FabricatorRules.Result.QUEUED && !DustPay.canPay(dust(level, fabricator, opener), recipe.cost())) {
                 result = FabricatorRules.Result.MISSING_DUST;
             }
-            plan = result == FabricatorRules.Result.QUEUED ? Fabricator.planOwn(pool.stacks(), recipe) : null;
+            plan = result == FabricatorRules.Result.QUEUED ? Fabricator.planOwn(pool.stacks(), pool.storageSlots(), recipe) : null;
             if (result == FabricatorRules.Result.QUEUED && plan == null) {
                 result = FabricatorRules.Result.MISSING_ITEMS;
             } else if (result == FabricatorRules.Result.QUEUED && !FabricatorBlockEntity.fitsEmpty(recipe.results())) {

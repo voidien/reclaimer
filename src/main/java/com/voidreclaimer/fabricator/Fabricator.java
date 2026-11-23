@@ -338,7 +338,7 @@ public final class Fabricator {
             if (!recipe.cost().canAfford(player.getData(ModAttachments.DUST))) {
                 return FabricatorRules.Result.MISSING_DUST;
             }
-            if (planOwn(inventory, recipe) == null) {
+            if (planOwn(inventory, pay.usesStorage() ? stored.size() : 0, recipe) == null) {
                 return FabricatorRules.Result.MISSING_ITEMS;
             }
             return FabricatorBlockEntity.fitsEmpty(recipe.results()) ? FabricatorRules.Result.QUEUED : FabricatorRules.Result.NOT_A_RECIPE;
@@ -439,14 +439,16 @@ public final class Fabricator {
     /**
      * How to pay one of our recipes' items from {@code inventory}, or null. As for a crafting job, nothing worn, enchanted, named or damaged
      * is spent (those stacks are left out, their slots kept, so the plan still takes from the right slots), and the narrowest inputs go
-     * first, so a tag never takes the one item a single-item input needs.
+     * first, so a tag never takes the one item a single-item input needs. The first {@code storageSlots} stacks of {@code inventory} are the
+     * storage's ({@link PayPool#storageSlots}) and are spent before the body's; inside each part an input a tag can pay spends the items in
+     * the tag's order ({@link RecipeInputs#plan(List, List, int)}).
      */
     @Nullable
-    static RecipeInputs.Plan planOwn(List<ItemStack> inventory, FabricatingRecipe recipe) {
+    static RecipeInputs.Plan planOwn(List<ItemStack> inventory, int storageSlots, FabricatingRecipe recipe) {
         List<ItemStack> usable = inventory.stream().map(stack -> usable(stack) ? stack : ItemStack.EMPTY).toList();
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = recipe.inputs().stream()
                 .sorted(java.util.Comparator.comparingInt(input -> input.ingredient().getItems().length)).toList();
-        return RecipeInputs.plan(usable, inputs);
+        return RecipeInputs.plan(usable, inputs, storageSlots);
     }
 
     /** Every one of the Fabricator's own recipes it makes (none kept out by {@code #void_reclaimer:not_fabricated}), for its list and JEI. */
@@ -457,7 +459,12 @@ public final class Fabricator {
 
     /** Whether the body holds the dust and the items one of our recipes takes, as the queue would find them. */
     public static boolean ownAffordable(List<ItemStack> inventory, com.voidreclaimer.dust.DustData dust, FabricatingRecipe recipe) {
-        return recipe.cost().canAfford(dust) && planOwn(inventory, recipe) != null;
+        return ownAffordable(inventory, 0, dust, recipe);
+    }
+
+    /** {@link #ownAffordable}, over a row whose first {@code storageSlots} stacks are the storage's (in {@link #slots}), spent first. */
+    public static boolean ownAffordable(List<ItemStack> inventory, int storageSlots, com.voidreclaimer.dust.DustData dust, FabricatingRecipe recipe) {
+        return recipe.cost().canAfford(dust) && planOwn(inventory, storageSlots, recipe) != null;
     }
 
     /** What one of our recipes takes, input by input, and what usable items the body holds of each, for the screen. */
@@ -535,7 +542,7 @@ public final class Fabricator {
         }
         PayPool pool = pool(player, fabricator);
         List<ItemStack> inventory = pool.stacks();
-        RecipeInputs.Plan plan = result == FabricatorRules.Result.QUEUED ? planOwn(inventory, recipe) : null;
+        RecipeInputs.Plan plan = result == FabricatorRules.Result.QUEUED ? planOwn(inventory, pool.storageSlots(), recipe) : null;
         if (result == FabricatorRules.Result.QUEUED && plan == null) {
             result = FabricatorRules.Result.MISSING_ITEMS;
         } else if (result == FabricatorRules.Result.QUEUED && !FabricatorBlockEntity.fitsEmpty(recipe.results())) {
