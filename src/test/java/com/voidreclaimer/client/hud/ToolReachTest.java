@@ -1,0 +1,38 @@
+package com.voidreclaimer.client.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class ToolReachTest {
+    @Test
+    void aWholeReachHasNoDecimalAndAHalfHasOne() {
+        assertEquals("16", ToolReach.blocks(16.0));
+        assertEquals("5.5", ToolReach.blocks(5.5));
+        assertEquals("4.5", ToolReach.blocks(4.5));
+        assertEquals("5.3", ToolReach.blocks(5.25));
+        assertEquals("23", ToolReach.blocks(22.96));
+    }
+
+    @Test
+    void theCueShowsOnlyForAHeldTriggerAFreeHandAndABlockPastTheReach() {
+        assertTrue(ToolReach.outOfReach(true, true, false, 23.0, 16.0), "a laser held on rock 23 blocks off");
+        assertFalse(ToolReach.outOfReach(false, true, false, 23.0, 16.0), "no trigger held");
+        assertFalse(ToolReach.outOfReach(true, false, false, 23.0, 16.0), "the hand holds something: the tool is not working at all");
+        assertFalse(ToolReach.outOfReach(true, true, true, 23.0, 16.0), "something is under the crosshair in reach");
+        assertFalse(ToolReach.outOfReach(true, true, false, -1.0, 16.0), "nothing ahead");
+        assertFalse(ToolReach.outOfReach(true, true, false, 12.0, 16.0), "a block inside the reach is not out of it");
+        assertFalse(ToolReach.outOfReach(true, true, false, ToolReach.FAR + 0.1, 16.0), "a block past the far look is nothing in particular");
+        assertTrue(ToolReach.outOfReach(true, true, false, ToolReach.FAR, 5.5), "the far look's last block still counts");
+    }
+
+    @Test
+    void theCueNeverNamesTheReachsOwnNumber() {
+        assertEquals("23", ToolReach.aheadBlocks(23.04, 16.0));
+        assertEquals("16.1", ToolReach.aheadBlocks(16.02, 16.0), "just past 16 is not '16'");
+        assertEquals("5.6", ToolReach.aheadBlocks(5.52, 5.5));
+        assertEquals("5.6", ToolReach.aheadBlocks(5.58, 5.5));
+    }
+}

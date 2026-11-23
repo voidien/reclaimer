@@ -20,6 +20,8 @@ public final class ModLangProvider extends LanguageProvider {
     protected void addTranslations() {
         add("biome.void_reclaimer.deep_space", "Deep Space");
 
+        add("hud.void_reclaimer.tool.reach", "%s %s b");
+        add("hud.void_reclaimer.tool.out_of_reach", "OUT OF REACH %s b");
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
@@ -1322,6 +1324,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
         add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
+        add("screen.void_reclaimer.fabricator.takes_which", "%s x %s (takes %s; you have %s)");
+        add("screen.void_reclaimer.fabricator.takes_which.some", "%s %s");
         add("screen.void_reclaimer.fabricator.in_storage", "%s (+%s in storage)");
         add("screen.void_reclaimer.fabricator.pay.both", "Pay: both");
         add("screen.void_reclaimer.fabricator.pay.storage", "Pay: storage");

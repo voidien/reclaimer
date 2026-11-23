@@ -335,6 +335,29 @@ class ThrustAllocatorTest {
     }
 
     @Test
+    void atTheCapTheKeysAddNothingToWhatAYawTurnAlreadyPushesAlongTheDrift() {
+        // Two stern engines a block either side of the middle: either one yaws the ship as it pushes forward, so a yaw turn alone opens
+        // one of them and with it pushes along a forward drift (the Helm cap line in docs/known-issues.md: the turn is not held back).
+        // What the cap does promise, with a turn asked, is that the keys on top of it lengthen the drift no further.
+        List<Thruster> ship = List.of(new Thruster(new Vector3d(2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10), new Thruster(new Vector3d(-2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10),
+                new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(0, 0, 1), 1));
+        Vector3d velocity = new Vector3d(80, 0, -60);
+        Vector3d drift = new Vector3d(velocity).normalize();
+        Vector3d keys = ThrustAllocator.underCap(new Vector3d(0, 0, -1), velocity, 100, 1);
+        double[] none = new double[ship.size()];
+        double withNoTurn = ThrustAllocator.capShare(ship, FRAME, keys, NO_TURN, none, velocity, 100);
+        assertTrue(withNoTurn < 0.5, "with no turn the engines are mostly shut at the cap: " + withNoTurn);
+        for (double yaw : new double[] {0.3, 1.0, -1.0}) {
+            Vector3d turn = new Vector3d(0, yaw, 0);
+            double share = ThrustAllocator.capShare(ship, FRAME, keys, turn, none, velocity, 100);
+            double turnAlone = ThrustAllocator.along(ship, ThrustAllocator.throttles(ship, FRAME, new Vector3d(), turn), drift);
+            double withKeys = ThrustAllocator.along(ship, ThrustAllocator.throttles(ship, FRAME, new Vector3d(keys).mul(share), turn), drift);
+            assertTrue(turnAlone > 0.0, "the turn alone does push along the drift here: " + turnAlone);
+            assertTrue(withKeys <= turnAlone + 1e-6, "the keys added to the turn's push along the drift at yaw " + yaw + ": " + withKeys + " over " + turnAlone);
+        }
+    }
+
+    @Test
     void justUnderTheCapTheKeysAreNotHeldBackTwice() {
         // The request is already eased up to the cap; the share leaves it alone until the cap itself.
         assertEquals(1.0, share(sixWays(1, 0), new Vector3d(0, 0, -1), new Vector3d(79.84, 0, -59.88), 100, 4), EPS);
