@@ -165,7 +165,8 @@ public final class ServerFlightHandler {
 
     /**
      * A big body's boxes are flown on the client, so the server looks now and then. A body held deep in a block for two seconds goes back
-     * to where it was last clear; a hair of overlap, or a body that has never been clear here, is left alone. Ships don't count: one can
+     * to where it was last clear, or to the nearest clear spot if that one is deep in something now (a block put on it); a hair of overlap, or a
+     * body that has never been clear here, is left alone. Ships don't count: one can
      * move into a body by itself, and the client can't get out of that. Returns true if the player was corrected.
      */
     private static boolean checkOverlap(ServerPlayer player, FlightTracker tracker, Vec3 position) {
@@ -185,9 +186,21 @@ public final class ServerFlightHandler {
         if (clear == null || tracker.deepFor(OVERLAP_CHECK_TICKS) < DEEP_OVERLAP_TICKS) {
             return false;
         }
+        Vec3 back = tracker.inWorld(clear);
+        // A block put on a body that stood clear leaves its last clear spot, where it stands, deep in the block too: pulled back there it would
+        // stay stuck and be pulled again. It goes to the nearest spot its boxes are clear at, and where there is none within reach it stays.
+        if (com.voidreclaimer.body.BoxCollision.overlapAt(player, back) >= DEEP_OVERLAP) {
+            var nearest = com.voidreclaimer.body.BoxCollision.nearestClear(player);
+            if (nearest.isEmpty()) {
+                VoidReclaimer.LOGGER.debug("{} is stuck inside something and no spot within reach is clear; leaving it", player.getName().getString());
+                tracker.restartDeep();
+                return false;
+            }
+            back = nearest.get();
+        }
         VoidReclaimer.LOGGER.warn("{} stayed inside something for {} ticks; correcting", player.getName().getString(), DEEP_OVERLAP_TICKS);
         tracker.clear();
-        pullBack(player, tracker.inWorld(clear));
+        pullBack(player, back);
         return true;
     }
 

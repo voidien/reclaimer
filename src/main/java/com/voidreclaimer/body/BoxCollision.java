@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -145,6 +146,37 @@ public final class BoxCollision {
         BodyView view = Bodies.view(player);
         List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
         return body.isEmpty() ? 0.0 : BodyBoxes.deepest(body, worldBlocksNear(player.level(), reaches(body, Vec3.ZERO, 0.0)));
+    }
+
+    /** How deep {@code player}'s boxes would be in the world's blocks with the body at {@code spot}, turned as it is now: {@link #overlap} somewhere else. */
+    public static double overlapAt(Player player, Vec3 spot) {
+        BodyView view = Bodies.view(player);
+        Vec3 by = spot.subtract(player.position());
+        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player)).stream().map(box -> box.moved(by)).toList();
+        return body.isEmpty() ? 0.0 : BodyBoxes.deepest(body, worldBlocksNear(player.level(), reaches(body, Vec3.ZERO, 0.0)));
+    }
+
+    /**
+     * The nearest spot to where the server thinks {@code player} is, a whole number of blocks off and within {@link BodyHarm#RELIEF_RADIUS} each way,
+     * where its boxes are clear of the world's blocks (touching is clear), or empty if there is none. Nearest by distance, then the higher one
+     * ({@link BodyHarm#wideOffsets}). The blocks are gathered once and each spot is tried against them, so a body in the open finds its spot in a few steps
+     * and a body in rock pays for the rock. Ships and other bodies are not asked, as {@link #overlap} does not: this is where the server's own check of
+     * a body stuck in blocks (ServerFlightHandler.checkOverlap) sends it.
+     */
+    public static Optional<Vec3> nearestClear(Player player) {
+        BodyView view = Bodies.view(player);
+        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
+        if (body.isEmpty()) {
+            return Optional.empty();
+        }
+        List<BodyBoxes.Box> blocks = worldBlocksNear(player.level(), reaches(body, Vec3.ZERO, BodyHarm.RELIEF_RADIUS + 1.0));
+        for (BlockPos offset : BodyHarm.wideOffsets()) {
+            Vec3 by = Vec3.atLowerCornerOf(offset);
+            if (BodyBoxes.deepest(body.stream().map(box -> box.moved(by)).toList(), blocks) <= MARGIN) {
+                return Optional.of(player.position().add(by));
+            }
+        }
+        return Optional.empty();
     }
 
     /** The world's blocks {@code player}'s boxes would be in if they moved by {@code ahead}: what a crash reaches. Ships are not here. */
