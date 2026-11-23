@@ -31,7 +31,9 @@
 - `recipe-toast`: no New Recipes toast on any pickup.
 - `roll-readout`: with Q held, "fastest 180.0 a second in the last 5 s" bare, and "fastest 270.0 a second" with a Compact Gyro in the Torso's Utility mount. That is the look the known-issues line "Roll speed; Compact Gyro" waited for; the line is deleted here.
 - `replicator-search`: "launch" typed on Tools read "No known design here matches." and "Found under: Blocks".
-- `debug-walk`: on foot in a Mech the "Client: view width" line reads "no pace to take off". The line with a Colossus walking is still to see.
+- `debug-walk`: on foot in a Mech the "Client: view width" line reads "no pace to take off". With a Colossus walking in the arena (`vrtest`, W held) it reads "Client: view width x1.000 (x1.250 before the pace x1.50 came off; FOV Effects 100%)", beside the server's "step 1.25 blocks (0.60 without its size class), pace x1.50".
+- `block-tooltips-rest` (the T14's): the eight new lines hovered in the inventory, each once under its name and inside the window at the widest: RCS Thruster, Reaction Wheel Gyroscope, Solar Panel, Solar Tracker, Solar Tracker Mk II, Steam Turbine, Jump Drive, Sub-Light Quantum Receiver. Seven show "Hold [W] to Ponder" under the line; the Jump Drive has no scene and shows none.
+- `queue-row-kits`: seen on its branch; the look is in its own note.
 
 **Found and fixed in PRs of their own:**
 - A Solar Tracker's network gained one tracker's stress at every load of the world (`tracker-load-capacity`).
