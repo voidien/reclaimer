@@ -128,6 +128,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Respawn at a core uses the first free two-block spot next to it (`Tether.freeSpotNear`: above, then the sides, then below) without checking it is dark or enclosed (checked 2026-11-19). (Phases list)
 - Once, queueing a kit did nothing (no job, no dust, no message) while single items queued; gone after a restart. Watch for it. (Phases list)
 - The Bio Engine is gated only where the Replicator makes it; its other uses read the block. (First Green, i043, 2026-11-12) (accepted)
+- The Fabricator's row for a recipe that takes a tag ("1 x Plate (you have 4)") counts every stand-in and does not say which item it will take; our own item is spent first since `pay-order` (idea `n1123d-pay-says-which`). (pay-order, 2026-11-23)
+- A crafting job in the Fabricator (a vanilla or Create crafting recipe that takes a tag) picks its items by its own rule, not by the tag's order as our own recipes do. (pay-order, 2026-11-23)
 
 ## Machines and materials
 

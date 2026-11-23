@@ -129,6 +129,26 @@ class RecipeInputsTest {
     }
 
     @Test
+    void anInputSeveralItemsCanPaySpendsThemInItsOwnOrder() {
+        // The plate tag lists our Plate before Create's sheets; here iron stands for the Plate and gold for a brass sheet.
+        SizedIngredient plate = new SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT), 3);
+        List<ItemStack> slots = inventory(new ItemStack(Items.GOLD_INGOT, 4), new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.STONE, 9),
+                new ItemStack(Items.IRON_INGOT, 1));
+        RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(plate));
+        assertNotNull(plan);
+        assertEquals(java.util.Map.of(1, 1, 3, 1, 0, 1), plan.slots(), "both iron first, in slot order, then one gold");
+        assertEquals(List.of(Items.IRON_INGOT, Items.IRON_INGOT, Items.GOLD_INGOT), plan.items().stream().map(ItemStack::getItem).toList());
+    }
+
+    @Test
+    void anInputOneItemPaysStillTakesTheFirstSlot() {
+        List<ItemStack> slots = inventory(new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.IRON_INGOT, 5));
+        RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(SizedIngredient.of(Items.IRON_INGOT, 2)));
+        assertNotNull(plan);
+        assertEquals(java.util.Map.of(0, 1, 1, 1), plan.slots());
+    }
+
+    @Test
     void heldCountsEverySlot() {
         List<ItemStack> slots = inventory(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.STONE, 5), new ItemStack(Items.IRON_INGOT, 4));
         assertEquals(6, RecipeInputs.held(slots, SizedIngredient.of(Items.IRON_INGOT, 9)));
