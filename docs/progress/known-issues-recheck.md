@@ -1,0 +1,20 @@
+## The seven "(not rechecked)" known issues read against today's code (2026-11-23, `known-issues-recheck`)
+First step of the known-issues sweep of `docs/known-issues.md` (the owner's ask of 2026-11-22, "planned and waiting" in `HANDOFF.md`; the Omen said go on 2026-11-23, with rechecks and docs first and no player-visible fix built without the owner). Nothing in the game changed.
+
+Seven lines had been written in play between 2026-11-07 and 2026-11-13 and never checked against the code ("not rechecked"). Each was read against the code at `1c04e0ff9` by a read-only agent that was asked what the code does, not whether the line is right, and five of its cited places were read again here (`OrbitCamera.onCameraAngles`, `CraftTurn.LEAD_TICKS`, `TowedRocks`'s removal listener, `holdAgain`'s two early returns, `HudKeepOut.label`). Result: **none is gone**, so no line was deleted.
+
+- **Still so, four lines (and four of the tug line's five claims):** Free Look turns about the world's up and works on foot and on a deck; the roll keys add to the mouse's turn and only the mouse is refused past the three-tick lead; the main engines still open in proportion at a full pitch request; the tug's portal, unload, set-down and rock-name claims; and the label that avoids only claimed boxes with nothing claiming Create's goggles box (that one may be rarer since Jade's box stopped dropping mid-screen on 2026-11-21).
+- **The code does not show it, two lines and the tug's fifth claim:** the Mech that went 29 blocks along the world's up leaving a cube's east face (one path gives world-up thrust: `SHIP_VIEW_ROLL` off), the scene ship that kept rolling with the RCS lock on (no path asks for roll the same way as the spin), and how Sable treats a joint with one side unloaded. Each needs a run to settle, not a read.
+- **What changed in the file:** each of the seven lines now says "checked 2026-11-23" with what the code showed, and its origin tag is kept as it was; the legend says none is left "not rechecked". No line was added or deleted.
+
+Seen to fail: nothing to fail, docs only (the facts above were read in the code named in each line, and five of the agent's citations were read again).
+
+Client look: not applicable, nothing built. The two lines that need a run (the east-face jump, the rolling scene ship) and the goggles labels need a test client.
+
+## Ideas for the owner
+The agent's recommendations, none built (each changes what a player sees or how a tug keeps its rock; the owner's to place):
+- (t1123b-roll-keys-lead) **The roll keys go through the same `CraftTurn` lead check as the mouse.** Why: a big body's roll keys and mouse together can turn the view at about twice the rate the body follows, until the mouse is refused; one check would keep both inside the three-tick lead (the known issue "In a big body the roll keys add to the mouse's turn").
+- (t1123b-tug-keeps-rock) **A tug and a clamp keep their rock across an unload, or check Sable's storage in `holdAgain`, and a tug whose ship is not there lets the rock go as lost.** Why: today a rock removed for good while its tug or clamp is unloaded is not heard, and a tug whose ship is set down waits for ever (two lines of the asteroid tug known issue).
+- (t1123b-goggles-claim) **`GogglesFit` claims an estimated goggles box for labels while the goggles layer draws** (`HudKeepOut.claimForLabels`, the readout's `TYPICAL_WIDTH`). Why: it would close the known issue of a label landing on the goggles readout without touching Create.
+- (t1123b-rock-name-clear) **A block placed on a rock ship that is not a rock clears the rock name** (`RockJoints.ROCK_NAME`). Why: a ship built onto a let-go or kept rock keeps the rock's name, so a tug could take it.
+- (t1123b-ki-stale-lines) **A script listing, for each known-issues line with a date, the commits since that date that touched the files it names.** Why: the rest of the sweep is about 290 lines checked on 2026-11-19 or earlier; the script says which ones the code has moved under since, so a read goes to those first. Not built: a new tool wants the owner's yes.
