@@ -1296,6 +1296,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.dust_full", "%s / %s dust held");
         add("objective.void_reclaimer.blocks", "%s / %s blocks placed");
         add("objective.void_reclaimer.dyson", "Dyson Sphere tier %s of %s");
+        add("objective.void_reclaimer.dyson_satellites", "%3$s / %4$s satellites (tier %2$s)");
+        add("objective.void_reclaimer.dyson_satellite", "%3$s / %4$s satellite (tier %2$s)");
+        add("objective.void_reclaimer.dyson_trusses", "%3$s / %4$s truss modules (tier %2$s)");
+        add("objective.void_reclaimer.dyson_truss", "%3$s / %4$s truss module (tier %2$s)");
         add("objective.void_reclaimer.item_made", "%s made");
         add("objective.void_reclaimer.item_to_make", "Make %s");
         add("objective.void_reclaimer.items", "%s of %s items made");
@@ -2766,12 +2770,21 @@ public final class ModLangProvider extends LanguageProvider {
         if (description == null) {
             throw new IllegalStateException(id + " has no Replicator description to show under its name");
         }
-        blockLine(id, description);
+        // No pane key: the description already is what the Replicator's box shows for it, and saying it twice would be noise.
+        add("block.void_reclaimer." + id + ".tooltip", description);
     }
 
-    /** The gray line under a block item's name, for a block whose Replicator description does not read as one (a batch, too long). */
+    /**
+     * The gray line under a block item's name, for a block whose Replicator description does not read as one (a batch, too long). The same
+     * text is the Replicator's line saying what one placed block is ({@code WhatItIs.key}), shown first in the detail box
+     * for a block that has a Replicator description, so the two can't drift apart. A block with no Replicator description has no recipe
+     * there to show it on, and so no such key.
+     */
     private void blockLine(String id, String text) {
         add("block.void_reclaimer." + id + ".tooltip", text);
+        if (said.containsKey("replicator.void_reclaimer.description." + id)) {
+            add(com.voidreclaimer.replicator.WhatItIs.key(VoidReclaimer.id(id)), text);
+        }
     }
 
     /**

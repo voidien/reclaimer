@@ -2,8 +2,11 @@ package com.voidreclaimer.replicator;
 
 import com.voidreclaimer.api.milestone.MilestoneContext;
 import com.voidreclaimer.api.milestone.MilestoneCriterion;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.dyson.DysonTiers;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -36,8 +39,16 @@ public final class MilestoneProgress {
      * out: the Objectives panel only shows a milestone once those are reached.
      */
     public static List<Part> parts(MilestoneCriterion criterion, MilestoneContext context, Names names) {
+        return parts(criterion, context, names, null);
+    }
+
+    /**
+     * The same, with the Dyson Sphere's counts when the caller knows them: a tier's part then counts launches, "1 / 51 satellites (tier 2)", and
+     * its share is the launches' (n1123d-objective-bar-launches). With none it counts tiers, as a context alone can.
+     */
+    public static List<Part> parts(MilestoneCriterion criterion, MilestoneContext context, Names names, @Nullable DysonSphereData dyson) {
         List<Part> parts = new ArrayList<>();
-        collect(criterion, context, names, parts);
+        collect(criterion, context, names, dyson, parts);
         return parts;
     }
 
@@ -63,17 +74,31 @@ public final class MilestoneProgress {
         return parts.isEmpty() ? Component.empty() : parts.get(0).line();
     }
 
-    private static void collect(MilestoneCriterion criterion, MilestoneContext context, Names names, List<Part> parts) {
+    private static void collect(MilestoneCriterion criterion, MilestoneContext context, Names names, @Nullable DysonSphereData dyson, List<Part> parts) {
         if (criterion instanceof MilestoneCriteria.AllOf all) {
             for (MilestoneCriterion part : all.criteria()) {
-                collect(part, context, names, parts);
+                collect(part, context, names, dyson, parts);
             }
             return;
         }
         if (criterion instanceof MilestoneCriteria.MilestoneReached) {
             return;
         }
+        if (dyson != null && criterion instanceof MilestoneCriteria.DysonTier tier) {
+            parts.add(dysonPart(tier.tier(), context.dysonTier(), dyson));
+            return;
+        }
         parts.add(part(criterion, context, names));
+    }
+
+    /** A Dyson tier counted in launches: the tier reached is all of it, whatever got it there (trusses take over from satellites). */
+    private static Part dysonPart(int asked, int tierNow, DysonSphereData dyson) {
+        DysonTiers.Toward toward = DysonTiers.toward(asked, dyson.satellites(), dyson.trusses(), dyson.latticeStart(), dyson.shellTotal());
+        boolean met = tierNow >= asked;
+        long have = met ? toward.need() : toward.have();
+        boolean one = toward.need() == 1;
+        String name = toward.trusses() ? one ? "dyson_truss" : "dyson_trusses" : one ? "dyson_satellite" : "dyson_satellites";
+        return new Part(met ? 1f : toward.share(), key(name, Math.min(tierNow, asked), asked, have, toward.need()));
     }
 
     private static Part part(MilestoneCriterion criterion, MilestoneContext context, Names names) {
