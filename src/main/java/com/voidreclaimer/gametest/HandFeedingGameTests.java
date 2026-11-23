@@ -64,6 +64,49 @@ public class HandFeedingGameTests {
         });
     }
 
+    /**
+     * A click with an item on a Basin's filter slot sets Create's filter and the player is told (n1123c-filter-slot-hint): the real
+     * click is noted before Create takes it, the next tick tells once, a click that changes nothing tells nothing, and a filter that is
+     * cleared tells nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClickThatSetsAFilterIsTold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(686_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, AllBlocks.BASIN.getDefaultState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+            var filter = com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(level, pos,
+                    com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE);
+            helper.assertTrue(filter != null, "Create's Basin has no filter any more");
+            var slot = filter.getSlotPositioning();
+            if (slot instanceof com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform.Sided sided) {
+                sided.fromSide(Direction.NORTH);
+            }
+            Vec3 at = Vec3.atLowerCornerOf(pos).add(slot.getLocalOffset(level, pos, level.getBlockState(pos)));
+            ItemStack held = new ItemStack(Items.IRON_NUGGET, 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.NORTH, pos, false));
+            helper.assertTrue(filter.getFilter(Direction.NORTH).is(Items.IRON_NUGGET) && player.getMainHandItem().getCount() == 5,
+                    "a click on the Basin's filter slot at " + at + " left the filter " + filter.getFilter(Direction.NORTH) + " and the hand "
+                            + player.getMainHandItem() + " (want the nugget as the filter and all 5 kept)");
+            helper.assertTrue(com.voidreclaimer.machine.FilterHint.told(player), "the click that set the filter told nothing");
+            helper.assertTrue(!com.voidreclaimer.machine.FilterHint.told(player), "it told twice");
+
+            player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.NORTH, pos, false));
+            helper.assertTrue(!com.voidreclaimer.machine.FilterHint.told(player), "a click that left the filter as it was told of a filter set");
+
+            helper.assertTrue(com.voidreclaimer.machine.FilterHint.watch(player, pos, Direction.NORTH), "the Basin's filter was not watched");
+            filter.setFilter(ItemStack.EMPTY);
+            helper.assertTrue(!com.voidreclaimer.machine.FilterHint.told(player), "a filter that was cleared told of a filter set");
+            helper.assertTrue(!com.voidreclaimer.machine.FilterHint.watch(player, pos.above(3), Direction.NORTH), "empty space was watched for a filter");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** A pack's own block joins by the tag: the test pack names the Dropper, and a Dispenser beside it, in no tag, is not fed. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPackBlockInTheTagIsFedByClickToo(GameTestHelper helper) {

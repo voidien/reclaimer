@@ -187,10 +187,31 @@ class PageScript(unittest.TestCase):
             path = os.path.join(tmp, 'art.html')
             with open(path, 'w') as f:
                 f.write(text)
-            run = subprocess.run(['node', os.path.join(HERE, 'art_page_dom.js'), path], capture_output=True, text=True, timeout=60)
+            cls.drawn = cls.run_page(path)
+            # A reader's earlier ticks, kept in localStorage: an icon, a model and an animation, from sections the page runs.
+            runs = {g['name'] for g in page.sections(page.table(cls.rows)) if g['run']}
+            pickable = [d for d in page.table(cls.rows) if d['kd'] and d['g'] in runs]
+            cls.ticked = []
+            for kind in ('image', '3d', 'anim'):
+                row = next((d for d in pickable if kind in d['kd'] and d not in cls.ticked), None)
+                if row:
+                    cls.ticked.append(row)
+            cls.picked = cls.run_page(path, {'artSel': [d['k'] for d in cls.ticked]})
+
+    @staticmethod
+    def run_page(path, storage=None):
+        """What the page script draws in node, as (label, command) pairs; `storage` seeds localStorage as a reader's earlier ticks would."""
+        args = ['node', os.path.join(HERE, 'art_page_dom.js'), path]
+        with tempfile.TemporaryDirectory() as tmp:
+            if storage is not None:
+                seed = os.path.join(tmp, 'storage.json')
+                with open(seed, 'w') as f:
+                    json.dump(storage, f)
+                args.append(seed)
+            run = subprocess.run(args, capture_output=True, text=True, timeout=60)
         if run.returncode != 0:
             raise AssertionError('the page script failed in node: ' + run.stderr[-800:])
-        cls.drawn = [tuple(c) for c in json.loads(run.stdout)['commands']]
+        return [tuple(c) for c in json.loads(run.stdout)['commands']]
 
     def test_every_command_the_page_draws_picks_the_number_of_rows_it_says(self):
         jobs = [d for d in page.table(self.rows) if d['kd']]
@@ -205,6 +226,23 @@ class PageScript(unittest.TestCase):
                 self.assertEqual(sum(1 for d in jobs if page.needs(d['s'])), got, command)
             else:
                 self.assertEqual(len(jobs), got, command)
+
+    def test_rows_ticked_before_get_one_command_a_kind_that_picks_exactly_those_rows(self):
+        self.assertTrue(self.ticked, 'no row to tick')
+        commands = [c for label, c in self.picked if ' --asset ' in c]
+        kinds = {shlex.split(c)[shlex.split(c).index('--method') + 1]: c for c in commands}
+        self.assertEqual(len(commands), len(kinds), 'two commands for one kind: %s' % commands)
+        wanted = {kind for d in self.ticked for kind in d['kd']}
+        self.assertEqual(wanted, set(kinds), 'a command for each kind the ticked rows have, and for no other')
+        for kind, command in kinds.items():
+            self.assertEqual({d['k'] for d in self.ticked if kind in d['kd']}, page.selection(self.rows, command), command)
+            words = shlex.split(command)
+            self.assertEqual({d['k'] for d in self.ticked if kind in d['kd']}, {w for f, w in zip(words, words[1:]) if f == '--asset'}, 'the rows named, not only the rows run: ' + command)
+            # An icon is priced by itself; a model or an animation brings the model style along.
+            self.assertEqual(kind != 'image', ' --model-style ' in command, command)
+
+    def test_nothing_ticked_draws_no_picked_rows_command(self):
+        self.assertFalse([c for _, c in self.drawn if ' --asset ' in c], 'the page drew a picked-rows command with nothing ticked')
 
     def test_the_page_draws_the_whole_list_commands_and_both_of_each_section_it_runs(self):
         commands = [c for _, c in self.drawn]

@@ -1075,6 +1075,19 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return lines;
     }
 
+    /** "Brass Sheet" for an input of one, "1 Plate, 2 Brass Sheet" for more. */
+    private static Component takesWhich(List<ItemStack> taken, int needed) {
+        net.minecraft.network.chat.MutableComponent names = Component.empty();
+        for (int i = 0; i < taken.size(); i++) {
+            if (i > 0) {
+                names.append(", ");
+            }
+            ItemStack stack = taken.get(i);
+            names.append(needed == 1 ? stack.getHoverName() : Component.translatable("screen.void_reclaimer.fabricator.takes_which.some", stack.getCount(), stack.getHoverName()));
+        }
+        return names;
+    }
+
     /** A row's tooltip: what it makes and takes, what's missing, and what a click does. */
     private List<Component> tooltip(RecipeHolder<?> holder, boolean can) {
         List<Component> lines = new ArrayList<>();
@@ -1086,7 +1099,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
         List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, storageSlots, own)
                 : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, storageSlots, crafting) : List.of();
-        for (Fabricator.Need need : needs) {
+        List<List<ItemStack>> takes = own != null ? Fabricator.ownTakes(inventory, storageSlots, own) : List.of();
+        for (int at = 0; at < needs.size(); at++) {
+            Fabricator.Need need = needs.get(at);
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
             // What the body holds, and what the storage does beside it: "3 (+12 in storage)".
@@ -1094,7 +1109,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             Component have = need.inStorage() > 0 && menu.far() == null
                     ? Component.translatable("screen.void_reclaimer.fabricator.in_storage", need.inBody(), need.inStorage())
                     : Component.literal(Integer.toString(need.held()));
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, have).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
+            // An input a tag pays reads as the tag's first item: say which items it will really take when any is another.
+            List<ItemStack> standIns = at < takes.size() ? Fabricator.standIns(need.ingredient(), takes.get(at)) : List.of();
+            Component line = standIns.isEmpty() ? Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, have)
+                    : Component.translatable("screen.void_reclaimer.fabricator.takes_which", need.needed(), what, takesWhich(standIns, need.needed()), have);
+            lines.add(line.copy().withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
         }
         if (own != null) {
             var access = minecraft.level.registryAccess();

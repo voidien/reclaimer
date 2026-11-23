@@ -1,5 +1,6 @@
 package com.voidreclaimer.replicator;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -127,6 +128,43 @@ class ObjectivesTest {
             assertTrue(Milestones.BUILTIN.get(play.get(i - 1)).order() < Milestones.BUILTIN.get(play.get(i)).order(),
                     play.get(i - 1).location() + " before " + play.get(i).location());
         }
+    }
+
+    private static MilestoneContext atTier(int tier) {
+        return new MilestoneContext(DustData.EMPTY, DustData.EMPTY, 0, 100f, tier, Set.of(), Set.of(), 0, false, Map.of(), false, Set.of());
+    }
+
+    @Test
+    void aDysonTierCountsLaunchesWhenTheSpheresCountsAreKnown() {
+        var sphere = new com.voidreclaimer.dyson.DysonSphereData(1, 0, 50, 2000);
+        var two = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(2), atTier(1), NAMES, sphere);
+        assertEquals("objective.void_reclaimer.dyson_satellites", key(two.get(0).line()));
+        assertArrayEquals(new Object[] {1, 2, 1L, 51L}, args(two.get(0).line()), "1 / 51 satellites (tier 2)");
+        assertEquals(1f / 51f, MilestoneProgress.share(two), 1.0e-6f, "the bar is the launches', not half");
+
+        var one = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(1), atTier(0), NAMES, new com.voidreclaimer.dyson.DysonSphereData(0, 0, 50, 2000));
+        assertEquals("objective.void_reclaimer.dyson_satellite", key(one.get(0).line()), "one satellite is not 'satellites'");
+        assertArrayEquals(new Object[] {0, 1, 0L, 1L}, args(one.get(0).line()));
+
+        var three = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(3), atTier(2), NAMES, new com.voidreclaimer.dyson.DysonSphereData(51, 12, 50, 2000));
+        assertEquals("objective.void_reclaimer.dyson_trusses", key(three.get(0).line()));
+        assertArrayEquals(new Object[] {2, 3, 12L, 50L}, args(three.get(0).line()), "12 / 50 truss modules (tier 3)");
+        assertEquals(12f / 50f, MilestoneProgress.share(three), 1.0e-6f);
+    }
+
+    @Test
+    void aDysonTierAlreadyReachedIsAllOfItHoweverItWasReached() {
+        // Trusses take over from satellites: tier 3 with no satellite up has reached tier 1 all the same.
+        var one = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(1), atTier(3), NAMES, new com.voidreclaimer.dyson.DysonSphereData(0, 60, 50, 2000));
+        assertEquals(1f, MilestoneProgress.share(one), 0f);
+        assertArrayEquals(new Object[] {1, 1, 1L, 1L}, args(one.get(0).line()));
+    }
+
+    @Test
+    void aDysonTierWithNoCountsStillCountsTiers() {
+        var two = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(2), atTier(1), NAMES);
+        assertEquals("objective.void_reclaimer.dyson", key(two.get(0).line()));
+        assertEquals(0.5f, MilestoneProgress.share(two), 1.0e-6f);
     }
 
     @Test
