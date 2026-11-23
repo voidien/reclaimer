@@ -65,22 +65,44 @@ public final class RecipeInputs {
         Map<Integer, Integer> slots = new LinkedHashMap<>();
         List<ItemStack> items = new ArrayList<>();
         for (SizedIngredient input : inputs) {
-            int needed = input.count();
-            for (int slot : payers(inventory, spare, input, first)) {
-                if (needed <= 0) {
-                    break;
-                }
-                int taken = Math.min(needed, spare[slot]);
-                spare[slot] -= taken;
-                needed -= taken;
-                slots.merge(slot, taken, Integer::sum);
-                items.add(inventory.get(slot).copyWithCount(taken));
-            }
-            if (needed > 0) {
+            if (pay(inventory, spare, input, first, slots, items) > 0) {
                 return null;
             }
         }
         return new Plan(slots, items);
+    }
+
+    /**
+     * What each of {@code inputs} would take from {@code inventory}, one list for each input in the order given: the stacks
+     * {@link #plan(List, List, int)} spends for it, paid one input after another as it pays them, and as far as they go for an input
+     * that is short (a plan would be null then). For a screen to name what a tagged input will take before it is spent (the owner's
+     * yes of 2026-11-23, row n1123d-pay-says-which). Changes nothing.
+     */
+    public static List<List<ItemStack>> shares(List<ItemStack> inventory, List<SizedIngredient> inputs, int first) {
+        int[] spare = inventory.stream().mapToInt(ItemStack::getCount).toArray();
+        List<List<ItemStack>> shares = new ArrayList<>();
+        for (SizedIngredient input : inputs) {
+            List<ItemStack> items = new ArrayList<>();
+            pay(inventory, spare, input, first, new LinkedHashMap<>(), items);
+            shares.add(items);
+        }
+        return shares;
+    }
+
+    /** Pays one input from what is {@code spare}, noting the slots and the stacks taken; returns how many it is still short of. */
+    private static int pay(List<ItemStack> inventory, int[] spare, SizedIngredient input, int first, Map<Integer, Integer> slots, List<ItemStack> items) {
+        int needed = input.count();
+        for (int slot : payers(inventory, spare, input, first)) {
+            if (needed <= 0) {
+                break;
+            }
+            int taken = Math.min(needed, spare[slot]);
+            spare[slot] -= taken;
+            needed -= taken;
+            slots.merge(slot, taken, Integer::sum);
+            items.add(inventory.get(slot).copyWithCount(taken));
+        }
+        return needed;
     }
 
     /**
