@@ -11,6 +11,18 @@ public final class SolarOutput {
 
     private SolarOutput() {}
 
+    /**
+     * How much vanilla darkens the sky at a time of day with no rain and no thunder, 0 at noon to 11 at midnight: its own sum
+     * ({@code Level.updateSkyBrightness}) with both left out. Deep space reads its sun by this (the owner's answer of 2026-11-23,
+     * n1123h-space-rain-sun): vanilla's weather runs there unseen, and a storm took a fifth off every panel and tracker.
+     *
+     * @param timeOfDay the level's time of day, 0 to 1 ({@code Level.getTimeOfDay})
+     */
+    public static int clearSkyDarken(float timeOfDay) {
+        double sun = 0.5 + 2.0 * net.minecraft.util.Mth.clamp((double) net.minecraft.util.Mth.cos(timeOfDay * (float) (Math.PI * 2)), -0.25, 0.25);
+        return (int) ((1.0 - sun) * 11.0);
+    }
+
     /** The share of full output, 0 to 1, for an effective sky light of 0 to 15. */
     public static float share(int skyLight) {
         return Math.max(0, Math.min(FULL_SKY_LIGHT, skyLight)) / (float) FULL_SKY_LIGHT;
