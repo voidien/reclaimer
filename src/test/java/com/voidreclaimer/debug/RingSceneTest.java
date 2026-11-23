@@ -14,14 +14,17 @@ import org.junit.jupiter.api.Test;
 
 /** The ring scene's numbers: the ring is one piece, its spin is normal gravity on its floor, and that is fast enough to be swept. */
 class RingSceneTest {
-    private static final int EDGE = RingScene.RADIUS + RingScene.THICK + 2;
-
     private static Set<Long> cells() {
+        return cells(RingScene.Size.RING);
+    }
+
+    private static Set<Long> cells(RingScene.Size size) {
+        int edge = size.radius() + RingScene.THICK + 2;
         Set<Long> cells = new HashSet<>();
-        for (int x = -EDGE; x <= EDGE; x++) {
+        for (int x = -edge; x <= edge; x++) {
             for (int y = -RingScene.HALF - 1; y <= RingScene.HALF + 1; y++) {
-                for (int z = -EDGE; z <= EDGE; z++) {
-                    if (RingScene.wall(x, y, z)) {
+                for (int z = -edge; z <= edge; z++) {
+                    if (RingScene.wall(size, x, y, z)) {
                         cells.add(key(x, y, z));
                     }
                 }
@@ -37,10 +40,25 @@ class RingSceneTest {
     @Test
     void theRingIsOnePieceThatTheAssemblyGathersWhole() {
         Set<Long> cells = cells();
+        assertEquals(cells.size(), reached(cells, RingScene.Size.RING), "every block of the wall touches the rest by a face, or the ring would be assembled in pieces");
+        assertTrue(cells.size() > 2000, "a ring of " + cells.size() + " blocks is too small to be worth reading");
+        assertTrue(cells.size() < 3900, "a ring of " + cells.size() + " blocks does not fit the 4000 the assembly gathers with the clamps and the vessels");
+    }
+
+    @Test
+    void theBigRingIsOnePieceThatTheRaisedCapGathersWholeAndTheOldCapDoesNot() {
+        Set<Long> cells = cells(RingScene.Size.BIG);
+        assertEquals(cells.size(), reached(cells, RingScene.Size.BIG), "every block of the big ring's wall touches the rest by a face");
+        assertTrue(cells.size() > RingScene.Size.RING.blocks(), "a big ring of " + cells.size() + " blocks fits the old cap of " + RingScene.Size.RING.blocks() + ": the cap needed no raising");
+        assertTrue(cells.size() + RingScene.SIDES.length < RingScene.Size.BIG.blocks(), "the big ring's " + cells.size() + " blocks and its clamps do not fit the cap of " + RingScene.Size.BIG.blocks());
+    }
+
+    /** How many of {@code cells} are reached from the wall's block at the east, by faces. */
+    private static int reached(Set<Long> cells, RingScene.Size size) {
         Set<Long> seen = new HashSet<>();
         ArrayDeque<int[]> next = new ArrayDeque<>();
-        next.add(new int[] {RingScene.RADIUS, 0, 0});
-        seen.add(key(RingScene.RADIUS, 0, 0));
+        next.add(new int[] {size.radius(), 0, 0});
+        seen.add(key(size.radius(), 0, 0));
         int[][] faces = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         while (!next.isEmpty()) {
             int[] at = next.poll();
@@ -53,9 +71,7 @@ class RingSceneTest {
                 }
             }
         }
-        assertEquals(cells.size(), seen.size(), "every block of the wall touches the rest by a face, or the ring would be assembled in pieces");
-        assertTrue(cells.size() > 2000, "a ring of " + cells.size() + " blocks is too small to be worth reading");
-        assertTrue(cells.size() < 3900, "a ring of " + cells.size() + " blocks does not fit the 4000 the assembly gathers with the clamps and the vessels");
+        return seen.size();
     }
 
     @Test
@@ -87,6 +103,41 @@ class RingSceneTest {
         // The wall's own outside does a little more, and not twice as much.
         double outside = RingScene.SPIN * (RingScene.RADIUS + RingScene.THICK) / 40.0;
         assertTrue(outside > step && outside < 2.0 * step);
+    }
+
+    @Test
+    void theBigRingsClampsAndKeelsStandOutsideItsWall() {
+        RingScene.Size size = RingScene.Size.BIG;
+        for (var side : RingScene.SIDES) {
+            int clamp = size.radius() + RingScene.THICK;
+            assertFalse(RingScene.wall(size, side.getStepX() * clamp, 0, side.getStepZ() * clamp), "the clamp's place is free at " + side);
+            assertTrue(RingScene.wall(size, side.getStepX() * (clamp - 1), 0, side.getStepZ() * (clamp - 1)), "the wall's outermost block is under it at " + side);
+            for (int along = -2; along <= 2; along++) {
+                int x = side.getStepX() * size.keel() + side.getStepZ() * along;
+                int z = side.getStepZ() * size.keel() - side.getStepX() * along;
+                assertFalse(RingScene.wall(size, x, 0, z), "the keel's block at " + x + ", " + z + " is outside the wall");
+            }
+        }
+        assertEquals(RingScene.KEEL, RingScene.Size.RING.keel(), "the ring's own keel is the old constant");
+    }
+
+    @Test
+    void theBigRingTurnsSlowerAndItsFloorGoesFasterAtNormalGravity() {
+        RingScene.Size size = RingScene.Size.BIG;
+        Vec3 pull = SpinGravity.pull(new Vec3(0.0, size.spin(), 0.0), Vec3.ZERO, new Vec3(size.radius(), 0.0, 0.0), 0.0);
+        assertEquals(GravityField.NORMAL, pull.length(), 1.0E-9, "the big floor's pull at its spin: " + pull);
+        assertTrue(size.spin() < RingScene.SPIN, "a bigger ring turns slower for the same gravity: " + size.spin() + " against " + RingScene.SPIN);
+        assertTrue(size.floorSpeed() > RingScene.floorSpeed(), "its floor goes faster: " + size.floorSpeed() + " against " + RingScene.floorSpeed());
+        assertEquals(RingScene.SPIN, RingScene.Size.RING.spin(), 1.0E-12, "the ring's own spin is the old constant");
+        assertEquals(RingScene.floorSpeed(), RingScene.Size.RING.floorSpeed(), 1.0E-12);
+    }
+
+    @Test
+    void theTwoSizesHaveTheirOwnSceneNamesAndSpots() {
+        assertEquals("ring", RingScene.Size.RING.id());
+        assertEquals("bigring", RingScene.Size.BIG.id());
+        assertEquals(TestScenes.Scene.BIGRING.id(), RingScene.Size.BIG.id(), "the scene and the size say the same name");
+        assertFalse(TestScenes.origin(TestScenes.Scene.RING).equals(TestScenes.origin(TestScenes.Scene.BIGRING)));
     }
 
     @Test
