@@ -7,6 +7,30 @@ import org.junit.jupiter.api.Test;
 
 class CutLinesTest {
     @Test
+    void theLineSayingWhatABlockIsTakesWhatItNeedsAndTheDescriptionShowsOnlyInTwoLinesOrMore() {
+        assertEquals(new CutLines.Share(4, 0), CutLines.share(5, 4, 4), "five lines: one left is a stub that says the same words, so none");
+        assertEquals(new CutLines.Share(2, 3), CutLines.share(5, 2, 4), "a short line leaves the description three");
+        assertEquals(new CutLines.Share(3, 0), CutLines.share(3, 4, 2), "a recipe that takes items: the line fills the box");
+        assertEquals(new CutLines.Share(2, 0), CutLines.share(2, 4, 4), "a price note took a line: two left, both the line's");
+        assertEquals(new CutLines.Share(2, 2), CutLines.share(6, 2, 2));
+    }
+
+    @Test
+    void theDescriptionKeepsTheRoomWhenOnlyOneLineIsLeftOfTheBox() {
+        assertEquals(new CutLines.Share(0, 1), CutLines.share(1, 4, 4), "one line of room: the description keeps it, as before the first existed");
+        assertEquals(new CutLines.Share(0, 0), CutLines.share(0, 4, 4));
+        assertEquals(new CutLines.Share(0, 0), CutLines.share(-1, 4, 4), "a box whose lines went to other text");
+    }
+
+    @Test
+    void withNoDescriptionTheFirstTakesWhatItNeedsOfTheRoom() {
+        assertEquals(new CutLines.Share(4, 0), CutLines.share(5, 4, 0));
+        assertEquals(new CutLines.Share(5, 0), CutLines.share(5, 9, 0));
+        assertEquals(new CutLines.Share(1, 0), CutLines.share(1, 4, 0));
+        assertEquals(new CutLines.Share(0, 0), CutLines.share(0, 4, 0));
+    }
+
+    @Test
     void aTextThatFitsIsShownWholeAndNotCut() {
         assertEquals(new CutLines(2, false), CutLines.of(2, 3));
         assertEquals(new CutLines(3, false), CutLines.of(3, 3));

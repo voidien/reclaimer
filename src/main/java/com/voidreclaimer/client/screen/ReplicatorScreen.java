@@ -724,6 +724,25 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     /**
+     * The line saying what one placed block is, for a recipe whose first result is a block item of a namespace that has one
+     * ({@link com.voidreclaimer.replicator.WhatItIs#key}), else null. Lang only; a recipe's own {@code description} is not touched.
+     */
+    @Nullable
+    private Component whatItIs(RecipeHolder<ReplicatorRecipe> holder) {
+        ItemStack result = holder.value().result();
+        if (!(result.getItem() instanceof net.minecraft.world.item.BlockItem)) {
+            return null;
+        }
+        String key = com.voidreclaimer.replicator.WhatItIs.key(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()));
+        return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : null;
+    }
+
+    /** How many lines {@code text} wraps to in the detail box. */
+    private int lineCount(Component text) {
+        return font.getSplitter().splitLines(text, LIST_WIDTH - 12, Style.EMPTY).size();
+    }
+
+    /**
      * The selected recipe's name and description in the box under the list. A text longer than its lines ends in an ellipsis
      * ({@link CutLines}); returns the whole of the cut text under the mouse, for the tooltip, or null.
      */
@@ -766,7 +785,26 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             room -= cut.shown();
         }
         Component text = description(selected);
-        if (text != null && over(drawCut(graphics, text, x, y, room, Kit.TEXT), x, y, mouseX, mouseY)) {
+        Component what = whatItIs(selected);
+        int colour = Kit.TEXT;
+        if (what != null) {
+            // A block: the line saying what one placed block is comes first and takes the lines it needs; the description (what a craft
+            // makes, the design row's tooltip too) is dim under it, and only when two lines or more are left (CutLines.share).
+            CutLines.Share share = CutLines.share(room, lineCount(what), text == null ? 0 : lineCount(text));
+            if (share.first() > 0) {
+                CutLines cut = drawCut(graphics, what, x, y, share.first(), Kit.TEXT);
+                if (over(cut, x, y, mouseX, mouseY)) {
+                    hover = what;
+                }
+                y += cut.shown() * 9;
+                room -= cut.shown();
+                colour = Kit.DIM;
+                if (share.second() == 0) {
+                    text = null;
+                }
+            }
+        }
+        if (text != null && over(drawCut(graphics, text, x, y, room, colour), x, y, mouseX, mouseY)) {
             hover = text;
         }
         // What the job takes from the inventory, with how many are held: red when short.

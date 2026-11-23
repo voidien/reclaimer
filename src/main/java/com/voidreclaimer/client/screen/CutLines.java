@@ -10,6 +10,25 @@ public record CutLines(int shown, boolean cut) {
         return new CutLines(shown, shown < lines);
     }
 
+    /** How many lines each of two texts in one box takes ({@link #share}). */
+    public record Share(int first, int second) {}
+
+    /**
+     * How the Replicator's detail box shares {@code room} lines between the line saying what a block is (first, {@code firstLines} long once
+     * wrapped) and the recipe's description (second): the first takes what it needs of the room, and the second what is left, but only when
+     * that is two lines or more, since one cut line of it beside the first says the same words twice (the design's row has the whole
+     * description in its tooltip). With less than two lines of room, as when a reason or a price note has taken the rest, the second keeps
+     * them: the box as it was before the first existed. Pure.
+     */
+    public static Share share(int room, int firstLines, int secondLines) {
+        if (secondLines > 0 && room < 2) {
+            return new Share(0, Math.max(0, Math.min(secondLines, room)));
+        }
+        int first = Math.max(0, Math.min(firstLines, room));
+        int second = Math.max(0, Math.min(secondLines, room - first));
+        return first > 0 && second < 2 ? new Share(first, 0) : new Share(first, second);
+    }
+
     /**
      * {@code text} cut to {@code room} pixels, as {@code width} measures a string: whole when it fits, else its longest start that fits with "..." after it
      * (the end of what is kept loses its spaces first). A room too small for the three dots gives "".
