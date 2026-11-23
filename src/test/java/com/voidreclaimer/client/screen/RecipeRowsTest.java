@@ -144,6 +144,14 @@ class RecipeRowsTest {
         assertEquals("Queue Dust Sensor in the Replicator. Part 5 of 5", english(RecipeRows.queue(4, 5, Component.literal("Dust Sensor"))));
     }
 
+    /** A kit is drawn as its first part, so the tooltip's last line names the kit and counts its parts; one part needs no name. */
+    @Test
+    void aKitInTheQueueRowIsNamedAsAKit() {
+        assertEquals("Click to queue in the Replicator", english(RecipeRows.queueHint(Component.literal("Frigate Keel"), 1)));
+        assertEquals("Click to queue the Frigate Core Kit: 3 parts", english(RecipeRows.queueHint(Component.literal("Frigate Core Kit"), 3)));
+        assertEquals("Queue Frigate Core Kit in the Replicator. Part 2 of 8", english(RecipeRows.queue(1, 8, Component.literal("Frigate Core Kit"))));
+    }
+
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */
     private static String english(Component text) {
         StringBuilder out = new StringBuilder();

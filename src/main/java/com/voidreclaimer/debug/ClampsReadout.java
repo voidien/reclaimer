@@ -4,6 +4,8 @@ import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.DockingClampBlock;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.DockingClampBlockEntity.Status;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,6 +15,8 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * {@code /void_reclaimer debug clamp} (idea i111): every Docking Clamp loaded in a level, nearest first, read as it is now: whether it sits on a ship,
@@ -30,10 +34,17 @@ public final class ClampsReadout {
      * @param holds          the docked vessel's name, "" when it has none, null when the clamp holds nothing
      * @param held           how many blocks it holds
      * @param heldInPlot     how many of them lie in its own ship's plot
+     * @param why            when the clamp answers "no visitor": how far off the nearest vessel is ({@link #why}), null when there is nothing to add
      */
     public record Row(@Nullable String ship, BlockPos at, String facing, double distance, boolean powered, boolean faceClear, Status status,
-                      @Nullable String holds, int held, int heldInPlot, boolean letsGoWithPower) {
+                      @Nullable String holds, int held, int heldInPlot, boolean letsGoWithPower, @Nullable String why) {
     }
+
+    /** How far off a vessel still gets a direction in {@link #why}: beyond it only the distance is said. */
+    static final double NEAR = 8.0;
+    /** The vessels looked at: a ship whose centre is further than this from the clamp's face is not searched (idea t1122b-clamp-no-visitor-why). */
+    private static final double SEARCH = 256.0;
+    static final String NO_OTHER_VESSEL = "no other vessel is loaded";
 
     public static List<String> lines(ServerLevel level, Vec3 from) {
         List<Row> rows = new ArrayList<>();
@@ -48,11 +59,79 @@ public final class ClampsReadout {
                 }
             }
             String name = ship == null ? null : ship.getName() == null ? "" : ship.getName();
+            Status status = clamp.keptRock() != null ? Status.KEPT : clamp.status();
             rows.add(new Row(name, at, clamp.getBlockState().getValue(DockingClampBlock.FACING).getName(), Ships.worldCentre(level, at).distanceTo(from),
-                    level.hasNeighborSignal(at), level.getBlockState(clamp.front()).isAir(), clamp.keptRock() != null ? Status.KEPT : clamp.status(), clamp.isDocked() ? clamp.dockedName() : null,
-                    held.size(), inPlot, clamp.letsGoWithPower()));
+                    level.hasNeighborSignal(at), level.getBlockState(clamp.front()).isAir(), status, clamp.isDocked() ? clamp.dockedName() : null,
+                    held.size(), inPlot, clamp.letsGoWithPower(), status == Status.NO_VISITOR ? whyNoVisitor(level, clamp, ship) : null));
         }
         return format(rows);
+    }
+
+    /**
+     * Where the nearest other vessel's nearest block lies from the cell in front of {@code clamp}, in the clamp's own ship's axes, said in words
+     * ({@link #why}); null when the clamp is on no ship. A clamp that answers "no visitor" says only that, and a vessel 0.7 of a block too high
+     * looks the same as none at all.
+     */
+    @Nullable
+    static String whyNoVisitor(ServerLevel level, DockingClampBlockEntity clamp, @Nullable ServerSubLevel station) {
+        if (station == null) {
+            return null;
+        }
+        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(clamp.front()));
+        ServerSubLevel nearest = null;
+        Vec3 nearestAt = null;
+        double best = Double.MAX_VALUE;
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (ship == station || ship.isRemoved() || ship.logicalPose().position().distance(point.x, point.y, point.z) > SEARCH) {
+                continue;
+            }
+            for (BlockPos block : StationAssembly.blocksOf(level, ship)) {
+                Vec3 world = ship.logicalPose().transformPosition(Vec3.atCenterOf(block));
+                double distance = world.distanceToSqr(point);
+                if (distance < best) {
+                    best = distance;
+                    nearest = ship;
+                    nearestAt = world;
+                }
+            }
+        }
+        if (nearest == null) {
+            return NO_OTHER_VESSEL;
+        }
+        Vector3d inStation = new Quaterniond(station.logicalPose().orientation()).conjugate().transform(
+                new Vector3d(nearestAt.x - point.x, nearestAt.y - point.y, nearestAt.z - point.z));
+        return why(nearest.getName(), inStation.x, inStation.y, inStation.z);
+    }
+
+    /**
+     * What the nearest vessel's nearest block is, from the cell in front of a clamp that found no visitor: its offset in the clamp's ship's
+     * axes (east, up and south being plus), in words, largest first, with the distance; only the distance beyond {@link #NEAR} blocks.
+     */
+    static String why(@Nullable String name, double east, double up, double south) {
+        String vessel = name == null || name.isBlank() ? "an unnamed vessel" : "\"" + name + "\"";
+        double away = Math.sqrt(east * east + up * up + south * south);
+        if (away > NEAR) {
+            return "the nearest vessel, " + vessel + ", is " + number(away) + " blocks off";
+        }
+        record Axis(double size, String word) {}
+        List<Axis> axes = new ArrayList<>(List.of(new Axis(Math.abs(east), east > 0 ? "east" : "west"), new Axis(Math.abs(up), up > 0 ? "above" : "below"),
+                new Axis(Math.abs(south), south > 0 ? "south" : "north")));
+        axes.sort(Comparator.<Axis>comparingDouble(Axis::size).reversed());
+        List<String> parts = new ArrayList<>();
+        String last = "";
+        for (Axis axis : axes) {
+            if (axis.size() >= 0.05) {
+                parts.add(number(axis.size()) + " " + axis.word());
+                last = axis.word();
+            }
+        }
+        // "0.7 above the cell", "2 south of the cell".
+        String where = parts.isEmpty() ? "in" : andList(parts) + (last.equals("above") || last.equals("below") ? "" : " of");
+        return "the nearest vessel, " + vessel + ", has a block " + where + " the cell in front of the clamp, " + number(away) + " blocks off";
+    }
+
+    private static String andList(List<String> parts) {
+        return parts.size() < 2 ? String.join("", parts) : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
     }
 
     /** The lines for {@code rows}, nearest first. */
@@ -75,7 +154,7 @@ public final class ClampsReadout {
         if (row.holds() == null) {
             // A kept rock is no docked vessel: the clamp holds it by a joint, as a ship of its own.
             return row.status() == Status.KEPT ? text.append(words(row.status())).toString()
-                    : text.append("empty (").append(words(row.status())).append(")").toString();
+                    : text.append("empty (").append(words(row.status())).append(row.why() == null ? "" : ": " + row.why()).append(")").toString();
         }
         text.append("holds ").append(row.holds().isBlank() ? "an unnamed vessel" : "\"" + row.holds() + "\"").append(", ")
                 .append(row.held()).append(row.held() == 1 ? " block" : " blocks");
