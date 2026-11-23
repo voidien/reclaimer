@@ -9,7 +9,7 @@ The owner's answer on the Running page: row `n1123d-payload-line-blueprint`, "Bu
 
 **Tests:** `PonderCatalogTest` (the scene and its structure are listed). The words are data: a fault in the lang provider (the fourth line cut short) was caught by the datagen check after a green baseline ("1 files differ in src/generated").
 
-CLIENTLOOK
+Client look: `/ponder` on the Swarm Satellite Payload, then D for the second scene, "Making Swarm Satellite Payloads on One Belt". The whole line is on screen and centred at the small scale, the belt's start at the right; the six lines come in turn and none is cut (the fifth's box reaches the right edge of a 1280-wide window, so the scale stays at 0.42); the green outline is on the frame's six machines and the blue on the payload's; the three click marks show the plate, the bucket and the sheet; the belt funnel draws as an arch over the belt's end against the Scaffold block.
 
 **Defaults taken alone:** the scene shows the line standing and turning, and nothing rides the belt (the two assembly scenes do the same); it shows one Solar Tracker for the first eight stations, where the playtest needed three, and says "a long row wants more than one" without a number, because stress is a config value; the ring is one Scaffold block, not a pad; no blueprint of the line was made (the answer was the scene alone).
 
