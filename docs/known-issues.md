@@ -176,6 +176,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Earth (`earth/`, `terraform/`)
 
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. Checked 2026-11-23, still so: the claim is a level attachment with no forced save (`Spires.claim`) and nothing in `terraform/` calls a save; when the first tower's chunk next loads `SpireBlockEntity.onLoad` takes the claim back (`aPulseHoldsItsSectorByASavedClaim`), but both towers may be pulsing by then, and the restart pair covers a clean stop only. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
+- A body flown at a lit Atmospheric Portal passes through the sheet and stays in deep space: seen with a Mech at 9 to 13 blocks a second, three times; only a slow drift crosses. A wait of 0 ticks in place of `AtmosphericPortalBlock.TRAVEL_TICKS` (5) did not change it in the client, though the client showed the pane's "No Landing Module" line each time, so the server never sends the body; the cause is not found. (playtest-earthfall, 2026-11-23)
+- A Mech that comes through the Atmospheric Portal is in free fall until Space engages its thrusters, and the arrival line says only "a Mech engages them first": pressing nothing, the body is dead in under 13 seconds, and Earthfall is granted by that fall (ideas `n1123m-arrival-names-space`, `n1123m-earthfall-alive`). (playtest-earthfall, 2026-11-23)
 
 ## UI and HUD
 
