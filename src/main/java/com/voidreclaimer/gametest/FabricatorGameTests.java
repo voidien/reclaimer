@@ -783,8 +783,10 @@ public class FabricatorGameTests {
 
     /**
      * The three tier-1 components (the owner's answers of 2026-11-05) are Fabricator recipes open from the start. A plate comes from
-     * Metallic dust alone; a motor takes two plates of any sort the plate tag holds (an iron sheet and a copper sheet here, so two
-     * different stand-ins serve together); a circuit takes our own plate. A Sturdy Sheet is no plate: nothing is taken and no job is queued.
+     * Metallic dust alone; a motor takes two plates of any sort the plate tag holds, spent in the tag's order whatever slots they lie
+     * in (our own Plate and an iron sheet here, so the brass and copper sheets in the first slots are left; the playtest of 2026-11-23
+     * lost three brass sheets to slot order); a circuit takes the next in that order, the copper sheet, so a stand-in serves alone too,
+     * and the brass sheet is still there at the end. A Sturdy Sheet is no plate: nothing is taken and no job is queued.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void theFabricatorMakesPlatesMotorsAndCircuits(GameTestHelper helper) {
@@ -794,10 +796,11 @@ public class FabricatorGameTests {
         var circuit = com.voidreclaimer.registry.ModMaterials.CIRCUIT.get();
         var ironSheet = com.simibubi.create.AllItems.IRON_SHEET.get();
         var copperSheet = com.simibubi.create.AllItems.COPPER_SHEET.get();
+        var brassSheet = com.simibubi.create.AllItems.BRASS_SHEET.get();
         var sturdySheet = com.simibubi.create.AllItems.STURDY_SHEET.get();
         var alloy = com.simibubi.create.AllItems.ANDESITE_ALLOY.get();
-        withFabricator(helper, pos, List.of(new ItemStack(ironSheet), new ItemStack(copperSheet), new ItemStack(Items.COPPER_INGOT, 4), new ItemStack(Items.REDSTONE, 4),
-                new ItemStack(Items.QUARTZ), new ItemStack(plate), new ItemStack(alloy)), (level, fabricator, player) -> {
+        withFabricator(helper, pos, List.of(new ItemStack(brassSheet), new ItemStack(copperSheet), new ItemStack(ironSheet), new ItemStack(Items.COPPER_INGOT, 4),
+                new ItemStack(Items.REDSTONE, 4), new ItemStack(Items.QUARTZ), new ItemStack(plate), new ItemStack(alloy)), (level, fabricator, player) -> {
             for (String name : List.of("plate", "motor", "circuit")) {
                 var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
                 helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
@@ -806,12 +809,14 @@ public class FabricatorGameTests {
             Result plates = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/plate"));
             helper.assertTrue(plates == Result.QUEUED, "the plates, from dust alone: " + plates);
             Result motors = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
-            helper.assertTrue(motors == Result.QUEUED && carried(player, ironSheet) == 0 && carried(player, copperSheet) == 0 && carried(player, Items.COPPER_INGOT) == 2
-                            && carried(player, alloy) == 0,
-                    "the motor, from an iron sheet, a copper sheet and an andesite alloy: " + motors + ", iron sheets left " + carried(player, ironSheet) + ", copper sheets "
-                            + carried(player, copperSheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT) + ", alloy " + carried(player, alloy));
+            helper.assertTrue(motors == Result.QUEUED && carried(player, plate) == 0 && carried(player, ironSheet) == 0 && carried(player, copperSheet) == 1
+                            && carried(player, brassSheet) == 1 && carried(player, Items.COPPER_INGOT) == 2 && carried(player, alloy) == 0,
+                    "the motor, from our plate, an iron sheet and an andesite alloy: " + motors + ", plates left " + carried(player, plate) + ", iron sheets "
+                            + carried(player, ironSheet) + ", copper sheets " + carried(player, copperSheet) + ", brass sheets " + carried(player, brassSheet)
+                            + ", copper ingots " + carried(player, Items.COPPER_INGOT) + ", alloy " + carried(player, alloy));
             Result circuits = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
-            helper.assertTrue(circuits == Result.QUEUED && carried(player, plate) == 0, "the circuit, from our own plate: " + circuits + ", plates left " + carried(player, plate));
+            helper.assertTrue(circuits == Result.QUEUED && carried(player, copperSheet) == 0 && carried(player, brassSheet) == 1,
+                    "the circuit, from the copper sheet: " + circuits + ", copper sheets left " + carried(player, copperSheet) + ", brass sheets " + carried(player, brassSheet));
             player.getInventory().add(new ItemStack(sturdySheet, 2));
             player.getInventory().add(new ItemStack(alloy));
             Result sturdy = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
