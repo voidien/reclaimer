@@ -193,5 +193,19 @@ class QuickSh(unittest.TestCase):
         self.assertIn('quick.sh pseudo on|off|status', usage)
 
 
+    def test_the_java_test_reads_the_same_widths(self):
+        """src/test/resources/pseudo_locale_widths.txt is shared with PseudoLangFitTest: the width of each line grown by `lengthen`, a format mark two
+        characters (`%%` one). The Java rule and this tool's rule are held to the same numbers, so neither can drift alone."""
+        path = os.path.join(ROOT, 'src', 'test', 'resources', 'pseudo_locale_widths.txt')
+        with open(path, encoding='utf-8') as fixture:
+            rows = [line.split('\t', 1) for line in fixture.read().split('\n') if line]
+        self.assertGreaterEqual(len(rows), 15)
+        for expected, text in rows:
+            grown = pseudo.lengthen(text)
+            marks_ = list(pseudo.FORMAT.finditer(grown))
+            width = len(grown) - sum(len(mark.group(0)) for mark in marks_) + sum(1 if mark.group(0) == '%%' else 2 for mark in marks_)
+            self.assertEqual(int(expected), width, repr(text))
+
+
 if __name__ == '__main__':
     unittest.main()

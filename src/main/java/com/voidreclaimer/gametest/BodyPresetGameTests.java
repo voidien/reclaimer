@@ -114,7 +114,9 @@ public final class BodyPresetGameTests {
             Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
             double colossusStep = step.getValue();
             double colossusSpeed = speed.getValue();
+            String colossusWalk = com.voidreclaimer.debug.WalkReadout.line(player);
             Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            String mechWalk = com.voidreclaimer.debug.WalkReadout.line(player);
             double mechStep = step.getValue();
             double mechSpeed = speed.getValue();
             String facts = String.format(java.util.Locale.ROOT, "Colossus step %.3f speed %.4f, Mech step %.3f speed %.4f, base step %.3f",
@@ -123,6 +125,11 @@ public final class BodyPresetGameTests {
             helper.assertTrue(Math.abs(colossusSpeed - mechSpeed * 1.5) < 1e-6, "the Colossus does not walk 1.5 times a Mech: " + facts);
             helper.assertTrue(Math.abs(mechStep - step.getBaseValue()) < 1e-6, "the Mech kept the Colossus's step: " + facts);
             helper.assertTrue(Math.abs(mechSpeed - speed.getBaseValue()) < 1e-6, "the Mech kept a pace: " + facts);
+            // debug walk reads the same numbers off the body (idea n1120z-debug-walk).
+            helper.assertTrue(colossusWalk.startsWith("Walk: void_reclaimer:colossus, step 1.25 blocks") && colossusWalk.contains("pace x1.50"),
+                    "debug walk does not give the Colossus's step and pace: " + colossusWalk);
+            helper.assertTrue(mechWalk.startsWith("Walk: void_reclaimer:mech,") && mechWalk.contains("pace x1.00"),
+                    "debug walk does not give the Mech a player's pace: " + mechWalk);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

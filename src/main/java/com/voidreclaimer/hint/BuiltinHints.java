@@ -25,6 +25,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> HELM = key("helm");
     public static final ResourceKey<Hint> CRASH = key("crash");
     public static final ResourceKey<Hint> HANDS_FULL = key("hands_full");
+    public static final ResourceKey<Hint> FEEDING = key("feeding");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -52,6 +53,9 @@ public final class BuiltinHints {
         // A full hotbar with a tool fitted (n1122b-hand-full-hint): the tool goes dead without a word, and 160 s of digging mined nothing in the
         // survival run of 2026-11-22. It comes when the last slot fills, before the first wasted dig.
         map.put(HANDS_FULL, new Hint(id(HintConditions.HANDS_FULL), Optional.empty(), Optional.empty(), 70, Hint.DEFAULT_SECONDS));
+        // The first machine that has to be fed (n1122b-feed-by-hopper-hint): with no gravity a thrown stack floats beside it, and an hour of
+        // the survival run of 2026-11-22 went on throwing shards at Crushing Wheels. It comes when the machine reaches the inventory.
+        map.put(FEEDING, new Hint(id(HintConditions.HOLDS_FED_MACHINE), Optional.empty(), Optional.empty(), 80, Hint.DEFAULT_SECONDS));
         return map;
     }
 
