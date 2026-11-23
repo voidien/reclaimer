@@ -147,6 +147,54 @@ public class BodyHarmGameTests {
     }
 
     /**
+     * A Colossus (scale 5, nine blocks tall) stuck in a block put on it is moved out by its vanilla box, as a Mech is: only a body flown on
+     * its own boxes (a Ship, a Shuttle, a Titan) is left to the flight rules ({@code BodyHarm.isBig}, 228fa3314). The known issue said it had no test.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aColossusStuckInBlocksIsMovedOutInsteadOfSuffocating(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_712, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.COLOSSUS));
+            TestPlayers.endSpawnProtection(player);
+            // A column of stone as wide as the Colossus and taller than it, so its eyes are in a block.
+            Iterable<BlockPos> column = BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 10, 1));
+            Vec3 start = player.position();
+            int ticks = 0;
+            boolean startedStuck;
+            boolean free;
+            float width = player.getBbWidth();
+            float full = player.getHealth();
+            double moved;
+            float health;
+            try {
+                column.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                startedStuck = !level.noCollision(player) && player.isInWall();
+                // Long enough for the wide look too, which comes round every fifth second.
+                while (ticks < 6 * BodyHarm.RELIEF_TICKS && !level.noCollision(player)) {
+                    player.doTick();
+                    ticks++;
+                }
+                free = level.noCollision(player);
+                moved = player.position().distanceTo(start);
+                health = player.getHealth();
+            } finally {
+                column.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            String facts = String.format(java.util.Locale.ROOT, "width %.2f, started stuck %s, after %d ticks free %s, moved %.2f blocks, health %.1f of %.1f",
+                    width, startedStuck, ticks, free, moved, health, full);
+            helper.assertTrue(width > 2.5f, "the body is not a Colossus: " + facts);
+            helper.assertTrue(startedStuck, "the Colossus should start inside the stone: " + facts);
+            helper.assertTrue(free, "the Colossus was not moved out of the block it stands in: " + facts);
+            helper.assertTrue(moved > 0.5 && moved <= BodyHarm.RELIEF_RADIUS * 1.8, "it should have been moved, and not far: " + facts);
+            helper.assertTrue(health == full, "and it took no harm on the way: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A body inside a vessel's own blocks (a vessel assembled round it) is moved out of them, to the nearest spot clear of the vessel and the
      * world: vanilla's check reads only the world's blocks, so the move never started (i028's look, 2026-11-19).
      */
