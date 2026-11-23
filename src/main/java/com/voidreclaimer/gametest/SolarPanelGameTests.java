@@ -133,4 +133,75 @@ public final class SolarPanelGameTests {
             });
         });
     }
+
+    /**
+     * Vanilla's rain and thunder run in deep space, where nothing shows them, and darken the sky the game keeps: the sun there is
+     * read without them (the owner's answer n1123h-space-rain-sun), so a panel and the body's own charging get in a storm what they
+     * get in clear weather. Another dimension keeps vanilla's darkening. The weather and the overworld's time are set and put back
+     * within the one task, so no other test sees them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStormInDeepSpaceDoesNotDimTheSun(GameTestHelper helper) {
+        BlockPos pos = AREA.east(3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerLevel overworld = space.getServer().overworld();
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+            float rain = space.getRainLevel(1.0F);
+            float thunder = space.getThunderLevel(1.0F);
+            float overRain = overworld.getRainLevel(1.0F);
+            float overThunder = overworld.getThunderLevel(1.0F);
+            long overTime = overworld.getDayTime();
+            int clear;
+            int clearDark;
+            int clearRead;
+            float clearBody;
+            int storm;
+            int stormDark;
+            float stormBody;
+            int overDark;
+            int overRead;
+            try {
+                weather(space, 0.0F);
+                clear = com.voidreclaimer.machine.Sunlight.at(space, pos);
+                clearDark = space.getSkyDarken();
+                clearRead = com.voidreclaimer.machine.Sunlight.skyDarken(space);
+                clearBody = com.voidreclaimer.energy.EnergyTicker.sunExposure(player);
+                weather(space, 1.0F);
+                storm = com.voidreclaimer.machine.Sunlight.at(space, pos);
+                stormDark = space.getSkyDarken();
+                stormBody = com.voidreclaimer.energy.EnergyTicker.sunExposure(player);
+                // Noon, so the storm is what darkens the overworld's sky: at midnight it is as dark as it gets in any weather.
+                overworld.setDayTime(6_000L);
+                weather(overworld, 1.0F);
+                overDark = overworld.getSkyDarken();
+                overRead = com.voidreclaimer.machine.Sunlight.skyDarken(overworld);
+            } finally {
+                space.setRainLevel(rain);
+                space.setThunderLevel(thunder);
+                space.updateSkyBrightness();
+                overworld.setDayTime(overTime);
+                overworld.setRainLevel(overRain);
+                overworld.setThunderLevel(overThunder);
+                overworld.updateSkyBrightness();
+                TestPlayers.remove(player);
+            }
+            helper.assertTrue(clear > 0 && clearBody > 0f, "no sunlight at the test spot: light " + clear + ", the body's share " + clearBody);
+            helper.assertTrue(clearRead == clearDark, "in clear weather deep space's sky reads darkened by " + clearRead + ", and vanilla has " + clearDark);
+            helper.assertTrue(stormDark > clearDark, "the storm did not darken deep space's sky for the test: " + stormDark + " after " + clearDark);
+            helper.assertTrue(storm == clear, "a storm in deep space dimmed a panel's light from " + clear + " to " + storm);
+            helper.assertTrue(SolarPanelRules.gain(storm, 10) == SolarPanelRules.gain(clear, 10), "a panel makes less in the storm");
+            helper.assertTrue(stormBody == clearBody, "a storm in deep space dimmed the body's sunlight from " + clearBody + " to " + stormBody);
+            helper.assertTrue(overDark > 0 && overRead == overDark,
+                    "the overworld's storm at noon darkens its sky by " + overDark + ", and its sunlight is read with " + overRead);
+            helper.succeed();
+        });
+    }
+
+    /** Sets a level's rain and thunder at once and has it work out its sky again, as its tick would. */
+    private static void weather(ServerLevel level, float amount) {
+        level.setRainLevel(amount);
+        level.setThunderLevel(amount);
+        level.updateSkyBrightness();
+    }
 }
