@@ -35,12 +35,20 @@ fault, so a red baseline stops the run, prints what failed and exits 3, and no f
 (the owner's idea t1122b-fault-baseline); `--no-baseline` as the first argument skips it, for a caller that has just run the test
 itself. A `tool` test that passes with no fault but runs no test counts as nothing, as in a fault run.
 
+A fault in code only datagen reads (a built-in hint's condition, a lang line, a recipe provider) is "NOT caught" by every kind above,
+because the tests' server loads the generated JSON and no test runs datagen: `"datagen"` as the first argument of a fault runs `./gradlew
+runData` with the fault in and reads whether `src/generated` came out different (the owner's idea t1122b-fault-datagen). It is caught when
+any file under `src/generated` was added, removed or changed (datagen's git-ignored `.cache` aside), not caught when `runData` wrote the same files, and proved nothing when
+`runData` itself failed. `src/generated` is copied to `.fault-generated` first and put back whatever happens, as the faulted code is
+(`--restore` too, after a SIGKILL); its baseline is a `runData` that changes nothing, so a stale `src/generated` does not "catch" a fault.
+
 `--warm` as the first argument sends "main FILTER" and "aero FILTER" faults to the warm GameTest server (tools/gametest-warm.sh run),
 which has to be up: the fault is swapped into the running server, the test runs in seconds, and the good code is swapped back
 afterwards. It is for iterating on a test only: the server keeps what earlier runs left, so the fault check before a ship is run
 cold, without --warm. A warm fault can only change what a method does, in a file under src/main/java that is no mixin; anything else
 (a new method, a data file, generated JSON) is refused or proves nothing. "unit" and "restart" faults run as they always do.
 """
+import filecmp
 import json
 import os
 import re
@@ -54,6 +62,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKUP = ROOT / ".fault-backup.json"
+GENERATED = ROOT / "src" / "generated"
+GENERATED_BACKUP = ROOT / ".fault-generated"
+# Datagen's own memory of what it wrote (git ignores it): runData makes it where a fresh checkout has none, so it is not a change.
+DATAGEN_CACHE = ".cache"
 TIMEOUT_SECONDS = 500
 LINE = 200
 
@@ -113,11 +125,13 @@ def command(target, warm=False):
         # --rerun: a fault in a file the test task doesn't track (a doc a test reads) would otherwise leave the test "up to date",
         # and the run would prove nothing.
         return ["./gradlew", "test", "-q", "--rerun", "--tests", target[1]]
+    if kind == "datagen" and len(target) == 1:
+        return ["./gradlew", "runData", "-q"]
     if kind == "tool" and len(target) >= 2:
         if not (shutil.which(target[1]) or (ROOT / target[1]).is_file()):
             fail(f"tool: there is no command {target[1]!r} to run.", 2)
         return target[1:]
-    fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME', 'unit FILTER' or 'tool CMD [ARG...]'.", 2)
+    fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME', 'unit FILTER', 'datagen' or 'tool CMD [ARG...]'.", 2)
 
 
 def warm_suite(target, warm):
@@ -252,6 +266,8 @@ def baseline(target, warm=False, run_it=run_plain):
     with "catches" every fault, so the failures are said and no fault is run. `run_it(run, env=...)` is what runs it."""
     run = command(target, warm)
     started = time.time()
+    if target[0] == "datagen":
+        return baseline_datagen(run, run_it)
     output, code = run_it(run, env=tool_env() if target[0] == "tool" else None)
     name = " ".join(target)
     if code is None:
@@ -284,6 +300,25 @@ def baseline(target, warm=False, run_it=run_plain):
         print(line, file=sys.stderr)
     return say(f"The test fails before any fault ({name}): a fault would be 'caught' by a test that was already red, so none was run. "
                "Make it pass first (--no-baseline skips this run).", 3)
+
+
+def baseline_datagen(run, run_it=run_plain, generated=GENERATED, saved=GENERATED_BACKUP):
+    """The baseline of a datagen fault: `runData` with no fault must write what `src/generated` already holds, or a stale tree would
+    "catch" every fault. 0 when it does, 3 when it does not, fails, or runs out of time; the tree is put back either way."""
+    snapshot_generated(generated, saved)
+    try:
+        output, code = run_it(run, env=None)
+        changed = generated_changes(saved, generated) if code == 0 else []
+    finally:
+        restore_generated(generated, saved)
+    if code is None or code != 0:
+        return say("The baseline runData " + ("ran out of time" if code is None else "failed") + ", so no fault was run. The last lines were:\n"
+                   + "\n".join(output.splitlines()[-6:]), 3)
+    if changed:
+        return say(f"src/generated is not what runData writes before any fault ({len(changed)} files differ, such as {changed[0]}): a fault would "
+                   "be 'caught' by a stale tree, so none was run. Run runData and commit its files first (--no-baseline skips this run).", 3)
+    print("Baseline green: datagen", flush=True)
+    return 0
 
 
 def unit_results(since, folder=ROOT / "build" / "test-results" / "test"):
@@ -339,6 +374,8 @@ def read(output):
 def main():
     if sys.argv[1:] == ["--restore"]:
         left = restore()
+        if restore_generated():
+            print("Put src/generated back.")
         if left is None:
             print("No fault to put back.")
         elif left:
@@ -378,6 +415,73 @@ def main():
     sys.exit(worst(codes))
 
 
+def snapshot_generated(source=GENERATED, saved=GENERATED_BACKUP):
+    """Copies `source` to `saved`, to be put back by `restore_generated`. Refuses while an earlier run's copy is there."""
+    if saved.exists():
+        fail(f"A copy of src/generated from an earlier run is still there ({saved.name}): run tools/fault.py --restore first.", 2)
+    shutil.copytree(source, saved, symlinks=True)
+
+
+def restore_generated(source=GENERATED, saved=GENERATED_BACKUP):
+    """Puts `source` back as `saved` holds it, and deletes the copy. Returns whether there was one."""
+    if not saved.is_dir():
+        return False
+    if source.exists():
+        shutil.rmtree(source)
+    shutil.move(str(saved), str(source))
+    return True
+
+
+def generated_changes(before, after):
+    """The files (relative paths) added, removed or changed between two trees, sorted."""
+    found = set()
+
+    def walk(left, right, base):
+        compared = filecmp.dircmp(left, right, ignore=filecmp.DEFAULT_IGNORES + [DATAGEN_CACHE])
+        found.update(base + name for name in compared.left_only + compared.right_only)
+        for name in compared.diff_files + compared.funny_files:
+            found.add(base + name)
+        # dircmp compares by size and time; a file of equal size and time that differs is read here
+        for name in compared.common_files:
+            if (left / name).read_bytes() != (right / name).read_bytes():
+                found.add(base + name)
+        for name in compared.common_dirs:
+            walk(left / name, right / name, base + name + "/")
+
+    walk(Path(before), Path(after), "")
+    return sorted(found)
+
+
+def datagen_verdict(output, code, changed):
+    """What a datagen run says of its fault: ("caught", the changed files), ("passed", []) when runData wrote the same files, or
+    ("nothing", why) when it failed or ran out of time."""
+    if code is None:
+        return "nothing", ["it ran out of time"]
+    if code != 0:
+        return "nothing", ["runData failed with this fault"] + [line.strip()[:LINE] for line in output.splitlines()[-3:] if line.strip()]
+    return ("caught", [f"src/generated/{name}" for name in changed]) if changed else ("passed", [])
+
+
+def one_datagen(run, changes, backup, generated=GENERATED, saved=GENERATED_BACKUP):
+    """One fault in code datagen reads, read from what `run` (runData) did to `generated`; the tree is put back after. Returns 0 caught,
+    1 not caught, 3 proved nothing."""
+    snapshot_generated(generated, saved)
+    try:
+        output, code = run_faulted(run, changes, backup)
+        changed = generated_changes(saved, generated) if code == 0 else []
+    finally:
+        restore_generated(generated, saved)
+    verdict, lines = datagen_verdict(output, code, changed)
+    if verdict == "nothing":
+        return say(f"Proved nothing: {lines[0]}. The last lines were:\n" + "\n".join(lines[1:] or output.splitlines()[-6:]), 3)
+    for line in lines[:8]:
+        print(line)
+    if verdict == "caught":
+        print(f"Caught: {len(lines)} files differ in src/generated.", flush=True)
+        return 0
+    return say("NOT caught: runData wrote the same files with the fault in.", 1)
+
+
 def one_tool(run, changes, backup):
     """One fault in a tool, read from its exit status and traceback (`tool_verdict`). Returns 0 caught, 1 not caught, 3 proved nothing."""
     output, code = run_faulted(run, changes, backup, env=tool_env(), clean=drop_pycache)
@@ -398,6 +502,8 @@ def one(target, edits, warm=False, backup=BACKUP):
     changes = plan(edits)
     if target[0] == "tool":
         return one_tool(run, changes, backup)
+    if target[0] == "datagen":
+        return one_datagen(run, changes, backup)
     started = time.time()
     suite = warm_suite(target, warm)
     try:
