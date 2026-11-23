@@ -50,6 +50,15 @@ send() {
     echo "the game took no command: is it running, and in a world?" >&2
     return 1
 }
+# `scene` moves the player first and builds once the chunks round the scene are loaded, a few seconds from far away (idea t1122d-scene-arrive-first):
+# wait, for at most ten seconds, for the chat line that says it is built (or built anyway) after the log size $1.
+await_scene() {
+    for _ in $(seq 1 100); do
+        tail -c +"$(($1 + 1))" "$LOG" | grep -aq 'Built test scene\|building it anyway' && return 0
+        sleep 0.1
+    done
+    return 0
+}
 SCALE=3
 PORT=5005
 
@@ -232,6 +241,7 @@ crop)
 cmd)
     mark=$(stat -c %s "$LOG")
     send "$2" || exit 1
+    case "$2" in "/void_reclaimer scene "*) await_scene "$mark" ;; esac
     sleep 0.6
     # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
     tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
@@ -239,7 +249,9 @@ cmd)
 safe)
     # Somewhere nothing kills the player (i133, 2026-11-12): a copied world can hold whatever the last check left.
     send "/gamemode creative" || exit 1
+    mark=$(stat -c %s "$LOG")
     send "/void_reclaimer scene arena" || exit 1
+    await_scene "$mark"
     sleep 1
     echo "creative, at the arena"
     ;;

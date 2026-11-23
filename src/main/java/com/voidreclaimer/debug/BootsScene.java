@@ -48,7 +48,7 @@ public final class BootsScene {
         return new TestScenes.View(Vec3.atCenterOf(origin).add(0, 3, -6), 0f, 20f);
     }
 
-    private static void remove(ServerLevel level, BlockPos origin) {
+    static void remove(ServerLevel level, BlockPos origin) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         for (ServerSubLevel ship : ships(level)) {
             container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
