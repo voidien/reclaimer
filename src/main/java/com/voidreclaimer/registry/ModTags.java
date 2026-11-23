@@ -26,6 +26,11 @@ public final class ModTags {
      * nothing thrown falls into a machine in deep space. Create's Basin by default.
      */
     public static final TagKey<net.minecraft.world.level.block.Block> FED_BY_CLICK = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("fed_by_click"));
+    /**
+     * Blocks a right-click with a fluid container pours into or fills from ({@code machine/HandFeeding}): a bucket empties into the
+     * block's tank, and an empty one fills from it. Create's Spout by default, which takes no bucket of its own.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> FILLED_BY_CLICK = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("filled_by_click"));
     /** Items a click never puts into a block of {@link #FED_BY_CLICK}, because the block has a use for them in the hand: wrenches and the sponge. */
     public static final TagKey<Item> KEPT_IN_HAND = ItemTags.create(VoidReclaimer.id("kept_in_hand"));
     /** Modules that give a body a seat of its own. */
