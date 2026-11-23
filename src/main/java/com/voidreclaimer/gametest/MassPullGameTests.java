@@ -130,8 +130,9 @@ public final class MassPullGameTests {
     }
 
     /**
-     * A vessel flying down its own deck field is still pushed by it every tick as it reaches the speed limit of 30 blocks a second:
-     * its fields are placed once a tick and trail it by a block and a half there, which once put its mass blocks out of its own field.
+     * A vessel flying down its own deck field is still pushed by it every tick at 29 blocks a second, which the test sets itself
+     * ({@code ShipSpeed.set}; the config's {@code ships.speedLimit} is 200 by default, so the test never meets the limit): its fields
+     * are placed once a tick and trail it by a block and a half there, which once put its mass blocks out of its own field.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "mass_pull")
     public static void aFastVesselDoesNotOutrunItsOwnField(GameTestHelper helper) {
@@ -160,7 +161,7 @@ public final class MassPullGameTests {
                     }
                     String text = String.format(Locale.ROOT, "at %s b/s its field pushed it in %d of %d ticks, last by %s", speed(deck), pushedSteps[0], steps[0], MassPull.pushed(deck.ship()));
                     VoidReclaimer.LOGGER.info("MASSPULL: {}", text);
-                    helper.assertTrue(speed(deck).y < -29.9, "the vessel flies down at the speed limit: " + text);
+                    helper.assertTrue(speed(deck).y < -29.9, "the vessel flies down past the 29 blocks a second it was set to: " + text);
                     helper.assertTrue(pushedSteps[0] == steps[0], "a fast vessel is pushed by its own field every tick: " + text);
                     deck.remove(space);
                     helper.succeed();
