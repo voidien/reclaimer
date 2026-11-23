@@ -36,7 +36,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *
  * <p>A body that is stuck in blocks, and so would suffocate, is moved to the nearest free spot instead, looked for once a second nearby and every fifth second
  * further out. It is left where it is when something else is moving it: carried, seated, held in a ship's frame ({@code space/hold}, whose rules lift a body
- * clear first), creative or spectating, or when it is a big body with hit boxes, which the flight rules ({@code ServerFlightHandler}) send back to where it was clear.
+ * clear first), creative or spectating, or when it is a big body with hit boxes, which the flight rules ({@code ServerFlightHandler}) send back to where it was
+ * clear, or, where that spot is stuck too (a block put on the body), to the nearest spot its boxes are clear at ({@link BoxCollision#nearestClear}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BodyHarm {
@@ -146,6 +147,11 @@ public final class BodyHarm {
 
     private static Optional<BlockPos> firstFree(List<BlockPos> offsets, Predicate<BlockPos> free) {
         return offsets.stream().filter(free).findFirst();
+    }
+
+    /** The offsets of the wide look, out to {@link #RELIEF_RADIUS}, nearest first: a big body's search for room ({@link BoxCollision#nearestClear}) walks them too. */
+    static List<BlockPos> wideOffsets() {
+        return FAR;
     }
 
     /** Every offset within {@code radius} blocks each way but the origin, nearest first, in the order {@link #nearest} says. */
