@@ -89,18 +89,31 @@ public final class OreProspectorLayer {
                 (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
+        // Every dot first: a label keeps clear of the other ores' dots as well as of the labels before it.
+        List<int[]> dots = new ArrayList<>(shown.size());
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
+            dots.add(new int[] {point.x(), point.y()});
             MarkerShape.ORE.draw(graphics, point.x(), point.y(), mark.colour());
-            if (mark.label() != null) {
-                int textWidth = mark.labelWidth();
-                int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-                boolean up = point.y() > height / 2;
-                // Marks that way all land on the same edge: each label goes clear of those placed already, this layer's or another's.
-                int y = HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up);
-                graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
+        }
+        List<int[]> labelled = new ArrayList<>();
+        for (int i = 0; i < shown.size(); i++) {
+            EdgeMark mark = shown.get(i);
+            if (mark.label() == null) {
+                continue;
             }
+            int[] dot = dots.get(i);
+            int textWidth = mark.labelWidth();
+            int x = Mth.clamp(dot[0] - textWidth / 2, 2, width - textWidth - 2);
+            // Over the mark in the lower half, as every layer's; two ores close together go the same way, or each label lands on the other's dot.
+            boolean up = KeepOut.labelOver(dot[0], dot[1], height, textWidth / 2 + KeepOut.DOT, labelled);
+            labelled.add(new int[] {dot[0], dot[1], up ? 1 : 0});
+            List<int[]> others = new ArrayList<>(dots);
+            others.remove(i);
+            // Marks that way all land on the same edge: each label goes clear of those placed already, this layer's or another's.
+            int y = HudKeepOut.label(x, dot[1] + (up ? -KeepOut.LABEL_ABOVE : KeepOut.LABEL_BELOW), textWidth, up, others);
+            graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
         }
     }
 

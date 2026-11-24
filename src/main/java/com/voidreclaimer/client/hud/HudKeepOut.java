@@ -75,7 +75,12 @@ public final class HudKeepOut {
      * the next frame. The layers draw in the same order every frame, so a label keeps its place.
      */
     static int label(int x, int y, int width, boolean up) {
-        int placed = KeepOut.label(x, y, width, up, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
+        return label(x, y, width, up, List.of());
+    }
+
+    /** As {@link #label(int, int, int, boolean)}, and clear of {@code dots}: the centres ({@code {x, y}}) of the layer's other marks. */
+    static int label(int x, int y, int width, boolean up, List<int[]> dots) {
+        int placed = KeepOut.label(x, y, width, up, LABELS, dots, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
         LABELS.add(new int[] {x, placed, width});
         return placed;
     }
