@@ -22,7 +22,16 @@ public final class ConfigStale {
     /** One option whose default changed: the default it had before, and the day it changed. */
     record Changed(ModConfigSpec.ConfigValue<? extends Number> option, double was, String since) {}
 
-    /** Every option whose default has changed, with its old default. */
+    /** One yes-or-no option whose default changed: the default it had before, and the day it changed. */
+    record ChangedFlag(ModConfigSpec.BooleanValue option, boolean was, String since) {}
+
+    /** Every yes-or-no option whose default has changed, with its old default. */
+    static List<ChangedFlag> changedFlags() {
+        // crash.wearsFirst was on until 5002525f4 (2026-11-13): an old file keeps it, and a crash then wears the body's parts first.
+        return List.of(new ChangedFlag(Config.CRASH_WEARS_FIRST, true, "2026-11-13"));
+    }
+
+    /** Every numeric option whose default has changed, with its old default. */
     static List<Changed> changed() {
         return List.of(new Changed(Config.SPIN_GRAVITY_THRESHOLD, 0.1, "2026-11-10"), new Changed(Config.SPIN_HOLD_SHARE, 0.1, "2026-11-10"),
                 new Changed(Config.CORE_CHEST_SLOTS, 27, "2026-11-11"), new Changed(Config.CORE_CHEST_MAX_SLOTS, 256, "2026-11-11"),
@@ -30,7 +39,7 @@ public final class ConfigStale {
                 // Nearer and slower (the owner, 2026-11-21, row n1120b-dock-numbers).
                 new Changed(Config.LINK_DOCK_REACH, 3.0, "2026-11-21"), new Changed(Config.LINK_DOCK_MOST_SPEED, 2.0, "2026-11-21"),
                 // The numbers whose defaults changed from 2026-11-11 to 2026-11-18 before this list covered them (config-stale-fill);
-                // an old file kept each of these with no warning. wearsFirst (true before 2026-11-13) is a boolean: Changed holds numbers.
+                // an old file kept each of these with no warning. wearsFirst (true before 2026-11-13) is a yes-or-no option: changedFlags.
                 new Changed(Config.MASS_FE_BASE, 5, "2026-11-11"), new Changed(Config.MASS_FE_PER_MASS, 40, "2026-11-11"),
                 new Changed(Config.HELPER_PAD_FE_BUFFER, 4000, "2026-11-12"), new Changed(Config.PYLON_STRESS, 128, "2026-11-12"),
                 new Changed(Config.BLACK_HOLE_HEIGHT_RANGE, 200, "2026-11-13"), new Changed(Config.RELIC_HEIGHT_RANGE, 160, "2026-11-13"),
@@ -60,6 +69,13 @@ public final class ConfigStale {
                 VoidReclaimer.LOGGER.warn(warning);
             }
         }
+        for (ChangedFlag changed : changedFlags()) {
+            String warning = warning(String.join(".", changed.option().getPath()), changed.option().get(), changed.was(),
+                    changed.option().getDefault(), changed.since());
+            if (warning != null) {
+                VoidReclaimer.LOGGER.warn(warning);
+            }
+        }
     }
 
     /** The warning for an option whose value is {@code value}: null unless that is its old default {@code was}, and not today's {@code now}. */
@@ -68,7 +84,20 @@ public final class ConfigStale {
         if (value != was || was == now) {
             return null;
         }
-        return "Config " + path + " is " + number(value) + ", its default before " + since + "; the default now is " + number(now)
+        return told(path, number(value), since, number(now));
+    }
+
+    /** The same for a yes-or-no option. */
+    @Nullable
+    static String warning(String path, boolean value, boolean was, boolean now, String since) {
+        if (value != was || was == now) {
+            return null;
+        }
+        return told(path, Boolean.toString(value), since, Boolean.toString(now));
+    }
+
+    private static String told(String path, String value, String since, String now) {
+        return "Config " + path + " is " + value + ", its default before " + since + "; the default now is " + now
                 + ". Delete its line in void_reclaimer-common.toml to take the new one.";
     }
 
