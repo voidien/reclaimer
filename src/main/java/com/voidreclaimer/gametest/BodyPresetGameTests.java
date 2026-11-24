@@ -321,6 +321,40 @@ public final class BodyPresetGameTests {
         }
     }
 
+    /**
+     * The full presets fit the sensor modules in turn, one of each (the owner's "Build it" on n1123r-preset-full-one-of-each-sensor): the
+     * list holds every sensor module of ours, and each chassis' sensor mounts take the front of it, none twice.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void fullPresetsFitOneOfEachSensorInTurn(GameTestHelper helper) {
+        java.util.List<String> listed = Bodies.presetSensors().stream()
+                .map(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()).toList();
+        java.util.Set<String> sensors = new java.util.HashSet<>();
+        net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet().forEach(entry -> {
+            com.voidreclaimer.api.body.ModuleStats stats = com.voidreclaimer.body.Parts.module(entry.getValue().getDefaultInstance());
+            if (entry.getKey().location().getNamespace().equals(VoidReclaimer.MOD_ID) && stats != null
+                    && stats.kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR) {
+                sensors.add(entry.getKey().location().getPath());
+            }
+        });
+        helper.assertTrue(listed.containsAll(sensors), "sensor modules the full preset leaves out: " + sensors.stream().filter(s -> !listed.contains(s)).toList());
+        helper.assertTrue(listed.size() == new java.util.HashSet<>(listed).size(), "a sensor is listed twice: " + listed);
+        helper.assertTrue(listed.subList(0, 4).equals(java.util.List.of("dust_sensor", "ore_prospector", "wreck_finder", "relic_scanner")),
+                "the first sensors in turn are " + listed.subList(0, 4));
+        int most = 0;
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS, BuiltinBodies.TITAN)) {
+            java.util.List<String> fitted = Bodies.preset(key, true).modules().entrySet().stream()
+                    .filter(entry -> entry.getKey().kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR)
+                    .map(entry -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()).getPath()).toList();
+            helper.assertTrue(new java.util.HashSet<>(fitted).size() == fitted.size(), key.location() + " fits a sensor twice: " + fitted);
+            helper.assertTrue(new java.util.HashSet<>(fitted).equals(new java.util.HashSet<>(listed.subList(0, Math.min(fitted.size(), listed.size())))),
+                    key.location() + " fits " + fitted + ", not the first " + fitted.size() + " of " + listed);
+            most = Math.max(most, fitted.size());
+        }
+        helper.assertTrue(most >= 2, "no chassis has two sensor mounts, so no chassis shows sensors in turn: " + most);
+        helper.succeed();
+    }
+
     /** The full presets put every kind of module on the body, and all of them fit the chassis. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void fullPresetsCarryEveryModuleAndAllFit(GameTestHelper helper) {

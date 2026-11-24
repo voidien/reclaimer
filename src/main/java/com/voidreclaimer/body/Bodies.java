@@ -98,8 +98,9 @@ public final class Bodies {
 
     /**
      * {@link #preset(ResourceKey)}, and with {@code full} also the rest of the modules, to see them on the body: a Mk II core,
-     * Mk I and Mk II storage pods in turn, a Dust Sensor on every sensor mount, and the four tool modules in turn on the
-     * tool mounts.
+     * Mk I and Mk II storage pods in turn, the sensor modules in turn on the sensor mounts (the Dust Sensor first, then the Ore Prospector,
+     * the Wreck Finder, the Relic Scanner, and so on: a body takes each sensor once, n1123r-preset-full-one-of-each-sensor), and the four
+     * tool modules in turn on the tool mounts.
      */
     public static BodyData preset(ResourceKey<Chassis> key, boolean full) {
         ResourceKey<Chassis> chassisKey = BuiltinBodies.CHASSIS.containsKey(key) ? key : BuiltinBodies.DRONE;
@@ -132,11 +133,24 @@ public final class Bodies {
         return withModules(chassis, sections, core, false);
     }
 
+    /**
+     * The sensor modules a full preset fits in turn on a body's sensor mounts, every one the mod has: the Dust Sensor first, then the three
+     * a look at a sensor's HUD wants most (the Ore Prospector, the Wreck Finder, the Relic Scanner), then the rest. A chassis has only a few
+     * sensor mounts, so it shows the first few.
+     */
+    public static List<net.minecraft.world.item.Item> presetSensors() {
+        return List.of(ModItems.DUST_SENSOR.get(), ModItems.ORE_PROSPECTOR.get(), ModItems.WRECK_FINDER.get(), ModItems.RELIC_SCANNER.get(),
+                ModItems.GRAVIMETER.get(), ModItems.STORM_SCANNER.get(), ModItems.SIGNAL_MAPPER.get(), ModItems.RANGE_MODULE.get(),
+                ModItems.MINDS_EYE.get());
+    }
+
     /** {@code sections} on {@code chassis} with {@code core} on its core mounts and Mk I thrusters and storage pods (with {@code full}, the rest too). */
     private static BodyData withModules(Chassis chassis, Map<String, ItemStack> sections, ItemStack core, boolean full) {
         List<Supplier<? extends net.minecraft.world.item.Item>> tools = List.of(ModItems.MECHANICAL_DRILL, ModItems.MATTER_HARVESTER,
                 ModItems.SALVAGE_TOOL, ModItems.NANITE_SWARM);
+        List<net.minecraft.world.item.Item> sensors = presetSensors();
         int storage = 0;
+        int sensor = 0;
         int tool = 0;
         Map<BodyData.Mount, ItemStack> modules = new java.util.LinkedHashMap<>();
         for (Socket socket : chassis.sockets()) {
@@ -157,7 +171,7 @@ public final class Bodies {
             }
             if (full) {
                 for (int i = 0; i < section.mounts(ModuleKind.SENSOR); i++) {
-                    modules.put(new BodyData.Mount(socket.id(), ModuleKind.SENSOR, i), new ItemStack(ModItems.DUST_SENSOR.get()));
+                    modules.put(new BodyData.Mount(socket.id(), ModuleKind.SENSOR, i), new ItemStack(sensors.get(sensor++ % sensors.size())));
                 }
                 for (int i = 0; i < section.mounts(ModuleKind.TOOL); i++) {
                     modules.put(new BodyData.Mount(socket.id(), ModuleKind.TOOL, i), new ItemStack(tools.get(tool++ % tools.size()).get()));
