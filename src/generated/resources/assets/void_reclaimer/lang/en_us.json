@@ -1507,6 +1507,8 @@
   "message.void_reclaimer.heater.heated": "heated",
   "message.void_reclaimer.heater.state": "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE",
   "message.void_reclaimer.heater.superheated": "superheated",
+  "message.void_reclaimer.held.stuck_rock": "Held by the rock: %s lets go",
+  "message.void_reclaimer.held.stuck_vessel": "Held by the vessel: %s lets go",
   "message.void_reclaimer.helm.onboard": "Press %s to leave the seat",
   "message.void_reclaimer.helper.battery": "Battery %s%%.",
   "message.void_reclaimer.helper.carrying": "%s x %s",
