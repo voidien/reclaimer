@@ -12,7 +12,9 @@ import com.voidreclaimer.api.dust.DustKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -118,6 +120,74 @@ class DustFieldTest {
         assertEquals(SensorPulse.Strength.FAINT, SensorPulse.Strength.forDistance(1800, 2048));
         assertTrue(SensorPulse.delayFor(1800) > SensorPulse.delayFor(100));
         assertTrue(SensorPulse.computeEcho(FIELD, far, 2048, random).delayTicks() >= SensorPulse.delayFor(0));
+    }
+
+    @Test
+    void scarcestIsEveryKindTheReserveHoldsLeastOfAmongTheKindsInClouds() {
+        List<DustKinds.Entry> kinds = DustKinds.builtinEntries();
+        assertEquals(Set.of(DustKinds.ICE), SensorPulse.scarcest(DustData.of(15f, 200f, 0f, 30.8f), kinds));
+        assertEquals(Set.of(DustKinds.METALLIC), SensorPulse.scarcest(DustData.of(15f, 200f, 22.5f, 30.8f), kinds));
+        // A tie is every kind of it: a new body holds none of two kinds, a full reserve is even.
+        assertEquals(Set.of(DustKinds.ICE, DustKinds.CARBON), SensorPulse.scarcest(DustData.of(15f, 30f, 0f, 0f), kinds));
+        assertEquals(Set.of(DustKinds.METALLIC, DustKinds.SILICATE, DustKinds.ICE, DustKinds.CARBON),
+                SensorPulse.scarcest(DustData.of(200f, 200f, 200f, 200f), kinds));
+        // A kind no cloud is made of is never looked for, however little of it there is.
+        List<DustKinds.Entry> withARareKind = new ArrayList<>(kinds);
+        ResourceLocation rare = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "rare");
+        withARareKind.add(new DustKinds.Entry(rare, new DustKind(0xFFFFFF, 0.0, 9, rare)));
+        assertEquals(Set.of(DustKinds.ICE), SensorPulse.scarcest(DustData.of(15f, 200f, 5f, 30.8f), withARareKind));
+        assertEquals(Set.of(), SensorPulse.scarcest(DustData.EMPTY, List.of(withARareKind.get(withARareKind.size() - 1))));
+    }
+
+    @Test
+    void theEchoIsOfTheNearestCloudOfAWantedKindAndElseOfTheNearestCloud() {
+        TwoKinds spot = twoKinds();
+        Vec3 toNearest = spot.nearest().center().subtract(spot.from()).normalize();
+        Vec3 toOther = spot.other().center().subtract(spot.from()).normalize();
+        ResourceLocation none = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "none");
+        RandomSource random = RandomSource.create(11);
+        for (int i = 0; i < 50; i++) {
+            SensorPulse.Echo wanted = SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of(spot.other().kind()));
+            assertTrue(degrees(wanted.direction(), toOther) <= 30.0 + 1e-6, "the echo left the wanted kind's cloud");
+            // No cloud of the kind within the range: the nearest cloud, as with no kind asked for.
+            assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of(none)).direction(), toNearest) <= 30.0 + 1e-6);
+            assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of()).direction(), toNearest) <= 30.0 + 1e-6);
+            assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random).direction(), toNearest) <= 30.0 + 1e-6);
+        }
+        // Every kind wanted is the old rule again.
+        assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random,
+                Set.of(spot.nearest().kind(), spot.other().kind())).direction(), toNearest) <= 30.0 + 1e-6);
+    }
+
+    /** A place outside every cloud, its nearest cloud, and the nearest cloud of another kind, which lies well off to one side. */
+    private record TwoKinds(Vec3 from, DustCloud nearest, DustCloud other) {}
+
+    private static TwoKinds twoKinds() {
+        for (int x = -4; x <= 4; x++) {
+            for (int y = -4; y <= 4; y++) {
+                for (int z = -4; z <= 4; z++) {
+                    Optional<DustCloud> cloud = FIELD.cloudInCell(x, y, z);
+                    if (cloud.isEmpty()) {
+                        continue;
+                    }
+                    Vec3 from = cloud.get().center().add(cloud.get().radius() + 60, 0, 0);
+                    Optional<DustCloud> nearest = FIELD.nearest(from, 2048, true);
+                    if (nearest.isEmpty() || FIELD.sample(from).inCloud()) {
+                        continue;
+                    }
+                    Optional<DustCloud> other = FIELD.nearest(from, 2048, true, c -> !c.kind().equals(nearest.get().kind()));
+                    if (other.isPresent() && degrees(nearest.get().center().subtract(from).normalize(),
+                            other.get().center().subtract(from).normalize()) > 70.0) {
+                        return new TwoKinds(from, nearest.get(), other.get());
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("no place with two kinds of cloud in reach");
+    }
+
+    private static double degrees(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.acos(Mth.clamp(a.dot(b), -1.0, 1.0)));
     }
 
     @Test
