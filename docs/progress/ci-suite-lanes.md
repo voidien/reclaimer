@@ -9,6 +9,3 @@ From the idea `t1123e-ci-gametest-lanes`, built whole by this PR and PR 1 (`game
 Seen to fail: LANE_RUN
 
 Not seen in a client: CI tooling, no client look.
-
-## Known issues
-- A GameTest run with real chunk saves (`--chunk-saves`) on a world an earlier run saved keeps that run's blocks, and a test that sets a block over its own old one keeps what it held: `HelperShipGameTests.worldChest` places a chest without clearing the spot, so a second run found its eight stones doubled ("stones lost or made: 8 and 8"), and `CCSurveyScannerGameTests.aSurveyScannerListsEveryOreInReachNearestFirst` found ore left in its area; delete `run/world` before such a run (a lane's checkout has a world of its own, as CI's lanes do). (ci-suite-lanes, 2026-11-24)
