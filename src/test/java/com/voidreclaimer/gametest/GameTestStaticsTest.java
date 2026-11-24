@@ -27,8 +27,10 @@ import org.junit.jupiter.api.Test;
 class GameTestStaticsTest {
     /**
      * The fields that stood when this test was written (2026-11-23), in classes with no {@code WarmRuns.onBegin}: each is set by a test and
-     * put back by it, and none was looked at for a test that fails half way and leaves it set. A field that is reset in a
-     * {@code WarmRuns.onBegin} leaves this list; a new one is reset there and does not join it.
+     * put back by it. Each was looked at for a test that fails half way and leaves it set (2026-11-23, {@code warm-statics-looked-at}):
+     * a config value read at the first setup is put back by an {@code @AfterBatch} hook, which runs after the batch, pass or fail; the
+     * rest are put back in a {@code finally} or by a batch hook, or only fill a log line, or are {@code WarmRuns}' own. A field that is
+     * reset in a {@code WarmRuns.onBegin} leaves this list; a new one is reset there and does not join it.
      */
     private static final Set<String> KNOWN = Set.of(
             "AssemblyRigGameTests.lastSeen",
