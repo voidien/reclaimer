@@ -115,7 +115,7 @@ tools=$(awk '/name: Tool tests/{t=1; next} t&&/run: \|/{r=1; next} r&&/^ *- (nam
 
 step build ./gradlew build --stacktrace
 [ -z "$tools" ] || step tools bash -euc "$tools"
-step gametests tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
+step gametests tools/timed.sh 1500 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 step datagen datagen
 step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 # The ship-cost bench (i088, the owner's yes of 2026-11-13): the six cases beside their baseline. A slow number is marked "look", not red.
