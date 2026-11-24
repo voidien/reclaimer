@@ -104,7 +104,7 @@ public final class DustSensorLayer {
                 graphics.drawCenteredString(font, Component.translatable("hud.void_reclaimer.sensor.echo.none"),
                         width / 2, height / 2 + 20, (alpha << 24) | 0x8899AA);
             } else {
-                Component label = Component.translatable("hud.void_reclaimer.sensor.echo." + echo.strength().name().toLowerCase(java.util.Locale.ROOT));
+                Component label = EchoWords.label(echo.strength(), echo.kind().map(kind -> DustKinds.name(player.registryAccess(), kind)).orElse(null));
                 int mark = echo.kind().map(kind -> DustKinds.color(player.registryAccess(), kind) & 0xFFFFFF).orElse(ECHO_COLOUR);
                 marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | mark, (alpha << 24) | ECHO_COLOUR);
             }
