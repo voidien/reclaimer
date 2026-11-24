@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.debug.ShipSpeed;
@@ -333,6 +334,44 @@ public final class MagClampGameTests {
                         helper.succeed();
                     });
         });
+    }
+
+    /**
+     * A pull that is slow and honest is not a stall. At a closing speed of 0.2 blocks a second the ships need about ten seconds to meet,
+     * well past the twenty looks (about 105 ticks) a stall reads, but every look gains ground, so the clamp is still pulling, and has paid,
+     * at tick 130, and has not locked yet. Tested from this side: a stall gain too large for an honest pull would stall it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "mag_clamp_slow")
+    public static void aSlowPullIsNotAStall(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        Config.MAG_CLAMP_CLOSE_SPEED.set(0.2);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        twoShips(helper, space, AREA.offset(200, 0, 0), 2, (ship, other, clamp) -> {
+            int full = clamp.energyCapacity();
+            clamp.energy().receiveEnergy(full, false);
+            Vec3 from = onShip(ship, other);
+            clamp.setComputerOn(true);
+            helper.runAfterDelay(130, () -> {
+                try {
+                    String said = String.format(Locale.ROOT, "%s, the other ship moved %.3f blocks toward the clamp, %d FE paid",
+                            clamp.status(), onShip(ship, other).distanceTo(from), full - clamp.storedEnergy());
+                    helper.assertTrue(clamp.status() != Status.STALLED, "a slow pull was read as a stall: " + said);
+                    helper.assertTrue(clamp.status() == Status.PULLING && clamp.isPulling() && !clamp.isLocked(),
+                            "the clamp was not still pulling after 130 ticks at 0.2 blocks a second: " + said);
+                    helper.assertTrue(onShip(ship, other).distanceTo(from) > 0.5, "the other ship was not brought nearer: " + said);
+                    helper.assertTrue(clamp.storedEnergy() < full, "the pull took no energy: " + said);
+                } finally {
+                    Config.MAG_CLAMP_CLOSE_SPEED.set(Config.MAG_CLAMP_CLOSE_SPEED.getDefault());
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    @AfterBatch(batch = "mag_clamp_slow")
+    public static void afterSlowClamp(ServerLevel level) {
+        Config.MAG_CLAMP_CLOSE_SPEED.set(Config.MAG_CLAMP_CLOSE_SPEED.getDefault());
+        afterMagClamp(level);
     }
 
     /**
