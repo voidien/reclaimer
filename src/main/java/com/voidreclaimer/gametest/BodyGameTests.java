@@ -206,11 +206,19 @@ public final class BodyGameTests {
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
 
             // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
-            int said = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", new ItemStack(ModItems.MECH_TORSO.get())).returned()).size();
+            java.util.List<ItemStack> preview = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", new ItemStack(ModItems.MECH_TORSO.get())).returned());
+            int said = preview.size();
+            // Their names as they read before they are given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
+            java.util.List<String> sayNames = preview.stream().limit(BodyRules.MODULES_NAMED).map(stack -> stack.getHoverName().getString()).toList();
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
             long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
             helper.assertTrue(said >= 2 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
+            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                    .collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(sayNames.stream().allMatch(told::contains) && !told.contains("Air"),
+                    "the swap's chat line should name " + sayNames + " and not Air; the chat said: " + told);
             BodyData body = Bodies.data(player);
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
