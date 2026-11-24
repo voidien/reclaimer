@@ -1788,8 +1788,8 @@ public final class ModLangProvider extends LanguageProvider {
                 + "reach milestones.");
         add("codex.void_reclaimer.body.title", "Body");
         add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
-                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries, and a bigger "
-                + "frame takes my parts with it.");
+                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A new frame "
+                + "keeps my core; the old sections come off with their modules, to be fitted again.");
         add("codex.void_reclaimer.tools.title", "Tools");
         add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
                 + "is active.");
@@ -2545,6 +2545,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
         add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
+        add("message.void_reclaimer.body.module_returned", "%s returned: fit it once its section is in.");
+        add("message.void_reclaimer.body.modules_returned_2", "%s and %s returned: fit them once their sections are in.");
+        add("message.void_reclaimer.body.modules_returned_3", "%s, %s and %s returned: fit them once their sections are in.");
+        add("message.void_reclaimer.body.modules_returned_more", "%s, %s, %s and %s more returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
         add("message.void_reclaimer.body.returned", "Parts that no longer fit your body were returned to your inventory.");

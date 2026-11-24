@@ -417,7 +417,19 @@ public final class Bodies {
             return reply(player, check);
         }
         BodyRules.Change change = BodyRules.installSection(view, socket, source.copyWithCount(1));
-        return commit(player, change, source, inventorySlot);
+        BodyRules.Check done = commit(player, change, source, inventorySlot);
+        List<ItemStack> modules = BodyRules.modulesAmong(change.returned());
+        String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
+        if (line != null) {
+            // A chat line, not the action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
+            List<Object> words = new ArrayList<>();
+            modules.stream().limit(BodyRules.MODULES_NAMED).forEach(stack -> words.add(stack.getHoverName()));
+            if (modules.size() > BodyRules.MODULES_NAMED) {
+                words.add(modules.size() - BodyRules.MODULES_NAMED);
+            }
+            player.displayClientMessage(Component.translatable(line, words.toArray()).withStyle(ChatFormatting.GRAY), false);
+        }
+        return done;
     }
 
     /** Takes a section (and the modules on it) off the body into the inventory. */

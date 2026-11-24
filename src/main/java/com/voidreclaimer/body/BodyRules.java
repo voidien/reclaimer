@@ -384,4 +384,25 @@ public final class BodyRules {
     public static String messageKey(Check check) {
         return check == Check.OK ? null : "message.void_reclaimer.body." + check.name().toLowerCase(java.util.Locale.ROOT);
     }
+
+    /** The modules among the items a change sent back: what came off with the sections a new one replaced, in the order returned. */
+    public static List<ItemStack> modulesAmong(List<ItemStack> returned) {
+        return returned.stream().filter(stack -> Parts.module(stack) != null).toList();
+    }
+
+    /**
+     * The line for a section swap that sent {@code modules} modules back to the inventory, or null when none came off. A new frame takes
+     * every old section off, and a module rides in its section, so the body is for a moment without its thruster, sensor and tools
+     * (the replay of 2026-11-24). The line names them (the owner's answer of 2026-11-24, n1124c-swap-returns-modules): one, two and three
+     * names each have their line, and the line for more names three and counts the rest ({@link #MODULES_NAMED}).
+     */
+    @Nullable
+    public static String modulesReturnedKey(int modules) {
+        String key = "message.void_reclaimer.body.";
+        return modules <= 0 ? null : modules == 1 ? key + "module_returned" : modules <= MODULES_NAMED ? key + "modules_returned_" + modules
+                : key + "modules_returned_more";
+    }
+
+    /** How many returned modules a swap's line names before it counts the rest. */
+    public static final int MODULES_NAMED = 3;
 }

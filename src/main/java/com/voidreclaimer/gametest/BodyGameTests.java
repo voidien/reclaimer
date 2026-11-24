@@ -10,6 +10,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.Handling;
@@ -204,7 +205,12 @@ public final class BodyGameTests {
             helper.assertTrue(player.getInventory().items.get(1).is(ModItems.CORE_MK1.get()), "old core not returned to the slot");
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
 
+            // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
+            int said = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", new ItemStack(ModItems.MECH_TORSO.get())).returned()).size();
+            long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
+            long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
+            helper.assertTrue(said >= 2 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
             BodyData body = Bodies.data(player);
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
