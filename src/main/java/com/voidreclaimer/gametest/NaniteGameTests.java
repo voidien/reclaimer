@@ -166,6 +166,12 @@ public final class NaniteGameTests {
             net.minecraft.network.chat.Component line = OpenSpaceHint.line(player.level(), scaffold);
             helper.assertTrue(line != null && line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
                     && words.getKey().equals(OpenSpaceHint.KEY), "Scaffold used at nothing in deep space says " + line);
+            net.minecraft.network.chat.Component picked = OpenSpaceHint.line(player.level(), scaffold, true);
+            helper.assertTrue(picked != null && picked.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents wants
+                    && wants.getKey().equals(OpenSpaceHint.PICKED) && wants.getArgs().length == 1,
+                    "with the Swarm picked, Scaffold used at nothing says what the Swarm wants, with the use key: " + picked);
+            helper.assertTrue(OpenSpaceHint.line(player.level(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), true) == null,
+                    "a stick used at nothing with the Swarm picked was spoken for");
             helper.assertTrue(OpenSpaceHint.line(player.level(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)) == null,
                     "a stick used at nothing was spoken for");
             helper.assertTrue(OpenSpaceHint.line(helper.getLevel(), scaffold) == null, "Scaffold used at nothing where there is ground was spoken for");
