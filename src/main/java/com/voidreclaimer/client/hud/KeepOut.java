@@ -174,4 +174,29 @@ final class KeepOut {
         }
         return y;
     }
+
+    /**
+     * Where the labels of one layer's marks go: for each of {@code dots} (a mark's centre, {@code {x, y}}, in the layer's order, nearest
+     * first) whose entry in {@code widths} is over 0, the label's {@code {x, y}}, and null for a mark with no label. A label is centred
+     * on its mark and kept on a screen {@code screenWidth} wide, goes over or under it as {@link #labelOver} says, and keeps clear of
+     * every dot, of {@code pieces} and of {@code labels}, to which each placed label is added.
+     */
+    static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight, List<int[]> labels, List<int[]> pieces, int line, int height) {
+        int[][] out = new int[dots.size()][];
+        List<int[]> placed = new ArrayList<>();
+        for (int i = 0; i < out.length; i++) {
+            int w = widths[i];
+            if (w <= 0) {
+                continue;
+            }
+            int[] dot = dots.get(i);
+            int x = Math.max(2, Math.min(dot[0] - w / 2, screenWidth - w - 2));
+            boolean over = labelOver(dot[0], dot[1], screenHeight, w / 2 + DOT, placed);
+            placed.add(new int[] {dot[0], dot[1], over ? 1 : 0});
+            int y = label(x, dot[1] + (over ? -LABEL_ABOVE : LABEL_BELOW), w, over, labels, dots, pieces, line, height);
+            labels.add(new int[] {x, y, w});
+            out[i] = new int[] {x, y};
+        }
+        return out;
+    }
 }
