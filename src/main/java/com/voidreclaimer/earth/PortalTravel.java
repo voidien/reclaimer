@@ -76,6 +76,8 @@ public final class PortalTravel {
 
     private static void warnOfTheDescent(Entity entity) {
         if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+            // The short line first, in the middle of the screen: a walking body falls from here and has seconds (EngageHint).
+            EngageHint.tell(player);
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(descentMessage(player)), false);
         }
     }

@@ -19,6 +19,12 @@ line, so nothing is lost (the owner, 2026-11-16, p1116-idea-closes). An id no id
 Every note's ideas are added before any Closes line is read, so a note may close an idea that another note of the same fold
 brings, whichever folds first by name, or its own (the owner, 2026-11-23, n1123c-fold-ideas-before-closes).
 
+The same Closes ids strike the approved list: an open line of docs/approved-ideas.md whose leading bracket carries the id, as
+"- (n1123l-bucket-no-room) ..." or "- (i113, i150) ...", becomes "- ~~(id) ...~~ **Built (<date>, `<slug>`).**", with the date
+from the note's heading ("## ... (2026-11-23, slug)", else today's) and the note's file name less ".md". A line already struck
+stays, an id with no line there is nothing to say (most ids close an idea, not an approved line), and the fold prints what it
+struck (the owner, 2026-11-23, n1123n-fold-strikes-approved: twelve built lines had still read as work to do).
+
 A note's "Seen to fail" or "Reviewer" paragraph written inside one of the two lists (often after them, at the note's end) goes to
 the end of the note's own entry instead, as it reports on the PR rather than asking anything (the owner, 2026-11-16,
 p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as a bullet: "Seen to fail", "Faults caught",
@@ -31,6 +37,7 @@ The fold and --check count a note's known issues (the bullets under a "## Known 
 label's text or bullets, less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
 slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-feeds).
 """
+import datetime
 import pathlib
 import re
 import sys
@@ -192,6 +199,42 @@ def fold(progress, fragments, warn=lambda message: print(message, file=sys.stder
     return "\n".join(lines) + "\n"
 
 
+def closings(text):
+    """The ids a note's entries close: each id on a Closes line outside the two lists, in order."""
+    found = []
+    for heading, body in sections(text):
+        if heading in LISTS:
+            continue
+        for line in body:
+            m = CLOSES.match(line)
+            if m:
+                found.extend(ident for ident in (part.strip().strip("`") for part in m.group(2).split(",")) if ident)
+    return found
+
+
+def note_date(text):
+    """The date in a note's first entry heading, as "## A thing (2026-11-23, slug)" gives it, or None."""
+    for heading, _ in sections(text):
+        if heading not in LISTS:
+            m = re.search(r"\((\d{4}-\d{2}-\d{2})\b[^()]*\)\s*$", heading)
+            return m.group(1) if m else None
+    return None
+
+
+def strike(approved, built):
+    """Strikes in the approved list's text each open line whose leading bracket carries an id of built, a list of (id, date,
+    slug): returns (the new text, the ids struck). A line already struck, or one that only names the id further on, stays."""
+    lines = approved.splitlines()
+    struck = []
+    for ident, date, slug in built:
+        lead = re.compile(r"- \((?:[^()]*,\s*)?" + re.escape(ident) + r"(?:\s*,[^()]*)?\)")
+        for at, line in enumerate(lines):
+            if lead.match(line):
+                lines[at] = f"- ~~{line[2:].rstrip()}~~ **Built ({date}, `{slug}`).**"
+                struck.append(ident)
+    return "\n".join(lines) + ("\n" if approved.endswith("\n") else ""), struck
+
+
 def known_issues(text):
     """The known issues a note lists, the first line of each: each bullet under a Known issues heading (or its one paragraph
     if it has no bullets), and each bold Known issue label, whose bullets count one each, else its own text counts one.
@@ -274,7 +317,7 @@ def check(paths):
     return bad
 
 
-def main(argv=None, root=None):
+def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
     NOTE... reads notes without folding (check()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
@@ -305,6 +348,14 @@ def main(argv=None, root=None):
         if warning:
             print(warning, file=sys.stderr)
     target.write_text(fold(target.read_text(), texts))
+    approved = root / "docs" / "approved-ideas.md"
+    if approved.is_file():
+        today = today or datetime.date.today().isoformat()
+        built = [(ident, note_date(text) or today, f.stem) for f, text in zip(files, texts) for ident in closings(text)]
+        text, struck = strike(approved.read_text(), built)
+        if struck:
+            approved.write_text(text)
+            print(f"struck {len(struck)} built line(s) in docs/approved-ideas.md: {', '.join(struck)}")
     for f in files:
         f.unlink()
     print(f"folded {len(files)} files into PROGRESS.md")
