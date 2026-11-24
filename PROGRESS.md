@@ -454,7 +454,6 @@ From the agents' reads; none built.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
 - (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
 - (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
 
@@ -17005,6 +17004,41 @@ Seen to fail: five faults, five caught (the other-fluid line dropped: a Lava buc
 
 - Closes: n1123l-bucket-no-room
   - Closed idea, word for word: (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
+
+## An old config file's yes-or-no option is warned about too (2026-11-23, `config-stale-flags`)
+From the known-issues line `config-stale-fill` left: "A boolean or a string option whose default changed is on no list and not in the snapshot", with `crash.wearsFirst` (true before 2026-11-13, `5002525f4`, now false) as the case: an old config file keeps a value already in it when a default changes, and `ConfigStale` warned only of numbers.
+- `ConfigStale.ChangedFlag` and `ConfigStale.changedFlags()` hold a yes-or-no option's old default, as `Changed` and `changed()` do a number's; `crash.wearsFirst` (true until 2026-11-13) is the first entry. The log warns of one at load and at reload, in the same words ("Config crash.wearsFirst is true, its default before 2026-11-13; the default now is false. Delete its line in void_reclaimer-common.toml to take the new one."), through a `warning(String, boolean, boolean, boolean, String)` that shares its text with the number's.
+- `ConfigStaleTest`'s snapshot (`src/test/resources/config_defaults.txt`) holds the 49 yes-or-no defaults beside the numbers (the file was written by the test itself into `build/`, with no number changed), and the test names `ChangedFlag` and `changedFlags` for a yes-or-no that changed, `Changed` and `changed` for a number. Three new tests: the warning's text and its three nulls (today's default, a value of the player's own, a default changed back), the old default of every listed flag differs from today's, and `crash.wearsFirst` is on the list with `true`.
+- Not done: an option that is neither a number nor a yes-or-no (the enum `shellPrices`, default `PARTS`) is still not held; none has changed its default.
+
+Seen to fail: the five tests of `ConfigStaleTest` that existed or were added passed, and seven faults (`tools/fault.py`, `unit *ConfigStaleTest`) were each caught. In `ConfigStale`: `changedFlags()` empty (`crashWearsFirstIsOnTheListWithItsOldDefault`), the warning's text naming the old value for the new one, the warning kept for a default changed back (`value != was` alone), and the warning kept at today's default (`was == now` alone). In the test: its snapshot reader taking numbers only (the whole boolean part of the snapshot is then "no numeric or yes-or-no option"). In the snapshot: `crash.wearsFirst=true` (reported as listed, "its old value is on ConfigStale.changedFlags"), and `materials.craftingTableRecipe=true` (reported as an unlisted change; the fault run cuts the line at "add new Changed", so the `ChangedFlag` wording was not read in the log).
+
+Not seen in a client: the warning is a line in the log at load; no client look.
+
+## The Replicator's search says where else it found something: "1 more in Parts", and a click goes there (2026-11-23, search-all-tabs)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123n-search-all-tabs`: "Build it: under the list, "1 more in Parts" for each other tab with a match; a click opens that tab" (as recommended).
+
+**Why:** the search box looks through the open category only. After First Green, "bio" typed on the Tools tab showed no row with the Bio Engine one tab away.
+
+**What was already there, which the row did not say:** since `replicator-search` (this morning) an empty result read "No known design here matches." and, under it, "Found under: Parts". It named the categories with no count, could not be clicked, and showed only when the open list was empty.
+
+**Built:** `client/screen/SearchElsewhere` and the Replicator's screen. With something typed, each other category that holds a match has a line under the list's rows, in the AI's cyan: "1 more in Parts". The line under the pointer is underlined, and a click opens that category with the search still typed, so it opens on what was found. The lines stand under the rows the search shows here too, not only under an empty list, in the room those rows leave in the list's box. "Found under" is gone.
+
+**Defaults taken alone (on the Running page, `n1123o-search-lines`):**
+- A list that fills its five rows shows no line: there is no room in the box, and the list has matches of its own. With four rows shown there is room for one line.
+- The lines are for the mouse. The keyboard reaches the same categories by the chips, which are in the Tab order.
+- What each category holds is counted once for a typed text, not every frame.
+
+**Tests:** `SearchElsewhereTest` (a line for each other category with a match and none for the open one; where they start under rows and under an empty list; a line with no room is left out; how far a click reaches).
+
+Client look: (2026-11-23, world `vrtest`, First Green granted, 1280 x 720) "bio" on Tools: "No known design here matches." and under it a cyan "1 more in Parts"; under the pointer the line is underlined, and a click opened Parts with the Bio Engine as its one row, "bio" still typed. "tank" on Parts: "1 more in Blocks". "dust" on Parts: three Dust Compressor rows, then "1 more in Modules" and "1 more in Blocks" under them, inside the box. `quick.sh gui` does not list the lines among the screen's click regions.
+
+Seen to fail: four faults, four caught (the open category given a line; a line allowed past the box's bottom; a click reaching right of a line's words; the lines under an empty list starting at the top). A first version also put the click into the hover lookup (`itemAt`), where it did not compile; taken out before the first build.
+
+**Known issues:** none.
+
+- Closes: n1123n-search-all-tabs
+  - Closed idea, word for word: (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
