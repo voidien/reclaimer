@@ -22,10 +22,11 @@ class ConfigStaleTest {
     private static final String SNAPSHOT = "/config_defaults.txt";
 
     /**
-     * Every numeric option's default is in {@code config_defaults.txt}, and one that changed has its old value on
-     * {@link ConfigStale#changed}: a default changed with no entry would leave an old config file on it with no warning (the idea
-     * t1123b-config-stale-pair; twelve defaults had changed that way before it, config-stale-fill). The snapshot is a file to keep
-     * current: when a default changes this fails until the line reads the new value, and the message names the entry to add.
+     * Every numeric and yes-or-no option's default is in {@code config_defaults.txt}, and one that changed has its old value on
+     * {@link ConfigStale#changed} or {@link ConfigStale#changedFlags}: a default changed with no entry would leave an old config file on
+     * it with no warning (the idea t1123b-config-stale-pair; twelve defaults had changed that way before it, config-stale-fill). A
+     * string option is not held. The snapshot is a file to keep current: when a default changes this fails until the line reads the
+     * new value, and the message names the entry to add.
      */
     @Test
     void everyChangedDefaultIsInTheSnapshotAndItsOldValueIsOnTheList() throws IOException {
@@ -39,16 +40,22 @@ class ConfigStaleTest {
             if (was == null) {
                 problems.add(path + " is not in config_defaults.txt: add the line " + path + "=" + option.getValue());
             } else if (!was.equals(option.getValue())) {
-                boolean listed = ConfigStale.changed().stream()
-                        .anyMatch(changed -> String.join(".", changed.option().getPath()).equals(path) && changed.was() == Double.parseDouble(was));
+                boolean flag = was.equals("true") || was.equals("false");
+                boolean listed = flag
+                        ? ConfigStale.changedFlags().stream()
+                                .anyMatch(changed -> String.join(".", changed.option().getPath()).equals(path) && changed.was() == Boolean.parseBoolean(was))
+                        : ConfigStale.changed().stream()
+                                .anyMatch(changed -> String.join(".", changed.option().getPath()).equals(path) && changed.was() == Double.parseDouble(was));
+                String list = flag ? "ConfigStale.changedFlags" : "ConfigStale.changed";
                 problems.add(path + " was " + was + " in config_defaults.txt and is " + option.getValue() + " now: "
-                        + (listed ? "its old value is on ConfigStale.changed, so set the line to " + option.getValue()
-                                : "add new Changed(Config.<FIELD>, " + was + ", \"<today>\") to ConfigStale.changed, and set the line to " + option.getValue()));
+                        + (listed ? "its old value is on " + list + ", so set the line to " + option.getValue()
+                                : "add new " + (flag ? "ChangedFlag" : "Changed") + "(Config.<FIELD>, " + was + ", \"<today>\") to " + list
+                                        + ", and set the line to " + option.getValue()));
             }
         }
         for (String path : snapshot.keySet()) {
             if (!now.containsKey(path)) {
-                problems.add(path + " is in config_defaults.txt and is no numeric option: delete the line (an option gone or renamed)");
+                problems.add(path + " is in config_defaults.txt and is no numeric or yes-or-no option: delete the line (an option gone or renamed)");
             }
         }
         if (!problems.isEmpty()) {
@@ -67,17 +74,21 @@ class ConfigStaleTest {
             String path = String.join(".", changed.option().getPath());
             assertTrue(snapshot.containsKey(path), path + " is on ConfigStale.changed and not in config_defaults.txt");
         }
+        for (ConfigStale.ChangedFlag changed : ConfigStale.changedFlags()) {
+            String path = String.join(".", changed.option().getPath());
+            assertTrue(snapshot.containsKey(path), path + " is on ConfigStale.changedFlags and not in config_defaults.txt");
+        }
     }
 
-    /** The path and default of every option whose default is a number, in the order of the file. */
+    /** The path and default of every option whose default is a number or a yes-or-no, in the order of the file. */
     private static void defaults(UnmodifiableConfig level, List<String> path, Map<String, String> into) {
         for (Map.Entry<String, Object> entry : level.valueMap().entrySet()) {
             List<String> at = new ArrayList<>(path);
             at.add(entry.getKey());
             if (entry.getValue() instanceof UnmodifiableConfig section) {
                 defaults(section, at, into);
-            } else if (entry.getValue() instanceof ModConfigSpec.ValueSpec value && value.getDefault() instanceof Number number) {
-                into.put(String.join(".", at), number.toString());
+            } else if (entry.getValue() instanceof ModConfigSpec.ValueSpec value && (value.getDefault() instanceof Number || value.getDefault() instanceof Boolean)) {
+                into.put(String.join(".", at), value.getDefault().toString());
             }
         }
     }
@@ -102,9 +113,10 @@ class ConfigStaleTest {
     }
 
     private static final String HEADER = """
-            # The default of every numeric option of the common config (Config.SPEC), one `path=default` a line: ConfigStaleTest holds
-            # it against the code. When a default changes the test fails: add the old value to ConfigStale.changed (so a config file
-            # that kept it is warned about at load), then set the line here to the new one. A new option needs its line too.
+            # The default of every numeric and yes-or-no option of the common config (Config.SPEC), one `path=default` a line:
+            # ConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to ConfigStale.changed
+            # (a number) or ConfigStale.changedFlags (true or false), so a config file that kept it is warned about at load, then set the
+            # line here to the new one. A new option needs its line too.
             """;
 
     @Test
@@ -116,6 +128,30 @@ class ConfigStaleTest {
         assertNull(ConfigStale.warning("spin.spinThreshold", 0.25, 0.1, 0.25, "2026-11-10"), "at today's default");
         assertNull(ConfigStale.warning("spin.spinThreshold", 0.5, 0.1, 0.25, "2026-11-10"), "a value of the player's own");
         assertNull(ConfigStale.warning("spin.spinThreshold", 0.1, 0.1, 0.1, "2026-11-10"), "a default changed back");
+    }
+
+    @Test
+    void aYesOrNoLeftAtItsOldDefaultIsNamedWithTheNewOne() {
+        assertEquals("Config crash.wearsFirst is true, its default before 2026-11-13; the default now is false. Delete its line in"
+                + " void_reclaimer-common.toml to take the new one.", ConfigStale.warning("crash.wearsFirst", true, true, false, "2026-11-13"));
+        assertEquals("Config x.y is false, its default before 2026-11-20; the default now is true. Delete its line in"
+                + " void_reclaimer-common.toml to take the new one.", ConfigStale.warning("x.y", false, false, true, "2026-11-20"));
+        assertNull(ConfigStale.warning("crash.wearsFirst", false, true, false, "2026-11-13"), "at today's default");
+        assertNull(ConfigStale.warning("crash.wearsFirst", true, true, true, "2026-11-13"), "a default changed back");
+    }
+
+    @Test
+    void everyOldYesOrNoListedDiffersFromTodays() {
+        for (ConfigStale.ChangedFlag changed : ConfigStale.changedFlags()) {
+            assertNotEquals(changed.was(), changed.option().getDefault().booleanValue(), String.join(".", changed.option().getPath()));
+        }
+    }
+
+    @Test
+    void crashWearsFirstIsOnTheListWithItsOldDefault() {
+        // It was on until 2026-11-13 and is off now (5002525f4): a file written then keeps it.
+        boolean listed = ConfigStale.changedFlags().stream().anyMatch(changed -> changed.option() == Config.CRASH_WEARS_FIRST && changed.was());
+        assertTrue(listed, "crash.wearsFirst (true before 2026-11-13) is not on ConfigStale.changedFlags");
     }
 
     @Test
