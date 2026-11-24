@@ -390,7 +390,7 @@ public final class MagBootsGameTests {
      * the item; and with the module out again it is let go.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_boots")
-    public static void aBootsModuleGivesADroneTheSwitchAndTheHold(GameTestHelper helper) {
+    public static void aBootsModuleGivesADroneTheHold(GameTestHelper helper) {
         BlockPos pos = new BlockPos(334_600, 230, 3_000);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -408,12 +408,12 @@ public final class MagBootsGameTests {
                             .filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
                     thrusters(player, true);
                     helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.switchedOff(player) && !com.voidreclaimer.flight.ThrusterFlight.hasBoots(player),
-                            "a bare Drone has boots, or no thruster switch");
+                            "a bare Drone has boots, or its thrusters did not switch off");
                     Holds.decide(player);
                     helper.assertTrue(!Holds.isHeld(player), "a bare Drone was held to iron");
 
                     Bodies.store(player, bare.withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.MAG_BOOTS.get())));
-                    helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.switchedOff(player), "the module gave the Drone no thruster switch");
+                    helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.switchedOff(player), "with the module in, the Drone's thrusters are no longer switched off");
                     helper.assertTrue(!com.voidreclaimer.flight.ThrusterFlight.isActive(player), "a Drone with its thrusters switched off still flies");
                     float before = player.getData(ModAttachments.ENERGY).energy();
                     Holds.decide(player);
