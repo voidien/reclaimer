@@ -96,9 +96,6 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
             }
             case PARKING_HOLD, MATCH_SPEED, MAG_CLAMPS -> { }
             case THRUSTERS -> {
-                if (!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player)) {
-                    return;
-                }
                 settings = settings.withThrustersOff(!settings.thrustersOff());
                 // A body with no legs doesn't walk or jump: it is told what it does do.
                 String off = com.voidreclaimer.body.Bodies.walks(player) ? "message.void_reclaimer.thrusters_off" : "message.void_reclaimer.thrusters_off.adrift";

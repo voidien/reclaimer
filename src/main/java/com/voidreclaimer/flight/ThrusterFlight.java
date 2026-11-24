@@ -81,8 +81,8 @@ public final class ThrusterFlight {
     }
 
     /**
-     * Whether a body with a thruster switch ({@link #hasSwitch}) has switched its thrusters off ({@link FlightSettings#thrustersOff},
-     * X on foot): it never flies or engages them, in zero-G either, where it drifts. Any other body has no such switch.
+     * Whether the body has switched its thrusters off ({@link FlightSettings#thrustersOff}, X on foot): it never flies or engages them,
+     * in zero-G either, where it drifts. Every body has the switch ({@link #hasSwitch}), which this still asks.
      */
     public static boolean switchedOff(Player player) {
         return player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && hasSwitch(player);
