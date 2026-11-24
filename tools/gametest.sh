@@ -17,7 +17,10 @@
 #   tools/gametest.sh --chunk-saves main   real chunk saves and a real stop, as CI runs both suites (-PgametestChunkSaves), with this
 #                                          script's cleanup of what a run leaves behind: a bare ./gradlew run with saves keeps the last
 #                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
-#                                          in any order.
+#                                          in any order. The run starts on a fresh world and removes its own (VR_KEEP_WORLD=1 keeps it).
+#   tools/gametest.sh --lane 1/2 main      only the first of two shares of the suite (-PgametestLane=1/2): a batch whole, the default
+#                                          batch cut by class, the same cut every run. Run the shares in as many checkouts, each with its
+#                                          own world, as the machine has test slots (tools/test-slots.sh). VR_LANE=1/2 does the same.
 #
 # The server also ends itself, after a thread dump (a VR_WATCHDOG line, status 124), 300 s past this script's own bound: a wrapper that
 # is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
@@ -27,11 +30,13 @@ cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
 saves=${VR_CHUNK_SAVES:-}
+lane=${VR_LANE:-}
 while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
     --chunk-saves) saves=1; shift ;;
+    --lane) lane=${2:?a lane, N/M}; shift 2 ;;
     *) break ;;
   esac
 done
@@ -67,6 +72,10 @@ slot
 killjvm() { ps -eo pid,args | awk -v root="$PWD/build/moddev/$run" '$2 ~ /\/bin\/java$/ && index($0, root) {print $1}' | xargs -r kill; }
 
 killjvm
+# A run with real chunk saves starts on a fresh world, as every CI run does, and leaves none (below): the blocks it saved would sit in
+# the next run's test spots, and a test that sets a chest over its old one finds the old stones in it (two drone tests, 2026-11-24).
+# VR_KEEP_WORLD=1 keeps the world, to look at what the run left.
+if [ -n "$saves" ] && [ -z "${VR_KEEP_WORLD:-}" ]; then rm -rf "$dir/world"; fi
 # What a failed run left behind would decide this one: a wreck on a test's spot refuses a block, and a shell left on a test's way stops
 # another in mid-air. Entities, forced chunks and each level's saved data attachments go; blocks stay, so a test still clears its own. The
 # attachments hold railgun shots in flight, which reach the disk the moment they leave: one a run ended before it landed came down on the
@@ -92,6 +101,7 @@ args=()
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
+[ -n "$lane" ] && args+=(-PgametestLane="$lane")
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
 polls=450
 [ -n "$rate" ] && polls=5400
@@ -123,3 +133,6 @@ if kill -0 $gradle 2>/dev/null; then echo "WARNING: the server did not exit with
 killjvm
 wait $gradle 2>/dev/null
 grep -aq "required tests passed" "$log"
+status=$?
+if [ -n "$saves" ] && [ -z "${VR_KEEP_WORLD:-}" ]; then rm -rf "$dir/world"; fi
+exit $status

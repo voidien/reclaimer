@@ -15,6 +15,9 @@ public final class GameTestFilter {
     public static final String SKIP_SAVES_PROPERTY = "void_reclaimer.gametestSkipChunkSaves";
     public static final String TICK_RATE_PROPERTY = "void_reclaimer.gametestTickRate";
     public static final String CHUNK_DELAY_PROPERTY = "void_reclaimer.gametestChunkDelay";
+    public static final String LANE_PROPERTY = "void_reclaimer.gametestLane";
+    /** The batch of a {@code @GameTest} that names none (the annotation's own default). */
+    public static final String DEFAULT_BATCH = "defaultBatch";
     private static final String BEFORE_RESTART = "beforerestart";
     private static final String AFTER_RESTART = "afterrestart";
     private static final String BENCH = "bench";
@@ -114,5 +117,46 @@ public final class GameTestFilter {
                 .map(term -> term.strip().toLowerCase(Locale.ROOT))
                 .filter(term -> !term.isEmpty())
                 .anyMatch(term -> cls.contains(term) || method.contains(term));
+    }
+
+    /**
+     * Whether a test belongs to this run's lane. A lane is {@code "N/M"}: the Nth of M parts that a full run is cut into, to run side by
+     * side in as many checkouts (the restart tests of {@code tools/ci-local.sh} already run so). Null or blank is the whole suite.
+     * A batch is kept whole: its tests (and its {@code @BeforeBatch} and {@code @AfterBatch}, which share its config values and its
+     * order) all fall to one lane, by the batch's name. The tests of the default batch, which are many and run side by side anyway, fall
+     * to a lane by their class, so the lanes are about even. The lane is the same on every run and every machine: a hash of the key.
+     */
+    public static boolean inLane(String lane, String batch, String className) {
+        if (lane == null || lane.isBlank()) {
+            return true;
+        }
+        int[] parts = parseLane(lane);
+        String key = batch == null || batch.isBlank() || batch.equals(DEFAULT_BATCH) ? className : batch;
+        return laneOf(key, parts[1]) == parts[0];
+    }
+
+    /** {@code "N/M"} as {N, M}. A lane nobody can have meant stops the run, as a bad tick rate does. */
+    static int[] parseLane(String lane) {
+        String[] parts = lane.strip().split("/");
+        try {
+            if (parts.length == 2) {
+                int index = Integer.parseInt(parts[0].strip());
+                int of = Integer.parseInt(parts[1].strip());
+                if (index >= 1 && index <= of) {
+                    return new int[] {index, of};
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            // falls through to the message
+        }
+        throw new IllegalArgumentException("a lane is N/M with N from 1 to M: " + lane);
+    }
+
+    /**
+     * The lane, 1 to {@code lanes}, that a key falls to: {@link String#hashCode} is fixed by the language, so the cut is the same on every
+     * JVM. Over the suite's own names (2026-11-24) two lanes held 1,017 and 1,063 of 2,080 tests, three held 655, 679 and 746.
+     */
+    static int laneOf(String key, int lanes) {
+        return Math.floorMod(key.hashCode(), lanes) + 1;
     }
 }

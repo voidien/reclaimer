@@ -118,6 +118,11 @@ neoForge {
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
             }
+            // ./gradlew runGameTestServer -PgametestLane=1/2: the first of two shares of the suite, a batch whole (tools/gametest.sh --lane 1/2).
+            // Each lane needs its own checkout: two runs in one share a world and a lock.
+            if (project.hasProperty('gametestLane')) {
+                systemProperty 'void_reclaimer.gametestLane', project.property('gametestLane')
+            }
             // ./gradlew runGameTestServer -PgametestTickRate=20: held at that many ticks a second, not flat out (tools/gametest.sh --tick-rate)
             if (project.hasProperty('gametestTickRate')) {
                 systemProperty 'void_reclaimer.gametestTickRate', project.property('gametestTickRate')
@@ -152,6 +157,10 @@ neoForge {
             // ./gradlew runGameTestAeronautics -PgametestFilter=theHoldsStop (same filter as runGameTestServer)
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
+            }
+            // ./gradlew runGameTestAeronautics -PgametestLane=1/2 (same lane as runGameTestServer)
+            if (project.hasProperty('gametestLane')) {
+                systemProperty 'void_reclaimer.gametestLane', project.property('gametestLane')
             }
             // ./gradlew runGameTestServer -PgametestTickRate=20: held at that many ticks a second, not flat out (tools/gametest.sh --tick-rate)
             if (project.hasProperty('gametestTickRate')) {
