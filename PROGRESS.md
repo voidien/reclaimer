@@ -454,7 +454,6 @@ From the agents' reads; none built.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -17060,6 +17059,34 @@ Seen to fail: three faults, three caught (the rule without `heldUp`: "a Mech hel
 
 - Closes: n1123n-hover-dig-speed
   - Closed idea, word for word: (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
+
+## A Spire in a restored sector says where the ruined ground begins (2026-11-23, spire-names-ruin)
+**Asked by:** the owner's answer on the Running page, 2026-11-23 19:29, row `n1123n-sector-edge-shown`: "Build it: the Spire, used with an empty hand, also names the way and distance to the nearest unrestored ground" (as recommended).
+
+**Why:** a Genesis Pulse turns its whole 256-block sector to grass, to a straight edge, and leaves no Ashen Slag in it at any depth. Each later pulse needs 16 slag for its slurry, so the player goes to the sector's edge for it: 20 blocks from the playtest's tower, up to 128 from one in a sector's middle. Nothing named the edge; in the playtest it was found by probing with commands.
+
+**Built:** a tower in a restored sector, used with an empty hand, says "This sector is restored. Unrestored ground: 20 blocks east" on the action bar, where it said "This sector is already restored. Raise a tower in another one." The distance is level, from the tower's centre to the nearest column of any sector not yet restored, and the way is one of eight by the compass (north is -z, east +x, as on the game's map). A restored neighbour is passed over for the next nearest. With all 16 sectors restored it says "Every sector is restored: no ruined ground is left." `earth/UnrestoredGround` (pure) finds it; `SpireBlockEntity.line` words it.
+
+**Defaults taken alone (on the Running page, `n1123o-spire-ruin-choices`):**
+- Only a tower in a restored sector says it. Over unrestored ground the ruin is underfoot, and the tower's line is about its charge or what it lacks, as before.
+- The new line takes the place of "Raise a tower in another one": the action bar holds one line, and the way to the ruin is where the next tower goes too.
+- Measured from the tower's centre, not from the player: the same number for everyone, and the one the tower's sector is read from.
+- Eight ways ("north-east"), not degrees or coordinates.
+- The goggles, Jade and the computer's peripheral are unchanged (a computer still reads `sector_restored`).
+
+**Tests:** `UnrestoredGroundTest` (the nearest edge and its distance; a restored neighbour passed over; the way across a corner; none on a whole planet; the eight ways) and `SectorGameTests.aTowerInARestoredSectorSaysWhereTheRuinBegins` (a real tower in sector 13 clicked by a player: "30 blocks east" with only its own sector restored, the way north past a restored sector 14, the all-restored line, and its old line over unrestored ground).
+
+Client look: (2026-11-23, a copy of the playtest world `vrstar1`, the tower at -20 70 480 in restored sector 13, used through `debug use`) the action bar read "This sector is restored. Unrestored ground: 20 blocks east", whole, on one line above the hotbar. The playtest had found the first slag at x 0, 20 blocks east of this tower. With three lines of chat up, the chat covers the line's left half, as it does every action bar line (in the known issues for the arrival). The same look showed `receiver-named-early`'s card for the first time in a client: "One truss in orbit" with its two sentences on three rows, in a world that already had its trusses.
+
+Seen to fail: four faults, four caught (unrestored sectors skipped in place of restored ones; north and south swapped; the block's old line: "the tower said [message.void_reclaimer.spire.sector_restored]"; the distance from the Spire block and not the tower's centre: 145 where 143 was due).
+
+**Ideas for the owner:**
+- (n1123o-spire-ruin-peripheral) the Spire's computer peripheral could give the same answer (`getNearestUnrestored()`: blocks and way, or x and z), so a script can send a drone or a rover for slag.
+
+**Known issues:** none.
+
+- Closes: n1123n-sector-edge-shown
+  - Closed idea, word for word: (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

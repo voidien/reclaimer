@@ -169,6 +169,71 @@ public final class SectorGameTests {
         });
     }
 
+    /**
+     * A tower in a restored sector, asked for a pulse by hand, says where the nearest ground not yet restored lies: its distance and
+     * its way by the compass, past a neighbour that is restored too, and that none is left once every sector is (the owner's answer
+     * of 2026-11-23, n1123n-sector-edge-shown). The test sets the whole sector map and puts it back in the same tick.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTowerInARestoredSectorSaysWhereTheRuinBegins(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        // Sector 13 covers x -256 to -1, z 256 to 511; sector 14 begins at x 0 and sector 9 ends at z 255.
+        BlockPos spirePos = new BlockPos(-30, 200, 400);
+        onEarth(helper, earth, spirePos, () -> {
+            SectorMap before = SectorMap.of(earth);
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, spirePos.getX() + 0.5, spirePos.getY() - 6, spirePos.getZ() + 0.5);
+            try {
+                // The player hangs under the tower, clear of its frame; the click is the block's own, which asks no distance.
+                SpireBlockEntity spire = SpireTowerGameTests.build(helper, earth, spirePos);
+                BlockPos centre = SpireTower.centre(spirePos, spire.facing());
+                java.util.List<net.minecraft.network.protocol.Packet<?>> said = TestPlayers.recordPackets(player,
+                        net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(spirePos), net.minecraft.core.Direction.UP, spirePos, false);
+
+                EarthRestoration.set(earth, new SectorMap(1 << 13));
+                earth.getBlockState(spirePos).useWithoutItem(earth, player, hit);
+                String east = "[message.void_reclaimer.spire.sector_restored_near " + -centre.getX() + " direction.void_reclaimer.east]";
+                helper.assertTrue(told(said).equals(east), "with sector 14 unrestored the tower said " + told(said) + ", not " + east);
+
+                said.clear();
+                EarthRestoration.set(earth, new SectorMap(1 << 13 | 1 << 14));
+                earth.getBlockState(spirePos).useWithoutItem(earth, player, hit);
+                String north = "[message.void_reclaimer.spire.sector_restored_near " + (centre.getZ() - 255) + " direction.void_reclaimer.north]";
+                helper.assertTrue(told(said).equals(north), "with sector 14 restored too the tower said " + told(said) + ", not " + north);
+
+                said.clear();
+                EarthRestoration.set(earth, new SectorMap(-1));
+                earth.getBlockState(spirePos).useWithoutItem(earth, player, hit);
+                helper.assertTrue(told(said).equals("[message.void_reclaimer.spire.all_restored]"), "with every sector restored the tower said " + told(said));
+
+                said.clear();
+                EarthRestoration.set(earth, new SectorMap(0));
+                earth.getBlockState(spirePos).useWithoutItem(earth, player, hit);
+                helper.assertTrue(told(said).equals("[message.void_reclaimer.spire.no_catalyst]"), "over unrestored ground the tower said " + told(said));
+                helper.succeed();
+            } finally {
+                EarthRestoration.set(earth, before);
+                TestPlayers.remove(player);
+                SpireTowerGameTests.clear(earth, spirePos);
+            }
+        });
+    }
+
+    /** The action bar lines in {@code packets}, each as its lang key and its arguments (a line within a line by its key). */
+    private static String told(java.util.List<net.minecraft.network.protocol.Packet<?>> packets) {
+        return packets.stream().map(packet -> {
+            net.minecraft.network.protocol.game.ClientboundSystemChatPacket line = (net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet;
+            if (!line.overlay() || !(line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words)) {
+                return "(not an action bar line) " + line.content().getString();
+            }
+            return words.getKey() + java.util.Arrays.stream(words.getArgs()).map(arg -> " " + (arg instanceof net.minecraft.network.chat.Component part
+                    && part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents inner ? inner.getKey() : String.valueOf(arg)))
+                    .collect(java.util.stream.Collectors.joining());
+        }).toList().toString();
+    }
+
     private static void forget(ServerLevel earth, int sector) {
         EarthRestoration.set(earth, SectorMap.of(earth).without(sector));
     }

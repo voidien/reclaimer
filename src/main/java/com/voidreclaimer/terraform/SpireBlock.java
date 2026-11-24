@@ -111,7 +111,7 @@ public class SpireBlock extends HorizontalKineticBlock implements IBE<SpireBlock
         if (player.isShiftKeyDown()) {
             SpireAssembly.toggle(spire, player);
         } else {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.spire." + spire.tryStart().key()), true);
+            player.displayClientMessage(spire.line(spire.tryStart()), true);
         }
         return InteractionResult.sidedSuccess(false);
     }

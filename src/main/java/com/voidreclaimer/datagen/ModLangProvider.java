@@ -886,6 +886,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_profile", "No terraform profile is loaded; is the datapack disabled?");
         add("message.void_reclaimer.spire.off_planet", "The tower stands outside the planet's sectors: there is no ground here to restore.");
         add("message.void_reclaimer.spire.sector_restored", "This sector is already restored. Raise a tower in another one.");
+        add("message.void_reclaimer.spire.sector_restored_near", "This sector is restored. Unrestored ground: %s blocks %s");
+        add("message.void_reclaimer.spire.sector_restored_near_one", "This sector is restored. Unrestored ground: %s block %s");
+        add("message.void_reclaimer.spire.all_restored", "Every sector is restored: no ruined ground is left.");
+        add("direction.void_reclaimer.north", "north");
+        add("direction.void_reclaimer.north_east", "north-east");
+        add("direction.void_reclaimer.east", "east");
+        add("direction.void_reclaimer.south_east", "south-east");
+        add("direction.void_reclaimer.south", "south");
+        add("direction.void_reclaimer.south_west", "south-west");
+        add("direction.void_reclaimer.west", "west");
+        add("direction.void_reclaimer.north_west", "north-west");
         add("message.void_reclaimer.spire.sector_busy", "Another Spire is restoring this sector. One tower at a time works a sector.");
         add("message.void_reclaimer.spire.not_assembled", "The tower is not assembled. Sneak-use the Spire once its frame stands.");
         add("message.void_reclaimer.spire.assembled", "Spire tower assembled.");
