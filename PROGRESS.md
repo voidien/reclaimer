@@ -454,6 +454,9 @@ From the agents' reads; none built.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
+- (n1123p-pulse-same-kind) **The pulse could favour a kind you hold least of.** It answers "the nearest cloud I am not in", so two clouds of one kind hold the echo between them and a player who needs Metallic and Ice is told nothing. Options on the Running page: the pulse favours the kind held least of; the echo's mark takes the cloud's colour; the starter nebula on by default; keep.
+- (n1123q-dust-locate-kind) **A debug command for the nearest cloud of one kind.** `dust locate` names the nearest cloud of any kind. `dust locate <kind>` would have told this replay how far Metallic and Ice really were in its seed, and would let a test or a note measure a start's worst case over many seeds.
+- (n1123q-far-echo-stays) **A far echo could stay as long as a near one.** A weak echo showed for about two seconds, three seconds after the pulse, and the next pulse is ten seconds off: it took two pulses to see where it was. Holding every echo for the same few seconds, or until the next pulse, would cost nothing.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -17087,6 +17090,135 @@ Seen to fail: four faults, four caught (unrestored sectors skipped in place of r
 
 - Closes: n1123n-sector-edge-shown
   - Closed idea, word for word: (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
+
+## CI's main GameTest suite gets 1500 seconds, not 900 (2026-11-23, `ci-gametests-bound`)
+The full CI on `de04badf2` (the T14, 2026-11-23, started 20:24) was red on one step only: `gametests` ended at 901 s, cut by `tools/timed.sh 900`, with no test failed (no failure line in `build/ci-gametests.log`) and the server in its last batches (`cc_real_computer`, 344 batches started by then, 1,711 tests). The suite has grown with the tests: 442 to 471 s in the oldest runs with a log in the scratch folder, 770 s on `e2bf`, 812 s on `e0ae16584` (2026-11-23), more than 900 s on `de04badf2`. It was a bound that a growing suite met, not a hang.
+- `tools/ci-local.sh` and `.github/workflows/build.yml` give the main suite `tools/timed.sh 1500` (25 minutes; Aeronautics keeps 900, which it uses 260 s of). The workflow's `build` job's `timeout-minutes` goes from 30 to 40 so the job outlives its longest step. `docs/testing.md` says so beside the watchdog's text.
+- A hang still stops the run: the bound ends it after a thread dump, as before, only later. The watchdog (`-PgametestMaxSeconds`, 1800) is above it.
+- The full CI is run again on main after this lands (the step cannot be called green from the cut run).
+
+Seen to fail: not a test. The red is the step's own log line, `FAIL  gametests 901s` in `~/Projects/reclaimer-scratch/ci-t14-2.log` (T14), the time `timed.sh` allows and the log's last batch lines. The new bound is seen working in the full CI run that follows (its line says `ok gametests N s`).
+
+Not seen in a client: a CI script and a workflow bound.
+
+## A hint card in the first dust cloud says that flying gathers (2026-11-23, cloud-hint)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone under the briefing's latitude for hints. On the Running page as `n1123p-cloud-hint`.
+
+**Why:** dust comes in by density times (a trickle plus a scoop for each block flown), so a body flying through a cloud gathers many times what a parked one does. Only the Codex's Dust page said so ("faster while I fly through it"). In the replay a Drone parked 34 blocks from a Carbon core, at 70% density, gained 4.4 dust a minute; the twelve seconds of flight in had given 6.5. A new player who parks in the core for the 200 dust of Expansion would sit there for three quarters of an hour and think the game slow.
+
+**Built:** a twelfth one-time hint, `in_cloud`. Title "Dust around me"; text "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives." It comes the first time the middle of the body is inside a dust cloud (where the dust gain itself asks), at order 15: after the Dust Sensor's card, which the same minutes bring, and before the tool's. Like every hint it is then kept in the Codex's Journal. A save already past its first cloud shows it once, the next time it is in one.
+
+**Extension points:** the hint condition `void_reclaimer:in_cloud`, in `docs/design/extension-points.md`.
+
+**Tests:** `HintGameTests.theFirstCloudSaysThatFlyingGathers` (open space brings nothing; the middle of the nearest cloud brings the card and it is remembered).
+
+Seen to fail: four faults, four caught. The condition true everywhere and the condition turned round: "open space brought Showing[id=void_reclaimer:in_cloud, endsAt=425]". The generated hint's `when` set to `low_power`: "a cloud did not bring the hint: Showing[id=null, endsAt=0]". The built-in hint given another condition in `BuiltinHints`: datagen wrote a different `hint/in_cloud.json` ("1 files differ in src/generated").
+
+Client look: seen (the branch's worktree, a copy of the replay's world `vrfirst6`, whose Drone sits in a Silicate cloud and had never seen the card, before the merge): four seconds after the world opened the card "Dust around me" stood beside the crosshair with its four lines whole, clear of the dust meter, the objective and the hotbar.
+
+**Known issues:** none.
+
+## A full reserve still counts what a cloud gives toward the dust milestones (2026-11-23, full-reserve-counts)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone as a clear bug. On the Running page as `n1123p-full-reserve-counts`.
+
+**Why:** Expansion asks for 200 dust of one kind gathered, and the reserve holds 200. The count the milestones read grew only by what went into the reserve. The starter gift is in the reserve and was never gathered (15 Silicate are left of it after the Dust Sensor), and a refund is the same. So a new player who does what the locked designs say, "Gather 200 dust of one kind", fills the reserve at 185 gathered, and nothing more is counted however long the body flies in the cloud: the meter reads 200 and the milestone does not come. Nothing on the screen says to spend some first.
+
+**Built:** what a cloud gives a body counts as gathered whether or not the reserve has room for it (`dust/DustTicker`). The reserve itself still stops at its capacity, and nothing else changes: a drilled block's dust and a helper drone's still count only what went in, and the gift, refunds and the Replicator still count for nothing.
+
+**Tests:** `DustGameTests.aFullReserveStillCountsWhatTheCloudGives` (a full reserve stays at its capacity and the record grows). `gatheringLeavesAReserveAboveCapacityAlone` no longer asks that the record stay at zero, which was this bug stated as a rule.
+
+**Known issues:** none.
+
+Met in play: in the replay's fresh world the Silicate meter stood at 200.0 after eleven minutes of sweeping a core, and `milestone why` read "Expansion (not reached): dust gathered, the most of one kind: 185/200".
+
+Seen to fail: three faults, three caught (the record taking only what went into the reserve, the old rule: "a full reserve gathered nothing for the record: 0.0"; the record taking twice what the cloud gave: "the gathered-dust record does not match the dust gained"; the reserve given 50 more room: "the full reserve went from 200.0 to 200.71033").
+
+## The Body tab offers a held module its mount, and an empty mount says what a click does (2026-11-23, mount-says-what-fits)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone under the briefing's latitude for UI. On the Running page as `n1123p-mount-says-what-fits`.
+
+**Why:** the first thing a new player makes is the Dust Sensor, and its tooltip says "Install it in a sensor slot." In the Body tab a click on "Sensor dome" showed the dome, a small square marked "Sn" and the line "Swap in another section: No other one in your inventory.", with the sensor in the hotbar. The square had no tooltip (an empty mount set its tooltip's line and then cleared the item the tooltip hangs on). Only a click on the square listed the sensor. Three clicks, two of them guessed.
+
+**Built (client only, `client/screen/BodyPanel`):**
+- A section just opened, by a click on its row or Enter, shows chosen its first empty mount the inventory holds a module for (`firstToFill`): the panel reads "Install Sensor module:" with the Dust Sensor under it, and one more click fits it. With every mount full, or nothing held that fits, nothing is chosen and the section's own swaps show, as before. A click on the chosen mount lets it go, as before.
+- An empty mount under the mouse has a tooltip: "Sensor mount: empty", then "Click to list the modules that fit", or "The modules that fit are listed below" on the chosen one.
+
+**Tests:** `BodyPanelOfferMountTest` (the first empty mount of a held kind is offered; a full one is passed by; nothing held or nothing empty offers none).
+
+Seen to fail: three faults in `BodyPanel.firstToFill`, three caught by `BodyPanelOfferMountTest`: a full mount offered ("expected: <Optional[Mount[socket=head, kind=SENSOR, index=1]]> but was: <Optional[Mount[socket=head, kind=SENSOR, index=0]]>"), a mount offered whatever is held ("expected: <Optional.empty> but was: <Optional[Mount[socket=head, kind=SENSOR, index=0]]>"), and the last such mount in place of the first ("expected: <...index=0]]> but was: <...index=1]]>").
+
+**Seen in the client** (the branch's worktree, a copy of the replay's world `vrfirst6`, before the merge): with the Dust Sensor taken out of its mount and in the hotbar, a click on "Sensor dome" opened it with the mount lit, "Install Sensor module:" under it and the Dust Sensor to click; the mount's tooltip read "Sensor mount: empty / The modules that fit are listed below". A click on the mount let it go: "Swap in another section: No other one in your inventory." came back and the tooltip read "Sensor mount: empty / Click to list the modules that fit".
+
+**Known issues:** none.
+
+## The Dust Sensor's card and Codex page say a cloud's outline is in its dust's colour (2026-11-23, outline-says-kind)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), changed alone under the briefing's latitude for wording and hints. On the Running page as `n1123q-outline-says-kind`.
+
+**Why:** after Diversified the game wants Metallic and Ice (the Backup Core, every Mech part), and the pulse answers with the nearest cloud whatever it holds. The replay flew to four Silicate clouds in a row. The outline the scanner draws within 512 blocks is tinted with the kind's colour, which tells a wrong cloud before the flight to it, and nothing said so: the sensor's card read "N shows or hides the outlines of clouds near you." and the Codex's Dust Sensor page did not name the key at all.
+
+**Changed (words and one Codex entry's keys):**
+- The card "Dust Sensor online" ends "... N shows or hides the outlines of clouds near you, each in the colour of its dust."
+- The Codex's Dust Sensor page: "Once it is fitted, B sends a pulse. Its echo gives a rough heading to the nearest cloud and how strong it is, whatever dust that cloud holds. N shows or hides the outlines of clouds near me, each in the colour of its dust. For a kind I lack, I fly on past the others and pulse again." Its Keys list gains "Toggle Cloud Scanner" (`BuiltinCodex.DUST_SENSOR`).
+- `docs/design/world-and-dust.md` says so.
+
+**Tests:** none new: the texts are data (`en_us.json`, `codex/dust_sensor.json`), and the tests that hold our texts to their rules pass (`fastTest`).
+
+Seen to fail: two datagen faults, two caught: the page's second key left out of `BuiltinCodex` ("codex/dust_sensor.json ... 1 files differ in src/generated") and the card's new words taken out of the lang provider ("lang/en_us.json ... 1 files differ in src/generated").
+
+Client look: (2026-11-23, the branch's worktree, a copy of the replay's world `vrfirst6`) `hint show @s dust_sensor` drew the card in five lines above the hotbar, whole, ending "each in the colour of its dust."; the Codex's Dust Sensor page showed its nine lines whole with no scroll, and under Keys "Dust Sensor Pulse B" and "Toggle Cloud Scanner N".
+
+**Known issues:** none.
+
+## The first hours, replayed from a fresh spawn: seventy minutes to Expansion, and six things a new player trips on (2026-11-23, playtest-first-hours)
+**What it was:** the second item of the owner's order for the evening stretch of 2026-11-23: "replay Drone to Mech to Starship in survival without stand-ins, and fix what a new player trips on". Played in the test client on the Omen, in a new survival world (`vrfirst6`, made by `fresh_world.py`), on `main` at `f33e23bfe` from 21:11 to 21:38, and on `8717d28e9` (with the fixes below in) from 22:07 to 22:22. **Nothing was given, set or moved by command; commands only read.** **It got as far as Expansion (First Dust, Diversified, Expansion), not to the Backup Core and not to the Mech: no Metallic and no Ice cloud was found. The brass and the redstone of the owner's list were not reached and are still never played.** The time went where the findings were, in the first minutes, which is what the order asked to have fixed.
+
+**Played, in order:**
+- **Spawn (21:11).** A Drone at the origin with 12 health and 25 Metallic, 30 Silicate, 5 Carbon. The dust meter, the pinned objective "First Dust, 0 of 1 kind of dust", the toast "Log 0001: Boot, +4 new designs. Press R to open the Replicator." and the card "Thrusters online" were whole and clear of each other.
+- **The first design.** R opened the Replicator on Modules with the Dust Sensor first and four locked rows under it, each with its reason. One click and Replicate: 20 seconds, and the sensor was in the hotbar.
+- **Fitting it** took three clicks, two of them guessed (finding 1).
+- **The first pulse.** B gave "~ echo" at the edge of the screen, which stayed there until the body had turned 120 degrees. Flown at, the cloud's outline drew itself at about 500 blocks: a wire ball, "strong echo", a signal bar. Dust began to rise 790 blocks from spawn, 3 minutes 40 seconds after the first pulse, with 4 of 10 energy pips left. The energy came back while the Drone sat (2.5 pips to 5 in half a minute).
+- **First Dust and Diversified.** The first cloud was Carbon. A pulse inside it pointed at another cloud, which was Silicate, 560 blocks straight down; "Diversified" came as its dust began. The objective became "First Structure: Make Backup Core".
+- **The search across tabs,** built this evening, was used for real: "backup" typed on Modules said "No known design here matches. / 1 more in Blocks", and a click opened Blocks on the Backup Core (30 Metallic, 20 Silicate, 10 Ice).
+- **Two hundred of one kind.** Thirty-nine passes through the Silicate core, 14 seconds each way, from 21:26 to 21:38: the meter went from 25 to 200 and stopped. `milestone why` then read "Expansion (not reached): dust gathered, the most of one kind: 185/200" (finding 5). The client was stopped there to test and ship the fixes.
+- **Expansion, on the fixed game (22:07).** Five more passes with the meter full at 200: the count went 185, 199, 203 and `milestone why` read "Expansion (reached)". The Replicator's Parts then showed Mech Foot and Mech Hand as new, their 1 Ice in orange.
+- **Looking for Metallic and Ice (22:09 to 22:22).** 400 blocks onward: the pulse still pointed back at the second Silicate cloud. 600 more: a new echo, and at about 500 blocks its outline was tan, a third Silicate cloud. 600 on a new heading: a faint echo nearly straight down, which showed for about two seconds; 400 blocks at it, and a fourth tan outline. Clouds met in seventy minutes and about 3,000 blocks of flying: Carbon, then Silicate four times. The run stopped there, at 1245 -1470 -1965 with 15 Metallic and no Ice.
+
+**Findings:**
+- **1. A new module's mount is not shown (fixed, `mount-says-what-fits`).** The sensor's tooltip says "Install it in a sensor slot." The Body tab's "Sensor dome" showed a square marked "Sn" with no tooltip and the words "Swap in another section: No other one in your inventory." Now the section opens with that mount chosen and the sensor offered, and an empty mount has a tooltip.
+- **2. Nothing says that flying gathers (fixed, `cloud-hint`).** Parked 34 blocks from the Carbon core at 70% density: 4.4 dust a minute. The twelve seconds of flight in: 6.5. Only the Codex's Dust page says "faster while I fly through it". A one-time card now says it in the first cloud.
+- **3. The search's "1 more in Blocks" line is not a keyboard place.** A click works; Tab and the narrator pass it by. That is the default the line was built with this evening, and the open row `n1123o-search-lines` already offers "Reach them from the keyboard too": nothing new to decide.
+- **4. The pulse points at the nearest other cloud whatever its kind.** From the Silicate cloud it pointed at a second Silicate cloud close above, and from there it would point back. The Backup Core wants Metallic and Ice, and no outline of either was inside the scanner's 512 blocks. Not changed: what the pulse answers is a rule of the game (idea `n1123p-pulse-same-kind`). The known issue of 11-19 about a start far from Silicate is the same thing. The second sitting met it three times more: 400 blocks out into the unknown the pulse named the Silicate cloud behind, and the two new echoes it gave later were Silicate too. A cloud's kind is drawn by weight (Silicate 0.35, Metallic 0.30, Ice 0.20, Carbon 0.15), so five clouds with neither Metallic nor Ice is an unlucky seed, about 3 in 100; but no Ice in the first five clouds is 1 world in 3, and in the first ten 1 in 9, at three minutes or more and most of a charge for each cloud. This is what stopped the run, and it is the owner's to decide.
+- **5. A full reserve can stand short of Expansion for good (fixed, `full-reserve-counts`).** The reserve holds 200 and Expansion wants 200 gathered; the count grew only by what went into the reserve, and the starter dust in it was never gathered. With the meter full at 200 the count stood at 185 and could not move until Silicate was spent. Nothing on the screen says so. Now what a cloud gives counts whether or not there is room for it. Seen in play on the fixed game: 185 to 203 with the meter at 200.
+- **6. Nothing says an outline's colour is the cloud's kind (fixed, `outline-says-kind`).** The scanner's outline is tinted with the kind's colour (tan Silicate, grey Carbon), which tells a wrong cloud 500 blocks before the flight to it ends. The sensor's card said only "N shows or hides the outlines of clouds near you", and the Codex's Dust Sensor page did not name the key. Both now say "each in the colour of its dust", and the page adds that the pulse answers whatever dust a cloud holds.
+
+**Numbers a player meets (not changed):**
+- The first cloud was 790 blocks from spawn, the second 560 further: a Drone flies 10 blocks a second, and the first flight took two thirds of its energy.
+- Sweeping a core at about 47% density gave 17 Silicate a minute: eleven minutes of flying to and fro for the 200 of Expansion, with nothing else to do meanwhile.
+- A full charge is about 800 blocks of Drone flight (600 blocks took 7 of 10 pips); at rest in the sun it comes back in about a minute and a half. So a search for a cloud goes 600 blocks, rest, 600 blocks.
+- A far cloud's echo comes about 3 seconds after the pulse and shows for about 2; the pulse's cooldown is 10 seconds. A near one ("strong echo") stays long enough to turn onto.
+
+**What stood in:** nothing. No item, dust, milestone or place was given by command. Read by command: the position, the facing, the dust, the inventory, `milestone why` for Expansion, and once `hint show` in a copy of the world to look at a card (not in the played world).
+
+**Not played:** everything after Expansion: the Backup Core, the Fabricator and its components, the Mech, the ores (redstone among them), the brass chain, the Starship. The owner's "brass and redstone, never played" stands as it did.
+
+**Known issues:**
+- Nothing leads to a cloud of the kind one needs: the pulse names the nearest cloud whatever it holds, the outlines reach 512 blocks, and a start can have neither Metallic nor Ice among its first five clouds (finding 4; the Running row `n1123p-pulse-same-kind`).
+
+## `docs/recipes.md` shows a recipe's price in dust alone beside its price with components (2026-11-23, recipes-dust-alone)
+**Asked by:** the known-issues sweep of the stretch of 2026-11-23 (order item 3): the line from `playtest-dyson-tier1`, "`docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70)". On the Running page as `n1123q-recipes-dust-alone`.
+
+**Why:** 127 of the Replicator's 211 rows take components and so have two prices in the game ("One row with two prices", the owner's answer of 2026-11-15). The list gave only the one with components, so a reader planning a first Launch Controller with no circuits in hand found a price the game would not take.
+
+**Built (tools and docs only):**
+- `tools/progression.py`: a ninth column, "Or dust alone", filled from a recipe's `dust_only` and empty for a recipe with one price; the line over the tables says what the two columns are. The Progression Map page's data gains the same field (`alone`); the page itself is not changed or republished.
+- `docs/recipes.md` written again by the tool.
+- `tools/test_progression.py`, run by `tools/verify.sh` when the tool or its test changes.
+- The known issue's line is deleted from `docs/known-issues.md`.
+
+**Tests:** `tools/test_progression.py` (a recipe with components gives both prices and its row shows both; a plain recipe's cell is empty).
+
+Seen to fail: three faults by hand, three caught: `dust_only` never read ("[90, 65, 20, 70] != None"), the second price read from `cost` ("Lists differ: [90, 65, 20, 70] != [64, 41, 20, 60]"), and the cell left out of the row (the row "not found").
+
+**Known issues:** none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
