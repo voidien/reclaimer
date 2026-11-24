@@ -14,7 +14,7 @@ All start with `/void_reclaimer`.
 | Command | What it does |
 |---|---|
 | `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
-| `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all |
+| `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all: a Mk II core, both storage pods, the four tools in turn, and one of each sensor in turn across the sensor mounts (Dust Sensor, Ore Prospector, Wreck Finder, Relic Scanner, Gravimeter, Storm Scanner, Signal Mapper, Range Module, Mind's Eye), so a look at one sensor's HUD needs no `body remove` and `give` first |
 | `weather status` | What is coming or here in this level, or how long until the next |
 | `weather start <id>` | Starts a kind of weather now, warning and all. A bare id is ours (`ion_storm`; `command/BareIds`) |
 | `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship or whose section (also a `[lightning]` line in the log). In survival and in flight you are the highest thing there, so you are struck: a tenth of a section and a quarter of your energy, never below the last tenth. Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
