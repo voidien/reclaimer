@@ -10,6 +10,7 @@ import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.earth.UnrestoredGround;
 import com.voidreclaimer.machine.MachineMath;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModTags;
@@ -322,6 +323,24 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         Spires.note(this);
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.6f);
         return Start.STARTED;
+    }
+
+    /**
+     * What a hand that asked for a pulse is told about {@code start}. A tower in a restored sector also says where the nearest ground
+     * not yet restored lies from it, by the compass ({@link UnrestoredGround}; the owner's answer of 2026-11-23, row
+     * n1123n-sector-edge-shown): a pulse leaves no Ashen Slag in its sector, and the next one needs some.
+     */
+    public Component line(Start start) {
+        if (start != Start.SECTOR_RESTORED || level == null) {
+            return Component.translatable("message.void_reclaimer.spire." + start.key());
+        }
+        BlockPos centre = SpireTower.centre(worldPosition, facing());
+        UnrestoredGround.Near near = UnrestoredGround.from(centre.getX(), centre.getZ(), SectorMap.of(level)::isRestored);
+        if (near == null) {
+            return Component.translatable("message.void_reclaimer.spire.all_restored");
+        }
+        return Component.translatable("message.void_reclaimer.spire.sector_restored_near" + (near.blocks() == 1 ? "_one" : ""), near.blocks(),
+                Component.translatable("direction.void_reclaimer." + near.way()));
     }
 
     /** Why {@link #tryStart} would not start a charge now, or null when it would: its checks, with nothing started. */
