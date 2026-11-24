@@ -1707,6 +1707,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.why.queue_full", "The queue is full: wait for a job to finish.");
         add("replicator.void_reclaimer.why.storage", "Needs room for %s %s; you can hold %s. Storage Pods and Dust Compressors add room.");
         add("replicator.void_reclaimer.why.dust", "Needs %s more %s.");
+        add("replicator.void_reclaimer.why.dust_part", "%s %s");
+        add("replicator.void_reclaimer.why.dusts", "Needs more: %s.");
         add("replicator.void_reclaimer.why.items", "Needs %s more %s.");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();

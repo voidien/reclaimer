@@ -57,9 +57,24 @@ class WhyNotTest {
     }
 
     @Test
+    void everyKindThatIsShortIsNamedInOneLineInThePricesOrder() {
+        var why = why(false, COST, dust(120f, 15f), 1000f, List.of());
+        assertEquals("replicator.void_reclaimer.why.dusts", key(why), "two kinds short: one line names both");
+        assertEquals(List.of(new WhyNot.DustShort(METALLIC, 830), new WhyNot.DustShort(SILICATE, 5)), WhyNot.shortOf(COST, KINDS, dust(120f, 15f)));
+        Component list = (Component) ((TranslatableContents) why.orElseThrow().getContents()).getArgs()[0];
+        List<Object[]> parts = list.getSiblings().stream().filter(part -> part.getContents() instanceof TranslatableContents)
+                .map(part -> args(Optional.of(part))).toList();
+        assertEquals(2, parts.size(), "a part for each kind short");
+        assertArrayEquals(new Object[] {830, "metallic"}, parts.get(0));
+        assertArrayEquals(new Object[] {5, "silicate"}, parts.get(1));
+        assertEquals(List.of(new WhyNot.DustShort(SILICATE, 5)), WhyNot.shortOf(COST, KINDS, dust(950f, 15.5f)), "a kind that is paid is left out, and the want is rounded up");
+        assertTrue(WhyNot.shortOf(COST, KINDS, dust(949.99995f, 20f)).isEmpty(), "a hair under the price pays it");
+    }
+
+    @Test
     void anItemShortComesAfterTheDust() {
         List<WhyNot.ItemShort> items = List.of(new WhyNot.ItemShort(Component.literal("iron ingot"), 0), new WhyNot.ItemShort(Component.literal("gear"), 2));
-        assertEquals("replicator.void_reclaimer.why.dust", key(why(false, COST, dust(0f, 0f), 1000f, items)));
+        assertEquals("replicator.void_reclaimer.why.dusts", key(why(false, COST, dust(0f, 0f), 1000f, items)));
         var why = why(false, COST, dust(950f, 20f), 1000f, items);
         assertEquals("replicator.void_reclaimer.why.items", key(why));
         assertArrayEquals(new Object[] {2, "gear"}, args(why));
