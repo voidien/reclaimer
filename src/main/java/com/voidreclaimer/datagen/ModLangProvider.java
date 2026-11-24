@@ -1735,6 +1735,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
         add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
+        add("hint.void_reclaimer.first_truss.title", "One truss in orbit");
+        add("hint.void_reclaimer.first_truss.text", "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");

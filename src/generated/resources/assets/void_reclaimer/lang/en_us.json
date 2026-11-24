@@ -741,6 +741,8 @@
   "hint.void_reclaimer.dust_sensor.title": "Dust Sensor online",
   "hint.void_reclaimer.feeding.text": "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.",
   "hint.void_reclaimer.feeding.title": "Nothing falls here",
+  "hint.void_reclaimer.first_truss.text": "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.",
+  "hint.void_reclaimer.first_truss.title": "One truss in orbit",
   "hint.void_reclaimer.flight.text": "%1$s %2$s %3$s %4$s thrust along my view, %5$s and %6$s up and down. Let go and the dampener stops me; %7$s switches it off.",
   "hint.void_reclaimer.flight.title": "Thrusters online",
   "hint.void_reclaimer.hands_full.text": "Every hotbar slot is full, so my tool has no hand to work from. Clear one.",
