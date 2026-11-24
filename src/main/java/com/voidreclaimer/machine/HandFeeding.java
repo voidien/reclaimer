@@ -4,8 +4,10 @@ import com.simibubi.create.content.fluids.transfer.GenericItemEmptying;
 import com.simibubi.create.content.fluids.transfer.GenericItemFilling;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModTags;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -17,7 +19,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -87,9 +92,57 @@ public final class HandFeeding {
             Direction face = event.getFace() != null && level.getCapability(Capabilities.FluidHandler.BLOCK, pos, event.getFace()) != null
                     ? event.getFace() : Direction.UP;
             moved = FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), level, pos, face);
+            if (!moved) {
+                Component why = whyNot(event.getItemStack(), level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face));
+                if (why != null) {
+                    event.getEntity().displayClientMessage(why, true);
+                }
+            }
         }
         event.setCanceled(true);
         event.setCancellationResult(moved ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.FAIL);
+    }
+
+    /** The lang keys of the lines a click that moved no fluid shows on the action bar ({@link #why}). */
+    static final String NO_ROOM = "message.void_reclaimer.pour.no_room";
+    static final String OTHER_FLUID = "message.void_reclaimer.pour.other_fluid";
+    static final String TOO_LITTLE = "message.void_reclaimer.pour.too_little";
+
+    /**
+     * Why a fluid container's click moved nothing, as one of the keys above, or null when there is nothing to say (the owner's answer
+     * of 2026-11-23, n1123l-bucket-no-room: the rule that a bucket moves whole or not at all is right, and only the words were missing).
+     * A container that holds {@code held} mB is being emptied: the tank holds another fluid ({@code mixes} false), or has no room for
+     * all of it. An empty one that takes {@code takes} mB is being filled: the tank has some, and less than that. An empty tank and an
+     * empty container say nothing.
+     */
+    static String why(int held, int takes, boolean mixes, int inTank, int tankHolds) {
+        if (held > 0) {
+            return !mixes ? OTHER_FLUID : tankHolds - inTank < held ? NO_ROOM : null;
+        }
+        return inTank > 0 && inTank < takes ? TOO_LITTLE : null;
+    }
+
+    /** The action bar's line for a click with {@code stack} that moved nothing into or out of {@code tank}, or null for none. */
+    @Nullable
+    private static Component whyNot(ItemStack stack, @Nullable IFluidHandler tank) {
+        IFluidHandlerItem container = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        if (tank == null || tank.getTanks() == 0 || container == null || container.getTanks() == 0) {
+            return null;
+        }
+        FluidStack held = container.getFluidInTank(0);
+        FluidStack inTank = tank.getFluidInTank(0);
+        String key = why(held.getAmount(), container.getTankCapacity(0), inTank.isEmpty() || FluidStack.isSameFluidSameComponents(held, inTank),
+                inTank.getAmount(), tank.getTankCapacity(0));
+        if (key == null) {
+            return null;
+        }
+        return OTHER_FLUID.equals(key) ? Component.translatable(key, inTank.getHoverName())
+                : Component.translatable(key, millibuckets(inTank.getAmount()), millibuckets(tank.getTankCapacity(0)));
+    }
+
+    /** An amount with its thousands set apart, "1,000", as the lines read. */
+    static String millibuckets(int amount) {
+        return String.format(java.util.Locale.ROOT, "%,d", amount);
     }
 
     /** An item the block has a use of its own for: a tool named in the tag, a fluid container, or one Create empties or fills. */

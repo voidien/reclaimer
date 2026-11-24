@@ -1159,6 +1159,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
+        add("message.void_reclaimer.pour.no_room", "No room for a whole bucket: %s of %s mB");
+        add("message.void_reclaimer.pour.other_fluid", "It holds %s: another fluid cannot go in");
+        add("message.void_reclaimer.pour.too_little", "Less than a whole bucket to take: %s of %s mB");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
