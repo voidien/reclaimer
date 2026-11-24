@@ -69,20 +69,11 @@ public final class HudKeepOut {
     }
 
     /**
-     * The top for a mark's label {@code width} wide at {@code x, y}, clear of the top pieces, of Jade's box and of every label a marker layer has
-     * placed this frame, whichever layer it was: marks far off in one direction all land on the same stretch of the screen's edge,
-     * a station's beside a wreck's. {@code up} for a mark in the lower half, whose labels stack upwards. The place is taken until
-     * the next frame. The layers draw in the same order every frame, so a label keeps its place.
-     */
-    static int label(int x, int y, int width, boolean up) {
-        int placed = KeepOut.label(x, y, width, up, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
-        LABELS.add(new int[] {x, placed, width});
-        return placed;
-    }
-
-    /**
-     * Where the labels of one layer's marks go, each {@code {x, y}} or null for a mark with no label ({@link KeepOut#labels}): clear of
-     * the layer's own dots as well as of the top pieces, Jade's box and the labels placed this frame. The places are taken until the next frame.
+     * Where the labels of the frame's marks go, each {@code {x, y}} or null for a mark with no label ({@link KeepOut#labels}): clear of
+     * every mark's dot, whichever layer drew it, as well as of the top pieces, Jade's box and the labels placed this frame: marks far
+     * off in one direction all land on the same stretch of the screen's edge, a station's beside a wreck's. The places are taken until
+     * the next frame. {@link MarkLabels} asks once a frame, with the marks in the order their layers drew them, the same every frame,
+     * so a label keeps its place.
      */
     static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight) {
         return KeepOut.labels(dots, widths, screenWidth, screenHeight, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE,

@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,11 +57,7 @@ public final class WayHomeLayer {
                     HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.GATE.draw(graphics, point.x(), point.y(), COLOR);
-            int textWidth = mark.labelWidth();
-            int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-            boolean up = point.y() > height / 2;
-            int textY = HudKeepOut.label(textX, point.y() + (up ? -12 : 5), textWidth, up);
-            graphics.drawString(font, mark.label(), textX, textY, COLOR);
+            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOR);
         }
     }
 }

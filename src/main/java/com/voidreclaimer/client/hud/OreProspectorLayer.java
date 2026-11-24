@@ -7,7 +7,6 @@ import com.voidreclaimer.asteroid.OreProspector;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.network.OreProspectorPayload;
 import com.voidreclaimer.registry.ModSounds;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -89,22 +88,12 @@ public final class OreProspectorLayer {
                 (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        // Every dot first: a label keeps clear of every ore's dot as well as of the labels before it (KeepOut.labels).
-        List<int[]> dots = new ArrayList<>(shown.size());
-        int[] widths = new int[shown.size()];
-        for (int i = 0; i < shown.size(); i++) {
-            EdgeMark mark = shown.get(i);
+        // The labels come after every layer's marks: a label keeps clear of every dot as well as of the labels before it (MarkLabels).
+        for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
-            dots.add(new int[] {point.x(), point.y()});
-            widths[i] = mark.label() == null ? 0 : mark.labelWidth();
             MarkerShape.ORE.draw(graphics, point.x(), point.y(), mark.colour());
-        }
-        int[][] labels = HudKeepOut.labels(dots, widths, width, height);
-        for (int i = 0; i < shown.size(); i++) {
-            if (labels[i] != null) {
-                graphics.drawString(mc.font, shown.get(i).label(), labels[i][0], labels[i][1], shown.get(i).colour());
-            }
+            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
         }
     }
 
