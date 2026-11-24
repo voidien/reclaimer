@@ -6,6 +6,7 @@ import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -209,7 +210,13 @@ public final class DustField {
      * @param excludeContaining skip a cloud {@code from} is inside (for "find the next cloud")
      */
     public Optional<Sighting> sight(Vec3 from, double range, boolean excludeContaining) {
-        return nearest(read(from), range, excludeContaining).map(cloud -> new Sighting(cloud, shown(cloud.center()), surfaceAhead(cloud, from)));
+        return sight(from, range, excludeContaining, cloud -> true);
+    }
+
+    /** {@link #sight(Vec3, double, boolean)} among the clouds {@code wanted} accepts only. */
+    public Optional<Sighting> sight(Vec3 from, double range, boolean excludeContaining, Predicate<DustCloud> wanted) {
+        return nearest(read(from), range, excludeContaining, wanted)
+                .map(cloud -> new Sighting(cloud, shown(cloud.center()), surfaceAhead(cloud, from)));
     }
 
     /** A cloud found by {@link #sight}: where its centre is seen, and how far its surface is as seen. */
@@ -305,10 +312,15 @@ public final class DustField {
      * @param excludeContaining skip clouds that contain {@code pos} (for "find the next cloud")
      */
     public Optional<DustCloud> nearest(Vec3 pos, double range, boolean excludeContaining) {
+        return nearest(pos, range, excludeContaining, cloud -> true);
+    }
+
+    /** {@link #nearest(Vec3, double, boolean)} among the clouds {@code wanted} accepts only. */
+    public Optional<DustCloud> nearest(Vec3 pos, double range, boolean excludeContaining, Predicate<DustCloud> wanted) {
         DustCloud best = null;
         double bestDistance = Double.MAX_VALUE;
         for (DustCloud cloud : cloudsAround(pos, range)) {
-            if (excludeContaining && cloud.contains(pos)) {
+            if (!wanted.test(cloud) || excludeContaining && cloud.contains(pos)) {
                 continue;
             }
             double distance = Math.max(0.0, cloud.surfaceDistance(pos));

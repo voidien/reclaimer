@@ -2,13 +2,18 @@ package com.voidreclaimer.dust;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.dust.DustView;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.network.SensorEchoPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModSounds;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -22,8 +27,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * The Dust Sensor pulse: a deliberate, costly ping that answers "roughly which way is the nearest cloud?" and
- * nothing more. The echo returns after a delay that grows with distance, points in a direction blurred by an error
+ * The Dust Sensor pulse: a deliberate, costly ping that answers "roughly which way is the nearest cloud of the dust I
+ * hold least of, or else the nearest cloud?" ({@link #scarcest}; the owner's answer of 2026-11-24, row
+ * {@code n1123p-pulse-same-kind}) and nothing more. The echo returns after a delay that grows with distance, points in a direction blurred by an error
  * that grows with distance, and only says how strong it was. Finding the cloud is up to the player (pulse again,
  * triangulate, then follow the hum).
  */
@@ -33,6 +39,8 @@ public final class SensorPulse {
     private static final double MAX_EXTRA_ERROR_DEGREES = 24.0;
     private static final int MIN_DELAY_TICKS = 20;
     private static final double BLOCKS_PER_DELAY_TICK = 40.0;
+    /** Two amounts of dust this close count as the same: the reserve is shown in tenths. */
+    private static final float SAME_AMOUNT = 0.05f;
 
     private SensorPulse() {}
 
@@ -75,16 +83,50 @@ public final class SensorPulse {
         double range = Config.PULSE_RANGE.get();
         Echo echo = field == null
                 ? new Echo(Vec3.ZERO, Strength.NONE, delayFor(range))
-                : computeEcho(field, player.getEyePosition(), range, player.getRandom());
+                : computeEcho(field, player.getEyePosition(), range, player.getRandom(),
+                        scarcest(player.getData(ModAttachments.DUST), DustKinds.all(player.level().registryAccess())));
         state.pendingEcho = echo;
         state.echoDueTick = now + echo.delayTicks();
         return Result.SENT;
     }
 
-    /** Pure echo computation, used by the pulse and by tests. */
+    /**
+     * The kinds a reserve holds least of, among the kinds clouds are made of: what a pulse looks for first. Several when they tie (a
+     * new body holds none of two kinds), every kind when the reserve is even, none when no kind is in a cloud.
+     */
+    public static Set<ResourceLocation> scarcest(DustView held, List<DustKinds.Entry> kinds) {
+        float least = Float.MAX_VALUE;
+        for (DustKinds.Entry entry : kinds) {
+            if (entry.kind().cloudWeight() > 0) {
+                least = Math.min(least, held.get(entry.id()));
+            }
+        }
+        Set<ResourceLocation> scarcest = new HashSet<>();
+        for (DustKinds.Entry entry : kinds) {
+            if (entry.kind().cloudWeight() > 0 && held.get(entry.id()) <= least + SAME_AMOUNT) {
+                scarcest.add(entry.id());
+            }
+        }
+        return scarcest;
+    }
+
+    /** The echo of the nearest cloud of any kind. */
     public static Echo computeEcho(DustField field, Vec3 origin, double range, RandomSource random) {
+        return computeEcho(field, origin, range, random, Set.of());
+    }
+
+    /**
+     * Pure echo computation, used by the pulse and by tests: the nearest cloud of a kind in {@code wanted} within {@code range}, else
+     * the nearest cloud of any kind.
+     */
+    public static Echo computeEcho(DustField field, Vec3 origin, double range, RandomSource random, Set<ResourceLocation> wanted) {
         // Found in the field's own space, pointed at where it is seen: near a black hole they differ (DustBend).
-        Optional<DustField.Sighting> target = field.sight(origin, range, true);
+        Optional<DustField.Sighting> target = wanted.isEmpty()
+                ? Optional.empty()
+                : field.sight(origin, range, true, cloud -> wanted.contains(cloud.kind()));
+        if (target.isEmpty()) {
+            target = field.sight(origin, range, true);
+        }
         if (target.isEmpty()) {
             return new Echo(Vec3.ZERO, Strength.NONE, delayFor(range));
         }
