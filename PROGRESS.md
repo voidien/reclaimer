@@ -451,17 +451,13 @@ From the agents' reads; none built.
 - (t1123b-vrphoto-scale-got) **`/vrphoto scale` could print the scale it got** (`mc.getWindow().getGuiScale()`), so `quick.sh scale 4` at 1280 x 720 says "got 3" and not nothing; reopening the screen after the resize may also refresh JEI (untried).
 - (t1123b-art-page-seeded-storage) **Let `art_page_dom.js` seed its stub `localStorage` with a few `artSel` keys**, so the node run draws the ticked-row commands and `PageScript` can check them with `selection()`.
 - (t1123b-lookup-trap-chunk-future) **A second `@Inject` on `getChunkFuture` handing its result to `LookupTrap`** would cover lookups made off the main thread; only worth it if a missed caller ever turns up.
-- (t1123d-clamp-stall-distance) **Read the Mag Clamp's stall by the ships' distance, not their speed.** Why: against rock between the ships the pull's own push reads as a closing speed of about 0.025 blocks a second, over the 0.01 limit, so the clamp pays about 10 FE a tick for as long as it is on (measured 2026-11-23, `mag-clamp-stall-rock`); keeping the distance at the first look and calling it a stall when it has changed by under a few hundredths of a block after 20 looks would stop it, and a GameTest with two blocks of stone in the gap would show it. Changes what a player sees (a clamp that gives up); not built without a yes.
-- (n1123m-arrival-names-space) **Name the key in the Mech's arrival line, and put it where it is read in time.** "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat. A Mech arrives in free fall and has about seven seconds; the line now says "a Mech engages them first" in the middle of three rows of chat.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
 - (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
 - (n1123l-receiver-named-early) **Name the Receiver when the first truss goes up.** One truss already gives a Receiver 131 SU at 128 RPM, and six match the truss line's three station trackers, but no Journal entry comes with the first truss and tier 3's names only the Titan and a core. A short Journal entry at the first truss would do ("something down here could drink from it"), or a sentence added to tier 3's.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-tooltip-width) **A widest width for our tooltip lines** (from the hover above): a line of 110 to 165 characters now runs to the window's edge, 850 pixels from a slot on the left, and covers JEI's list. Wrapping our gray line at a fixed width (Create wraps its own descriptions so) would give every block the same box wherever its slot is. Client only.
 - (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
-- (n1123n-fold-strikes-approved) **The fold could strike an approved idea when its build lands**: `tools/progress_fold.py` already reads each note's `Closes:` ids to take an idea off "Ideas for the owner". The same pass could strike the line with that id in `docs/approved-ideas.md` and add "Built <date> (`slug`)", so the list of what is left to build cannot go stale. Twelve lines had.
 - (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
 - (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
 
@@ -16842,6 +16838,108 @@ Not seen in a client: the edge's rule was not seen in a client; the test runs th
 **Where the world stands:** `vrstar1`, the Mech at 2.6 65 453.6 in a pit about five blocks across on sector 13's east edge, health 20, 16 Ashen Slag and 3 dirt in its pockets. Client stopped.
 
 **Known issues:** none new.
+
+## A Mech through the portal is told the key: "Hold Space to engage your thrusters" (2026-11-23, arrival-engage-line)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123m-arrival-names-space`: "Build it" (as recommended): "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat.
+
+**Why:** a Mech arrives over Ruined Earth in free fall and has seconds. The arrival line said "a Mech engages them first", named no key, and is three rows of chat (`playtest-earthfall`).
+
+**Built:** `earth/EngageHint`. As a walking body with no Landing Module comes through the portal, it is shown "Hold Space to engage your thrusters" (the jump key as bound) as a vanilla subtitle under an empty title, in the middle of the screen under the crosshair, in the title's default times (about five seconds). The long arrival line still goes to chat, after it. A Drone, which always flies there, is shown nothing, nor is a Mech with a Landing Module, which the module brings down.
+
+**Found on the way, and why it is a title and not the action bar:**
+- The HUD has said "FALLING: SPACE FOR THRUSTERS" in red, above the hotbar, for the whole of any Mech's fall since 2026-11-02 (`FlightHudLayer`). The row and the playtest note did not know it.
+- At the arrival that red line cannot be read: the long arrival line's rows of chat are drawn over the left half of it, and over the left half of the action bar too. My first build put the new line on the action bar, and a real crossing in the client showed "...ge your thrusters". So the line is a subtitle, which the chat does not reach.
+- That first build also repeated the line every two seconds while a Mech fell. With the red HUD line already there for every fall, the repeat was taken out again; nothing repeats.
+
+**Defaults taken alone (on the Running page, `n1123o-engage-title`):**
+- A title (subtitle), not the action bar, for the reason above.
+- The vanilla title's default times, as "Shield Up" uses: setting other times would change them for every later title.
+- The red HUD line stays where it is, half under the chat at the arrival. Moving it is the row's question.
+
+**Tests:** `UtilityModuleGameTests.anArrivingMechIsToldToEngageItsThrusters` (a Drone and a Mech with a Landing Module are sent no title packet; a Mech is sent the subtitle with the jump key as a keybind, then an empty title); `EngageHintTest` (who is told).
+
+Client look: a full Mech in survival, sent through a portal pane in deep space. On the far side "Hold Space to engage your thrusters" stood under the crosshair in white, whole, about 254 GUI px wide, clear of the chat, while the chat's rows covered the left half of the red line and of the action bar.
+
+**Known issues:** the red "FALLING" line is half under the chat at the arrival (row `n1123o-engage-title`). The known-issues line on the Mech's arrival is deleted: its other half, a body that presses nothing still dies and Earthfall is granted by that fall, is the owner's "Keep" on `n1123m-earthfall-alive`.
+
+- Closes: n1123m-arrival-names-space
+  - Closed idea, word for word: (n1123m-arrival-names-space) **Name the key in the Mech's arrival line, and put it where it is read in time.** "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat. A Mech arrives in free fall and has about seven seconds; the line now says "a Mech engages them first" in the middle of three rows of chat.
+
+Seen to fail: seven faults, seven caught (a Drone told; a Landing Module ignored; the check turned round; the title packet left out: "sent 1 title packets"; the key written as a word and not a keybind; and both halves of the pure rule in the unit test).
+
+## The Mag Clamp calls a stall by the ships' distance, not their speed (2026-11-23, `clamp-stall-distance`)
+From the idea `t1123d-clamp-stall-distance` (the owner's answer on the Running page, 2026-11-23: "Build it: the clamp calls a stall by the ships' distance, not their speed (recommended)"). `mag-clamp-stall-rock` measured that the stall rule never fired against rock: the pull's own push read as a closing speed of about 0.025 blocks a second, over `STALL_SPEED` (0.01), so a clamp with two blocks of stone between it and the other ship paid about 10 FE a tick for as long as it was on.
+- Closes: t1123d-clamp-stall-distance
+  - Closed idea, word for word: (t1123d-clamp-stall-distance) **Read the Mag Clamp's stall by the ships' distance, not their speed.** Why: against rock between the ships the pull's own push reads as a closing speed of about 0.025 blocks a second, over the 0.01 limit, so the clamp pays about 10 FE a tick for as long as it is on (measured 2026-11-23, `mag-clamp-stall-rock`); keeping the distance at the first look and calling it a stall when it has changed by under a few hundredths of a block after 20 looks would stop it, and a GameTest with two blocks of stone in the gap would show it. Changes what a player sees (a clamp that gives up); not built without a yes.
+  - Closed idea, word for word: (t1123d-clamp-stall-distance) **Read the Mag Clamp's stall by the ships' distance, not their speed.** Why: against rock between the ships the pull's own push reads as a closing speed of about 0.025 blocks a second, over the 0.01 limit, so the clamp pays about 10 FE a tick for as long as it is on (measured 2026-11-23, `mag-clamp-stall-rock`); keeping the distance at the first look and calling it a stall when it has changed by under a few hundredths of a block after 20 looks would stop it, and a GameTest with two blocks of stone in the gap would show it. Changes what a player sees (a clamp that gives up); not built without a yes.
+- `MagClampPullMath.Progress` (pure): the ships' distance as it stood at the last look that gained ground, and the looks since. A look at a distance that has fallen `STALL_GAIN` (0.05 blocks) or more from the kept one is ground gained (the count starts again from the new distance); any other look (it held, rose, or fell less) counts one. `stalled(20)` is twenty such looks in a row, as before (`STALL_LOOKS`, five seconds), and 0.05 blocks in five seconds is the old 0.01 blocks a second. A distance that is not a number starts again.
+- `MagClampBlockEntity.stalled` reads the distance between the two ships' centres of mass (`ShipHistory.centreOfMass`) at each look instead of the closing speed of the hull at the aimed point, so a push that moves nothing no longer counts as closing. It starts again when the clamp finds another ship or is turned off or locks, as before. The speed was read with `ShipPush.hullSpeed`; that stays for `MagClampPull`.
+- `MagClampPullMathTest` has four new tests for `Progress` (a steady closing never stalls; a distance that holds stalls at the look count; ground gained starts the count again from the new distance, including a slow creep counted from the distance kept; a ship moving away stalls and a number that is none starts again).
+- `aMagClampStopsPayingForAPullRockHasStopped` (`MagClampGameTests`, batch `mag_clamp`, spot 3 400, 230, 3 640): two blocks of stone in the gap between the clamp and a two-block ship. The clamp, full at its capacity, must say STALLED, not pulling and not locked, with the energy it holds the same 60 ticks after the stall, the other ship moved by under 0.2 blocks, and some energy paid before the stall. The test passed cold at 168 ticks (the stall at about 105).
+
+Seen to fail: the new GameTest passed cold (the mag_clamp batch, 11 tests, 168 ticks for it), and seven faults (`tools/fault.py`) were each caught. Three in `MagClampBlockEntity` by the GameTest ("the clamp has not stalled against the rock: PULLING, 2950 FE paid, the other ship moved 0.001 blocks", the same words for each): the ships' distance read as `Double.NaN`, `STALL_GAIN` 0.0 (the sub-millimetre falls of a ship against rock then count as ground gained, so the gain is needed), and `STALL_LOOKS` 2000. Four in `MagClampPullMath.Progress` by `MagClampPullMathTest`: the fall taken as an absolute change (a ship moving away then counts as ground gained), the look count never raised, the kept distance's not-a-number test taken out (the count never starts), and a distance that is not a number counted as a look. A GameTest of the old rule was PR `mag-clamp-stall-rock`'s measurement: still PULLING after 170 ticks. A larger `STALL_GAIN` (5.0, say) was not tried: the existing pull test locks in about 58 ticks, before a stall could fire (about 105), so no GameTest would see an honest pull stalled wrongly; only the unit tests of `Progress` cover that.
+
+Not seen in a client: the stall is a server rule read from the peripheral and the clamp's status message; no client look.
+
+## Known issues
+- No GameTest shows that an honest pull that takes longer than a stall's 20 looks is not stalled: the pull test locks in about 58 ticks, and `STALL_GAIN` is tested only from below (the line in `docs/known-issues.md`).
+
+## The fold strikes an approved idea when its build lands (2026-11-23, fold-strikes-approved)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123n-fold-strikes-approved`: "Build it: the fold strikes the approved line a build closes and adds "Built", the date and the note's name" (as recommended).
+
+**Why:** twelve ideas approved on 2026-11-22 were built that day and their lines in `docs/approved-ideas.md` still read as work to do (struck by hand in `approved-ideas-struck`). A session looking for what is left would have started one again.
+
+**Built:** `tools/progress_fold.py`. After the notes are folded into `PROGRESS.md`, each id on a note's `Closes:` line (outside the two lists) is looked for in `docs/approved-ideas.md`. An open line whose leading bracket carries it, as `- (n1123l-bucket-no-room) ...` or `- (i113, i150) ...` or `- (n1116z-ap, Later; ...) ...`, becomes `- ~~(id) ...~~ **Built (<date>, `<slug>`).**`: the date from the note's heading, else today's, and the note's file name less ".md". The fold prints what it struck. `SHIP_FOLD=1 tools/ship.sh` commits the list with the fold, as it adds everything the fold changed.
+
+**What it leaves alone:**
+- A line already struck.
+- A line that only names the id further on in its text.
+- An id with no line in the list: most `Closes:` ids close an idea in `PROGRESS.md`, not an approved line, so nothing is said.
+- `--check` reads notes and strikes nothing.
+
+**Defaults taken alone:** a line with two ids in its bracket, `(i113, i150)`, is struck when a note closes either. The fold prints each id it struck, and the list's diff is in the fold's commit, so a line struck too soon is seen there.
+
+**Tests:** `tools/test_progress_fold.py`, ten new (47 in all): the strike itself, a line that only names the id, a struck line, an unknown id, a shared bracket, an id that only starts like another, a note's closings and date, and two folds through `main` (one that strikes, one that leaves the list byte for byte).
+
+**Docs:** the tool's own help, `docs/progress/README.md` and the head of `docs/approved-ideas.md`.
+
+**Known issues:** none.
+
+- Closes: n1123n-fold-strikes-approved
+  - Closed idea, word for word: (n1123n-fold-strikes-approved) **The fold could strike an approved idea when its build lands**: `tools/progress_fold.py` already reads each note's `Closes:` ids to take an idea off "Ideas for the owner". The same pass could strike the line with that id in `docs/approved-ideas.md` and add "Built <date> (`slug`)", so the list of what is left to build cannot go stale. Twelve lines had.
+
+Seen to fail: five faults, five caught (the lead bracket no longer asked for: four tests; the id matched by its start alone; the note's date dropped for today's; a list's Closes read as an entry's; the list not written back).
+
+## The art page's typed intro command has a test (2026-11-23, `art-page-typed-commands`)
+From the known-issues line for the art page ("the intro's typed command is untested", `art-page-seeded-storage` and the recheck of 2026-11-23). The page's intro tells a player to run `python3 tools/art/rd_generate.py --status placeholder --dry-run`, typed by hand in the template, not built by `art_page.commands`, so nothing held it to the tool.
+- `test_art_page.py`: `test_the_commands_typed_in_the_template_name_flags_the_tool_has_and_pick_what_they_say` reads every `<code>python3 tools/art/rd_generate.py ...</code>` in the template. The intro's command must still be there; each of its `--flags` must be in `rd_generate.py --help` (read through `rd.main(['--help'])`, no network, no key); and one that names a status must pick, by the page's own reading (`page.selection`, held to the tool's by `test_the_flags_the_page_uses_read_like_the_tools_own`), exactly the rows still needing art in a made-up list (a placeholder row, and not a missing one or a promoted one).
+- The line in `docs/known-issues.md` lost "the intro's typed command is untested"; what it still says is that no test runs the template's script and that the page was not opened in a browser.
+
+Seen to fail: the test passed (22 tests of `test_art_page.py`), and six faults (`tools/fault.py`, `tool python3 -I tools/art/test_art_page.py`) were each caught. Four on the template: the intro's `--dry-run` as `--dry-runn`, `--status` as `--statuses`, `placeholder` as `placeholdr`, and the typed command taken out of the intro; all four fail the first check, that the intro's exact command is still there, so they do not show the other two checks one by one. Two on the tool: `rd_generate.py`'s `--dry-run` renamed `--dry-runs` fails the flag check ("`--dry-run` not found in" the tool's options), and its `--status` renamed `--statuses` fails the check that the help was read (the first version of the test took flags from the whole help text, whose description gives the example command, and that second fault was not caught until it read only the options list). The check that a typed command picks the rows still needing art (`page.selection`) was not seen to fail by a fault of its own.
+
+Not seen in a client: a Python test of an HTML template; no client look.
+
+## Our gray tooltip line wraps at one fixed width (2026-11-23, tooltip-width)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123n-tooltip-width`: "Build it: wrap our gray line at one fixed width, about a third of that window" (as recommended).
+
+**Why:** the gray line under a block's name is 110 to 165 characters, and the game wraps a tooltip only where the window ends. In a 1280-wide window the box was about 850 pixels wide from the first hotbar slot and 650 from the eighth, across JEI's item list, and the same line took two rows from one slot and three from another.
+
+**Built:** `client/TooltipWidth`, client only. As a tooltip's lines are gathered, a line whose key is one of our descriptions (`block.void_reclaimer.<name>.tooltip` or `item.void_reclaimer.<name>.tooltip`) is split at 200 GUI pixels with the game's own splitter, so it keeps its gray. The item's name, tank and dust lines, and every other mod's lines stay as they came. The lines themselves did not change.
+
+**Defaults taken alone (on the Running page, `n1123o-tooltip-200`):**
+- 200 GUI pixels. It is the width Create wraps its own descriptions at, and in the 1280 x 720 test window (GUI scale 2, 640 wide) it is 400 real pixels, just under a third of the window. A width in GUI pixels grows with the GUI scale, as the text does.
+- An item's line (`DescribedItem`) is wrapped as a block's is: they are the same kind of line.
+
+**Tests:** `TooltipWidthTest` (which keys are ours; a line of ours is split where it stood and the rest stay; a piece is not split again).
+
+Client look: in the Inventory tab of a 1280 x 720 window, a Dust Tank hovered in the first hotbar slot and a Sub-Light Quantum Receiver in the eighth each showed a box 400 pixels wide with the gray line on four rows, the name above and "Void Reclaimer" below; the second box ended where JEI's list begins.
+
+**Known issues:** none.
+
+- Closes: n1123n-tooltip-width
+  - Closed idea, word for word: (n1123n-tooltip-width) **A widest width for our tooltip lines** (from the hover above): a line of 110 to 165 characters now runs to the window's edge, 850 pixels from a slot on the left, and covers JEI's list. Wrapping our gray line at a fixed width (Create wraps its own descriptions so) would give every block the same box wherever its slot is. Client only.
+
+Seen to fail: three faults, three caught (a block's name taken for its line; a vanilla item's line taken for ours; the whole line left in beside its pieces).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

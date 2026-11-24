@@ -61,4 +61,34 @@ public final class MagClampPullMath {
         }
         return left;
     }
+
+    /**
+     * What a pull has gained, to know when it has gone nowhere (held by something stronger, or against rock between the ships): the
+     * ships' distance as it stood at the last look that gained ground, and the looks since. Read by distance and not by closing speed,
+     * because the pull's own push on a ship held still reads as a closing speed of a few hundredths of a block a second.
+     */
+    public record Progress(double kept, int still) {
+        /** Nothing seen yet: the next look starts it. */
+        public static final Progress NONE = new Progress(Double.NaN, 0);
+
+        /**
+         * After a look at {@code distance}: a distance that has fallen {@code gain} blocks or more from the one kept is ground gained
+         * (it becomes the one kept, and the looks since start again); any other look, a distance that held, rose or fell less, counts
+         * one more. A distance that is none (not a number) starts again.
+         */
+        public Progress look(double distance, double gain) {
+            if (!Double.isFinite(distance)) {
+                return NONE;
+            }
+            if (!Double.isFinite(kept) || kept - distance >= gain) {
+                return new Progress(distance, 0);
+            }
+            return new Progress(kept, still + 1);
+        }
+
+        /** Whether {@code looks} or more in a row gained no ground. */
+        public boolean stalled(int looks) {
+            return still >= looks;
+        }
+    }
 }
