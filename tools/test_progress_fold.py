@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import fold, known_issues, main, sections, unread
+from progress_fold import closings, fold, known_issues, main, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -26,6 +26,55 @@ Intro.
 ## Phases
 1. One.
 """
+
+
+APPROVED = """# Approved ideas
+
+## Build it
+
+- (n1-hint) **A hint.** Words.
+- (n2-other) Another, which names (n1-hint) further on.
+- ~~(n3-done) Done before.~~ **Built (2026-11-01, `old`).**
+- (i113, i150) **Two in one.**
+- (n4-later, Later; the owner, 2026-11-17) A switch.
+"""
+
+
+class Strike(unittest.TestCase):
+    def test_an_open_line_is_struck_with_the_date_and_the_note(self):
+        text, struck = strike(APPROVED, [("n1-hint", "2026-11-23", "held-hint")])
+        self.assertEqual(["n1-hint"], struck)
+        self.assertIn("- ~~(n1-hint) **A hint.** Words.~~ **Built (2026-11-23, `held-hint`).**\n", text)
+
+    def test_only_the_line_that_leads_with_the_id_is_struck(self):
+        text, _ = strike(APPROVED, [("n1-hint", "2026-11-23", "held-hint")])
+        self.assertIn("- (n2-other) Another, which names (n1-hint) further on.\n", text)
+
+    def test_a_line_already_struck_stays_and_is_not_counted(self):
+        text, struck = strike(APPROVED, [("n3-done", "2026-11-23", "again")])
+        self.assertEqual([], struck)
+        self.assertEqual(APPROVED, text)
+
+    def test_an_id_with_no_line_changes_nothing(self):
+        self.assertEqual((APPROVED, []), strike(APPROVED, [("n9-nowhere", "2026-11-23", "x")]))
+
+    def test_an_id_sharing_a_bracket_or_followed_by_a_note_is_found(self):
+        text, struck = strike(APPROVED, [("i150", "2026-11-23", "bench"), ("n4-later", "2026-11-23", "switch")])
+        self.assertEqual(["i150", "n4-later"], struck)
+        self.assertIn("- ~~(i113, i150) **Two in one.**~~ **Built (2026-11-23, `bench`).**", text)
+        self.assertIn("- ~~(n4-later, Later; the owner, 2026-11-17) A switch.~~ **Built (2026-11-23, `switch`).**", text)
+
+    def test_an_id_that_only_starts_like_another_is_not_struck(self):
+        self.assertEqual([], strike(APPROVED, [("n1-hin", "2026-11-23", "x"), ("i11", "2026-11-23", "x")])[1])
+
+    def test_a_note_s_closings_are_the_ids_of_its_entries_not_of_its_lists(self):
+        note = "## A: done (2026-11-20, a)\n- A.\n- Closes: n1-hint, `i150`.\n\n## Ideas for the owner\n- Closes: n9-idea\n"
+        self.assertEqual(["n1-hint", "i150"], closings(note))
+
+    def test_a_note_s_date_is_its_heading_s_or_none(self):
+        self.assertEqual("2026-11-20", note_date("## Ideas for the owner\n- I.\n\n## A: done (2026-11-20, a)\n- A.\n"))
+        self.assertIsNone(note_date("## A: done\n- A (2026-11-20).\n"))
+        self.assertIsNone(note_date("## Ideas for the owner\n- I.\n"))
 
 
 class Fold(unittest.TestCase):
@@ -290,6 +339,27 @@ class MainTest(unittest.TestCase):
         self.assertIn("a.md lists 1 known issue(s)", said.getvalue())
         self.assertFalse(self.note.exists())
         self.assertIn("- It drifts.", (self.root / "PROGRESS.md").read_text())
+
+    def test_the_fold_strikes_the_approved_line_a_note_closes(self):
+        approved = self.root / "docs" / "approved-ideas.md"
+        approved.write_text(APPROVED)
+        self.note.write_text("## A hint (2026-11-20, a)\n- A.\n\n- Closes: n1-hint, n9-not-approved\n")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, main([], self.root, today="2026-11-23"))
+        text = approved.read_text()
+        self.assertIn("- ~~(n1-hint) **A hint.** Words.~~ **Built (2026-11-20, `a`).**\n", text)
+        self.assertIn("- (n2-other) Another, which names (n1-hint) further on.\n", text)
+        self.assertIn("struck 1 built line(s) in docs/approved-ideas.md: n1-hint", said.getvalue())
+
+    def test_a_fold_that_closes_no_approved_line_leaves_the_list_as_it_was(self):
+        approved = self.root / "docs" / "approved-ideas.md"
+        approved.write_text(APPROVED)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(0, main([], self.root))
+        self.assertEqual(APPROVED, approved.read_text())
+        self.assertNotIn("struck", said.getvalue())
 
     def test_no_arguments_folds(self):
         self.assertEqual(0, main([], self.root))

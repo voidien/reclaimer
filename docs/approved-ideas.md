@@ -1,7 +1,7 @@
 # Approved ideas
 
 The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to build is here, by area, taken out of
-`PROGRESS.md`'s "Ideas for the owner"; ideas answered No were dropped. Strike or remove a line when it lands.
+`PROGRESS.md`'s "Ideas for the owner"; ideas answered No were dropped. Strike or remove a line when it lands; the fold strikes the line whose id a note's `Closes:` names and adds "Built", the date and the note (`tools/progress_fold.py`, 2026-11-23).
 
 ## Build it
 
