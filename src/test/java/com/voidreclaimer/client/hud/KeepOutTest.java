@@ -132,6 +132,21 @@ class KeepOutTest {
     }
 
     @Test
+    void aLabelSentBackDownStepsPastItsOwnMark() {
+        // Copper's mark at 200, 130 under Zinc's at 200, 123. Where its label starts, over or under its own mark, nothing moves.
+        List<int[]> dots = List.of(new int[] {200, 123}, new int[] {200, 130});
+        assertEquals(135, KeepOut.label(152, 130 + KeepOut.LABEL_BELOW, 96, false, List.of(), dots, List.of(), 10, 9));
+        assertEquals(118, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), List.of(dots.get(1)), List.of(), 10, 9));
+        // Going up it met the pinned objective, which sent it down again to 121: past Zinc's mark, and then past its own, not onto it.
+        assertEquals(135, KeepOut.label(152, 121, 96, false, List.of(), dots, List.of(), 10, 9));
+        // The whole way: up past Zinc's mark into a piece whose box ends at 115, and down again past both marks to under its own.
+        assertEquals(135, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), dots, List.of(new int[] {0, 60, 170, 115}), 10, 9));
+        assertEquals(111, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), dots, List.of(), 10, 9), "with no piece there it stays over Zinc's");
+        // A label whose top is on a mark's lower rows is on the mark as much as one over its upper rows.
+        assertEquals(128, KeepOut.label(152, 126, 96, false, List.of(), List.of(dots.get(0)), List.of(), 10, 9));
+    }
+
+    @Test
     void twoMarksCloseTogetherSendTheirLabelsTheSameWay() {
         assertTrue(KeepOut.labelOver(200, 124, 240, 52, List.of()), "the lower half: over the mark");
         assertFalse(KeepOut.labelOver(200, 116, 240, 52, List.of()), "the upper half: under it");
