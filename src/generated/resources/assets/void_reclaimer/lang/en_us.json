@@ -2203,7 +2203,7 @@
   "replicator.void_reclaimer.drag_hint": "drag to reorder",
   "replicator.void_reclaimer.empty_tab": "No designs in this category yet.",
   "replicator.void_reclaimer.hint_log": "Hint: %s",
-  "replicator.void_reclaimer.match_elsewhere": "Found under: %s",
+  "replicator.void_reclaimer.more_in": "%s more in %s",
   "replicator.void_reclaimer.no_logs": "No log entries.",
   "replicator.void_reclaimer.no_match": "No known design here matches.",
   "replicator.void_reclaimer.no_objectives": "No objective now: you have reached every milestone in reach.",
