@@ -240,6 +240,66 @@ public class HandFeedingGameTests {
     }
 
     /**
+     * A bucket that does not fit a part-full Spout says why on the action bar, with the amounts, and so does one of another fluid and
+     * an empty one with less than a bucket to take (n1123l-bucket-no-room). A click that moves fluid, and an empty bucket on an empty
+     * Spout, say nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBucketThatDoesNotFitSaysWhy(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(688_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, AllBlocks.SPOUT.getDefaultState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+            java.util.List<net.minecraft.network.protocol.Packet<?>> said = TestPlayers.recordPackets(player,
+                    net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+
+            click(player, level, pos, new ItemStack(Items.BUCKET));
+            helper.assertTrue(said.isEmpty(), "an empty bucket on an empty Spout said " + lines(said));
+
+            var tank = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.UP);
+            tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 140),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            click(player, level, pos, new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET) && water(level, pos) == 140, "a bucket was poured onto 140 mB");
+            helper.assertTrue(lines(said).equals("[message.void_reclaimer.pour.no_room 140 1,000]"), "a bucket with no room said " + lines(said));
+
+            said.clear();
+            click(player, level, pos, new ItemStack(Items.LAVA_BUCKET));
+            helper.assertTrue(lines(said).equals("[message.void_reclaimer.pour.other_fluid Water]"), "a bucket of another fluid said " + lines(said));
+
+            said.clear();
+            click(player, level, pos, new ItemStack(Items.BUCKET));
+            helper.assertTrue(player.getMainHandItem().is(Items.BUCKET) && water(level, pos) == 140, "an empty bucket took part of a bucket");
+            helper.assertTrue(lines(said).equals("[message.void_reclaimer.pour.too_little 140 1,000]"), "an empty bucket on 140 mB said " + lines(said));
+
+            said.clear();
+            tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 860),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            click(player, level, pos, new ItemStack(Items.BUCKET));
+            helper.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET) && said.isEmpty(), "a bucket that filled said " + lines(said));
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** The action bar lines in {@code packets}, each as its lang key and its arguments. */
+    private static String lines(java.util.List<net.minecraft.network.protocol.Packet<?>> packets) {
+        return packets.stream().map(packet -> {
+            net.minecraft.network.protocol.game.ClientboundSystemChatPacket line = (net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet;
+            if (!line.overlay()) {
+                return "(in chat) " + line.content().getString();
+            }
+            net.minecraft.network.chat.Component text = line.content();
+            if (!(text.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words)) {
+                return text.getString();
+            }
+            return words.getKey() + java.util.Arrays.stream(words.getArgs())
+                    .map(arg -> " " + (arg instanceof net.minecraft.network.chat.Component part ? part.getString() : arg)).collect(java.util.stream.Collectors.joining());
+        }).toList().toString();
+    }
+
+    /**
      * A bucket pours into a Fluid Tank and an empty one fills from it, through the upper block of a tank two high as well: Create
      * itself takes a bucket there from a creative player only (n1123k-tank-bucket).
      */
