@@ -136,6 +136,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dust.unknown_kind", "Unknown dust kind: %s");
         add("commands.void_reclaimer.dust.locate", "Nearest %s cloud: center %s, radius %s, edge %s blocks away");
         add("commands.void_reclaimer.dust.locate.none", "No dust cloud within %s blocks");
+        add("commands.void_reclaimer.dust.locate.none_kind", "No %s cloud within %s blocks");
         add("commands.void_reclaimer.dust.no_field", "There are no dust clouds here");
 
         add(ModItems.SCAFFOLD.get(), "Scaffold");
