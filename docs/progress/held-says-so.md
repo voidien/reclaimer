@@ -6,7 +6,7 @@
 **Changed (client only):** `client/hold/HeldStuck` watches the held player's feet in its frame each client tick. Still within 0.05 of a block for three seconds with a movement key pressed and the jump key not: an action bar line, put up again every two seconds while it goes on. `docs/design/ui.md` says so.
 
 **Defaults taken alone:**
-- In a ship's frame the line reads "Held by the ship: Space lets go"; the owner's words name the rock only. The other way was no line aboard a ship.
+- In a ship's frame the line reads "Held by the vessel: Space lets go"; the owner's words name the rock only. The other way was no line aboard a ship.
 - The key named is the jump key as bound, not the word "Space".
 - A body walked into a wall for three seconds gets the line too: it has not moved and its keys are pressed, as the answer says. The other way was to show it only to a body not standing, which would miss a pin that reads as standing.
 

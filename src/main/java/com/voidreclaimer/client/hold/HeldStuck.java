@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class HeldStuck {
     public static final String ROCK = "message.void_reclaimer.held.stuck_rock";
-    public static final String SHIP = "message.void_reclaimer.held.stuck_ship";
+    public static final String SHIP = "message.void_reclaimer.held.stuck_vessel";
     /** Ticks of pressed keys without a move before the line shows: three seconds. */
     static final int AFTER = 60;
     /** Ticks between showings while it goes on: the action bar keeps a line for three seconds, so it stays up without a gap. */
@@ -60,7 +60,7 @@ public final class HeldStuck {
         return watch != null && watch.ticks() >= AFTER && (watch.ticks() - AFTER) % AGAIN == 0;
     }
 
-    /** The line's key: the world's own frame is a rock's, any other a ship's. */
+    /** The line's key: the world's own frame is a rock's, any other a vessel's (a block ship is a vessel in what the player reads). */
     static String key(Hold hold) {
         return Holds.WORLD.equals(hold.ship) ? ROCK : SHIP;
     }

@@ -1099,7 +1099,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.blocked", "Something is in the way.");
         add("message.void_reclaimer.nanite.open_space", "Nothing to set it against: the Nanite Swarm builds in open space");
         add("message.void_reclaimer.held.stuck_rock", "Held by the rock: %s lets go");
-        add("message.void_reclaimer.held.stuck_ship", "Held by the ship: %s lets go");
+        add("message.void_reclaimer.held.stuck_vessel", "Held by the vessel: %s lets go");
         add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");
