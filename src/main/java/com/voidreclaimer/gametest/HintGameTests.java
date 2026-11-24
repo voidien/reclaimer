@@ -278,6 +278,35 @@ public final class HintGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first time the body is inside a dust cloud the {@code in_cloud} hint says that flying gathers (n1123p-cloud-hint); in open space
+     * it does not come.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstCloudSaysThatFlyingGathers(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.dust.DustField field = com.voidreclaimer.dust.DustField.of(space);
+        net.minecraft.world.phys.Vec3 open = null;
+        for (int step = 1; step < 64 && open == null; step++) {
+            net.minecraft.world.phys.Vec3 spot = new net.minecraft.world.phys.Vec3(196_000.5 + step * 1024, 80.5, 224.5);
+            open = field.sample(spot).inCloud() ? null : spot;
+        }
+        helper.assertTrue(open != null, "no open space found");
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, open.x, open.y, open.z);
+        ResourceLocation hint = VoidReclaimer.id("in_cloud");
+        onlyLeave(player, hint);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "open space brought " + Hints.showing(player));
+        com.voidreclaimer.dust.DustCloud cloud = field.nearest(open, 4096, true).orElseThrow();
+        net.minecraft.world.phys.Vec3 middle = cloud.center();
+        player.teleportTo(space, middle.x, middle.y - player.getBbHeight() / 2, middle.z, player.getYRot(), player.getXRot());
+        helper.assertTrue(field.sample(player.getBoundingBox().getCenter()).inCloud(), "the cloud's middle is not in it");
+        Hints.check(player);
+        helper.assertTrue(hint.equals(Hints.showing(player).id()), "a cloud did not bring the hint: " + Hints.showing(player));
+        helper.assertTrue(Hints.data(player).has(hint), "the hint was not remembered");
+        helper.succeed();
+    }
+
     /** Marks every hint seen but {@code ids}, and ends any card on show. */
     private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
         Set<ResourceLocation> seen = new LinkedHashSet<>();
