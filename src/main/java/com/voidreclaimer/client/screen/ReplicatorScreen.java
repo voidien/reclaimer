@@ -94,6 +94,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private RecipeHolder<ReplicatorRecipe> selected;
     /** The search over the open category's designs ({@link DesignSearch}); between Replicate and Collect, shown on the recipe tabs. */
     private net.minecraft.client.gui.components.EditBox search;
+    /** What the search finds in each category, the typed text it was counted for and the Replicator's state then ({@link #elsewhere}). */
+    @Nullable
+    private int[] elsewhereCounts;
+    @Nullable
+    private String countedFor;
+    @Nullable
+    private ReplicatorData countedData;
     /** The log being read, or -1 until the tab first opens on the newest. */
     private int selectedLog = -1;
     private int logScroll;
@@ -624,12 +631,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (recipes.isEmpty()) {
             graphics.drawString(font, Component.translatable(searching() ? "replicator.void_reclaimer.no_match" : "replicator.void_reclaimer.empty_tab"),
                     x + 6, y + 6, Kit.DIM, false);
-            // The search looks through the open category only: say which others hold a match, so nobody clicks through all five.
-            String elsewhere = searching() ? matchesElsewhere(data) : "";
-            if (!elsewhere.isEmpty()) {
-                graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.match_elsewhere", elsewhere).getString(), LIST_WIDTH - 12),
-                        x + 6, y + 6 + font.lineHeight + 2, Kit.TEXT, false);
-            }
+        }
+        // The search looks through the open category only: under the rows, each other category with a match, and a click opens it.
+        List<SearchElsewhere.Line> elsewhere = elsewhere(data, recipes.size());
+        SearchElsewhere.Line pointed = SearchElsewhere.at(elsewhere, elsewhereWidths(elsewhere), mouseX - (x + 6), mouseY - y);
+        for (SearchElsewhere.Line line : elsewhere) {
+            graphics.drawString(font, elsewhereText(line).copy().withStyle(style -> style.withUnderlined(line == pointed)), x + 6, y + line.y(), Kit.ACCENT, false);
         }
         List<Component> costHover = null;
         Component rowHover = null;
@@ -1186,6 +1193,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         if (tab < categoryTabs) {
             List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
+            List<SearchElsewhere.Line> elsewhere = elsewhere(data, recipes.size());
+            SearchElsewhere.Line line = SearchElsewhere.at(elsewhere, elsewhereWidths(elsewhere), mouseX - (x + 6), mouseY - y);
+            if (line != null) {
+                // The search stays typed, so the category opens on what it found there.
+                Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+                selectTab(line.tab());
+                return true;
+            }
             for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
                 if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, LIST_WIDTH, ROW)) {
                     selected = recipes.get(i);
@@ -1708,15 +1723,35 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
     }
 
-    /** The other categories whose lists the typed search finds a design in, by name with commas between; empty when none does. */
-    private String matchesElsewhere(ReplicatorData data) {
-        List<String> names = new ArrayList<>();
-        for (int other = 0; other < categoryTabs; other++) {
-            if (other != tab && !recipesFor(data, other).isEmpty()) {
-                names.add(ReplicatorCategories.title(categories.get(other)).getString());
-            }
+    /**
+     * The "N more in <category>" lines under a list of {@code listed} designs ({@link SearchElsewhere}); none unless something is typed.
+     * What the search finds in each category is counted once for a typed text and a state of the Replicator, not every frame.
+     */
+    private List<SearchElsewhere.Line> elsewhere(ReplicatorData data, int listed) {
+        if (!searching() || tab >= categoryTabs) {
+            return List.of();
         }
-        return String.join(", ", names);
+        String typed = search.getValue();
+        if (elsewhereCounts == null || elsewhereCounts.length != categoryTabs || data != countedData || !typed.equals(countedFor)) {
+            elsewhereCounts = new int[categoryTabs];
+            for (int other = 0; other < categoryTabs; other++) {
+                elsewhereCounts[other] = recipesFor(data, other).size();
+            }
+            countedData = data;
+            countedFor = typed;
+        }
+        return SearchElsewhere.lines(Math.max(0, Math.min(listed - scroll, VISIBLE_ROWS)), ROW, VISIBLE_ROWS, elsewhereCounts, tab);
+    }
+
+    /** One line's words: "1 more in Parts", cut to the list's width. */
+    private Component elsewhereText(SearchElsewhere.Line line) {
+        return Component.literal(cut(Component.translatable("replicator.void_reclaimer.more_in", line.count(),
+                ReplicatorCategories.title(categories.get(line.tab()))).getString(), LIST_WIDTH - 12));
+    }
+
+    /** How wide each line is drawn, which is as far as a click on it reaches. */
+    private int[] elsewhereWidths(List<SearchElsewhere.Line> lines) {
+        return lines.stream().mapToInt(line -> font.width(elsewhereText(line))).toArray();
     }
 
     private List<RecipeHolder<ReplicatorRecipe>> recipesForTab(ReplicatorData data) {
