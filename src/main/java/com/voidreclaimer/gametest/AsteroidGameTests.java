@@ -335,6 +335,24 @@ public final class AsteroidGameTests {
         });
     }
 
+    /**
+     * The Harvester grinds rich rock to dust, as it does ore (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): the block is
+     * taken, nothing drops, and the dust is the rich multiple of its own kind. Plain rock it still lets drop whole (the test before).
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterGrindsRichRockToDust(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            ServerPlayer player = rock.player();
+            player.serverLevel().setBlock(rock.pos(), ModBlocks.RICH_ASTEROID_METALLIC.get().defaultBlockState(), 3);
+            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the Harvester let rich rock drop whole");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
+            float wanted = (float) (Config.DRILL_DUST_YIELD.get() * Config.RICH_ROCK_DUST.get());
+            helper.assertTrue(Math.abs(gained - wanted) < 1e-3, "the Harvester's rich rock gave " + gained + " dust, not " + wanted);
+            helper.succeed();
+        });
+    }
+
     /** Ore goes to dust under a Drill: only a tool that takes it whole gets the ore. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aDrillGrindsOre(GameTestHelper helper) {
@@ -387,16 +405,6 @@ public final class AsteroidGameTests {
                 helper.assertTrue(crashed == 1, "a crash, with a share of 0, dropped " + crashed);
                 helper.succeed();
             });
-        });
-    }
-
-    /** Rich rock isn't ore: the Harvester still takes it whole. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aHarvesterTakesRichRockWhole(GameTestHelper helper) {
-        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
-            rock.player().serverLevel().setBlock(rock.pos(), ModBlocks.RICH_ASTEROID_METALLIC.get().defaultBlockState(), 3);
-            helper.assertFalse(rock.breakIt().isCanceled(), "the Harvester ground rich rock");
-            helper.succeed();
         });
     }
 

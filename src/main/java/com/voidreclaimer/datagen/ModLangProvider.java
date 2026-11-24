@@ -930,6 +930,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RICH_ASTEROID_ICE.get(), "Rich Ice Asteroid Rock");
         add(ModItems.RICH_ASTEROID_CARBON.get(), "Rich Carbon Asteroid Rock");
         add(ModItems.RICH_ASTEROID_METALLIC.get(), "Rich Metallic Asteroid Rock");
+        // The gray line under a rich rock's name (n1124d-rich-rock-whole): what to do with it, as it has no recipe to say it. No number: the multiple is a config.
+        for (String kind : java.util.List.of("silicate", "ice", "carbon", "metallic")) {
+            add("block.void_reclaimer.rich_asteroid_" + kind + ".tooltip",
+                    "Grind it to dust with a Mechanical Drill, a Mining Laser or a Matter Harvester: it gives several times the dust of plain rock.");
+        }
         add(ModItems.DENSE_CORE.get(), "Dense Core");
         add("tooltip.void_reclaimer.dense_core", "The heavy heart of a big asteroid. The rock pulls while it is there. Placed, it pulls a little by itself, for no power");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
@@ -1053,7 +1058,7 @@ public final class ModLangProvider extends LanguageProvider {
         // What the tool, sensor and link modules do, and the Cortex (the same list, in DescribedItemTextTest). The words are the Replicator's
         // own description of each, with the "needs a ... body" sentence left out, which the module's own stats line shows, and with a
         // number left out that a config sets (the Tractor Beam's reach, the Range Module's relay range).
-        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines asteroid rock slowly, but lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
+        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines rock slowly; the blocks drop as items and hang where the rock was: fly through them or draw them in with a Tractor Beam. Ore and rich rock it grinds.");
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
