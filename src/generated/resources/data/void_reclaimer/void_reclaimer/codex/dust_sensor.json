@@ -3,7 +3,8 @@
   "category": "void_reclaimer:basics",
   "icon": "void_reclaimer:dust_sensor",
   "keys": [
-    "key.void_reclaimer.sensor_pulse"
+    "key.void_reclaimer.sensor_pulse",
+    "key.void_reclaimer.cloud_scanner"
   ],
   "order": 30,
   "recipes": "void_reclaimer:dust_sensor",
@@ -12,6 +13,9 @@
     "with": [
       {
         "keybind": "key.void_reclaimer.sensor_pulse"
+      },
+      {
+        "keybind": "key.void_reclaimer.cloud_scanner"
       }
     ]
   }
