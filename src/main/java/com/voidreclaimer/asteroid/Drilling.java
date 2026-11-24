@@ -30,7 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Asteroid rock only breaks to a powered Mechanical Drill, Mining Laser or Matter Harvester (active tool module, empty hand).
- * The drill and the laser remove the block and refund a little dust of its kind; the harvester lets the block drop as an item.
+ * The drill and the laser remove the block and refund a little dust of its kind; the harvester lets the block drop as an item, except
+ * ore and rich rock, which it grinds to dust as they do.
  * The laser does it from further off, slower and for more energy.
  * A fake player (a turtle's) digs with the tool module in its hand, and the rock comes out whole.
  * Creative players break anything. The speed rule runs on both sides so the client doesn't even start digging; the
@@ -112,7 +113,9 @@ public final class Drilling {
             return;
         }
         AsteroidBlock rock = state.getBlock() instanceof AsteroidBlock found ? found : null;
-        if (ore || (grinds(type) && rock != null)) {
+        // Rich rock is ground by the Harvester as ore is (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): its worth is the dust.
+        boolean rich = rock != null && state.is(ModBlocks.RICH_ROCK);
+        if (ore || rich || (grinds(type) && rock != null)) {
             // Ground to dust: no drop, a refund of the block's own kind. Plain rock can come out whole, by the Harvester, and ore only by a tool that takes it whole.
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();

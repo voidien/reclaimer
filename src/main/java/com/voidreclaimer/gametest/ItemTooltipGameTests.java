@@ -151,6 +151,20 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /** Rich rock says what to do with it, naming the Drill (n1124d-rich-rock-whole): all four kinds, under the name. */
+    @GameTest(template = "empty")
+    public static void richRockSaysToGrindItWithADrill(GameTestHelper helper) {
+        for (String kind : List.of("silicate", "ice", "carbon", "metallic")) {
+            Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id("rich_asteroid_" + kind));
+            String key = "block.void_reclaimer.rich_asteroid_" + kind + ".tooltip";
+            helper.assertTrue(item instanceof net.minecraft.world.item.BlockItem, "rich_asteroid_" + kind + " is not a block item: " + item);
+            String text = lineOf(tooltip(item), key);
+            helper.assertTrue(text != null && text.contains("Mechanical Drill") && text.contains("Matter Harvester"),
+                    "rich rock (" + kind + ") should name the Drill and the Harvester under its name: " + text);
+        }
+        helper.succeed();
+    }
+
     /** A block item with no line of its own (a rock of an asteroid, which has no Replicator description) shows only its name, and a plain item's own line is not shown twice. */
     @GameTest(template = "empty")
     public static void aBlockItemWithNoLineShowsOnlyItsNameAndAPlainItemsLineIsNotDoubled(GameTestHelper helper) {
