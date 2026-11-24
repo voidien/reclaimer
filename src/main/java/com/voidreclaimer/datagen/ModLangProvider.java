@@ -842,7 +842,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.range_module.online", "I carry the signal on now, like a relay that goes where I go: a shell past the last relay can be linked through me. It drains my energy all the time it is fitted.");
         add("item.void_reclaimer.signal_mapper.online", "A small map on the HUD shows my relays, what the lit ones reach, and the seat I am linked from. %s hides it or brings it back.");
         add("item.void_reclaimer.wreck_finder.online", "It marks my wrecks and shells on the HUD, however far off they are, in the level I am in.");
-        add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in. %s picks the ore it pings for.");
+        add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in. %s picks the ore it pings for. The biggest rocks hold ores the small ones never do.");
         add("item.void_reclaimer.relic_scanner.online", "%s sends its long-range ping, which marks the nearest wreck of each size on the HUD. Each ping takes a large share of my energy.");
         add("item.void_reclaimer.gravimeter.online", "It feels mass: the nearest black hole's bearing at the HUD's edge, and near enough a full mark with its kind and distance. It drains a little of my energy all the time it is fitted.");
         add("item.void_reclaimer.minds_eye.online", "It marks ore at twice a Prospector's range, and wrecks of every size; %s picks the ore it pings for. It drains my energy all the time it is fitted.");
@@ -1045,7 +1045,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
-        add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in.");
+        add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
         add("item.void_reclaimer.relic_scanner.tooltip", "Sensor module: pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("item.void_reclaimer.storm_scanner.tooltip", "Sensor module: sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("item.void_reclaimer.gravimeter.tooltip", "Sensor module: feels the nearest black hole, its bearing from far off and a full mark when close. Drains a little energy while fitted. An ion storm blinds it.");
@@ -2748,7 +2748,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.gravimeter", "A sensor that feels mass: the nearest black hole's bearing at the HUD's edge from 30,000 blocks off, and within 5,000 a full mark with its kind and distance, which keeps it marked for good. It drains a little energy all the time it is fitted. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
-        add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
+        add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small vessel, it tugs the vessel toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
