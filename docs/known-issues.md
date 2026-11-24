@@ -177,7 +177,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Earth (`earth/`, `terraform/`)
 - A body that crosses a lit Atmospheric Portal's pane between two ticks still comes out of the far side without travelling: the pane is found once a tick, so a Mech faster than 1.72 blocks a tick (34 blocks a second; the block plus its box) can miss it, a smaller body sooner. Which bodies reach that on their own thrust is not measured (idea `n1123m-portal-swept`). (portal-fast-cross, 2026-11-23)
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. Checked 2026-11-23, still so: the claim is a level attachment with no forced save (`Spires.claim`) and nothing in `terraform/` calls a save; when the first tower's chunk next loads `SpireBlockEntity.onLoad` takes the claim back (`aPulseHoldsItsSectorByASavedClaim`), but both towers may be pulsing by then, and the restart pair covers a clean stop only. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
-- A Mech that comes through the Atmospheric Portal is in free fall until Space engages its thrusters, and the arrival line says only "a Mech engages them first": pressing nothing, the body is dead in under 13 seconds, and Earthfall is granted by that fall (ideas `n1123m-arrival-names-space`, `n1123m-earthfall-alive`). (playtest-earthfall, 2026-11-23)
 
 ## UI and HUD
 
