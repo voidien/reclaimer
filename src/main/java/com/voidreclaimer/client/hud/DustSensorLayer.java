@@ -165,10 +165,6 @@ public final class DustSensorLayer {
         point = HudKeepOut.clear(point);
         int argb = (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
         MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), argb);
-        int textWidth = font.width(label);
-        int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-        boolean up = point.y() > height / 2;
-        int textY = HudKeepOut.label(textX, point.y() + (up ? -12 : 5), textWidth, up);
-        graphics.drawString(font, label, textX, textY, argb);
+        MarkLabels.add(point.x(), point.y(), label, argb);
     }
 }

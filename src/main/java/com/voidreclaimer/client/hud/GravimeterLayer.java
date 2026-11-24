@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -70,11 +69,7 @@ public final class GravimeterLayer {
             MarkerShape.BLACK_HOLE.draw(graphics, point.x(), point.y(), colour);
             label = Component.translatable("hud.void_reclaimer.gravimeter.mark", kindName(read.kind()), Math.round(read.centre().distanceTo(eyes)));
         }
-        int textWidth = mc.font.width(label);
-        int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-        boolean up = point.y() > height / 2;
-        int y = HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up);
-        graphics.drawString(mc.font, label, x, y, colour);
+        MarkLabels.add(point.x(), point.y(), label, colour);
     }
 
     /** Whether the found marks draw this black hole this frame. */

@@ -61,9 +61,7 @@ public final class RelicScannerLayer {
                     graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
-            int width = mark.labelWidth();
-            int x = Mth.clamp(point.x() - width / 2, 2, graphics.guiWidth() - width - 2);
-            graphics.drawString(mc.font, mark.label(), x, HudKeepOut.label(x, point.y() + 5, width, false), COLOUR);
+            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOUR);
         }
     }
 

@@ -7,7 +7,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -133,12 +132,7 @@ public final class DebugMarkers {
             } else {
                 spot.shape().draw(graphics, point.x(), point.y(), look.colour());
             }
-            if (look.label() != null) {
-                int textWidth = mc.font.width(look.label());
-                int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-                boolean up = point.y() > height / 2;
-                graphics.drawString(mc.font, look.label(), x, HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up), look.colour());
-            }
+            MarkLabels.add(point.x(), point.y(), look.label(), look.colour());
         }
     }
 }

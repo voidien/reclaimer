@@ -9,7 +9,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -75,13 +74,7 @@ public final class BlackHoleMarkLayer {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.BLACK_HOLE.draw(graphics, point.x(), point.y(), mark.colour());
-            if (mark.label() != null) {
-                int textWidth = mark.labelWidth();
-                int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-                boolean up = point.y() > height / 2;
-                int y = HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up);
-                graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
-            }
+            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
         }
     }
 
