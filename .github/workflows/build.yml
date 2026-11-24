@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -50,8 +50,9 @@ jobs:
           python3 tools/progression.py --check
 
       - name: GameTests
-        # A healthy run takes a few minutes. A hang is a new bug to read, so it fails the run after a thread dump.
-        run: tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
+        # A healthy run takes about a quarter of an hour now (770 s, 812 s, then over 900 s as tests were added, 2026-11-23); the bound is 25
+        # minutes. A hang is a new bug to read, so it fails the run after a thread dump.
+        run: tools/timed.sh 1500 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 
       - name: Datagen output is up to date
         # RenderClassesFirstMixin ended the start-up deadlock between Create and Veil (see HANDOFF.md), so a hang here is a new bug to
