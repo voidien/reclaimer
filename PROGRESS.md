@@ -457,7 +457,6 @@ From the agents' reads; none built.
 - (n1123l-receiver-named-early) **Name the Receiver when the first truss goes up.** One truss already gives a Receiver 131 SU at 128 RPM, and six match the truss line's three station trackers, but no Journal entry comes with the first truss and tier 3's names only the Titan and a core. A short Journal entry at the first truss would do ("something down here could drink from it"), or a sentence added to tier 3's.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-tooltip-width) **A widest width for our tooltip lines** (from the hover above): a line of 110 to 165 characters now runs to the window's edge, 850 pixels from a slot on the left, and covers JEI's list. Wrapping our gray line at a fixed width (Create wraps its own descriptions so) would give every block the same box wherever its slot is. Client only.
 - (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
 - (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
 - (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
@@ -16910,6 +16909,37 @@ Not seen in a client: the stall is a server rule read from the peripheral and th
   - Closed idea, word for word: (n1123n-fold-strikes-approved) **The fold could strike an approved idea when its build lands**: `tools/progress_fold.py` already reads each note's `Closes:` ids to take an idea off "Ideas for the owner". The same pass could strike the line with that id in `docs/approved-ideas.md` and add "Built <date> (`slug`)", so the list of what is left to build cannot go stale. Twelve lines had.
 
 Seen to fail: five faults, five caught (the lead bracket no longer asked for: four tests; the id matched by its start alone; the note's date dropped for today's; a list's Closes read as an entry's; the list not written back).
+
+## The art page's typed intro command has a test (2026-11-23, `art-page-typed-commands`)
+From the known-issues line for the art page ("the intro's typed command is untested", `art-page-seeded-storage` and the recheck of 2026-11-23). The page's intro tells a player to run `python3 tools/art/rd_generate.py --status placeholder --dry-run`, typed by hand in the template, not built by `art_page.commands`, so nothing held it to the tool.
+- `test_art_page.py`: `test_the_commands_typed_in_the_template_name_flags_the_tool_has_and_pick_what_they_say` reads every `<code>python3 tools/art/rd_generate.py ...</code>` in the template. The intro's command must still be there; each of its `--flags` must be in `rd_generate.py --help` (read through `rd.main(['--help'])`, no network, no key); and one that names a status must pick, by the page's own reading (`page.selection`, held to the tool's by `test_the_flags_the_page_uses_read_like_the_tools_own`), exactly the rows still needing art in a made-up list (a placeholder row, and not a missing one or a promoted one).
+- The line in `docs/known-issues.md` lost "the intro's typed command is untested"; what it still says is that no test runs the template's script and that the page was not opened in a browser.
+
+Seen to fail: the test passed (22 tests of `test_art_page.py`), and six faults (`tools/fault.py`, `tool python3 -I tools/art/test_art_page.py`) were each caught. Four on the template: the intro's `--dry-run` as `--dry-runn`, `--status` as `--statuses`, `placeholder` as `placeholdr`, and the typed command taken out of the intro; all four fail the first check, that the intro's exact command is still there, so they do not show the other two checks one by one. Two on the tool: `rd_generate.py`'s `--dry-run` renamed `--dry-runs` fails the flag check ("`--dry-run` not found in" the tool's options), and its `--status` renamed `--statuses` fails the check that the help was read (the first version of the test took flags from the whole help text, whose description gives the example command, and that second fault was not caught until it read only the options list). The check that a typed command picks the rows still needing art (`page.selection`) was not seen to fail by a fault of its own.
+
+Not seen in a client: a Python test of an HTML template; no client look.
+
+## Our gray tooltip line wraps at one fixed width (2026-11-23, tooltip-width)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123n-tooltip-width`: "Build it: wrap our gray line at one fixed width, about a third of that window" (as recommended).
+
+**Why:** the gray line under a block's name is 110 to 165 characters, and the game wraps a tooltip only where the window ends. In a 1280-wide window the box was about 850 pixels wide from the first hotbar slot and 650 from the eighth, across JEI's item list, and the same line took two rows from one slot and three from another.
+
+**Built:** `client/TooltipWidth`, client only. As a tooltip's lines are gathered, a line whose key is one of our descriptions (`block.void_reclaimer.<name>.tooltip` or `item.void_reclaimer.<name>.tooltip`) is split at 200 GUI pixels with the game's own splitter, so it keeps its gray. The item's name, tank and dust lines, and every other mod's lines stay as they came. The lines themselves did not change.
+
+**Defaults taken alone (on the Running page, `n1123o-tooltip-200`):**
+- 200 GUI pixels. It is the width Create wraps its own descriptions at, and in the 1280 x 720 test window (GUI scale 2, 640 wide) it is 400 real pixels, just under a third of the window. A width in GUI pixels grows with the GUI scale, as the text does.
+- An item's line (`DescribedItem`) is wrapped as a block's is: they are the same kind of line.
+
+**Tests:** `TooltipWidthTest` (which keys are ours; a line of ours is split where it stood and the rest stay; a piece is not split again).
+
+Client look: in the Inventory tab of a 1280 x 720 window, a Dust Tank hovered in the first hotbar slot and a Sub-Light Quantum Receiver in the eighth each showed a box 400 pixels wide with the gray line on four rows, the name above and "Void Reclaimer" below; the second box ended where JEI's list begins.
+
+**Known issues:** none.
+
+- Closes: n1123n-tooltip-width
+  - Closed idea, word for word: (n1123n-tooltip-width) **A widest width for our tooltip lines** (from the hover above): a line of 110 to 165 characters now runs to the window's edge, 850 pixels from a slot on the left, and covers JEI's list. Wrapping our gray line at a fixed width (Create wraps its own descriptions so) would give every block the same box wherever its slot is. Client only.
+
+Seen to fail: three faults, three caught (a block's name taken for its line; a vanilla item's line taken for ours; the whole line left in beside its pieces).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
