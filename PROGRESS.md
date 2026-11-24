@@ -453,7 +453,6 @@ From the agents' reads; none built.
 - (t1123b-lookup-trap-chunk-future) **A second `@Inject` on `getChunkFuture` handing its result to `LookupTrap`** would cover lookups made off the main thread; only worth it if a missed caller ever turns up.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
-- (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
 - (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
@@ -16963,6 +16962,24 @@ Seen to fail: three faults, three caught (a block's name taken for its line; a v
 Not seen in a client: the card is drawn by the same layer as the ten before it, from a title and a text of the usual length; the GameTest shows it comes up and is remembered.
 
 Seen to fail: three faults, three caught (the condition reading satellites: "satellites alone brought" it; the generated hint given another condition; the condition asking for two trusses).
+
+## The Ore Prospector says that the biggest rocks hold ores the small ones never do (2026-11-23, ore-needs-size)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123l-ore-needs-size`: "Build it: the Ore Prospector's lines say the biggest rocks hold ores the small ones never do" (as recommended).
+
+**Why:** gold lies only in Metallic and Silicate rocks 80 blocks wide or more, nickel and platinum in Metallic ones 60 wide or more, Void Alloy in rocks 200 wide or more, and nothing in play said so. A player could prospect small rocks for gold for ever; in the playtest the giant rock was found by a debug command.
+
+**Built:** text only. The sentence "The biggest rocks hold ores the small ones never do." ends the Ore Prospector's three lines: its item tooltip (166 characters now, of the 170 a tooltip line may have), the Replicator's description, and the line its first fitting shows as the system comes online.
+
+**Defaults taken alone:** all three lines carry it, not one: the row said "lines", and the three are read at different moments (in the Replicator before it is made, on the item, and as it is first fitted).
+
+**Tests:** none new; `fastTest`'s lang checks (line lengths, the pseudo-language fit) run over the three lines.
+
+Not seen in a client: a sentence added to three existing lines, each of which wraps (the tooltip since `tooltip-width`, the description and the online line in their boxes).
+
+**Known issues:** none.
+
+- Closes: n1123l-ore-needs-size
+  - Closed idea, word for word: (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
