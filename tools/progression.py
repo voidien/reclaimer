@@ -111,6 +111,8 @@ def replicator_rows(lang):
         cost = recipe['cost']
         rows.append(dict(id=shown_id, name=name, cat=recipe['category'].split(':')[1], ms=recipe['milestone'].split(':')[1],
                          cost=[int(cost.get('void_reclaimer:' + kind, 0)) for kind in DUST], sec=recipe['ticks'] // 20,
+                         # The second price of a recipe that takes components: what it asks in dust when none are paid (a blueprint, a body with no Fabricator yet).
+                         alone=[int(recipe['dust_only'].get('void_reclaimer:' + kind, 0)) for kind in DUST] if 'dust_only' in recipe else None,
                          n=sum(r.get('count', 1) for r in results), items=[[name_of(lang, i['ingredient']['item']) if 'item' in i['ingredient'] else '#' + i['ingredient'].get('tag', '?'), i['count']] for i in recipe.get('inputs', [])],
                          tier=fact.get('tier'), minb=fact.get('body'), kind=fact.get('kind', ''),
                          desc=lang.get('replicator.void_reclaimer.description.' + recipe_id.replace('_parts', ''), lang.get('replicator.void_reclaimer.description.' + recipe_id, '')),
@@ -185,17 +187,18 @@ def render(lang):
     out = ['# Recipes', '',
            'Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.', '',
            f'{len(rows)} rows, with the 16 envelope colours as one and shells at the default price. {reachable} open in survival today.', '',
-           '## Replicator', '', 'Dust is Metallic / Silicate / Ice / Carbon.', '']
+           '## Replicator', '',
+           'Dust is Metallic / Silicate / Ice / Carbon. A recipe that also takes components has two prices: "Dust" is paid with them, "Or dust alone" without them.', '']
     for milestone in ORDER:
         group = sorted((r for r in rows if r['ms'] == milestone), key=lambda r: (r['cat'], r['name']))
         if not group:
             continue
         out += [f'### {milestone_name(milestone)}{"" if milestone in REACHABLE else " (locked in survival)"}', '', hints.get(milestone, ''), '',
-                '| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |', '|---|---|---|---|---|---|---|---|']
+                '| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |', '|---|---|---|---|---|---|---|---|---|']
         for r in group:
             note = f' ({r["why"]})' if r['why'] else ''
             out.append(f"| `{r['id']}` | {r['name']}{' x' + str(r['n']) if r['n'] > 1 else ''}{note} | {r['cat']} | {' / '.join(map(str, r['cost']))} | {r['sec']} s | "
-                       f"{', '.join(f'{c} {i}' for i, c in r['items'])} | {r['tier'] or ''} | {r['minb'] + ' up' if r['minb'] else ''} |")
+                       f"{', '.join(f'{c} {i}' for i, c in r['items'])} | {' / '.join(map(str, r['alone'])) if r['alone'] else ''} | {r['tier'] or ''} | {r['minb'] + ' up' if r['minb'] else ''} |")
         out.append('')
     out += ['## Machine recipes', '', 'No milestone gates these: having the machines is the gate. Rig is the test that runs the recipe on a real machine.', '',
             '| Recipe | Machine | Takes | Makes | Heat | Rig |', '|---|---|---|---|---|---|']

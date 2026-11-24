@@ -140,7 +140,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A world saved before `tracker-load-capacity` (2026-11-23) keeps the stress its Solar Tracker networks had gained, one tracker's worth for each load of the world, until each tracker is picked up and placed again. (playtest-dyson-tier1, 2026-11-23)
 - A block cannot be placed in open space: a right-click with Scaffold at nothing does nothing, so a build has to grow out from a rock or a machine, and the Scaffold's text does not say so (the owner's Later, `n1121b-place-in-space`; a second way: set it at arm's length). (playtest-dyson-tier1, 2026-11-23)
 - The Spout casts a Quartz Wafer whenever its Depot is empty and it holds 250 mB of Liquid Silicon, so taking a half-made assembly off the Depot with an empty hand casts the silicon meant for its fill; a click with an item in hand swaps and keeps the Depot full (idea `n1123c-cast-wants-a-mold`). (playtest-dyson-tier1, 2026-11-23)
-- `docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70). (playtest-dyson-tier1, 2026-11-23)
 - A Heater given its power in bursts that average under 40 FE a tick (100 FE every fourth tick, say) still superheats for the ticks a burst covers, so it can flicker; a steady source such as Solar Panels cannot. No such source is known in the pack. (heater-steady, 2026-11-23)
 
 ## Black holes
