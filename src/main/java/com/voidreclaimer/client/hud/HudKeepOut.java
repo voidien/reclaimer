@@ -75,14 +75,18 @@ public final class HudKeepOut {
      * the next frame. The layers draw in the same order every frame, so a label keeps its place.
      */
     static int label(int x, int y, int width, boolean up) {
-        return label(x, y, width, up, List.of());
-    }
-
-    /** As {@link #label(int, int, int, boolean)}, and clear of {@code dots}: the centres ({@code {x, y}}) of the layer's marks, the label's own among them. */
-    static int label(int x, int y, int width, boolean up, List<int[]> dots) {
-        int placed = KeepOut.label(x, y, width, up, LABELS, dots, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
+        int placed = KeepOut.label(x, y, width, up, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
         LABELS.add(new int[] {x, placed, width});
         return placed;
+    }
+
+    /**
+     * Where the labels of one layer's marks go, each {@code {x, y}} or null for a mark with no label ({@link KeepOut#labels}): clear of
+     * the layer's own dots as well as of the top pieces, Jade's box and the labels placed this frame. The places are taken until the next frame.
+     */
+    static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight) {
+        return KeepOut.labels(dots, widths, screenWidth, screenHeight, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE,
+                LABEL_HEIGHT);
     }
 
     @SubscribeEvent
