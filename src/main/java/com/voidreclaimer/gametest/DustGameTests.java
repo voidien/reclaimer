@@ -10,12 +10,14 @@ import com.voidreclaimer.dust.DustFieldSeed;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.SensorPulse;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.network.SensorEchoPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -208,6 +210,62 @@ public final class DustGameTests {
             helper.assertFalse(player.getData(ModAttachments.SENSOR_STATE).hasPendingEcho(), "echo still travelling");
             TestPlayers.remove(player);
         });
+    }
+
+    /**
+     * The owner's answer of 2026-11-24 (row n1123p-pulse-same-kind): a pulse answers with the nearest cloud of the dust the body holds
+     * least of, not with a nearer cloud of another kind.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPulseAnswersWithTheNearestCloudOfTheDustHeldLeastOf(GameTestHelper helper) {
+        DustField field = field(helper);
+        double range = Config.PULSE_RANGE.get();
+        Vec3 from = null;
+        DustCloud other = null;
+        search:
+        for (int x = 60; x <= 72; x++) {
+            for (int z = 60; z <= 72; z++) {
+                for (int y = -1; y <= 0; y++) {
+                    var cloud = field.cloudInCell(x, y, z);
+                    if (cloud.isEmpty()) {
+                        continue;
+                    }
+                    Vec3 spot = cloud.get().center().add(cloud.get().radius() + 60, 0, 0);
+                    var nearest = field.nearest(spot, range, true);
+                    if (nearest.isEmpty() || field.sample(spot).inCloud() || Math.abs(spot.y) > 1500) {
+                        continue;
+                    }
+                    var farther = field.nearest(spot, range, true, c -> !c.kind().equals(nearest.get().kind()));
+                    if (farther.isPresent() && degrees(nearest.get().center().subtract(spot), farther.get().center().subtract(spot)) > 70.0) {
+                        from = spot;
+                        other = farther.get();
+                        break search;
+                    }
+                }
+            }
+        }
+        helper.assertTrue(from != null, "no place with two kinds of cloud in reach");
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, from.x, from.y, from.z);
+        TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
+        setEnergy(player, 50f, false);
+        player.setData(ModAttachments.DUST, DustData.of(100f, 100f, 100f, 100f).with(other.kind(), 0f));
+        DustCloud wanted = other;
+        Vec3 toWanted = field.shown(wanted.center()).subtract(player.getEyePosition());
+        var echoes = TestPlayers.record(player, SensorEchoPayload.TYPE);
+        helper.assertTrue(SensorPulse.pulse(player) == SensorPulse.Result.SENT, "pulse failed");
+        helper.succeedWhen(() -> {
+            // The fake connection isn't ticked, so drive the player tick that delivers echoes.
+            player.doTick();
+            helper.assertFalse(player.getData(ModAttachments.SENSOR_STATE).hasPendingEcho(), "echo still travelling");
+            helper.assertTrue(echoes.size() == 1, "echoes sent: " + echoes.size());
+            double off = degrees(((SensorEchoPayload) echoes.get(0)).direction(), toWanted);
+            helper.assertTrue(off <= 31.0, "the echo was " + off + " degrees off the cloud of the dust held least of (" + wanted.kind() + ")");
+            TestPlayers.remove(player);
+        });
+    }
+
+    private static double degrees(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.acos(Mth.clamp(a.normalize().dot(b.normalize()), -1.0, 1.0)));
     }
 
     static DustField field(GameTestHelper helper) {

@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
  * <ul>
  *   <li>inside a cloud: kind, local density, and screen-edge markers for the core and the nearest edge;</li>
  *   <li>outside: the hum's signal bar;</li>
- *   <li>after a pulse: the fuzzy echo marker, fading out.</li>
+ *   <li>after a pulse: the fuzzy echo marker, kept until the next pulse is ready ({@code EchoTiming}).</li>
  * </ul>
  * The lines are pieces of the stack at the top centre ({@link TopCentreLayer}); the markers are drawn here. Nothing is drawn in the world;
  * clouds stay invisible.
@@ -165,10 +165,6 @@ public final class DustSensorLayer {
         point = HudKeepOut.clear(point);
         int argb = (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
         MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), argb);
-        int textWidth = font.width(label);
-        int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-        boolean up = point.y() > height / 2;
-        int textY = HudKeepOut.label(textX, point.y() + (up ? -12 : 5), textWidth, up);
-        graphics.drawString(font, label, textX, textY, argb);
+        MarkLabels.add(point.x(), point.y(), label, argb);
     }
 }
