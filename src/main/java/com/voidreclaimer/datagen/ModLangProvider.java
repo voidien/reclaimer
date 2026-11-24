@@ -1751,6 +1751,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         add("hint.void_reclaimer.first_truss.title", "One truss in orbit");
         add("hint.void_reclaimer.first_truss.text", "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.");
+        add("hint.void_reclaimer.in_cloud.title", "Dust around me");
+        add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
