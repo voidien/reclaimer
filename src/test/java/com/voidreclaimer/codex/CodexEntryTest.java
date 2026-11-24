@@ -188,8 +188,8 @@ class CodexEntryTest {
         try (var list = Files.list(Path.of(CodexEntryTest.class.getResource("/data/void_reclaimer/void_reclaimer/codex").toURI()))) {
             files = list.toList();
         }
-        // Twelve built in; BuiltinCodex itself isn't loaded here, as its milestone keys would load every built-in milestone's items.
-        assertTrue(files.size() >= 12, "codex files: " + files);
+        // Thirteen built in; BuiltinCodex itself isn't loaded here, as its milestone keys would load every built-in milestone's items.
+        assertTrue(files.size() >= 13, "codex files: " + files);
         Set<Integer> orders = new java.util.HashSet<>();
         Set<String> categories = new java.util.HashSet<>();
         try (var list = Files.list(Path.of(CodexEntryTest.class.getResource("/data/void_reclaimer/void_reclaimer/codex_category").toURI()))) {
@@ -242,5 +242,32 @@ class CodexEntryTest {
             }
         }
         assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    /**
+     * After the Mech the way on is a rock, and something says so (the replay of 2026-11-24, the owner's answer on n1124c-no-word-of-rocks):
+     * the "Rock and ore" page opens at Expansion, where the Mech does, and gives the thread from rock to the press; the Starship
+     * objective's first line names a rock.
+     */
+    @Test
+    void theRockPageOpensWithTheMechAndGivesTheThread() throws Exception {
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        JsonElement json;
+        try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/data/void_reclaimer/void_reclaimer/codex/rock.json"),
+                StandardCharsets.UTF_8)) {
+            json = JsonParser.parseReader(in);
+        }
+        CodexEntry page = CodexEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals("void_reclaimer:expansion", page.after().orElseThrow().location().toString());
+        String text = lang.get("codex.void_reclaimer.rock.text").getAsString();
+        for (String word : List.of("andesite", "ore", "drill", "Matter Harvester", "Fabricator", "iron", "press")) {
+            assertTrue(text.contains(word), "the page names " + word + ": " + text);
+        }
+        String hint = lang.get("milestone.void_reclaimer.starship.hint").getAsString();
+        assertTrue(hint.indexOf("rock") > 0 && hint.indexOf("rock") < hint.indexOf("Coolant Frame Plate"), "the rock comes before the plates: " + hint);
     }
 }

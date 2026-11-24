@@ -35,6 +35,8 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> BACKUP_CORE = key("backup_core");
     public static final ResourceKey<CodexEntry> TETHER = key("tether");
     public static final ResourceKey<CodexEntry> MACHINES = key("machines");
+    /** Rock and ore: what a rock holds and what takes it, opened by the Mech (the owner's answer of 2026-11-24, n1124c-no-word-of-rocks). */
+    public static final ResourceKey<CodexEntry> ROCK = key("rock");
     public static final ResourceKey<CodexEntry> HELM = key("helm");
     public static final ResourceKey<CodexEntry> EARTH = key("earth");
 
@@ -85,6 +87,8 @@ public final class BuiltinCodex {
         map.put(TETHER, entry(TETHER, SELF, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
                 "tether_anchor", "key.void_reclaimer.recall"));
         map.put(MACHINES, entry(MACHINES, MAKING, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
+        // After the Mech nothing said that the way on is a rock: the Starship items are pressed, the press is andesite and iron, both are in rock.
+        map.put(ROCK, entry(ROCK, MAKING, Milestones.EXPANSION, 100, "asteroid_metallic", List.of(), null, "matter_harvester"));
         map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock", "key.void_reclaimer.toggle_parking_hold", "key.void_reclaimer.toggle_match_speed",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",

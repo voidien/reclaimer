@@ -136,6 +136,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dust.unknown_kind", "Unknown dust kind: %s");
         add("commands.void_reclaimer.dust.locate", "Nearest %s cloud: center %s, radius %s, edge %s blocks away");
         add("commands.void_reclaimer.dust.locate.none", "No dust cloud within %s blocks");
+        add("commands.void_reclaimer.dust.locate.none_kind", "No %s cloud within %s blocks");
         add("commands.void_reclaimer.dust.no_field", "There are no dust clouds here");
 
         add(ModItems.SCAFFOLD.get(), "Scaffold");
@@ -1094,6 +1095,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.no_power", "Nanites offline: low power.");
         add("message.void_reclaimer.nanite.no_blocks", "No material: hold a block in the offhand or carry Scaffold.");
         add("message.void_reclaimer.nanite.blocked", "Something is in the way.");
+        add("message.void_reclaimer.nanite.open_space", "Nothing to set it against: the Nanite Swarm builds in open space");
         add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");
@@ -1226,7 +1228,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
-        add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
+        add("milestone.void_reclaimer.starship.hint", "Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
                 + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
@@ -1804,6 +1806,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.machines.text", "Machines float where I place them. The Electrolyzer, Spinner and Cloud Siphon run on "
                 + "rotation or Forge Energy and turn dust and ice into what the Replicator can't make. Each one's scene shows how it is set "
                 + "up.");
+        add("codex.void_reclaimer.rock.title", "Rock and ore");
+        add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
+                + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
+                + "grinds ore to dust. The Fabricator makes iron from Metallic dust, and from iron and andesite the Create machines, the press "
+                + "first, that make what the Replicator can't.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
