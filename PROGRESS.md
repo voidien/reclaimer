@@ -455,10 +455,13 @@ From the agents' reads; none built.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
 - (t1124b-black-hole-lookup-cache) **Look up the nearest black hole once for each region, not for each ship each step.** Why: `BlackHolePull.pull` asks `BlackHoleField.nearest` for every ship at every physics step, and that is the whole of the ship layer's rise since 2026-11-13 (about half again); a cache of each region's spot, kept while the config and the registry stand, would take it back. Not built: the cost is a quarter of a percent of a tick, and a cache is saved-world-adjacent code (the spot of a hole is fixed by the world's seed and the config).
 - (t1124a-t14-two-gametest-slots) **Let the T14 run two GameTest servers at once, during a full CI only.** Why: the T14's slots are one (`tools/test-slots.sh`), so its full CI is 3,518 s with 2,220 s of restart tests in one lane; two lanes (the code is in `tools/ci-local.sh` already) would bring a CI to about 40 minutes. Not built: the owner's call on the machine, and a client or a second server beside a CI would slow it (the main GameTest step took 1,526 s on the first CI after a reboot and 823 s on the second; a cold cache after the reboot is the likely cause, not shown).
-- (n1124d-journal-hint-cut) **The Journal gives an objective's hint one line.** The Starship hint ends at "mine a rock for ...". Two lines for the first objective in the list would show it whole; leaving out the part already reached ("Reach Expansion,") is a smaller second step. On the Running page.
-- (n1124d-rich-rock-whole) **A whole Rich Metallic Asteroid Rock has no use a player can find.** The Matter Harvester takes it whole, and JEI's uses for it are only its block tags; its worth (five times the dust) comes only when a Drill grinds it. A tooltip line ("Grind it with a drill for five times the dust"), or the Harvester grinding rich rock as it does ore, would say so. On the Running page.
 - (n1124d-held-says-so) **Nothing on screen says a body is held by a rock, or that Space lets go.** The HUD shows "GRAV 0.2 g" and a small "DOWN" mark. When a held body has not moved for a few seconds while its keys are pressed, a line such as "Held by the rock: Space lets go" would have ended each of today's four stops in seconds. It does not replace finding the cause. On the Running page.
 - (n1124d-edge-mark-in-rock) **The Dust Sensor's "EDGE" mark reads like a way out from inside a rock.** It is the cloud's edge. Small, and only a problem in the dark; noted, not on the page.
+- (n1124e-move-along-the-groove) **Fix the wedge in `BodyBoxes.move` itself** (the reviewer's): with a second face already touching, move the rest of the way along the groove between the two, `cross(n1, n2)`. It would let a box in a narrow wedge go on instead of stopping after eight slides, for every user of the solver, big bodies included. It changes how every body meets a corner, so it wants its own tests and a full CI.
+- (n1124e-debug-held-jammed) **`debug held` says "jammed (no face)"** and counts the ticks, where it now prints "pressed onto a face ... 0.00° off its up" for a jammed body, which reads as a real face (the reviewer's).
+- (n1124e-steepest-55) **Stand on faces up to 55 degrees, not 50** (the reviewer's): on a round rock the pull's up can be 54.7 degrees from every block face near the eight diagonals, about 2.4% of the rock with no face to stand on; on main a body there hung in the air in 40 of 40 runs. It bears on the open question of standing level with the block.
+- (n1124e-rough-rock-walk-test) **A seeded rough-rock walk test** (the reviewer's): a pure unit test that walks and jumps a box over random rock for ten seeds and counts stuck-in-the-air runs and client-against-server splits. Both this fix and its refused version would have shown in it at once.
+- (n1124e-debug-sweep-contacts) **`debug sweep` lists the last move's contacts and how many slides it used** (the reviewer's): the eight-slide stall would have shown at once.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -17660,6 +17663,109 @@ Not seen in a client: the line itself; the Omen's client look of it is owed (the
 **Client look:** owed; it is done on `main` after the merge, with the other replay fixes, and written in a later note.
 
 **Known issues:** one new line, riding here as docs (finding 13 of the same replay, not this change): a Mech was once wedged in the pit it had mined on a rock, the client and the server disagreeing about what was under it; a reload ended it and it did not come back in six tries (`docs/known-issues.md`, held bodies; row `n1124d-mech-wedged-on-rock`).
+
+## A held body jammed between steep faces stands (2026-11-24, held-jam-stands)
+**Asked by:** the owner, Running page row `n1124d-mech-wedged-on-rock` (answered 2026-11-24: "Find the cause and fix it").
+
+**Why:** in the survival replay of 2026-11-24 a Mech held by its first rock came to rest four times where no key moved it: `debug held` read "standing no" and "in the air" for thousands of ticks while its feet did not change by a thousandth. The cause: a held body's box stands along the pull's exact up, which on a round rock leans far off the block faces (39 degrees there). Going down, the leaning box went into a slot one block wide until its sides met the slot's two walls. `TurnedSweep` takes a contact as ground only within 50 degrees of the box's up, and those walls are 70 degrees off it, so the body was stopped from falling by nothing it could stand on: in the air for good, and a held body walks only on its feet.
+
+**Changed:**
+- `space/hold/TurnedSweep`: a box going down that ends its move off the ground against something across its up is tried 0.05 straight down its up from there. If the try goes no further than 6% of that and meets no ground, the box is jammed: it counts as standing, on its own up, and keeps no speed downward. The try is the same length whatever the move was, so the client's move and the server's standing probe (0.01) ask the same thing. The rule is in the plain sweep, which both sides run; a step's own legs are unchanged.
+- `docs/design/ships-and-stations.md`: the held-bodies notes say so. `docs/known-issues.md`: the line under "Held bodies" is replaced by one for the cause the fix leaves (below).
+
+**A first version was refused in review** and never left the branch: it called a move a jam when it went down no more than 2% of what that tick wanted. The reviewer measured, with the real classes, that a body pushed into a steep face leaning away then "stood" and climbed it (7.3 blocks in 200 ticks, 18.6 with jumps), that under a weak pull (a worn rock's) a body touching one steep face hung there, and that the client's move and the server's probe disagreed in both. The fixed try answers all three, and each has a test.
+
+**Tests:** `HeldJamTest`, with the rock's real blocks read from the replay world and the feet and up `debug held` gave: `aBoxJammedInASlotStands` (before the fix: a 0.2 move down went 0.001, grounded false, ground null), `settledInTheSlotItStandsBothWays` (after a long fall, the pull's own move and the server's probe both say standing), `theJammedBoxCanStillLeave`, `aSlideDownASteepFaceIsNotAJam`, `aWalkIntoASteepFaceDoesNotStand` (100 ticks pushed into a face that leans away: never standing), `aWeakPullAgainstASteepFaceDoesNotStand`.
+
+**Fault checks:** 5 of 5 caught, on the reworked rule. The stepping sweep left on the old path: "the stepping sweep, from the air" (the reviewer's fault; that assertion was added for it). The rule never asked: `aBoxJammedInASlotStands` said "stopped whole going down, it stands". `JAM_SHARE` at 0.9: the slide, the walk into a steep face and the weak pull all read standing. The try made along the move, not straight down: the walk said "tick 0: against a face too steep to stand on, it does not stand". The rule kept from moves under 0.01 down: "a worn rock's pull, a tenth of that" (not caught at first; that assertion was added for it).
+
+**Client look:** in the replay world, with the reworked rule, the Mech set a block above the pinned place came down into the slot and read "standing yes, pressed onto a face (-0.541, 0.773, 0.331)" where it had read "standing no" for thousands of ticks. It is still walled in there: of eight two-second presses (W, A, S, D, and W after quarter turns) one moved it, 0.19 of a block; the slot's walls stop the rest. A short press of the jump key took it up and over onto a block's top ("pressed onto a face (0, 1, 0)"), and from there each press walked it blocks along the rock. So the fix makes the body stand and jump as on any ground; it does not open the slot, and the "Held by the rock" line (held-says-so) says what does. The first version walked out with D from feet 0.13 away; the difference is where it came down, not the rule. 137 GameTests of the held-body and gravity classes pass.
+
+**Reviewer:** twice. The first pass refused the first version (above). The second pass, on the reworked rule, with the real classes in a scratch harness: "ship, once one test is added": the stepping sweep, which is the one bodies move by, had no test (reverting its call left all six tests green), so `settledInTheSlotItStandsBothWays` now asks it too, from the air and having stood. It could not break the rule: a single steep face, sprinting and jumping at it, weak pulls, ledge walks, a floor beside a wall, creases of 50 to 64 degrees and chimneys all came out as on main, bit for bit where compared. Stuck in the air on rough rock, main against now: 20 of 40 runs to 0 at the replay's up, 40 of 40 to 0 on the diagonal, 12 of 40 to 2 at one up (the groove case, in known issues). 6% is safe: one steep face slides 59% or more, the steepest crease of two block faces 17.4%, a real jam 0. It also found that what counts as a jam follows where the solver stalls, not only the rock's shape: in steep narrow grooves the body now stands where it should slide (on main it hung in the air there); no climbing came of it.
+
+**Known issues:** one, in `docs/known-issues.md`: in a narrow wedge `BodyBoxes.move` runs out of its eight slides between two faces looking nearly opposite ways and drops the rest of the move, where the groove between them would let the box go on a little (found in review). The jam rule makes the body stand there; the solver itself is unchanged. The "Held by the rock: Space lets go" line the owner also asked for is its own PR.
+
+- Closes: none
+
+## A held body that cannot move is told how to get away (2026-11-24, held-says-so)
+**Asked by:** the owner, Running page row `n1124d-mech-wedged-on-rock` (answered 2026-11-24: "Also build: when a held body has not moved for a few seconds while its keys are pressed, a line "Held by the rock: Space lets go"").
+
+**Why:** in the replay a Mech wedged in a slot of an asteroid stood still under W, A, S and D, and nothing on screen said why or what would free it. The wedge has its own fix (`held-jam-stands`); this line is for whatever else pins a body.
+
+**Changed (client only):** `client/hold/HeldStuck` watches the held player's feet in its frame each client tick. Still within 0.05 of a block for three seconds with a movement key pressed and the jump key not: an action bar line, put up again every two seconds while it goes on. `docs/design/ui.md` says so.
+
+**Defaults taken alone:**
+- In a ship's frame the line reads "Held by the vessel: Space lets go"; the owner's words name the rock only. The other way was no line aboard a ship.
+- The key named is the jump key as bound, not the word "Space".
+- A body walked into a wall for three seconds gets the line too: it has not moved and its keys are pressed, as the answer says. The other way was to show it only to a body not standing, which would miss a pin that reads as standing.
+
+**Tests:** `HeldStuckTest` (told at three seconds and not before; again within the action bar's 60 ticks; no keys, no line; not held, not watched; letting the keys go starts again; a walking body is never told; a trembling body still is).
+
+**Fault checks:** 4 of 4 caught. The keys not asked: "a body standing with no key pressed is not stuck". The line five ticks late: "at three seconds". Any move at all starting the watch again: "a thousandth of a block each way is not a move". A move not starting it again: `aWalkingBodyIsNeverTold` said "tick 60".
+
+**No reviewer:** client only, a line of text; nothing is sent or saved.
+
+**Client look:** in the replay world, on a build without the wedge's fix, the Mech set over the pinned place came down into it; after W held for five seconds the action bar read "Held by the rock: Space lets go" in grey over the hotbar, clear of the DOWN box. Flying free with D held for four seconds, no line.
+
+**Known issues:** none new.
+
+- Closes: none
+
+## The Journal's first objective has its hint on two lines (2026-11-24, journal-hint-two-lines)
+**Asked by:** the owner, Running page row `n1124d-journal-hint-cut` (answered 2026-11-24: "Build it: the first objective's hint wraps to two lines").
+
+**Why:** the Journal gave each objective's hint one line, and the Starship hint ended at "Reach Expansion, mine a rock for ...".
+
+**Changed (client only):** `ReplicatorScreen.renderObjectives` draws the first objective's hint on two lines where one would cut it (a third line's worth ends in dots; the tooltip still has it whole). The rows' places are in the new `client/screen/ObjectiveRows`. `docs/design/ui.md` says so.
+
+**Defaults taken alone:** the box is no taller. With three objectives and a two-line first hint, the rows under it move down a line and the last row shows no hint line (its tooltip has it). The other way was a taller box and a log list one row shorter.
+
+**Tests:** `ObjectiveRowsTest` (a short hint leaves the rows as they were; a long one takes two lines and the box ends where it did; two objectives keep both hints).
+
+**Fault checks:** 2 of 2 caught. `ObjectiveRows.of` always giving one line: two tests said "expected: <2> but was: <1>". Every row keeping its hint: "the last row gives up its hint line".
+
+**No reviewer:** client only, a layout.
+
+**Client look:** in the replay world's Journal the Starship row reads "Reach Expansion, mine a rock for" and "andesite and iron, and make a...", First Launches keeps its hint, Dense Swarm shows its title, numbers and bar, and the log list under them is where it was.
+
+**Known issues:** none new.
+
+- Closes: n1124d-journal-hint-cut
+  - Closed idea, word for word: (n1124d-journal-hint-cut) **The Journal gives an objective's hint one line.** The Starship hint ends at "mine a rock for ...". Two lines for the first objective in the list would show it whole; leaving out the part already reached ("Reach Expansion,") is a smaller second step. On the Running page.
+
+## Rich rock says what to do with it, and the Harvester grinds it (2026-11-24, `rich-rock-ground`)
+The owner's answer on the Running page, 2026-11-24 ("Build it: a tooltip line on rich rock that names the drill" and "Build it: the Matter Harvester grinds rich rock to dust, as it does ore"), both ticked, relayed by the Omen and read in the page's answers.
+- Closes: n1124d-rich-rock-whole
+  - Closed idea, word for word: (n1124d-rich-rock-whole) **A whole Rich Metallic Asteroid Rock has no use a player can find.** The Matter Harvester takes it whole, and JEI's uses for it are only its block tags; its worth (five times the dust) comes only when a Drill grinds it. A tooltip line ("Grind it with a drill for five times the dust"), or the Harvester grinding rich rock as it does ore, would say so. On the Running page.
+  - Closed idea, word for word: (n1124d-rich-rock-whole) **A whole Rich Metallic Asteroid Rock has no use a player can find.** The Matter Harvester takes it whole, and JEI's uses for it are only its block tags; its worth (five times the dust) comes only when a Drill grinds it. A tooltip line ("Grind it with a drill for five times the dust"), or the Harvester grinding rich rock as it does ore, would say so. On the Running page.
+- `Drilling.onBreak`: the Matter Harvester grinds rich rock (`#void_reclaimer:rich_rock`) to dust as it does ore: the block is taken, nothing drops, the dust is its own kind at `asteroids.richRockDust` times the yield, as the Drill's. Plain rock it still lets drop whole. A fake player's (turtle's, deployer's) rock still comes out whole, as before; a mining Helper Drone still takes rich rock whole (its own rule).
+- The four rich rock items show a gray line under their names: "Grind it to dust with a Mechanical Drill, a Mining Laser or a Matter Harvester: it gives several times the dust of plain rock." (`block.void_reclaimer.rich_asteroid_<kind>.tooltip`, `BlockItemTooltips`; no number in it, the multiple is a config). The Matter Harvester's own tooltip adds "Ore and rich rock it grinds to dust, as the Drill does."
+- `docs/design/machines-and-materials.md` ("Ore") says it.
+
+Seen to fail: three faults were caught (`tools/fault.py`): the Harvester letting rich rock drop whole again (`aHarvesterGrindsRichRockToDust`: "the Harvester let rich rock drop whole"); the carbon rich rock's line saying "a drill" and not "Mechanical Drill", and the ice rock's line dropping the Matter Harvester (`richRockSaysToGrindItWithADrill`: "rich rock (carbon) should name the Drill and the Harvester under its name"). The old `aHarvesterTakesRichRockWhole` ("Rich rock isn't ore: the Harvester still takes it whole") wanted the rule the owner has now turned round, and failed when the rule changed: it is removed, its place taken by `aHarvesterGrindsRichRockToDust`; `harvesterLetsTheBlockDropWhole` still wants plain rock whole. The 24 tests of `AsteroidGameTests` and `ItemTooltipGameTests` pass.
+
+Not seen in a client: the tooltip lines and a Harvester breaking a rich rock; no client look.
+
+## The open-space line says what the Swarm wants once the Swarm is picked (2026-11-24, swarm-line-empty-hand)
+**Asked by:** nobody; found in the replay of 2026-11-24 at 13:15 and fixed under the stretch's latitude for hints (Running page row `n1124e-swarm-line-empty-hand`).
+
+**Why:** a block used at nothing says "Nothing to set it against: the Nanite Swarm builds in open space". In the replay the Swarm was then picked and the block used again: the same line, nothing set. The Swarm wants an empty hand and the use button held; it sets Scaffold, and the block goes against that. It took four tries to the first block.
+
+**Changed:** `nanite/OpenSpaceHint` gives a second line while the Swarm is the tool picked: "Empty your hand and hold [use]: the Nanite Swarm sets Scaffold to build against", the use key as the player has it bound (`Component.keybind`). `ToolModules.isPicked` says which tool is picked whatever the hand holds (`isActive` also wants the hand empty). `docs/design/replicator-and-tools.md` says so.
+
+**Defaults taken alone:** the wording, and that the line names Scaffold (the default first block of `#void_reclaimer:nanite_fill`; a datapack that changes the tag would leave the word behind). The other way on the row: the Swarm sets the block in hand itself.
+
+**Tests:** `NaniteGameTests.aBlockUsedAtNothingNamesTheSwarm` also asks for the second line with the Swarm picked, with its key argument, and none for a stick.
+
+**Fault checks:** 1 of 1 caught. The second line never given: the GameTest said "with the Swarm picked, Scaffold used at nothing says what the Swarm wants, with the use key".
+
+**No reviewer:** one more action bar line; nothing saved or sent that was not before.
+
+**Client look:** in the replay world, Scaffold in hand in open space. With the Swarm picked a use read "Empty your hand and hold Right Button: the Nanite Swarm sets Scaffold to build against" in grey over the hotbar, on one line; with the Matter Harvester picked it read "Nothing to set it against: the Nanite Swarm builds in open space" as before.
+
+**Known issues:** none new.
+
+- Closes: none
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
