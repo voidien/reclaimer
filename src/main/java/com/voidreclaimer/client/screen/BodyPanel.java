@@ -91,6 +91,8 @@ final class BodyPanel {
     private String selectedSocket;
     @Nullable
     private BodyData.Mount selectedMount;
+    /** A section was just opened: its next drawing chooses the mount {@link #firstToFill} names, once. */
+    private boolean offerMount;
     private int scroll;
     private final List<Region> regions = new ArrayList<>();
     /** The part the mouse is on and would fit, or null. */
@@ -264,12 +266,19 @@ final class BodyPanel {
             }
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
         }
+        // An empty mount has no item to speak for it: say what it is and what a click does (it was a bare "Sn" square, 2026-11-23).
+        if (hover.stack.isEmpty() && hover.emptyMount != null && !shownOnModel) {
+            graphics.renderComponentTooltip(font, hover.emptyMount, mouseX, mouseY);
+        }
     }
 
     private static final class Hover {
         ItemStack stack = ItemStack.EMPTY;
         @Nullable
         Component line;
+        /** The tooltip of the empty mount under the mouse, which no item's tooltip covers. */
+        @Nullable
+        List<Component> emptyMount;
         /** Where {@link #stack} is drawn, for JEI's lookups. */
         int x;
         int y;
@@ -385,6 +394,7 @@ final class BodyPanel {
     private void toggle(String socketId) {
         selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
         selectedMount = null;
+        offerMount = selectedSocket != null;
     }
 
     /**
@@ -395,7 +405,18 @@ final class BodyPanel {
         if (!socketId.equals(selectedSocket)) {
             selectedSocket = socketId;
             selectedMount = null;
+            offerMount = true;
         }
+    }
+
+    /**
+     * The mount a section just opened shows chosen: its first empty one the inventory holds a module for, so that module is offered at
+     * once (n1123p-mount-says-what-fits; before, a new Dust Sensor in the inventory met "Swap in another section: No other one in your
+     * inventory." and an unlabelled square). None when every mount is full or nothing held fits: the section's own swaps show, as before.
+     */
+    static java.util.Optional<BodyData.Mount> firstToFill(List<BodyData.Mount> mounts, java.util.function.Predicate<BodyData.Mount> empty,
+                                                           java.util.function.Predicate<ModuleKind> held) {
+        return mounts.stream().filter(mount -> empty.test(mount) && held.test(mount.kind())).findFirst();
     }
 
     /** Sockets in joint-tree order (children under their parent), filtered by area. */
@@ -511,6 +532,11 @@ final class BodyPanel {
         // Mounts on the section.
         List<BodyData.Mount> mounts = view.mounts(socketId);
         BodyData.Mount active = view.activeToolMount();
+        if (offerMount) {
+            offerMount = false;
+            selectedMount = firstToFill(mounts, mount -> view.data().module(mount).isEmpty(), kind -> !moduleCandidates(player, kind).isEmpty())
+                    .orElse(selectedMount);
+        }
         if (!mounts.isEmpty()) {
             int mx = tx + 1;
             for (BodyData.Mount mount : mounts) {
@@ -539,6 +565,10 @@ final class BodyPanel {
                     }
                     if (module.isEmpty()) {
                         hover.stack = ItemStack.EMPTY;
+                        hover.emptyMount = List.of(Component.translatable(RecipeRows.MOUNT, mount.kind().displayName(),
+                                        Component.translatable(RecipeRows.EMPTY_MOUNT)),
+                                Component.translatable(selected ? "body.void_reclaimer.mount_listed" : "body.void_reclaimer.mount_click")
+                                        .withColor(Kit.DIM));
                     }
                 }
                 Runnable choose = () -> selectedMount = mount.equals(selectedMount) ? null : mount;

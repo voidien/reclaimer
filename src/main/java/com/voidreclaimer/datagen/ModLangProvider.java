@@ -2514,6 +2514,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
+        // An empty mount's tooltip (BodyPanel): what a click does, or that it is the one whose modules are listed.
+        add("body.void_reclaimer.mount_click", "Click to list the modules that fit");
+        add("body.void_reclaimer.mount_listed", "The modules that fit are listed below");
         add("body.void_reclaimer.missing", "%s sections missing");
         add("body.void_reclaimer.complete", "All sections installed");
         add("message.void_reclaimer.body.not_a_section", "That isn't a body section.");
