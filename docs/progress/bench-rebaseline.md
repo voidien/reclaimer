@@ -1,0 +1,12 @@
+## The ship-cost bench has a new baseline: the ship layer's rise was black-hole-pull (2026-11-24, `bench-rebaseline`)
+From the second and third full CI of 2026-11-23/24: each printed "look: layer_mean" on the rocks case (layer 0.38 to 0.75 ms a tick against a baseline of 0.253). It was not machine drift: `main` at 24147733, the baseline's own commit, read its old numbers again on the same machine that morning (station layer 0.022 to 0.023, rocks tick 1.94 to 2.12), and current main read more.
+- A bisect over the 1,029 merges between them (six-case runs: a single case runs on a cold JIT and reads 0.15 to 0.20, so it says nothing) put the rise at the merge `d2a5a9f5a` (Black holes, Phase 2, PR 1: a black hole pulls vessels). Three runs each: before it (`cc9fcbd74`) the station's layer cost was 0.020 to 0.022 ms a tick, rocks 0.23 to 0.26, all 0.34 to 0.40; at it, station 0.030 to 0.037, rocks 0.30 to 0.52, all 0.50 to 0.54. The merge adds one line to `ShipLayer` (`BlackHolePull.pull` for each ship each step: a nearest-hole search over the 3 x 3 regions round the ship), and has read the same since (0.035 to 0.037 at four later merges).
+- `tools/bench-baseline.json` now holds the median of three runs of the six cases on `main` at 4228bb49b, on the T14, 2026-11-24 (the old numbers are in git history). Nothing in the game changes. A real rise from here shows as "look" again.
+- The cost is about 0.012 ms a tick for a 5,736-block station and 0.15 ms for forty rocks, a quarter of a percent of a tick; the rise is not a bug.
+
+Seen to fail: a data file; `tools/bench_report.py` read against it prints the three runs' numbers within a few percent of it, and `python3 tools/test_bench_report.py` passes. The finding itself was seen in `reclaimer-scratch/bench-compare.log`, `bisect-layer.log` and `layer-confirm.log`.
+
+Not seen in a client: a CI baseline, no client look.
+
+## Ideas for the owner
+- (t1124b-black-hole-lookup-cache) **Look up the nearest black hole once for each region, not for each ship each step.** Why: `BlackHolePull.pull` asks `BlackHoleField.nearest` for every ship at every physics step, and that is the whole of the ship layer's rise since 2026-11-13 (about half again); a cache of each region's spot, kept while the config and the registry stand, would take it back. Not built: the cost is a quarter of a percent of a tick, and a cache is saved-world-adjacent code (the spot of a hole is fixed by the world's seed and the config).
