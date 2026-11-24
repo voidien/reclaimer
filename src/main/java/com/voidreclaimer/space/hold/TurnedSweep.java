@@ -67,7 +67,7 @@ public final class TurnedSweep {
      * the world's blocks turned into them ({@code Holds.worldParts}), all met in the one move.
      */
     public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
-        return swept(up, BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all(parts, more), velocity));
+        return swept(up, List.of(bodyBox(up, feet, width, height)), all(parts, more), velocity);
     }
 
     /**
@@ -75,7 +75,7 @@ public final class TurnedSweep {
      * ({@link BigBoxes#stand}, plan step 6.1): {@code body} is where they are now, and they move as one.
      */
     public static Swept sweep(Vec3 up, List<BodyBoxes.Box> body, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
-        return swept(up, BodyBoxes.move(body, all(parts, more), velocity));
+        return swept(up, body, all(parts, more), velocity);
     }
 
     /** {@code body} moved by {@code by}, every box of it. */
@@ -107,6 +107,46 @@ public final class TurnedSweep {
             }
         }
         return new Swept(moved.move(), moved.speed(), ground != null, hitUp, hitAcross, ground);
+    }
+
+    /** How far down its up a box that met something too steep to stand on is tried from where its move left it. */
+    static final double JAM_PROBE = 0.05;
+    /**
+     * A try that got no further down than this share of {@link #JAM_PROBE} was stopped whole: the box is jammed. A real jam goes nowhere; a try
+     * begun a thousandth short of contact, as the replay's feet were read, goes 2.3% (the T14's measure). Down one face too steep to
+     * stand on a slide goes 59% or more, and down the steepest crease of two block faces 17% (measured in review).
+     */
+    static final double JAM_SHARE = 0.06;
+
+    /**
+     * {@code body} moved by {@code wanted} among {@code all}, with a jam counted as ground: a box going down that ends its move
+     * against faces too steep to stand on, and from there cannot go {@link #JAM_PROBE} straight down its up either (a leaning box
+     * between the two walls of a slot one block wide, as a Mech on a rock was in the replay of 2026-11-24), rests there, on its own
+     * up, and keeps no speed downward. It was "in the air" for good before, where a held body cannot walk, and nothing it pressed
+     * moved it.
+     *
+     * <p>The try is the same length whatever the move was, so a weak pull and a strong one, the client's move and the server's
+     * standing probe, all ask the same thing of the same place. A box on one steep face slides down it in the try (six tenths of
+     * the way on the steepest that is not ground), so a slide is no jam, nor is a box pushed up a face that leans away: the try
+     * from where it got to goes back down.
+     */
+    private static Swept swept(Vec3 up, List<BodyBoxes.Box> body, List<BodyBoxes.Box> all, Vec3 wanted) {
+        return swept(up, body, all, wanted, BodyBoxes.move(body, all, wanted));
+    }
+
+    /** {@link #swept(Vec3, List, List, Vec3)} for a move already made, {@code moved}. */
+    private static Swept swept(Vec3 up, List<BodyBoxes.Box> body, List<BodyBoxes.Box> all, Vec3 wanted, BodyBoxes.Moved moved) {
+        Swept swept = swept(up, moved);
+        if (swept.grounded() || !swept.hitAcross() || wanted.dot(up) >= 0.0) {
+            return swept;
+        }
+        Swept probe = swept(up, BodyBoxes.move(shifted(body, swept.move()), all, up.scale(-JAM_PROBE)));
+        if (probe.grounded() || -probe.move().dot(up) > JAM_SHARE * JAM_PROBE) {
+            return swept;
+        }
+        Vec3 speed = swept.speed();
+        double falling = Math.min(0.0, speed.dot(up));
+        return new Swept(swept.move(), speed.subtract(up.scale(falling)), true, true, true, up);
     }
 
     /** A step's gain across the up smaller than this is none: the plain move stands. */
@@ -165,10 +205,10 @@ public final class TurnedSweep {
             Vec3 velocity, double step, @Nullable Vec3 stood, boolean claim) {
         List<BodyBoxes.Box> all = all(parts, more);
         BodyBoxes.Moved moved = BodyBoxes.move(at.apply(Vec3.ZERO), all, velocity);
+        Swept plain = swept(up, at.apply(Vec3.ZERO), all, velocity, moved);
         if (step <= 0.0) {
-            return swept(up, moved);
+            return plain;
         }
-        Swept plain = swept(up, moved);
         // The face it stood on before the move says what is level; one landing in this move goes by the face it landed on.
         Vec3 face = stood != null ? stood : plain.ground();
         if (face == null && !claim) {
