@@ -32,14 +32,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientSensorController {
-    /** How long an echo marker stays on screen. */
-    public static final int ECHO_DISPLAY_TICKS = 120;
     private static final int TARGET_REFRESH_TICKS = 10;
     private static final float SIGNAL_SHARPNESS = 6f;
 
     @Nullable
     private static SensorEchoPayload echo;
     private static int echoAge;
+    /** How long the echo on screen stays, set as it arrives ({@link EchoTiming#displayTicks}). */
+    private static int echoTicks = EchoTiming.MIN_DISPLAY_TICKS;
     @Nullable
     private static DustCloud humTarget;
     private static float signal;
@@ -59,6 +59,7 @@ public final class ClientSensorController {
     public static void onEcho(SensorEchoPayload payload) {
         echo = payload;
         echoAge = 0;
+        echoTicks = EchoTiming.displayTicks(Config.PULSE_COOLDOWN_SECONDS.get());
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && payload.strength() != SensorPulse.Strength.NONE) {
             float volume = 0.4f + 0.2f * payload.strength().ordinal();
@@ -74,7 +75,7 @@ public final class ClientSensorController {
 
     /** 0..1 fade of the current echo marker. */
     public static float echoFade() {
-        return echo == null ? 0f : 1f - (float) echoAge / ECHO_DISPLAY_TICKS;
+        return echo == null ? 0f : EchoTiming.fade(echoAge, echoTicks);
     }
 
     /** Current hum signal 0..1 (0 when inside a cloud or out of range). The bare Drone hears it too; only a Dust Sensor draws the bar. */
@@ -103,7 +104,7 @@ public final class ClientSensorController {
         while (ModKeyMappings.SENSOR_PULSE.consumeClick()) {
             PacketDistributor.sendToServer(SensorPulsePayload.INSTANCE);
         }
-        if (echo != null && ++echoAge >= ECHO_DISPLAY_TICKS) {
+        if (echo != null && ++echoAge >= echoTicks) {
             echo = null;
         }
         updateHum(mc, player);

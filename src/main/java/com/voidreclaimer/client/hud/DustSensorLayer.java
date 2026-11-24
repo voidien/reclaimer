@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
  * <ul>
  *   <li>inside a cloud: kind, local density, and screen-edge markers for the core and the nearest edge;</li>
  *   <li>outside: the hum's signal bar;</li>
- *   <li>after a pulse: the fuzzy echo marker, fading out.</li>
+ *   <li>after a pulse: the fuzzy echo marker, kept until the next pulse is ready ({@code EchoTiming}).</li>
  * </ul>
  * The lines are pieces of the stack at the top centre ({@link TopCentreLayer}); the markers are drawn here. Nothing is drawn in the world;
  * clouds stay invisible.
