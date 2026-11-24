@@ -9,3 +9,6 @@ From the idea `t1123b-stale-switch-comments` and the known-issues line `recheck-
 Seen to fail: the renamed GameTest passed cold in the batch `mag_boots` (a comment and message change and one deleted branch; no new test logic, so no fault run). The payload branch could not run: `hasSwitch` returns true for every player.
 
 Not seen in a client: a comment, a test name and a branch that never ran; no client look.
+
+## Ideas for the owner
+- (t1123e-ci-gametest-lanes) **Run the full CI's main GameTest suite in two lanes, as the restart tests already are.** Why: the main suite took 770 s on `e2bf`, 812 s on `e0ae16584` and more than 900 s on `de04badf2` (the step was red on its 900 s bound, `ci-gametests-bound` raised it to 1500), and the whole CI took 3,344 s on 2026-11-23; the restart tests were split over two lanes (`tools/ci-lanes.sh`, a second worktree `reclaimer-ci2`) when they grew the same way, and the suite's 344 batches could be split between two worktrees by a filter on batch names. Each lane needs its own run folder and world (two runs in one checkout share them). Not looked into: whether the batches split evenly, and the machine's cores and memory for two servers beside each other (the main suite runs with a 10 GB heap). Not built: it changes how CI runs, and the owner's CI rules are in `CLAUDE.md` rule 8.
