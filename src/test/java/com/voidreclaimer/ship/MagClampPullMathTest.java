@@ -15,6 +15,52 @@ class MagClampPullMathTest {
         assertEquals(-1.5, MagClampPullMath.closing(Vec3.ZERO, new Vec3(1.5, 0.0, 0.0), EAST), 1e-9, "parting");
     }
 
+    private static MagClampPullMath.Progress looked(double... distances) {
+        MagClampPullMath.Progress progress = MagClampPullMath.Progress.NONE;
+        for (double distance : distances) {
+            progress = progress.look(distance, 0.05);
+        }
+        return progress;
+    }
+
+    @Test
+    void aPullThatKeepsClosingNeverStalls() {
+        MagClampPullMath.Progress progress = MagClampPullMath.Progress.NONE;
+        for (int look = 0; look < 100; look++) {
+            progress = progress.look(10.0 - 0.2 * look, 0.05);
+            assertTrue(!progress.stalled(20), "a pull closing 0.2 blocks a look stalled at look " + look);
+        }
+    }
+
+    @Test
+    void aDistanceThatHoldsStallsAtTheLookCount() {
+        // The first look only starts it; each look after it that gained nothing counts one.
+        assertTrue(!looked(2.0, 2.0, 2.0).stalled(3), "two looks of nothing are not three");
+        assertTrue(looked(2.0, 2.0, 2.0, 2.0).stalled(3), "three looks of nothing are");
+        // A push that reads as a speed but moves the ships a thousandth of a block (the pull against rock) gains nothing.
+        double[] rock = new double[40];
+        for (int look = 0; look < rock.length; look++) {
+            rock[look] = 2.0 - 0.00005 * look;
+        }
+        assertTrue(looked(rock).stalled(20), "a distance that fell 0.002 blocks in 40 looks is not ground gained");
+    }
+
+    @Test
+    void groundGainedStartsTheCountAgainFromTheNewDistance() {
+        assertTrue(!looked(2.0, 2.0, 2.0, 1.9, 1.9, 1.9).stalled(3), "a fall of 0.1 starts again");
+        assertTrue(looked(2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9).stalled(3), "and three looks later it has stalled again");
+        // A slow creep counts from the distance kept, not from the look before: 0.02 a look gains 0.06 in three looks.
+        assertTrue(!looked(2.0, 1.98, 1.96, 1.94, 1.92, 1.90, 1.88, 1.86).stalled(4), "a creep of 0.02 a look is ground gained every third look");
+        // A fall of 0.04 over four looks has not gained the 0.05 yet, so four looks have counted.
+        assertTrue(looked(2.0, 1.99, 1.98, 1.97, 1.96).stalled(4), "0.04 over four looks is not yet ground gained");
+    }
+
+    @Test
+    void aShipThatMovesAwayStallsAndANumberThatIsNoneStartsAgain() {
+        assertTrue(looked(2.0, 2.1, 2.2, 2.3).stalled(3), "parting gains no ground");
+        assertTrue(!looked(2.0, 2.0, 2.0, Double.NaN, 2.0, 2.0).stalled(3), "a look with no distance starts again");
+    }
+
     @Test
     void theClosingSpeedRisesByThePullAndNoFurtherThanTheMost() {
         double a = 100.0;
