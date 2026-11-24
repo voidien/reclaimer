@@ -44,7 +44,9 @@ public final class ModuleHudLayer {
         // The name with the tool's reach beside it, "Mining Laser 16 b", where there is room for it.
         Component withReach = Component.translatable("hud.void_reclaimer.tool.reach", name, ToolReach.blocks(reach));
         double ahead = ahead(mc, player, ready, reach);
-        Component cue = ahead < 0 ? null : Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach));
+        boolean mining = mc.screen == null && mc.options.keyAttack.isDown();
+        Component cue = ToolReach.handFull(mining, ready) ? Component.translatable("hud.void_reclaimer.tool.hand_full")
+                : ahead < 0 ? null : Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach));
         out.add(new HudPiece(NAME_LEFT + font.width(cue != null ? cue : withReach), HEIGHT, (graphics, x, y, room) -> {
             graphics.renderItem(tool, x, y);
             int text = room - NAME_LEFT;
