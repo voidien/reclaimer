@@ -149,11 +149,19 @@ class DustFieldTest {
         for (int i = 0; i < 50; i++) {
             SensorPulse.Echo wanted = SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of(spot.other().kind()));
             assertTrue(degrees(wanted.direction(), toOther) <= 30.0 + 1e-6, "the echo left the wanted kind's cloud");
+            // The echo carries the kind of the cloud it came from, whichever rule chose the cloud.
+            assertEquals(Optional.of(spot.other().kind()), wanted.kind());
+            assertEquals(Optional.of(spot.nearest().kind()), SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of(none)).kind());
+            assertEquals(Optional.of(spot.nearest().kind()), SensorPulse.computeEcho(FIELD, spot.from(), 2048, random).kind());
             // No cloud of the kind within the range: the nearest cloud, as with no kind asked for.
             assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of(none)).direction(), toNearest) <= 30.0 + 1e-6);
             assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random, Set.of()).direction(), toNearest) <= 30.0 + 1e-6);
             assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random).direction(), toNearest) <= 30.0 + 1e-6);
         }
+        // Nothing in reach: no cloud, so no kind.
+        SensorPulse.Echo silent = SensorPulse.computeEcho(FIELD, spot.from(), 1.0, random, Set.of(spot.other().kind()));
+        assertEquals(SensorPulse.Strength.NONE, silent.strength());
+        assertEquals(Optional.empty(), silent.kind());
         // Every kind wanted is the old rule again.
         assertTrue(degrees(SensorPulse.computeEcho(FIELD, spot.from(), 2048, random,
                 Set.of(spot.nearest().kind(), spot.other().kind())).direction(), toNearest) <= 30.0 + 1e-6);

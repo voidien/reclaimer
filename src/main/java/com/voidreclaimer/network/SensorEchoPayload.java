@@ -3,16 +3,21 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.SensorPulse;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Server to client: a sensor echo arrived. Direction is blurred; strength is all the player learns about distance. */
-public record SensorEchoPayload(Vec3 direction, SensorPulse.Strength strength) implements CustomPacketPayload {
+/**
+ * Server to client: a sensor echo arrived. Direction is blurred; strength is all the player learns about distance. {@code kind} is
+ * the dust of the cloud it came from (none when nothing answered), drawn as the colour of the echo's mark.
+ */
+public record SensorEchoPayload(Vec3 direction, SensorPulse.Strength strength, Optional<ResourceLocation> kind) implements CustomPacketPayload {
     public static final Type<SensorEchoPayload> TYPE = new Type<>(VoidReclaimer.id("sensor_echo"));
 
     private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
@@ -25,6 +30,7 @@ public record SensorEchoPayload(Vec3 direction, SensorPulse.Strength strength) i
     public static final StreamCodec<ByteBuf, SensorEchoPayload> STREAM_CODEC = StreamCodec.composite(
             VEC3, SensorEchoPayload::direction,
             STRENGTH, SensorEchoPayload::strength,
+            ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), SensorEchoPayload::kind,
             SensorEchoPayload::new);
 
     /**

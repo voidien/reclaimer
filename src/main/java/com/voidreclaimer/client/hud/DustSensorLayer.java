@@ -39,7 +39,11 @@ public final class DustSensorLayer {
     private static final int BAR_HEIGHT = 3;
     /** Between the dust icon and the title. */
     private static final int ICON_GAP = 3;
-    /** The colour of the pulse's echo mark, without its fade. */
+    /**
+     * The colour of the words by a pulse's echo, without its fade, and of the mark of an echo that names no kind. The mark of one that
+     * does is in the colour of its cloud's dust (the owner's answer of 2026-11-24, row {@code n1123p-pulse-same-kind}); the words are
+     * not, since a dark dust (Carbon) would not read as text on black.
+     */
     static final int ECHO_COLOUR = 0xFFE08A;
     private static final int MARKER_MARGIN = 24;
     /** Keeps pinned markers above the hotbar, health/energy bars and the flight readout. */
@@ -101,7 +105,8 @@ public final class DustSensorLayer {
                         width / 2, height / 2 + 20, (alpha << 24) | 0x8899AA);
             } else {
                 Component label = Component.translatable("hud.void_reclaimer.sensor.echo." + echo.strength().name().toLowerCase(java.util.Locale.ROOT));
-                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | ECHO_COLOUR);
+                int mark = echo.kind().map(kind -> DustKinds.color(player.registryAccess(), kind) & 0xFFFFFF).orElse(ECHO_COLOUR);
+                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | mark, (alpha << 24) | ECHO_COLOUR);
             }
         }
     }
@@ -161,10 +166,19 @@ public final class DustSensorLayer {
 
     private static void marker(GuiGraphics graphics, Font font, Camera camera, Vec3 direction, double fov,
                                int width, int height, Component label, int color) {
+        marker(graphics, font, camera, direction, fov, width, height, label, color, color);
+    }
+
+    /** A mark in {@code color} with its label in {@code labelColor}; either with no alpha is opaque. */
+    private static void marker(GuiGraphics graphics, Font font, Camera camera, Vec3 direction, double fov,
+                               int width, int height, Component label, int color, int labelColor) {
         ScreenProjection.Point point = ScreenProjection.project(camera, direction, fov, width, height, MARKER_MARGIN, MARKER_BOTTOM_MARGIN);
         point = HudKeepOut.clear(point);
-        int argb = (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
-        MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), argb);
-        MarkLabels.add(point.x(), point.y(), label, argb);
+        MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), opaque(color));
+        MarkLabels.add(point.x(), point.y(), label, opaque(labelColor));
+    }
+
+    private static int opaque(int color) {
+        return (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
     }
 }
