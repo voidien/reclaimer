@@ -79,8 +79,6 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int LOG_TOP = DETAIL_TOP + 3;
     private static final int LOG_ROWS = 4;
     private static final int LOG_ROW = 12;
-    /** One objective: its title and how far, its numbers, its hint, then its bar. Three fit the Journal's upper box. */
-    private static final int OBJECTIVE_HEIGHT = 35;
 
     /** Tabs: the registered recipe categories, then the log, then the body. Set in {@link #init()}. */
     private List<OrderedRegistry.Entry<ReplicatorCategory>> categories = List.of();
@@ -925,18 +923,30 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         List<FormattedCharSequence> tooltip = null;
+        ObjectiveRows rows = ObjectiveRows.of(objectives.size(), 1);
         for (int i = 0; i < objectives.size(); i++) {
             var objective = objectives.get(i);
-            int rowY = y + i * OBJECTIVE_HEIGHT;
+            // The first objective, the one being worked on, has its hint on two lines where one cuts it (the owner's answer of
+            // 2026-11-24, n1124d-journal-hint-cut); the box is no taller, so the last row then gives up its hint (ObjectiveRows).
+            List<FormattedText> firstHint = i == 0 ? font.getSplitter().splitLines(objective.hint(), width, Style.EMPTY) : List.of();
+            if (i == 0) {
+                rows = ObjectiveRows.of(objectives.size(), firstHint.size());
+            }
+            int rowY = y + rows.top(i);
             String percent = Math.round(Mth.clamp(objective.share(), 0f, 1f) * 100f) + "%";
             graphics.drawString(font, font.plainSubstrByWidth(objective.title().getString(), width - font.width(percent) - 6), x, rowY, Kit.ACCENT, false);
             graphics.drawString(font, percent, x + width - font.width(percent), rowY, Kit.DIM, false);
             graphics.drawString(font, cut(objective.line().getString(), width), x, rowY + 10, Kit.TEXT, false);
-            graphics.drawString(font, cut(objective.hint().getString(), width), x, rowY + 20, Kit.DIM, false);
-            int barY = rowY + 30;
+            for (int line = 0; line < rows.hintLines(i); line++) {
+                String text = i == 0 && rows.hintLines(0) == 2
+                        ? (line == 1 && firstHint.size() > 2 ? withEllipsis(firstHint.get(1).getString(), width) : firstHint.get(line).getString())
+                        : cut(objective.hint().getString(), width);
+                graphics.drawString(font, text, x, rowY + 20 + line * ObjectiveRows.LINE, Kit.DIM, false);
+            }
+            int barY = rowY + rows.bar(i);
             graphics.fill(x, barY, x + width, barY + 3, Kit.OUTLINE);
             graphics.fill(x, barY, x + Math.round(width * Mth.clamp(objective.share(), 0f, 1f)), barY + 3, Kit.CYAN);
-            if (inside(mouseX, mouseY, x, rowY, width, OBJECTIVE_HEIGHT - 4)) {
+            if (inside(mouseX, mouseY, x, rowY, width, rows.bar(i) + 1)) {
                 tooltip = new java.util.ArrayList<>();
                 tooltip.add(objective.title().getVisualOrderText());
                 tooltip.addAll(font.split(objective.hint(), 200));
