@@ -2287,6 +2287,8 @@
   "replicator.void_reclaimer.what_it_is.wired_conduit": "A thin conduit that carries Forge Energy as a wired hull plate does, bending and branching to every plate, lamp, Relay or battery it touches.",
   "replicator.void_reclaimer.what_it_is.wired_hull_plate": "A hull plate with a wire in it. Forge Energy put into one runs on through the plates it touches, so one cable lights a whole hull.",
   "replicator.void_reclaimer.why.dust": "Needs %s more %s.",
+  "replicator.void_reclaimer.why.dust_part": "%s %s",
+  "replicator.void_reclaimer.why.dusts": "Needs more: %s.",
   "replicator.void_reclaimer.why.items": "Needs %s more %s.",
   "replicator.void_reclaimer.why.queue_full": "The queue is full: wait for a job to finish.",
   "replicator.void_reclaimer.why.storage": "Needs room for %s %s; you can hold %s. Storage Pods and Dust Compressors add room.",

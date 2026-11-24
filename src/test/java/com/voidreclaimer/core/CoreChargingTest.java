@@ -113,6 +113,8 @@ class CoreChargingTest {
         Optional<Component> shortOf = why(1, DustData.EMPTY.with(DustKinds.METALLIC, 4).with(DustKinds.SILICATE, 50));
         assertEquals("replicator.void_reclaimer.why.dust", key(shortOf), "dust short, as the Replicator says it");
         assertEquals(6, ((TranslatableContents) shortOf.orElseThrow().getContents()).getArgs()[0]);
+        Optional<Component> both = why(1, DustData.EMPTY.with(DustKinds.METALLIC, 4).with(DustKinds.SILICATE, 3));
+        assertEquals("replicator.void_reclaimer.why.dusts", key(both), "both kinds short: one line names both");
     }
 
     @Test
@@ -136,6 +138,11 @@ class CoreChargingTest {
         }
         String dust = lang.get("replicator.void_reclaimer.why.dust").getAsString().replaceFirst("%s", "10").replace("%s", "Silicate");
         assertTrue(HudShortFormsTest.width(dust) <= 200, dust);
+        String part = lang.get("replicator.void_reclaimer.why.dust_part").getAsString();
+        String both = lang.get("replicator.void_reclaimer.why.dusts").getAsString()
+                .replace("%s", part.replaceFirst("%s", "10").replace("%s", "Metallic") + ", " + part.replaceFirst("%s", "10").replace("%s", "Silicate"));
+        assertEquals("Needs more: 10 Metallic, 10 Silicate.", both, "both kinds short, as a core with an empty reserve says it");
+        assertTrue(HudShortFormsTest.width(both) <= 200, both + " is " + HudShortFormsTest.width(both) + " px, wider than 200");
     }
 
     private static Optional<Component> why(int charges, DustData dust) {
