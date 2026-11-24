@@ -126,6 +126,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.sensor.echo.faint", "~ faint echo");
         add("hud.void_reclaimer.sensor.echo.moderate", "~ echo");
         add("hud.void_reclaimer.sensor.echo.strong", "~ strong echo");
+        add("hud.void_reclaimer.sensor.echo.named", "%s, %s");
         add("message.void_reclaimer.sensor_missing", "No Dust Sensor installed.");
         add("message.void_reclaimer.sensor_cooldown", "Sensor recharging.");
         add("message.void_reclaimer.sensor_low_power", "Not enough power for a sensor pulse.");
