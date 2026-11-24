@@ -77,8 +77,29 @@ public final class DustGameTests {
             moveAndTick(player, TICKS);
             float held = player.getData(ModAttachments.DUST).get(cloud.kind());
             helper.assertTrue(held == over, "the reserve went from " + over + " to " + held);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A full reserve still gathers for the milestones (n1123p-full-reserve-counts): the starter gift fills a reserve without being
+     * gathered, so one full at 200 stood at 185 gathered and Expansion's 200 never came. The reserve itself stays at its capacity.
+     */
+    @GameTest(template = "empty")
+    public static void aFullReserveStillCountsWhatTheCloudGives(GameTestHelper helper) {
+        DustField field = field(helper);
+        DustCloud cloud = findCloud(field);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, cloud.center().x, cloud.center().y, cloud.center().z);
+        try {
+            float capacity = DustData.capacity(player);
+            player.setData(ModAttachments.DUST, DustData.EMPTY.with(cloud.kind(), capacity));
+            moveAndTick(player, TICKS);
+            float held = player.getData(ModAttachments.DUST).get(cloud.kind());
+            helper.assertTrue(held == capacity, "the full reserve went from " + capacity + " to " + held);
             float recorded = player.getData(ModAttachments.DUST_COLLECTED).get(cloud.kind());
-            helper.assertTrue(recorded == 0f, "nothing was gathered, but the record says " + recorded);
+            helper.assertTrue(recorded > 0.05f, "a full reserve gathered nothing for the record: " + recorded);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
