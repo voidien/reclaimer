@@ -5,7 +5,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ## Build it
 
-- **Next, in order (the owner, 2026-11-16, the Next Stretch Calls page): the rest of build order step 6** (`docs/design/plans.md`, "Build order"): far machine screens, drone takeover (the range module is built, 2026-11-16), with the Mag Clamp's Helm key and events between; then held bodies 6.2 (big bodies aboard). This list holds the rest. Check `docs/design/plans.md`'s build order before calling it empty.
+- **The build order is built through its last step** (`docs/design/plans.md`, "Build order"; `HANDOFF.md`, "Where things stand"). This line used to name what was next (the owner, 2026-11-16, the Next Stretch Calls page): the rest of step 6, which is built: far machine screens and drone takeover (2026-11-17), the Mag Clamp's Helm key and events (2026-11-17) and held bodies 6.2, big bodies aboard (2026-11-17). This list holds the rest. Check `docs/design/plans.md`'s build order, and the Running Decisions page's answers, before calling it empty.
 
 ### Art and Ponder
 
