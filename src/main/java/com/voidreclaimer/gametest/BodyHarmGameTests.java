@@ -320,6 +320,72 @@ public class BodyHarmGameTests {
         });
     }
 
+    /**
+     * A big body inside rock with no clear spot within {@link BodyHarm#RELIEF_RADIUS} blocks of it stays where it is, unharmed: the flight rules
+     * look again every two seconds and find nothing to move it to (the known issue "stuck in rock", ship-stuck-in-blocks, 2026-11-23).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBigBodyInRockWithNoClearSpotNearStaysWhereItIsUnharmed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            // In the open for a second, so the flight rules see it clear and keep that spot.
+            for (int tick = 0; tick < 24; tick++) {
+                player.tickCount++;
+                player.doTick();
+            }
+            net.minecraft.world.phys.AABB extent = null;
+            for (var box : com.voidreclaimer.body.BoxCollision.footprint(player)) {
+                extent = extent == null ? box.bounds() : extent.minmax(box.bounds());
+            }
+            BlockPos middle = BlockPos.containing(extent.getCenter());
+            // Stone to more than the body's reach from its boxes' middle, and the relief radius past that: no spot a whole number of blocks off is clear.
+            int reach = (int) Math.ceil(Math.max(extent.getXsize(), Math.max(extent.getYsize(), extent.getZsize())) / 2.0) + BodyHarm.RELIEF_RADIUS + 2;
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach));
+            Vec3 start = player.position();
+            float health = player.getHealth();
+            double deep;
+            boolean nearest;
+            long searchMs;
+            long ticksMs;
+            int ticks = 0;
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
+                deep = com.voidreclaimer.body.BoxCollision.overlap(player);
+                long searchStart = System.nanoTime();
+                nearest = com.voidreclaimer.body.BoxCollision.nearestClear(player).isPresent();
+                searchMs = (System.nanoTime() - searchStart) / 1_000_000;
+                // Four checks of two seconds each (the flight rules look every OVERLAP_CHECK_TICKS and want the body deep for two seconds).
+                long ticksStart = System.nanoTime();
+                while (ticks < 200) {
+                    player.tickCount++;
+                    player.doTick();
+                    ticks++;
+                }
+                ticksMs = (System.nanoTime() - ticksStart) / 1_000_000;
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            }
+            double moved = player.position().distanceTo(start);
+            float after = player.getHealth();
+            String facts = String.format(java.util.Locale.ROOT, "stone out to %d from %s, %.3f deep, a clear spot found: %s; after %d ticks it moved %.3f blocks, health %.1f of %.1f, alive %s; one search took %d ms and the %d ticks %d ms",
+                    reach, middle.toShortString(), deep, nearest, ticks, moved, after, health, player.isAlive(), searchMs, ticks, ticksMs);
+            TestPlayers.remove(player);
+            helper.assertTrue(deep >= 0.5, "the Ship should be deep in the stone: " + facts);
+            helper.assertTrue(!nearest, "there should be no clear spot within reach: " + facts);
+            helper.assertTrue(moved < 0.01, "a body with no clear spot near was moved: " + facts);
+            helper.assertTrue(after >= health, "a body stuck in rock was hurt: " + facts);
+            // The search used to read every block for every spot: 16 seconds each, every two seconds, in this much stone (measured 2026-11-24).
+            helper.assertTrue(searchMs < 5_000 && ticksMs < 10_000, "the search for room in thick rock was slow: " + facts);
+            helper.succeed();
+        });
+    }
+
     /** A body that is seated is left where it is, stuck or not: something else is moving it. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aSeatedBodyIsNotMovedOut(GameTestHelper helper) {
