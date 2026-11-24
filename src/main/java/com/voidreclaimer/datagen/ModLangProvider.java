@@ -1730,7 +1730,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
                 + "Let go and the dampener stops me; %7$s switches it off.");
         add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
-        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to a cloud of the dust you hold least of, or else to the nearest cloud, and says how strong it is. %s shows or hides the outlines of clouds near you, each in the colour of its dust.");
+        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to a cloud of the dust you hold least of, or else to the nearest cloud, and says how strong it is. Its mark has the colour of that cloud's dust. %s shows or hides the outlines of clouds near you, each in the colour of its dust.");
         add("hint.void_reclaimer.tool.title", "Tool mount live");
         add("hint.void_reclaimer.tool.text", "A tool works from an empty hand. Hold %s to choose which tool is active.");
         add("hint.void_reclaimer.tether.title", "Tether clipped");
@@ -1778,8 +1778,8 @@ public final class ModLangProvider extends LanguageProvider {
         // The pulse looks for the dust the reserve holds least of (SensorPulse.scarcest; the owner's answer of 2026-11-24 after the replay of
         // 2026-11-23 flew to five Silicate clouds looking for Metallic and Ice), and the outline's colour names a near cloud's kind.
         add("codex.void_reclaimer.dust_sensor.text", "Once it is fitted, %s sends a pulse. Its echo gives a rough heading and a strength: to the "
-                + "nearest cloud of the dust I hold least of, if one is in reach, or else to the nearest cloud. %s shows or hides the outlines "
-                + "of clouds near me, each in the colour of its dust.");
+                + "nearest cloud of the dust I hold least of, if one is in reach, or else to the nearest cloud. Its mark has the colour of "
+                + "that cloud's dust, so I know what I am flying to. %s shows or hides the outlines of clouds near me, each in the colour of its dust.");
         add("codex.void_reclaimer.replicator.title", "Replicator");
         add("codex.void_reclaimer.replicator.text", "%s opens it. It turns dust into parts, tools and machines. The price is paid when a job "
                 + "starts, so I can only start what my body can hold. It works through up to five jobs in order, and more designs open as I "

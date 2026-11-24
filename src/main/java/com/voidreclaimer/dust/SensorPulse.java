@@ -56,8 +56,12 @@ public final class SensorPulse {
         }
     }
 
-    /** An echo: a blurred unit direction (zero for NONE), its strength and its travel time. */
-    public record Echo(Vec3 direction, Strength strength, int delayTicks) {}
+    /**
+     * An echo: a blurred unit direction (zero for NONE), its strength, its travel time, and the kind of dust of the cloud it came
+     * from (none for NONE), which the HUD shows as the colour of the echo's mark (the owner's answer of 2026-11-24, row
+     * {@code n1123p-pulse-same-kind}): the kind is seen before the flight, the place is still rough.
+     */
+    public record Echo(Vec3 direction, Strength strength, int delayTicks, Optional<ResourceLocation> kind) {}
 
     /** Result of a pulse request. */
     public enum Result { SENT, NO_SENSOR, COOLING_DOWN, LOW_POWER }
@@ -82,7 +86,7 @@ public final class SensorPulse {
         DustField field = DustField.of(player.level());
         double range = Config.PULSE_RANGE.get();
         Echo echo = field == null
-                ? new Echo(Vec3.ZERO, Strength.NONE, delayFor(range))
+                ? new Echo(Vec3.ZERO, Strength.NONE, delayFor(range), Optional.empty())
                 : computeEcho(field, player.getEyePosition(), range, player.getRandom(),
                         scarcest(player.getData(ModAttachments.DUST), DustKinds.all(player.level().registryAccess())));
         state.pendingEcho = echo;
@@ -128,12 +132,12 @@ public final class SensorPulse {
             target = field.sight(origin, range, true);
         }
         if (target.isEmpty()) {
-            return new Echo(Vec3.ZERO, Strength.NONE, delayFor(range));
+            return new Echo(Vec3.ZERO, Strength.NONE, delayFor(range), Optional.empty());
         }
         double distance = target.get().distance();
         Vec3 exact = target.get().centre().subtract(origin).normalize();
         double maxError = Math.toRadians(MIN_ERROR_DEGREES + MAX_EXTRA_ERROR_DEGREES * Mth.clamp(distance / range, 0.0, 1.0));
-        return new Echo(blur(exact, maxError, random), Strength.forDistance(distance, range), delayFor(distance));
+        return new Echo(blur(exact, maxError, random), Strength.forDistance(distance, range), delayFor(distance), Optional.of(target.get().cloud().kind()));
     }
 
     /** Rotates {@code direction} by a random angle up to {@code maxError} radians around a random perpendicular axis. */
@@ -161,7 +165,7 @@ public final class SensorPulse {
         if (state.pendingEcho != null && player.level().getGameTime() >= state.echoDueTick) {
             Echo echo = state.pendingEcho;
             state.pendingEcho = null;
-            PacketDistributor.sendToPlayer(player, new SensorEchoPayload(echo.direction(), echo.strength()));
+            PacketDistributor.sendToPlayer(player, new SensorEchoPayload(echo.direction(), echo.strength(), echo.kind()));
         }
     }
 
