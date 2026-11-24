@@ -1095,6 +1095,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.no_power", "Nanites offline: low power.");
         add("message.void_reclaimer.nanite.no_blocks", "No material: hold a block in the offhand or carry Scaffold.");
         add("message.void_reclaimer.nanite.blocked", "Something is in the way.");
+        add("message.void_reclaimer.nanite.open_space", "Nothing to set it against: the Nanite Swarm builds in open space");
         add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");

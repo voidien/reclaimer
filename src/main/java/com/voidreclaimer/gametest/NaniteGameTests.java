@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.nanite.Nanites;
+import com.voidreclaimer.nanite.OpenSpaceHint;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -151,6 +152,27 @@ public final class NaniteGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /**
+     * A block used at nothing in deep space says why nothing happened, and names the Swarm (n1124c-first-block-wall): Scaffold does, an
+     * item that is no block does not, and nor does Scaffold where there is ground.
+     */
+    @GameTest(template = "empty")
+    public static void aBlockUsedAtNothingNamesTheSwarm(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 446_000.5, 80, 0.5);
+        try {
+            net.minecraft.world.item.ItemStack scaffold = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModBlocks.SCAFFOLD.get());
+            net.minecraft.network.chat.Component line = OpenSpaceHint.line(player.level(), scaffold);
+            helper.assertTrue(line != null && line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                    && words.getKey().equals(OpenSpaceHint.KEY), "Scaffold used at nothing in deep space says " + line);
+            helper.assertTrue(OpenSpaceHint.line(player.level(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)) == null,
+                    "a stick used at nothing was spoken for");
+            helper.assertTrue(OpenSpaceHint.line(helper.getLevel(), scaffold) == null, "Scaffold used at nothing where there is ground was spoken for");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /** First Structure is a first base: a Backup Core made, and ten blocks placed for its platform. */
