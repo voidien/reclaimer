@@ -160,6 +160,11 @@ public final class ClientNaniteController {
         if (target == null) {
             return;
         }
+        boolean onFace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
+        boolean aboard = com.voidreclaimer.ship.Ships.shipAt(mc.level, target) != null;
+        if (!SwarmBox.shown(mc.player.getDeltaMovement().length() * 20.0, onFace, aboard)) {
+            return;
+        }
         Vec3 cam = event.getCamera().getPosition();
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
