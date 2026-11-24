@@ -454,7 +454,6 @@ From the agents' reads; none built.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
 - (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
 
 ## Decisions pending (for the owner)
@@ -17039,6 +17038,28 @@ Seen to fail: four faults, four caught (the open category given a line; a line a
 
 - Closes: n1123n-search-all-tabs
   - Closed idea, word for word: (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
+
+## A body held up by its thrusters digs at full speed on Earth too (2026-11-23, hover-dig-speed)
+**Asked by:** the owner's answer on the Running page, 2026-11-23 19:29, row `n1123n-hover-dig-speed`: "Build it: a body held up by its own thrusters digs at full speed on Earth too". This was the row's second option, not the recommended action bar line ("Land to dig at full speed"), so no line is added.
+
+**Why:** the game divides a player's mining speed by five off the ground. In zero-G the mod has always undone that; over ruined Earth it did not, so in the playtest a Mech hovering two blocks up took 9 to 10 seconds for a block of Ashen Slag that takes about 2 standing, and nothing said why.
+
+**Built:** `space/ZeroGMining` undoes the fifth for a body its own thrusters hold up (`heldUp`: it moves by its thrusters and is not in low power), wherever there is gravity: over ruined Earth and in a Gravity Generator's field. A body that only falls keeps the fifth: a Mech that has not engaged its thrusters, and any body out of power. The drops still fall to the ground, so a hovering body lands to collect them, as before.
+
+**Defaults taken alone (on the Running page, `n1123o-hover-dig-choices`):**
+- A Gravity Generator's field in deep space counts as Earth does: the rule asks whether thrusters carry the body, not which dimension it is in.
+- Out of power is not held up: a body in low power falls, and digs at a fifth as any falling player does.
+
+**Tests:** `ZeroGMiningGameTests.aBodyHeldUpByItsThrustersOnEarthMinesAtFullSpeed` (over ruined Earth: a Mech falling with its thrusters not engaged digs at vanilla's 0.2, engaged at 1.0, out of power at 0.2 again). The two older tests still hold (zero-G full speed; a player in the air of another dimension at 0.2).
+
+Client look: (2026-11-23, a copy of the playtest world `vrstar1`, the Mech in its slag pit on ruined Earth) Space held 1.2 s lifted the Mech; it hung steady, off the ground, and was set at y 67.6 beside the pit, still hovering. Aimed at the top of the slag at 5 66 453 from 3.2 blocks, a 3.0 s hold of the dig button broke it, with the Mech off the ground before and after. The same dig took 9 to 10 s in the playtest. From 5.7 blocks the click reached nothing, as before.
+
+Seen to fail: three faults, three caught (the rule without `heldUp`: "a Mech held up by its thrusters over Earth mined at 0.2"; without the power check: "a Mech out of power mined at 1.0"; without the thrusters check: "a Mech falling with its thrusters not engaged mined at 1.0", and the older test for a player in another dimension's air failed too).
+
+**Known issues:** none.
+
+- Closes: n1123n-hover-dig-speed
+  - Closed idea, word for word: (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
