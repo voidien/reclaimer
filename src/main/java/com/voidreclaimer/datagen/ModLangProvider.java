@@ -1324,6 +1324,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.dyson_satellite", "%3$s / %4$s satellite (tier %2$s)");
         add("objective.void_reclaimer.dyson_trusses", "%3$s / %4$s truss modules (tier %2$s)");
         add("objective.void_reclaimer.dyson_truss", "%3$s / %4$s truss module (tier %2$s)");
+        add("objective.void_reclaimer.trusses", "%s / %s truss modules launched");
+        add("objective.void_reclaimer.trusses_one", "%s / %s truss module launched");
         add("objective.void_reclaimer.item_made", "%s made");
         add("objective.void_reclaimer.item_to_make", "Make %s");
         add("objective.void_reclaimer.items", "%s of %s items made");
@@ -1755,8 +1757,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
         add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
-        add("hint.void_reclaimer.first_truss.title", "One truss in orbit");
-        add("hint.void_reclaimer.first_truss.text", "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.");
         add("hint.void_reclaimer.in_cloud.title", "Dust around me");
         add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
@@ -2177,6 +2177,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_2.hint", "Raise the Dyson Sphere to sky tier 2");
         add("log.void_reclaimer.dyson_tier_2.title", "Dyson Sphere: Dense Swarm");
         add("log.void_reclaimer.dyson_tier_2.text", "Fifty-one satellites, close enough now to share their light. There is power to spare: enough to throw cargo across the void, and enough to open a door back to the old world. The drafts for both are ready.");
+        add("milestone.void_reclaimer.first_truss", "First Truss");
+        add("milestone.void_reclaimer.first_truss.hint", "Reach Dense Swarm, and launch a Dyson Shell Truss Module");
+        add("log.void_reclaimer.first_truss.title", "Dyson Sphere: One truss in orbit");
+        add("log.void_reclaimer.first_truss.text", "One truss in orbit, and something down here could already drink from it. A Quantum Receiver would turn that into rotation, and more with every truss that follows.");
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");

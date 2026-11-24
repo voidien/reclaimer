@@ -79,6 +79,8 @@ public final class Milestones {
     /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
     public static final ResourceKey<Milestone> DYSON_TIER_1 = key("dyson_tier_1");
     public static final ResourceKey<Milestone> DYSON_TIER_2 = key("dyson_tier_2");
+    /** The first Dyson Shell Truss Module in orbit, after tier 2: its log names the Quantum Receiver (n1123o-receiver-card, 2026-11-24). */
+    public static final ResourceKey<Milestone> FIRST_TRUSS = key("first_truss");
     public static final ResourceKey<Milestone> DYSON_TIER_3 = key("dyson_tier_3");
     public static final ResourceKey<Milestone> DYSON_TIER_4 = key("dyson_tier_4");
 
@@ -233,6 +235,10 @@ public final class Milestones {
         relicLog(map, "the_watch", Relics.MIND, 3);
         // Between Starship, which opens the Gravimeter and the Survey Probe, and Earth.
         map.put(EVENT_HORIZON, new Milestone(MilestoneCriteria.Never.INSTANCE, 55));
+        // Between tier 2 (52) and tier 3 (61, at fifty trusses). After tier 2 so its objective shows only once trusses are the next thing
+        // to launch; it opens nothing. Last here, as the lines above say.
+        map.put(FIRST_TRUSS, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.DysonTrusses(1))), 58));
         return Map.copyOf(map);
     }
 }

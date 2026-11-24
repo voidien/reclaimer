@@ -81,6 +81,8 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         // Black holes Phase 3 PR 5: come within one's pull, a starship's reach.
         task(tree, Milestones.EVENT_HORIZON, Milestones.STARSHIP, ModItems.GRAVIMETER);
         task(tree, Milestones.DYSON_TIER_2, Milestones.DYSON_TIER_1, ModItems.PORTAL_FRAME);
+        // The first truss in orbit, which a Quantum Receiver can already drink from.
+        task(tree, Milestones.FIRST_TRUSS, Milestones.DYSON_TIER_2, ModItems.QUANTUM_RECEIVER);
         // The sky: the last two Dyson tiers.
         task(tree, Milestones.DYSON_TIER_3, Milestones.DYSON_TIER_2, ModItems.TITAN_SAUCER);
         tree.put(Milestones.DYSON_TIER_4, new Node(Milestones.DYSON_TIER_3, ModItems.QUANTUM_RECEIVER, AdvancementType.CHALLENGE, false));

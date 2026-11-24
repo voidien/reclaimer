@@ -272,10 +272,12 @@ public final class Replicator {
         for (ResourceKey<Milestone> key : data.unlocked()) {
             had.add(key.location());
         }
+        DysonSphereData sphere = DysonSphereData.of(player.serverLevel());
         return new MilestoneContext(player.getData(ModAttachments.DUST), player.getData(ModAttachments.DUST_COLLECTED), data.blocksPlaced(), DustData.capacity(player),
-                DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
+                sphere.tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
                 com.voidreclaimer.earth.EarthRestoration.map(player.server).count(),
-                com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive), had);
+                com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive), had)
+                .withDysonTrusses(sphere.trusses());
     }
 
     public static void checkMilestones(ServerPlayer player) {

@@ -41,12 +41,27 @@ public final class Dyson {
             return updated;
         }
         space.setData(ModAttachments.DYSON_SPHERE, updated);
-        if (updated.tier() != before.tier()) {
+        if (updated.tier() != before.tier() || crossesTrussCount(server, before.trusses(), updated.trusses())) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 Replicator.checkMilestones(player);
             }
         }
         return updated;
+    }
+
+    /**
+     * Whether going from {@code before} to {@code after} trusses launched passes a count some milestone asks for
+     * ({@link com.voidreclaimer.replicator.MilestoneCriteria.DysonTrusses}), either way: only then are milestones checked again, not on
+     * every launch.
+     */
+    static boolean crossesTrussCount(MinecraftServer server, long before, long after) {
+        if (before == after) {
+            return false;
+        }
+        return server.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE).stream()
+                .flatMap(milestone -> com.voidreclaimer.replicator.MilestoneCriteria.parts(milestone.criterion()).stream())
+                .anyMatch(part -> part instanceof com.voidreclaimer.replicator.MilestoneCriteria.DysonTrusses trusses
+                        && (before >= trusses.count()) != (after >= trusses.count()));
     }
 
     /** The saved thresholds can be stale after a config edit; bring them up to date whenever the level loads. */

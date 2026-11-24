@@ -31,6 +31,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Colossus pieces and shell, Core Mk III, stations, Gravity Generator (it takes a Dense Core, dug from the middle of a big asteroid), Launch Controller, Spire, Greenhouse |
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
 | 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, Offroad wheels, airship kit, Monolith |
+| 7a | The first truss | Dyson tier 2, and one truss module launched (the owner's answer of 2026-11-24, Running page row `n1123o-receiver-card`: a milestone with a log and an objective, in place of the hint card) | Nothing; its log names the Quantum Receiver, which gives rotation from the first truss |
 | 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV, Jump Drive (Fabricator) |
 | 7c | First Green (locked) | The first sector of ruined Earth healed | Bio Engine |
 | 7d | Standing (locked) | A Data Monolith rises on healed ground | A log, nothing else |
