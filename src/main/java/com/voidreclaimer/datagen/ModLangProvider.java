@@ -1751,6 +1751,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         add("hint.void_reclaimer.first_truss.title", "One truss in orbit");
         add("hint.void_reclaimer.first_truss.text", "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.");
+        add("hint.void_reclaimer.in_cloud.title", "Dust around me");
+        add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2514,6 +2516,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
+        // An empty mount's tooltip (BodyPanel): what a click does, or that it is the one whose modules are listed.
+        add("body.void_reclaimer.mount_click", "Click to list the modules that fit");
+        add("body.void_reclaimer.mount_listed", "The modules that fit are listed below");
         add("body.void_reclaimer.missing", "%s sections missing");
         add("body.void_reclaimer.complete", "All sections installed");
         add("message.void_reclaimer.body.not_a_section", "That isn't a body section.");
