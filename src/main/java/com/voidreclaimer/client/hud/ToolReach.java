@@ -27,6 +27,15 @@ public final class ToolReach {
         return trigger && handFree && !somethingInReach && ahead > reach && ahead <= FAR;
     }
 
+    /**
+     * Whether "empty hand" shows in the tool's place: the mining trigger is held while the hand holds an item, so the tool does nothing
+     * (the replay of 2026-11-24, finding 12: a Matter Harvester held on rock for 10 s with a Sensor Dome in the chosen slot, and only
+     * the dimmed name to say why). Not on the use key: with an item in hand that key uses the item.
+     */
+    public static boolean handFull(boolean miningTrigger, boolean handFree) {
+        return miningTrigger && !handFree;
+    }
+
     /** The distance the cue names, never the reach's own number: a block 16.02 away from a reach of 16 reads "16.1", not "16". */
     public static String aheadBlocks(double ahead, double reach) {
         String said = blocks(ahead);

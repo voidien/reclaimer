@@ -35,4 +35,12 @@ class ToolReachTest {
         assertEquals("5.6", ToolReach.aheadBlocks(5.52, 5.5));
         assertEquals("5.6", ToolReach.aheadBlocks(5.58, 5.5));
     }
+
+    /** A tool's trigger held with an item in the hand says why nothing happens (finding 12 of the replay of 2026-11-24). */
+    @Test
+    void theMiningTriggerWithAFullHandSaysSo() {
+        assertTrue(ToolReach.handFull(true, false), "trigger held, hand full");
+        assertFalse(ToolReach.handFull(true, true), "trigger held, hand free: the tool works");
+        assertFalse(ToolReach.handFull(false, false), "no trigger: the dimmed name is enough");
+    }
 }
