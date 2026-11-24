@@ -100,4 +100,92 @@ class GameTestFilterTest {
         assertTrue(GameTestFilter.registers("relay, bench", "ShipCostBench", "aBigStationBench"), "every benchmark");
         assertTrue(GameTestFilter.registers("station", "StationGameTests", "aStationSetsDown"), "other tests are unchanged");
     }
+
+    @Test
+    void noLaneIsTheWholeSuite() {
+        assertTrue(GameTestFilter.inLane(null, "mag_boots", "MagBootsGameTests"));
+        assertTrue(GameTestFilter.inLane("", "mag_boots", "MagBootsGameTests"));
+        assertTrue(GameTestFilter.inLane(" ", GameTestFilter.DEFAULT_BATCH, "ZeroGMiningGameTests"));
+    }
+
+    @Test
+    void everyTestFallsToExactlyOneLane() {
+        for (int lanes = 1; lanes <= 4; lanes++) {
+            for (String key : sampleKeys(300)) {
+                int in = 0;
+                for (int lane = 1; lane <= lanes; lane++) {
+                    if (GameTestFilter.inLane(lane + "/" + lanes, key, "SomeGameTests")) {
+                        in++;
+                    }
+                }
+                assertEquals(1, in, key + " in " + lanes + " lanes");
+            }
+        }
+    }
+
+    @Test
+    void aBatchStaysWholeInOneLaneWhateverItsClasses() {
+        for (String batch : sampleKeys(200)) {
+            boolean first = GameTestFilter.inLane("1/2", batch, "AGameTests");
+            assertEquals(first, GameTestFilter.inLane("1/2", batch, "BGameTests"), batch);
+            assertEquals(first, GameTestFilter.inLane("1/2", batch, "ZGameTests"), batch);
+        }
+    }
+
+    @Test
+    void theDefaultBatchSplitsByClassSoTheLanesAreEven() {
+        int one = 0;
+        int classes = 300;
+        for (String cls : sampleKeys(classes)) {
+            if (GameTestFilter.inLane("1/2", GameTestFilter.DEFAULT_BATCH, cls)) {
+                one++;
+            }
+            assertEquals(GameTestFilter.inLane("1/2", GameTestFilter.DEFAULT_BATCH, cls), GameTestFilter.inLane("1/2", null, cls),
+                    "no batch is the default batch");
+        }
+        assertTrue(one > classes * 0.4 && one < classes * 0.6, "lane 1 of 2 held " + one + " of " + classes + " classes");
+    }
+
+    @Test
+    void namedBatchesSplitEvenlyToo() {
+        int one = 0;
+        int batches = 400;
+        int three = 0;
+        for (String batch : sampleKeys(batches)) {
+            if (GameTestFilter.inLane("1/2", batch, "AGameTests")) {
+                one++;
+            }
+            if (GameTestFilter.inLane("1/3", batch, "AGameTests")) {
+                three++;
+            }
+        }
+        assertTrue(one > batches * 0.4 && one < batches * 0.6, "lane 1 of 2 held " + one + " of " + batches);
+        assertTrue(three > batches * 0.26 && three < batches * 0.4, "lane 1 of 3 held " + three + " of " + batches);
+    }
+
+    @Test
+    void aLaneIsTheSameOnEveryRun() {
+        // A fixed answer: two checkouts, or a CI and a later local run, must cut the suite in the same places.
+        assertEquals(GameTestFilter.laneOf("mag_boots", 2), GameTestFilter.laneOf(new String("mag_boots"), 2));
+        assertEquals(1, GameTestFilter.laneOf("anything", 1));
+    }
+
+    @Test
+    void aLaneNobodyMeantStopsTheRun() {
+        assertEquals(2, GameTestFilter.parseLane(" 2 / 3 ")[0]);
+        assertEquals(3, GameTestFilter.parseLane("2/3")[1]);
+        for (String bad : new String[] {"0/2", "3/2", "1/0", "1", "a/b", "1/2/3", "-1/2"}) {
+            assertThrows(IllegalArgumentException.class, () -> GameTestFilter.inLane(bad, "x", "Y"), bad);
+        }
+    }
+
+    /** Names like the suite's: snake_case batches and CamelCase classes, many that differ only in a last word or digit. */
+    private static java.util.List<String> sampleKeys(int count) {
+        String[] words = {"ship", "mag", "black_hole", "asteroid", "fabricator", "debug", "relay", "drone", "clamp", "tug", "dock", "crash"};
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            keys.add(words[i % words.length] + "_" + (i / words.length) + (i % 2 == 0 ? "_a" : "_b"));
+        }
+        return keys;
+    }
 }

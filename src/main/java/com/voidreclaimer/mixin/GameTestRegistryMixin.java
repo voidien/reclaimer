@@ -4,6 +4,7 @@ import com.voidreclaimer.gametest.GameTestFilter;
 import com.voidreclaimer.gametest.WarmRuns;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestRegistry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +18,8 @@ import java.util.Set;
  * Test infrastructure only: with {@code -PgametestFilter=<terms>} (system property {@code void_reclaimer.gametestFilter})
  * the GameTest server registers only the tests whose class or method name matches, so one class or test runs in
  * seconds instead of all of them. Without the property everything runs but the tests that span a restart. It filters at registration because a test's
- * name does not contain its class name (our classes are not template-prefixed).
+ * name does not contain its class name (our classes are not template-prefixed). {@code -PgametestLane=N/M} keeps one lane's share
+ * of whatever the filter leaves (a batch whole, see {@link GameTestFilter#inLane}).
  */
 @Mixin(GameTestRegistry.class)
 abstract class GameTestRegistryMixin {
@@ -30,7 +32,12 @@ abstract class GameTestRegistryMixin {
             return;
         }
         String filter = System.getProperty(GameTestFilter.PROPERTY);
-        if (!GameTestFilter.registers(filter, testMethod.getDeclaringClass().getSimpleName(), testMethod.getName())) {
+        String className = testMethod.getDeclaringClass().getSimpleName();
+        GameTest test = testMethod.getAnnotation(GameTest.class);
+        String batch = test == null ? null : test.batch();
+        // -PgametestLane=N/M: only this lane's share of the suite, so M checkouts can run it side by side (tools/gametest.sh --lane).
+        if (!GameTestFilter.registers(filter, className, testMethod.getName())
+                || !GameTestFilter.inLane(System.getProperty(GameTestFilter.LANE_PROPERTY), batch, className)) {
             ci.cancel();
         } else {
             WarmRuns.note(testMethod.getDeclaringClass().getSimpleName(), testMethod.getName());

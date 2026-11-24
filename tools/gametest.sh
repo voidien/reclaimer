@@ -18,6 +18,9 @@
 #                                          script's cleanup of what a run leaves behind: a bare ./gradlew run with saves keeps the last
 #                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
 #                                          in any order.
+#   tools/gametest.sh --lane 1/2 main      only the first of two shares of the suite (-PgametestLane=1/2): a batch whole, the default
+#                                          batch cut by class, the same cut every run. Run the shares in as many checkouts, each with its
+#                                          own world, as the machine has test slots (tools/test-slots.sh). VR_LANE=1/2 does the same.
 #
 # The server also ends itself, after a thread dump (a VR_WATCHDOG line, status 124), 300 s past this script's own bound: a wrapper that
 # is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
@@ -27,11 +30,13 @@ cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
 saves=${VR_CHUNK_SAVES:-}
+lane=${VR_LANE:-}
 while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
     --chunk-saves) saves=1; shift ;;
+    --lane) lane=${2:?a lane, N/M}; shift 2 ;;
     *) break ;;
   esac
 done
@@ -92,6 +97,7 @@ args=()
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
+[ -n "$lane" ] && args+=(-PgametestLane="$lane")
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
 polls=450
 [ -n "$rate" ] && polls=5400
