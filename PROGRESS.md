@@ -460,7 +460,6 @@ From the agents' reads; none built.
 - (n1124e-move-along-the-groove) **Fix the wedge in `BodyBoxes.move` itself** (the reviewer's): with a second face already touching, move the rest of the way along the groove between the two, `cross(n1, n2)`. It would let a box in a narrow wedge go on instead of stopping after eight slides, for every user of the solver, big bodies included. It changes how every body meets a corner, so it wants its own tests and a full CI.
 - (n1124e-debug-held-jammed) **`debug held` says "jammed (no face)"** and counts the ticks, where it now prints "pressed onto a face ... 0.00° off its up" for a jammed body, which reads as a real face (the reviewer's).
 - (n1124e-steepest-55) **Stand on faces up to 55 degrees, not 50** (the reviewer's): on a round rock the pull's up can be 54.7 degrees from every block face near the eight diagonals, about 2.4% of the rock with no face to stand on; on main a body there hung in the air in 40 of 40 runs. It bears on the open question of standing level with the block.
-- (n1124e-rough-rock-walk-test) **A seeded rough-rock walk test** (the reviewer's): a pure unit test that walks and jumps a box over random rock for ten seeds and counts stuck-in-the-air runs and client-against-server splits. Both this fix and its refused version would have shown in it at once.
 - (n1124e-debug-sweep-contacts) **`debug sweep` lists the last move's contacts and how many slides it used** (the reviewer's): the eight-slide stall would have shown at once.
 
 ## Decisions pending (for the owner)
@@ -17766,6 +17765,24 @@ Not seen in a client: the tooltip lines and a Harvester breaking a rich rock; no
 **Known issues:** none new.
 
 - Closes: none
+
+## A seeded walk over rough rock, as a test (2026-11-24, rough-rock-walk-test)
+**Asked by:** nobody: the reviewer's idea from held-jam-stands, built under the standing yes for test helpers (a unit test; nothing a player has changes). Running page row `n1124e-rough-rock-walk-test`.
+
+**Why:** the pinned Mech's fix and its refused first version were both judged in a scratch harness that walked a box over random rock. Kept as a test, the next change to held bodies is judged the same way.
+
+**Changed (a test only):** `RoughRockWalkTest` walks a Mech's box on a turning course over ten seeded rocks whose up is the replay's (39 degrees off the block faces), 400 ticks each, on a pull of 0.08 and on a rock's 0.016, by the same `HeldWalk.step` and stepping `TurnedSweep.sweep` a body moves by, and asks the server's 0.01 probe of every place.
+
+**What it measured, which the afternoon's notes did not say:** the jam rule does not end every stop. With it 2 of 10 walks at 0.08 and 1 of 10 at 0.016 still end stopped off the ground for two seconds; without it 6 and 3. So the test is a ratchet (no more than 2 and 1), not yet "none". And on about 4% of ticks the client's move says standing where the server's probe does not, with the rule and without: older than the rule, not asserted, cause not looked into. Both are in `docs/known-issues.md`, "Held bodies".
+
+**Fault checks:** 1 of 1 caught. The jam rule never asked: "walks that stopped off the ground for two seconds, pull 0.08: Walks[stuck=6, ...]".
+
+**No reviewer:** a test.
+
+**Known issues:** the two above, in `docs/known-issues.md`.
+
+- Closes: n1124e-rough-rock-walk-test
+  - Closed idea, word for word: (n1124e-rough-rock-walk-test) **A seeded rough-rock walk test** (the reviewer's): a pure unit test that walks and jumps a box over random rock for ten seeds and counts stuck-in-the-air runs and client-against-server splits. Both this fix and its refused version would have shown in it at once.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
