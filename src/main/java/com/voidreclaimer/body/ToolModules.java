@@ -178,6 +178,11 @@ public final class ToolModules {
 
     /** Whether the active tool module is of {@code type} and the hand is free to use it. */
     public static boolean isActive(Player player, DeferredHolder<ToolModuleType, ToolModuleType> type) {
-        return player.getMainHandItem().isEmpty() && Parts.toolType(Bodies.activeTool(player)) == type.get();
+        return player.getMainHandItem().isEmpty() && isPicked(player, type);
+    }
+
+    /** Whether the active tool module is of {@code type}, whatever the hand holds: the tool the player picked. */
+    public static boolean isPicked(Player player, DeferredHolder<ToolModuleType, ToolModuleType> type) {
+        return Parts.toolType(Bodies.activeTool(player)) == type.get();
     }
 }
