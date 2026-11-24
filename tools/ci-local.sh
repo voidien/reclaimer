@@ -11,9 +11,10 @@
 # tools/test-slots.sh says there is room: lane 1 in the reclaimer-ci worktree, lane 2 in reclaimer-ci2, which the run makes on its
 # first need. Each lane has its own build/ and run/: two runs in one checkout share a world, a lock and the run-config files in
 # build/moddev. tools/ci-lanes.sh splits the tests. VR_CI_LANES=1 runs them in a row, as before; VR_CI_LANES=3 uses a third
-# worktree (reclaimer-ci3), and so on, up to the machine's slots. The two GameTest suites run in those lanes too (-PgametestLane=N/M,
+# worktree (reclaimer-ci3), and so on, up to the machine's slots. The main GameTest suite runs in those lanes too (-PgametestLane=N/M,
 # `GameTestFilter.inLane`: a batch kept whole, the default batch cut by class), each lane with a 6 GB heap (VR_CI_LANE_HEAP); with one
-# lane, a machine with one slot, each suite runs whole with the 10 GB heap, as it always did.
+# lane, a machine with one slot, it runs whole with the 10 GB heap, as it always did. The Aeronautics suite stays whole: its 216 tests
+# are few classes (a cut was 37 and 179 tests) and a lane of 179 ran out of a 6 GB heap on its default batch of 50 ships.
 #
 # One line per step; a failure's log is build/ci-<step>.log in the worktree it ran in. Exit status 0 means main is green. One heavy job
 # at a time on the desktop: run nothing else beside it.
@@ -124,10 +125,10 @@ wait_prepared() {
     prepared=()
 }
 
-# One GameTest suite. One lane runs it whole, as it always did. Several run it cut into shares (-PgametestLane=N/M), side by side,
+# The main GameTest suite. One lane runs it whole, as it always did. Several run it cut into shares (-PgametestLane=N/M), side by side,
 # each in its own worktree with its own world: a lane beside the first runs in a subshell, so its failed steps are named in its own
 # output, not here. A step is "NAME" for one lane, "NAME-laneN" for several.
-gametest_suite() { # name task bound
+gametest_suite() { # name task bound (the main suite only: see the header)
     local name=$1 task=$2 bound=$3 lane pid pids=()
     if [ "$lanes" = 1 ]; then
         step "$name" tools/timed.sh "$bound" moddev/gameTest ./gradlew "$task" -PgametestHeap=10G -PgametestChunkSaves --stacktrace
@@ -148,7 +149,7 @@ step build ./gradlew build --stacktrace
 wait_prepared
 gametest_suite gametests runGameTestServer 1500
 step datagen datagen
-gametest_suite aeronautics runGameTestAeronautics 900
+step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 # The ship-cost bench (i088, the owner's yes of 2026-11-13): the six cases beside their baseline. A slow number is marked "look", not red.
 step bench tools/bench.sh && grep -a '^bench' build/ci-bench.log | sed 's/^/      /'
 # The restart tests: every Aeronautics one from the workflow's steps and every one in the main job's matrix, read and split between
