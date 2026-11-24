@@ -932,6 +932,7 @@
   "hud.void_reclaimer.sensor.core": "CORE %s b",
   "hud.void_reclaimer.sensor.echo.faint": "~ faint echo",
   "hud.void_reclaimer.sensor.echo.moderate": "~ echo",
+  "hud.void_reclaimer.sensor.echo.named": "%s, %s",
   "hud.void_reclaimer.sensor.echo.none": "Pulse: no echo",
   "hud.void_reclaimer.sensor.echo.strong": "~ strong echo",
   "hud.void_reclaimer.sensor.edge": "EDGE %s b",
