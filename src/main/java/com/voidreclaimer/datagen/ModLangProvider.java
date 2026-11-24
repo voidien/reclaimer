@@ -1730,7 +1730,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
                 + "Let go and the dampener stops me; %7$s switches it off.");
         add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
-        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you.");
+        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you, each in the colour of its dust.");
         add("hint.void_reclaimer.tool.title", "Tool mount live");
         add("hint.void_reclaimer.tool.text", "A tool works from an empty hand. Hold %s to choose which tool is active.");
         add("hint.void_reclaimer.tether.title", "Tether clipped");
@@ -1775,8 +1775,11 @@ public final class ModLangProvider extends LanguageProvider {
                 + "faster while I fly through it: Metallic, Silicate, Ice and Carbon, each from its own clouds. I hold 200 of each kind, more "
                 + "with storage pods and Compressors.");
         add("codex.void_reclaimer.dust_sensor.title", "Dust Sensor");
+        // The outline's colour is the only word on a far cloud's kind, and the pulse names the nearest cloud whatever it holds (the replay of
+        // 2026-11-23 flew to four Silicate clouds in a row looking for Metallic and Ice).
         add("codex.void_reclaimer.dust_sensor.text", "Once it is fitted, %s sends a pulse. Its echo gives a rough heading to the nearest cloud "
-                + "and how strong it is.");
+                + "and how strong it is, whatever dust that cloud holds. %s shows or hides the outlines of clouds near me, each in the colour "
+                + "of its dust. For a kind I lack, I fly on past the others and pulse again.");
         add("codex.void_reclaimer.replicator.title", "Replicator");
         add("codex.void_reclaimer.replicator.text", "%s opens it. It turns dust into parts, tools and machines. The price is paid when a job "
                 + "starts, so I can only start what my body can hold. It works through up to five jobs in order, and more designs open as I "
