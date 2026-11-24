@@ -2,6 +2,8 @@ package com.voidreclaimer.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -114,5 +116,102 @@ class KeepOutTest {
         assertEquals(2, forLabels.size(), "a label keeps out of Jade's box too, and of nothing that stopped drawing");
         assertEquals(20, KeepOut.below(150, 20, 9, 9, forMarks, 1), "a mark over Jade's box stays on its target");
         assertEquals(61, KeepOut.label(150, 20, 60, true, List.of(), forLabels, 10, 9), "its label goes under the box");
+    }
+
+    @Test
+    void aLabelStepsPastAnotherMarksDot() {
+        // Two ores at one rock in a 240 high GUI, either side of the middle line: Quartz's dot at 200, 116 and Zinc's at 200, 124.
+        int[] quartz = {200, 116};
+        int[] zinc = {200, 124};
+        assertEquals(104, KeepOut.label(152, 112, 96, true, List.of(), List.of(quartz), List.of(), 10, 9), "over the dot it would have covered");
+        assertEquals(129, KeepOut.label(152, 121, 96, false, List.of(), List.of(zinc), List.of(), 10, 9), "and under one when it steps down");
+        assertEquals(112, KeepOut.label(152, 112, 96, true, List.of(), List.of(new int[] {252, 116}), List.of(), 10, 9), "a dot beside the text moves nothing");
+        assertEquals(121, KeepOut.label(152, 121, 96, false, List.of(), List.of(new int[] {210, 116}), List.of(), 10, 9),
+                "nor one level with the label's own mark, under it");
+        assertEquals(104, KeepOut.label(152, 104, 96, true, List.of(), List.of(new int[] {210, 116}), List.of(), 10, 9), "or over it");
+    }
+
+    @Test
+    void aLabelSentBackDownStepsPastItsOwnMark() {
+        // Copper's mark at 200, 130 under Zinc's at 200, 123. Where its label starts, over or under its own mark, nothing moves.
+        List<int[]> dots = List.of(new int[] {200, 123}, new int[] {200, 130});
+        assertEquals(135, KeepOut.label(152, 130 + KeepOut.LABEL_BELOW, 96, false, List.of(), dots, List.of(), 10, 9));
+        assertEquals(118, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), List.of(dots.get(1)), List.of(), 10, 9));
+        // Going up it met the pinned objective, which sent it down again to 121: past Zinc's mark, and then past its own, not onto it.
+        assertEquals(135, KeepOut.label(152, 121, 96, false, List.of(), dots, List.of(), 10, 9));
+        // The whole way: up past Zinc's mark into a piece whose box ends at 115, and down again past both marks to under its own.
+        assertEquals(135, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), dots, List.of(new int[] {0, 60, 170, 115}), 10, 9));
+        assertEquals(111, KeepOut.label(152, 130 - KeepOut.LABEL_ABOVE, 96, true, List.of(), dots, List.of(), 10, 9), "with no piece there it stays over Zinc's");
+        // A label whose top is on a mark's lower rows is on the mark as much as one over its upper rows.
+        assertEquals(128, KeepOut.label(152, 126, 96, false, List.of(), List.of(dots.get(0)), List.of(), 10, 9));
+    }
+
+    @Test
+    void twoMarksCloseTogetherSendTheirLabelsTheSameWay() {
+        assertTrue(KeepOut.labelOver(200, 124, 240, 52, List.of()), "the lower half: over the mark");
+        assertFalse(KeepOut.labelOver(200, 116, 240, 52, List.of()), "the upper half: under it");
+        List<int[]> zincPlaced = List.of(new int[] {200, 124, 1});
+        assertTrue(KeepOut.labelOver(200, 116, 240, 52, zincPlaced), "as the mark placed just under it");
+        assertFalse(KeepOut.labelOver(200, 100, 240, 52, zincPlaced), "too far over it for their labels to meet");
+        assertFalse(KeepOut.labelOver(260, 116, 240, 52, zincPlaced), "too far beside it");
+        // The pair as the Ore Prospector places it, Zinc first: both labels over both dots, and neither label's nine rows on a dot's seven.
+        int[][] dots = {{200, 124}, {200, 116}};
+        int zinc = KeepOut.label(152, 124 - KeepOut.LABEL_ABOVE, 96, true, List.of(), List.of(dots[1]), List.of(), 10, 9);
+        boolean over = KeepOut.labelOver(200, 116, 240, 51 + KeepOut.DOT, zincPlaced);
+        int quartz = KeepOut.label(149, 116 + (over ? -KeepOut.LABEL_ABOVE : KeepOut.LABEL_BELOW), 102, over, List.of(new int[] {152, zinc, 96}),
+                List.of(dots[0]), List.of(), 10, 9);
+        assertEquals(104, zinc);
+        assertEquals(94, quartz);
+        for (int label : new int[] {zinc, quartz}) {
+            for (int[] dot : dots) {
+                assertFalse(label <= dot[1] + 3 && dot[1] - 3 <= label + 8, "a label at " + label + " covers the dot at " + dot[1]);
+            }
+        }
+    }
+
+    @Test
+    void noLabelOfALayerTouchesAMarkOfItALabelOrAPiece() {
+        // Clusters of two to six marks anywhere on two sizes of screen, under the top pieces, placed as the Ore Prospector places them.
+        java.util.Random random = new java.util.Random(20261123);
+        List<int[]> pieces = List.of(METER, OBJECTIVE, SIGNAL);
+        for (int round = 0; round < 20000; round++) {
+            int screenWidth = round % 2 == 0 ? 427 : 320;
+            int screenHeight = 240;
+            int count = 2 + random.nextInt(5);
+            int spread = 4 + random.nextInt(30);
+            int cx = 24 + random.nextInt(screenWidth - 48);
+            int cy = 24 + random.nextInt(screenHeight - 96);
+            List<int[]> dots = new java.util.ArrayList<>();
+            int[] widths = new int[count];
+            for (int i = 0; i < count; i++) {
+                int x = Math.max(24, Math.min(screenWidth - 24, cx + random.nextInt(2 * spread + 1) - spread));
+                int y = Math.max(24, Math.min(screenHeight - 72, cy + random.nextInt(2 * spread + 1) - spread));
+                // A mark slides down out of a top piece, as HudKeepOut.clear does.
+                dots.add(new int[] {x, KeepOut.below(x - 4, y - 4, 9, 9, pieces, 1) + 4});
+                widths[i] = i == count - 1 && random.nextBoolean() ? 0 : 60 + random.nextInt(60);
+            }
+            List<int[]> taken = new java.util.ArrayList<>();
+            int[][] labels = KeepOut.labels(dots, widths, screenWidth, screenHeight, taken, pieces, 10, 9);
+            String layout = "round " + round + ": dots " + dots.stream().map(java.util.Arrays::toString).toList() + ", widths " + java.util.Arrays.toString(widths)
+                    + ", labels " + java.util.Arrays.deepToString(labels);
+            for (int i = 0; i < count; i++) {
+                if (widths[i] == 0) {
+                    assertEquals(null, labels[i], layout);
+                    continue;
+                }
+                int x = labels[i][0];
+                int y = labels[i][1];
+                for (int[] dot : dots) {
+                    assertFalse(x <= dot[0] + 3 && dot[0] - 3 <= x + widths[i] - 1 && y <= dot[1] + 3 && dot[1] - 3 <= y + 8, "label " + i + " is on a mark. " + layout);
+                }
+                for (int j = 0; j < i; j++) {
+                    if (widths[j] > 0) {
+                        assertFalse(x < labels[j][0] + widths[j] && labels[j][0] < x + widths[i] && Math.abs(y - labels[j][1]) < 9,
+                                "labels " + j + " and " + i + " overlap. " + layout);
+                    }
+                }
+                assertEquals(y, KeepOut.below(x, y, widths[i], 9, pieces, 1), "label " + i + " is in a top piece. " + layout);
+            }
+        }
     }
 }

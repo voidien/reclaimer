@@ -452,12 +452,13 @@ From the agents' reads; none built.
 - (t1123b-art-page-seeded-storage) **Let `art_page_dom.js` seed its stub `localStorage` with a few `artSel` keys**, so the node run draws the ticked-row commands and `PageScript` can check them with `selection()`.
 - (t1123b-lookup-trap-chunk-future) **A second `@Inject` on `getChunkFuture` handing its result to `LookupTrap`** would cover lookups made off the main thread; only worth it if a missed caller ever turns up.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
-- (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
 - (n1123m-portal-swept) **Catch a body that crosses the pane between two ticks.** The pane is found once a tick, so a body fast enough is on one side at one tick and the other at the next. A check of the line a player flew in the last tick against the level's lit panes (the list exists, `PortalPanes`) would catch any speed. Not built: it is new travel logic, and whether any body reaches 34 blocks a second on its own thrust is not measured.
 - (t1123d-crate-black-hole-tag) **Drop the Cargo Crate from `#void_reclaimer:black_hole_ignores`, so a black hole takes a crate with its cargo like any item.** The tag's reason in the datagen comment is that a removal would leave railgun rows behind. `CargoCrate.remove` already forgets the crate's `CrateList` row on any destroying removal (`CargoCrateGameTests` tests that), so that reason looks weaker than the comment says. Today the edge leaves a crate alone loose and aboard, so a crate that flies into a black hole passes through it. If it is dropped, the new test case turns round (a crate is taken and its row is gone), so it is one line to change. Not built: it is the owner's call and a change in what a black hole is.
-- (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
-- (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
-- (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
+- (n1123p-pulse-same-kind) **The pulse could favour a kind you hold least of.** It answers "the nearest cloud I am not in", so two clouds of one kind hold the echo between them and a player who needs Metallic and Ice is told nothing. Options on the Running page: the pulse favours the kind held least of; the echo's mark takes the cloud's colour; the starter nebula on by default; keep.
+- (n1123q-dust-locate-kind) **A debug command for the nearest cloud of one kind.** `dust locate` names the nearest cloud of any kind. `dust locate <kind>` would have told this replay how far Metallic and Ice really were in its seed, and would let a test or a note measure a start's worst case over many seeds.
+- (n1123q-far-echo-stays) **A far echo could stay as long as a near one.** A weak echo showed for about two seconds, three seconds after the pulse, and the next pulse is ten seconds off: it took two pulses to see where it was. Holding every echo for the same few seconds, or until the next pulse, would cost nothing.
+- (n1123r-labels-clear-every-mark) **Every layer's label keeps off every mark.** Tonight's rule is the Ore Prospector's alone. The marks could go into the one placer all layers share (`HudKeepOut`), as the labels are, so a station's label steps past a wreck's mark too. It needs each layer to draw its marks before any label, which is a change to nine layers' drawing order: one PR, client only.
+- (n1123r-preset-full-one-of-each-sensor) **`body preset <player> <chassis> full` fits one of each sensor.** It fills every sensor mount with a Dust Sensor, so a look at the Ore Prospector, the Wreck Finder or the Relic Scanner starts with `body remove`, `give` and three clicks in the Body tab. One of each kind in turn, as it already does for the tools, would make "full" show every sensor's HUD at once.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -16980,6 +16981,309 @@ Not seen in a client: a sentence added to three existing lines, each of which wr
 
 - Closes: n1123l-ore-needs-size
   - Closed idea, word for word: (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
+
+## A bucket that does not fit a Spout or tank says why (2026-11-23, bucket-no-room)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123l-bucket-no-room`: "Build it: a line on the action bar when the bucket does not fit, with the amounts" (as recommended).
+
+**Why:** a bucket moves whole or not at all, so on a Spout a pump had left at 140 mB a Coolant bucket did nothing, and nothing said why (`playtest-truss2`, the seventh leg). The rule is right, since the click ends at the machine and the bucket is never poured out beside it; only the words were missing.
+
+**Built:** `machine/HandFeeding`. When a fluid container's click on a block of `#void_reclaimer:filled_by_click` moves nothing, the action bar says why:
+- a full container the tank has no room for: "No room for a whole bucket: 140 of 1,000 mB" (what the tank holds, of what it can);
+- a full container on a tank that holds another fluid: "It holds Water: another fluid cannot go in";
+- an empty container on a tank with some fluid and less than the container takes: "Less than a whole bucket to take: 140 of 1,000 mB".
+An empty container on an empty tank says nothing, and a click that moves fluid says nothing.
+
+**Defaults taken alone (on the Running page, `n1123o-bucket-lines`):**
+- The second and third lines, which the row did not ask for. They are the same silent click: without the second, a Lava bucket on a Spout of water would have read "No room", which is not the reason.
+- Amounts with their thousands set apart ("1,000"), as the row wrote them; other lines of ours write "1000".
+
+**Tests:** `HandFeedingGameTests.aBucketThatDoesNotFitSaysWhy` (a real Spout at 140 mB: the three lines with their numbers on the action bar, the bucket and the tank untouched each time; nothing said on an empty Spout or when a bucket fills); `HandFeedingWhyTest` (the rule, and the amounts).
+
+Not seen in a client: the lines go out through the same action bar call as the mod's 76 other messages, and the GameTest reads the packet with its words and numbers.
+
+Seen to fail: five faults, five caught (the other-fluid line dropped: a Lava bucket on water said "No room"; `<` to `<=`: a bucket that fits exactly had something to say; the line not sent: "said []"; the line sent to chat, not the action bar; an empty bucket on an empty tank had something to say). The test's first run failed for a reason of its own: an action bar line goes out as a system chat packet with its overlay flag set, not as an action bar packet, and the test now reads that.
+
+**Known issues:** none. The known-issues line on the silent bucket is deleted, and the line `arrival-engage-line` owed (the red "FALLING" line half under the chat as a Mech arrives) rides along here.
+
+- Closes: n1123l-bucket-no-room
+  - Closed idea, word for word: (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
+
+## An old config file's yes-or-no option is warned about too (2026-11-23, `config-stale-flags`)
+From the known-issues line `config-stale-fill` left: "A boolean or a string option whose default changed is on no list and not in the snapshot", with `crash.wearsFirst` (true before 2026-11-13, `5002525f4`, now false) as the case: an old config file keeps a value already in it when a default changes, and `ConfigStale` warned only of numbers.
+- `ConfigStale.ChangedFlag` and `ConfigStale.changedFlags()` hold a yes-or-no option's old default, as `Changed` and `changed()` do a number's; `crash.wearsFirst` (true until 2026-11-13) is the first entry. The log warns of one at load and at reload, in the same words ("Config crash.wearsFirst is true, its default before 2026-11-13; the default now is false. Delete its line in void_reclaimer-common.toml to take the new one."), through a `warning(String, boolean, boolean, boolean, String)` that shares its text with the number's.
+- `ConfigStaleTest`'s snapshot (`src/test/resources/config_defaults.txt`) holds the 49 yes-or-no defaults beside the numbers (the file was written by the test itself into `build/`, with no number changed), and the test names `ChangedFlag` and `changedFlags` for a yes-or-no that changed, `Changed` and `changed` for a number. Three new tests: the warning's text and its three nulls (today's default, a value of the player's own, a default changed back), the old default of every listed flag differs from today's, and `crash.wearsFirst` is on the list with `true`.
+- Not done: an option that is neither a number nor a yes-or-no (the enum `shellPrices`, default `PARTS`) is still not held; none has changed its default.
+
+Seen to fail: the five tests of `ConfigStaleTest` that existed or were added passed, and seven faults (`tools/fault.py`, `unit *ConfigStaleTest`) were each caught. In `ConfigStale`: `changedFlags()` empty (`crashWearsFirstIsOnTheListWithItsOldDefault`), the warning's text naming the old value for the new one, the warning kept for a default changed back (`value != was` alone), and the warning kept at today's default (`was == now` alone). In the test: its snapshot reader taking numbers only (the whole boolean part of the snapshot is then "no numeric or yes-or-no option"). In the snapshot: `crash.wearsFirst=true` (reported as listed, "its old value is on ConfigStale.changedFlags"), and `materials.craftingTableRecipe=true` (reported as an unlisted change; the fault run cuts the line at "add new Changed", so the `ChangedFlag` wording was not read in the log).
+
+Not seen in a client: the warning is a line in the log at load; no client look.
+
+## The Replicator's search says where else it found something: "1 more in Parts", and a click goes there (2026-11-23, search-all-tabs)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123n-search-all-tabs`: "Build it: under the list, "1 more in Parts" for each other tab with a match; a click opens that tab" (as recommended).
+
+**Why:** the search box looks through the open category only. After First Green, "bio" typed on the Tools tab showed no row with the Bio Engine one tab away.
+
+**What was already there, which the row did not say:** since `replicator-search` (this morning) an empty result read "No known design here matches." and, under it, "Found under: Parts". It named the categories with no count, could not be clicked, and showed only when the open list was empty.
+
+**Built:** `client/screen/SearchElsewhere` and the Replicator's screen. With something typed, each other category that holds a match has a line under the list's rows, in the AI's cyan: "1 more in Parts". The line under the pointer is underlined, and a click opens that category with the search still typed, so it opens on what was found. The lines stand under the rows the search shows here too, not only under an empty list, in the room those rows leave in the list's box. "Found under" is gone.
+
+**Defaults taken alone (on the Running page, `n1123o-search-lines`):**
+- A list that fills its five rows shows no line: there is no room in the box, and the list has matches of its own. With four rows shown there is room for one line.
+- The lines are for the mouse. The keyboard reaches the same categories by the chips, which are in the Tab order.
+- What each category holds is counted once for a typed text, not every frame.
+
+**Tests:** `SearchElsewhereTest` (a line for each other category with a match and none for the open one; where they start under rows and under an empty list; a line with no room is left out; how far a click reaches).
+
+Client look: (2026-11-23, world `vrtest`, First Green granted, 1280 x 720) "bio" on Tools: "No known design here matches." and under it a cyan "1 more in Parts"; under the pointer the line is underlined, and a click opened Parts with the Bio Engine as its one row, "bio" still typed. "tank" on Parts: "1 more in Blocks". "dust" on Parts: three Dust Compressor rows, then "1 more in Modules" and "1 more in Blocks" under them, inside the box. `quick.sh gui` does not list the lines among the screen's click regions.
+
+Seen to fail: four faults, four caught (the open category given a line; a line allowed past the box's bottom; a click reaching right of a line's words; the lines under an empty list starting at the top). A first version also put the click into the hover lookup (`itemAt`), where it did not compile; taken out before the first build.
+
+**Known issues:** none.
+
+- Closes: n1123n-search-all-tabs
+  - Closed idea, word for word: (n1123n-search-all-tabs) **The Replicator's Search box could look in every tab** (from the 17:57 look): "bio" typed on the Tools tab shows nothing, though the Bio Engine is one tab away. A row "1 more in Parts" under an empty list, or a search across all tabs, would save a new player the hunt.
+
+## A body held up by its thrusters digs at full speed on Earth too (2026-11-23, hover-dig-speed)
+**Asked by:** the owner's answer on the Running page, 2026-11-23 19:29, row `n1123n-hover-dig-speed`: "Build it: a body held up by its own thrusters digs at full speed on Earth too". This was the row's second option, not the recommended action bar line ("Land to dig at full speed"), so no line is added.
+
+**Why:** the game divides a player's mining speed by five off the ground. In zero-G the mod has always undone that; over ruined Earth it did not, so in the playtest a Mech hovering two blocks up took 9 to 10 seconds for a block of Ashen Slag that takes about 2 standing, and nothing said why.
+
+**Built:** `space/ZeroGMining` undoes the fifth for a body its own thrusters hold up (`heldUp`: it moves by its thrusters and is not in low power), wherever there is gravity: over ruined Earth and in a Gravity Generator's field. A body that only falls keeps the fifth: a Mech that has not engaged its thrusters, and any body out of power. The drops still fall to the ground, so a hovering body lands to collect them, as before.
+
+**Defaults taken alone (on the Running page, `n1123o-hover-dig-choices`):**
+- A Gravity Generator's field in deep space counts as Earth does: the rule asks whether thrusters carry the body, not which dimension it is in.
+- Out of power is not held up: a body in low power falls, and digs at a fifth as any falling player does.
+
+**Tests:** `ZeroGMiningGameTests.aBodyHeldUpByItsThrustersOnEarthMinesAtFullSpeed` (over ruined Earth: a Mech falling with its thrusters not engaged digs at vanilla's 0.2, engaged at 1.0, out of power at 0.2 again). The two older tests still hold (zero-G full speed; a player in the air of another dimension at 0.2).
+
+Client look: (2026-11-23, a copy of the playtest world `vrstar1`, the Mech in its slag pit on ruined Earth) Space held 1.2 s lifted the Mech; it hung steady, off the ground, and was set at y 67.6 beside the pit, still hovering. Aimed at the top of the slag at 5 66 453 from 3.2 blocks, a 3.0 s hold of the dig button broke it, with the Mech off the ground before and after. The same dig took 9 to 10 s in the playtest. From 5.7 blocks the click reached nothing, as before.
+
+Seen to fail: three faults, three caught (the rule without `heldUp`: "a Mech held up by its thrusters over Earth mined at 0.2"; without the power check: "a Mech out of power mined at 1.0"; without the thrusters check: "a Mech falling with its thrusters not engaged mined at 1.0", and the older test for a player in another dimension's air failed too).
+
+**Known issues:** none.
+
+- Closes: n1123n-hover-dig-speed
+  - Closed idea, word for word: (n1123n-hover-dig-speed) **A body hovering on Earth digs at a fifth of its speed, and nothing says why** (seen above): `ZeroGMining` gives back vanilla's off-the-ground penalty only where there is no gravity. A body held up by its own thrusters on Earth could count the same way, or the action bar could say "Land to dig at full speed".
+
+## A Spire in a restored sector says where the ruined ground begins (2026-11-23, spire-names-ruin)
+**Asked by:** the owner's answer on the Running page, 2026-11-23 19:29, row `n1123n-sector-edge-shown`: "Build it: the Spire, used with an empty hand, also names the way and distance to the nearest unrestored ground" (as recommended).
+
+**Why:** a Genesis Pulse turns its whole 256-block sector to grass, to a straight edge, and leaves no Ashen Slag in it at any depth. Each later pulse needs 16 slag for its slurry, so the player goes to the sector's edge for it: 20 blocks from the playtest's tower, up to 128 from one in a sector's middle. Nothing named the edge; in the playtest it was found by probing with commands.
+
+**Built:** a tower in a restored sector, used with an empty hand, says "This sector is restored. Unrestored ground: 20 blocks east" on the action bar, where it said "This sector is already restored. Raise a tower in another one." The distance is level, from the tower's centre to the nearest column of any sector not yet restored, and the way is one of eight by the compass (north is -z, east +x, as on the game's map). A restored neighbour is passed over for the next nearest. With all 16 sectors restored it says "Every sector is restored: no ruined ground is left." `earth/UnrestoredGround` (pure) finds it; `SpireBlockEntity.line` words it.
+
+**Defaults taken alone (on the Running page, `n1123o-spire-ruin-choices`):**
+- Only a tower in a restored sector says it. Over unrestored ground the ruin is underfoot, and the tower's line is about its charge or what it lacks, as before.
+- The new line takes the place of "Raise a tower in another one": the action bar holds one line, and the way to the ruin is where the next tower goes too.
+- Measured from the tower's centre, not from the player: the same number for everyone, and the one the tower's sector is read from.
+- Eight ways ("north-east"), not degrees or coordinates.
+- The goggles, Jade and the computer's peripheral are unchanged (a computer still reads `sector_restored`).
+
+**Tests:** `UnrestoredGroundTest` (the nearest edge and its distance; a restored neighbour passed over; the way across a corner; none on a whole planet; the eight ways) and `SectorGameTests.aTowerInARestoredSectorSaysWhereTheRuinBegins` (a real tower in sector 13 clicked by a player: "30 blocks east" with only its own sector restored, the way north past a restored sector 14, the all-restored line, and its old line over unrestored ground).
+
+Client look: (2026-11-23, a copy of the playtest world `vrstar1`, the tower at -20 70 480 in restored sector 13, used through `debug use`) the action bar read "This sector is restored. Unrestored ground: 20 blocks east", whole, on one line above the hotbar. The playtest had found the first slag at x 0, 20 blocks east of this tower. With three lines of chat up, the chat covers the line's left half, as it does every action bar line (in the known issues for the arrival). The same look showed `receiver-named-early`'s card for the first time in a client: "One truss in orbit" with its two sentences on three rows, in a world that already had its trusses.
+
+Seen to fail: four faults, four caught (unrestored sectors skipped in place of restored ones; north and south swapped; the block's old line: "the tower said [message.void_reclaimer.spire.sector_restored]"; the distance from the Spire block and not the tower's centre: 145 where 143 was due).
+
+**Ideas for the owner:**
+- (n1123o-spire-ruin-peripheral) the Spire's computer peripheral could give the same answer (`getNearestUnrestored()`: blocks and way, or x and z), so a script can send a drone or a rover for slag.
+
+**Known issues:** none.
+
+- Closes: n1123n-sector-edge-shown
+  - Closed idea, word for word: (n1123n-sector-edge-shown) **Nothing shows where a restored sector ends** until the grass stops: the Spire's readout could name the sector's corners, or the HUD's Restoration line the way to the nearest unrestored ground, since that is where the next slag is.
+
+## CI's main GameTest suite gets 1500 seconds, not 900 (2026-11-23, `ci-gametests-bound`)
+The full CI on `de04badf2` (the T14, 2026-11-23, started 20:24) was red on one step only: `gametests` ended at 901 s, cut by `tools/timed.sh 900`, with no test failed (no failure line in `build/ci-gametests.log`) and the server in its last batches (`cc_real_computer`, 344 batches started by then, 1,711 tests). The suite has grown with the tests: 442 to 471 s in the oldest runs with a log in the scratch folder, 770 s on `e2bf`, 812 s on `e0ae16584` (2026-11-23), more than 900 s on `de04badf2`. It was a bound that a growing suite met, not a hang.
+- `tools/ci-local.sh` and `.github/workflows/build.yml` give the main suite `tools/timed.sh 1500` (25 minutes; Aeronautics keeps 900, which it uses 260 s of). The workflow's `build` job's `timeout-minutes` goes from 30 to 40 so the job outlives its longest step. `docs/testing.md` says so beside the watchdog's text.
+- A hang still stops the run: the bound ends it after a thread dump, as before, only later. The watchdog (`-PgametestMaxSeconds`, 1800) is above it.
+- The full CI is run again on main after this lands (the step cannot be called green from the cut run).
+
+Seen to fail: not a test. The red is the step's own log line, `FAIL  gametests 901s` in `~/Projects/reclaimer-scratch/ci-t14-2.log` (T14), the time `timed.sh` allows and the log's last batch lines. The new bound is seen working in the full CI run that follows (its line says `ok gametests N s`).
+
+Not seen in a client: a CI script and a workflow bound.
+
+## A hint card in the first dust cloud says that flying gathers (2026-11-23, cloud-hint)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone under the briefing's latitude for hints. On the Running page as `n1123p-cloud-hint`.
+
+**Why:** dust comes in by density times (a trickle plus a scoop for each block flown), so a body flying through a cloud gathers many times what a parked one does. Only the Codex's Dust page said so ("faster while I fly through it"). In the replay a Drone parked 34 blocks from a Carbon core, at 70% density, gained 4.4 dust a minute; the twelve seconds of flight in had given 6.5. A new player who parks in the core for the 200 dust of Expansion would sit there for three quarters of an hour and think the game slow.
+
+**Built:** a twelfth one-time hint, `in_cloud`. Title "Dust around me"; text "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives." It comes the first time the middle of the body is inside a dust cloud (where the dust gain itself asks), at order 15: after the Dust Sensor's card, which the same minutes bring, and before the tool's. Like every hint it is then kept in the Codex's Journal. A save already past its first cloud shows it once, the next time it is in one.
+
+**Extension points:** the hint condition `void_reclaimer:in_cloud`, in `docs/design/extension-points.md`.
+
+**Tests:** `HintGameTests.theFirstCloudSaysThatFlyingGathers` (open space brings nothing; the middle of the nearest cloud brings the card and it is remembered).
+
+Seen to fail: four faults, four caught. The condition true everywhere and the condition turned round: "open space brought Showing[id=void_reclaimer:in_cloud, endsAt=425]". The generated hint's `when` set to `low_power`: "a cloud did not bring the hint: Showing[id=null, endsAt=0]". The built-in hint given another condition in `BuiltinHints`: datagen wrote a different `hint/in_cloud.json` ("1 files differ in src/generated").
+
+Client look: seen (the branch's worktree, a copy of the replay's world `vrfirst6`, whose Drone sits in a Silicate cloud and had never seen the card, before the merge): four seconds after the world opened the card "Dust around me" stood beside the crosshair with its four lines whole, clear of the dust meter, the objective and the hotbar.
+
+**Known issues:** none.
+
+## A full reserve still counts what a cloud gives toward the dust milestones (2026-11-23, full-reserve-counts)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone as a clear bug. On the Running page as `n1123p-full-reserve-counts`.
+
+**Why:** Expansion asks for 200 dust of one kind gathered, and the reserve holds 200. The count the milestones read grew only by what went into the reserve. The starter gift is in the reserve and was never gathered (15 Silicate are left of it after the Dust Sensor), and a refund is the same. So a new player who does what the locked designs say, "Gather 200 dust of one kind", fills the reserve at 185 gathered, and nothing more is counted however long the body flies in the cloud: the meter reads 200 and the milestone does not come. Nothing on the screen says to spend some first.
+
+**Built:** what a cloud gives a body counts as gathered whether or not the reserve has room for it (`dust/DustTicker`). The reserve itself still stops at its capacity, and nothing else changes: a drilled block's dust and a helper drone's still count only what went in, and the gift, refunds and the Replicator still count for nothing.
+
+**Tests:** `DustGameTests.aFullReserveStillCountsWhatTheCloudGives` (a full reserve stays at its capacity and the record grows). `gatheringLeavesAReserveAboveCapacityAlone` no longer asks that the record stay at zero, which was this bug stated as a rule.
+
+**Known issues:** none.
+
+Met in play: in the replay's fresh world the Silicate meter stood at 200.0 after eleven minutes of sweeping a core, and `milestone why` read "Expansion (not reached): dust gathered, the most of one kind: 185/200".
+
+Seen to fail: three faults, three caught (the record taking only what went into the reserve, the old rule: "a full reserve gathered nothing for the record: 0.0"; the record taking twice what the cloud gave: "the gathered-dust record does not match the dust gained"; the reserve given 50 more room: "the full reserve went from 200.0 to 200.71033").
+
+## The Body tab offers a held module its mount, and an empty mount says what a click does (2026-11-23, mount-says-what-fits)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), built alone under the briefing's latitude for UI. On the Running page as `n1123p-mount-says-what-fits`.
+
+**Why:** the first thing a new player makes is the Dust Sensor, and its tooltip says "Install it in a sensor slot." In the Body tab a click on "Sensor dome" showed the dome, a small square marked "Sn" and the line "Swap in another section: No other one in your inventory.", with the sensor in the hotbar. The square had no tooltip (an empty mount set its tooltip's line and then cleared the item the tooltip hangs on). Only a click on the square listed the sensor. Three clicks, two of them guessed.
+
+**Built (client only, `client/screen/BodyPanel`):**
+- A section just opened, by a click on its row or Enter, shows chosen its first empty mount the inventory holds a module for (`firstToFill`): the panel reads "Install Sensor module:" with the Dust Sensor under it, and one more click fits it. With every mount full, or nothing held that fits, nothing is chosen and the section's own swaps show, as before. A click on the chosen mount lets it go, as before.
+- An empty mount under the mouse has a tooltip: "Sensor mount: empty", then "Click to list the modules that fit", or "The modules that fit are listed below" on the chosen one.
+
+**Tests:** `BodyPanelOfferMountTest` (the first empty mount of a held kind is offered; a full one is passed by; nothing held or nothing empty offers none).
+
+Seen to fail: three faults in `BodyPanel.firstToFill`, three caught by `BodyPanelOfferMountTest`: a full mount offered ("expected: <Optional[Mount[socket=head, kind=SENSOR, index=1]]> but was: <Optional[Mount[socket=head, kind=SENSOR, index=0]]>"), a mount offered whatever is held ("expected: <Optional.empty> but was: <Optional[Mount[socket=head, kind=SENSOR, index=0]]>"), and the last such mount in place of the first ("expected: <...index=0]]> but was: <...index=1]]>").
+
+**Seen in the client** (the branch's worktree, a copy of the replay's world `vrfirst6`, before the merge): with the Dust Sensor taken out of its mount and in the hotbar, a click on "Sensor dome" opened it with the mount lit, "Install Sensor module:" under it and the Dust Sensor to click; the mount's tooltip read "Sensor mount: empty / The modules that fit are listed below". A click on the mount let it go: "Swap in another section: No other one in your inventory." came back and the tooltip read "Sensor mount: empty / Click to list the modules that fit".
+
+**Known issues:** none.
+
+## The Dust Sensor's card and Codex page say a cloud's outline is in its dust's colour (2026-11-23, outline-says-kind)
+**Asked by:** nobody: found in the replay of the first hours (the stretch of 2026-11-23, order item 2), changed alone under the briefing's latitude for wording and hints. On the Running page as `n1123q-outline-says-kind`.
+
+**Why:** after Diversified the game wants Metallic and Ice (the Backup Core, every Mech part), and the pulse answers with the nearest cloud whatever it holds. The replay flew to four Silicate clouds in a row. The outline the scanner draws within 512 blocks is tinted with the kind's colour, which tells a wrong cloud before the flight to it, and nothing said so: the sensor's card read "N shows or hides the outlines of clouds near you." and the Codex's Dust Sensor page did not name the key at all.
+
+**Changed (words and one Codex entry's keys):**
+- The card "Dust Sensor online" ends "... N shows or hides the outlines of clouds near you, each in the colour of its dust."
+- The Codex's Dust Sensor page: "Once it is fitted, B sends a pulse. Its echo gives a rough heading to the nearest cloud and how strong it is, whatever dust that cloud holds. N shows or hides the outlines of clouds near me, each in the colour of its dust. For a kind I lack, I fly on past the others and pulse again." Its Keys list gains "Toggle Cloud Scanner" (`BuiltinCodex.DUST_SENSOR`).
+- `docs/design/world-and-dust.md` says so.
+
+**Tests:** none new: the texts are data (`en_us.json`, `codex/dust_sensor.json`), and the tests that hold our texts to their rules pass (`fastTest`).
+
+Seen to fail: two datagen faults, two caught: the page's second key left out of `BuiltinCodex` ("codex/dust_sensor.json ... 1 files differ in src/generated") and the card's new words taken out of the lang provider ("lang/en_us.json ... 1 files differ in src/generated").
+
+Client look: (2026-11-23, the branch's worktree, a copy of the replay's world `vrfirst6`) `hint show @s dust_sensor` drew the card in five lines above the hotbar, whole, ending "each in the colour of its dust."; the Codex's Dust Sensor page showed its nine lines whole with no scroll, and under Keys "Dust Sensor Pulse B" and "Toggle Cloud Scanner N".
+
+**Known issues:** none.
+
+## The first hours, replayed from a fresh spawn: seventy minutes to Expansion, and six things a new player trips on (2026-11-23, playtest-first-hours)
+**What it was:** the second item of the owner's order for the evening stretch of 2026-11-23: "replay Drone to Mech to Starship in survival without stand-ins, and fix what a new player trips on". Played in the test client on the Omen, in a new survival world (`vrfirst6`, made by `fresh_world.py`), on `main` at `f33e23bfe` from 21:11 to 21:38, and on `8717d28e9` (with the fixes below in) from 22:07 to 22:22. **Nothing was given, set or moved by command; commands only read.** **It got as far as Expansion (First Dust, Diversified, Expansion), not to the Backup Core and not to the Mech: no Metallic and no Ice cloud was found. The brass and the redstone of the owner's list were not reached and are still never played.** The time went where the findings were, in the first minutes, which is what the order asked to have fixed.
+
+**Played, in order:**
+- **Spawn (21:11).** A Drone at the origin with 12 health and 25 Metallic, 30 Silicate, 5 Carbon. The dust meter, the pinned objective "First Dust, 0 of 1 kind of dust", the toast "Log 0001: Boot, +4 new designs. Press R to open the Replicator." and the card "Thrusters online" were whole and clear of each other.
+- **The first design.** R opened the Replicator on Modules with the Dust Sensor first and four locked rows under it, each with its reason. One click and Replicate: 20 seconds, and the sensor was in the hotbar.
+- **Fitting it** took three clicks, two of them guessed (finding 1).
+- **The first pulse.** B gave "~ echo" at the edge of the screen, which stayed there until the body had turned 120 degrees. Flown at, the cloud's outline drew itself at about 500 blocks: a wire ball, "strong echo", a signal bar. Dust began to rise 790 blocks from spawn, 3 minutes 40 seconds after the first pulse, with 4 of 10 energy pips left. The energy came back while the Drone sat (2.5 pips to 5 in half a minute).
+- **First Dust and Diversified.** The first cloud was Carbon. A pulse inside it pointed at another cloud, which was Silicate, 560 blocks straight down; "Diversified" came as its dust began. The objective became "First Structure: Make Backup Core".
+- **The search across tabs,** built this evening, was used for real: "backup" typed on Modules said "No known design here matches. / 1 more in Blocks", and a click opened Blocks on the Backup Core (30 Metallic, 20 Silicate, 10 Ice).
+- **Two hundred of one kind.** Thirty-nine passes through the Silicate core, 14 seconds each way, from 21:26 to 21:38: the meter went from 25 to 200 and stopped. `milestone why` then read "Expansion (not reached): dust gathered, the most of one kind: 185/200" (finding 5). The client was stopped there to test and ship the fixes.
+- **Expansion, on the fixed game (22:07).** Five more passes with the meter full at 200: the count went 185, 199, 203 and `milestone why` read "Expansion (reached)". The Replicator's Parts then showed Mech Foot and Mech Hand as new, their 1 Ice in orange.
+- **Looking for Metallic and Ice (22:09 to 22:22).** 400 blocks onward: the pulse still pointed back at the second Silicate cloud. 600 more: a new echo, and at about 500 blocks its outline was tan, a third Silicate cloud. 600 on a new heading: a faint echo nearly straight down, which showed for about two seconds; 400 blocks at it, and a fourth tan outline. Clouds met in seventy minutes and about 3,000 blocks of flying: Carbon, then Silicate four times. The run stopped there, at 1245 -1470 -1965 with 15 Metallic and no Ice.
+
+**Findings:**
+- **1. A new module's mount is not shown (fixed, `mount-says-what-fits`).** The sensor's tooltip says "Install it in a sensor slot." The Body tab's "Sensor dome" showed a square marked "Sn" with no tooltip and the words "Swap in another section: No other one in your inventory." Now the section opens with that mount chosen and the sensor offered, and an empty mount has a tooltip.
+- **2. Nothing says that flying gathers (fixed, `cloud-hint`).** Parked 34 blocks from the Carbon core at 70% density: 4.4 dust a minute. The twelve seconds of flight in: 6.5. Only the Codex's Dust page says "faster while I fly through it". A one-time card now says it in the first cloud.
+- **3. The search's "1 more in Blocks" line is not a keyboard place.** A click works; Tab and the narrator pass it by. That is the default the line was built with this evening, and the open row `n1123o-search-lines` already offers "Reach them from the keyboard too": nothing new to decide.
+- **4. The pulse points at the nearest other cloud whatever its kind.** From the Silicate cloud it pointed at a second Silicate cloud close above, and from there it would point back. The Backup Core wants Metallic and Ice, and no outline of either was inside the scanner's 512 blocks. Not changed: what the pulse answers is a rule of the game (idea `n1123p-pulse-same-kind`). The known issue of 11-19 about a start far from Silicate is the same thing. The second sitting met it three times more: 400 blocks out into the unknown the pulse named the Silicate cloud behind, and the two new echoes it gave later were Silicate too. A cloud's kind is drawn by weight (Silicate 0.35, Metallic 0.30, Ice 0.20, Carbon 0.15), so five clouds with neither Metallic nor Ice is an unlucky seed, about 3 in 100; but no Ice in the first five clouds is 1 world in 3, and in the first ten 1 in 9, at three minutes or more and most of a charge for each cloud. This is what stopped the run, and it is the owner's to decide.
+- **5. A full reserve can stand short of Expansion for good (fixed, `full-reserve-counts`).** The reserve holds 200 and Expansion wants 200 gathered; the count grew only by what went into the reserve, and the starter dust in it was never gathered. With the meter full at 200 the count stood at 185 and could not move until Silicate was spent. Nothing on the screen says so. Now what a cloud gives counts whether or not there is room for it. Seen in play on the fixed game: 185 to 203 with the meter at 200.
+- **6. Nothing says an outline's colour is the cloud's kind (fixed, `outline-says-kind`).** The scanner's outline is tinted with the kind's colour (tan Silicate, grey Carbon), which tells a wrong cloud 500 blocks before the flight to it ends. The sensor's card said only "N shows or hides the outlines of clouds near you", and the Codex's Dust Sensor page did not name the key. Both now say "each in the colour of its dust", and the page adds that the pulse answers whatever dust a cloud holds.
+
+**Numbers a player meets (not changed):**
+- The first cloud was 790 blocks from spawn, the second 560 further: a Drone flies 10 blocks a second, and the first flight took two thirds of its energy.
+- Sweeping a core at about 47% density gave 17 Silicate a minute: eleven minutes of flying to and fro for the 200 of Expansion, with nothing else to do meanwhile.
+- A full charge is about 800 blocks of Drone flight (600 blocks took 7 of 10 pips); at rest in the sun it comes back in about a minute and a half. So a search for a cloud goes 600 blocks, rest, 600 blocks.
+- A far cloud's echo comes about 3 seconds after the pulse and shows for about 2; the pulse's cooldown is 10 seconds. A near one ("strong echo") stays long enough to turn onto.
+
+**What stood in:** nothing. No item, dust, milestone or place was given by command. Read by command: the position, the facing, the dust, the inventory, `milestone why` for Expansion, and once `hint show` in a copy of the world to look at a card (not in the played world).
+
+**Not played:** everything after Expansion: the Backup Core, the Fabricator and its components, the Mech, the ores (redstone among them), the brass chain, the Starship. The owner's "brass and redstone, never played" stands as it did.
+
+**Known issues:**
+- Nothing leads to a cloud of the kind one needs: the pulse names the nearest cloud whatever it holds, the outlines reach 512 blocks, and a start can have neither Metallic nor Ice among its first five clouds (finding 4; the Running row `n1123p-pulse-same-kind`).
+
+## `docs/recipes.md` shows a recipe's price in dust alone beside its price with components (2026-11-23, recipes-dust-alone)
+**Asked by:** the known-issues sweep of the stretch of 2026-11-23 (order item 3): the line from `playtest-dyson-tier1`, "`docs/recipes.md` gives a recipe that takes components at its price with them (the Launch Controller: 64/41/20/60 with 2 circuits and a power cell) and not its price for dust alone (90/65/20/70)". On the Running page as `n1123q-recipes-dust-alone`.
+
+**Why:** 127 of the Replicator's 211 rows take components and so have two prices in the game ("One row with two prices", the owner's answer of 2026-11-15). The list gave only the one with components, so a reader planning a first Launch Controller with no circuits in hand found a price the game would not take.
+
+**Built (tools and docs only):**
+- `tools/progression.py`: a ninth column, "Or dust alone", filled from a recipe's `dust_only` and empty for a recipe with one price; the line over the tables says what the two columns are. The Progression Map page's data gains the same field (`alone`); the page itself is not changed or republished.
+- `docs/recipes.md` written again by the tool.
+- `tools/test_progression.py`, run by `tools/verify.sh` when the tool or its test changes.
+- The known issue's line is deleted from `docs/known-issues.md`.
+
+**Tests:** `tools/test_progression.py` (a recipe with components gives both prices and its row shows both; a plain recipe's cell is empty).
+
+Seen to fail: three faults by hand, three caught: `dust_only` never read ("[90, 65, 20, 70] != None"), the second price read from `cost` ("Lists differ: [90, 65, 20, 70] != [64, 41, 20, 60]"), and the cell left out of the row (the row "not found").
+
+**Known issues:** none.
+
+## An Ore Prospector's label no longer covers another ore's mark (2026-11-23, prospector-labels-clear-dots)
+**Asked by:** nobody: the known-issues sweep of the stretch of 2026-11-23 (order item 3), fixed alone under the briefing's latitude for UI and clear bugs. On the Running page as `n1123r-prospector-labels`.
+
+**Why:** the known issue read "Two Ore Prospector labels sit on top of each other when their marks are close (Zinc and Quartz at one rock)". A look in the client found what it was. The labels themselves never overlapped (the placer keeps them a line apart). A label goes over its mark in the screen's lower half and under it in the upper half, and nothing kept it off another ore's mark: with Quartz one block over Zinc 24 blocks away, their marks 8 px apart, Zinc's label sat on Quartz's mark; and with the pair either side of the middle line each label went towards the other mark, so both marks were under text and the names read in the wrong order.
+
+**Changed (client only, the Ore Prospector's layer):**
+- A label steps past the marks of the other ores as it steps past labels, to where that mark's own label would sit (`KeepOut.label` with `dots`, `HudKeepOut.label(..., dots)`).
+- Two ores whose marks are within a label's reach of each other send their labels the same way, the way of the one placed first (the nearer), so across the middle line they stack on one side of the pair instead of crossing (`KeepOut.labelOver`).
+- The layer draws every mark first and the labels after (`OreProspectorLayer.render`). Marks side by side, or far apart, are placed as before.
+- `docs/design/ui.md` ("HUD slots") says so. The line is gone from `docs/known-issues.md`.
+
+**Tests:** `KeepOutTest.aLabelStepsPastAnotherMarksDot` and `twoMarksCloseTogetherSendTheirLabelsTheSameWay` (the second places the pair as the layer does and fails if either label's rows touch either mark's).
+
+Seen to fail: two faults, two caught (`tools/fault.py`, unit): the step past a dot switched off ("over the dot it would have covered ==> expected: <104> but was: <112>", and the pair's test), and the shared way taken out of `labelOver` ("as the mark placed just under it ==> expected: <true> but was: <false>").
+
+Client look: (2026-11-23, the branch's worktree, a copy of `vrtest`, a Mech with an Ore Prospector fitted through the Body tab) before the change, Quartz over Zinc at 24 blocks: aimed between them, both labels lay over both marks and the crosshair; aimed higher, Zinc's label covered Quartz's mark. After it, both aims show "Quartz Asteroid Ore 24 b" over "Zinc Asteroid Ore 24 b" over the white mark over the grey one, nothing covered. Zinc and Quartz side by side at 12 blocks read the same before and after: the two marks, the two labels stacked under them.
+
+**Known issues:** none new. The other marker layers (wrecks, stations, relics, the death mark, the Dust Sensor's cloud, the Gravimeter, the way home, black holes) keep the old rule: a label of theirs can still cover another mark, theirs or an ore's.
+
+## The 17 known GameTest statics, looked at by hand (2026-11-23, `warm-statics-looked-at`)
+The owner's answer of 2026-11-24 on the row `t1123d-warm-statics-collections` was Keep, and "look at the 17 `GameTestStaticsTest.KNOWN` statics by hand later". Each was read for a test that fails half way and leaves it set for the next run of the warm server. None does:
+- Nine hold a config value read at the first setup and put back by an `@AfterBatch` hook, which runs after the batch, pass or fail: `ShipCrashGameTests` (`mostBefore`, `pastBefore`, `safeBefore`, `breaksBefore`), `ShipSpeedLimitGameTests` (`limitBefore`, `breaksBefore`, `benchLimitBefore`, `benchSweepBefore`) and `ShipKeeperGameTests.precisionBefore`. A script over the sources paired every test that calls `ShipCrashGameTests.setup` or `ShipSpeedLimitGameTests.sweepSetup` with its batch and found a hook for each (two callers read as having none: `SweepWhyGameTests`, whose batch is a constant the script could not read and which has its hook, and `AsteroidTugBench`, below).
+- `GravityGameTests.farPlayer` is taken away by `afterShipBatch`, pass or fail.
+- `TestEventListeners.fieldAnswer`, `noFractures`, `SPIRE_COST_AT` and `SPIRE_COST_MODE` are each set by one test and put back in its `finally`; the first and the last two also act only on one place.
+- `AssemblyRigGameTests.lastSeen` only fills a log line; `WarmRuns.run` and `listening` are the warm server's own.
+- One state that is not among the 17 and is put back in a test's last step, not a hook: `AsteroidTugBench.bigRockTowBench` (`tugMostBlocks`, the sweep settings). A bench that fails half way leaves them, but it runs only when named.
+
+The known-issues line is rewritten with this, and the javadoc of `GameTestStaticsTest.KNOWN` no longer says "none was looked at". The `static final` collections are still not scanned (the row stays Keep).
+
+Seen to fail: nothing to fail here: a doc line and a comment; no logic changed. The finding is read from the code (and the script's pairing of tests with batch hooks), not run: no test was made to fail half way to see a static left set.
+
+Not seen in a client: a comment and a doc line; no client look.
+
+## An Ore Prospector's label sent back down no longer lands on its own mark (2026-11-23, prospector-label-own-dot)
+**Asked by:** nobody: a second client look at `prospector-labels-clear-dots` (994e0c6a1), the same evening, found it. A follow-up to that fix; on the Running page under the same row, `n1123r-prospector-labels`.
+
+**Why:** with four ores in one small cluster (Iron, Quartz, Zinc and Copper within two blocks, 24 blocks away) and an objective pinned at the top left, Copper's label stepped up past the three marks over it, met the pinned objective's box, and was sent back down, as a top piece does. Coming down it stepped past the other ores' marks and stopped on its own, which was not among the marks it kept clear of.
+
+**Changed (client only, one line of the layer):** a label is given every mark of the layer, its own too (`OreProspectorLayer.render`). Where a label starts, over or under its own mark, touches nothing, so nothing moves in the plain case; one that comes back down goes on to its place under its own mark. The comments in `KeepOut` and `HudKeepOut` say so.
+
+**Tests:** `KeepOutTest.aLabelSentBackDownStepsPastItsOwnMark` holds the rule the layer leans on: a label's two starting places are clear of its own mark, and a label that comes down onto its own mark goes under it, with and without a top piece in the way. The layer's own line (which marks it hands over) has no test: it is seen in the client.
+
+Seen to fail: two faults, two caught (`tools/fault.py`, unit). A mark's keep-out cut to its upper rows passed every test at first, since each test's label met its mark from above; an assertion for a label on a mark's lower rows was added, and the fault then failed it ("expected: <128> but was: <126>"). The step past a mark switched off failed three tests, the new one with "expected: <135> but was: <121>".
+
+Client look: (2026-11-23, the worktree at main 931808ff5, a copy of `vrtest`, a Mech with an Ore Prospector, "Complete Shell" pinned) before: "Copper Asteroid Ore 24 b" lay across Copper's own mark, with "Iron Asteroid Ore 24 b" under it. After (the change swapped into the running game): all four marks clear, Quartz's and Zinc's labels over the cluster, Copper's under its mark and Iron's a line under that.
+
+**Known issues:** none new. In that look Iron's label stands five lines from Iron's mark, told apart by its colour: the line on crowded labels standing far from their marks is already in `docs/known-issues.md` ("UI and HUD").
+
+## The Ore Prospector's label placement is one tested function (2026-11-23, prospector-labels-pure)
+**Asked by:** nobody: `prospector-label-own-dot` (affd49b1e) said its one changed line of the layer had no test, and the fault it fixed was found by a lucky second look. This closes that gap; nothing a player sees changes.
+
+**Changed (client only, no change in what is drawn):**
+- `KeepOut.labels` places all of a layer's labels from its marks' centres and its labels' widths: centred and kept on the screen, over or under as `labelOver` says, clear of every mark, label and top piece. It is the code that stood in `OreProspectorLayer.render`, moved whole; `HudKeepOut.labels` gives it this frame's labels and claimed boxes.
+- `OreProspectorLayer.render` draws the marks, asks for the places and draws the labels. `HudKeepOut.label(..., dots)`, which only it called, is gone.
+
+**Tests:** `KeepOutTest.noLabelOfALayerTouchesAMarkOfItALabelOrAPiece` places 20,000 seeded clusters of two to six marks, 4 to 33 px wide, on a 427 and a 320 wide screen under the dust meter, the pinned objective and the signal corner, and fails with the layout if a label touches a mark, another label or a top piece.
+
+Seen to fail: two faults, two caught (`tools/fault.py`, unit): the marks not handed to a label ("label 0 is on a mark. round 0: dots [[152, 154], [192, 147], ...") and a placed label not remembered ("labels 0 and 1 overlap. round 0: ...").
+
+Client look: (2026-11-23, the branch's worktree, a copy of `vrtest`, the four-ore cluster of `prospector-label-own-dot`) the same picture as after that fix: four marks clear, Quartz's and Zinc's labels over the cluster, Copper's and Iron's under it (`quick.sh compare` against that shot: 51 pixels differ, all in the two body models under the labels).
+
+**Known issues:** none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

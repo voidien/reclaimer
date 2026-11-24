@@ -6,337 +6,337 @@ Written by `tools/progression.py` from the generated data: run it after changing
 
 ## Replicator
 
-Dust is Metallic / Silicate / Ice / Carbon.
+Dust is Metallic / Silicate / Ice / Carbon. A recipe that also takes components has two prices: "Dust" is paid with them, "Or dust alone" without them.
 
 ### Awakening
 
 Available from the start
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `scaffold` | Scaffold x8 | blocks | 0 / 8 / 0 / 0 | 5 s |  |  |  |
-| `dust_sensor` | Dust Sensor | modules | 6 / 7 / 0 / 5 | 20 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `rotor_arm` | Rotor Arm | parts | 3 / 2 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
-| `thruster_mk1` | Thruster Mk I | parts | 6 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `scaffold` | Scaffold x8 | blocks | 0 / 8 / 0 / 0 | 5 s |  |  |  |  |
+| `dust_sensor` | Dust Sensor | modules | 6 / 7 / 0 / 5 | 20 s | 1 #void_reclaimer:components/circuit | 10 / 15 / 0 / 5 | 1 |  |
+| `rotor_arm` | Rotor Arm | parts | 3 / 2 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 5 / 2 / 0 / 0 | 1 |  |
+| `thruster_mk1` | Thruster Mk I | parts | 6 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 10 / 5 / 0 / 0 | 1 |  |
 
 ### First Dust
 
 Collect any cosmic dust
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `backup_core` | Backup Core | blocks | 26 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
-| `dust_tank` | Dust Tank | blocks | 17 / 15 / 0 / 0 | 30 s | 4 #void_reclaimer:components/plate |  |  |
-| `fabricator` | Fabricator | blocks | 30 / 20 / 0 / 0 | 30 s |  |  |  |
-| `heater` | Heater | blocks | 16 / 15 / 5 / 20 | 45 s | 2 #void_reclaimer:components/plate |  |  |
-| `storage_link_cable` | Storage Link Cable x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate |  |  |
-| `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |
-| `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |
-| `oak_log` | Oak Log | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
-| `oak_planks` | Oak Planks x4 | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
-| `raw_ice_shards` | Raw Ice Shards x4 | materials | 0 / 0 / 8 / 0 | 10 s |  |  |  |
-| `silicon_grit` | Silicon Grit x4 | materials | 0 / 8 / 0 / 0 | 10 s |  |  |  |
-| `core_mk1` | Core Mk I | parts | 11 / 2 / 0 / 5 | 45 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `drone_hull` | Drone Hull | parts | 12 / 10 / 0 / 0 | 60 s | 4 #void_reclaimer:components/plate | 1 |  |
-| `drone_kit` | Drone Kit x7 | parts | 24 / 20 / 0 / 0 | 80 s | 8 #void_reclaimer:components/plate | 1 |  |
-| `sensor_dome` | Sensor Dome | parts | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
-| `storage_mk1` | Storage Pod Mk I | parts | 4 / 8 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
-| `tool_claw` | Tool Claw | parts | 3 / 3 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
-| `body_blueprint` | Body Blueprint | tools | 2 / 3 / 0 / 0 | 10 s |  |  |  |
-| `matter_harvester` | Matter Harvester | tools | 32 / 17 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
-| `mechanical_drill` | Mechanical Drill | tools | 21 / 15 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate | 1 |  |
-| `nanite_swarm` | Nanite Swarm | tools | 16 / 2 / 0 / 10 | 40 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `salvage_tool` | Salvage Tool | tools | 11 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `backup_core` | Backup Core | blocks | 26 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 20 / 10 / 10 |  |  |
+| `dust_tank` | Dust Tank | blocks | 17 / 15 / 0 / 0 | 30 s | 4 #void_reclaimer:components/plate | 25 / 15 / 0 / 0 |  |  |
+| `fabricator` | Fabricator | blocks | 30 / 20 / 0 / 0 | 30 s |  |  |  |  |
+| `heater` | Heater | blocks | 16 / 15 / 5 / 20 | 45 s | 2 #void_reclaimer:components/plate | 20 / 15 / 5 / 20 |  |  |
+| `storage_link_cable` | Storage Link Cable x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 |  |  |
+| `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |  |
+| `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |  |
+| `oak_log` | Oak Log | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |  |
+| `oak_planks` | Oak Planks x4 | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |  |
+| `raw_ice_shards` | Raw Ice Shards x4 | materials | 0 / 0 / 8 / 0 | 10 s |  |  |  |  |
+| `silicon_grit` | Silicon Grit x4 | materials | 0 / 8 / 0 / 0 | 10 s |  |  |  |  |
+| `core_mk1` | Core Mk I | parts | 11 / 2 / 0 / 5 | 45 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 0 / 5 | 1 |  |
+| `drone_hull` | Drone Hull | parts | 12 / 10 / 0 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 10 / 0 / 0 | 1 |  |
+| `drone_kit` | Drone Kit x7 | parts | 24 / 20 / 0 / 0 | 80 s | 8 #void_reclaimer:components/plate | 40 / 20 / 0 / 0 | 1 |  |
+| `sensor_dome` | Sensor Dome | parts | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 | 1 |  |
+| `storage_mk1` | Storage Pod Mk I | parts | 4 / 8 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 8 / 8 / 0 / 0 | 1 |  |
+| `tool_claw` | Tool Claw | parts | 3 / 3 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 5 / 3 / 0 / 0 | 1 |  |
+| `body_blueprint` | Body Blueprint | tools | 2 / 3 / 0 / 0 | 10 s |  |  |  |  |
+| `matter_harvester` | Matter Harvester | tools | 32 / 17 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 25 / 10 / 20 | 1 |  |
+| `mechanical_drill` | Mechanical Drill | tools | 21 / 15 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate | 25 / 15 / 0 / 10 | 1 |  |
+| `nanite_swarm` | Nanite Swarm | tools | 16 / 2 / 0 / 10 | 40 s | 1 #void_reclaimer:components/circuit | 20 / 10 / 0 / 10 | 1 |  |
+| `salvage_tool` | Salvage Tool | tools | 11 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 | 1 |  |
 
 ### First Structure
 
 Build a first base: make a Backup Core, and place 10 blocks for its platform
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate |  |  |
-| `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate |  |  |
-| `hull_frame` | Hull Frame x4 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `hull_hatch` | Hull Hatch x2 | blocks | 1 / 0 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate |  |  |
-| `hull_plating` | Hull Plate x8 | blocks | 2 / 2 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate |  |  |
-| `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
-| `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate |  |  |
-| `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit |  |  |
-| `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 1 |  |
-| `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
-| `mag_boots` | Mag Boots | parts | 32 / 22 / 0 / 0 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 1 |  |  |
+| `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
+| `hull_frame` | Hull Frame x4 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
+| `hull_hatch` | Hull Hatch x2 | blocks | 1 / 0 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `hull_plating` | Hull Plate x8 | blocks | 2 / 2 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 0 |  |  |
+| `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 20 |  |  |
+| `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 |  |  |
+| `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit | 30 / 20 / 10 / 20 |  |  |
+| `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 2 / 4 / 0 / 0 |  |  |
+| `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 | 1 |  |
+| `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 0 / 10 | 1 |  |
+| `mag_boots` | Mag Boots | parts | 32 / 22 / 0 / 0 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 0 / 0 | 1 |  |
 
 ### Diversified
 
 Gather two kinds of dust
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 27 / 17 / 20 / 25 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
-| `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 22 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
-| `holo_projector` | Holo Projector | blocks | 22 / 24 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
-| `hull_battery` | Hull Battery | blocks | 8 / 6 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate |  |  |
-| `hull_lamp` | Hull Lamp x4 | blocks | 0 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `sky_sensor` | Sky Sensor | blocks | 11 / 12 / 5 / 10 | 40 s | 1 #void_reclaimer:components/circuit |  |  |
-| `sliding_hatch` | Sliding Hatch x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `spinner` | Spinner (needs rotation) | blocks | 21 / 15 / 0 / 15 | 60 s | 2 #void_reclaimer:components/plate |  |  |
-| `wired_conduit` | Wired Conduit x8 | blocks | 1 / 4 / 0 / 1 | 15 s |  |  |  |
-| `wired_hull_plate` | Wired Hull Plate x4 | blocks | 0 / 8 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `cloud_collector` | Cloud Collector | modules | 22 / 17 / 15 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
-| `wreck_finder` | Wreck Finder | modules | 16 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `cogwheel_crown` | Cogwheel Crown | parts | 6 / 0 / 0 / 4 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
-| `hull_plating_mk1` | Hull Plating Mk I | parts | 32 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 1 |  |
-| `running_lights` | Running Lights | parts | 6 / 4 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate |  |  |
-| `solar_core_mk1` | Solar Core Mk I | parts | 21 / 7 / 5 / 10 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 27 / 17 / 20 / 25 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 35 / 25 / 20 / 25 |  |  |
+| `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 22 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 10 |  |  |
+| `holo_projector` | Holo Projector | blocks | 22 / 24 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit | 30 / 40 / 10 / 20 |  |  |
+| `hull_battery` | Hull Battery | blocks | 8 / 6 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 6 / 0 / 10 |  |  |
+| `hull_lamp` | Hull Lamp x4 | blocks | 0 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 2 / 3 / 0 / 1 |  |  |
+| `sky_sensor` | Sky Sensor | blocks | 11 / 12 / 5 / 10 | 40 s | 1 #void_reclaimer:components/circuit | 15 / 20 / 5 / 10 |  |  |
+| `sliding_hatch` | Sliding Hatch x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 1 |  |  |
+| `spinner` | Spinner (needs rotation) | blocks | 21 / 15 / 0 / 15 | 60 s | 2 #void_reclaimer:components/plate | 25 / 15 / 0 / 15 |  |  |
+| `wired_conduit` | Wired Conduit x8 | blocks | 1 / 4 / 0 / 1 | 15 s |  |  |  |  |
+| `wired_hull_plate` | Wired Hull Plate x4 | blocks | 0 / 8 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 2 / 8 / 0 / 2 |  |  |
+| `cloud_collector` | Cloud Collector | modules | 22 / 17 / 15 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 15 / 20 | 1 |  |
+| `wreck_finder` | Wreck Finder | modules | 16 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 20 / 20 / 10 / 20 | 1 |  |
+| `cogwheel_crown` | Cogwheel Crown | parts | 6 / 0 / 0 / 4 | 15 s | 1 #void_reclaimer:components/plate | 8 / 0 / 0 / 4 | 1 |  |
+| `hull_plating_mk1` | Hull Plating Mk I | parts | 32 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 40 / 20 / 10 / 0 | 1 |  |
+| `running_lights` | Running Lights | parts | 6 / 4 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate | 8 / 4 / 0 / 4 |  |  |
+| `solar_core_mk1` | Solar Core Mk I | parts | 21 / 7 / 5 / 10 | 60 s | 1 #void_reclaimer:components/circuit | 25 / 15 / 5 / 10 | 1 |  |
 
 ### Expansion
 
 Gather 200 dust of one kind
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |
-| `survey_scanner` | Survey Scanner | blocks | 36 / 22 / 20 / 30 | 60 s | 1 #void_reclaimer:components/circuit, 1 Ore Prospector |  |  |
-| `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
-| `cortex` | Cortex | modules | 52 / 44 / 30 / 60 | 120 s | 2 #void_reclaimer:components/circuit |  |  |
-| `mining_laser` | Mining Laser | modules | 28 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 | Mech up |
-| `ore_prospector` | Ore Prospector | modules | 36 / 22 / 20 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `rcs_jets` | RCS Jets | modules | 22 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 2 |  |
-| `relic_scanner` | Relic Scanner | modules | 120 / 120 / 60 / 120 | 180 s | 4 Void Alloy | 1 |  |
-| `repair_arm` | Repair Arm | modules | 28 / 20 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 2 |  |
-| `storm_scanner` | Storm Scanner | modules | 26 / 22 / 20 / 40 | 90 s | 1 #void_reclaimer:components/circuit | 2 |  |
-| `tractor_beam` | Tractor Beam | modules | 12 / 32 / 30 / 20 | 90 s | 1 #void_reclaimer:components/power_cell | 2 |  |
-| `afterburner` | Afterburner | parts | 38 / 28 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 2 |  |
-| `core_mk2` | Core Mk II | parts | 32 / 22 / 10 / 20 | 90 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 2 |  |
-| `deflector` | Deflector | parts | 42 / 32 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 | Mech up |
-| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 44 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
-| `ion_shield_upgrade` | Ion Shield Upgrade | parts | 26 / 12 / 30 / 30 | 90 s | 1 #void_reclaimer:components/circuit |  |  |
-| `ion_shielding` | Ion Shielding | parts | 32 / 22 / 40 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 |  |
-| `mech_core_kit` | Mech Core Kit x3 | parts | 32 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
-| `mech_foot` | Mech Foot | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
-| `mech_forearm` | Mech Forearm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `mech_forearm_mk2` | Mech Forearm Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
-| `mech_hand` | Mech Hand | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
-| `mech_head` | Mech Head | parts | 8 / 6 / 2 / 4 | 30 s |  | 2 |  |
-| `mech_pelvis` | Mech Pelvis | parts | 8 / 6 / 2 / 4 | 30 s |  | 2 |  |
-| `mech_shin` | Mech Shin | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `mech_shin_mk2` | Mech Shin Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
-| `mech_thigh` | Mech Thigh | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `mech_torso` | Mech Torso | parts | 24 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
-| `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 7 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 2 |  |
-| `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 |  |
-| `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 2 |  |
-| `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 2 | Mech up |
-| `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit |  |  |
-| `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
-| `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
-| `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |  |
+| `survey_scanner` | Survey Scanner | blocks | 36 / 22 / 20 / 30 | 60 s | 1 #void_reclaimer:components/circuit, 1 Ore Prospector |  |  |  |
+| `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit | 40 / 30 / 20 / 40 |  |  |
+| `cortex` | Cortex | modules | 52 / 44 / 30 / 60 | 120 s | 2 #void_reclaimer:components/circuit | 60 / 60 / 30 / 60 |  |  |
+| `mining_laser` | Mining Laser | modules | 28 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 50 / 40 / 30 / 40 | 2 | Mech up |
+| `ore_prospector` | Ore Prospector | modules | 36 / 22 / 20 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 40 / 30 / 20 / 30 | 1 |  |
+| `rcs_jets` | RCS Jets | modules | 22 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 30 / 20 / 10 / 20 | 2 |  |
+| `relic_scanner` | Relic Scanner | modules | 120 / 120 / 60 / 120 | 180 s | 4 Void Alloy |  | 1 |  |
+| `repair_arm` | Repair Arm | modules | 28 / 20 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 40 / 30 / 20 / 30 | 2 |  |
+| `storm_scanner` | Storm Scanner | modules | 26 / 22 / 20 / 40 | 90 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 20 / 40 | 2 |  |
+| `tractor_beam` | Tractor Beam | modules | 12 / 32 / 30 / 20 | 90 s | 1 #void_reclaimer:components/power_cell | 30 / 40 / 30 / 30 | 2 |  |
+| `afterburner` | Afterburner | parts | 38 / 28 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 50 / 30 / 20 / 30 | 2 |  |
+| `core_mk2` | Core Mk II | parts | 32 / 22 / 10 / 20 | 90 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 40 / 30 / 10 / 20 | 2 |  |
+| `deflector` | Deflector | parts | 42 / 32 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 60 / 40 / 30 / 40 | 2 | Mech up |
+| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 44 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 60 / 60 / 40 / 40 | 2 |  |
+| `ion_shield_upgrade` | Ion Shield Upgrade | parts | 26 / 12 / 30 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 30 / 20 / 30 / 30 |  |  |
+| `ion_shielding` | Ion Shielding | parts | 32 / 22 / 40 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 50 / 30 / 40 / 40 | 2 |  |
+| `mech_core_kit` | Mech Core Kit x3 | parts | 32 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 48 / 36 / 12 / 24 | 2 |  |
+| `mech_foot` | Mech Foot | parts | 3 / 2 / 1 / 1 | 15 s |  |  | 2 |  |
+| `mech_forearm` | Mech Forearm | parts | 4 / 3 / 1 / 2 | 20 s |  |  | 2 |  |
+| `mech_forearm_mk2` | Mech Forearm Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  |  | 2 |  |
+| `mech_hand` | Mech Hand | parts | 3 / 2 / 1 / 1 | 15 s |  |  | 2 |  |
+| `mech_head` | Mech Head | parts | 8 / 6 / 2 / 4 | 30 s |  |  | 2 |  |
+| `mech_pelvis` | Mech Pelvis | parts | 8 / 6 / 2 / 4 | 30 s |  |  | 2 |  |
+| `mech_shin` | Mech Shin | parts | 4 / 3 / 1 / 2 | 20 s |  |  | 2 |  |
+| `mech_shin_mk2` | Mech Shin Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  |  | 2 |  |
+| `mech_thigh` | Mech Thigh | parts | 4 / 3 / 1 / 2 | 20 s |  |  | 2 |  |
+| `mech_torso` | Mech Torso | parts | 24 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 10 / 20 | 2 |  |
+| `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  |  | 2 |  |
+| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 7 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 15 / 5 / 5 / 5 | 2 |  |
+| `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 60 / 45 / 20 / 30 | 2 |  |
+| `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 20 / 10 / 0 | 2 |  |
+| `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 30 / 10 / 0 / 10 | 2 | Mech up |
+| `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 5 / 15 |  |  |
+| `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 10 / 40 |  |  |
+| `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |  |
+| `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |  |
 
 ### Cutting Torch schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `cutting_torch` | Cutting Torch | modules | 120 / 60 / 20 / 60 | 90 s | 2 Void Alloy | 2 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `cutting_torch` | Cutting Torch | modules | 120 / 60 / 20 / 60 | 90 s | 2 Void Alloy |  | 2 |  |
 
 ### Runaway Thruster schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `runaway_thruster` | Runaway Thruster | modules | 120 / 40 / 40 / 80 | 120 s | 2 Void Alloy | 2 | Mech up |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `runaway_thruster` | Runaway Thruster | modules | 120 / 40 / 40 / 80 | 120 s | 2 Void Alloy |  | 2 | Mech up |
 
 ### Ark Cell schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `ark_cell` | Ark Cell | modules | 80 / 120 / 40 / 120 | 150 s | 3 Void Alloy | 3 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `ark_cell` | Ark Cell | modules | 80 / 120 / 40 / 120 | 150 s | 3 Void Alloy |  | 3 |  |
 
 ### Cargo Hold schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `cargo_hold` | Cargo Hold | modules | 160 / 60 / 40 / 60 | 120 s | 2 Void Alloy | 2 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `cargo_hold` | Cargo Hold | modules | 160 / 60 / 40 / 60 | 120 s | 2 Void Alloy |  | 2 |  |
 
 ### Mind's Eye schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `minds_eye` | Mind's Eye | modules | 60 / 140 / 60 / 100 | 150 s | 3 Void Alloy | 2 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `minds_eye` | Mind's Eye | modules | 60 / 140 / 60 / 100 | 150 s | 3 Void Alloy |  | 2 |  |
 
 ### Seed Vault schematic
 
 Find its schematic in a wreck
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `seed_vault` | Seed Vault | modules | 80 / 80 / 160 / 80 | 180 s | 4 Void Alloy | 2 |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `seed_vault` | Seed Vault | modules | 80 / 80 / 160 / 80 | 180 s | 4 Void Alloy |  | 2 |  |
 
 ### Starship (locked in survival)
 
 Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |
-| `asteroid_tug` | Asteroid Tug | blocks | 30 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
-| `blueprint_printer` | Blueprint Printer | blocks | 34 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit |  |  |
-| `chemical_thruster` | Chemical Thruster | blocks | 40 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
-| `docking_clamp` | Docking Clamp | blocks | 28 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
-| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
-| `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate |  |  |
-| `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
-| `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit |  |  |
-| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
-| `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
-| `mag_clamp` | Mag Clamp | blocks | 40 / 28 / 20 / 60 | 90 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
-| `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate |  |  |
-| `probe_launcher` | Probe Launcher | blocks | 158 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |
-| `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
-| `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit |  |  |
-| `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit |  |  |
-| `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
-| `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell |  |  |
-| `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy | 1 |  |
-| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
-| `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 1 |  |
-| `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `ship_cargo_bay` | Cargo Bay | parts | 16 / 12 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
-| `colossus_back_frame` | Colossus Back Frame | parts | 18 / 14 / 12 / 18 | 70 s | 3 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
-| `colossus_core_kit` | Colossus Core Kit x3 | parts | 84 / 76 / 60 / 80 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
-| `colossus_hand` | Colossus Hand | parts | 10 / 10 / 6 / 9 | 40 s | 2 #void_reclaimer:components/plate | 3 |  |
-| `colossus_head` | Colossus Head | parts | 28 / 11 / 16 / 24 | 90 s | 2 #void_reclaimer:components/circuit | 3 |  |
-| `colossus_pelvis` | Colossus Pelvis | parts | 32 / 30 / 18 / 26 | 90 s | 4 #void_reclaimer:components/plate | 3 |  |
-| `colossus_torso` | Colossus Torso | parts | 40 / 47 / 32 / 38 | 180 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `core_mk3` | Core Mk III | parts | 66 / 38 / 30 / 40 | 180 s | 1 #void_reclaimer:components/superconductor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
-| `ship_dorsal_spine` | Dorsal Spine | parts | 16 / 22 / 12 / 18 | 60 s | 6 #void_reclaimer:components/plate | 3 |  |
-| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 106 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
-| `ship_engine_nacelle` | Engine Nacelle | parts | 18 / 18 / 10 / 24 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
-| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 36 / 38 / 30 / 50 | 140 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |
-| `ship_bow` | Frigate Bow | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
-| `ship_bridge` | Frigate Bridge | parts | 22 / 6 / 14 / 20 | 70 s | 2 #void_reclaimer:components/circuit | 3 |  |
-| `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 3 |  |
-| `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
-| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 3 | Ship up |
-| `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 3 |  |
-| `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 3 |  |
-| `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 3 |  |
-| `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 20 / 32 / 25 / 25 | 120 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 1 |  |
-| `ship_rcs_cluster` | RCS Cluster | parts | 6 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 3 |  |
-| `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_aft` | Shuttle Aft Section | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
-| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `shuttle_nacelle` | Shuttle Nacelle | parts | 18 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
-| `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
-| `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 3 |  |
-| `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
-| `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
-| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 2 | Ship up |
-| `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
-| `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |
-| `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |
-| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |  |
+| `asteroid_tug` | Asteroid Tug | blocks | 30 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 50 / 40 / 10 / 60 |  |  |
+| `blueprint_printer` | Blueprint Printer | blocks | 34 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit | 50 / 40 / 20 / 60 |  |  |
+| `chemical_thruster` | Chemical Thruster | blocks | 40 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 60 / 40 / 30 / 40 |  |  |
+| `docking_clamp` | Docking Clamp | blocks | 28 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 10 / 60 |  |  |
+| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |  |
+| `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate | 30 / 20 / 40 / 20 |  |  |
+| `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit | 40 / 30 / 20 / 50 |  |  |
+| `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 50 / 50 / 40 / 30 |  |  |
+| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 90 / 65 / 20 / 70 |  |  |
+| `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |  |
+| `mag_clamp` | Mag Clamp | blocks | 40 / 28 / 20 / 60 | 90 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 20 / 60 |  |  |
+| `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate | 30 / 20 / 0 / 10 |  |  |
+| `probe_launcher` | Probe Launcher | blocks | 158 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate | 200 / 120 / 60 / 120 |  |  |
+| `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 45 / 30 / 60 |  |  |
+| `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit | 10 / 10 / 0 / 5 |  |  |
+| `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 80 / 60 / 40 / 100 |  |  |
+| `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 60 / 10 / 30 |  |  |
+| `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell | 60 / 50 / 40 / 50 |  |  |
+| `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
+| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Ship up |
+| `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 50 / 40 / 30 / 40 | 1 |  |
+| `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 10 / 20 | 1 |  |
+| `ship_cargo_bay` | Cargo Bay | parts | 16 / 12 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 20 / 10 / 14 | 3 |  |
+| `colossus_back_frame` | Colossus Back Frame | parts | 18 / 14 / 12 / 18 | 70 s | 3 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 28 / 22 / 12 / 18 | 3 |  |
+| `colossus_core_kit` | Colossus Core Kit x3 | parts | 84 / 76 / 60 / 80 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 130 / 100 / 60 / 90 | 3 |  |
+| `colossus_hand` | Colossus Hand | parts | 10 / 10 / 6 / 9 | 40 s | 2 #void_reclaimer:components/plate | 14 / 10 / 6 / 9 | 3 |  |
+| `colossus_head` | Colossus Head | parts | 28 / 11 / 16 / 24 | 90 s | 2 #void_reclaimer:components/circuit | 36 / 27 / 16 / 24 | 3 |  |
+| `colossus_pelvis` | Colossus Pelvis | parts | 32 / 30 / 18 / 26 | 90 s | 4 #void_reclaimer:components/plate | 40 / 30 / 18 / 26 | 3 |  |
+| `colossus_torso` | Colossus Torso | parts | 40 / 47 / 32 / 38 | 180 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 70 / 55 / 32 / 48 | 3 |  |
+| `core_mk3` | Core Mk III | parts | 66 / 38 / 30 / 40 | 180 s | 1 #void_reclaimer:components/superconductor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 120 / 90 / 50 / 70 | 3 |  |
+| `ship_dorsal_spine` | Dorsal Spine | parts | 16 / 22 / 12 / 18 | 60 s | 6 #void_reclaimer:components/plate | 28 / 22 / 12 / 18 | 3 |  |
+| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 106 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 140 / 140 / 90 / 90 | 3 |  |
+| `ship_engine_nacelle` | Engine Nacelle | parts | 18 / 18 / 10 / 24 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 24 | 3 |  |
+| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 36 / 38 / 30 / 50 | 140 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell | 70 / 50 / 30 / 60 | 3 |  |
+| `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |  |
+| `ship_bow` | Frigate Bow | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
+| `ship_bridge` | Frigate Bridge | parts | 22 / 6 / 14 / 20 | 70 s | 2 #void_reclaimer:components/circuit | 30 / 22 / 14 / 20 | 3 |  |
+| `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 150 / 114 / 74 / 102 | 3 |  |
+| `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 120 / 90 / 60 / 80 | 3 |  |
+| `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 18 / 14 / 8 / 12 | 3 |  |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 | Ship up |
+| `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 8 / 6 / 10 | 3 |  |
+| `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 120 / 60 / 30 / 20 | 3 |  |
+| `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 20 / 16 / 10 / 14 | 3 |  |
+| `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 20 / 32 / 25 / 25 | 120 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 50 / 40 / 25 / 35 | 3 |  |
+| `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 20 / 20 | 1 |  |
+| `ship_rcs_cluster` | RCS Cluster | parts | 6 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 14 / 10 / 8 / 12 | 3 |  |
+| `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 14 / 10 / 8 / 12 | 3 |  |
+| `shuttle_aft` | Shuttle Aft Section | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 28 / 22 / 14 / 20 | 3 |  |
+| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 130 / 98 / 64 / 85 | 3 |  |
+| `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
+| `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 100 / 75 / 50 / 65 | 3 |  |
+| `shuttle_nacelle` | Shuttle Nacelle | parts | 18 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 30 / 22 / 14 / 20 | 3 |  |
+| `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
+| `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 11 | 3 |  |
+| `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 10 / 8 / 5 / 7 | 3 |  |
+| `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
+| `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
+| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Ship up |
+| `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 10 | 3 |  |
+| `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
+| `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
+| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |  |
 
 ### Dyson Tier 2 (locked in survival)
 
 Raise the Dyson Sphere to sky tier 2
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
-| `cargo_railgun` | Cargo Railgun | blocks | 118 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate |  |  |
-| `railgun_catcher` | Railgun Catcher | blocks | 90 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate |  |  |
-| `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
-| `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |  |
+| `cargo_railgun` | Cargo Railgun | blocks | 118 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 160 / 80 / 40 / 80 |  |  |
+| `railgun_catcher` | Railgun Catcher | blocks | 90 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate | 120 / 60 / 30 / 60 |  |  |
+| `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 180 / 130 / 80 / 100 | 3 |  |
+| `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |  |
 
 ### Earthfall (locked in survival)
 
 Step through the Atmospheric Portal onto ruined Earth
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `aeronautics_adjustable_burner` | Adjustable Burner | blocks | 20 / 30 / 10 / 40 | 45 s |  |  |  |
-| `aeronautics_andesite_propeller` | Andesite Propeller | blocks | 0 / 30 / 0 / 20 | 30 s |  |  |  |
-| `aeronautics_aviators_goggles` | Aviators Goggles | blocks | 5 / 10 / 5 / 20 | 20 s |  |  |  |
-| `data_monolith` | Data Monolith | blocks | 600 / 450 / 300 / 400 | 300 s | 4 Void Alloy, 8 Micro-Alloy Sheet |  |  |
-| `aeronautics_end_stone_powder` | End Stone Powder x4 | blocks | 0 / 20 / 0 / 0 | 10 s |  |  |  |
-| `aeronautics_<colour>_envelope` | Envelope (16 colours) x4 | blocks | 20 / 10 / 0 / 10 | 20 s |  |  |  |
-| `aeronautics_<colour>_envelope_encased_shaft` | Envelope Encased Shaft (16 colours) | blocks | 10 / 5 / 0 / 15 | 15 s |  |  |  |
-| `aeronautics_gyroscopic_propeller_bearing` | Gyroscopic Propeller Bearing | blocks | 20 / 30 / 40 / 80 | 90 s |  |  |  |
-| `offroad_large_tire` | Large Tire | blocks | 15 / 10 / 0 / 50 | 30 s |  |  |  |
-| `aeronautics_levitite` | Levitite | blocks | 20 / 10 / 60 / 20 | 60 s |  |  |  |
-| `monolith_stone` | Monolith Stone x16 | blocks | 30 / 20 / 10 / 20 | 15 s | 1 Micro-Alloy Sheet |  |  |
-| `offroad_monstrous_tire` | Monstrous Tire | blocks | 30 / 15 / 0 / 90 | 45 s |  |  |  |
-| `aeronautics_mounted_potato_cannon` | Mounted Potato Cannon | blocks | 10 / 20 / 20 / 40 | 60 s |  |  |  |
-| `aeronautics_pearlescent_levitite` | Pearlescent Levitite | blocks | 30 / 20 / 90 / 30 | 90 s |  |  |  |
-| `aeronautics_propeller_bearing` | Propeller Bearing | blocks | 10 / 20 / 10 / 50 | 45 s |  |  |  |
-| `offroad_small_tire` | Small Tire | blocks | 5 / 3 / 0 / 15 | 10 s |  |  |  |
-| `aeronautics_smart_propeller` | Smart Propeller | blocks | 10 / 40 / 20 / 30 | 45 s |  |  |  |
-| `aeronautics_steam_vent` | Steam Vent | blocks | 40 / 10 / 0 / 30 | 40 s |  |  |  |
-| `offroad_tire` | Tire | blocks | 10 / 5 / 0 / 30 | 20 s |  |  |  |
-| `offroad_wheel_mount` | Wheel Mount | blocks | 40 / 20 / 0 / 10 | 45 s |  |  |  |
-| `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |
-| `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |
-| `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |
-| `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |
-| `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `aeronautics_adjustable_burner` | Adjustable Burner | blocks | 20 / 30 / 10 / 40 | 45 s |  |  |  |  |
+| `aeronautics_andesite_propeller` | Andesite Propeller | blocks | 0 / 30 / 0 / 20 | 30 s |  |  |  |  |
+| `aeronautics_aviators_goggles` | Aviators Goggles | blocks | 5 / 10 / 5 / 20 | 20 s |  |  |  |  |
+| `data_monolith` | Data Monolith | blocks | 600 / 450 / 300 / 400 | 300 s | 4 Void Alloy, 8 Micro-Alloy Sheet |  |  |  |
+| `aeronautics_end_stone_powder` | End Stone Powder x4 | blocks | 0 / 20 / 0 / 0 | 10 s |  |  |  |  |
+| `aeronautics_<colour>_envelope` | Envelope (16 colours) x4 | blocks | 20 / 10 / 0 / 10 | 20 s |  |  |  |  |
+| `aeronautics_<colour>_envelope_encased_shaft` | Envelope Encased Shaft (16 colours) | blocks | 10 / 5 / 0 / 15 | 15 s |  |  |  |  |
+| `aeronautics_gyroscopic_propeller_bearing` | Gyroscopic Propeller Bearing | blocks | 20 / 30 / 40 / 80 | 90 s |  |  |  |  |
+| `offroad_large_tire` | Large Tire | blocks | 15 / 10 / 0 / 50 | 30 s |  |  |  |  |
+| `aeronautics_levitite` | Levitite | blocks | 20 / 10 / 60 / 20 | 60 s |  |  |  |  |
+| `monolith_stone` | Monolith Stone x16 | blocks | 30 / 20 / 10 / 20 | 15 s | 1 Micro-Alloy Sheet |  |  |  |
+| `offroad_monstrous_tire` | Monstrous Tire | blocks | 30 / 15 / 0 / 90 | 45 s |  |  |  |  |
+| `aeronautics_mounted_potato_cannon` | Mounted Potato Cannon | blocks | 10 / 20 / 20 / 40 | 60 s |  |  |  |  |
+| `aeronautics_pearlescent_levitite` | Pearlescent Levitite | blocks | 30 / 20 / 90 / 30 | 90 s |  |  |  |  |
+| `aeronautics_propeller_bearing` | Propeller Bearing | blocks | 10 / 20 / 10 / 50 | 45 s |  |  |  |  |
+| `offroad_small_tire` | Small Tire | blocks | 5 / 3 / 0 / 15 | 10 s |  |  |  |  |
+| `aeronautics_smart_propeller` | Smart Propeller | blocks | 10 / 40 / 20 / 30 | 45 s |  |  |  |  |
+| `aeronautics_steam_vent` | Steam Vent | blocks | 40 / 10 / 0 / 30 | 40 s |  |  |  |  |
+| `offroad_tire` | Tire | blocks | 10 / 5 / 0 / 30 | 20 s |  |  |  |  |
+| `offroad_wheel_mount` | Wheel Mount | blocks | 40 / 20 / 0 / 10 | 45 s |  |  |  |  |
+| `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |  |
+| `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |  |
+| `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |  |
+| `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |  |
+| `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |  |
 
 ### Dyson Tier 3 (locked in survival)
 
 Raise the Dyson Sphere to sky tier 3
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `core_mk4` | Core Mk IV | parts | 400 / 300 / 200 / 250 | 360 s | 2 Void Alloy | 4 |  |
-| `dust_compressor_mk3` | Dust Compressor Mk III | parts | 320 / 320 / 200 / 200 | 300 s |  | 4 |  |
-| `hull_plating_mk3` | Hull Plating Mk III | parts | 300 / 160 / 80 / 60 | 300 s |  | 4 |  |
-| `solar_core_mk4` | Solar Core Mk IV | parts | 600 / 450 / 300 / 380 | 420 s | 3 Void Alloy | 4 |  |
-| `titan_bay_door` | Titan Bay Door | parts | 340 / 250 / 170 / 230 | 360 s | 2 Void Alloy | 4 |  |
-| `titan_bridge` | Titan Bridge | parts | 360 / 260 / 180 / 240 | 360 s | 3 Void Alloy | 4 |  |
-| `titan_core_kit` | Titan Core Kit x3 | parts | 1650 / 1220 / 830 / 1100 | 1500 s | 13 Void Alloy | 4 |  |
-| `titan_deflector` | Titan Deflector | parts | 260 / 190 / 130 / 180 | 300 s | 2 Void Alloy | 4 |  |
-| `titan_nacelle` | Titan Nacelle | parts | 300 / 220 / 150 / 200 | 300 s | 2 Void Alloy | 4 |  |
-| `titan_neck` | Titan Neck | parts | 280 / 200 / 140 / 180 | 300 s | 2 Void Alloy | 4 |  |
-| `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy | 4 |  |
-| `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy | 4 |  |
-| `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy | 4 |  |
-| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 #void_reclaimer:tier4_cores |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `core_mk4` | Core Mk IV | parts | 400 / 300 / 200 / 250 | 360 s | 2 Void Alloy |  | 4 |  |
+| `dust_compressor_mk3` | Dust Compressor Mk III | parts | 320 / 320 / 200 / 200 | 300 s |  |  | 4 |  |
+| `hull_plating_mk3` | Hull Plating Mk III | parts | 300 / 160 / 80 / 60 | 300 s |  |  | 4 |  |
+| `solar_core_mk4` | Solar Core Mk IV | parts | 600 / 450 / 300 / 380 | 420 s | 3 Void Alloy |  | 4 |  |
+| `titan_bay_door` | Titan Bay Door | parts | 340 / 250 / 170 / 230 | 360 s | 2 Void Alloy |  | 4 |  |
+| `titan_bridge` | Titan Bridge | parts | 360 / 260 / 180 / 240 | 360 s | 3 Void Alloy |  | 4 |  |
+| `titan_core_kit` | Titan Core Kit x3 | parts | 1650 / 1220 / 830 / 1100 | 1500 s | 13 Void Alloy |  | 4 |  |
+| `titan_deflector` | Titan Deflector | parts | 260 / 190 / 130 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
+| `titan_nacelle` | Titan Nacelle | parts | 300 / 220 / 150 / 200 | 300 s | 2 Void Alloy |  | 4 |  |
+| `titan_neck` | Titan Neck | parts | 280 / 200 / 140 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
+| `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy |  | 4 |  |
+| `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy |  | 4 |  |
+| `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy |  | 4 |  |
+| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 #void_reclaimer:tier4_cores |  |  |  |
 
 ### First Green (locked in survival)
 
 Restore your first sector of ruined Earth
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |  |
 
 ### Restoration (locked in survival)
 
 Restore every sector of ruined Earth
 
-| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
-|---|---|---|---|---|---|---|---|
-| `pylon_stone` | Pylon Stone x64 | blocks | 40 / 30 / 20 / 30 | 15 s | 1 Micro-Alloy Sheet |  |  |
-| `shield_cell` | Shield Cell x2 | blocks | 120 / 90 / 60 / 90 | 60 s | 1 Void Alloy |  |  |
-| `shield_pylon` | Shield Pylon | blocks | 800 / 600 / 400 / 500 | 300 s | 8 Void Alloy, 16 Micro-Alloy Sheet |  |  |
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `pylon_stone` | Pylon Stone x64 | blocks | 40 / 30 / 20 / 30 | 15 s | 1 Micro-Alloy Sheet |  |  |  |
+| `shield_cell` | Shield Cell x2 | blocks | 120 / 90 / 60 / 90 | 60 s | 1 Void Alloy |  |  |  |
+| `shield_pylon` | Shield Pylon | blocks | 800 / 600 / 400 / 500 | 300 s | 8 Void Alloy, 16 Micro-Alloy Sheet |  |  |  |
 
 ## Machine recipes
 

@@ -46,6 +46,9 @@ if [ "${1:-}" != "all" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.tx
     run rules ./gradlew fastTest
 fi
 run recipes python3 tools/progression.py --check
+if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
+    run recipes-tool python3 tools/test_progression.py
+fi
 if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
         run main tools/gametest.sh main &

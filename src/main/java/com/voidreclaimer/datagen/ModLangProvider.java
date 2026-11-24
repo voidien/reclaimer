@@ -886,6 +886,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_profile", "No terraform profile is loaded; is the datapack disabled?");
         add("message.void_reclaimer.spire.off_planet", "The tower stands outside the planet's sectors: there is no ground here to restore.");
         add("message.void_reclaimer.spire.sector_restored", "This sector is already restored. Raise a tower in another one.");
+        add("message.void_reclaimer.spire.sector_restored_near", "This sector is restored. Unrestored ground: %s blocks %s");
+        add("message.void_reclaimer.spire.sector_restored_near_one", "This sector is restored. Unrestored ground: %s block %s");
+        add("message.void_reclaimer.spire.all_restored", "Every sector is restored: no ruined ground is left.");
+        add("direction.void_reclaimer.north", "north");
+        add("direction.void_reclaimer.north_east", "north-east");
+        add("direction.void_reclaimer.east", "east");
+        add("direction.void_reclaimer.south_east", "south-east");
+        add("direction.void_reclaimer.south", "south");
+        add("direction.void_reclaimer.south_west", "south-west");
+        add("direction.void_reclaimer.west", "west");
+        add("direction.void_reclaimer.north_west", "north-west");
         add("message.void_reclaimer.spire.sector_busy", "Another Spire is restoring this sector. One tower at a time works a sector.");
         add("message.void_reclaimer.spire.not_assembled", "The tower is not assembled. Sneak-use the Spire once its frame stands.");
         add("message.void_reclaimer.spire.assembled", "Spire tower assembled.");
@@ -1159,6 +1170,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
+        add("message.void_reclaimer.pour.no_room", "No room for a whole bucket: %s of %s mB");
+        add("message.void_reclaimer.pour.other_fluid", "It holds %s: another fluid cannot go in");
+        add("message.void_reclaimer.pour.too_little", "Less than a whole bucket to take: %s of %s mB");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
@@ -1656,7 +1670,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
         add("replicator.void_reclaimer.search", "Search");
         add("replicator.void_reclaimer.no_match", "No known design here matches.");
-        add("replicator.void_reclaimer.match_elsewhere", "Found under: %s");
+        add("replicator.void_reclaimer.more_in", "%s more in %s");
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
         add("replicator.void_reclaimer.online_log", "Online: %s");
@@ -1716,7 +1730,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
                 + "Let go and the dampener stops me; %7$s switches it off.");
         add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
-        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you.");
+        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is. %s shows or hides the outlines of clouds near you, each in the colour of its dust.");
         add("hint.void_reclaimer.tool.title", "Tool mount live");
         add("hint.void_reclaimer.tool.text", "A tool works from an empty hand. Hold %s to choose which tool is active.");
         add("hint.void_reclaimer.tether.title", "Tether clipped");
@@ -1737,6 +1751,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
         add("hint.void_reclaimer.first_truss.title", "One truss in orbit");
         add("hint.void_reclaimer.first_truss.text", "Something down here could already drink from it. A Quantum Receiver would turn that into rotation.");
+        add("hint.void_reclaimer.in_cloud.title", "Dust around me");
+        add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -1759,8 +1775,11 @@ public final class ModLangProvider extends LanguageProvider {
                 + "faster while I fly through it: Metallic, Silicate, Ice and Carbon, each from its own clouds. I hold 200 of each kind, more "
                 + "with storage pods and Compressors.");
         add("codex.void_reclaimer.dust_sensor.title", "Dust Sensor");
+        // The outline's colour is the only word on a far cloud's kind, and the pulse names the nearest cloud whatever it holds (the replay of
+        // 2026-11-23 flew to four Silicate clouds in a row looking for Metallic and Ice).
         add("codex.void_reclaimer.dust_sensor.text", "Once it is fitted, %s sends a pulse. Its echo gives a rough heading to the nearest cloud "
-                + "and how strong it is.");
+                + "and how strong it is, whatever dust that cloud holds. %s shows or hides the outlines of clouds near me, each in the colour "
+                + "of its dust. For a kind I lack, I fly on past the others and pulse again.");
         add("codex.void_reclaimer.replicator.title", "Replicator");
         add("codex.void_reclaimer.replicator.text", "%s opens it. It turns dust into parts, tools and machines. The price is paid when a job "
                 + "starts, so I can only start what my body can hold. It works through up to five jobs in order, and more designs open as I "
@@ -2500,6 +2519,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.swap_module", "Swap in another %s module:");
         add("body.void_reclaimer.no_other_parts", "No other one in your inventory.");
         add("body.void_reclaimer.click_install", "Click to install");
+        // An empty mount's tooltip (BodyPanel): what a click does, or that it is the one whose modules are listed.
+        add("body.void_reclaimer.mount_click", "Click to list the modules that fit");
+        add("body.void_reclaimer.mount_listed", "The modules that fit are listed below");
         add("body.void_reclaimer.missing", "%s sections missing");
         add("body.void_reclaimer.complete", "All sections installed");
         add("message.void_reclaimer.body.not_a_section", "That isn't a body section.");

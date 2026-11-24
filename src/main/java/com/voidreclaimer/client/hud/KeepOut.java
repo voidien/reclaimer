@@ -107,6 +107,29 @@ final class KeepOut {
         return x < rect[2] && rect[0] < x + w && y < rect[3] && rect[1] < y + h;
     }
 
+    /** Half a mark's dot: the marker shapes are 7 px across, and a label keeps a pixel clear of one. */
+    static final int DOT = 4;
+    /** Where a label's top goes against its own mark: this far above its centre, or {@link #LABEL_BELOW} under it. */
+    static final int LABEL_ABOVE = 12;
+    static final int LABEL_BELOW = 5;
+    /** Two marks no farther apart than this, up or down, can reach each other's dots with their labels: a label's 12 px and half a dot. */
+    static final int LABEL_REACH = LABEL_ABOVE + DOT;
+
+    /**
+     * Whether the label of a mark at {@code x, y} goes over it: over it in the screen's lower half and under it otherwise, but the way of
+     * a mark placed before it ({@code placed}, each {@code {x, y, 1 if over}}) that lies within {@code reachX} sideways and
+     * {@link #LABEL_REACH} up or down. Two marks close together either side of the middle line each sent their label onto the other's
+     * dot (2026-11-23, Zinc and Quartz at one rock); going the same way, the two labels stack clear of both dots.
+     */
+    static boolean labelOver(int x, int y, int screenHeight, int reachX, List<int[]> placed) {
+        for (int[] mark : placed) {
+            if (Math.abs(mark[0] - x) <= reachX && Math.abs(mark[1] - y) <= LABEL_REACH) {
+                return mark[2] != 0;
+            }
+        }
+        return y > screenHeight / 2;
+    }
+
     /**
      * The top for a mark's label {@code w} wide at {@code x, y} so that it touches none of this frame's {@code labels} (each
      * {@code {x, y, width}}, a {@code line} apart at least) and none of {@code pieces} (as in {@link #below}). It steps a line at a time
@@ -114,12 +137,28 @@ final class KeepOut {
      * and from then on it goes down past labels too, so the two can't push it to and fro.
      */
     static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces, int line, int height) {
-        // Each move goes one way, past a label or a piece it was not past before: twice round them all is the most there can be.
-        for (int round = 0; round <= 2 * (labels.size() + pieces.size()) + 1; round++) {
+        return label(x, y, w, up, labels, List.of(), pieces, line, height);
+    }
+
+    /**
+     * As {@link #label(int, int, int, boolean, List, List, int, int)}, and clear of {@code dots} too: the centres ({@code {x, y}}) of
+     * the marks of the label's own layer, its own mark's among them. It steps past a dot the way it steps past a label, to where that
+     * dot's own label would sit, so a label never covers a mark. Where a label starts, over or under its own mark, touches nothing; one
+     * that a top piece sent back down comes past its own mark too (Copper's label under the pinned objective lay on Copper's mark, 2026-11-23).
+     */
+    static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> dots, List<int[]> pieces, int line, int height) {
+        // Each move goes one way, past a label, a dot or a piece it was not past before: twice round them all is the most there can be.
+        for (int round = 0; round <= 2 * (labels.size() + dots.size() + pieces.size()) + 1; round++) {
             boolean moved = false;
             for (int[] taken : labels) {
                 if (x < taken[0] + taken[2] && taken[0] < x + w && Math.abs(y - taken[1]) < line) {
                     y = up ? taken[1] - line : taken[1] + line;
+                    moved = true;
+                }
+            }
+            for (int[] dot : dots) {
+                if (x < dot[0] + DOT && dot[0] - DOT < x + w && y > dot[1] - LABEL_ABOVE && y < dot[1] + LABEL_BELOW) {
+                    y = up ? dot[1] - LABEL_ABOVE : dot[1] + LABEL_BELOW;
                     moved = true;
                 }
             }
@@ -134,5 +173,30 @@ final class KeepOut {
             }
         }
         return y;
+    }
+
+    /**
+     * Where the labels of one layer's marks go: for each of {@code dots} (a mark's centre, {@code {x, y}}, in the layer's order, nearest
+     * first) whose entry in {@code widths} is over 0, the label's {@code {x, y}}, and null for a mark with no label. A label is centred
+     * on its mark and kept on a screen {@code screenWidth} wide, goes over or under it as {@link #labelOver} says, and keeps clear of
+     * every dot, of {@code pieces} and of {@code labels}, to which each placed label is added.
+     */
+    static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight, List<int[]> labels, List<int[]> pieces, int line, int height) {
+        int[][] out = new int[dots.size()][];
+        List<int[]> placed = new ArrayList<>();
+        for (int i = 0; i < out.length; i++) {
+            int w = widths[i];
+            if (w <= 0) {
+                continue;
+            }
+            int[] dot = dots.get(i);
+            int x = Math.max(2, Math.min(dot[0] - w / 2, screenWidth - w - 2));
+            boolean over = labelOver(dot[0], dot[1], screenHeight, w / 2 + DOT, placed);
+            placed.add(new int[] {dot[0], dot[1], over ? 1 : 0});
+            int y = label(x, dot[1] + (over ? -LABEL_ABOVE : LABEL_BELOW), w, over, labels, dots, pieces, line, height);
+            labels.add(new int[] {x, y, w});
+            out[i] = new int[] {x, y};
+        }
+        return out;
     }
 }

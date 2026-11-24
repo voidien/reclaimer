@@ -80,6 +80,15 @@ public final class HudKeepOut {
         return placed;
     }
 
+    /**
+     * Where the labels of one layer's marks go, each {@code {x, y}} or null for a mark with no label ({@link KeepOut#labels}): clear of
+     * the layer's own dots as well as of the top pieces, Jade's box and the labels placed this frame. The places are taken until the next frame.
+     */
+    static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight) {
+        return KeepOut.labels(dots, widths, screenWidth, screenHeight, LABELS, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE,
+                LABEL_HEIGHT);
+    }
+
     @SubscribeEvent
     static void onFrame(RenderGuiEvent.Pre event) {
         LABELS.clear();

@@ -72,8 +72,8 @@ public final class BuiltinCodex {
         map.put(ENERGY, entry(ENERGY, BASICS, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
         // Dust has no recipe of its own; its Uses button shows what grains become (the owner's answer of 2026-11-07: Uses as its own field).
         map.put(DUST, withUses(entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null), "metallic_grains"));
-        map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
-                "dust_sensor", "key.void_reclaimer.sensor_pulse"));
+        map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"), null,
+                "dust_sensor", "key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"));
         // The Replicator is built into the AI and has no item, so its page draws the AI core glyph (the owner's answer of 2026-11-07).
         map.put(REPLICATOR, withSprite(entry(REPLICATOR, MAKING, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null,
                 null, "key.void_reclaimer.replicator"), AI_CORE));

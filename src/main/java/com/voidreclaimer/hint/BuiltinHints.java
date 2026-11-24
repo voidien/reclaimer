@@ -28,6 +28,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> FEEDING = key("feeding");
     public static final ResourceKey<Hint> BELT_HOLD = key("belt_hold");
     public static final ResourceKey<Hint> FIRST_TRUSS = key("first_truss");
+    public static final ResourceKey<Hint> IN_CLOUD = key("in_cloud");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -40,6 +41,10 @@ public final class BuiltinHints {
                 "key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak", "key.void_reclaimer.toggle_dampener"));
         map.put(DUST_SENSOR, withKeys(DUST_SENSOR, HintConditions.DUST_SENSOR_FITTED, null, Optional.empty(), 10, Hint.DEFAULT_SECONDS,
                 "key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"));
+        // The first cloud (n1123p-cloud-hint): the reserve fills far faster flying than parked, and only the Codex said so. In the replay of
+        // 2026-11-23 a Drone parked in a core at 70% gained 4.4 dust a minute, and its flight in had given 6.5 in twelve seconds. After the
+        // sensor's card, which the same minutes bring, and before the tool's.
+        map.put(IN_CLOUD, new Hint(id(HintConditions.IN_CLOUD), Optional.empty(), Optional.empty(), 15, Hint.DEFAULT_SECONDS));
         map.put(TOOL, withKeys(TOOL, HintConditions.TOOL_FITTED, null, Optional.empty(), 20, Hint.DEFAULT_SECONDS,
                 "key.void_reclaimer.module_wheel"));
         map.put(TETHER, withKeys(TETHER, HintConditions.TETHERED, null, Optional.empty(), 30, Hint.DEFAULT_SECONDS,

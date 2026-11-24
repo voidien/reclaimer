@@ -46,11 +46,14 @@ public final class DustTicker {
         }
         Collectors.collect(player, kind, gainEvent.getAmount());
         DustData updated = old.add(kind, gainEvent.getAmount(), DustData.capacity(player));
+        // What the cloud gave counts as gathered whether or not the reserve had room for it (n1123p-full-reserve-counts): the starter
+        // gift and refunds fill a reserve without being gathered, so a reserve full at 200 could stand at 185 gathered, where the
+        // 200 of Expansion never came however long the body flew.
+        DustLedger.record(player, kind, gainEvent.getAmount());
         if (updated.equals(old)) {
             return;
         }
         player.setData(ModAttachments.DUST, updated);
-        DustLedger.record(player, kind, updated.get(kind) - old.get(kind));
         if (Mth.floor(updated.get(kind)) != Mth.floor(old.get(kind)) || player.tickCount % PERIODIC_SYNC_TICKS == 0) {
             player.syncData(ModAttachments.DUST);
         }

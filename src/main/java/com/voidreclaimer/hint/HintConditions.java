@@ -40,9 +40,11 @@ public final class HintConditions {
     public static final String HOLDS_BELT_HOLDER = "holds_belt_holder";
     /** The Dyson Sphere has its first truss module in orbit, whoever launched it: a Quantum Receiver starts to pay (n1123l-receiver-named-early). */
     public static final String FIRST_TRUSS = "first_truss";
+    /** Inside a dust cloud: the reserve is filling, slowly while the body sits still (n1123p-cloud-hint). */
+    public static final String IN_CLOUD = "in_cloud";
     /** Every built-in name, for tests that check the built-in hints name only these. */
     public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
-            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS);
+            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS, IN_CLOUD);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -60,9 +62,16 @@ public final class HintConditions {
         CONDITIONS.register(HOLDS_BELT_HOLDER, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.BELT_HOLDERS));
         // One truss already gives a Receiver rotation; the sphere is the world's, so the card comes to everyone in it.
         CONDITIONS.register(FIRST_TRUSS, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).trusses() >= 1);
+        // The middle of the body is in a cloud, as the dust gain asks (DustTicker).
+        CONDITIONS.register(IN_CLOUD, () -> HintConditions::inCloud);
     }
 
     private HintConditions() {}
+
+    private static boolean inCloud(ServerPlayer player) {
+        com.voidreclaimer.dust.DustField field = com.voidreclaimer.dust.DustField.of(player.level());
+        return field != null && field.sample(player.getBoundingBox().getCenter()).inCloud();
+    }
 
     /** A tool works from an empty hand ({@code ToolModules}), and with all nine hotbar slots full no slot the player can select is one. */
     private static boolean handsFull(ServerPlayer player) {
