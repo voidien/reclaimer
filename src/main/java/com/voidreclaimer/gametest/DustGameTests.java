@@ -260,6 +260,9 @@ public final class DustGameTests {
             helper.assertTrue(echoes.size() == 1, "echoes sent: " + echoes.size());
             double off = degrees(((SensorEchoPayload) echoes.get(0)).direction(), toWanted);
             helper.assertTrue(off <= 31.0, "the echo was " + off + " degrees off the cloud of the dust held least of (" + wanted.kind() + ")");
+            // The echo tells the client the cloud's kind, which it draws as the colour of the mark.
+            var kind = ((SensorEchoPayload) echoes.get(0)).kind();
+            helper.assertTrue(kind.isPresent() && kind.get().equals(wanted.kind()), "the echo said " + kind + ", the cloud is " + wanted.kind());
             TestPlayers.remove(player);
         });
     }

@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.dust.DustKinds;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
@@ -61,7 +62,11 @@ public final class DebugMarkers {
     }
 
     /** The colour and label a spot has, the same as the layer of its kind gives a real mark. */
-    private record Look(int colour, @Nullable Component label) {}
+    private record Look(int colour, @Nullable Component label, int labelColour) {
+        Look(int colour, @Nullable Component label) {
+            this(colour, label, colour);
+        }
+    }
 
     private static Look look(Spot spot) {
         MarkerShape shape = spot.shape();
@@ -73,7 +78,9 @@ public final class DebugMarkers {
             return new Look(OreProspectorLayer.colour(Blocks.IRON_ORE), Component.translatable("hud.void_reclaimer.ore_prospector", Blocks.IRON_ORE.getName(), blocks));
         }
         if (shape == MarkerShape.DUST_CLOUD) {
-            return new Look(0xFF000000 | DustSensorLayer.ECHO_COLOUR, Component.translatable("hud.void_reclaimer.sensor.echo." + spot.variant()));
+            // A real echo's mark is in its cloud's dust colour and its words are not: the strong one is of Ice here, the faint one of Carbon.
+            int dust = DustKinds.BUILTIN.get("strong".equals(spot.variant()) ? DustKinds.ICE : DustKinds.CARBON).color();
+            return new Look(0xFF000000 | dust, Component.translatable("hud.void_reclaimer.sensor.echo." + spot.variant()), 0xFF000000 | DustSensorLayer.ECHO_COLOUR);
         }
         if (shape == MarkerShape.STATION) {
             return new Look(StationMarkerLayer.COLOR, Component.translatable("hud.void_reclaimer.station_marker", "Test Station", blocks));
@@ -132,7 +139,7 @@ public final class DebugMarkers {
             } else {
                 spot.shape().draw(graphics, point.x(), point.y(), look.colour());
             }
-            MarkLabels.add(point.x(), point.y(), look.label(), look.colour());
+            MarkLabels.add(point.x(), point.y(), look.label(), look.labelColour());
         }
     }
 }
