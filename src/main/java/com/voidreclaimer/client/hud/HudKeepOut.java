@@ -78,7 +78,7 @@ public final class HudKeepOut {
         return label(x, y, width, up, List.of());
     }
 
-    /** As {@link #label(int, int, int, boolean)}, and clear of {@code dots}: the centres ({@code {x, y}}) of the layer's other marks. */
+    /** As {@link #label(int, int, int, boolean)}, and clear of {@code dots}: the centres ({@code {x, y}}) of the layer's marks, the label's own among them. */
     static int label(int x, int y, int width, boolean up, List<int[]> dots) {
         int placed = KeepOut.label(x, y, width, up, LABELS, dots, KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, true), LABEL_LINE, LABEL_HEIGHT);
         LABELS.add(new int[] {x, placed, width});

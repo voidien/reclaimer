@@ -109,10 +109,9 @@ public final class OreProspectorLayer {
             // Over the mark in the lower half, as every layer's; two ores close together go the same way, or each label lands on the other's dot.
             boolean up = KeepOut.labelOver(dot[0], dot[1], height, textWidth / 2 + KeepOut.DOT, labelled);
             labelled.add(new int[] {dot[0], dot[1], up ? 1 : 0});
-            List<int[]> others = new ArrayList<>(dots);
-            others.remove(i);
-            // Marks that way all land on the same edge: each label goes clear of those placed already, this layer's or another's.
-            int y = HudKeepOut.label(x, dot[1] + (up ? -KeepOut.LABEL_ABOVE : KeepOut.LABEL_BELOW), textWidth, up, others);
+            // Marks that way all land on the same edge: each label goes clear of those placed already, this layer's or another's. Its own dot
+            // is among the dots: where it starts touches nothing, and sent back down by a top piece it steps past its own mark as well.
+            int y = HudKeepOut.label(x, dot[1] + (up ? -KeepOut.LABEL_ABOVE : KeepOut.LABEL_BELOW), textWidth, up, dots);
             graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
         }
     }

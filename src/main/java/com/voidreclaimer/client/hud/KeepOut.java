@@ -142,8 +142,9 @@ final class KeepOut {
 
     /**
      * As {@link #label(int, int, int, boolean, List, List, int, int)}, and clear of {@code dots} too: the centres ({@code {x, y}}) of
-     * the other marks of the label's own layer. It steps past a dot the way it steps past a label, to where that dot's own label would
-     * sit, so a label never covers a mark that is not its own.
+     * the marks of the label's own layer, its own mark's among them. It steps past a dot the way it steps past a label, to where that
+     * dot's own label would sit, so a label never covers a mark. Where a label starts, over or under its own mark, touches nothing; one
+     * that a top piece sent back down comes past its own mark too (Copper's label under the pinned objective lay on Copper's mark, 2026-11-23).
      */
     static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> dots, List<int[]> pieces, int line, int height) {
         // Each move goes one way, past a label, a dot or a piece it was not past before: twice round them all is the most there can be.
