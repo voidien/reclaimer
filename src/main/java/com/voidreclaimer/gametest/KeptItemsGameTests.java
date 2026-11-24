@@ -284,6 +284,35 @@ public class KeptItemsGameTests {
         });
     }
 
+    /** An Uplink Seat breaks as a Link Relay does (both drop through {@code IonShields.withUpgrade}): a kept shield that can be read drops, one that can't is lost. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenUplinkSeatDropsAKeptShieldThatCanBeRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(448_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
+            BlockEntity be = level.getBlockEntity(pos);
+            CompoundTag tag = new CompoundTag();
+            tag.put("ion_shield", new ItemStack(Items.DIAMOND).save(registries));
+            ListTag kept = new ListTag();
+            kept.add(new ItemStack(Items.EMERALD).save(registries));
+            kept.add(goneComponent("minecraft:iron_ingot"));
+            tag.put("kept_ion_shields", kept);
+            be.loadCustomOnly(tag, registries);
+            helper.assertTrue(be.saveCustomOnly(registries).getList("kept_ion_shields", Tag.TAG_COMPOUND).size() == 2,
+                    "the seat kept " + be.saveCustomOnly(registries));
+            level.destroyBlock(pos, true);
+            List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+            helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && count(dropped, Items.IRON_INGOT) == 0,
+                    "the broken seat dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
     /** A railgun taken out of the world sends what it kept, as saved, with the rest of its crate; launching sends only what it can read. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenRailgunSendsWhatItKeptInItsCrate(GameTestHelper helper) {
