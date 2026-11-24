@@ -365,6 +365,70 @@ public final class BodyBoxes {
     }
 
     /**
+     * A set of blocks asked again and again whether a body is deeper than some depth in any of them, as {@link BoxCollision#nearestClear}
+     * asks for each of thousands of spots: the blocks are kept by the cells of the world they reach into, so a box looks only at the blocks in
+     * its own cells, and the question ends at the first block it is too deep in. {@code deepest(body, blocks) > margin} asked of
+     * {@link #deepest} reads every block for every box (a Ship among 33,000 stone blocks took 16 seconds to find that no spot was clear).
+     */
+    public static final class Blocks {
+        private final List<Box> blocks;
+        private final List<AABB> bounds;
+        private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.ints.IntArrayList> cells = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
+        public Blocks(List<Box> blocks) {
+            this.blocks = blocks;
+            this.bounds = blocks.stream().map(Box::bounds).toList();
+            for (int i = 0; i < bounds.size(); i++) {
+                AABB at = bounds.get(i);
+                for (int x = floor(at.minX); x <= floor(at.maxX); x++) {
+                    for (int y = floor(at.minY); y <= floor(at.maxY); y++) {
+                        for (int z = floor(at.minZ); z <= floor(at.maxZ); z++) {
+                            cells.computeIfAbsent(cell(x, y, z), key -> new it.unimi.dsi.fastutil.ints.IntArrayList()).add(i);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static int floor(double value) {
+            return (int) Math.floor(value);
+        }
+
+        private static long cell(int x, int y, int z) {
+            return net.minecraft.core.BlockPos.asLong(x, y, z);
+        }
+
+        /** Whether any of {@code body}'s boxes is more than {@code margin} deep in any of the blocks: {@code deepest(body, blocks) > margin}. */
+        public boolean deeperThan(List<Box> body, double margin) {
+            Vector3d out = new Vector3d();
+            Axes axes = null;
+            for (Box box : body) {
+                AABB around = box.bounds();
+                for (int x = floor(around.minX); x <= floor(around.maxX); x++) {
+                    for (int y = floor(around.minY); y <= floor(around.maxY); y++) {
+                        for (int z = floor(around.minZ); z <= floor(around.maxZ); z++) {
+                            it.unimi.dsi.fastutil.ints.IntArrayList near = cells.get(cell(x, y, z));
+                            if (near == null) {
+                                continue;
+                            }
+                            for (int k = 0; k < near.size(); k++) {
+                                int i = near.getInt(k);
+                                if (around.intersects(bounds.get(i))) {
+                                    axes = Axes.between(box, blocks.get(i), axes);
+                                    if (depth(box, NOT_MOVED, blocks.get(i), axes, out) > margin) {
+                                        return true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
      * Each box of {@code to} with the blocks within {@code reach} of it, and how deep the same box of {@code from} is: {@code from} is
      * where the tick starts, and a move and a turn can both go no deeper than that.
      */
