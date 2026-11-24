@@ -291,6 +291,51 @@ public final class MagClampGameTests {
     }
 
     /**
+     * A clamp pulling a ship that rock between them holds still stalls once the ships have come no nearer in twenty looks, and pays no
+     * more after it. The pull's own push reads as a closing speed of about 0.025 blocks a second against the rock, over the old speed
+     * limit of 0.01, so a clamp that read the speed paid about 10 FE a tick for as long as it was on (measured 2026-11-23); it reads the
+     * ships' distance now.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "mag_clamp")
+    public static void aMagClampStopsPayingForAPullRockHasStopped(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(0, 0, 140);
+        twoShips(helper, space, pos, 2, (ship, other, clamp) -> {
+            // Two blocks of stone in the gap, in the world: the reach line ignores them, and the ships cannot pass them.
+            BlockPos stone = pos.offset(2, 0, 0);
+            space.setBlock(stone, Blocks.STONE.defaultBlockState(), 2);
+            space.setBlock(stone.east(), Blocks.STONE.defaultBlockState(), 2);
+            int full = clamp.energyCapacity();
+            clamp.energy().receiveEnergy(full, false);
+            Vec3 from = onShip(ship, other);
+            clamp.setComputerOn(true);
+            int[] paid = new int[2];
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(clamp.status() == Status.STALLED, "the clamp has not stalled against the rock: "
+                            + clamp.status() + ", " + (full - clamp.storedEnergy()) + " FE paid, the other ship moved "
+                            + String.format(Locale.ROOT, "%.3f", onShip(ship, other).distanceTo(from)) + " blocks"))
+                    .thenExecute(() -> paid[0] = clamp.storedEnergy())
+                    .thenIdle(60)
+                    .thenExecute(() -> {
+                        try {
+                            String said = String.format(Locale.ROOT, "%s, %d FE paid by the stall and %d FE after it, the other ship moved %.3f blocks",
+                                    clamp.status(), full - paid[0], paid[0] - clamp.storedEnergy(), onShip(ship, other).distanceTo(from));
+                            helper.assertTrue(clamp.status() == Status.STALLED && !clamp.isPulling() && !clamp.isLocked(),
+                                    "the clamp did not stay stalled: " + said);
+                            helper.assertTrue(clamp.storedEnergy() == paid[0], "the clamp paid on after it stalled: " + said);
+                            helper.assertTrue(onShip(ship, other).distanceTo(from) < 0.2, "the rock did not hold the other ship: " + said);
+                            helper.assertTrue(paid[0] < full, "the clamp never paid for a pull, so it was not pulling before it stalled: " + said);
+                        } finally {
+                            space.setBlock(stone, Blocks.AIR.defaultBlockState(), 2);
+                            space.setBlock(stone.east(), Blocks.AIR.defaultBlockState(), 2);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
      * A clamp holding a ship, both kept loaded by tickets, and the server stops and saves. Its joint is not saved: what the clamp saved
      * has to make it again after the restart ({@link #aMagClampHoldsOverARestartAfterRestart}).
      */

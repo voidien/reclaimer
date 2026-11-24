@@ -2590,6 +2590,7 @@
   "subtitles.void_reclaimer.sensor_pulse": "Sensor pulse",
   "subtitles.void_reclaimer.shield_up": "Climate Shield rises",
   "subtitles.void_reclaimer.thruster": "Thrusters fire",
+  "title.void_reclaimer.engage.subtitle": "Hold %s to engage your thrusters",
   "title.void_reclaimer.shield_up": "Shield Up",
   "title.void_reclaimer.shield_up.subtitle": "The storms are over.",
   "toast.void_reclaimer.design": "A new design. Press %s to open the Replicator.",

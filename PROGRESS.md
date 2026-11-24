@@ -452,7 +452,6 @@ From the agents' reads; none built.
 - (t1123b-art-page-seeded-storage) **Let `art_page_dom.js` seed its stub `localStorage` with a few `artSel` keys**, so the node run draws the ticked-row commands and `PageScript` can check them with `selection()`.
 - (t1123b-lookup-trap-chunk-future) **A second `@Inject` on `getChunkFuture` handing its result to `LookupTrap`** would cover lookups made off the main thread; only worth it if a missed caller ever turns up.
 - (t1123d-clamp-stall-distance) **Read the Mag Clamp's stall by the ships' distance, not their speed.** Why: against rock between the ships the pull's own push reads as a closing speed of about 0.025 blocks a second, over the 0.01 limit, so the clamp pays about 10 FE a tick for as long as it is on (measured 2026-11-23, `mag-clamp-stall-rock`); keeping the distance at the first look and calling it a stall when it has changed by under a few hundredths of a block after 20 looks would stop it, and a GameTest with two blocks of stone in the gap would show it. Changes what a player sees (a clamp that gives up); not built without a yes.
-- (n1123m-arrival-names-space) **Name the key in the Mech's arrival line, and put it where it is read in time.** "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat. A Mech arrives in free fall and has about seven seconds; the line now says "a Mech engages them first" in the middle of three rows of chat.
 - (n1123m-earthfall-alive) **Should a fatal fall count as Earthfall?** The milestone is "set foot in Ruined Earth", and the body that sets foot at 70 blocks a second dies doing it. Giving it at the first landing the body survives would make the milestone mean an arrival; keeping it as it is means a first death still opens the Earth designs.
 - (n1123l-bucket-no-room) **Say why a bucket does nothing on a part-full Spout or tank.** A line on the action bar when the click moves nothing, such as "No room for a whole bucket: 140 of 1,000 mB". The click already ends at the machine by design; it only lacks the words. Seen in the playtest's seventh leg at a Spout a pump had left at 140 mB.
 - (n1123l-ore-needs-size) **Say that some ores want a big rock.** Gold needs a rock 80 blocks wide, nickel and platinum 60, Void Alloy 200, and nothing in play says so: a player can prospect small Metallic rocks for gold for ever. One cheap place is the Ore Prospector's own lines ("the biggest rocks hold ores the small ones never do"); a fuller one is a line a design shows when it wants a metal the player has never held. It sits beside `n1123d-rock-kinds-afar` (Later), which is about telling a far rock's kind.
@@ -16842,6 +16841,34 @@ Not seen in a client: the edge's rule was not seen in a client; the test runs th
 **Where the world stands:** `vrstar1`, the Mech at 2.6 65 453.6 in a pit about five blocks across on sector 13's east edge, health 20, 16 Ashen Slag and 3 dirt in its pockets. Client stopped.
 
 **Known issues:** none new.
+
+## A Mech through the portal is told the key: "Hold Space to engage your thrusters" (2026-11-23, arrival-engage-line)
+**Asked by:** the owner's answer on the Running page, 2026-11-23, row `n1123m-arrival-names-space`: "Build it" (as recommended): "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat.
+
+**Why:** a Mech arrives over Ruined Earth in free fall and has seconds. The arrival line said "a Mech engages them first", named no key, and is three rows of chat (`playtest-earthfall`).
+
+**Built:** `earth/EngageHint`. As a walking body with no Landing Module comes through the portal, it is shown "Hold Space to engage your thrusters" (the jump key as bound) as a vanilla subtitle under an empty title, in the middle of the screen under the crosshair, in the title's default times (about five seconds). The long arrival line still goes to chat, after it. A Drone, which always flies there, is shown nothing, nor is a Mech with a Landing Module, which the module brings down.
+
+**Found on the way, and why it is a title and not the action bar:**
+- The HUD has said "FALLING: SPACE FOR THRUSTERS" in red, above the hotbar, for the whole of any Mech's fall since 2026-11-02 (`FlightHudLayer`). The row and the playtest note did not know it.
+- At the arrival that red line cannot be read: the long arrival line's rows of chat are drawn over the left half of it, and over the left half of the action bar too. My first build put the new line on the action bar, and a real crossing in the client showed "...ge your thrusters". So the line is a subtitle, which the chat does not reach.
+- That first build also repeated the line every two seconds while a Mech fell. With the red HUD line already there for every fall, the repeat was taken out again; nothing repeats.
+
+**Defaults taken alone (on the Running page, `n1123o-engage-title`):**
+- A title (subtitle), not the action bar, for the reason above.
+- The vanilla title's default times, as "Shield Up" uses: setting other times would change them for every later title.
+- The red HUD line stays where it is, half under the chat at the arrival. Moving it is the row's question.
+
+**Tests:** `UtilityModuleGameTests.anArrivingMechIsToldToEngageItsThrusters` (a Drone and a Mech with a Landing Module are sent no title packet; a Mech is sent the subtitle with the jump key as a keybind, then an empty title); `EngageHintTest` (who is told).
+
+Client look: a full Mech in survival, sent through a portal pane in deep space. On the far side "Hold Space to engage your thrusters" stood under the crosshair in white, whole, about 254 GUI px wide, clear of the chat, while the chat's rows covered the left half of the red line and of the action bar.
+
+**Known issues:** the red "FALLING" line is half under the chat at the arrival (row `n1123o-engage-title`). The known-issues line on the Mech's arrival is deleted: its other half, a body that presses nothing still dies and Earthfall is granted by that fall, is the owner's "Keep" on `n1123m-earthfall-alive`.
+
+- Closes: n1123m-arrival-names-space
+  - Closed idea, word for word: (n1123m-arrival-names-space) **Name the key in the Mech's arrival line, and put it where it is read in time.** "Hold Space to engage your thrusters" as the first words, on the action bar or as a title, with the long line after it in chat. A Mech arrives in free fall and has about seven seconds; the line now says "a Mech engages them first" in the middle of three rows of chat.
+
+Seen to fail: seven faults, seven caught (a Drone told; a Landing Module ignored; the check turned round; the title packet left out: "sent 1 title packets"; the key written as a word and not a keybind; and both halves of the pure rule in the unit test).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
