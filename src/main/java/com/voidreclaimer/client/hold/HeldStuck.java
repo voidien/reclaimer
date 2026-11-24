@@ -1,0 +1,84 @@
+package com.voidreclaimer.client.hold;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * A held body that stays where it is while its movement keys are pressed is told how to get away (the owner's answer of 2026-11-24,
+ * Running page row n1124d-mech-wedged-on-rock): "Held by the rock: Space lets go" on the action bar. In the replay of 2026-11-24 a
+ * Mech wedged in a slot of an asteroid stood still under W, A, S and D with nothing on screen to say why; the jump key lifted it off.
+ *
+ * <p>The watch is pure ({@link #step}): the feet in the frame's own coordinates, so a body carried by a moving ship counts as still.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class HeldStuck {
+    public static final String ROCK = "message.void_reclaimer.held.stuck_rock";
+    public static final String SHIP = "message.void_reclaimer.held.stuck_ship";
+    /** Ticks of pressed keys without a move before the line shows: three seconds. */
+    static final int AFTER = 60;
+    /** Ticks between showings while it goes on: the action bar keeps a line for three seconds, so it stays up without a gap. */
+    static final int AGAIN = 40;
+    /** Blocks from where the watch began within which the body has not moved: a walk covers it in a tick or two, a wedged body trembles by thousandths. */
+    static final double STILL = 0.05;
+
+    /** Where the body was when its keys went down or it last moved, and the ticks since. */
+    record Watch(Vec3 from, int ticks) {}
+
+    @Nullable
+    private static Watch watch;
+
+    private HeldStuck() {}
+
+    /**
+     * The watch after one more tick: none while no movement key is pressed or the body is not held ({@code feet} null), begun again
+     * from {@code feet} once the body is over {@link #STILL} from where the watch began, a tick older otherwise.
+     */
+    @Nullable
+    static Watch step(@Nullable Watch watch, boolean pressed, @Nullable Vec3 feet) {
+        if (!pressed || feet == null) {
+            return null;
+        }
+        if (watch == null || watch.from().distanceToSqr(feet) > STILL * STILL) {
+            return new Watch(feet, 0);
+        }
+        return new Watch(watch.from(), watch.ticks() + 1);
+    }
+
+    /** Whether the line is put up this tick: at {@link #AFTER} ticks and every {@link #AGAIN} after. */
+    static boolean says(@Nullable Watch watch) {
+        return watch != null && watch.ticks() >= AFTER && (watch.ticks() - AFTER) % AGAIN == 0;
+    }
+
+    /** The line's key: the world's own frame is a rock's, any other a ship's. */
+    static String key(Hold hold) {
+        return Holds.WORLD.equals(hold.ship) ? ROCK : SHIP;
+    }
+
+    @SubscribeEvent
+    static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) {
+            return;
+        }
+        LocalPlayer player = mc.player;
+        Hold hold = player == null || player.isPassenger() || player.isSpectator() ? null : Holds.of(player);
+        boolean pressed = player != null && !player.input.jumping
+                && (player.input.forwardImpulse != 0 || player.input.leftImpulse != 0);
+        watch = step(watch, pressed, hold == null ? null : hold.feet);
+        if (hold != null && says(watch)) {
+            mc.gui.setOverlayMessage(Component.translatable(key(hold), mc.options.keyJump.getTranslatedKeyMessage())
+                    .withStyle(ChatFormatting.GRAY), false);
+        }
+    }
+}
