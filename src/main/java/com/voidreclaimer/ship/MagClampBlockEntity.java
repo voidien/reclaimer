@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.station.SensorEnergy;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -43,8 +44,11 @@ public class MagClampBlockEntity extends BlockEntity {
 
     /** How far apart the points it tries along the line in front of its face are, in blocks. */
     private static final double REACH_STEP = 0.25;
-    /** A pull closing slower than this, in blocks a second, at {@link #STALL_LOOKS} looks in a row is going nowhere: it stops, and pays no more. */
-    private static final double STALL_SPEED = 0.01;
+    /**
+     * A pull that has brought the ships no nearer than this, in blocks, in {@link #STALL_LOOKS} looks in a row (five seconds: 0.01 blocks
+     * a second) is going nowhere: it stops, and pays no more.
+     */
+    private static final double STALL_GAIN = 0.05;
     private static final int STALL_LOOKS = 20;
     private static final String ENERGY = "energy";
 
@@ -68,10 +72,10 @@ public class MagClampBlockEntity extends BlockEntity {
     private volatile Aim aim;
     private final IEnergyStorage energy = new Energy();
     private int stored;
-    /** The ship it last pulled, and how many looks in a row the two closed at under {@link #STALL_SPEED}. Not saved. */
+    /** The ship it last pulled, and how far the two have come together over the looks since ({@link #STALL_GAIN}). Not saved. */
     @Nullable
     private UUID pulling;
-    private int slowLooks;
+    private MagClampPullMath.Progress progress = MagClampPullMath.Progress.NONE;
 
     public MagClampBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MAG_CLAMP.get(), pos, state);
@@ -186,7 +190,7 @@ public class MagClampBlockEntity extends BlockEntity {
         if (!on || clamp.isLocked()) {
             // Turned off, or holding: a pull that stalled may be tried again.
             clamp.pulling = null;
-            clamp.slowLooks = 0;
+            clamp.progress = MagClampPullMath.Progress.NONE;
         }
     }
 
@@ -280,7 +284,7 @@ public class MagClampBlockEntity extends BlockEntity {
                     // Another clamp of this ship holds it already: there is nothing to pull it in by.
                     return set(Status.NOTHING_THERE);
                 }
-                if (stalled(own, other, face, point)) {
+                if (stalled(own, other)) {
                     return set(Status.STALLED);
                 }
                 int left = SensorEnergy.afterUse(stored, Config.MAG_CLAMP_PULL_FE.get() * LOOK_TICKS);
@@ -299,26 +303,20 @@ public class MagClampBlockEntity extends BlockEntity {
     }
 
     /**
-     * Whether pulling {@code other} has gone nowhere: the two closed at under {@link #STALL_SPEED} at {@link #STALL_LOOKS} looks in a row
-     * (held by something stronger, or against rock between them). It stays so, paying nothing, until the clamp is turned off and on, or
-     * finds another ship.
+     * Whether pulling {@code other} has gone nowhere: the ships' distance (their centres of mass) has fallen less than {@link #STALL_GAIN}
+     * over {@link #STALL_LOOKS} looks in a row (held by something stronger, or against rock between them). It stays so, paying nothing,
+     * until the clamp is turned off and on, or finds another ship.
      */
-    private boolean stalled(ServerSubLevel own, ServerSubLevel other, Vec3 faceLocal, Vec3 point) {
+    private boolean stalled(ServerSubLevel own, ServerSubLevel other) {
         if (!other.getUniqueId().equals(pulling)) {
             pulling = other.getUniqueId();
-            slowLooks = 0;
+            progress = MagClampPullMath.Progress.NONE;
         }
-        if (slowLooks >= STALL_LOOKS) {
+        if (progress.stalled(STALL_LOOKS)) {
             return true;
         }
-        Vec3 face = own.logicalPose().transformPosition(faceLocal);
-        Vec3 between = point.subtract(face);
-        double distance = between.length();
-        double closing = distance > 1.0e-6
-                ? MagClampPullMath.closing(ShipPush.hullSpeed(own, face), ShipPush.hullSpeed(other, point), between.scale(1.0 / distance))
-                : Double.NaN;
-        slowLooks = closing < STALL_SPEED ? slowLooks + 1 : 0;
-        return slowLooks >= STALL_LOOKS;
+        progress = progress.look(ShipHistory.centreOfMass(own).distanceTo(ShipHistory.centreOfMass(other)), STALL_GAIN);
+        return progress.stalled(STALL_LOOKS);
     }
 
     /** The ship other than {@code own} with a solid block at {@code point}, in the world, or null. */

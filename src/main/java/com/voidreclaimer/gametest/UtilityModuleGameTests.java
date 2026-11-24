@@ -482,6 +482,52 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /**
+     * A Mech that arrives over Earth is shown the key that engages its thrusters, as a subtitle under an empty title (row
+     * n1123m-arrival-names-space). A Drone, which always flies there, is shown nothing, nor is a Mech that carries a Landing Module.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anArrivingMechIsToldToEngageItsThrusters(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        BlockPos pad = new BlockPos(96, 200, 8_600);
+        earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 300, 0.5);
+            player.teleportTo(earth, pad.getX() + 0.5, pad.getY() + 2.0, pad.getZ() + 0.5, 0f, 0f);
+            player.hasChangedDimension();
+            player.setOnGround(false);
+            java.util.List<net.minecraft.network.protocol.Packet<?>> shown = TestPlayers.recordPackets(player,
+                    net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket.class,
+                    net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket.class);
+
+            Bodies.store(player, Bodies.starter());
+            com.voidreclaimer.earth.EngageHint.tell(player);
+            helper.assertTrue(shown.isEmpty(), "a Drone arriving was told to engage thrusters it always flies on");
+
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+            Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(Bodies.view(player)), new ItemStack(ModItems.LANDING_MODULE.get())));
+            com.voidreclaimer.earth.EngageHint.tell(player);
+            helper.assertTrue(shown.isEmpty(), "a Mech with a Landing Module was told on arrival");
+
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+            com.voidreclaimer.earth.EngageHint.tell(player);
+            helper.assertTrue(shown.size() == 2, "a Mech arriving over Earth was sent " + shown.size() + " title packets, not the subtitle and its title");
+            helper.assertTrue(shown.get(0) instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket subtitle
+                    && subtitle.text().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                    && words.getKey().equals("title.void_reclaimer.engage.subtitle")
+                    && words.getArgs().length == 1 && words.getArgs()[0] instanceof net.minecraft.network.chat.Component key
+                    && key.getContents() instanceof net.minecraft.network.chat.contents.KeybindContents bound && bound.getName().equals("key.jump"),
+                    "the first packet was not the subtitle naming the jump key: " + shown.get(0));
+            // The title's packet is what starts the clock, so it comes second, and it is empty: the subtitle alone is read.
+            helper.assertTrue(shown.get(1) instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket title
+                    && title.text().getString().isEmpty(), "the second packet was not an empty title: " + shown.get(1));
+
+            earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, false);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** It takes a fall with no power, it says so at the portal, and a section worn right out takes it with it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aLandingModuleTakesTheFall(GameTestHelper helper) {

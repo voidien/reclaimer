@@ -3,6 +3,8 @@
 Offline: the real list (docs/art/assets.csv) and small made-up lists.
 Run: python3 tools/art/test_art_page.py
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -91,6 +93,29 @@ class RealList(unittest.TestCase):
         self.assertIn("' --asset ' + q(r.k)", text)
         for own in ("' --group '", "' --status placeholder --status missing'"):
             self.assertNotIn(own, text, 'a command built in the template cannot be checked: build it in art_page.commands')
+
+    def test_the_commands_typed_in_the_template_name_flags_the_tool_has_and_pick_what_they_say(self):
+        # The intro types one command by hand (not built by art_page.commands): its flags are the tool's own, and the page reads it as
+        # the rows still needing art (the line of docs/known-issues.md "the intro's typed command is untested", 2026-11-23).
+        with open(page.TEMPLATE) as f:
+            text = f.read()
+        typed = re.findall(r'<code>(python3 tools/art/rd_generate\.py[^<]*)</code>', text)
+        self.assertIn('python3 tools/art/rd_generate.py --status placeholder --dry-run', typed, 'the intro lost its typed command')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            rd.main(['--help'])
+        # The options list of the help (two spaces, then the flag), not the examples its description gives.
+        known = set(re.findall(r'^ {2}(?:-[a-zA-Z], )?(--[a-z][a-z0-9-]*)', out.getvalue(), re.M))
+        self.assertIn('--status', known, 'the help text was not read: ' + out.getvalue()[:200])
+        rows, _, _ = listing(fake('Blocks', 'stone', 'placeholder'), fake('Blocks', 'iron', 'missing (future)'),
+                             fake('Materials', 'dust', 'RD art (promoted)'))
+        for command in typed:
+            for flag in re.findall(r'--[a-z][a-z0-9-]*', command):
+                self.assertIn(flag, known, command + ' types a flag rd_generate does not have')
+            words = shlex.split(command)
+            self.assertEqual(['python3', 'tools/art/rd_generate.py'], words[:2])
+            if '--status' in words:
+                self.assertEqual({'stone'}, page.selection(rows, command), command + ' does not pick the rows still needing art')
 
     def test_a_wrong_command_stops_the_build(self):
         saved = page.ONLY_NEEDED
