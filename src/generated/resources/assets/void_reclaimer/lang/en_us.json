@@ -324,6 +324,8 @@
   "body.void_reclaimer.kind.utility": "Utility",
   "body.void_reclaimer.kind.utility.mark": "Ut",
   "body.void_reclaimer.missing": "%s sections missing",
+  "body.void_reclaimer.mount_click": "Click to list the modules that fit",
+  "body.void_reclaimer.mount_listed": "The modules that fit are listed below",
   "body.void_reclaimer.no_other_parts": "No other one in your inventory.",
   "body.void_reclaimer.no_parts": "Nothing matching in your inventory.",
   "body.void_reclaimer.overloaded": "Too heavy: slower, hungrier",
