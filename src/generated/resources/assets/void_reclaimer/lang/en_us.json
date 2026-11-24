@@ -464,6 +464,7 @@
   "commands.void_reclaimer.dust.get": "%s dust: %s",
   "commands.void_reclaimer.dust.locate": "Nearest %s cloud: center %s, radius %s, edge %s blocks away",
   "commands.void_reclaimer.dust.locate.none": "No dust cloud within %s blocks",
+  "commands.void_reclaimer.dust.locate.none_kind": "No %s cloud within %s blocks",
   "commands.void_reclaimer.dust.no_field": "There are no dust clouds here",
   "commands.void_reclaimer.dust.set": "Set %s's %s dust to %s",
   "commands.void_reclaimer.dust.unknown_kind": "Unknown dust kind: %s",

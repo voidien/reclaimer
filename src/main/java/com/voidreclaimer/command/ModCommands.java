@@ -1490,9 +1490,17 @@ public final class ModCommands {
                                                                 ResourceLocationArgument.getId(ctx, "kind"),
                                                                 FloatArgumentType.getFloat(ctx, "amount")))))))
                         .then(Commands.literal("locate")
-                                .executes(ctx -> locate(ctx.getSource(), DEFAULT_LOCATE_RANGE))
+                                .executes(ctx -> locate(ctx.getSource(), DEFAULT_LOCATE_RANGE, null))
                                 .then(Commands.argument("range", IntegerArgumentType.integer(1, 100_000))
-                                        .executes(ctx -> locate(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"))))))
+                                        .executes(ctx -> locate(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"), null)))
+                                // The nearest cloud of one kind, which the registry names: a number goes to the range above, a name here.
+                                .then(Commands.argument("kind", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                DustKinds.all(ctx.getSource().registryAccess()).stream().map(DustKinds.Entry::id), builder))
+                                        .executes(ctx -> locate(ctx.getSource(), DEFAULT_LOCATE_RANGE, ResourceLocationArgument.getId(ctx, "kind")))
+                                        .then(Commands.argument("range", IntegerArgumentType.integer(1, 100_000))
+                                                .executes(ctx -> locate(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"),
+                                                        ResourceLocationArgument.getId(ctx, "kind")))))))
                 .then(Commands.literal("asteroid")
                         .then(Commands.literal("locate")
                                 .executes(ctx -> locateAsteroid(ctx.getSource(), null))
@@ -2217,9 +2225,8 @@ public final class ModCommands {
     }
 
     private static int setDust(CommandSourceStack source, ServerPlayer player, ResourceLocation kindId, float amount) {
-        ResourceLocation kind = kindId.getNamespace().equals("minecraft") && DustKinds.get(source.registryAccess(), kindId) == null
-                ? VoidReclaimer.id(kindId.getPath()) : kindId;
-        if (DustKinds.get(source.registryAccess(), kind) == null) {
+        ResourceLocation kind = dustKind(source, kindId);
+        if (kind == null) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.dust.unknown_kind", kindId.toString()));
             return 0;
         }
@@ -2233,16 +2240,38 @@ public final class ModCommands {
         return Mth.floor(clamped);
     }
 
-    private static int locate(CommandSourceStack source, int range) {
+    /** A dust kind from what was typed: a bare name (no namespace) is ours, as {@code dust set} reads it; null when no such kind is registered. */
+    @javax.annotation.Nullable
+    private static ResourceLocation dustKind(CommandSourceStack source, ResourceLocation typed) {
+        ResourceLocation kind = typed.getNamespace().equals("minecraft") && DustKinds.get(source.registryAccess(), typed) == null
+                ? VoidReclaimer.id(typed.getPath()) : typed;
+        return DustKinds.get(source.registryAccess(), kind) == null ? null : kind;
+    }
+
+    /** {@code dust locate [kind] [range]}: the nearest cloud of any kind, or of the one kind {@code typedKind} names (null for any). */
+    private static int locate(CommandSourceStack source, int range, @javax.annotation.Nullable ResourceLocation typedKind) {
         DustField field = DustField.of(source.getLevel());
         if (field == null) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.dust.no_field"));
             return 0;
         }
+        ResourceLocation kind = null;
+        if (typedKind != null) {
+            kind = dustKind(source, typedKind);
+            if (kind == null) {
+                source.sendFailure(Component.translatable("commands.void_reclaimer.dust.unknown_kind", typedKind.toString()));
+                return 0;
+            }
+        }
         // As the dust is seen: near a black hole the field's own centre and distance are off by up to about three times.
-        Optional<DustField.Sighting> cloud = field.sight(source.getPosition(), range, false);
+        ResourceLocation wanted = kind;
+        Optional<DustField.Sighting> cloud = wanted == null
+                ? field.sight(source.getPosition(), range, false)
+                : field.sight(source.getPosition(), range, false, one -> one.kind().equals(wanted));
         if (cloud.isEmpty()) {
-            source.sendFailure(Component.translatable("commands.void_reclaimer.dust.locate.none", range));
+            source.sendFailure(wanted == null
+                    ? Component.translatable("commands.void_reclaimer.dust.locate.none", range)
+                    : Component.translatable("commands.void_reclaimer.dust.locate.none_kind", DustKinds.name(source.registryAccess(), wanted), range));
             return 0;
         }
         DustField.Sighting seen = cloud.get();
