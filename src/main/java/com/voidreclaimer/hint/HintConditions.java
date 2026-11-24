@@ -38,9 +38,11 @@ public final class HintConditions {
     public static final String HOLDS_FED_MACHINE = "holds_fed_machine";
     /** The inventory holds a machine that stops a belt while it is empty, an item of {@code #void_reclaimer:belt_holders} (n1123j-held-hint). */
     public static final String HOLDS_BELT_HOLDER = "holds_belt_holder";
+    /** The Dyson Sphere has its first truss module in orbit, whoever launched it: a Quantum Receiver starts to pay (n1123l-receiver-named-early). */
+    public static final String FIRST_TRUSS = "first_truss";
     /** Every built-in name, for tests that check the built-in hints name only these. */
     public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
-            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER);
+            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -56,6 +58,8 @@ public final class HintConditions {
         CONDITIONS.register(HOLDS_FED_MACHINE, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.FED_MACHINES));
         // A Deployer or a Spout is in the inventory: before the first belt line stands still under one that ran out.
         CONDITIONS.register(HOLDS_BELT_HOLDER, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.BELT_HOLDERS));
+        // One truss already gives a Receiver rotation; the sphere is the world's, so the card comes to everyone in it.
+        CONDITIONS.register(FIRST_TRUSS, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).trusses() >= 1);
     }
 
     private HintConditions() {}

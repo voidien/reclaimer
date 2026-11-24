@@ -253,6 +253,31 @@ public final class HintGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first truss module in orbit brings the {@code first_truss} hint, which names the Quantum Receiver (n1123l-receiver-named-early);
+     * a sphere of satellites alone does not. The sphere is put back in the same tick, so no other test sees it changed.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstTrussNamesTheReceiver(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 194_000.5, 80, 160.5);
+        ResourceLocation hint = VoidReclaimer.id("first_truss");
+        var server = helper.getLevel().getServer();
+        var before = com.voidreclaimer.dyson.DysonSphereData.of(server);
+        try {
+            onlyLeave(player, hint);
+            com.voidreclaimer.dyson.Dyson.set(server, before.withSatellites(40).withTrusses(0));
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "satellites alone brought " + Hints.showing(player));
+            com.voidreclaimer.dyson.Dyson.set(server, before.withSatellites(40).withTrusses(1));
+            Hints.check(player);
+            helper.assertTrue(hint.equals(Hints.showing(player).id()), "the first truss did not bring the hint: " + Hints.showing(player));
+            helper.assertTrue(Hints.data(player).has(hint), "the hint was not remembered");
+        } finally {
+            com.voidreclaimer.dyson.Dyson.set(server, before);
+        }
+        helper.succeed();
+    }
+
     /** Marks every hint seen but {@code ids}, and ends any card on show. */
     private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
         Set<ResourceLocation> seen = new LinkedHashSet<>();
