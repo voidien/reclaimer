@@ -128,6 +128,10 @@ public final class MilestoneProgress {
         if (criterion instanceof MilestoneCriteria.DysonTier tier) {
             return new Part(share(context.dysonTier(), tier.tier()), key("dyson", Math.min(context.dysonTier(), tier.tier()), tier.tier()));
         }
+        if (criterion instanceof MilestoneCriteria.DysonTrusses trusses) {
+            long launched = Math.min(context.dysonTrusses(), trusses.count());
+            return new Part(share(launched, trusses.count()), key(trusses.count() == 1 ? "trusses_one" : "trusses", launched, trusses.count()));
+        }
         if (criterion instanceof MilestoneCriteria.ItemsMade made) {
             List<ResourceLocation> missing = made.items().stream().filter(id -> !context.itemsMade().contains(id)).toList();
             int have = made.items().size() - missing.size();

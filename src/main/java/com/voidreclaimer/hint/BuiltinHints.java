@@ -27,7 +27,6 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> HANDS_FULL = key("hands_full");
     public static final ResourceKey<Hint> FEEDING = key("feeding");
     public static final ResourceKey<Hint> BELT_HOLD = key("belt_hold");
-    public static final ResourceKey<Hint> FIRST_TRUSS = key("first_truss");
     public static final ResourceKey<Hint> IN_CLOUD = key("in_cloud");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
@@ -67,9 +66,6 @@ public final class BuiltinHints {
         // truss line of the playtest of 2026-11-23 stood still three times this way, and it happens the moment a station uses its last item.
         // After the feeding hint, which the same machines bring.
         map.put(BELT_HOLD, new Hint(id(HintConditions.HOLDS_BELT_HOLDER), Optional.empty(), Optional.empty(), 90, Hint.DEFAULT_SECONDS));
-        // The first truss in orbit (n1123l-receiver-named-early): a Quantum Receiver already turns it into 131 SU at 128 RPM, and nothing
-        // named the Receiver before tier 3's log, which speaks of the Titan. In the playtest it was made only after the shell closed.
-        map.put(FIRST_TRUSS, new Hint(id(HintConditions.FIRST_TRUSS), Optional.empty(), Optional.empty(), 100, Hint.DEFAULT_SECONDS));
         return map;
     }
 

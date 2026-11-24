@@ -25,6 +25,7 @@ public final class MilestoneCriteria {
         TYPES.register("blocks_placed", () -> BlocksPlaced.CODEC);
         TYPES.register("dust_full", () -> DustFull.CODEC);
         TYPES.register("dyson_tier", () -> DysonTier.CODEC);
+        TYPES.register("dyson_trusses", () -> DysonTrusses.CODEC);
         TYPES.register("items_made", () -> ItemsMade.CODEC);
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
@@ -302,6 +303,26 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<DustFull> codec() {
+            return CODEC;
+        }
+    }
+
+    /**
+     * At least {@code count} Dyson Shell Truss Modules have been launched, for everyone in the world: the first truss is a milestone of
+     * its own (the owner's answer of 2026-11-24, Running page row n1123o-receiver-card), between the tiers, which count in fifties.
+     */
+    public record DysonTrusses(int count) implements MilestoneCriterion {
+        public static final MapCodec<DysonTrusses> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ExtraCodecs.POSITIVE_INT.fieldOf("count").forGetter(DysonTrusses::count)
+        ).apply(instance, DysonTrusses::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.dysonTrusses() >= count;
+        }
+
+        @Override
+        public MapCodec<DysonTrusses> codec() {
             return CODEC;
         }
     }

@@ -54,6 +54,33 @@ public final class DysonGameTests {
         }
     }
 
+    /**
+     * The first truss in orbit is a milestone of its own, with a log that names the Quantum Receiver (the owner's answer of 2026-11-24,
+     * n1123o-receiver-card): not before tier 2, not for satellites, and at the launch of one truss, where no tier changes.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstTrussIsAMilestoneAfterTierTwo(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DysonSphereData saved = DysonSphereData.of(server);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_000.5, 80, 320.5);
+        try {
+            Dyson.set(server, new DysonSphereData(0, 0, 0, 0));
+            Replicator.checkMilestones(player);
+            Dyson.launchSatellites(server, 51);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.DYSON_TIER_2), "tier 2 not reached");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.FIRST_TRUSS), "the first truss milestone came with satellites alone");
+            int tier = DysonSphereData.of(server).tier();
+            Dyson.launchTrusses(server, 1);
+            helper.assertTrue(DysonSphereData.of(server).tier() == tier, "one truss changed the tier, so this proves nothing");
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.FIRST_TRUSS), "one truss launched after tier 2 did not reach the milestone");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.DYSON_TIER_3), "tier 3 with one truss");
+            helper.succeed();
+        } finally {
+            Dyson.set(server, saved);
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void everyDimensionSeesTheSameSphere(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
