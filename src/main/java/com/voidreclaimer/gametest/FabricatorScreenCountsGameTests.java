@@ -62,4 +62,42 @@ public class FabricatorScreenCountsGameTests {
         TestPlayers.remove(player);
         helper.succeed();
     }
+
+    /**
+     * A flying body holding its thrust-down key (Shift) sets a block in hand against a Fabricator; without the key the same use opens
+     * the Fabricator and sets nothing (the owner's answer of 2026-11-24, n1124f-fabricator-sneak-place). The client clears vanilla's
+     * sneak in flight, so the server goes by the flight input.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFlyingBodyHoldingThrustDownSetsABlockAgainstAFabricator(GameTestHelper helper) {
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(600_900, 80, 8);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos.north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5);
+            var north = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -0.5),
+                    net.minecraft.core.Direction.NORTH, pos, false);
+            try {
+                ItemStack stone = new ItemStack(Items.STONE, 2);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stone);
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                player.gameMode.useItemOn(player, level, stone, net.minecraft.world.InteractionHand.MAIN_HAND, north);
+                helper.assertTrue(level.getBlockState(pos.north()).isAir(), "with no key held the use set " + level.getBlockState(pos.north()));
+                player.closeContainer();
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT,
+                        com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true));
+                player.gameMode.useItemOn(player, level, stone, net.minecraft.world.InteractionHand.MAIN_HAND, north);
+                helper.assertTrue(level.getBlockState(pos.north()).is(net.minecraft.world.level.block.Blocks.STONE),
+                        "thrust down held, the stone was not set against the Fabricator: " + level.getBlockState(pos.north()));
+                helper.assertTrue(stone.getCount() == 1, "the stone set was not taken from the hand: " + stone.getCount());
+            } finally {
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                level.setBlock(pos.north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
 }
