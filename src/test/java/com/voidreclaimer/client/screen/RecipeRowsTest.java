@@ -177,4 +177,20 @@ class RecipeRowsTest {
         assertFalse(RecipeRows.cancelTooSoon(1_000, 1_000 + RecipeRows.CANCEL_GAP_MS), "a cancel after the gap was dropped");
         assertFalse(RecipeRows.cancelTooSoon(1_000, 900), "a clock that went back held cancels off");
     }
+
+    /** A searched Fabricator list puts a whole-word match first: "press" finds the Mechanical Press before five Pressure Plates. */
+    @Test
+    void aWholeWordMatchRanksFirst() {
+        assertEquals(0, RecipeRows.searchRank("mechanical press", "press"), "the press is not a whole-word match for press");
+        assertEquals(1, RecipeRows.searchRank("oak pressure plate", "press"), "a pressure plate ranks with the press");
+        assertEquals(0, RecipeRows.searchRank("press", "press"), "the whole name is not a whole-word match");
+        assertEquals(0, RecipeRows.searchRank("andesite alloy", "andesite alloy"), "two words typed are not matched whole");
+        assertEquals(0, RecipeRows.searchRank("micro-alloy sheet", "alloy"), "a word after a hyphen is not whole");
+        assertEquals(0, RecipeRows.searchRank("compressor press", "press"), "a later whole word was missed after a part-word match");
+        assertEquals(1, RecipeRows.searchRank("mechanical press", "pres"), "part of a word ranks as a whole word");
+        assertEquals(1, RecipeRows.searchRank("mechanical press", ""), "an empty search ranks rows apart");
+        List<String> names = new java.util.ArrayList<>(List.of("oak pressure plate", "mechanical press", "birch pressure plate"));
+        names.sort(java.util.Comparator.<String>comparingInt(name -> RecipeRows.searchRank(name, "press")).thenComparing(name -> name));
+        assertEquals(List.of("mechanical press", "birch pressure plate", "oak pressure plate"), names);
+    }
 }
