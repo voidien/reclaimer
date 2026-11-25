@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * The Heater: Create's Basin heat without a Blaze, which needs the locked Nether (the owner's answer of 2026-11-02). It carries Create's
  * own {@link BlazeBurnerBlock#HEAT_LEVEL}, which a Basin above reads, so Create treats it as a Burner. Fuel by hand, funnel or hopper;
- * power through any Forge Energy cable. Right-click reads it. See {@link HeaterBlockEntity}.
+ * power through any Forge Energy cable. Right-click reads it, unless a block is in hand: that is set against it. See {@link HeaterBlockEntity}.
  */
 public class HeaterBlock extends BaseEntityBlock {
     public static final MapCodec<HeaterBlock> CODEC = simpleCodec(HeaterBlock::new);
@@ -101,8 +102,16 @@ public class HeaterBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
+    /**
+     * An empty hand, or anything that is not a block, reads the Heater. A block in hand is set against it as against any plain block
+     * (the owner's answer of 2026-11-25, n1124f-heater-place-against): Shift is the down thruster in flight, so a player has no
+     * sneaking use to fall back on, and a fan's Depot or a Basin's frame could not be built on a Heater.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.getMainHandItem().getItem() instanceof BlockItem) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HeaterBlockEntity heater) {
             player.displayClientMessage(heater.readout(), true);
         }

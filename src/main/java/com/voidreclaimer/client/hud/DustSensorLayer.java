@@ -100,13 +100,15 @@ public final class DustSensorLayer {
         SensorEchoPayload echo = ClientSensorController.echo();
         if (echo != null) {
             int alpha = Mth.clamp((int) (ClientSensorController.echoFade() * 255), 8, 255);
+            // A rock on the heading dims the mark and its words (EchoRock), so the player flies round it: the fade alone runs only in its last two seconds.
+            int shown = Mth.clamp((int) (alpha * ClientSensorController.echoClearness()), 8, 255);
             if (echo.strength() == SensorPulse.Strength.NONE) {
                 graphics.drawCenteredString(font, Component.translatable("hud.void_reclaimer.sensor.echo.none"),
                         width / 2, height / 2 + 20, (alpha << 24) | 0x8899AA);
             } else {
                 Component label = EchoWords.label(echo.strength(), echo.kind().map(kind -> DustKinds.name(player.registryAccess(), kind)).orElse(null));
                 int mark = echo.kind().map(kind -> DustKinds.color(player.registryAccess(), kind) & 0xFFFFFF).orElse(ECHO_COLOUR);
-                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | mark, (alpha << 24) | ECHO_COLOUR);
+                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (shown << 24) | mark, (shown << 24) | ECHO_COLOUR);
             }
         }
     }
