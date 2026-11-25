@@ -71,4 +71,12 @@ class HeldStuckTest {
         }
         assertTrue(said, "a thousandth of a block each way is not a move");
     }
+
+    @Test
+    void withTheSwitchOffTheLineNamesTheSwitchNotSpace() {
+        assertEquals(HeldStuck.ROCK, HeldStuck.key(true, false));
+        assertEquals(HeldStuck.SHIP, HeldStuck.key(false, false));
+        assertEquals(HeldStuck.ROCK_OFF, HeldStuck.key(true, true));
+        assertEquals(HeldStuck.SHIP_OFF, HeldStuck.key(false, true));
+    }
 }
