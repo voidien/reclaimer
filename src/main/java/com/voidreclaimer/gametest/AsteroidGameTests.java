@@ -320,6 +320,38 @@ public final class AsteroidGameTests {
         });
     }
 
+    /**
+     * A powered Harvester is the right tool for a block that wants a pickaxe: a Basin it breaks comes back as an item (replay of 2026-11-24,
+     * finding 24: a Basin broken with the Harvester picked dropped nothing). With an item in the hand the tool module is not the active
+     * tool, and the hand decides as in vanilla; a body with no digging tool gets nothing either.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterIsTheRightToolForAMachinesDrops(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            ServerPlayer player = rock.player();
+            net.minecraft.server.level.ServerLevel level = player.serverLevel();
+            BlockState basin = com.simibubi.create.AllBlocks.BASIN.getDefaultState();
+            helper.assertTrue(basin.requiresCorrectToolForDrops(), "a Basin no longer wants a tool for its drops: pick another block for this test");
+            level.setBlock(rock.pos(), basin, 3);
+            helper.assertTrue(player.hasCorrectToolForDrops(basin, level, rock.pos()), "a Basin broken with the Harvester picked would drop nothing");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+            helper.assertFalse(player.hasCorrectToolForDrops(basin, level, rock.pos()), "a stick in the hand harvested a Basin");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.setBlock(rock.pos(), Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aBodyWithNoDiggingToolGetsNoDropsFromAMachine(GameTestHelper helper) {
+        withRock(helper, ItemStack.EMPTY, rock -> {
+            ServerPlayer player = rock.player();
+            BlockState basin = com.simibubi.create.AllBlocks.BASIN.getDefaultState();
+            helper.assertFalse(player.hasCorrectToolForDrops(basin, player.serverLevel(), rock.pos()), "bare hands harvested a Basin");
+            helper.succeed();
+        });
+    }
+
     /** Rich rock gives its multiple, and of its own kind. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void richRockGivesMoreDust(GameTestHelper helper) {

@@ -1,0 +1,11 @@
+## harvester-right-tool: a machine broken with the Harvester comes back as its item (2026-11-24)
+- **What a player met (replay of `vrfirst6`, fourteenth sitting, finding 24):** to put a Depot where the Basin stood under the first press, the Matter Harvester was held on the Basin. It broke after 8 s and nothing came back: no item in the pack, none hanging, no dust. A Basin is 5 Andesite Alloy, 10 andesite, two trips into a rock. Finding 21 of the same replay (the Harvester held 10 s on an Andesite Casing "does nothing") is the same rule seen from its slow side.
+- **Why:** Create's Basin, Depot and Mechanical Press are stone to the game and want a pickaxe for their drops. A body mines with a tool module and an empty hand, so to vanilla it mined them bare-handed: slowly, and with no drop.
+- **The change (`asteroid/Drilling.onHarvestCheck`):** a powered Mechanical Drill, Mining Laser or Matter Harvester, the active tool (so the hand is empty), is the right tool for any block's drops. The block breaks at a right tool's pace and drops its item. An item in the hand decides for itself as before; a body with no digging tool, or one in low power, still gets nothing from such a block; a turtle's or deployer's fake player is not touched. Asteroid rock, ore and rich rock go by their own rule as before.
+- **Tests:** `AsteroidGameTests.aHarvesterIsTheRightToolForAMachinesDrops` (a Basin is harvestable with the Harvester picked, not with a stick in the hand) and `aBodyWithNoDiggingToolGetsNoDropsFromAMachine` (the control).
+- Design doc: `docs/design/machines-and-materials.md`, "Mining".
+
+Seen to fail: with `event.setCanHarvest(true)` removed, `aHarvesterIsTheRightToolForAMachinesDrops` fails with "a Basin broken with the Harvester picked would drop nothing".
+
+## Decisions pending (for the owner)
+- **(n1124f-harvester-right-tool) A powered digging tool is the right tool for any block's drops (default taken alone, 2026-11-24, built).** Before: a body broke a Basin, Depot or press bare-handed and it dropped nothing. Now the Drill, Laser and Harvester all count as the right tool, for every block. Keep, or narrow it (only the Harvester; only blocks that want a pickaxe or an axe), or go back.

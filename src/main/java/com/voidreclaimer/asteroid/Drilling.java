@@ -34,6 +34,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * ore and rich rock, which it grinds to dust as they do.
  * The laser does it from further off, slower and for more energy.
  * A fake player (a turtle's) digs with the tool module in its hand, and the rock comes out whole.
+ * A powered digging tool is also the right tool for any block's drops ({@link #onHarvestCheck}): a body has no pickaxe hand, and a
+ * Basin broken with the Harvester picked dropped nothing.
  * Creative players break anything. The speed rule runs on both sides so the client doesn't even start digging; the
  * break rule is the server's own check.
  */
@@ -85,6 +87,19 @@ public final class Drilling {
         Player player = event.getEntity();
         if (event.getState().is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) && !player.isCreative() && !canDig(player)) {
             event.setNewSpeed(0f);
+        }
+    }
+
+    /**
+     * A powered drill, laser or Harvester counts as the right tool for a block's drops, so a machine that wants a pickaxe (Create's Basin,
+     * Depot and press are stone to the game) comes back as its item when the body breaks it, and breaks at the pace of a right tool. Before,
+     * the Harvester's empty hand broke a Basin slowly and it dropped nothing (replay of 2026-11-24, finding 24). An item in the hand still
+     * decides for itself: the tool module is the active one only with the hand empty ({@link Modules#activeType}).
+     */
+    @SubscribeEvent
+    static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
+        if (!event.canHarvest() && !(event.getEntity() instanceof FakePlayer) && canDig(event.getEntity())) {
+            event.setCanHarvest(true);
         }
     }
 
