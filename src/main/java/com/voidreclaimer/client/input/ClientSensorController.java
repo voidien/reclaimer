@@ -5,6 +5,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dust.EchoRock;
 import com.voidreclaimer.dust.SensorPulse;
 import com.voidreclaimer.network.SensorEchoPayload;
 import com.voidreclaimer.network.SensorPulsePayload;
@@ -40,6 +41,8 @@ public final class ClientSensorController {
     private static int echoAge;
     /** How long the echo on screen stays, set as it arrives ({@link EchoTiming#displayTicks}). */
     private static int echoTicks = EchoTiming.MIN_DISPLAY_TICKS;
+    /** Whether a rock lies on the echo's heading, read each tick ({@link EchoRock}): its mark is drawn dimmer then. */
+    private static boolean echoRockBetween;
     @Nullable
     private static DustCloud humTarget;
     private static float signal;
@@ -59,6 +62,7 @@ public final class ClientSensorController {
     public static void onEcho(SensorEchoPayload payload) {
         echo = payload;
         echoAge = 0;
+        echoRockBetween = false;
         echoTicks = EchoTiming.displayTicks(Config.PULSE_COOLDOWN_SECONDS.get());
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && payload.strength() != SensorPulse.Strength.NONE) {
@@ -76,6 +80,11 @@ public final class ClientSensorController {
     /** 0..1 fade of the current echo marker. */
     public static float echoFade() {
         return echo == null ? 0f : EchoTiming.fade(echoAge, echoTicks);
+    }
+
+    /** 0..1 brightness of the current echo marker's colour for the rock on its heading: dimmed when one lies between ({@link EchoRock#brightness}). */
+    public static float echoClearness() {
+        return EchoRock.brightness(echoRockBetween);
     }
 
     /** Current hum signal 0..1 (0 when inside a cloud or out of range). The bare Drone hears it too; only a Dust Sensor draws the bar. */
@@ -107,6 +116,7 @@ public final class ClientSensorController {
         if (echo != null && ++echoAge >= echoTicks) {
             echo = null;
         }
+        echoRockBetween = echo != null && EchoRock.between(player.level(), player.getEyePosition(), echo.direction(), echo.strength(), Config.PULSE_RANGE.get());
         updateHum(mc, player);
     }
 

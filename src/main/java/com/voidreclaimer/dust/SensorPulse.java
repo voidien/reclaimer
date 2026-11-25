@@ -47,12 +47,27 @@ public final class SensorPulse {
     public enum Strength {
         NONE, FAINT, MODERATE, STRONG;
 
+        /** A cloud under this fraction of the pulse's range answers STRONG. */
+        private static final double STRONG_UNDER = 0.25;
+        /** A cloud under this fraction answers MODERATE, and one beyond it FAINT. */
+        private static final double MODERATE_UNDER = 0.6;
+
         static Strength forDistance(double distance, double range) {
             double fraction = distance / range;
-            if (fraction < 0.25) {
+            if (fraction < STRONG_UNDER) {
                 return STRONG;
             }
-            return fraction < 0.6 ? MODERATE : FAINT;
+            return fraction < MODERATE_UNDER ? MODERATE : FAINT;
+        }
+
+        /** The farthest a cloud can be and still answer with this strength, for a pulse of {@code range} blocks (none answers nothing: 0). */
+        public double farthest(double range) {
+            return switch (this) {
+                case NONE -> 0.0;
+                case STRONG -> STRONG_UNDER * range;
+                case MODERATE -> MODERATE_UNDER * range;
+                case FAINT -> range;
+            };
         }
     }
 
