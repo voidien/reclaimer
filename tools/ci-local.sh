@@ -7,7 +7,9 @@
 #
 #   tools/ci-local.sh [--no-restart] [COMMIT]     COMMIT is origin/main by default; --no-restart skips the main restart tests
 #
-# The restart tests are three quarters of the run (55 of them, about 40 s each), so they run in two lanes side by side where
+# The restart tests are three quarters of the run (55 of them, about 40 s each), so the 14 whose first half ends normally run as one
+# pair of servers for each suite (tools/restart-batch.sh, the list tools/restart-batch.txt: about 45 s for the 10 main ones), and they
+# run in two lanes side by side where
 # tools/test-slots.sh says there is room: lane 1 in the reclaimer-ci worktree, lane 2 in reclaimer-ci2, which the run makes on its
 # first need. Each lane has its own build/ and run/: two runs in one checkout share a world, a lock and the run-config files in
 # build/moddev. tools/ci-lanes.sh splits the tests. VR_CI_LANES=1 runs them in a row, as before; VR_CI_LANES=3 uses a third
@@ -55,7 +57,7 @@ step() { # name command...   runs in the current directory, which is the worktre
         echo "ok    $name $((SECONDS - at))s"
     else
         out="FAIL  $name $((SECONDS - at))s, see $PWD/build/ci-$name.log"
-        detail=$(grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5)
+        detail=$(grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed|^restart-batch" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5)
         [ -z "$detail" ] || out+=$'\n'$detail
         echo "$out"
         failed=1
@@ -87,12 +89,14 @@ restart_lane() { # lane
     local lane=$1 suite name rc=0
     cd "$(lane_dir "$lane")" || return 1
     while read -r suite name; do
-        if [ "$suite" = aero ]; then
+        if [ "$suite" = batch ]; then
+            step "restart-batch-$name" tools/restart-batch.sh "$name" || rc=1
+        elif [ "$suite" = aero ]; then
             step "aero-restart-$name" tools/restart-test.sh aero "$name" || rc=1
         else
             step "restart-$name" tools/restart-test.sh main "$name" || rc=1
         fi
-    done < <("$here/tools/ci-lanes.sh" "${aero_only[@]}" "$lanes" "$lane" "$workflow")
+    done < <("$here/tools/ci-lanes.sh" "${aero_only[@]}" "${batch[@]}" "$lanes" "$lane" "$workflow")
     return $rc
 }
 
@@ -157,8 +161,13 @@ step bench tools/bench.sh && grep -a '^bench' build/ci-bench.log | sed 's/^/    
 workflow=$ci/.github/workflows/build.yml
 aero_only=()
 [ "$restart" = 1 ] || { aero_only=(--aero-only); echo "skip  main restart tests (--no-restart)"; }
-plan=$("$here/tools/ci-lanes.sh" "${aero_only[@]}" 1 1 "$workflow")
-if [ "$restart" = 1 ] && ! grep -q '^main ' <<< "$plan"; then
+# The ones that end normally run as one pair of servers a suite (tools/restart-batch.sh), the rest one pair each. A commit from before
+# tools/restart-batch.txt has no batch, and all of them run one pair each, as then.
+batch=()
+[ ! -r "$ci/tools/restart-batch.txt" ] || batch=(--batch "$ci/tools/restart-batch.txt")
+plan=$("$here/tools/ci-lanes.sh" "${aero_only[@]}" "${batch[@]}" 1 1 "$workflow")
+tests=$("$here/tools/ci-lanes.sh" "${aero_only[@]}" 1 1 "$workflow" | grep -c .)
+if [ "$restart" = 1 ] && ! grep -qE '^(main |batch main$)' <<< "$plan"; then
     echo "FAIL  restart: no main restart tests found in .github/workflows/build.yml"
     failed=1
     failed_steps+=" restart"
@@ -172,7 +181,7 @@ done
 restart_lane 1 || failed=1
 # A lane beside the first runs in a subshell, so its failed steps are named in its own output, not here.
 for pid in "${lane_pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" (a restart test in another lane)"; }; done
-echo "      $(grep -c . <<< "$plan") restart tests in $lanes lane(s): $((SECONDS - restart_at))s"
+echo "      $tests restart tests in $lanes lane(s), $(grep -c . <<< "$plan") steps: $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
 verdict=$([ "$failed" = 0 ] && echo green || echo red)
 note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope${failed_steps:+; failed:$failed_steps}"

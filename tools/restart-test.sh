@@ -5,11 +5,15 @@
 #
 #   tools/restart-test.sh main aCrashKeepsOnlyWhatWasSaved
 #   tools/restart-test.sh aero aHeldShipLoadsItself
+#
+# The ones whose first half ends normally also run together, as one pair of servers (tools/restart-batch.sh). VR_GAMETEST names the
+# script it calls instead of tools/gametest.sh, for tools/test_restart_batch.sh.
 set -u
 cd "$(dirname "$0")/.."
 suite=${1:?main or aero}
 name=${2:?the test name, without BeforeRestart}
 log=build/gametest-$suite.log
+gametest=${VR_GAMETEST:-tools/gametest.sh}
 
 # Each run starts from a fresh world: what a failed run leaves behind, such as forced chunks and entities, would decide the next
 # one. Takes the world's lock first, so a run in progress keeps its world.
@@ -22,7 +26,7 @@ mkdir -p build
 (flock 9; rm -rf "$dir/world") 9>"build/gametest-$suite.lock"
 
 echo "== ${name}BeforeRestart"
-tools/gametest.sh "$suite" "${name}BeforeRestart"
+"$gametest" "$suite" "${name}BeforeRestart"
 first=$?
 if grep -aq "VR_RESTART_CRASHED" "$log"; then
     echo "the server crashed on purpose"
@@ -31,7 +35,7 @@ elif [ "$first" -ne 0 ]; then
     exit 1
 fi
 echo "== ${name}AfterRestart"
-VR_KEEP_WORLD=1 tools/gametest.sh "$suite" "${name}AfterRestart"
+VR_KEEP_WORLD=1 "$gametest" "$suite" "${name}AfterRestart"
 second=$?
 # The world goes afterwards too, so the next plain run starts fresh: a restart test saves its chunks for real, and one whose second
 # half failed before its cleanup left a pulsing Spire on disk that held its sector against a whole verify run (2026-11-11).

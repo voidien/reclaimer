@@ -96,8 +96,11 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_warm_weight)'; then
     run warm-weight bash tools/test_warm_weight.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local)'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
     run ci-lanes bash tools/test_ci_lanes.sh
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(restart-batch|test_restart_batch|restart-test)'; then
+    run restart-batch bash tools/test_restart_batch.sh
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
     run fault python3 tools/test_fault.py
