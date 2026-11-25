@@ -189,6 +189,106 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos KEPT_SPOT = new BlockPos(232_000, 80, 8);
+    private static final List<String> KEPT_ITEMS = List.of("minecraft:stick", "minecraft:diamond", "gone_mod:part", "minecraft:iron_pickaxe");
+
+    /**
+     * The blocks that keep a stack they can't read (an item from a gone mod, a known item with a gone mod's component) keep it as saved
+     * through a real stop and start, not only a {@code saveCustomOnly} round trip ({@code KeptItemsGameTests}): the disk is read by the
+     * chunk's own save and load, and a stack written there in some other shape would be dropped without a word. Six holders, one chunk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aKeptItemThatCantBeReadOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, KEPT_SPOT.east(5), 5, () -> {
+            var registries = space.registryAccess();
+            var core = KeptItemsGameTests.plainSaved(registries);
+            var far = new net.minecraft.nbt.ListTag();
+            far.add(KeptItemsGameTests.moreEntry(300, KeptItemsGameTests.gone("gone_mod:far")));
+            core.put("more_items", far);
+            keep(space, KEPT_SPOT, ModBlocks.STATION_CORE.get(), core);
+            keep(space, KEPT_SPOT.east(2), ModBlocks.RELIC_LOCKER.get(), KeptItemsGameTests.plainSaved(registries));
+            keep(space, KEPT_SPOT.east(4), ModBlocks.CARGO_RAILGUN.get(), KeptItemsGameTests.plainSaved(registries));
+            var relay = new net.minecraft.nbt.CompoundTag();
+            relay.put("ion_shield", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND).save(registries));
+            var shields = new net.minecraft.nbt.ListTag();
+            shields.add(KeptItemsGameTests.goneComponent("minecraft:iron_ingot"));
+            relay.put("kept_ion_shields", shields);
+            keep(space, KEPT_SPOT.east(6), ModBlocks.RELAY.get(), relay);
+            var printer = new net.minecraft.nbt.CompoundTag();
+            printer.put("schematic", KeptItemsGameTests.goneComponent("create:schematic"));
+            keep(space, KEPT_SPOT.east(8), ModBlocks.BLUEPRINT_PRINTER.get(), printer);
+            var cells = new net.minecraft.nbt.ListTag();
+            cells.add(KeptItemsGameTests.slotted(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS).save(registries), 1));
+            cells.add(KeptItemsGameTests.slotted(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS).save(registries), 4));
+            cells.add(KeptItemsGameTests.slotted(KeptItemsGameTests.gone("gone_mod:ghost"), 7));
+            var pattern = new net.minecraft.nbt.CompoundTag();
+            pattern.put("Items", cells);
+            var fabricator = new net.minecraft.nbt.CompoundTag();
+            fabricator.put("pattern", pattern);
+            keep(space, KEPT_SPOT.east(10), ModBlocks.FABRICATOR.get(), fabricator);
+            helper.succeed();
+        });
+    }
+
+    private static void keep(ServerLevel space, BlockPos at, net.minecraft.world.level.block.Block block, net.minecraft.nbt.CompoundTag saved) {
+        space.setBlock(at, block.defaultBlockState(), 3);
+        var be = space.getBlockEntity(at);
+        be.loadCustomOnly(saved, space.registryAccess());
+        be.setChanged();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aKeptItemThatCantBeReadOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new ChunkPos(KEPT_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        var registries = space.registryAccess();
+        var tag = net.minecraft.nbt.Tag.TAG_COMPOUND;
+        List<String> problems = new java.util.ArrayList<>();
+        String[] holders = {"Station Core", "Relic Locker", "Cargo Railgun"};
+        for (int i = 0; i < holders.length; i++) {
+            BlockPos at = KEPT_SPOT.east(2 * i);
+            var be = space.getChunk(at).getBlockEntity(at);
+            var items = be == null ? new net.minecraft.nbt.ListTag() : be.saveCustomOnly(registries).getList("Items", tag);
+            if (!KeptItemsGameTests.ids(items, entry -> entry).equals(KEPT_ITEMS) || !items.getCompound(3).getCompound("components").contains("gone_mod:affix")
+                    || items.getCompound(2).getByte("Slot") != 1) {
+                problems.add(holders[i] + " came back holding " + items);
+            }
+        }
+        var core = space.getChunk(KEPT_SPOT).getBlockEntity(KEPT_SPOT);
+        var far = core == null ? new net.minecraft.nbt.ListTag() : core.saveCustomOnly(registries).getList("more_items", tag);
+        if (!KeptItemsGameTests.ids(far, entry -> entry.getCompound("item")).equals(List.of("gone_mod:far")) || far.getCompound(0).getInt("slot") != 300) {
+            problems.add("the Station Core's far slots came back as " + far);
+        }
+        var relay = space.getChunk(KEPT_SPOT.east(6)).getBlockEntity(KEPT_SPOT.east(6));
+        var relaySaved = relay == null ? new net.minecraft.nbt.CompoundTag() : relay.saveCustomOnly(registries);
+        var shields = relaySaved.getList("kept_ion_shields", tag);
+        if (!relaySaved.getCompound("ion_shield").getString("id").equals("minecraft:diamond")
+                || !KeptItemsGameTests.ids(shields, entry -> entry).equals(List.of("minecraft:iron_ingot"))
+                || !shields.getCompound(0).getCompound("components").contains("gone_mod:affix")) {
+            problems.add("the Link Relay came back with " + relaySaved);
+        }
+        var printer = space.getChunk(KEPT_SPOT.east(8)).getBlockEntity(KEPT_SPOT.east(8));
+        var schematic = printer == null ? new net.minecraft.nbt.CompoundTag() : printer.saveCustomOnly(registries).getCompound("schematic");
+        if (!schematic.getString("id").equals("create:schematic") || !schematic.getCompound("components").contains("gone_mod:affix")) {
+            problems.add("the Blueprint Printer came back with " + schematic);
+        }
+        var fabricator = space.getChunk(KEPT_SPOT.east(10)).getBlockEntity(KEPT_SPOT.east(10));
+        var cells = fabricator == null ? new net.minecraft.nbt.ListTag()
+                : fabricator.saveCustomOnly(registries).getCompound("pattern").getList("Items", tag);
+        if (!KeptItemsGameTests.ids(cells, entry -> entry).equals(List.of("minecraft:oak_planks", "minecraft:oak_planks", "gone_mod:ghost"))
+                || cells.getCompound(2).getByte("Slot") != 7) {
+            problems.add("the Fabricator's pattern came back as " + cells);
+        }
+        for (int at = 0; at <= 10; at += 2) {
+            space.setBlock(KEPT_SPOT.east(at), Blocks.AIR.defaultBlockState(), 3);
+        }
+        space.setChunkForced(chunk.x, chunk.z, false);
+        helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+        helper.succeed();
+    }
+
     private static final UUID GHOST_VESSEL = new UUID(0x6405L, 0x7E55E1L);
     private static final BlockPos GHOST_SPOT = new BlockPos(185_600, 90, 400);
 

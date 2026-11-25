@@ -424,7 +424,7 @@ public class KeptItemsGameTests {
         void check(BlockEntity be, HolderLookup.Provider registries);
     }
 
-    private static CompoundTag plainSaved(HolderLookup.Provider registries) {
+    static CompoundTag plainSaved(HolderLookup.Provider registries) {
         ListTag items = new ListTag();
         items.add(slotted(new ItemStack(Items.STICK).save(registries), 0));
         items.add(slotted(gone("gone_mod:part"), 1));
@@ -435,27 +435,27 @@ public class KeptItemsGameTests {
         return tag;
     }
 
-    private static CompoundTag slotted(Tag item, int slot) {
+    static CompoundTag slotted(Tag item, int slot) {
         CompoundTag entry = ((CompoundTag) item).copy();
         entry.putByte("Slot", (byte) slot);
         return entry;
     }
 
-    private static CompoundTag moreEntry(int slot, Tag item) {
+    static CompoundTag moreEntry(int slot, Tag item) {
         CompoundTag entry = new CompoundTag();
         entry.putInt("slot", slot);
         entry.put("item", item);
         return entry;
     }
 
-    private static CompoundTag gone(String id) {
+    static CompoundTag gone(String id) {
         CompoundTag item = new CompoundTag();
         item.putString("id", id);
         item.putInt("count", 1);
         return item;
     }
 
-    private static CompoundTag goneComponent(String id) {
+    static CompoundTag goneComponent(String id) {
         CompoundTag item = gone(id);
         CompoundTag components = new CompoundTag();
         components.putInt("gone_mod:affix", 1);
@@ -463,7 +463,7 @@ public class KeptItemsGameTests {
         return item;
     }
 
-    private static List<String> ids(ListTag list, Function<CompoundTag, CompoundTag> stackOf) {
+    static List<String> ids(ListTag list, Function<CompoundTag, CompoundTag> stackOf) {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             ids.add(stackOf.apply(list.getCompound(i)).getString("id"));

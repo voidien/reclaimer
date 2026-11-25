@@ -134,6 +134,7 @@ jobs:
           - aFoundBlackHoleOutlivesARestart
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart
+          - aKeptItemThatCantBeReadOutlivesARestart
           - aGhostOutlivesARestart
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
