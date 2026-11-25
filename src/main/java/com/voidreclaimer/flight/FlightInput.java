@@ -75,6 +75,11 @@ public record FlightInput(byte bits) {
         return axis(RIGHT, LEFT);
     }
 
+    /** Whether the thrust-down key (Shift, vanilla's sneak key) is held. */
+    public boolean down() {
+        return (bits & DOWN) != 0;
+    }
+
     /** -1, 0 or 1 along the view's up direction. */
     public int verticalAxis() {
         return axis(UP, DOWN);
