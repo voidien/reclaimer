@@ -485,7 +485,6 @@ From the agents' reads; none built.
 - (n1125b-tracker-one-way) **A crusher Ponder scene showing the three-cog reverse**, or a wrench that flips a Solar Tracker. Not built.
 - (n1125b-last-item-deep) **The Journal lists what each Starship item needs**, or the Solar Cell's depth is looked at as balance. Not built.
 - (t1125e-batch-the-crashers) **The 40 tests that crash could run in groups of five.** The measured note put them at 1,600 s of the full CI; a group of five needs a `crash()` that waits for its group's last first half, and a test of the group that crashes by an autosave landing in the wait is the risk. It would take a full CI to about 30 minutes if all went well. Not built: the owner's answer was the 14 only.
-- (n1125c-laser-dust-word) **The Mining Laser's tooltip says that plain rock becomes dust and ore comes whole.** A wording change. Not built.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -18158,6 +18157,12 @@ Docs only: the last leg of the day's replay of `vrfirst6`, 15:49 to 16:24, after
 **Known issues** (a line added to `docs/known-issues.md`):
 
 - A Mech standing in a pit on a giant rock is not let go by Space even with its energy full: the hop lasts two or three ticks and the pull takes it back.
+
+## laser-word-withdrawn: the Mining Laser's tooltip already says it (2026-11-25)
+Docs only, a correction to `replay-1125b`. That note said nothing on the Mining Laser tells that plain rock becomes dust and ore comes whole. That was wrong: the tooltip reads "grinds asteroid rock to dust from a distance ... Ore drops whole: a Tractor Beam draws it in", and the Replicator's description says the same of rock. I had not read the tooltip in play. The idea is withdrawn and its page row removed; what the play saw (Silicate dust 29 to 77, no rock items, ore whole) is the tool doing what it says.
+
+Closes: n1125c-laser-dust-word
+  - Closed idea, word for word: (n1125c-laser-dust-word) **The Mining Laser's tooltip says that plain rock becomes dust and ore comes whole.** A wording change. Not built.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
