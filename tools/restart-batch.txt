@@ -1,0 +1,23 @@
+# The restart tests whose first half ends normally, so the server stops and saves: tools/restart-batch.sh runs all of a suite's as ONE
+# pair of servers (every <name>BeforeRestart in the first, every <name>AfterRestart in the second, on one world) and not one pair each,
+# which is 22 s and 22 s for ten tests against about 400 s one after another (2026-11-24, restart-batch-measured).
+#
+# One "suite name" per line, the names as in .github/workflows/build.yml. A test that calls RestartTests.crash() in its first half does
+# NOT belong here: the first of them to finish ends the JVM and the rest of the group's second halves find no saved world. A name with
+# "Crash" in it says nothing (aGhostOutlivesARestart and aLandedShellOutlivesACrash differ): read how its first half ends, as the log
+# of a run says ("the server crashed on purpose" in tools/restart-test.sh's output). A crashing test listed here by mistake does no
+# harm to the verdict: tools/restart-batch.sh sees the crash, says so, and runs the suite's list one pair at a time.
+main aFoundBlackHoleOutlivesARestart
+main aGhostOutlivesARestart
+main aHeldPigOutlivesARestart
+main aMagClampHoldsOverARestart
+main aNewerShellWinsAClash
+main aProbeOutlivesARestart
+main aPulseHoldsItsSectorOverARestart
+main aRelayListOutlivesARestart
+main aTrackerGivesNoMoreStressAfterARestart
+main aWornHullOutlivesARestart
+aero aHeldShipLoadsItself
+aero aDriftingShipKeepsItsSpeed
+aero aShipSavedUnderAScriptIsHeld
+aero aVesselSavedMidFlightIsHeldOnItsPropulsion
