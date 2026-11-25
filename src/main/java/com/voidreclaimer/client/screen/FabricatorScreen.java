@@ -606,7 +606,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     }
 
     /**
-     * The list as the search box filters it: what the body can make first, then by name. A row the keyboard is on keeps its recipe: when
+     * The list as the search box filters it: a name with the typed text as a whole word first ({@link RecipeRows#searchRank}), then what
+     * the body can make, then by name. A row the keyboard is on keeps its recipe: when
      * a job queued from it changes what the body can afford, the list scrolls and the focus moves with that recipe, so a second Enter
      * makes the same thing again.
      */
@@ -628,7 +629,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 list.add(holder);
             }
         }
-        list.sort(Comparator.<RecipeHolder<?>, Boolean>comparing(holder -> !affordable.contains(holder))
+        list.sort(Comparator.<RecipeHolder<?>>comparingInt(holder -> RecipeRows.searchRank(names.get(holder), typed))
+                .thenComparing(holder -> !affordable.contains(holder))
                 .thenComparing(names::get)
                 .thenComparing(holder -> holder.id().toString()));
         shown = list;
