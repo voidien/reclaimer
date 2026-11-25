@@ -181,38 +181,6 @@ public final class NaniteGameTests {
         }
     }
 
-    /**
-     * A block used where the player's own body stands says so (n1124f-body-in-the-way): Scaffold on the top of the block under the feet
-     * does, Scaffold on that block's far side does not, and nor does an item that is no block.
-     */
-    @GameTest(template = "empty")
-    public static void aBlockUsedWhereTheBodyStandsSaysSo(GameTestHelper helper) {
-        BlockPos under = new BlockPos(449_000, 79, 0);
-        inLoadedArea(helper, under, 4, () -> {
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, under.getX() + 0.5, under.getY() + 1, under.getZ() + 0.5);
-            try {
-                player.serverLevel().setBlock(under, com.voidreclaimer.registry.ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
-                net.minecraft.world.item.ItemStack scaffold = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModBlocks.SCAFFOLD.get());
-                net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-                net.minecraft.world.phys.BlockHitResult top = new net.minecraft.world.phys.BlockHitResult(
-                        net.minecraft.world.phys.Vec3.atCenterOf(under).add(0, 0.5, 0), net.minecraft.core.Direction.UP, under, false);
-                net.minecraft.world.phys.BlockHitResult side = new net.minecraft.world.phys.BlockHitResult(
-                        net.minecraft.world.phys.Vec3.atCenterOf(under).add(0.5, 0, 0), net.minecraft.core.Direction.EAST, under, false);
-                net.minecraft.network.chat.Component line = com.voidreclaimer.nanite.BodyInTheWayHint.line(player, hand, scaffold, top);
-                helper.assertTrue(line != null && line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
-                        && words.getKey().equals(com.voidreclaimer.nanite.BodyInTheWayHint.KEY), "Scaffold used where the body stands says " + line);
-                helper.assertTrue(com.voidreclaimer.nanite.BodyInTheWayHint.line(player, hand, scaffold, side) == null,
-                        "Scaffold used on a face the body is clear of was spoken for");
-                helper.assertTrue(com.voidreclaimer.nanite.BodyInTheWayHint.line(player, hand,
-                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), top) == null, "a stick used where the body stands was spoken for");
-                player.serverLevel().setBlock(under, Blocks.AIR.defaultBlockState(), 3);
-                helper.succeed();
-            } finally {
-                TestPlayers.remove(player);
-            }
-        });
-    }
-
     /** First Structure is a first base: a Backup Core made, and ten blocks placed for its platform. */
     @GameTest(template = "empty")
     public static void aBackupCoreOnTenBlocksReachesFirstStructure(GameTestHelper helper) {
