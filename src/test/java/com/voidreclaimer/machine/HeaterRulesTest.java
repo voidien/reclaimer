@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class HeaterRulesTest {
     private static final int FE = 40;
-    private static final int FUEL = 800;
+    private static final int FUEL = 1600;
 
     @Test
     void nothingToBurnIsCold() {

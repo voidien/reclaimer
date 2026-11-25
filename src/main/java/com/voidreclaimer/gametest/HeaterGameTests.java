@@ -12,14 +12,19 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModMaterials;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -179,5 +184,48 @@ public class HeaterGameTests {
         look.run();
         level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null).receiveEnergy(fe, false);
         helper.runAfterDelay(1, () -> feed(helper, level, pos, fe, ticks - 1, look, done));
+    }
+
+    /**
+     * A block in hand is set against a Heater by a plain use, as against any plain block; a use with an empty hand sets nothing (it
+     * reads the Heater), and fuel in hand still goes in (the owner's answer of 2026-11-25, n1124f-heater-place-against). Before, every
+     * use read the Heater, and a flying player has no sneaking use: Shift is the down thruster.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlockInHandIsSetAgainstAHeater(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_500, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5);
+            BlockHitResult north = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false);
+            try {
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, north);
+                helper.assertTrue(level.getBlockState(pos.north()).isAir(), "an empty hand set " + level.getBlockState(pos.north()));
+
+                ItemStack flakes = new ItemStack(ModMaterials.CARBON_FLAKES.get(), 3);
+                player.setItemInHand(InteractionHand.MAIN_HAND, flakes);
+                player.gameMode.useItemOn(player, level, flakes, InteractionHand.MAIN_HAND, north);
+                helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 3, "fuel in hand did not go in: " + heater.fuel().getStackInSlot(0));
+
+                ItemStack stone = new ItemStack(Items.STONE, 2);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stone);
+                player.gameMode.useItemOn(player, level, stone, InteractionHand.MAIN_HAND, north);
+                helper.assertTrue(level.getBlockState(pos.north()).is(Blocks.STONE), "a stone in hand was not set against the Heater: "
+                        + level.getBlockState(pos.north()));
+                helper.assertTrue(stone.getCount() == 1, "the stone set was not taken from the hand: " + stone.getCount());
+            } finally {
+                heater.fuel().extractItem(0, Integer.MAX_VALUE, false);
+                level.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
     }
 }
