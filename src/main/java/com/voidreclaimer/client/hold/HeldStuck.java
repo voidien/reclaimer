@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.hold;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import javax.annotation.Nullable;
@@ -25,6 +27,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public final class HeldStuck {
     public static final String ROCK = "message.void_reclaimer.held.stuck_rock";
     public static final String SHIP = "message.void_reclaimer.held.stuck_vessel";
+    /** The same lines with the thruster switch off: Space does not let go then, the switch's key does (row n1125c-space-no-lift, 2026-11-25). */
+    public static final String ROCK_OFF = "message.void_reclaimer.held.stuck_rock.off";
+    public static final String SHIP_OFF = "message.void_reclaimer.held.stuck_vessel.off";
     /** Ticks of pressed keys without a move before the line shows: three seconds. */
     static final int AFTER = 60;
     /** Ticks between showings while it goes on: the action bar keeps a line for three seconds, so it stays up without a gap. */
@@ -61,8 +66,13 @@ public final class HeldStuck {
     }
 
     /** The line's key: the world's own frame is a rock's, any other a vessel's (a block ship is a vessel in what the player reads). */
-    static String key(Hold hold) {
-        return Holds.WORLD.equals(hold.ship) ? ROCK : SHIP;
+    static String key(Hold hold, boolean thrustersOff) {
+        return key(Holds.WORLD.equals(hold.ship), thrustersOff);
+    }
+
+    /** The line's key for a rock ({@code rock}) or a vessel, with the thruster switch on or off. */
+    static String key(boolean rock, boolean thrustersOff) {
+        return rock ? (thrustersOff ? ROCK_OFF : ROCK) : (thrustersOff ? SHIP_OFF : SHIP);
     }
 
     @SubscribeEvent
@@ -77,8 +87,9 @@ public final class HeldStuck {
                 && (player.input.forwardImpulse != 0 || player.input.leftImpulse != 0);
         watch = step(watch, pressed, hold == null ? null : hold.feet);
         if (hold != null && says(watch)) {
-            mc.gui.setOverlayMessage(Component.translatable(key(hold), mc.options.keyJump.getTranslatedKeyMessage())
-                    .withStyle(ChatFormatting.GRAY), false);
+            boolean off = ThrusterFlight.switchedOff(player);
+            mc.gui.setOverlayMessage(Component.translatable(key(hold, off),
+                    (off ? ModKeyMappings.TOGGLE_THRUSTERS : mc.options.keyJump).getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY), false);
         }
     }
 }
