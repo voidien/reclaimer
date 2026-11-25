@@ -1062,7 +1062,7 @@
   "item.void_reclaimer.mag_boots": "Mag Boots",
   "item.void_reclaimer.matter_harvester": "Matter Harvester",
   "item.void_reclaimer.matter_harvester.short": "HARVEST",
-  "item.void_reclaimer.matter_harvester.tooltip": "Tool module: mines rock slowly; the blocks drop as items and hang where the rock was: fly through them or draw them in with a Tractor Beam. Ore and rich rock it grinds.",
+  "item.void_reclaimer.matter_harvester.tooltip": "Tool module: mines rock slowly; blocks drop and hang where the rock was: fly through them or use a Tractor Beam. It grinds ore and rich rock, and a use strips a log.",
   "item.void_reclaimer.mech_foot": "Mech Foot",
   "item.void_reclaimer.mech_forearm": "Mech Forearm",
   "item.void_reclaimer.mech_forearm_mk2": "Mech Forearm Mk II",

@@ -1,6 +1,7 @@
 package com.voidreclaimer.api.body;
 
 import com.voidreclaimer.api.relic.ArtifactStat;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +31,15 @@ public interface ToolModuleType {
      */
     default boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
         return use(player, module, onBlock);
+    }
+
+    /**
+     * Whether a plain right-click with an empty hand on {@code state} is this tool's and not the block's (both sides: the client asks
+     * before it sends the use, and a block with a use of its own then does not get the click). The Matter Harvester takes a log it can
+     * strip. Without it, a tool is used on a block only with sneak held.
+     */
+    default boolean takesPlainUse(Player player, ItemStack module, BlockPos pos, BlockState state) {
+        return false;
     }
 
     /** How much each use wears its section, as a share of the usual. */
