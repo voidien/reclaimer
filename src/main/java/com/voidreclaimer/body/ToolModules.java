@@ -142,13 +142,51 @@ public final class ToolModules {
         }
     });
 
-    /** Matter Harvester: takes asteroid rock out whole, as the block item, more slowly than the drill. */
+    /** Matter Harvester: takes asteroid rock out whole, as the block item, more slowly than the drill; a use strips a log. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> HARVESTER = TYPES.register("harvester", () -> new ToolModuleType() {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
             return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? HARVESTER_SPEED : speed;
         }
+
+        @Override
+        public boolean takesPlainUse(Player player, ItemStack module, net.minecraft.core.BlockPos pos, BlockState state) {
+            return net.minecraft.world.item.AxeItem.getAxeStrippingState(state) != null;
+        }
+
+        /** A use on a log strips it, as an axe does (the owner's answer of 2026-11-25): a body has no axe of its own, and an Andesite Casing wants a stripped log. */
+        @Override
+        public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
+            return onBlock && Modules.aim(player) instanceof BlockHitResult hit && strip(player, hit);
+        }
     });
+
+    /**
+     * Strips the log {@code hit} names as an axe would, through the game's tool event and the axe's own table, so an addon's change
+     * or refusal of a strip holds. Nothing is spent but the tool's wear.
+     */
+    static boolean strip(ServerPlayer player, BlockHitResult hit) {
+        net.minecraft.world.level.Level level = player.level();
+        net.minecraft.core.BlockPos pos = hit.getBlockPos();
+        if (!level.mayInteract(player, pos) || !player.mayBuild()) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        var context = new net.minecraft.world.item.context.UseOnContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY, hit);
+        // Not state.getToolModifiedState: it asks the item in hand whether it can strip, and the hand is empty. The same two steps by hand:
+        // the tool event first (an addon may change or cancel the outcome), then the axe's own table.
+        BlockState stripped = net.neoforged.neoforge.event.EventHooks.onToolUse(state, context, net.neoforged.neoforge.common.ItemAbilities.AXE_STRIP, false);
+        if (stripped == state) {
+            stripped = net.minecraft.world.item.AxeItem.getAxeStrippingState(state);
+        }
+        if (stripped == null) {
+            return false;
+        }
+        level.setBlock(pos, stripped, net.minecraft.world.level.block.Block.UPDATE_ALL_IMMEDIATE);
+        level.gameEvent(net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE, pos, net.minecraft.world.level.gameevent.GameEvent.Context.of(player, stripped));
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AXE_STRIP, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+        return true;
+    }
 
     /** Cutting Torch: the fastest thing there is through rock, and hard on the arm that holds it. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> CUTTING_TORCH = TYPES.register("cutting_torch", () -> new ToolModuleType() {

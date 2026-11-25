@@ -121,6 +121,14 @@ public final class ClientNaniteController {
         return com.voidreclaimer.api.blockwear.BlockWearStage.of(state) > com.voidreclaimer.api.blockwear.BlockWearStage.WHOLE;
     }
 
+    /** Whether the active tool says a plain right-click on the block aimed at is its own ({@code ToolModuleType.takesPlainUse}): the Harvester on a log. */
+    private static boolean toolTakes(Minecraft mc, LocalPlayer player) {
+        if (!(mc.hitResult instanceof BlockHitResult hit)) {
+            return false;
+        }
+        return Modules.activeType(player).takesPlainUse(player, Bodies.activeTool(player), hit.getBlockPos(), player.level().getBlockState(hit.getBlockPos()));
+    }
+
     @SubscribeEvent
     static void onUseKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
@@ -133,7 +141,7 @@ public final class ClientNaniteController {
             return; // what wants a hand gets it, as a block does
         }
         boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-        if (onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player)) {
+        if (onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player) && !toolTakes(mc, player)) {
             return; // a plain right-click on a block uses the block
         }
         event.setCanceled(true);

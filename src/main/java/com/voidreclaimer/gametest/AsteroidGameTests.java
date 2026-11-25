@@ -305,6 +305,36 @@ public final class AsteroidGameTests {
         });
     }
 
+    /**
+     * A use of the Matter Harvester on a log strips it, as an axe would, and it claims a plain click on a log and on nothing else (the
+     * owner's answer of 2026-11-25: a body has no axe, and an Andesite Casing wants a stripped log). Rock it leaves as it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterStripsALog(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            ServerPlayer player = rock.player();
+            ServerLevel level = player.serverLevel();
+            BlockPos pos = rock.pos();
+            var type = com.voidreclaimer.body.ToolModules.HARVESTER.get();
+            ItemStack tool = com.voidreclaimer.body.Bodies.activeTool(player);
+            try {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+                helper.assertFalse(type.takesPlainUse(player, tool, pos, rock.state()), "the Harvester claims a plain click on rock");
+                com.voidreclaimer.body.Modules.use(player, false);
+                helper.assertTrue(rock.state().is(ModBlocks.ASTEROID_METALLIC.get()), "a use on rock changed it to " + rock.state());
+                level.setBlock(pos, Blocks.OAK_LOG.defaultBlockState(), 3);
+                helper.assertTrue(type.takesPlainUse(player, tool, pos, rock.state()), "the Harvester does not claim a plain click on a log");
+                com.voidreclaimer.body.Modules.use(player, false);
+                helper.assertTrue(rock.state().is(Blocks.STRIPPED_OAK_LOG), "a use on an Oak Log left " + rock.state());
+                helper.assertFalse(type.takesPlainUse(player, tool, pos, rock.state()), "the Harvester claims a plain click on a stripped log");
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void harvesterLetsTheBlockDropWhole(GameTestHelper helper) {
         withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {

@@ -1058,7 +1058,7 @@ public final class ModLangProvider extends LanguageProvider {
         // What the tool, sensor and link modules do, and the Cortex (the same list, in DescribedItemTextTest). The words are the Replicator's
         // own description of each, with the "needs a ... body" sentence left out, which the module's own stats line shows, and with a
         // number left out that a config sets (the Tractor Beam's reach, the Range Module's relay range).
-        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines rock slowly; the blocks drop as items and hang where the rock was: fly through them or draw them in with a Tractor Beam. Ore and rich rock it grinds.");
+        add("item.void_reclaimer.matter_harvester.tooltip", "Tool module: mines rock slowly; blocks drop and hang where the rock was: fly through them or use a Tractor Beam. It grinds ore and rich rock, and a use strips a log.");
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
