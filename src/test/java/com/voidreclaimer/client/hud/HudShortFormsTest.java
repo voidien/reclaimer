@@ -25,6 +25,8 @@ public class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.dampener_on.short", new Object[0]),
             Map.entry("hud.void_reclaimer.dampener_off.short", new Object[0]),
             Map.entry("hud.void_reclaimer.thrusters_offline.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.thrusters_off.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.thrusters_off.mid", new Object[] {"X"}),
             Map.entry("hud.void_reclaimer.afterburner.short", new Object[] {100}),
             Map.entry("hud.void_reclaimer.afterburner_cooling.short", new Object[] {100}),
             Map.entry("hud.void_reclaimer.pilot.energy.short", new Object[] {100}),
