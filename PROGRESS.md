@@ -485,6 +485,7 @@ From the agents' reads; none built.
 - (n1125b-tracker-one-way) **A crusher Ponder scene showing the three-cog reverse**, or a wrench that flips a Solar Tracker. Not built.
 - (n1125b-last-item-deep) **The Journal lists what each Starship item needs**, or the Solar Cell's depth is looked at as balance. Not built.
 - (t1125e-batch-the-crashers) **The 40 tests that crash could run in groups of five.** The measured note put them at 1,600 s of the full CI; a group of five needs a `crash()` that waits for its group's last first half, and a test of the group that crashes by an autosave landing in the wait is the risk. It would take a full CI to about 30 minutes if all went well. Not built: the owner's answer was the 14 only.
+- (n1125c-thrusters-off-word) **"THRUSTERS OFF" on the HUD while the switch is off**, where the speed line stands, with the key that turns them on; and the "Held by the rock: Space lets go" line names that key instead when they are off. Client words only. Not built.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -648,6 +649,8 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1125b-water-falls) **Water in deep space falls and pushes the Mech.** Default taken: left as it is.
 - (n1125a-pocket-boxed-in) **Still open from this morning**, and met three more times today in the same hollow.
 - (n1124f-fan-rig-pulling) **Answered "Later"; the T14 says its `FanLineGameTests` is the rig that idea asks for.** Not closed by me: say whether it counts as built.
+- (n1125c-space-no-lift) **Space does not lift a Mech out of a pit on a giant rock, with full energy.** Default taken: a known-issues line, nothing changed. I would look into it as a bug first thing next stretch, with a GameTest of a Mech in a three-deep pit on a rock that has a pull; it also bears on `n1125b-stranded-dark-side`, whose words alone would not have got the Mech off.
+- (n1125c-space-no-lift) **Reworded: it is not a bug in letting go.** Default taken: nothing built. What is left of it is the word above and the pocket trap's row `n1125a-pocket-boxed-in`, which this makes more pressing: on a rock with a pull the freed body is taken back each time.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -18137,6 +18140,48 @@ Not seen in a client: tools and tests; nothing a player sees.
 
 - Closes: t1124c-restart-batch
   - Closed idea, word for word: (t1124c-restart-batch) **Run the restart tests in groups on the CI machine.** The 10 main restart tests that end normally ran as one pair of servers in 44 s against about 400 s one at a time (measured 2026-11-24, `restart-batch-measured`), and the 4 such Aeronautics tests would save about 100 s; that is about 15 percent off a 56 minute full CI on the T14, with a list of the normal ones in `tools/` that `tools/ci-local.sh` and `RestartListedTest` read, and a fall back to one pair at a time when a group's first half crashes. The 40 that crash are 1,600 s of the run: they could go in one group too with a `crash()` that waits for the run's end, which would take the full CI to about 30 minutes, but a test in it can fail by an autosave landing in the wait, and 40 tests sharing a world may disturb each other; that would be tried one group of five at a time. Not built: waits on the owner's yes.
+
+## replay-1125b: the ore leg with the Mining Laser (2026-11-25)
+Docs only: the last leg of the day's replay of `vrfirst6`, 15:49 to 16:24, after the note `replay-1125`. The full log is `run/p19-notes.md` in the client worktree (section "2026-11-25", findings 47 and 48).
+
+**Where the world stands.** Starship 3 of 4 still; the Starship is not built. For the High-Efficiency Solar Cell the ore is now in the pack: Quartz x2, Raw Zinc x4, Raw Copper x7, Raw Iron x4, Redstone x7, beside the Carbon Thread x10 and the Liquid Silicon in the Basin. Made from it: Electron Tube x2, and a Propeller for a new Encased Fan (four Iron Sheets pressed on the rig). The Mech is free at the rig, its energy full, the Mining Laser, the Tractor Beam and the Ore Prospector fitted. Next: an Andesite Casing and a Shaft make the fan; the fan over the lit Heater turns the raw ore to ingots (untested in this pack); then brass, the Brass Hand, the casings, Dried Kelp, the Spout and the Deployer.
+
+**What the leg found** (nothing is built):
+
+- **The Mining Laser did in eight minutes what the Harvester could not do all day.** Fitted in the left hand in place of the Harvester (one click on the Body tab), it took a redstone ore whole from 8.7 blocks outside the rock by the rig, then on the giant Silicate rock two copper ores, three zinc ores and a quartz ore from one stand, through up to 7 blocks of rock. The drops hang where the ore was and the Tractor Beam draws them in through the cut. The Ore Prospector's marks made the aiming a glance.
+- **The Laser turns plain rock to dust of its kind and takes ore whole.** Silicate dust went 29 to 77 while the cover was burned off, and 20 s on Metallic rock gave 10 Metallic dust; no rock items came. A good rule (no pack full of rock, and a second way to dust besides clouds); nothing on the tool says so.
+- **A full store of energy did not free the Mech from the giant rock.** In the pit its own Laser had cut, with 249 of 250 energy, Space gave a hop of two or three ticks and the pull took the body back, every time, over four minutes (Space held, Space tapped, the thruster toggle, W at open sky, the look-up-mine-Space trick five times). No "Held by the rock: Space lets go" line showed. So the empty store of the earlier sitting was not the whole cause of that stranding. Ended by a `/tp`.
+- **Pinned once more on the small rock by the rig**: after 20 s of the Laser into the rock underfoot the Mech read "standing no ... in the air" for 1,710 ticks with its feet the same to a thousandth and a speed line of 0.63 blocks a tick. The known pinned Mech (`RoughRockWalkTest`'s three of twenty). Ended by a `/tp`.
+- Smaller: a new kind of item still lands in the hotbar's empty slot, the one a tool needs empty (twice in five minutes); a Prospector mark for a mined ore stays a few seconds before the next ore of the kind takes its place.
+
+**Not by a player's means, logged in the notes as checks:** two more `/tp` (one off the giant rock, one off the small rock by the rig), which makes six for the day; `debug prospect` as a faster way to read the fitted Prospector's list; and, from my own tools, three minutes lost to a stray press of the thruster toggle that left the Mech in HOVER.
+
+**Known issues** (a line added to `docs/known-issues.md`):
+
+- A Mech standing in a pit on a giant rock is not let go by Space even with its energy full: the hop lasts two or three ticks and the pull takes it back.
+
+## laser-word-withdrawn: the Mining Laser's tooltip already says it (2026-11-25)
+Docs only, a correction to `replay-1125b`. That note said nothing on the Mining Laser tells that plain rock becomes dust and ore comes whole. That was wrong: the tooltip reads "grinds asteroid rock to dust from a distance ... Ore drops whole: a Tractor Beam draws it in", and the Replicator's description says the same of rock. I had not read the tooltip in play. The idea is withdrawn and its page row removed; what the play saw (Silicate dust 29 to 77, no rock items, ore whole) is the tool doing what it says.
+
+Closes: n1125c-laser-dust-word
+  - Closed idea, word for word: (n1125c-laser-dust-word) **The Mining Laser's tooltip says that plain rock becomes dust and ore comes whole.** A wording change. Not built.
+
+## space-no-lift-cause: why Space did not lift the Mech off the giant rock (2026-11-25)
+Docs only, a correction to `replay-1125b`, from checks in a copy of the save after play. That note said a Mech in a pit on a giant rock is not let go by Space even with its energy full. The energy was not the matter, and it is two things:
+
+- **The thruster switch was off.** X on foot switches a Mech's thrusters off, and my scripts had pressed X several times on the rocks; the save held `thrusters_off`. With the switch off Space is a plain hop, the hold never lets go, and the HUD says nothing: the speed and Dampener lines are gone and no word takes their place. With `debug thrusters on` the same Space let go at once. A player who brushes X on a rock is in the same place, so the missing word is the finding.
+- **With the thrusters on, the pit still kept the body.** Space let go, and over 8 s of Space the Mech stayed pressed into the pit's wall and sank a fifth of a block; on release the rock took it back. That is the pocket trap of `pocket-cause` (Space thrusts along the view's up, into the wall), met here on a rock with a pull.
+
+Which of the two held the Mech in play at 16:09 I cannot say: I read the hold only after each press was over. The earlier stranding on the night side (energy 25 of 250) may also have had the switch off for a part of it.
+
+The known-issues line of `replay-1125b` is rewritten to this. My checks also changed the survival world a little: one `/fill` took 109 blocks out of the giant rock around the pit (made with the switch off, so it showed nothing), and a solar flare during it cost the Mech 9 health. The switch in the save is on again.
+
+**Known issues** (the line in `docs/known-issues.md`, rewritten):
+
+- With its thruster switch off a held Mech's Space is a plain hop, the hold never lets go, and nothing on the HUD says the thrusters are off.
+
+## thrusters-off-word-note: the press of X does say "Thrusters: OFF" (2026-11-25)
+Docs only, one fact added to `space-no-lift-cause`: at the press of X the action bar reads "Thrusters: OFF. You walk, jump and drift." for three seconds (`message.void_reclaimer.thrusters_off`). So the game does say it once; what is missing is a standing word afterwards, which is what idea `n1125c-thrusters-off-word` asks for. The known-issues line says so now. My scripts never looked at the screen in those three seconds.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
