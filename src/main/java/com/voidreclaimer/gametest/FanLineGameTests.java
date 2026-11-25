@@ -38,16 +38,14 @@ public final class FanLineGameTests {
 
     private FanLineGameTests() {}
 
-    private enum Layout {
-        /** The rig as the scene shows it: pulling, the Heater two blocks out, the Depot under the path between. */
-        PULL_DEPOT_UNDER,
-        /** The replay's second layout: the Depot stands in the path itself, between the fan and the Heater. */
-        PULL_DEPOT_IN_LINE,
-        /** The replay's first layout: the Heater next to the fan and the Depot beyond it, in the path. */
-        PULL_HEATER_FIRST,
-        /** The fan on the tracker's other end, which pushes: the Heater next to it and the Depot beyond. */
-        PUSH_HEATER_FIRST
-    }
+    /** The rig as the scene shows it: pulling, the Heater two blocks out, the Depot under the path between. */
+    private static final int PULL_DEPOT_UNDER = 0;
+    /** The replay's second layout: the Depot stands in the path itself, between the fan and the Heater. */
+    private static final int PULL_DEPOT_IN_LINE = 1;
+    /** The replay's first layout: the Heater next to the fan and the Depot beyond it, in the path. */
+    private static final int PULL_HEATER_FIRST = 2;
+    /** The fan on the tracker's other end, which pushes: the Heater next to it and the Depot beyond. */
+    private static final int PUSH_HEATER_FIRST = 3;
 
     private static List<ItemStack> held(DepotBlockEntity depot) {
         List<ItemStack> stacks = new ArrayList<>();
@@ -65,7 +63,7 @@ public final class FanLineGameTests {
     }
 
     /** Builds a layout, lights the Heater, puts Grains on the Depot and calls {@code check} each tick with the ticks gone and what the Depot holds. */
-    private static void run(GameTestHelper helper, int x, Layout layout, BiFunction<Integer, List<ItemStack>, Boolean> check) {
+    private static void run(GameTestHelper helper, int x, int layout, BiFunction<Integer, List<ItemStack>, Boolean> check) {
         BlockPos area = new BlockPos(x, 80, 0);
         NaniteGameTests.inLoadedArea(helper, area, 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -145,24 +143,24 @@ public final class FanLineGameTests {
     /** The replay's line: a pulling fan, a lit Heater two blocks out in its line, the Depot under the air's path between them: the Grains are blasted. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aPullingFanBlastsGrainsOnADepotUnderItsPathWithTheHeaterInLine(GameTestHelper helper) {
-        run(helper, 231_000, Layout.PULL_DEPOT_UNDER, blasts(helper));
+        run(helper, 231_000, PULL_DEPOT_UNDER, blasts(helper));
     }
 
     /** The second layout that did nothing: the Depot stands in the air's own line, between the fan and the Heater. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aDepotInTheAirsOwnLineBlastsNothing(GameTestHelper helper) {
-        run(helper, 231_200, Layout.PULL_DEPOT_IN_LINE, blastsNothing(helper, "a Depot in the air's own line"));
+        run(helper, 231_200, PULL_DEPOT_IN_LINE, blastsNothing(helper, "a Depot in the air's own line"));
     }
 
     /** The first layout that did nothing: the Heater next to the pulling fan and the Depot beyond it. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aHeaterBetweenThePullingFanAndTheDepotBlastsNothing(GameTestHelper helper) {
-        run(helper, 231_400, Layout.PULL_HEATER_FIRST, blastsNothing(helper, "a Depot behind the Heater"));
+        run(helper, 231_400, PULL_HEATER_FIRST, blastsNothing(helper, "a Depot behind the Heater"));
     }
 
     /** The tracker's other end: the fan there pushes, so the Heater goes next to it and the Depot beyond, and the Grains are blasted. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aFanOnTheTrackersOtherEndPushesSoTheHeaterGoesFirst(GameTestHelper helper) {
-        run(helper, 231_600, Layout.PUSH_HEATER_FIRST, blasts(helper));
+        run(helper, 231_600, PUSH_HEATER_FIRST, blasts(helper));
     }
 }

@@ -8,7 +8,7 @@ The T14's second item of the 2026-11-25 stretch, the owner's "Build it" on row `
 
 Seen to fail: the first draft of the rig put the fan on the tracker's east end, where it pushes. The working line failed ("the Grains were not blasted in 600 ticks") and `aHeaterBetweenThePullingFanAndTheDepotBlastsNothing` failed ("Grains behind the Heater blasted after 154 ticks: 1 refined_metal_nodule"), which is how the rig came to be mirrored. Three faults after that, all caught (`tools/fault.py`): the Heater never given fuel (the working line and the pushing line fail, "not blasted in 600 ticks"), the in-the-path layout with its Depot put under the path ("a Depot in the air's own line blasted the Grains after 154 ticks"), and the Solar Tracker's speed negated in `SolarTrackerBlockEntity.getGeneratedSpeed` (three fail: the working line is not blasted, the Heater-first layout blasts, the pushing line is not blasted).
 
-Seen in the test client (`quick.sh`, the Heater's scene, then the next-scene key): the five lines come in order beside the tracker, fan, Depot and a Heater that lights, and the air runs toward the fan. Not seen: the Metallic Grains on the Depot (the item is small at the scene's size).
+Client look (`quick.sh`, the Heater's scene, then the next-scene key, the test client of 2026-11-25): the five lines come in order beside the tracker, fan, Depot and a Heater that lights, and the air runs toward the fan. Not seen: the Metallic Grains on the Depot (the item is small at the scene's size).
 
 - Closes: n1124f-fan-line-word
 
