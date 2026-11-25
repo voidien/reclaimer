@@ -104,6 +104,7 @@ jobs:
           - aCaughtCrateIsNotDoubledByACrash
           - aCrateThatCameDownIsNotCaughtAgain
           - aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsCharged
+          - aCrateThatCrashedBesideAFullCatcherIsNotCaughtOnceItHasRoom
           - aSpilledCrateOutlivesACrash
           - aLandedShellIsNotDoubledByACrash
           - aLandedShellOutlivesACrash
