@@ -241,6 +241,61 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /**
+     * Structure {@code ponder/fan_line.nbt}, the rig {@code FanLineGameTests} runs: the line that blasted Metallic Grains in the replay of
+     * 2026-11-24 (the owner's answer of 2026-11-25, row {@code n1124f-fan-line-word}). A Solar Tracker with an Encased Fan on its west end, which
+     * pulls, a lit Heater two blocks out in the fan's line, and the Depot one block under the air's path between them. What each text says is a
+     * test: the working line, the Depot in the path, the Heater next to the fan, and the fan on the tracker's other end.
+     */
+    static void fanLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fan_line", "Blasting Metallic Grains with a Fan and a Heater");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tracker = util.grid().at(4, 2, 2);
+        BlockPos fan = util.grid().at(3, 2, 2);
+        BlockPos depot = util.grid().at(2, 1, 2);
+        BlockPos heater = util.grid().at(1, 2, 2);
+        scene.world().showSection(util.select().fromTo(3, 1, 2, 4, 2, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().fromTo(3, 2, 2, 4, 2, 2), 16f);
+        scene.overlay().showText(100).text("An Encased Fan set right against a Solar Tracker's end turns at its 16 RPM, no shaft between. On the tracker's west or north end it pulls: the air runs in toward the fan")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(fan));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 1, 2, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.world().modifyBlock(heater, state -> state.setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.overlay().showText(100).text("Two blocks out in the fan's line, a Heater lit on Carbon Flakes. A pulling fan heats the air only between the Heater and itself")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.UP));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().position(depot), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("The Depot goes one block under the air's path, between them. In the path itself, or beyond the Heater, it blasts nothing")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(depot, Direction.EAST));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(depot), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.METALLIC_GRAINS.get()));
+        scene.idle(20);
+        scene.world().modifyBlockEntity(depot, com.simibubi.create.content.logistics.depot.DepotBlockEntity.class,
+                be -> be.setHeldItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.METALLIC_GRAINS.get())));
+        scene.idle(40);
+        scene.world().modifyBlockEntity(depot, com.simibubi.create.content.logistics.depot.DepotBlockEntity.class,
+                be -> be.setHeldItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.REFINED_METAL_NODULE.get())));
+        scene.overlay().showText(90).text("Metallic Grains used on the Depot are blasted into Refined Metal Nodules in under ten seconds, ready for the press")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(depot));
+        scene.idle(100);
+
+        scene.overlay().showText(100).text("On the tracker's east end the same fan pushes instead. Then the Heater goes next to the fan and the Depot beyond it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(tracker, Direction.EAST));
+        scene.idle(110);
+    }
+
     /** Structure {@code ponder/quantum_receiver.nbt}: a Receiver turning an Encased Fan down a shaft, the fan facing the camera. */
     static void quantumReceiver(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

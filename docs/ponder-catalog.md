@@ -12,6 +12,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
 | Chemical Thruster | `chemical_thruster` | Pushing a Vessel with a Chemical Thruster |
 | Heater | `heater` | Heating a Basin with the Heater |
+| Heater (a second scene) | `fan_line` | Blasting Metallic Grains with a Fan and a Heater (the replay of 2026-11-24's line: a Solar Tracker with an Encased Fan on its end that pulls, a lit Heater two blocks out in the fan's line, the Depot one block under the air's path between them; the rig below) |
 | Solar Tracker | `solar_tracker` | Turning Shafts by Sunlight |
 | Solar Tracker Mk II | `solar_tracker_mk2` | Making Forge Energy with a Solar Tracker Mk II |
 | Quantum Receiver | `quantum_receiver` | Drawing Power from the Dyson Sphere |
@@ -58,6 +59,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | `assembly` | Every Sequenced Assembly recipe, on a belt under a Deployer, a Press and a Spout | `AssemblyRigGameTests` | `assembly`, for the five parts it makes: Zero-G Precision Frame, Atmospheric Catalyst Core, Shell Truss Module, Swarm Satellite Payload, High-Output Solar Sail |
 | `deployer` | Every deploying recipe, on a Deployer over a Depot | `DeployerRigGameTests` | None yet |
 | `fan` | Every fan recipe, on an Encased Fan blowing through water, lava or powder snow onto a Depot | `FanRigGameTests` | None yet |
+| `fan_line` | Metallic Grains blasted on a real Solar Tracker's 16 RPM: the fan on the tracker's west end, which pulls, the Heater lit two blocks out in its line, the Depot one block under the air's path; the two layouts that blasted nothing in the replay (the Depot in the air's own line; the Heater next to the fan); and the fan on the tracker's other end, which pushes, so the Heater goes first | `FanLineGameTests` | `fan_line` |
 | `mixer` | Every unheated mixing recipe | `BasinRigGameTests` | None yet |
 | `mixer_heated` | Every heated and superheated mixing recipe, on a Blaze Burner | `BasinRigGameTests` | None yet |
 | `compactor` | Every compacting recipe, on a Press over a Basin | `BasinRigGameTests` | None yet |

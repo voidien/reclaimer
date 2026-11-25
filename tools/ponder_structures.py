@@ -254,6 +254,15 @@ STRUCTURES = {
     # The space at (2, 1, 2) is for the catalyst, which a test or a scene puts there; the glass keeps its fluid in.
     'fan': {(0, 1, 2): MOTOR, (1, 1, 2): {'Name': 'create:encased_fan', 'Properties': {'facing': 'east', 'waterlogged': 'false'}},
             (3, 1, 2): {'Name': 'create:depot'}, (2, 1, 1): GLASS, (2, 1, 3): GLASS, (2, 2, 2): GLASS},
+    # The fan line that worked on a Solar Tracker (the replay of 2026-11-24, finding 28): the fan against the tracker's end with no shaft between,
+    # the Heater two blocks out in the fan's line and the Depot one block under the air's path between them. The tracker turns at +16, so a fan on
+    # its positive end (east here) pushes and one on its negative end pulls: the fan stands on the west end, facing west, and the air runs in
+    # from the west toward it (FanLineGameTests ran the first draft of this line on the east end and the fan pushed). Smooth stone under the
+    # machines so none floats. Deep space's sun turns the tracker in a GameTest as it does in play.
+    'fan_line': {(4, 1, 2): BASE, (4, 2, 2): machine('solar_tracker'), (3, 1, 2): BASE,
+                 (3, 2, 2): {'Name': 'create:encased_fan', 'Properties': {'facing': 'west', 'waterlogged': 'false'}},
+                 (2, 1, 2): {'Name': 'create:depot'}, (1, 1, 2): BASE,
+                 (1, 2, 2): {'Name': 'void_reclaimer:heater', 'Properties': {'blaze': 'none'}}},
     # A Mixer has no shaft: it meshes like a cogwheel, so one stands beside it.
     'mixer': {(1, 4, 2): MOTOR_DOWN, (1, 3, 2): COG_UP, (2, 3, 2): MIXER, (2, 1, 2): BASIN},
     'mixer_heated': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN, (2, 1, 2): BURNER},
