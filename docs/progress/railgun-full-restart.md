@@ -1,0 +1,10 @@
+## A railgun restart pair for a crate that crashed beside a full Catcher (2026-11-25, `railgun-full-restart`)
+The T14's last item of the 2026-11-25 stretch, the other half of the known-issues line "The railgun restart pair covers a Catcher short of charge, not a full one" (i115's pair, 2026-11-13, tested only the Catcher with no charge). Tests and the workflow list only; no game code.
+- `RestartGameTests.aCrateThatCrashedBesideAFullCatcherIsNotCaughtOnceItHasRoomBeforeRestart` and `…AfterRestart` (spot 213_900, the restart list in `build.yml`): a charged Catcher with all 27 slots full of cobblestone is sent a crate of 9 diamonds. It comes down beside the Catcher (one crate, no diamonds taken: `take` refuses on `!fits`). The test then empties the Catcher, so it has room and its charge, saves everything and crashes. After the restart the flight's row reads back as on its way and arrives again; the Catcher is back, charged and with room, and must not take the crate as well: one crate with its 9 diamonds, none in the Catcher.
+- The guard it leans on is the early return in `RailgunFlights.arrive` (a crate of the flight's id already in the level is delivered, not caught). The sibling pair covers it for too little charge; this one covers it for no room, the path `take` has a second refusal on.
+- `docs/known-issues.md`: the line is deleted. `docs/testing.md` and `tools/ci-local.sh` no longer say how many restart tests crash or how many there are, so the next one does not make them wrong.
+- This is a restart test, so the full CI is due (`tools/ci_due.py`); it runs after this merges.
+
+Seen to fail: two faults, both caught (`tools/fault.py`, `restart main`). In `RailgunFlights.arrive`, the early return for a crate already in the level switched off (`&& false`): the After half failed, "the Catcher took it as well: 9 diamonds". In `RailgunCatcherBlockEntity.take`, the `!fits(stacks)` refusal removed: the Before half failed, "it came down as 0 crates" (the full Catcher took the crate). The pair passed unfaulted in 58 s (both halves).
+
+Not seen in a client: a test of saved flights; nothing a player sees.
