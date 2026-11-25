@@ -20,5 +20,6 @@ main aTrackerGivesNoMoreStressAfterARestart
 main aWornHullOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed
+aero aWornVesselOutlivesARestart
 aero aShipSavedUnderAScriptIsHeld
 aero aVesselSavedMidFlightIsHeldOnItsPropulsion

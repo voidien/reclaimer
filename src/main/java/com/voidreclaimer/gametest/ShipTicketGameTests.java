@@ -106,4 +106,64 @@ public final class ShipTicketGameTests {
             helper.succeed();
         });
     }
+
+    private static final BlockPos WORN_SPOT = new BlockPos(233_000, 200, 3_000);
+    private static final UUID WORN_HOLDER = new UUID(1L, 3L);
+
+    /**
+     * Block wear lives in a block's state (block wear PR 1), and a vessel's blocks are saved by Sable with their states, which the world-only
+     * pair {@code aWornHullOutlivesARestart} does not cover: a damaged gondola hull aboard a held vessel is read back from the disk, in the
+     * vessel's plot, as damaged.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWornVesselOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        BlockPos pos = WORN_SPOT;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 2) + " minecraft:stone");
+            space.setBlock(pos.south(), com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get().defaultBlockState()
+                    .setValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED), 3);
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south());
+                var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+                helper.assertTrue(ship != null, "the ship was not built");
+                helper.assertTrue(hullAboard(space, ship) == com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED, "aboard, before the restart, the hull is at stage " + hullAboard(space, ship));
+                helper.assertTrue(ShipTickets.hold(space, ship, WORN_HOLDER), "the ticket was refused");
+                space.setChunkForced(chunkX, chunkZ, false);
+                helper.runAfterDelay(60, helper::succeed);
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWornVesselOutlivesARestartAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String name = "vr_test_" + WORN_SPOT.getX();
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> {
+            var ship = StationGameTests.shipNamed(space, name);
+            int hull = hullAboard(space, ship);
+            ShipTickets.release(space, ship, WORN_HOLDER);
+            StationGameTests.remove(server, space, WORN_SPOT, name);
+            helper.assertTrue(hull == com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED, "aboard, after the restart, the hull is at stage " + hull + " (-1: none aboard)");
+            helper.succeed();
+        });
+    }
+
+    /** The wear stage of the gondola hull aboard {@code ship} as the vessel's plot has it, or -1 for none. */
+    private static int hullAboard(ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        int found = -1;
+        for (BlockPos aboard : com.voidreclaimer.station.StationAssembly.blocksOf(space, ship)) {
+            var state = space.getBlockState(aboard);
+            if (state.is(com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get())) {
+                found = com.voidreclaimer.api.blockwear.BlockWearStage.of(state);
+            }
+        }
+        return found;
+    }
 }
