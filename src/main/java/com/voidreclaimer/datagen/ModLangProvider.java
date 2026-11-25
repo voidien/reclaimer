@@ -1883,6 +1883,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.heater.text_2", "Carbon Flakes heat it, by hand, funnel or hopper, one piece at a time");
         add("void_reclaimer.ponder.heater.text_3", "Heated mixing runs above it, such as melting ice into water");
         add("void_reclaimer.ponder.heater.text_4", "Forge Energy superheats it, and its fuel waits until the power runs short");
+        add("void_reclaimer.ponder.fan_line.header", "Blasting Metallic Grains with a Fan and a Heater");
+        add("void_reclaimer.ponder.fan_line.text_1", "An Encased Fan set right against a Solar Tracker's end turns at its 16 RPM, no shaft between. On the tracker's west or north end it pulls: the air runs in toward the fan");
+        add("void_reclaimer.ponder.fan_line.text_2", "Two blocks out in the fan's line, a Heater lit on Carbon Flakes. A pulling fan heats the air only between the Heater and itself");
+        add("void_reclaimer.ponder.fan_line.text_3", "The Depot goes one block under the air's path, between them. In the path itself, or beyond the Heater, it blasts nothing");
+        add("void_reclaimer.ponder.fan_line.text_4", "Metallic Grains used on the Depot are blasted into Refined Metal Nodules in under ten seconds, ready for the press");
+        add("void_reclaimer.ponder.fan_line.text_5", "On the tracker's east end the same fan pushes instead. Then the Heater goes next to the fan and the Depot beyond it");
         add("void_reclaimer.ponder.probe_launcher.header", "Firing a Probe Launcher");
         add("void_reclaimer.ponder.probe_launcher.text_1", "The Probe Launcher fires a Remote Shell or a Relay to a far place");
         add("void_reclaimer.ponder.probe_launcher.text_2", "It fires only on a shaft turning fast enough, and each shot costs Forge Energy");
