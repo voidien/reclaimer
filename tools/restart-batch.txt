@@ -10,6 +10,7 @@
 main aFoundBlackHoleOutlivesARestart
 main aGhostOutlivesARestart
 main aHeldPigOutlivesARestart
+main aKeptItemThatCantBeReadOutlivesARestart
 main aMagClampHoldsOverARestart
 main aNewerShellWinsAClash
 main aProbeOutlivesARestart

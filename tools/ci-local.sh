@@ -7,7 +7,7 @@
 #
 #   tools/ci-local.sh [--no-restart] [COMMIT]     COMMIT is origin/main by default; --no-restart skips the main restart tests
 #
-# The restart tests are three quarters of the run (about 40 s each), so the 14 whose first half ends normally run as one
+# The restart tests are three quarters of the run (about 40 s each), so the ones whose first half ends normally run as one
 # pair of servers for each suite (tools/restart-batch.sh, the list tools/restart-batch.txt: about 45 s for the 10 main ones), and they
 # run in two lanes side by side where
 # tools/test-slots.sh says there is room: lane 1 in the reclaimer-ci worktree, lane 2 in reclaimer-ci2, which the run makes on its
