@@ -485,6 +485,7 @@ From the agents' reads; none built.
 - (n1125b-tracker-one-way) **A crusher Ponder scene showing the three-cog reverse**, or a wrench that flips a Solar Tracker. Not built.
 - (n1125b-last-item-deep) **The Journal lists what each Starship item needs**, or the Solar Cell's depth is looked at as balance. Not built.
 - (t1125e-batch-the-crashers) **The 40 tests that crash could run in groups of five.** The measured note put them at 1,600 s of the full CI; a group of five needs a `crash()` that waits for its group's last first half, and a test of the group that crashes by an autosave landing in the wait is the risk. It would take a full CI to about 30 minutes if all went well. Not built: the owner's answer was the 14 only.
+- (n1125c-thrusters-off-word) **"THRUSTERS OFF" on the HUD while the switch is off**, where the speed line stands, with the key that turns them on; and the "Held by the rock: Space lets go" line names that key instead when they are off. Client words only. Not built.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -649,6 +650,7 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1125a-pocket-boxed-in) **Still open from this morning**, and met three more times today in the same hollow.
 - (n1124f-fan-rig-pulling) **Answered "Later"; the T14 says its `FanLineGameTests` is the rig that idea asks for.** Not closed by me: say whether it counts as built.
 - (n1125c-space-no-lift) **Space does not lift a Mech out of a pit on a giant rock, with full energy.** Default taken: a known-issues line, nothing changed. I would look into it as a bug first thing next stretch, with a GameTest of a Mech in a three-deep pit on a rock that has a pull; it also bears on `n1125b-stranded-dark-side`, whose words alone would not have got the Mech off.
+- (n1125c-space-no-lift) **Reworded: it is not a bug in letting go.** Default taken: nothing built. What is left of it is the word above and the pocket trap's row `n1125a-pocket-boxed-in`, which this makes more pressing: on a rock with a pull the freed body is taken back each time.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -18163,6 +18165,20 @@ Docs only, a correction to `replay-1125b`. That note said nothing on the Mining 
 
 Closes: n1125c-laser-dust-word
   - Closed idea, word for word: (n1125c-laser-dust-word) **The Mining Laser's tooltip says that plain rock becomes dust and ore comes whole.** A wording change. Not built.
+
+## space-no-lift-cause: why Space did not lift the Mech off the giant rock (2026-11-25)
+Docs only, a correction to `replay-1125b`, from checks in a copy of the save after play. That note said a Mech in a pit on a giant rock is not let go by Space even with its energy full. The energy was not the matter, and it is two things:
+
+- **The thruster switch was off.** X on foot switches a Mech's thrusters off, and my scripts had pressed X several times on the rocks; the save held `thrusters_off`. With the switch off Space is a plain hop, the hold never lets go, and the HUD says nothing: the speed and Dampener lines are gone and no word takes their place. With `debug thrusters on` the same Space let go at once. A player who brushes X on a rock is in the same place, so the missing word is the finding.
+- **With the thrusters on, the pit still kept the body.** Space let go, and over 8 s of Space the Mech stayed pressed into the pit's wall and sank a fifth of a block; on release the rock took it back. That is the pocket trap of `pocket-cause` (Space thrusts along the view's up, into the wall), met here on a rock with a pull.
+
+Which of the two held the Mech in play at 16:09 I cannot say: I read the hold only after each press was over. The earlier stranding on the night side (energy 25 of 250) may also have had the switch off for a part of it.
+
+The known-issues line of `replay-1125b` is rewritten to this. My checks also changed the survival world a little: one `/fill` took 109 blocks out of the giant rock around the pit (made with the switch off, so it showed nothing), and a solar flare during it cost the Mech 9 health. The switch in the save is on again.
+
+**Known issues** (the line in `docs/known-issues.md`, rewritten):
+
+- With its thruster switch off a held Mech's Space is a plain hop, the hold never lets go, and nothing on the HUD says the thrusters are off.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
