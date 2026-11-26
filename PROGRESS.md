@@ -490,6 +490,7 @@ From the agents' reads; none built.
 - (n1125d-prospector-edge-marks) **An Ore Prospector mark behind the camera reads as ahead.** A mark for ore behind the Mech sits on the screen's top or bottom edge with its label, and looks like ore above or below. An arrow or a dimmed label for "behind you" would save the wrong turn I took twice. Not built.
 - (t1125g-note-check-wording) **The ship's note check wants the words "Client look:" or "Not seen in a client:" exactly.** A note that says "Seen in the client (...)" got the warning "look at it in the test client" although the look was done. Accepting "Seen in the client" too would stop the false warning. Not built.
 - (t1125f-verify-not-stamped-line) **`tools/verify.sh` could say when it does not stamp.** A verify of a tree with uncommitted changes under `src`, `tools`, `.github`, `build.gradle` or `gradle.properties` passes in silence and records nothing, and `tools/ship.sh` finds out only at the end ("has not passed tools/verify.sh here"), after a whole 14-minute run. An `else` printing "not stamped: uncommitted changes in ..." next to "done in Ns" (and the ship stopping early on a dirty tree before it runs the verify) would have saved the run. A small tools change; not built.
+- (n1125e-deployer-faces-you) **Say which way a Deployer will face, or let Shift turn it.** In the Journal's machine page or the Deployer's tooltip: "faces you when set; set it from the far side of what it should work on". Words only. Not built.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -662,6 +663,7 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (t1125g-boxed-in-any-block) **The "Boxed in" hint shows against any block (build 6, coded, parked).** The client cannot tell a dug pocket from any other rock, so the hint comes after three seconds of thrust pressed against any block with no movement. The other way: only where the body let go from a hold in the last minute.
 - (t1125g-pack-full-box) **"PACK FULL" is looked for every three seconds in the pickup's own box (build 4, coded, parked).** An item drawn in by the Tractor Beam shows the line when it reaches the box. Say if you want it to show sooner (every second) or only for items the player walked onto.
 - (t1125g-off-word-colour) **The THRUSTERS OFF word is red, and dim while the body is held on purpose (build 1).** A Mech on its Mag Boots keeps the thrusters off, so a red standing word would nag there. Say if it should be red or dim always.
+- None new. The next leg is First Launches (one tier 1 satellite).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -18264,6 +18266,19 @@ Seen to fail: two faults, both caught (`tools/fault.py`, `restart aero`; the pai
 The aero batch (`tools/restart-batch.sh aero`) runs 5 tests and passed in 42 s.
 
 Not seen in a client: a test of a saved vessel's blocks; nothing a player sees.
+
+## Replay of 2026-11-25, late evening: the High-Efficiency Solar Cell and the Starship milestone (2026-11-25, `replay-1125d`)
+The last 45 minutes of the Omen's stretch of 2026-11-25 (20:50 to 21:17), after the note `replay-1125c` was shipped: survival world `vrfirst6` played on, by a player's means, with my checks named as checks. Docs only: nothing in the game was changed. The full log is `run/p19-notes.md` in the client worktree, under "### 20:50" and "### 21:12". This note corrects `replay-1125c`, which says the Deployer was two andesite short.
+- **Where it stands: the STARSHIP milestone is reached (21:17).** The HIGH-EFFICIENCY SOLAR CELL was made at 21:16 and taken; the game said "Log: The Starship. +64 new designs." and the objective now reads "First Launches, 0 / 1 satellite (tier 1)". Shot: `build/client-shots/cell-1125d.png`. The Mech is free at 1724.2 -281.4 -3741.4 with the cell in the pack.
+- **Andesite from outside the rock: six in three minutes.** Hovering free 4 blocks west of the andesite rock (never held), the Harvester reached six andesite on its outer face, one 4 second hold each, and the Tractor Beam drew all six in. The hollow, which took the Mech twice and gave three andesite in 30 minutes, is never needed. A player who sees the hollow first learns that the hard way.
+- **Made:** Andesite Casing, the Deployer, Copper Casing, the Spout, a Bucket, three Cogwheels. A Bucket on the Basin took the Liquid Silicon; poured into the Spout over an empty Depot it cast the QUARTZ WAFER (21:05; 250 mB used, 750 mB stayed in the Spout). Carbon Thread used on the Deployer over the wafer gave the cell within 6 seconds, through one empty cell between the Deployer and the Depot.
+- **Finding 54: a Deployer faces the player who sets it, so over a Depot it must be set from underneath.** Clicked from above it faced up, twice; holding Shift did not turn it round. Set from below, looking up, it faced down. On the ground nobody stands under a Depot; in zero-G it is the only way I found, and nothing says so. Each wrong try cost a 4 second Harvester hold and a draw with the beam.
+- **The Mechanical Press was lost a second time** to a flying drop (finding 50): mined to make room for the Spout, its drop was not found by the beam. Row `n1125d-drops-fly-ten-blocks` already asks.
+- **The Fabricator's output waited unseen behind a full pack again** (Dried Kelp; the T14's "PACK FULL" build, `n1125b-full-pack-cue`, is coded and parked).
+- **A Depot gives its item only from its top face too:** an empty hand on its east face took nothing (the "top face" word, `n1125b-depot-top-word`, was answered Later).
+- **My aim, not the game:** the Spout once landed on the Depot's side and two cogs on the Spout; a click lands on what the crosshair meets first.
+- **Checks that were not play:** reads by `/execute if block` and `/data get` as my eyes. No `/tp`, no `/setblock` in these sittings.
+- Not seen in a client: nothing was built. Client look: the whole note is a client replay.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
