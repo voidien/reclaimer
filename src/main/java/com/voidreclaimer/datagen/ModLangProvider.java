@@ -23,6 +23,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.tool.reach", "%s %s b");
         add("hud.void_reclaimer.tool.out_of_reach", "OUT OF REACH %s b");
         add("hud.void_reclaimer.tool.hand_full", "EMPTY HAND NEEDED");
+        add("hud.void_reclaimer.tool.grinds_ore", "GRINDS ORE: a Mining Laser takes it whole");
+        add("hud.void_reclaimer.tool.grinds_ore.short", "GRINDS ORE");
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
@@ -70,6 +72,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.afterburner_cooling.short", "COOL %s%%");
         add("hud.void_reclaimer.dampener_off", "Dampener OFF");
         add("hud.void_reclaimer.dampener_off.short", "DMP OFF");
+        add("hud.void_reclaimer.thrusters_off", "THRUSTERS OFF: %s TURNS THEM ON");
+        add("hud.void_reclaimer.thrusters_off.mid", "THR OFF: %s");
+        add("hud.void_reclaimer.thrusters_off.short", "THR OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
         // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
@@ -1106,6 +1111,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.open_space_picked", "Empty your hand and hold %s: the Nanite Swarm sets Scaffold to build against");
         add("message.void_reclaimer.held.stuck_rock", "Held by the rock: %s lets go");
         add("message.void_reclaimer.held.stuck_vessel", "Held by the vessel: %s lets go");
+        add("message.void_reclaimer.held.stuck_rock.off", "Held by the rock: %s turns the thrusters on");
+        add("message.void_reclaimer.held.stuck_vessel.off", "Held by the vessel: %s turns the thrusters on");
         add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");
@@ -1183,6 +1190,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
         add("message.void_reclaimer.pour.no_room", "No room for a whole bucket: %s of %s mB");
+        add("message.void_reclaimer.boxed_in", "Boxed in: mine the rock overhead");
         add("message.void_reclaimer.pour.other_fluid", "It holds %s: another fluid cannot go in");
         add("message.void_reclaimer.pour.too_little", "Less than a whole bucket to take: %s of %s mB");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
