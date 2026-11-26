@@ -495,6 +495,7 @@ From the agents' reads; none built.
 - (n1126d-head-tracker-short) **The payload line's scene shows and says three trackers at its head.**
 - (n1126d-belt-runs-one-way) **The scene's belt is driven by a real tracker through a pair of Cogwheels, with a sentence saying why.**
 - (n1126d-deployer-hand-face) **A Machines page line: a Deployer takes its part only on its hand's face.**
+- (n1126e-sneak-key-in-flight) **One rule for the sneak in flight.** Each fix so far names its case (a block in hand, a tagged block). The cases left (an entity, an item's own sneaking use) could all go by one rule: the server takes "thrust down held" for the sneak on any use. It would make every sneaking use work in flight at once, at the price that a player sinking past a machine with Shift held gets the sneaking use where today it gets the plain one.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -680,6 +681,8 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1126d-rig-set-by-command) The rig's machine row was set by command, not given and hand-set. Default taken: leave it, the rig ran. The other way: build the row again by hand from the kept save.
 - (n1126d-sneak-place-on-belt) A block could not be sneak-set against a belt. Default: find the cause next stretch.
 - (n1126d-sneak-place-on-belt) The cause was found and fixed without your answer (the row's default was "find the cause next stretch"). Keep the fix, or undo it?
+- (n1126e-sneak-use-three-more) Three blocks were added to the sneak-use tag without your answer (Dust Tank, Asteroid Tug, Blueprint Printer). Keep, or undo?
+- (n1126e-sneak-key-in-flight) A released Helper Drone cannot be taken back with real keys, and its item cannot set a collect point in flight. Fix the two as the tagged blocks were fixed, build one rule for the sneak in flight, or leave it? Default: nothing built.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -18662,6 +18665,25 @@ Row n1126d-sneak-place-on-belt ("A block could not be sneak-set against a belt, 
 - Seen to fail (`tools/fault.py`, 2 of 2 caught): `HandFeeding` without the new question ("stone set false, 0 left in the hand"); `setsABlock` true for any item ("the belt carries [] (want 5 iron_nugget and no stone)").
 - Client look, real keys, in a copy of the replay's save (deleted after): before the fix, flying, Shift held 0.3 s and a right-click on the belt's side with rock x43 in hand laid all 43 on the belt. After it the same keys set one rock beside the belt (1705 -269 -3752) and the belt carried nothing; a plain click then laid the other 40 on it. Clip: `sneak-set-against-belt.mp4` in the replay's clips folder.
 - Known and unchanged: Shift still thrusts down while it is held (0.7 blocks in 0.6 s for the Mech), so the click has to come soon after the key.
+
+## The Dust Tank, the Asteroid Tug and the Blueprint Printer answer a flying body's sneaking use (2026-11-26, `sneak-use-three-more`)
+Found after the belt fix (`sneak-set-against-belt`), by reading every place the server asks the sneak flag: three more blocks have an empty-hand sneaking use that the morning's tag (`#void_reclaimer:sneak_use`, the owner's answer n1126b-sneak-use-in-flight, "Tagged blocks") did not list. Built alone, as the same fault in what the owner answered; row n1126e-sneak-use-three-more asks to keep or undo it.
+
+- Seen in the replay's save copy with real keys before the change: a plain click on a Dust Tank stored all the Mech's dust (14 Metallic, 24 Silicate, 14 Ice, 26 Carbon), and no Shift-click gave it back, flying or with the thrusters off: the client gave the click to the active tool (`ClientNaniteController.onUseKey`). Only `debug use ... sneak` took it back. A player loses the dust until the tank is broken.
+- The change is data: `ModBlockTagsProvider` adds the Dust Tank (sneaking use: its dust back), the Asteroid Tug (sneaking use: grab or let go) and the Blueprint Printer (sneaking use: the schematic out) to the tag. `ClientNaniteController` and `flight/FlightSneakUse` already go by the tag.
+- `DustTankGameTests.aFlyingBodyHoldingThrustDownTakesItsDustBack`; `docs/design/extension-points.md` lists the three.
+- Seen to fail (`tools/fault.py`, 2 of 2 caught): the tank taken out of the generated tag ("Dust Tank is not in #void_reclaimer:sneak_use"); `FlightSneakUse` not setting the sneak ("took no dust back: the tank holds 10.0 of 10.0").
+- Client look, real keys, flying, in a copy of the replay's save (deleted after): a plain click stored the four kinds; Shift held 0.3 s and a right-click emptied the tank again. Clip: `sneak-use-dust-tank.mp4` in the replay's clips folder. The Tug and the Printer were not looked at in the client: they go by the same tag and the same call.
+- Known issue: the sneaking uses that are not an empty hand on a block (a Helper Drone taken back, the drone item's sneaking uses, a shell scrapped, a Body Blueprint saved over) are still out of a flying body's reach, by the code; not seen in the client. Line in `docs/known-issues.md`.
+
+## Two of the sneaking uses left out of a flying body's reach, seen in the client (2026-11-26, `replay-1126g`)
+Docs only. A check after `sneak-use-three-more`, in a copy of the replay's save (deleted after), with real keys; each step logged "A CHECK, NOT PLAY" in the replay's notes.
+
+- A Helper Drone item by a give, in the hand: flying, Shift held and a use in the open released the drone. The item's sneaking use should have set its collect point (`HelperDroneItem.use`).
+- The released drone, an empty hand: a Shift-click on it did not take it back as an item (`HelperDrone.interact`), flying or with the thrusters off by debug command. The drone stayed and the hand stayed empty. Why the thrusters-off click fails too was not found.
+- Not looked at: a shell scrapped by a sneaking click, a Body Blueprint saved over by a sneaking use.
+- The line in `docs/known-issues.md` now says what was seen.
+- The full CI ran green on d54a1bf66 on the Omen (1185 s; reset d48712f44). The T14 stopped its own run on bdb9f0796, which that commit contains.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
