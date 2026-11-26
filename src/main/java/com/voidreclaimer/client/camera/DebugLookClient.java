@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.hud.ToolReach;
 import com.voidreclaimer.debug.DebugLook;
 import com.voidreclaimer.network.DebugLookPayload;
 import java.util.Locale;
@@ -37,10 +38,16 @@ public final class DebugLookClient {
     @Nullable
     private static Vec3 point;
     private static int frames;
+    /** A bare {@code debug look} waits for the next frame, so it reads a camera that has been drawn. */
+    private static boolean report;
 
     /** Installed as {@link DebugLookPayload#clientHandler}. */
     public static void onLook(DebugLookPayload payload) {
         Minecraft.getInstance().execute(() -> {
+            if (!payload.turn()) {
+                report = true;
+                return;
+            }
             point = new Vec3(payload.x(), payload.y(), payload.z());
             frames = 0;
         });
@@ -49,17 +56,25 @@ public final class DebugLookClient {
     @SubscribeEvent
     static void onFrame(RenderFrameEvent.Post event) {
         Vec3 to = point;
-        if (to == null) {
+        if (to == null && !report) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             point = null;
+            report = false;
             return;
         }
         Camera camera = mc.gameRenderer.getMainCamera();
         if (PhotoMode.active() || !camera.isInitialized()) {
+            return;
+        }
+        if (report) {
+            report = false;
+            sayOnly(mc, player, camera);
+        }
+        if (to == null) {
             return;
         }
         // A third-person camera sits on the view's own line behind the eyes, so the eyes are where its view turns about.
@@ -81,16 +96,42 @@ public final class DebugLookClient {
         player.setYHeadRot(angles.yaw());
     }
 
-    private static void say(Minecraft mc, LocalPlayer player, Vec3 from, Vec3 to, double off) {
-        String on = "nothing in reach";
-        HitResult hit = mc.hitResult;
+    /** What the client's own pick is on, as both looks name it, or null for nothing in reach. */
+    @Nullable
+    private static String pick(LocalPlayer player, @Nullable HitResult hit) {
         if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = block.getBlockPos();
-            on = String.format(Locale.ROOT, "%s at %d %d %d, its %s face", player.level().getBlockState(pos).getBlock().getName().getString(),
+            return String.format(Locale.ROOT, "%s at %d %d %d, its %s face", player.level().getBlockState(pos).getBlock().getName().getString(),
                     pos.getX(), pos.getY(), pos.getZ(), block.getDirection().getName());
         } else if (hit instanceof EntityHitResult entity) {
-            on = entity.getEntity().getName().getString();
+            return entity.getEntity().getName().getString();
         }
+        return null;
+    }
+
+    /** The bare look: nothing turns. With nothing in reach it names the first block along the eyes' view within {@link ToolReach#FAR}. */
+    private static void sayOnly(Minecraft mc, LocalPlayer player, Camera camera) {
+        Vec3 from = camera.isDetached() ? player.getEyePosition() : camera.getPosition();
+        Vec3 eyes = player.getEyePosition();
+        double reach = player.blockInteractionRange();
+        String on = pick(player, mc.hitResult);
+        double away = on == null ? 0 : mc.hitResult.getLocation().distanceTo(eyes);
+        String ahead = null;
+        double aheadAway = 0;
+        if (on == null) {
+            BlockHitResult far = player.level().clip(new net.minecraft.world.level.ClipContext(eyes, eyes.add(player.getViewVector(1f).scale(ToolReach.FAR)),
+                    net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+            ahead = pick(player, far);
+            aheadAway = far.getLocation().distanceTo(eyes);
+        }
+        String line = DebugLook.reportLine(from, player.getYRot(), player.getXRot(), on, away, reach, ahead, aheadAway);
+        mc.gui.getChat().addMessage(Component.literal(line));
+        VoidReclaimer.LOGGER.info("Debug look: {}", line);
+    }
+
+    private static void say(Minecraft mc, LocalPlayer player, Vec3 from, Vec3 to, double off) {
+        String found = pick(player, mc.hitResult);
+        String on = found == null ? "nothing in reach" : found;
         String line = String.format(Locale.ROOT, "Looking at %.2f %.2f %.2f from the camera at %.2f %.2f %.2f (%.1f b): yaw %.1f, pitch %.1f%s; "
                         + "a click lands on %s", to.x, to.y, to.z, from.x, from.y, from.z, from.distanceTo(to), player.getYRot(), player.getXRot(),
                 off <= DebugLook.CLOSE_DEGREES ? "" : String.format(Locale.ROOT, ", still %.2f degrees off after %d frames", off, frames), on);
