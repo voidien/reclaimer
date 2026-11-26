@@ -48,9 +48,35 @@ public final class DebugLook {
 
     /** Sends the point to the player's client, which turns its camera at it. */
     public static int command(CommandSourceStack source, ServerPlayer player, Vec3 point) {
-        PacketDistributor.sendToPlayer(player, new DebugLookPayload(point.x, point.y, point.z));
+        PacketDistributor.sendToPlayer(player, new DebugLookPayload(point.x, point.y, point.z, true));
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Turning %s's camera at %.2f %.2f %.2f; its client says where it lands",
                 player.getGameProfile().getName(), point.x, point.y, point.z)), false);
         return 1;
+    }
+
+    /**
+     * A bare {@code debug look} (the owner's "Build it" of 2026-11-25, row n1125d-debug-look-read-only): asks the player's client to say
+     * what its crosshair is on, how far, and whether the active tool reaches, without turning the view or taking the controls. The look
+     * with a point owns the view for about a second and cannot turn a held body all the way.
+     */
+    public static int report(CommandSourceStack source, ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new DebugLookPayload(0, 0, 0, false));
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Asking %s's client what its crosshair is on", player.getGameProfile().getName())), false);
+        return 1;
+    }
+
+    /**
+     * The line a bare {@code debug look} says. {@code on} is what a click lands on, {@code away} blocks off, or null when nothing is
+     * within {@code reach}; then {@code ahead} is the first block along the view, {@code aheadAway} blocks off, or null for none.
+     */
+    public static String reportLine(Vec3 from, float yaw, float pitch, String on, double away, double reach, String ahead, double aheadAway) {
+        String head = String.format(Locale.ROOT, "Camera at %.2f %.2f %.2f: yaw %.1f, pitch %.1f; ", from.x, from.y, from.z, yaw, pitch);
+        if (on != null) {
+            return head + String.format(Locale.ROOT, "a click lands on %s, %.1f b away (reach %.1f b)", on, away, reach);
+        }
+        if (ahead != null) {
+            return head + String.format(Locale.ROOT, "a click lands on nothing in reach (%.1f b); %s is %.1f b ahead, out of reach", reach, ahead, aheadAway);
+        }
+        return head + String.format(Locale.ROOT, "a click lands on nothing in reach (%.1f b), and nothing stands ahead", reach);
     }
 }
