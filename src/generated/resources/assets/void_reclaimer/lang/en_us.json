@@ -1644,6 +1644,7 @@
   "message.void_reclaimer.orbit_off": "Orbit camera: OFF.",
   "message.void_reclaimer.orbit_on": "Orbit camera: ON. The mouse looks around me; %s stops it.",
   "message.void_reclaimer.orbit_third_person": "The orbit camera works in third person: %s changes the view.",
+  "message.void_reclaimer.pack_full": "PACK FULL",
   "message.void_reclaimer.parking_hold_off": "Parking hold: OFF. The vessel drifts while nobody is at the Helm.",
   "message.void_reclaimer.parking_hold_on": "Parking hold: ON. The vessel holds still while nobody is at the Helm.",
   "message.void_reclaimer.portal.descent": "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.",
