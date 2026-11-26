@@ -1065,6 +1065,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.metallic_grains.tooltip", "The Replicator makes it from Metallic dust. Blast it with a Create fan to get a Refined Metal Nodule.");
         add("item.void_reclaimer.raw_ice_shards.tooltip", "The Replicator makes it from Ice dust. Crush it in Create into Crushed Cryo-Ice, or melt it in a Steam Turbine.");
         add("item.void_reclaimer.silicon_grit.tooltip", "The Replicator makes it from Silicate dust. Wash it with a Create fan to get Pure Silicon Dust.");
+        add("item.void_reclaimer.quartz_wafer.tooltip", "Cast from Liquid Silicon: a Spout over a Depot that holds a Wafer Mould.");
+        add("item.void_reclaimer.wafer_mould.tooltip", "Lay it on a Depot under a Spout of Liquid Silicon. The Spout casts a Quartz Wafer, and the mould stays.");
         // What the tool, sensor and link modules do, and the Cortex (the same list, in DescribedItemTextTest). The words are the Replicator's
         // own description of each, with the "needs a ... body" sentence left out, which the module's own stats line shows, and with a
         // number left out that a config sets (the Tractor Beam's reach, the Range Module's relay range).
@@ -2773,6 +2775,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.bio_engine", "Twice a Chemical Thruster's push, on Purified Water or, better, Bio-Nutrient Slurry. It needs a turning shaft and a throttle as a thruster does, and it only fires on ruined Earth, where there is air to burn them with.");
         add("replicator.void_reclaimer.description.airship_propeller", "A propeller half as strong again as an Andesite one. It needs air and a turning shaft, so it does nothing in space, and it is flown as other propellers are, with no Helm.");
         add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
+        add("replicator.void_reclaimer.description.wafer_mould", "Lies on a Depot under a Spout of Liquid Silicon, which casts a Quartz Wafer. Not used up.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
         add("replicator.void_reclaimer.description.ship_bow", "The front of a Frigate. Adds a little hull strength and dust intake.");

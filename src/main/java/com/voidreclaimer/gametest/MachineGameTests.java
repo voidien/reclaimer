@@ -296,8 +296,37 @@ public final class MachineGameTests {
 
     // ---- Spout casting -----------------------------------------------------------------------------------
 
+    /** How many of {@code item} a Depot holds, held or waiting as a result, as a funnel or a hand sees it. */
+    private static int on(DepotBlockEntity depot, net.minecraft.world.item.Item item) {
+        var items = depot.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, depot.getBlockPos(), null);
+        int count = 0;
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            if (items.getStackInSlot(slot).is(item)) {
+                count += items.getStackInSlot(slot).getCount();
+            }
+        }
+        return count;
+    }
+
+    /** Takes every {@code item} off a Depot through its item handler, as a funnel does. */
+    private static int takeOff(DepotBlockEntity depot, net.minecraft.world.item.Item item) {
+        var items = depot.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, depot.getBlockPos(), null);
+        int taken = 0;
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            if (items.getStackInSlot(slot).is(item)) {
+                taken += items.extractItem(slot, 64, false).getCount();
+            }
+        }
+        return taken;
+    }
+
+    /**
+     * A Spout of Liquid Silicon casts a Quartz Wafer only into a Wafer Mould lying on a Depot (the owner's answer of 2026-11-26,
+     * n1126a-spout-casts-on-empty). An empty Depot casts nothing, and so does one with any other item. The mould stays held, never used
+     * up, and the wafer comes out of the Depot for a funnel or a hand; the next cast waits until it is taken.
+     */
     @GameTest(template = "empty", timeoutTicks = 80)
-    public static void spoutCastsLiquidSiliconOntoAnEmptyDepot(GameTestHelper helper) {
+    public static void spoutCastsAWaferOnlyIntoAMouldOnADepot(GameTestHelper helper) {
         inArea(helper, 5, (level, pos) -> {
             level.setBlock(pos, AllBlocks.DEPOT.get().defaultBlockState(), 3);
             BlockSpoutingBehaviour behaviour = BlockSpoutingBehaviour.get(level, pos);
@@ -305,18 +334,34 @@ public final class MachineGameTests {
             DepotBlockEntity depot = (DepotBlockEntity) level.getBlockEntity(pos);
             int amount = Config.CASTING_AMOUNT.get();
             FluidStack silicon = new FluidStack(ModFluids.LIQUID_SILICON.source().get(), amount);
+            var wafer = ModMaterials.QUARTZ_WAFER.get();
+            var mould = ModMaterials.WAFER_MOULD.get();
 
+            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, true) == 0, "an empty Depot would cast");
+            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == 0, "cast onto an empty depot");
+            helper.assertTrue(depot.getHeldItem().isEmpty() && on(depot, wafer) == 0, "an empty depot was given something");
+            depot.setHeldItem(new ItemStack(Items.STICK));
+            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == 0, "cast onto a stick");
+            helper.assertTrue(on(depot, wafer) == 0 && depot.getHeldItem().is(Items.STICK), "a stick on the depot was changed");
+
+            depot.setHeldItem(new ItemStack(mould));
             helper.assertTrue(behaviour.fillBlock(level, pos, null, new FluidStack(Fluids.WATER, 1000), false) == 0, "cast from water");
             helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon.copyWithAmount(amount - 1), false) == 0, "cast with too little silicon");
             helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, true) == amount, "simulation should report the amount");
-            helper.assertTrue(depot.getHeldItem().isEmpty(), "simulation changed the depot");
+            helper.assertTrue(on(depot, wafer) == 0 && depot.getHeldItem().is(mould), "simulation changed the depot");
             helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == amount, "cast failed");
-            helper.assertTrue(depot.getHeldItem().is(ModMaterials.QUARTZ_WAFER.get()), "depot holds " + depot.getHeldItem());
+            helper.assertTrue(depot.getHeldItem().is(mould), "the mould did not stay: depot holds " + depot.getHeldItem());
+            helper.assertTrue(on(depot, mould) == 1, "the mould was used up or doubled: " + on(depot, mould));
+            helper.assertTrue(on(depot, wafer) == 1, "no wafer came out: " + on(depot, wafer));
 
-            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == 0, "cast onto an occupied depot");
+            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == 0, "cast a second wafer before the first was taken");
+            helper.assertTrue(takeOff(depot, wafer) == 1, "the wafer could not be taken off");
+            helper.assertTrue(depot.getHeldItem().is(mould) && on(depot, wafer) == 0, "taking the wafer took more");
+            helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == amount, "no second cast once the wafer was taken");
+            takeOff(depot, wafer);
+
             var toggle = Config.TOGGLES.get("spoutCasting");
             try {
-                depot.setHeldItem(ItemStack.EMPTY);
                 toggle.set(false);
                 helper.assertTrue(behaviour.fillBlock(level, pos, null, silicon, false) == 0, "cast while switched off");
             } finally {

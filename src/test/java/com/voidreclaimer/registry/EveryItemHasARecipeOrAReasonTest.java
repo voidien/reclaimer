@@ -69,7 +69,7 @@ class EveryItemHasARecipeOrAReasonTest {
         all.put("data_core", "found in a wreck's locker and cut out whole with the Salvage Tool (docs/design/relics.md), never crafted");
         all.put("dense_core", "the heart of some asteroids, generated with them (asteroid/DenseCoreBlock) and mined with a drill, never crafted");
         all.put("carbon_thread", "the Spinner's output (SpinnerBlockEntity): a machine makes it from graphite, with no recipe file");
-        all.put("quartz_wafer", "cast by a Spout over an empty Depot (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
+        all.put("quartz_wafer", "cast by a Spout over a Depot holding a Wafer Mould (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
         all.put("test_starship", "a placeholder hull for checking art in the game, spawned by the starship debug command; not gameplay (docs/design/body.md)");
         return all;
     }

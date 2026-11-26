@@ -145,7 +145,7 @@ def machine_rows():
     for recipe_id, machine, inputs, outputs, chain in (
             ('electrolyzer_run', 'Electrolyzer', ['fluid:minecraft:water'], ['fluid:void_reclaimer:oxygen_gas', 'fluid:void_reclaimer:hydrogen_gas'], 'ice'),
             ('spinner_run', 'Spinner', ['void_reclaimer:high_purity_graphite'], ['void_reclaimer:carbon_thread'], 'carbon'),
-            ('spout_casting', 'Spout on a Depot', ['fluid:void_reclaimer:liquid_silicon'], ['void_reclaimer:quartz_wafer'], 'silicon')):
+            ('spout_casting', 'Spout on a Depot', ['fluid:void_reclaimer:liquid_silicon', 'void_reclaimer:wafer_mould'], ['void_reclaimer:quartz_wafer'], 'silicon')):
         rows.append(dict(id=recipe_id, t='custom', m=machine, inp=inputs, out=outputs, heat=None, loops=None, chain=chain))
     return rows
 
