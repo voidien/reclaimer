@@ -1,6 +1,6 @@
 ## The Encased Fan that was nowhere: the game's toss, fixed by `drops-stay-put` (2026-11-26, `fan-drop-explained`)
 A correction to `fan-drop-look` (a23667faf, an hour earlier), which called the replay's vanished Encased Fan "not reproduced". Reading the code of `drops-stay-put` (ea50fa946) showed the cause was already found and fixed: the game tosses a block's drop up at 0.2 blocks a tick, in zero-G with no gravity that carried "a Mechanical Press and an Encased Fan about 10 blocks, out of the Tractor Beam's reach, and they were lost unseen (replay of 2026-11-25, finding 50)", the same sitting as the line's replay. The Spinner and the Mixer that "came straight in" were tossed a shorter way or into the beam's reach; the toss is random.
 - The known-issues line (the last of "Still to look at in a running game") is deleted. The look and the throwaway test of `fan-drop-look` stand as the check that the fix holds: a fan mined with the Harvester now drops at rest where it stood, and was still within four blocks of it 190 s later.
-- Unchanged: the new idea of `fan-drop-look`, `t1126e-drop-creep` (a drop at rest rises about a block a minute), which the toss does not explain.
+- The idea `t1126e-drop-creep` of `fan-drop-look` is withdrawn: an item at rest in the clean GameTest deep space did not move in 1,200 ticks, so the slow climb seen in `vrtest` is that world's own surroundings.
 - Not seen in a client: docs only.
 - Closes: fan-drop-explained
