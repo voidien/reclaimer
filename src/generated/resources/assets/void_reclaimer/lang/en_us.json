@@ -3874,7 +3874,7 @@
   "void_reclaimer.ponder.payload_line.text_3": "Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over",
   "void_reclaimer.ponder.payload_line.text_4": "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one",
   "void_reclaimer.ponder.payload_line.text_5": "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt",
-  "void_reclaimer.ponder.payload_line.text_6": "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad",
+  "void_reclaimer.ponder.payload_line.text_6": "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad. The belt runs up to the ring, with the funnel over its last block and its mouth back along the belt: a belt laid along the ring, with funnels on the ring, loads nothing",
   "void_reclaimer.ponder.probe_launcher.header": "Firing a Probe Launcher",
   "void_reclaimer.ponder.probe_launcher.text_1": "The Probe Launcher fires a Remote Shell or a Relay to a far place",
   "void_reclaimer.ponder.probe_launcher.text_2": "It fires only on a shaft turning fast enough, and each shot costs Forge Energy",
