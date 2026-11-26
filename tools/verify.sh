@@ -93,8 +93,8 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(light|test_light)'; then
     run light bash tools/test_light.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_warm_weight)'; then
-    run warm-weight bash tools/test_warm_weight.sh
+if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_heavy|test_warm_weight)'; then
+    run warm-weight bash -c 'bash tools/test_warm_weight.sh && bash tools/test_heavy.sh'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
     run ci-lanes bash tools/test_ci_lanes.sh
