@@ -46,6 +46,8 @@ public final class ModMaterials {
     public static final DeferredItem<Item> SILICON_GRIT = add("silicon_grit", "Silicon Grit");
     public static final DeferredItem<Item> PURE_SILICON_DUST = add("pure_silicon_dust", "Pure Silicon Dust");
     public static final DeferredItem<Item> QUARTZ_WAFER = add("quartz_wafer", "Quartz Wafer");
+    /** Lies on a Depot under a Spout of Liquid Silicon, which casts a Quartz Wafer in it; the mould stays (n1126a-spout-casts-on-empty). */
+    public static final DeferredItem<Item> WAFER_MOULD = add("wafer_mould", "Wafer Mould");
     public static final DeferredItem<Item> DOPED_SILICON_INGOT = add("doped_silicon_ingot", "Doped Silicon Ingot");
     public static final DeferredItem<Item> HIGH_EFFICIENCY_SOLAR_CELL = add("high_efficiency_solar_cell", "High-Efficiency Solar Cell");
     public static final DeferredItem<Item> ADVANCED_SENSOR_UNIT = add("advanced_sensor_unit", "Advanced Sensor Unit");
