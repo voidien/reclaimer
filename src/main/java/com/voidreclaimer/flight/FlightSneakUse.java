@@ -2,6 +2,10 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,6 +20,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * a new player has. Here a use with a block in hand while the thrust-down key is held skips the block's own use, as a sneaking use
  * does in the plain game, so the block is set against it. Both sides run it: the client's own prediction then agrees with the server.
  * Only a block in hand: any other item keeps the block's use, as a flying player holding Shift to sink past a machine expects.
+ *
+ * <p>An empty hand is the other half (the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight): a block in
+ * {@code #void_reclaimer:sneak_use} (the Launch Controller, the station hearts, the Spire, the Holo Projector, the Docking Clamp) answers
+ * a sneaking use with an empty hand, which a flying player could never give. With the thrust-down key held and the main hand empty, the
+ * block's own use runs here with the sneak set for that call alone, on both sides. The client lets such a click through before the
+ * active tool's own sneaking use ({@code ClientNaniteController.onUseKey}), standing or flying.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class FlightSneakUse {
@@ -27,5 +37,23 @@ public final class FlightSneakUse {
         if (event.getItemStack().getItem() instanceof BlockItem && player.getData(ModAttachments.FLIGHT_INPUT).down()) {
             event.setUseBlock(TriState.FALSE);
         }
+        if (emptyHandSneak(player, event.getHand(), event.getItemStack().isEmpty(), event.getLevel().getBlockState(event.getPos()))) {
+            boolean was = player.isShiftKeyDown();
+            InteractionResult result;
+            player.setShiftKeyDown(true);
+            try {
+                result = event.getLevel().getBlockState(event.getPos()).useWithoutItem(event.getLevel(), player, event.getHitVec());
+            } finally {
+                player.setShiftKeyDown(was);
+            }
+            event.setCanceled(true);
+            event.setCancellationResult(result);
+        }
+    }
+
+    /** Whether this click is a flying body's empty-hand sneaking use of a block that is made for one. */
+    static boolean emptyHandSneak(Player player, InteractionHand hand, boolean handEmpty, BlockState state) {
+        return hand == InteractionHand.MAIN_HAND && handEmpty && !player.isShiftKeyDown() && state.is(ModBlocks.SNEAK_USE)
+                && player.getData(ModAttachments.FLIGHT_INPUT).down();
     }
 }

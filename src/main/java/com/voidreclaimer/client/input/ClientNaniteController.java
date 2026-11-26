@@ -144,6 +144,10 @@ public final class ClientNaniteController {
         if (onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player) && !toolTakes(mc, player)) {
             return; // a plain right-click on a block uses the block
         }
+        if (onBlock && sneakHeld(mc) && mc.hitResult instanceof BlockHitResult aimed
+                && player.level().getBlockState(aimed.getBlockPos()).is(com.voidreclaimer.registry.ModBlocks.SNEAK_USE)) {
+            return; // a block made for an empty-hand sneaking use gets it, not the tool (n1126b-sneak-use-in-flight)
+        }
         event.setCanceled(true);
         if (!player.getCooldowns().isOnCooldown(Bodies.activeTool(player).getItem())) {
             event.setSwingHand(true);
