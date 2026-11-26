@@ -87,7 +87,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | Tools & modules | 67 | 53 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
-| Materials | 34 | 9 | 0 | 0 | 25 | 0 |
+| Materials | 35 | 10 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
 | Blocks | 156 | 145 | 0 | 3 | 8 | 0 |
@@ -229,7 +229,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | titan_bay_door | `item/titan_bay_door.png` | 16x16 | no | placeholder | large hangar bay door with horizontal panels (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 | titan_sensor_array | `item/titan_sensor_array.png` | 16x16 | no | placeholder | sensor array panel with small lit lenses (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 
-### Materials (34)
+### Materials (35)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -254,6 +254,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | carbon_thread | `item/carbon_thread.png` | 16x16 | no | RD art (promoted) | spool of black carbon thread |  |
 | pure_silicon_dust | `item/pure_silicon_dust.png` | 16x16 | no | RD art (promoted) | small heap of bright silver-white silicon dust |  |
 | quartz_wafer | `item/quartz_wafer.png` | 16x16 | no | RD art (promoted) | thin round translucent quartz wafer disk |  |
+| wafer_mould | `item/wafer_mould.png` | 16x16 | no | placeholder | shallow grey metal casting tray with a round hollow in its middle |  |
 | doped_silicon_ingot | `item/doped_silicon_ingot.png` | 16x16 | no | RD art (promoted) | silicon ingot with faint blue-violet doping streaks |  |
 | high_efficiency_solar_cell | `item/high_efficiency_solar_cell.png` | 16x16 | no | RD art (promoted) | square dark blue solar cell with a silver grid |  |
 | advanced_sensor_unit | `item/advanced_sensor_unit.png` | 16x16 | no | RD art (promoted) | small electronic sensor box with a lens and a green status light |  |
