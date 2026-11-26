@@ -1198,6 +1198,55 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /**
+     * Structure {@code ponder/launch_power.nbt}, the rig {@code LaunchPowerGameTests} runs (the owner's row t1126d-launch-power-scene, "Build it"):
+     * what turns a Launch Controller. One Solar Tracker Mk II gives 32 RPM and 2,048 SU; the controller wants 64 RPM or more at 32 SU per RPM
+     * (2,048 SU at 64), so a Large Cogwheel on the tracker's shaft and a small one meshed diagonally with it turn it twice as fast, the other way,
+     * on the controller's back. Straight on the shaft it turns at 32 and winds up nothing. What each text says is the test.
+     */
+    static void launchPower(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("launch_power", "Powering a Launch Controller with One Solar Tracker Mk II");
+        scene.configureBasePlate(0, 0, 5);
+        // The controller stands three high at the back and would come up under the title bar: draw the view smaller and lower.
+        scene.scaleSceneView(0.8f);
+        scene.setSceneOffsetY(-1f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tracker = util.grid().at(3, 2, 0);
+        BlockPos controller = util.grid().at(4, 3, 2);
+        BlockPos large = util.grid().at(3, 2, 1);
+        BlockPos small = util.grid().at(4, 3, 1);
+        scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 2, 0), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().position(tracker), 32f);
+        scene.overlay().showText(100).text("One Solar Tracker Mk II turns at 32 RPM and gives 2,048 SU in deep space's sun")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(tracker));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().position(controller), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(120).text("A Launch Controller winds up only from 64 RPM, and asks 32 SU for each RPM: 2,048 SU at 64 RPM, all of one Mk II. Straight on the Mk II's shaft it would turn at 32 and wind up nothing")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(controller));
+        scene.idle(130);
+
+        scene.world().showSection(util.select().position(large), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().position(large), 32f);
+        scene.overlay().showText(100).text("So the turn is geared up. A Large Cogwheel goes on the tracker's shaft, and turns with it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(large, Direction.WEST));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().position(small), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().position(small), -64f);
+        scene.world().setKineticSpeed(util.select().position(controller), -64f);
+        scene.overlay().showText(120).text("A small Cogwheel meshed with it diagonally, one up and one across, turns twice as fast the other way, on the controller's back: 64 RPM, and the controller winds up")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(small));
+        scene.idle(130);
+    }
+
     /** Structure {@code ponder/data_monolith.nbt}: the Monolith's block and its tower of Monolith Stone, the built-in shape, as built. */
     static void dataMonolith(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
