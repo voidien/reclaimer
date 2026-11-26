@@ -310,6 +310,41 @@ public final class HintGameTests {
         helper.succeed();
     }
 
+    /**
+     * The {@code first_launch} hint, "What one satellite needs" (n1126a-launch-needs-list): it comes with Starship, which opens the Launch
+     * Controller, not before it, and a world with a satellite in orbit is never shown it, so a player past the first launch is not
+     * taught it. The sphere is put back in the same tick, so no other test sees it changed.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstLaunchHintComesWithStarshipAndNotAfterASatellite(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 195_500.5, 80, 160.5);
+        ResourceLocation hint = VoidReclaimer.id("first_launch");
+        var server = helper.getLevel().getServer();
+        var before = com.voidreclaimer.dyson.DysonSphereData.of(server);
+        try {
+            helper.assertTrue(BuiltinHints.ALL.containsKey(net.minecraft.resources.ResourceKey.create(VoidReclaimerRegistries.HINT, hint)),
+                    "the first_launch hint is gone");
+            com.voidreclaimer.dyson.Dyson.set(server, before.withSatellites(0));
+            onlyLeave(player, hint);
+            Replicator.store(player, Replicator.data(player).withoutUnlocked(Milestones.STARSHIP));
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "shown before Starship: " + Hints.showing(player));
+            Replicator.grant(player, Milestones.STARSHIP);
+            Hints.check(player);
+            helper.assertTrue(hint.equals(Hints.showing(player).id()), "not shown with Starship: " + Hints.showing(player));
+
+            onlyLeave(player, hint);
+            com.voidreclaimer.dyson.Dyson.set(server, before.withSatellites(1));
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "shown with a satellite already up: " + Hints.showing(player));
+            helper.assertTrue(Hints.data(player).has(hint), "a hint already done is still waiting");
+        } finally {
+            com.voidreclaimer.dyson.Dyson.set(server, before);
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
     /** Marks every hint seen but {@code ids}, and ends any card on show. */
     private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
         Set<ResourceLocation> seen = new LinkedHashSet<>();

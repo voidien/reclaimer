@@ -1782,6 +1782,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.feeding.text", "An item I throw at a machine floats beside it. I feed machines through a Hopper or a Funnel, or by a right-click with the item.");
         add("hint.void_reclaimer.belt_hold.title", "An empty machine holds the belt");
         add("hint.void_reclaimer.belt_hold.text", "A Deployer with nothing in its hand holds what comes under it on a belt, and so does a Spout with nothing in its tank.");
+        add("hint.void_reclaimer.first_launch.title", "What one satellite needs");
+        add("hint.void_reclaimer.first_launch.text", "A Swarm Satellite Payload, made on a line: its Ponder scene shows the steps.\nA Launch Controller in the middle of one side of an empty 15 x 15 pad, ringed by 55 Scaffold or Portal Frame blocks.\nPower on its shaft: 64 RPM or more at 2,048 SU, which one Solar Tracker Mk II gives when geared up.\nThe payload loaded by hand, funnel or hopper.");
         add("hint.void_reclaimer.in_cloud.title", "Dust around me");
         add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
@@ -2209,7 +2211,7 @@ public final class ModLangProvider extends LanguageProvider {
             add("replicator.void_reclaimer.description.aeronautics_" + colour + "_envelope_encased_shaft", "A shaft through the envelope, so a motor inside can drive propellers outside.");
         }
         add("milestone.void_reclaimer.dyson_tier_1", "First Launches");
-        add("milestone.void_reclaimer.dyson_tier_1.hint", "Raise the Dyson Sphere to sky tier 1");
+        add("milestone.void_reclaimer.dyson_tier_1.hint", "Launch a satellite: payload, controller, power and pad");
         add("log.void_reclaimer.dyson_tier_1.title", "Dyson Sphere: First Launches");
         add("log.void_reclaimer.dyson_tier_1.text", "The first satellites are up, catching light I could not reach alone. A swarm starts with one. Fifty more, and the sun will feed more than me.");
         add("milestone.void_reclaimer.dyson_tier_2", "Dense Swarm");
