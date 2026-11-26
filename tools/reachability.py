@@ -301,9 +301,40 @@ class Graph:
         return have
 
 
+# No count of the recipes it read: the jars' recipes differ by machine (4233 on one, 4043 on the other, from the same commit), so a number made
+# a regeneration on either change the line and nothing else (the owner's answer of 2026-11-26, t1126b-reachability-count).
+# The least a full read finds of each (4043 recipes on 2026-11-26: 1756 for minecraft and 1163 for create, by the namespace of a recipe's first
+# output): fewer means a jar was not found, as in a fresh worktree that has not run ./gradlew build, and the table would read 0 of 4 where it
+# should read 4 of 4. The tool then writes nothing. This replaces the header's count as the sign that the read was whole.
+MINIMUM = {'minecraft': 1000, 'create': 500}
+
+
+def recipe_counts(recipes):
+    """How many recipes each namespace has, by the namespace of the first output."""
+    counts = defaultdict(int)
+    for recipe in recipes:
+        outputs = recipe['outputs']
+        counts[outputs[0].split(':')[0] if outputs and ':' in outputs[0] else '?'] += 1
+    return counts
+
+
+def missing(counts):
+    """What a read is short of: a line for each namespace below its minimum, empty when the read was whole."""
+    return [f'{namespace}: {counts.get(namespace, 0)} recipes, at least {least} expected' for namespace, least in MINIMUM.items()
+            if counts.get(namespace, 0) < least]
+
+
+HEADER = ('Written by `tools/reachability.py` from every recipe in vanilla, Create and the addons: run it after changing what a player can get. '
+          'It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.')
+
+
 def main():
     graph = Graph()
-    lines = ['# Reachability', '', f'Written by `tools/reachability.py` from {len(graph.recipes)} recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.', '',
+    short = missing(recipe_counts(graph.recipes))
+    if short:
+        raise SystemExit('The read of the jars was not whole (' + '; '.join(short) + '): run ./gradlew build once, and check the Gradle cache, then run this again. '
+                         'docs/reachability.md was not written.')
+    lines = ['# Reachability', '', HEADER, '',
              '| Added to today\'s game | Starship items | Dust payloads and Catalyst | Create items |', '|---|---|---|---|']
     for name, items, abilities in SCENARIOS:
         have = graph.solve(items, abilities)
