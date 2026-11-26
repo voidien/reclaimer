@@ -1,6 +1,0 @@
-## `quick.sh ponder ITEM#N` plays the Nth Ponder scene (2026-11-26, `quick-ponder-scene`)
-The owner's answer of 2026-11-26 on the Running page, "Build it" on the T14's idea `t1126a-quick-ponder-scene`. `quick.sh ponder ITEM` always opened an item's first scene; a second scene (the crusher line on the Solar Tracker, the truss line's second belt scene) took a hand-typed `/ponder` and the D key, which cost a look twice this week.
-- `quick.sh ponder ITEM#N [SECONDS] [COUNT]`: after `/ponder ITEM` opens, the next-scene key (D; the arrow keys do not reach Ponder here) is pressed N - 1 times, 1.5 seconds apart, before the run of shots starts. A bare `ITEM` is the first scene, as before; N must be a whole number from 1; past the last scene it stays on the last. The `#N` suffix keeps the positional SECONDS and COUNT where they were, so no earlier call changes.
-- `docs/debug-commands.md` (the `ponder` row) and the script's own header say it.
-- Client look: seen in the test client: `quick.sh ponder solar_tracker 2 3` plays "Turning Shafts by Sunlight", and `quick.sh ponder 'solar_tracker#2' 2 3` plays "Crushing Wheels on One Solar Tracker" (the sheet's frames show the crusher line's first words); `solar_tracker#x` stops with "N is a scene number from 1".
-- Closes: t1126a-quick-ponder-scene
