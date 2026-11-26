@@ -271,4 +271,63 @@ public class HeaterGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * An empty hand takes the fuel waiting in a Heater back, all of it, and the piece burning stays (the owner's answer of 2026-11-26,
+     * n1126a-heater-fuel-back): twelve flakes went in with one use and nothing took four of them out. A hand with a plain item, and
+     * an empty hand on a Heater with nothing waiting, only read it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anEmptyHandTakesTheWaitingFuelBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(299_500, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            AABB around = new AABB(pos).inflate(4.0);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            level.setBlock(pos.above(), AllBlocks.BASIN.getDefaultState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            BasinBlockEntity basin = (BasinBlockEntity) level.getBlockEntity(pos.above());
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+            BlockHitResult east = new BlockHitResult(Vec3.atCenterOf(pos).add(0.5, 0, 0), Direction.EAST, pos, false);
+            helper.assertTrue(heater.fuel().insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 6), false).isEmpty(), "it refused Carbon Flakes");
+            basin.getInputInventory().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
+            helper.startSequence()
+                    .thenExecuteAfter(10, () -> {
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 5 && heater.burningTicks() > 0,
+                                "no piece was lit for the test: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " burning");
+                        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                        player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, east);
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 5, "a stick in hand took fuel out: " + heater.fuel().getStackInSlot(0));
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                        player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, east);
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).isEmpty(), "an empty hand left fuel waiting: " + heater.fuel().getStackInSlot(0));
+                        helper.assertTrue(heater.burningTicks() > 0, "the piece burning was taken: " + heater.burningTicks() + " ticks");
+                        int held = 0;
+                        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                            ItemStack stack = player.getInventory().getItem(i);
+                            if (stack.is(ModMaterials.CARBON_FLAKES.get())) {
+                                held += stack.getCount();
+                            }
+                        }
+                        for (ItemEntity dropped : level.getEntitiesOfClass(ItemEntity.class, around)) {
+                            if (dropped.getItem().is(ModMaterials.CARBON_FLAKES.get())) {
+                                held += dropped.getItem().getCount();
+                            }
+                        }
+                        helper.assertTrue(held == 5, "the player got " + held + " flakes back, not 5");
+                        // The flakes land in the hotbar, in the hand: a use with them in hand would put them back in (fuel in hand goes in).
+                        player.getInventory().clearContent();
+                        level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                        player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, east);
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).isEmpty() && heater.burningTicks() > 0, "a second use with nothing waiting changed the Heater");
+                        level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
 }

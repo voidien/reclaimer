@@ -8,7 +8,7 @@
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
 #   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
 #   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed; leaves photo mode
-#   tools/client-test/quick.sh ponder ITEM [s] [n]  play an item's Ponder scene, a shot every s seconds (3), n of them (12), on one sheet
+#   tools/client-test/quick.sh ponder ITEM[#N] [s] [n]  play an item's Ponder scene (the Nth with #N), a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
 #   tools/client-test/quick.sh crop NAME WxH+X+Y [OUT]  a part of a shot, to read at a fraction of the whole one's cost (build/client-shots/OUT.png, NAME-crop by default)
 #   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen); says "no screen open" and exits 1 when none is
@@ -274,6 +274,13 @@ photo)
 ponder)
     # A scene's words come and go on a timer, so a single shot can miss one: this takes a run of them, labelled with the second.
     scene=$2
+    # ITEM#N is the Nth scene of the item (2 is the second: the next-scene key is pressed once, and so on); a bare ITEM is the first.
+    nth=1
+    if [[ "$scene" == *#* ]]; then
+        nth=${scene##*#}
+        scene=${scene%#*}
+        [[ "$nth" =~ ^[1-9][0-9]*$ ]] || { echo "ponder ITEM#N: N is a scene number from 1, not '$nth'" >&2; exit 1; }
+    fi
     [[ "$scene" == *:* ]] || scene="void_reclaimer:$scene"
     every=${3:-3}
     count=${4:-12}
@@ -289,6 +296,11 @@ ponder)
         echo "$scene has no Ponder scene: /ponder takes an item, so name one the scene is for" >&2
         exit 1
     fi
+    # Ponder's next-scene key is D (the arrow keys do not reach it here). Past the last scene it stays on the last.
+    for _ in $(seq 2 "$nth"); do
+        $XT key d
+        sleep 1.5
+    done
     for _ in $(seq 1 "$count"); do
         import -window root "$frames/$(printf '%03d' $((SECONDS - start)))s.png"
         sleep "$every"

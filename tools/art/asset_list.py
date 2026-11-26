@@ -222,6 +222,7 @@ mats = {
     'carbon_thread': 'spool of black carbon thread',
     'pure_silicon_dust': 'small heap of bright silver-white silicon dust',
     'quartz_wafer': 'thin round translucent quartz wafer disk',
+    'wafer_mould': 'shallow grey metal casting tray with a round hollow in its middle',
     'doped_silicon_ingot': 'silicon ingot with faint blue-violet doping streaks',
     'high_efficiency_solar_cell': 'square dark blue solar cell with a silver grid',
     'advanced_sensor_unit': 'small electronic sensor box with a lens and a green status light',

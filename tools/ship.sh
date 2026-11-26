@@ -79,6 +79,30 @@ ship() {
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (HANDOFF.md, \"Tests\")." >&2
         fi
     fi
+    # A HUD, hold or screen build is looked at in the test client before it lands (owner, 2026-11-26, t1126a-client-look-first): two builds
+    # of 2026-11-25 passed every pure-logic test and fastTest with a bug in their client or server glue that only a client showed (one read
+    # the vanilla input a flying body has cleared every tick, the other counted a body's empty locked slots as room). A branch that changes
+    # client/hud, client/hold or client/screen code, or adds a displayClientMessage, needs a progress note with a "Client look:" line, so a
+    # note that says only "Not seen in a client:" (or has neither) stops the ship. SHIP_UNSEEN_MEANT=1 lets one through, for a change that
+    # shows nothing (a tidy-up, a name moved).
+    if [ -z "${SHIP_UNSEEN_MEANT:-}" ]; then
+        local seen_files said_bar looks
+        seen_files=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'src/main/java/*/client/hud/*.java' 'src/main/java/*/client/hold/*.java' 'src/main/java/*/client/screen/*.java' || true)
+        said_bar=$(git diff -U0 origin/main...HEAD -- 'src/main/java/*.java' | grep -c '^+[^+].*displayClientMessage' || true)
+        if [ -n "$seen_files" ] || [ "$said_bar" -gt 0 ]; then
+            notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+            looks=0
+            if [ -n "$notes" ]; then
+                looks=$(grep -cE 'Client look:' $notes | awk -F: '{n += $NF} END {print n + 0}')
+            fi
+            if [ "$looks" -eq 0 ]; then
+                echo "This branch changes what a player sees on the HUD, a hold line or a screen ($(printf '%s\n' $seen_files | head -3 | tr '\n' ' ')$said_bar action bar line(s)), and its progress note has no 'Client look:' line." >&2
+                echo "Look at it in the test client first (HANDOFF.md, \"Tests\"; the client-test skill) and write what was seen in the note as 'Client look: ...'; 'Not seen in a client:' is for a change with nothing to see." >&2
+                echo "A change that shows nothing (a tidy-up, a moved name) ships with SHIP_UNSEEN_MEANT=1. The commit was made; nothing was merged or pushed." >&2
+                exit 1
+            fi
+        fi
+    fi
     # A note's headings are read now, as the fold will read them, not hours or days later at the fold (owner, 2026-11-19,
     # n1119o-notes-at-ship): a note the fold would refuse stops the ship.
     notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)

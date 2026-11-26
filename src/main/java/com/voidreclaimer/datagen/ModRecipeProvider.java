@@ -157,6 +157,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         rawItems(output, "carbon_flakes", ModMaterials.CARBON_FLAKES.get(), DustCost.of(0, 0, 0, 8), materials);
         rawItems(output, "silicon_grit", ModMaterials.SILICON_GRIT.get(), DustCost.of(0, 8, 0, 0), materials);
         rawItems(output, "metallic_grains", ModMaterials.METALLIC_GRAINS.get(), DustCost.of(8, 0, 0, 0), materials);
+        // The mould a Spout of Liquid Silicon casts a Quartz Wafer in (the owner's answer of 2026-11-26, n1126a-spout-casts-on-empty): cheap,
+        // dust only, and not used up. With the Create machines, at Diversified, when a Spout and Liquid Silicon come in reach.
+        replicator(output, "wafer_mould", ModMaterials.WAFER_MOULD.get(), 1, DustCost.of(10, 6, 0, 0), 5, materials, Milestones.DIVERSIFIED);
         // Wood, which space has none of (the owner's answers of 2026-11-02): logs and planks from carbon dust. Placeholder prices.
         replicator(output, "oak_log", net.minecraft.world.item.Items.OAK_LOG, 1, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
         replicator(output, "oak_planks", net.minecraft.world.item.Items.OAK_PLANKS, 4, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
