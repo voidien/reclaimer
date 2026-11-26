@@ -1,4 +1,0 @@
-## The verify skill says why a ship is refused after a dirty-tree verify (2026-11-25, `verify-stamp-note`)
-The T14 edited a worktree while its ship's verify ran (the next test, in the same worktree); the verify passed, but `tools/verify.sh` records a commit as verified only for a clean tree, so the ship was refused at the end with "has not passed tools/verify.sh here" and the whole 14-minute run was lost.
-- `.claude/skills/verify/SKILL.md` now says a run counts only on a clean tree (the paths `tools/verify.sh` checks), what the refusal looks like, and to edit in another worktree while a ship or verify runs.
-- Docs only; no game code, tests or tools. A tool that said so when it declines to stamp (an `else` printing "not stamped: uncommitted changes in ...") would have saved the run too: not built, a small tools change for the next stretch.

@@ -372,6 +372,38 @@ public final class AsteroidGameTests {
         });
     }
 
+    /**
+     * What a body's tool breaks in zero-G drops at rest where the block was (the owner's "Build it" of 2026-11-25, row
+     * n1125d-drops-fly-ten-blocks: the game's upward toss carried a Mechanical Press 10 blocks off, unseen). A block that no body broke
+     * keeps the game's toss.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void whatABodysToolBreaksDropsAtRestWhereItWas(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            ServerPlayer player = rock.player();
+            ServerLevel level = player.serverLevel();
+            BlockPos pos = rock.pos();
+            BlockState press = com.simibubi.create.AllBlocks.MECHANICAL_PRESS.getDefaultState();
+            net.minecraft.world.phys.Vec3 toss = new net.minecraft.world.phys.Vec3(0.05, 0.2, -0.05);
+            java.util.function.Function<net.minecraft.world.entity.Entity, net.minecraft.world.entity.item.ItemEntity> broken = breaker -> {
+                var drop = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + 0.3, pos.getY() + 0.6, pos.getZ() + 0.7, new ItemStack(press.getBlock()));
+                drop.setDeltaMovement(toss);
+                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockDropsEvent(level, pos, press, null, java.util.List.of(drop), breaker, ItemStack.EMPTY));
+                return drop;
+            };
+            var mine = broken.apply(player);
+            helper.assertTrue(mine.getDeltaMovement().lengthSqr() == 0, "a press the Harvester broke is tossed at " + mine.getDeltaMovement());
+            helper.assertTrue(mine.getBoundingBox().getCenter().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 1e-6, "its drop is not in the middle of where it stood: " + mine.position());
+            var noBody = broken.apply(null);
+            helper.assertTrue(noBody.getDeltaMovement().equals(toss), "a press that no body broke lost its toss: " + noBody.getDeltaMovement());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+            var byHand = broken.apply(player);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertTrue(byHand.getDeltaMovement().equals(toss), "a press broken with a stick in the hand lost its toss");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aBodyWithNoDiggingToolGetsNoDropsFromAMachine(GameTestHelper helper) {
         withRock(helper, ItemStack.EMPTY, rock -> {
