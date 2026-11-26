@@ -50,8 +50,10 @@ public final class ModuleHudLayer {
         Component withReach = Component.translatable("hud.void_reclaimer.tool.reach", name, ToolReach.blocks(reach));
         double ahead = ahead(mc, player, ready, reach);
         boolean mining = mc.screen == null && mc.options.keyAttack.isDown();
-        boolean grinds = !ToolReach.handFull(mining, ready) && ahead < 0 && grindsOre(mc, tool, ready);
-        Component cue = ToolReach.handFull(mining, ready) ? Component.translatable("hud.void_reclaimer.tool.hand_full")
+        ToolModuleType type = Parts.toolType(tool);
+        boolean handFull = ToolReach.handFull(mining, type != null && type.worksOnItsOwn(), ready);
+        boolean grinds = !handFull && ahead < 0 && grindsOre(mc, tool, ready);
+        Component cue = handFull ? Component.translatable("hud.void_reclaimer.tool.hand_full")
                 : ahead >= 0 ? Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach))
                 : grinds ? Component.translatable("hud.void_reclaimer.tool.grinds_ore") : null;
         // The ore word has a short form for where the whole sentence does not fit beside the icon.

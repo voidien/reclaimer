@@ -42,6 +42,8 @@ public final class HeldStuck {
 
     @Nullable
     private static Watch watch;
+    /** Whether the body flew on its thrusters on the last tick, to see the tick a hold takes it. */
+    private static boolean flew;
 
     private HeldStuck() {}
 
@@ -65,6 +67,14 @@ public final class HeldStuck {
         return watch != null && watch.ticks() >= AFTER && (watch.ticks() - AFTER) % AGAIN == 0;
     }
 
+    /**
+     * Whether a hold has just taken a flying body (the owner's answer of 2026-11-25, row n1125b-stranded-dark-side): it flew on its thrusters a
+     * tick ago and is held now, so the line comes at once, not after three seconds of keys that do nothing. Pure.
+     */
+    static boolean takesFlying(boolean flewLastTick, boolean heldNow) {
+        return flewLastTick && heldNow;
+    }
+
     /** The line's key: the world's own frame is a rock's, any other a vessel's (a block ship is a vessel in what the player reads). */
     static String key(Hold hold, boolean thrustersOff) {
         return key(Holds.WORLD.equals(hold.ship), thrustersOff);
@@ -86,7 +96,9 @@ public final class HeldStuck {
         boolean pressed = player != null && !player.input.jumping
                 && (player.input.forwardImpulse != 0 || player.input.leftImpulse != 0);
         watch = step(watch, pressed, hold == null ? null : hold.feet);
-        if (hold != null && says(watch)) {
+        boolean taken = takesFlying(flew, hold != null);
+        flew = player != null && ThrusterFlight.isActive(player);
+        if (hold != null && (taken || says(watch))) {
             boolean off = ThrusterFlight.switchedOff(player);
             mc.gui.setOverlayMessage(Component.translatable(key(hold, off),
                     (off ? ModKeyMappings.TOGGLE_THRUSTERS : mc.options.keyJump).getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY), false);

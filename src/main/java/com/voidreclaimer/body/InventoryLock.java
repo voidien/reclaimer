@@ -54,6 +54,14 @@ public final class InventoryLock {
         return false;
     }
 
+    /**
+     * Whether a slot is give-only (the owner's answer of 2026-11-25, row n1125b-give-only-slots): locked, yet still holding items, which can
+     * only be taken out. A body with fewer slots than it had leaves them there, and nothing said so before the screen's frame and tooltip.
+     */
+    public static boolean giveOnly(boolean locked, boolean holdsItem) {
+        return locked && holdsItem;
+    }
+
     /** How many main-inventory slots the body opens, as the body panel says it: a flown drone's body its one, any other its parts' count. */
     public static int openSlots(Player player) {
         return BodyRules.droneBody(Bodies.data(player)) ? DRONE_SLOTS : Bodies.stats(player).inventorySlots();

@@ -77,6 +77,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.thrusters_off.short", "THR OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
+        // The standing word for a body out of power (row n1125b-stranded-dark-side): what is gone and what brings it back.
+        add("hud.void_reclaimer.low_power", "LOW POWER: no thrust. Find sunlight");
+        add("hud.void_reclaimer.low_power.mid", "LOW POWER: no thrust");
+        add("hud.void_reclaimer.low_power.short", "LOW POWER");
         // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
         add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.no_thrusters.short", "NO THR");
@@ -277,6 +281,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.dust_tank.stored", "Stored %s dust in the tank");
         add("message.void_reclaimer.dust_tank.took", "Took %s dust from the tank");
         add("message.void_reclaimer.dust_tank.no_dust", "You carry no dust to store");
+        add("message.void_reclaimer.pack_full", "PACK FULL");
         add("message.void_reclaimer.dust_tank.full", "The tank has no room for your dust");
         add("message.void_reclaimer.dust_tank.empty", "The tank is empty");
         add("message.void_reclaimer.dust_tank.reserve_full", "Your reserve has no room for the tank's dust");
@@ -1699,6 +1704,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.drag_hint", "drag to reorder");
         add("menu.void_reclaimer.inventory", "Inventory");
         add("menu.void_reclaimer.inventory.dust", "Dust reserves");
+        add("menu.void_reclaimer.inventory.give_only", "Overflow: items can only be taken out");
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
@@ -1823,12 +1829,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.machines.title", "Machines");
         add("codex.void_reclaimer.machines.text", "Machines float where I place them. The Electrolyzer, Spinner and Cloud Siphon run on "
                 + "rotation or Forge Energy and turn dust and ice into what the Replicator can't make. Each one's scene shows how it is set "
-                + "up.");
+                + "up. A Deployer faces you when set: set it from the far side of what it should work on.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
-                + "grinds ore to dust. The Fabricator makes iron from Metallic dust, and from iron and andesite the Create machines, the press "
-                + "first, that make what the Replicator can't.");
+                + "grinds ore to dust. Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is "
+                + "a Metallic or Silicate source without a trip to a cloud. The Fabricator makes iron from Metallic dust, and from iron and "
+                + "andesite the Create machines, the press first, that make what the Replicator can't.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");

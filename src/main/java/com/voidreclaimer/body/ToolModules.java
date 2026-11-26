@@ -103,6 +103,11 @@ public final class ToolModules {
         }
 
         @Override
+        public boolean worksOnItsOwn() {
+            return true;
+        }
+
+        @Override
         public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
             return com.voidreclaimer.ship.TractorBeam.drag(player);
         }
