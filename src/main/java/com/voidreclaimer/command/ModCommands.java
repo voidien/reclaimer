@@ -516,6 +516,12 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug flight [player]}: why the body's thrust is what it is (replay finding 69, row n1126b-crawl-debug-line): {@link com.voidreclaimer.flight.FlightReport}. */
+    private static int flightReport(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.flight.FlightReport.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
                 .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1027,6 +1033,10 @@ public final class ModCommands {
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> issued(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("flight")
+                                .executes(ctx -> flightReport(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> flightReport(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("speedcheck")
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
