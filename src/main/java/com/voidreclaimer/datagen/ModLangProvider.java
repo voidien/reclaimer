@@ -277,6 +277,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.dust_tank.stored", "Stored %s dust in the tank");
         add("message.void_reclaimer.dust_tank.took", "Took %s dust from the tank");
         add("message.void_reclaimer.dust_tank.no_dust", "You carry no dust to store");
+        add("message.void_reclaimer.pack_full", "PACK FULL");
         add("message.void_reclaimer.dust_tank.full", "The tank has no room for your dust");
         add("message.void_reclaimer.dust_tank.empty", "The tank is empty");
         add("message.void_reclaimer.dust_tank.reserve_full", "Your reserve has no room for the tank's dust");
