@@ -1840,7 +1840,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.machines.text", "Machines float where I place them. The Electrolyzer, Spinner and Cloud Siphon run on "
                 + "rotation or Forge Energy and turn dust and ice into what the Replicator can't make. Each one's scene shows how it is set "
                 + "up. A Deployer faces you when set: set it from the far side of what it should work on. To wash or blast with a Create fan, "
-                + "lay the item on a Depot one block under the fan's stream: a thrown item will not stay in it.");
+                + "lay the item on a Depot one block under the fan's stream: a thrown item will not stay in it. An item used on the small slot "
+                + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
