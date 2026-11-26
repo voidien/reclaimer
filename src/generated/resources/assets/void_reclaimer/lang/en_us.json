@@ -954,6 +954,8 @@
   "hud.void_reclaimer.thrusters_offline": "THRUSTERS OFFLINE",
   "hud.void_reclaimer.thrusters_offline.short": "THR OFFLINE",
   "hud.void_reclaimer.too_heavy": "TOO HEAVY: SINKING",
+  "hud.void_reclaimer.tool.grinds_ore": "GRINDS ORE: a Mining Laser takes it whole",
+  "hud.void_reclaimer.tool.grinds_ore.short": "GRINDS ORE",
   "hud.void_reclaimer.tool.hand_full": "EMPTY HAND NEEDED",
   "hud.void_reclaimer.tool.out_of_reach": "OUT OF REACH %s b",
   "hud.void_reclaimer.tool.reach": "%s %s b",

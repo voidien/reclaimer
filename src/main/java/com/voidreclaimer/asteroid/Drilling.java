@@ -57,7 +57,8 @@ public final class Drilling {
         return digs(Modules.activeType(player)) && Energy.canPowerSystems(player);
     }
 
-    private static boolean digs(ToolModuleType type) {
+    /** Whether {@code type} is a tool that breaks asteroid rock: a drill, a laser, a harvester, or an addon's that takes ore whole. */
+    public static boolean digs(ToolModuleType type) {
         return type != null && (grinds(type) || type == ToolModules.HARVESTER.get() || type.takesOreWhole());
     }
 

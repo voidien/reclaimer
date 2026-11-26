@@ -23,6 +23,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.tool.reach", "%s %s b");
         add("hud.void_reclaimer.tool.out_of_reach", "OUT OF REACH %s b");
         add("hud.void_reclaimer.tool.hand_full", "EMPTY HAND NEEDED");
+        add("hud.void_reclaimer.tool.grinds_ore", "GRINDS ORE: a Mining Laser takes it whole");
+        add("hud.void_reclaimer.tool.grinds_ore.short", "GRINDS ORE");
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
