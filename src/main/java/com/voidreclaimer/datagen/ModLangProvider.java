@@ -1190,6 +1190,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
         add("message.void_reclaimer.pour.no_room", "No room for a whole bucket: %s of %s mB");
+        add("message.void_reclaimer.boxed_in", "Boxed in: mine the rock overhead");
         add("message.void_reclaimer.pour.other_fluid", "It holds %s: another fluid cannot go in");
         add("message.void_reclaimer.pour.too_little", "Less than a whole bucket to take: %s of %s mB");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
