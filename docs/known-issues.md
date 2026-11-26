@@ -24,7 +24,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Once in the replay W moved a Mech about half a block a second for six minutes, thrusters on and no HOVER word, while Space pushed as usual; a `/tp` ended it. The view was rolled about 90 degrees, but a later check found W the same rolled or level, and the crawl was not seen again. Not explained (replay finding 69; `replay-1126`, 2026-11-26).
 - The payload line's Ponder scene shows one Solar Tracker at the head of a section of eight machines (6 Deployers, 2 presses) that asks 640 SU at 16 RPM; one tracker gives 256, and it took three (replay finding 70; `replay-1126f`, 2026-11-26).
 - A Solar Tracker turns one way only, so a belt on its shaft may run the wrong way, and only a pair of Cogwheels turns it round; nothing in play says so (replay finding 71; `replay-1126f`, 2026-11-26).
-- A block could not be sneak-set against a belt in the replay: flying, Shift is thrust-down and the Mech sank 8 blocks in two seconds; with the thrusters off the click still set nothing, cause not known (`replay-1126f`, 2026-11-26).
 
 ## Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
 
