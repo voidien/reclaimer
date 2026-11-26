@@ -132,6 +132,56 @@ public final class LaunchComplexGameTests {
     }
 
     /**
+     * A flying body cannot sneak (Shift is its down thruster and the client clears the sneak), so the Launch Controller's empty-hand
+     * sneaking use never reached it (replay finding 68; the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight). With the thrust-down
+     * key held and an empty hand, a use on a block in {@code #void_reclaimer:sneak_use} is its sneaking use: the pad assembles, and the
+     * same use again sets it down. With no key held nothing happens, and a block in hand is still set against it, not used on it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFlyingBodyHoldingThrustDownSneakUsesTheController(GameTestHelper helper) {
+        inArea(helper, 89_516, (level, pos) -> {
+            LaunchControllerBlockEntity controller = place(level, pos);
+            ring(level, pos, ModBlocks.SCAFFOLD.get());
+            helper.assertTrue(level.getBlockState(pos).is(ModBlocks.SNEAK_USE), "the Launch Controller is not in #void_reclaimer:sneak_use");
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5);
+            var top = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+            var down = com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true);
+            try {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                player.gameMode.useItemOn(player, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, top);
+                helper.assertTrue(!controller.assembled(), "with no key held an empty-hand use assembled the pad");
+
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, down);
+                player.gameMode.useItemOn(player, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, top);
+                helper.assertTrue(controller.assembled(), "thrust down held, the empty-hand use did not assemble the pad");
+                helper.assertTrue(!player.isShiftKeyDown(), "the sneak was left set after the use");
+
+                net.minecraft.world.item.ItemStack stone = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 2);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stone);
+                // Against the face away from the pad: the player stands over the controller's top.
+                BlockPos behind = pos.relative(FACING.getOpposite());
+                level.setBlock(behind, Blocks.AIR.defaultBlockState(), 3);
+                var back = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).relative(FACING.getOpposite(), 0.5),
+                        FACING.getOpposite(), pos, false);
+                player.gameMode.useItemOn(player, level, stone, net.minecraft.world.InteractionHand.MAIN_HAND, back);
+                helper.assertTrue(controller.assembled(), "a block in hand set the pad down");
+                helper.assertTrue(level.getBlockState(behind).is(Blocks.STONE), "a block in hand was not set against the controller: " + level.getBlockState(behind));
+                level.setBlock(behind, Blocks.AIR.defaultBlockState(), 3);
+
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                player.gameMode.useItemOn(player, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, top);
+                helper.assertTrue(!controller.assembled(), "thrust down held, a second empty-hand use did not set the pad down");
+            } finally {
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                level.setBlock(pos.relative(FACING.getOpposite()), Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
      * A payload clicked on a Launch Pad block loads the controller (n1123c-pad-click-loads): the stack leaves the hand and is in the
      * controller. A sneaking click and another item are left alone.
      */

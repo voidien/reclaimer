@@ -1,0 +1,11 @@
+## An empty-hand sneak-use reaches the blocks made for one, in flight too (2026-11-26, `sneak-use-tag`)
+The owner's answer in the briefing of 2026-11-26 (row n1126b-sneak-use-in-flight, "Tagged blocks"). Replay finding 68: with a tool mounted, a right-click on a block while the sneak key was held went to the tool (`ClientNaniteController.onUseKey`), and in flight the sneak is cleared as well, so the Launch Controller could not be assembled with real keys, nor a station or a Spire.
+
+- New block tag `#void_reclaimer:sneak_use` (`ModBlocks.SNEAK_USE`): Launch Controller, Station Core, Station Anchor, Terraforming Spire, Holo Projector, Docking Clamp (the sixth: its use checks the sneak too, which the row did not name).
+- Client: a sneaking right-click with an empty hand on a block in the tag is left to the block, before the active tool's own sneaking use. Only with the sneak key held: a plain click near a ghost still prints.
+- Both sides (`flight/FlightSneakUse`): with the thrust-down key held, an empty main hand and a block in the tag, the block's own use runs with the sneak set for that call alone. A block in hand is still set against it, as before.
+- GameTest `LaunchComplexGameTests.aFlyingBodyHoldingThrustDownSneakUsesTheController`: no key, nothing; key held, the pad assembles and the sneak is not left set; a block in hand is set against it and the pad stays; a second use sets the pad down.
+- The known-issue line for finding 68 is deleted. `docs/design/extension-points.md` and `docs/design/ui.md` say the rule.
+- Closes: n1126b-sneak-use-in-flight
+- Seen to fail (`tools/fault.py`, 2 of 2 caught): the flight-input check turned round ("with no key held an empty-hand use assembled the pad"); the empty-hand check dropped ("a block in hand set the pad down").
+- Client look: in a copy of the replay's save (`vrfirst6`, the Mech with its Matter Harvester mounted), real keys through the test client: flying 4.4 blocks from the Launch Controller, Shift held and a right-click with an empty hand set the assembled pad down (assembled 1b to 0b) and the same again assembled it (0b to 1b); with the thrusters off, Shift and a right-click set it down again; a plain right-click then did nothing. Before the change all of these did nothing (replay finding 68).
