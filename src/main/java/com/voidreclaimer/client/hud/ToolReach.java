@@ -36,6 +36,15 @@ public final class ToolReach {
         return miningTrigger && !handFree;
     }
 
+    /**
+     * Whether "grinds ore" shows in the tool's place (the owner's answer of 2026-11-25, row n1125b-ore-ground-word): a tool that digs rock but
+     * does not take ore whole (the Harvester, the Drill) is aimed, with the hand free, at asteroid ore, which it grinds to dust: nothing drops.
+     * The Mining Laser and any tool that takes ore whole say nothing.
+     */
+    public static boolean grindsOre(boolean digs, boolean takesOreWhole, boolean handFree, boolean aimedAtOre) {
+        return digs && !takesOreWhole && handFree && aimedAtOre;
+    }
+
     /** The distance the cue names, never the reach's own number: a block 16.02 away from a reach of 16 reads "16.1", not "16". */
     public static String aheadBlocks(double ahead, double reach) {
         String said = blocks(ahead);

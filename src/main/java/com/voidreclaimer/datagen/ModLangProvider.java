@@ -23,6 +23,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.tool.reach", "%s %s b");
         add("hud.void_reclaimer.tool.out_of_reach", "OUT OF REACH %s b");
         add("hud.void_reclaimer.tool.hand_full", "EMPTY HAND NEEDED");
+        add("hud.void_reclaimer.tool.grinds_ore", "GRINDS ORE: a Mining Laser takes it whole");
+        add("hud.void_reclaimer.tool.grinds_ore.short", "GRINDS ORE");
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
@@ -75,6 +77,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.thrusters_off.short", "THR OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
+        // The standing word for a body out of power (row n1125b-stranded-dark-side): what is gone and what brings it back.
+        add("hud.void_reclaimer.low_power", "LOW POWER: no thrust. Find sunlight");
+        add("hud.void_reclaimer.low_power.mid", "LOW POWER: no thrust");
+        add("hud.void_reclaimer.low_power.short", "LOW POWER");
         // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
         add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.no_thrusters.short", "NO THR");
@@ -275,6 +281,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.dust_tank.stored", "Stored %s dust in the tank");
         add("message.void_reclaimer.dust_tank.took", "Took %s dust from the tank");
         add("message.void_reclaimer.dust_tank.no_dust", "You carry no dust to store");
+        add("message.void_reclaimer.pack_full", "PACK FULL");
         add("message.void_reclaimer.dust_tank.full", "The tank has no room for your dust");
         add("message.void_reclaimer.dust_tank.empty", "The tank is empty");
         add("message.void_reclaimer.dust_tank.reserve_full", "Your reserve has no room for the tank's dust");
@@ -1188,6 +1195,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
         add("message.void_reclaimer.pour.no_room", "No room for a whole bucket: %s of %s mB");
+        add("message.void_reclaimer.boxed_in", "Boxed in: mine the rock overhead");
         add("message.void_reclaimer.pour.other_fluid", "It holds %s: another fluid cannot go in");
         add("message.void_reclaimer.pour.too_little", "Less than a whole bucket to take: %s of %s mB");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
@@ -1696,6 +1704,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.drag_hint", "drag to reorder");
         add("menu.void_reclaimer.inventory", "Inventory");
         add("menu.void_reclaimer.inventory.dust", "Dust reserves");
+        add("menu.void_reclaimer.inventory.give_only", "Overflow: items can only be taken out");
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");

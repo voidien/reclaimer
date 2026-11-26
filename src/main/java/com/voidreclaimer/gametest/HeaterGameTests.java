@@ -49,6 +49,9 @@ public class HeaterGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
             level.setBlock(pos.east(), ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            // Heat is asked for by a Basin with something in it (n1125b-heater-idle-burn): the fuel waits for one.
+            level.setBlock(pos.above(), AllBlocks.BASIN.getDefaultState(), 3);
+            ((BasinBlockEntity) level.getBlockEntity(pos.above())).getInputInventory().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
             HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
             var pad = (com.voidreclaimer.helper.ChargingPadBlockEntity) level.getBlockEntity(pos.east());
             level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null).insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 3), false);
@@ -67,6 +70,7 @@ public class HeaterGameTests {
                         helper.assertTrue(pad.getUpdateTag(level.registryAccess()).contains("charging"), "the client is not sent the drones charging");
                     })
                     .thenExecute(() -> {
+                        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
                     })
@@ -82,6 +86,8 @@ public class HeaterGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
             level.setBlock(pos.above(), AllBlocks.BASIN.getDefaultState(), 3);
+            // Heat is asked for by a Basin with something in it (n1125b-heater-idle-burn): fuel waits for one.
+            ((BasinBlockEntity) level.getBlockEntity(pos.above())).getInputInventory().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
             HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
             HeaterPeripheral lua = new HeaterPeripheral();
             IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
@@ -106,6 +112,43 @@ public class HeaterGameTests {
                         helper.assertTrue(heater.storedEnergy() < heater.energyCapacity(), "superheating cost no power");
                     })
                     .thenExecuteAfter(12, () -> {
+                        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * The next piece of fuel is lit only when heat is asked for, a Basin with something in it standing on the Heater (the owner's answer of
+     * 2026-11-25, n1125b-heater-idle-burn): five flakes went in for one ten-second melt and all burnt. An empty Basin takes none; a piece
+     * already lit burns out when the Basin is emptied.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHeaterLightsItsFuelOnlyWhenHeatIsAskedFor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(217_000, 300, 128);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            level.setBlock(pos.above(), AllBlocks.BASIN.getDefaultState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            BasinBlockEntity basin = (BasinBlockEntity) level.getBlockEntity(pos.above());
+            helper.assertTrue(heater.fuel().insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 3), false).isEmpty(), "it refused Carbon Flakes");
+            helper.startSequence()
+                    .thenExecuteAfter(40, () -> {
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 3 && heater.burningTicks() == 0,
+                                "an empty Basin above and it lit a piece: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " ticks burning");
+                        helper.assertTrue(basinSees(level, pos) == HeatLevel.NONE, "idle, but a Basin sees " + basinSees(level, pos));
+                        basin.getInputInventory().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 2 && heater.burningTicks() > 0,
+                                "a Basin with something in it asked for heat and no piece was lit: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " ticks burning");
+                        basin.getInputInventory().extractItem(0, 64, false);
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 2 && heater.burningTicks() > 0,
+                                "the lit piece should burn out, and no new one be lit: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " ticks burning");
                         level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                     })
