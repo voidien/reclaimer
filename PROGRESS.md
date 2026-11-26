@@ -18530,6 +18530,14 @@ Docs only: checks by command in a copy of the save, after `replay-1126` and `rep
 - **Finding 66 checked.** With all 27 slots full, a Plate x2 made in the Fabricator stayed in its Output, the screen read "Idle" and no word named the pack.
 - The assembled pad's inside does draw (dark panels from the ring); the earlier shot was from too far.
 
+## Replay finding 68 explained: a mounted tool takes every sneaking right-click on a block (2026-11-26, `replay-1126d`)
+Docs only: the cause of finding 68, read in the code after the checks of `replay-1126c`. Nothing is changed.
+
+- **The cause.** `client/input/ClientNaniteController.onUseKey` runs whenever the main hand is empty and the body has an active tool module (`Modules.activeType`), which is every body with a tool mounted, whatever hotbar slot is chosen. A right-click on a block passes to the block only when the sneak key is NOT held; with it held the click is cancelled and sent to the server as the tool's own sneaking use. So an empty-hand sneak-use never reaches a block: not in flight (where the sneak is cleared as well) and not standing with the thrusters off, which is what the four tries of `replay-1126c` showed. It was not the test client's keys.
+- **What it blocks.** Every block whose action is an empty-hand sneak-use: the Launch Controller (assemble), and by the same code the Station Core, Station Anchor, Terraforming Spire and the Holo Projector's readout pick. With an item in the hand the tool stands down, but then the plain game skips the block's use while sneaking, so that is no way round either. A body with no tool mounted would get through when standing; in flight nothing does. The GameTests and `debug use ... sneak` call the block on the server, so no test sees it.
+- **Not checked:** whether the server's handling of the tool's sneaking use passes any of these blocks on (in the client nothing happened and no word showed), and when this began (the Station Anchor was sneak-used in play in earlier stretches, perhaps before the rule or with no tool mounted).
+- The known-issue line for finding 68 now names the cause. The owner's row is n1126b-sneak-use-in-flight.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
