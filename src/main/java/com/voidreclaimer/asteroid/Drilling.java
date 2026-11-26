@@ -25,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -100,6 +101,25 @@ public final class Drilling {
     static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
         if (!event.canHarvest() && !(event.getEntity() instanceof FakePlayer) && canDig(event.getEntity())) {
             event.setCanHarvest(true);
+        }
+    }
+
+    /**
+     * What a body's digging tool breaks in zero-G drops at rest in the middle of where the block was (the owner's "Build it" of
+     * 2026-11-25, row {@code n1125d-drops-fly-ten-blocks}). The game tosses a block's drop upward at 0.2 blocks a tick; with no gravity
+     * that carried a Mechanical Press and an Encased Fan about 10 blocks, out of the Tractor Beam's reach, and they were lost unseen
+     * (replay of 2026-11-25, finding 50). Under gravity, and for a block nothing with a body broke (Create's drill, a turtle), the toss stays.
+     */
+    @SubscribeEvent
+    static void onDrops(BlockDropsEvent event) {
+        if (!(event.getBreaker() instanceof ServerPlayer player) || player instanceof FakePlayer || !canDig(player)
+                || !com.voidreclaimer.space.ZeroGravity.isZeroG(event.getLevel(), event.getPos())) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(event.getPos());
+        for (net.minecraft.world.entity.item.ItemEntity drop : event.getDrops()) {
+            drop.setPos(middle.x, middle.y - drop.getBbHeight() / 2, middle.z);
+            drop.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         }
     }
 

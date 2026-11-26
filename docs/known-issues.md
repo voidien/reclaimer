@@ -135,7 +135,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Bio Engine is gated only where the Replicator makes it; its other uses read the block. Checked 2026-11-23, still so: the Bio Engine's only gate is its Replicator recipe's milestone (`Milestones.FIRST_GREEN`, enforced by `ReplicatorLogic` as `LOCKED`); `BioEngineBlock`, its block entity, its fluid capability and its stress value check no milestone, and it is obtained no other way. (First Green, i043, 2026-11-12) (accepted)
 - A crafting job in the Fabricator (a vanilla or Create crafting recipe that takes a tag) picks its items by its own rule, not by the tag's order as our own recipes do. (pay-order, 2026-11-23)
 - What the Matter Harvester breaks and the body does not reach hangs where it was and is gone after five minutes (vanilla's item life), with no word; a Tractor Beam draws drops in, but its 40 Silicate can be a long flight away. Idea `n1124f-harvester-drops-stay`. (replay-1124-press-rig, 2026-11-24)
-- A block other than asteroid rock that a body's tool breaks (a Mechanical Press, an Encased Fan, a casing, a Depot) throws its drop about 10 blocks, mostly upward, where it hangs: the game's own toss of a drop (0.2 blocks a tick up) with no gravity to bring it back. Rock cut by the Matter Harvester hangs where it was. In play a press and a fan were lost unseen that way; the owner answered Later to the stay-put rule (`n1124f-harvester-drops-stay`), asked again with these facts (`n1125d-drops-fly-ten-blocks`). (replay-1125c, 2026-11-25)
 
 ## Machines and materials
 
