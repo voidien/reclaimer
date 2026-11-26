@@ -2021,51 +2021,67 @@ final class MachineScenes {
     /**
      * Structure {@code ponder/payload_line.nbt}: the belt line of the 2026-11-23 playtest, which turned a Micro-Alloy Sheet into a launched
      * satellite with no hand on it (the owner's answer of that day, row n1123d-payload-line-blueprint). Fourteen stations over one belt, in
-     * the order of the frame's recipe and then the payload's, a Solar Tracker in the row at its head and after each Spout, and a funnel at
-     * the belt's end against a block of the launch ring.
+     * the order of the frame's recipe and then the payload's, three Solar Trackers in the row at its head (the first eight machines ask 640 SU
+     * at 16 RPM and one tracker gives 256; replay finding 70, row n1126d-head-tracker-short) and one after each Spout, the belt's own tracker
+     * in front of its start with a pair of Cogwheels turning it round (a tracker turns one way, and on the belt's shaft it would run the belt back;
+     * replay finding 71, row n1126d-belt-runs-one-way), and a funnel at the belt's end against a block of the launch ring.
+     * {@code PayloadLineGameTests} runs the structure, so the scene says what the game does.
      */
     static void payloadLine(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("payload_line", "Making Swarm Satellite Payloads on One Belt");
-        // The line is 19 long and 5 deep: the plate's square is set back so its middle is the line's, and the view is drawn small.
-        scene.configureBasePlate(0, -7, 19);
-        scene.scaleSceneView(0.42f);
+        // The line is 21 long and 5 deep: the plate's square is set back so its middle is the line's, and the view is drawn small.
+        scene.configureBasePlate(0, -8, 21);
+        scene.scaleSceneView(0.38f);
         scene.showBasePlate();
         scene.idle(5);
 
-        Selection belt = util.select().fromTo(0, 1, 2, 17, 1, 3);
-        Selection machines = util.select().fromTo(0, 3, 2, 16, 3, 2);
-        Selection end = util.select().fromTo(17, 2, 2, 18, 2, 2);
+        Selection belt = util.select().fromTo(0, 1, 2, 19, 1, 2);
+        Selection tracker = util.select().position(1, 1, 0);
+        Selection cogs = util.select().fromTo(0, 1, 1, 1, 1, 1);
+        Selection machines = util.select().fromTo(0, 3, 2, 18, 3, 2);
+        Selection end = util.select().fromTo(19, 2, 2, 20, 2, 2);
         scene.world().showSection(belt, Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(cogs.copy().add(tracker), Direction.DOWN);
         scene.idle(10);
         scene.world().showSection(machines, Direction.DOWN);
         scene.idle(10);
-        // As in the one-pass line: the belt's motor faces north, so a negative speed runs the belt east, under the machines.
-        scene.world().setKineticSpeed(belt, -32f);
+        // As in the world: the belt's tracker turns one way (+16 about z), its cogwheel on the same shaft with it, and the second cogwheel the
+        // other way, which is the belt's shaft: a negative speed runs a belt along x east.
+        scene.world().setKineticSpeed(tracker, 16f);
+        scene.world().setKineticSpeed(util.select().position(1, 1, 1), 16f);
+        scene.world().setKineticSpeed(util.select().position(0, 1, 1), -16f);
+        scene.world().setKineticSpeed(belt, -16f);
         scene.world().setKineticSpeed(machines, 16f);
         scene.overlay().showText(100).text("One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order")
-                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 3, 2)));
-        scene.idle(110);
-
-        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.GREEN, "frame", util.select().fromTo(1, 3, 2, 6, 3, 2), 100);
-        scene.overlay().showText(100).text("First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over")
-                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 3, 2), Direction.NORTH));
-        scene.idle(110);
-
-        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.BLUE, "payload", util.select().fromTo(7, 3, 2, 16, 3, 2), 110);
-        scene.overlay().showText(110)
-                .text("Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over")
-                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(11, 3, 2), Direction.NORTH));
-        scene.idle(120);
-
-        scene.overlay().showText(100).text("A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one")
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(10, 3, 2)));
         scene.idle(110);
 
-        scene.overlay().showControls(util.vector().topOf(util.grid().at(7, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.GREEN, "frame", util.select().fromTo(3, 3, 2, 8, 3, 2), 100);
+        scene.overlay().showText(100).text("First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(5, 3, 2), Direction.NORTH));
+        scene.idle(110);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.BLUE, "payload", util.select().fromTo(9, 3, 2, 18, 3, 2), 110);
+        scene.overlay().showText(110)
+                .text("Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(13, 3, 2), Direction.NORTH));
+        scene.idle(120);
+
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.OUTPUT, "head", util.select().fromTo(0, 3, 2, 2, 3, 2), 110);
+        scene.overlay().showText(110).text("At the head stand three Solar Trackers, not one: the first eight machines, six Deployers and two Presses, ask 640 SU at 16 RPM, and a tracker gives 256")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 3, 2)));
+        scene.idle(120);
+
+        scene.overlay().showText(100).text("A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(12, 3, 2)));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(9, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
                 .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE.get()));
         scene.idle(10);
-        scene.overlay().showControls(util.vector().topOf(util.grid().at(9, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(11, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
                 .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModFluids.LIQUID_SILICON.bucket().get()));
         scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(util.grid().at(0, 1, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
@@ -2074,10 +2090,15 @@ final class MachineScenes {
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(0, 1, 2)));
         scene.idle(110);
 
+        scene.overlay().showOutline(net.createmod.ponder.api.PonderPalette.OUTPUT, "drive", util.select().fromTo(0, 1, 0, 1, 1, 1), 110);
+        scene.overlay().showText(110).text("The belt has a Solar Tracker of its own, and a tracker turns one way only: straight on the belt's shaft it would run the belt back, so a pair of Cogwheels turns it round")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 1, 0)));
+        scene.idle(120);
+
         scene.world().showSection(end, Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(110).text("A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad")
-                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(17, 2, 2), Direction.WEST));
+        scene.overlay().showText(110).text("A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad. The belt runs up to the ring, with the funnel over its last block and its mouth back along the belt: a belt laid along the ring, with funnels on the ring, loads nothing")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(19, 2, 2), Direction.WEST));
         scene.idle(120);
     }
 
