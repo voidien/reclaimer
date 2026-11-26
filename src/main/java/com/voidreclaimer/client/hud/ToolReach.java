@@ -33,7 +33,16 @@ public final class ToolReach {
      * the dimmed name to say why). Not on the use key: with an item in hand that key uses the item.
      */
     public static boolean handFull(boolean miningTrigger, boolean handFree) {
-        return miningTrigger && !handFree;
+        return handFull(miningTrigger, false, handFree);
+    }
+
+    /**
+     * As {@link #handFull(boolean, boolean)}, for a tool that works on its own while chosen ({@code ToolModuleType#worksOnItsOwn}, the Tractor
+     * Beam; the owner's answer of 2026-11-25, row n1125b-beam-hand-cue): it has no trigger to hold, so the word stands whenever it is the active tool and
+     * the hand is busy.
+     */
+    public static boolean handFull(boolean miningTrigger, boolean worksOnItsOwn, boolean handFree) {
+        return (miningTrigger || worksOnItsOwn) && !handFree;
     }
 
     /**

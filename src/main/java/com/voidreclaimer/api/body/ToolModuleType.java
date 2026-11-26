@@ -52,6 +52,15 @@ public interface ToolModuleType {
         return true;
     }
 
+    /**
+     * Whether this tool works on its own while it is the active tool, with no key held (the Tractor Beam draws loose items in). With the main
+     * hand busy it does nothing at all then, and the HUD says so as soon as it is chosen ("EMPTY HAND NEEDED"), not only while the mining key is
+     * down, which a tool that works with no key never gets pressed.
+     */
+    default boolean worksOnItsOwn() {
+        return false;
+    }
+
     /** Whether this tool breaks asteroid ore free, so it drops; any other tool grinds ore to dust. */
     default boolean takesOreWhole() {
         return false;

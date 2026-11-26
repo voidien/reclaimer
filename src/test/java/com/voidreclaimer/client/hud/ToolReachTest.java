@@ -44,6 +44,17 @@ class ToolReachTest {
         assertFalse(ToolReach.handFull(false, false), "no trigger: the dimmed name is enough");
     }
 
+    /** The Tractor Beam works on its own, so with a busy hand the word stands with no key held (the owner's answer of 2026-11-25, n1125b-beam-hand-cue). */
+    @Test
+    void aToolThatWorksOnItsOwnSaysWhenTheHandIsFullWithNoKeyHeld() {
+        assertTrue(ToolReach.handFull(false, true, false), "the beam chosen, hand full, no key");
+        assertFalse(ToolReach.handFull(false, true, true), "the beam chosen, hand free: it draws items in");
+        assertFalse(ToolReach.handFull(false, false, false), "a tool with a trigger and no trigger held: the dimmed name is enough");
+        assertTrue(ToolReach.handFull(true, false, false), "a tool with a trigger, held, hand full");
+        assertTrue(ToolReach.handFull(true, true, false), "both");
+        assertFalse(ToolReach.handFull(true, true, true), "both, hand free");
+    }
+
     @Test
     void theOreWordShowsForADiggerThatGrindsOreAimedAtOreWithAFreeHand() {
         assertTrue(ToolReach.grindsOre(true, false, true, true), "the Harvester or the Drill on ore");
