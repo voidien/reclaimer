@@ -48,6 +48,8 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         // The first of these in the inventory brings the "an empty machine holds the belt" hint: Create's two that wait for what they lack.
         tag(ModTags.BELT_HOLDERS).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "deployer"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"));
+        // What a Spout of Liquid Silicon casts a Quartz Wafer in, on a Depot (machine/SpoutCasting).
+        tag(ModTags.WAFER_MOULDS).add(com.voidreclaimer.registry.ModMaterials.WAFER_MOULD.get());
         tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());
         tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());

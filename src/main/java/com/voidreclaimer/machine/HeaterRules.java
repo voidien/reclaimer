@@ -24,6 +24,14 @@ public final class HeaterRules {
      */
     public record Tick(int fuelTicks, int energy, boolean tookFuel, HeatLevel heat) {}
 
+    /**
+     * Whether a use gives the waiting fuel back: an empty hand, with some fuel waiting (the owner's answer of 2026-11-26,
+     * n1126a-heater-fuel-back). The piece burning stays. Any other hand reads the Heater.
+     */
+    public static boolean givesFuelBack(boolean handEmpty, int waiting) {
+        return handEmpty && waiting > 0;
+    }
+
     /** Ticks the Heater's reading of what it is given runs over: one second. */
     public static final int INCOME_TICKS = 20;
 

@@ -25,6 +25,8 @@ public final class ModTags {
      * says so ({@code hint/HintConditions}, n1123j-held-hint).
      */
     public static final TagKey<Item> BELT_HOLDERS = ItemTags.create(VoidReclaimer.id("belt_holders"));
+    /** Items a Spout of Liquid Silicon casts a Quartz Wafer in, lying on a Depot (n1126a-spout-casts-on-empty). */
+    public static final TagKey<Item> WAFER_MOULDS = ItemTags.create(VoidReclaimer.id("wafer_moulds"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */

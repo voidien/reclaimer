@@ -255,7 +255,7 @@ class Graph:
         for inputs, outputs, kind in (
                 (['fluid:minecraft:water', OURS + 'electrolyzer'], ['fluid:' + OURS + 'oxygen_gas', 'fluid:' + OURS + 'hydrogen_gas'], 'pressing'),
                 ([OURS + 'high_purity_graphite', OURS + 'spinner'], [OURS + 'carbon_thread'], 'pressing'),
-                (['fluid:' + OURS + 'liquid_silicon', 'create:depot'], [OURS + 'quartz_wafer'], 'filling'),
+                (['fluid:' + OURS + 'liquid_silicon', 'create:depot', OURS + 'wafer_mould'], [OURS + 'quartz_wafer'], 'filling'),
                 (['minecraft:bucket', 'fluid:minecraft:water'], ['minecraft:water_bucket'], 'filling')):
             self.recipes.append(self.recipe(kind, [{i} for i in inputs], outputs))
         # A placed log stripped with any axe: a right-click, which no recipe file holds.

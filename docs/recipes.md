@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-211 rows, with the 16 envelope colours as one and shells at the default price. 99 open in survival today.
+212 rows, with the 16 envelope colours as one and shells at the default price. 100 open in survival today.
 
 ## Replicator
 
@@ -85,6 +85,7 @@ Gather two kinds of dust
 | `spinner` | Spinner (needs rotation) | blocks | 21 / 15 / 0 / 15 | 60 s | 2 #void_reclaimer:components/plate | 25 / 15 / 0 / 15 |  |  |
 | `wired_conduit` | Wired Conduit x8 | blocks | 1 / 4 / 0 / 1 | 15 s |  |  |  |  |
 | `wired_hull_plate` | Wired Hull Plate x4 | blocks | 0 / 8 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 2 / 8 / 0 / 2 |  |  |
+| `wafer_mould` | Wafer Mould | materials | 10 / 6 / 0 / 0 | 5 s |  |  |  |  |
 | `cloud_collector` | Cloud Collector | modules | 22 / 17 / 15 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 15 / 20 | 1 |  |
 | `wreck_finder` | Wreck Finder | modules | 16 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 20 / 20 / 10 / 20 | 1 |  |
 | `cogwheel_crown` | Cogwheel Crown | parts | 6 / 0 / 0 / 4 | 15 s | 1 #void_reclaimer:components/plate | 8 / 0 / 0 / 4 | 1 |  |
@@ -383,7 +384,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | DeployerRigGameTests |
 | `liquid_silicon` | Basin and Mixer | Pure Silicon Dust | Liquid Silicon | heated | BasinRigGameTests |
 | `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | FanRigGameTests |
-| `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
+| `spout_casting` | Spout on a Depot | Liquid Silicon, Wafer Mould | Quartz Wafer |  | MachineGameTests |
 | `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `pylon_stone` | Basin and Press | Micro-Alloy Sheet, Ashen Slag | Pylon Stone |  | BasinRigGameTests |
