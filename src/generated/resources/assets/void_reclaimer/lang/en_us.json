@@ -1438,6 +1438,7 @@
   "message.void_reclaimer.body.unknown_chassis": "That core section's layout isn't loaded.",
   "message.void_reclaimer.body.wrong_mount": "That module goes on a different mount.",
   "message.void_reclaimer.body.wrong_socket": "That section doesn't fit this socket.",
+  "message.void_reclaimer.boxed_in": "Boxed in: mine the rock overhead",
   "message.void_reclaimer.charging_pad.state": "Charging Pad: %s / %s FE, %s drones charging, reach %s",
   "message.void_reclaimer.charging_pad.state_one": "Charging Pad: %1$s / %2$s FE, 1 drone charging, reach %4$s",
   "message.void_reclaimer.clamp.blocked": "The visiting vessel would overlap the station.",
