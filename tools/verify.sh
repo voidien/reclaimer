@@ -49,6 +49,9 @@ run recipes python3 tools/progression.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
+    run reachability python3 tools/test_reachability.py
+fi
 if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
         run main tools/gametest.sh main &
