@@ -33,6 +33,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
 | Terraforming Spire | `terraforming_spire` | Healing Earth with a Terraforming Spire |
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
+| Launch Controller and Solar Tracker Mk II (a second scene on each) | `launch_power` | Powering a Launch Controller with One Solar Tracker Mk II (the Mk II's 32 RPM and 2,048 SU, the controller's 64 RPM minimum at 32 SU per RPM, and the Large Cogwheel and small one on the diagonal that gear it up two to one; the rig below) |
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
 | Helm | `helm` | Flying a Vessel from the Helm |
 | Gravity Generator | `gravity_generator` | Bringing Gravity Back with a Gravity Generator |
@@ -69,6 +70,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | `crusher` | Every crushing recipe, on two wheels feeding a Depot | `GrindRigGameTests` | None yet |
 | `wafer_cast` | A real Spout over a Depot: it casts a Quartz Wafer into a Wafer Mould on the Depot, the mould stays and the wafer is the Depot's result, an empty Depot casts nothing | `WaferCastGameTests` | `wafer_cast` |
 | `crusher_line` | Two Crushing Wheels on one real Solar Tracker: the east wheel on its line, two small Cogwheels and a Large one carrying the turn to the west wheel, which they reverse; a Raw Ice Shard put in the gap comes out as Crushed Cryo-Ice on the Depot | `CrusherLineGameTests` | `crusher_line` |
+| `launch_power` | A real Solar Tracker Mk II and a Launch Controller: geared up two to one by a Large Cogwheel and a small one on the diagonal, the controller turns at 64 RPM the other way from the Mk II, not overstressed, and winds up; straight on the Mk II's shaft it turns at 32 and winds up nothing | `LaunchPowerGameTests` | `launch_power` |
 
 ## Machines with no scene
 Blocks with a block entity. Every one that teaches something has a scene now (i080's last, the Fabricator's, is above); the rest:

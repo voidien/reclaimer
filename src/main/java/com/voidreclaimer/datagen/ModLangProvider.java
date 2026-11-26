@@ -2124,6 +2124,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.assembly_line.text_1", "A line with a machine for each step, in the recipe's order, makes a part in one pass, with no belt back to the start");
         add("void_reclaimer.ponder.assembly_line.text_2", "The Zero-G Precision Frame's recipe loops twice: a Deployer adds Graphite, another a Micro-Alloy Sheet, then a Press, and again");
         add("void_reclaimer.ponder.assembly_line.text_3", "Give each Deployer its part, put a Micro-Alloy Sheet on the start of the belt, and the frame comes off on the Depot");
+        add("void_reclaimer.ponder.launch_power.header", "Powering a Launch Controller with One Solar Tracker Mk II");
+        add("void_reclaimer.ponder.launch_power.text_1", "One Solar Tracker Mk II turns at 32 RPM and gives 2,048 SU in deep space's sun");
+        add("void_reclaimer.ponder.launch_power.text_2", "A Launch Controller winds up only from 64 RPM, and asks 32 SU for each RPM: 2,048 SU at 64 RPM, all of one Mk II. Straight on the Mk II's shaft it would turn at 32 and wind up nothing");
+        add("void_reclaimer.ponder.launch_power.text_3", "So the turn is geared up. A Large Cogwheel goes on the tracker's shaft, and turns with it");
+        add("void_reclaimer.ponder.launch_power.text_4", "A small Cogwheel meshed with it diagonally, one up and one across, turns twice as fast the other way, on the controller's back: 64 RPM, and the controller winds up");
         add("void_reclaimer.ponder.payload_line.header", "Making Swarm Satellite Payloads on One Belt");
         add("void_reclaimer.ponder.payload_line.text_1", "One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order");
         add("void_reclaimer.ponder.payload_line.text_2", "First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over");

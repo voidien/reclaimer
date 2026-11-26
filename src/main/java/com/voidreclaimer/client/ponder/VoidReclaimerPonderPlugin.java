@@ -76,6 +76,9 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.STATION_ANCHOR.getId(), "station_anchor", MachineScenes::stationAnchor);
         helper.addStoryBoard(ModBlocks.TERRAFORMING_SPIRE.getId(), "terraforming_spire", MachineScenes::terraformingSpire);
         helper.addStoryBoard(ModBlocks.LAUNCH_CONTROLLER.getId(), "launch_controller", MachineScenes::launchController);
+        // What turns a controller (the owner's row t1126d-launch-power-scene): on the controller, and on the Mk II that gives the power.
+        helper.addStoryBoard(ModBlocks.LAUNCH_CONTROLLER.getId(), "launch_power", MachineScenes::launchPower);
+        helper.addStoryBoard(ModBlocks.SOLAR_TRACKER_MK2.getId(), "launch_power", MachineScenes::launchPower);
         helper.addStoryBoard(ModBlocks.DATA_MONOLITH.getId(), "data_monolith", MachineScenes::dataMonolith);
         // One scene for a station and its clamp: a clamp only works on one.
         helper.addStoryBoard(ModBlocks.STATION_CORE.getId(), "station", MachineScenes::station);

@@ -288,6 +288,14 @@ STRUCTURES = {
     'assembly': {(0, 1, 3): MOTOR_NORTH,
                  (0, 1, 2): belt('start'), (1, 1, 2): belt('middle'), (2, 1, 2): belt('middle'), (3, 1, 2): belt('end'), (4, 1, 2): BASE,
                  (0, 3, 2): MOTOR, (1, 3, 2): DEPLOYER, (2, 3, 2): PRESS, (3, 3, 2): {'Name': 'create:spout'}},
+    # What powers a Launch Controller (the owner's row t1126d-launch-power-scene; LaunchPowerGameTests runs it). A Solar Tracker Mk II turns
+    # at 32 RPM and gives 2,048 SU, and the controller wants 64 RPM or more at 32 SU per RPM (2,048 SU at 64): a Large Cogwheel on the Mk II's
+    # shaft (z 1), a small one diagonal to it (one up, one across) turns twice as fast the other way, and the controller stands on that
+    # small cog's line (z 2), facing south, the way the launch complex's controller does. The tracker's output runs along z.
+    'launch_power': {(3, 1, 0): BASE, (3, 2, 0): {'Name': 'void_reclaimer:solar_tracker_mk2', 'Properties': {'axis': 'z'}},
+                     (3, 2, 1): {'Name': 'create:large_cogwheel', 'Properties': {'axis': 'z', 'waterlogged': 'false'}},
+                     (4, 3, 1): COG_Z,
+                     (4, 3, 2): {'Name': 'void_reclaimer:launch_controller', 'Properties': {'facing': 'south'}}},
 }
 
 
