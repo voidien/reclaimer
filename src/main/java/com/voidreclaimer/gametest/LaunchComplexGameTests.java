@@ -182,6 +182,50 @@ public final class LaunchComplexGameTests {
     }
 
     /**
+     * Row n1126b-controller-faces-pad (replay finding 67): a controller set into a line of ring blocks by a player looking along the line
+     * turns across it, to the side the player looks toward more, and until it is assembled its goggle lines name the side its pad is on.
+     * With no ring beside it, it faces the way the player looks, as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aControllerSetIntoARingLineFacesItsPad(GameTestHelper helper) {
+        inArea(helper, 89_548, (level, pos) -> {
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() - 2.5, pos.getY(), pos.getZ() + 0.5);
+            try {
+                level.setBlock(pos.west(), ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+                level.setBlock(pos.east(), ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+                // Looking east along the line, and a little north (yaw -90 is east, 180 is north).
+                player.setYRot(-100f);
+                player.setYHeadRot(-100f);
+                player.setXRot(0f);
+                var face = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos.west()).add(0.5, 0, 0), Direction.EAST, pos.west(), false);
+                net.minecraft.world.item.ItemStack item = new net.minecraft.world.item.ItemStack(ModBlocks.LAUNCH_CONTROLLER.get(), 2);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+                player.gameMode.useItemOn(player, level, item, net.minecraft.world.InteractionHand.MAIN_HAND, face);
+                helper.assertTrue(level.getBlockEntity(pos) instanceof LaunchControllerBlockEntity, "the controller was not set: " + level.getBlockState(pos));
+                LaunchControllerBlockEntity controller = (LaunchControllerBlockEntity) level.getBlockEntity(pos);
+                helper.assertTrue(controller.facing() == Direction.NORTH, "set into an east-west ring line looking east and a little north, it faces " + controller.facing());
+                java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+                controller.addMachineLines(lines);
+                helper.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                        && words.getKey().equals("goggles.void_reclaimer.launch.pad.north")), "no goggle line names the pad's side: " + lines);
+
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                player.gameMode.useItemOn(player, level, item, net.minecraft.world.InteractionHand.MAIN_HAND, face);
+                controller = (LaunchControllerBlockEntity) level.getBlockEntity(pos);
+                helper.assertTrue(controller != null && controller.facing() == Direction.EAST, "with one ring block beside it, it should face the look, east: "
+                        + (controller == null ? "not set" : controller.facing()));
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
      * A payload clicked on a Launch Pad block loads the controller (n1123c-pad-click-loads): the stack leaves the hand and is in the
      * controller. A sneaking click and another item are left alone.
      */
