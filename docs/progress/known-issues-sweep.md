@@ -1,0 +1,7 @@
+## Known issues: three lines that merged work had already answered (2026-11-26, `known-issues-sweep`)
+The Omen's brief of 2026-11-26 13:35 gave the T14 the known issues that do not touch its own files; this is the docs-only part: three lines of `docs/known-issues.md` checked against the code and the merges since their last check (2026-11-23) and found already answered.
+- Deleted: "The Spout casts a Quartz Wafer whenever its Depot is empty and it holds 250 mB of Liquid Silicon ..." (idea `n1123c-cast-wants-a-mold`). `wafer-mould` (5854acb81) made the cast want a Wafer Mould on the Depot: `SpoutCasting` casts only into a held `#void_reclaimer:wafer_moulds` item with the output empty, and `WaferCastGameTests` holds that an empty Depot casts nothing.
+- Updated (the first half of each line stays, as it is still so): the held Mech with its thrusters off (the HUD now stands "THRUSTERS OFF: X TURNS THEM ON", `thrusters-off-word`, a26486968) and the Mech in a giant rock's pull with no energy (a red "LOW POWER: no thrust. Find sunlight", and the held line at once, `stranded-dark-side`, b80588767). Both lines said "nothing on the HUD says" and named the ideas as waiting.
+- Checked and left alone: lines whose idea rows the owner answered "Keep" or "Later" (`n1124f-harvester-drops-stay`, `n1123o-engage-title`, `n1118c-wear-holo-lines`, `n1119a-idle-helm-supplies`), which stand as accepted.
+- Not seen in a client: docs only.
+- Closes: known-issues-sweep
