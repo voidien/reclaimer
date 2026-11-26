@@ -32,7 +32,11 @@ public class LaunchControllerBlock extends HorizontalKineticBlock implements IBE
     /** The pad lies in front of the player placing the controller: they stand behind it and look across the pad. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(HORIZONTAL_FACING, context.getHorizontalDirection());
+        // Set into a line of ring blocks while looking along it, it would face along the ring and never count it (replay finding 67).
+        return defaultBlockState().setValue(HORIZONTAL_FACING, LaunchPad.facingWhenSet(
+                // The player's own look: the context's list puts the clicked face's opposite first, which is not where the player looks.
+                context.getPlayer() != null ? Direction.orderedByNearest(context.getPlayer()) : new Direction[] {context.getHorizontalDirection()},
+                side -> context.getLevel().getBlockState(context.getClickedPos().relative(side)).is(com.voidreclaimer.registry.ModBlocks.LAUNCH_FRAME)));
     }
 
     @Override

@@ -1437,6 +1437,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.queue", "Queue %s/%s");
         add("screen.void_reclaimer.fabricator.output", "Output");
         add("screen.void_reclaimer.fabricator.full", "Done, but the output is full");
+        add("screen.void_reclaimer.fabricator.pack_full", "Pack full: the output waits");
         add("screen.void_reclaimer.fabricator.working", "Working: %s%%");
         add("screen.void_reclaimer.fabricator.powered", "%sx faster");
         add("goggles.void_reclaimer.fabricator.powered", "On Forge Energy: %sx as fast");
@@ -1535,6 +1536,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.pinned", "Reads the block at %s, %s, %s from it");
         add("goggles.void_reclaimer.station.replicator", "Replicator %s× within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
+        add("goggles.void_reclaimer.launch.pad.north", "Its pad is to the north");
+        add("goggles.void_reclaimer.launch.pad.south", "Its pad is to the south");
+        add("goggles.void_reclaimer.launch.pad.east", "Its pad is to the east");
+        add("goggles.void_reclaimer.launch.pad.west", "Its pad is to the west");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
         add("goggles.void_reclaimer.launch.slow", "The shaft is too slow to wind it up");
         add("goggles.void_reclaimer.launch.winding", "Winding up: %s%%");
@@ -1909,6 +1914,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.fan_line.text_3", "The Depot goes one block under the air's path, between them. In the path itself, or beyond the Heater, it blasts nothing");
         add("void_reclaimer.ponder.fan_line.text_4", "Metallic Grains used on the Depot are blasted into Refined Metal Nodules in under ten seconds, ready for the press");
         add("void_reclaimer.ponder.fan_line.text_5", "On the tracker's east end the same fan pushes instead. Then the Heater goes next to the fan and the Depot beyond it");
+        add("void_reclaimer.ponder.wafer_cast.header", "Casting a Quartz Wafer");
+        add("void_reclaimer.ponder.wafer_cast.text_1", "A Spout holding Liquid Silicon stands two blocks over a Depot. With nothing on the Depot it casts nothing: the silicon waits in the Spout");
+        add("void_reclaimer.ponder.wafer_cast.text_2", "A Wafer Mould laid on the Depot is what the Spout casts into. The Replicator makes the mould from dust, and it is never used up");
+        add("void_reclaimer.ponder.wafer_cast.text_3", "It casts 250 mB of Liquid Silicon into one Quartz Wafer. The mould stays on the Depot, and the wafer comes out of the Depot: take it by hand, funnel or arm");
+        add("void_reclaimer.ponder.wafer_cast.text_4", "The next cast waits until the wafer is taken, and take the mould off the Depot and the Spout keeps its silicon");
         add("void_reclaimer.ponder.crusher_line.header", "Crushing Wheels on One Solar Tracker");
         add("void_reclaimer.ponder.crusher_line.text_1", "A Solar Tracker turns one way, at 16 RPM. Two Crushing Wheels must turn opposite ways, one each side of a gap a block wide, so one of them needs a reverse");
         add("void_reclaimer.ponder.crusher_line.text_2", "The east wheel goes on the tracker's own line: a Cogwheel against its back, and the tracker against that. It turns as the tracker does");
@@ -2118,7 +2128,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.payload_line.text_3", "Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over");
         add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
         add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
-        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
+        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad. The belt runs up to the ring, with the funnel over its last block and its mouth back along the belt: a belt laid along the ring, with funnels on the ring, loads nothing");
         add("void_reclaimer.ponder.truss_line.header", "Making Dyson Shell Truss Modules on Two Belts");
         add("void_reclaimer.ponder.truss_line.text_1", "A Dyson Shell Truss Module takes three rounds of four steps. With a Solar Tracker after each Spout that is fifteen stations, so it wants a belt of its own");
         add("void_reclaimer.ponder.truss_line.text_2", "Each round: a Deployer with a Thermal Shielding Tile, a Deployer with a Micro-Alloy Sheet, a Spout of Coolant Fluid and a Press");

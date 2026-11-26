@@ -422,6 +422,42 @@ public class DustTankGameTests {
         });
     }
 
+    /**
+     * A flying body takes its dust back from a tank (replay 2026-11-26): the tank's sneaking use gives the dust back, and in flight Shift
+     * is the down thruster, so the click never came as a sneaking one and the dust a plain click had stored stayed in the tank. The
+     * tank, the Asteroid Tug and the Blueprint Printer are in {@code #void_reclaimer:sneak_use}: thrust down held, an empty-hand use
+     * runs the tank's sneaking use; with no key held it does not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFlyingBodyHoldingThrustDownTakesItsDustBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(288_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (var block : java.util.List.of(ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get())) {
+                helper.assertTrue(block.defaultBlockState().is(ModBlocks.SNEAK_USE), block.getName().getString() + " is not in #void_reclaimer:sneak_use");
+            }
+            DustTankBlockEntity tank = placeTank(level, pos);
+            level.getCapability(DustSources.BLOCK, pos, null).give(Map.of(DustKinds.METALLIC, 10f), false);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            BlockHitResult top = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, top);
+            float plain = tank.held().get(DustKinds.METALLIC);
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true));
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, top);
+            float held = tank.held().get(DustKinds.METALLIC);
+            boolean sneakLeft = player.isShiftKeyDown();
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(player);
+            helper.assertTrue(plain >= 10f, "with no key held an empty-hand click took dust from the tank: " + plain + " left of 10");
+            helper.assertTrue(held < plain, "thrust down held, an empty-hand click took no dust back: the tank holds " + held + " of " + plain);
+            helper.assertTrue(!sneakLeft, "the sneak was left set after the use");
+            helper.succeed();
+        });
+    }
+
     /** The spills that hold {@code point}. */
     static List<DustSpill> spillsAt(ServerLevel level, Vec3 point) {
         return DustSpills.of(level).stream().filter(spill -> spill.holds(point, DustSpills.radius())).toList();

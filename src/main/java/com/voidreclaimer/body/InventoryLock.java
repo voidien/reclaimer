@@ -26,16 +26,27 @@ public final class InventoryLock {
     /**
      * Whether a new item should keep out of the selected slot: an empty hand is what holds a tool module, so filling it
      * would switch the tool off. {@code InventoryLockMixin} still uses the slot when it is the only one free, so nothing
-     * is ever refused for this.
+     * is ever refused for this, unless the tool {@link #keepsHandEmpty keeps the hand empty}.
      */
     public static boolean keepsHandFree(Player player) {
         return Modules.activeType(player) != null;
     }
 
     /**
+     * Whether a new item never goes into the empty hand, not even as the last slot free: the active tool works on its own
+     * ({@code ToolModuleType#worksOnItsOwn}, the Tractor Beam), so it is what brought the item, and an item in the hand would switch it off
+     * and be set down as a block by the use still held (the owner's answer of 2026-11-26, row n1126b-beam-sets-the-drop; replay finding
+     * 63: a mined Depot drawn into the hand was placed where the crosshair pointed). The item stays out and {@link PackFull} says why.
+     */
+    public static boolean keepsHandEmpty(Player player) {
+        com.voidreclaimer.api.body.ToolModuleType type = Modules.activeType(player);
+        return type != null && type.worksOnItsOwn();
+    }
+
+    /**
      * Whether a new item put straight into main-inventory slot {@code index} should be refused there: a locked slot (empty or not: a
      * locked slot that holds the same item takes no more of it, as with {@code Inventory#add}), or the empty hand
-     * that holds a tool module while another open slot is empty. The same choice {@code InventoryLockMixin} makes for
+     * that holds a tool module while another open slot is empty (or always, for a tool that {@link #keepsHandEmpty keeps the hand empty}). The same choice {@code InventoryLockMixin} makes for
      * {@code Inventory#add}, for code that fills one slot at a time (NeoForge's {@code PlayerMainInvWrapper}).
      */
     public static boolean keepsOut(Inventory inventory, int index) {
@@ -45,6 +56,9 @@ public final class InventoryLock {
         }
         if (index != inventory.selected || !inventory.items.get(index).isEmpty() || !keepsHandFree(player)) {
             return false;
+        }
+        if (keepsHandEmpty(player)) {
+            return true;
         }
         for (int i = 0; i < inventory.items.size(); i++) {
             if (i != index && inventory.items.get(i).isEmpty() && !isLocked(player, i)) {

@@ -189,6 +189,55 @@ public class HandFeedingGameTests {
         });
     }
 
+    /**
+     * A flying body's sneaking click sets a block against a belt (replay 2026-11-26, n1126d-sneak-place-on-belt): in flight Shift is
+     * the down thruster and the sneak flag is never set, so the hand-feeding click laid the whole stack on the belt. With thrust down
+     * held a block in hand is set on the belt's top and the belt carries nothing; an item that is no block is still laid on it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFlyingBodyHoldingThrustDownSetsABlockAgainstABelt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(687_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (int x = 0; x <= 3; x++) {
+                level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.east(x).above(), Blocks.AIR.defaultBlockState(), 3);
+            }
+            var shaft = AllBlocks.SHAFT.getDefaultState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.Z);
+            level.setBlock(pos, shaft, 3);
+            level.setBlock(pos.east(3), shaft, 3);
+            com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem.createBelts(level, pos, pos.east(3));
+            BlockPos middle = pos.east(1);
+            helper.runAfterDelay(5, () -> {
+                // Off to the side, so the body is not in the way of the block it sets.
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 3.5);
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true));
+                helper.assertTrue(level.getBlockEntity(middle) instanceof com.simibubi.create.content.kinetics.belt.BeltBlockEntity, "no belt was made: " + level.getBlockState(middle));
+                clickTop(player, level, middle, new ItemStack(Items.STONE, 2));
+                boolean set = level.getBlockState(middle.above()).is(Blocks.STONE);
+                int left = player.getMainHandItem().getCount();
+                clickTop(player, level, pos.east(2), new ItemStack(Items.IRON_NUGGET, 5));
+                boolean nuggetsGone = player.getMainHandItem().isEmpty();
+                player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                helper.runAfterDelay(4, () -> {
+                    java.util.List<String> carried = onBelt(level, middle);
+                    for (int x = 0; x <= 3; x++) {
+                        level.setBlock(pos.east(x).above(), Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    for (var dropped : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) {
+                        dropped.discard();
+                    }
+                    TestPlayers.remove(player);
+                    helper.assertTrue(set && left == 1, "thrust down held, a click with 2 stone on a belt's top: stone set " + set + ", " + left + " left in the hand (want set, 1 left)");
+                    helper.assertTrue(nuggetsGone && carried.equals(java.util.List.of("5 iron_nugget")),
+                            "thrust down held, a click with 5 nuggets: the belt carries " + carried + " (want 5 iron_nugget and no stone)");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** Everything the belt through {@code pos} carries, as "count item". */
     private static java.util.List<String> onBelt(ServerLevel level, BlockPos pos) {
         var belt = ((com.simibubi.create.content.kinetics.belt.BeltBlockEntity) level.getBlockEntity(pos)).getControllerBE();
