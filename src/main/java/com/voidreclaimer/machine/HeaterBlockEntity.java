@@ -52,6 +52,10 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     private int sent = -1;
     /** Ticks between checks of what the goggles show, which go to the client only when they change. */
     private static final int SYNC_TICKS = 20;
+    /** Ticks between looks for a fan blowing through the Heater, and what the last look found. Not saved: the next look is the first tick. */
+    private static final int FAN_LOOK_TICKS = 20;
+    private boolean fanBlows;
+    private long fanLooked = -FAN_LOOK_TICKS;
 
     public HeaterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HEATER.get(), pos, state);
@@ -109,7 +113,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         heater.taken[(int) (level.getGameTime() % heater.taken.length)] = heater.takenThisTick;
         heater.takenThisTick = 0;
         heater.income = (int) (java.util.Arrays.stream(heater.taken).asLongStream().sum() / heater.taken.length);
-        HeaterRules.Tick tick = HeaterRules.step(heater.burning, heater.stored, !heater.fuel.getStackInSlot(0).isEmpty(),
+        HeaterRules.Tick tick = HeaterRules.step(heater.burning, heater.stored, !heater.fuel.getStackInSlot(0).isEmpty(), heater.heatAsked(level, pos),
                 Config.HEATER_FE_PER_TICK.get(), Config.HEATER_FUEL_TICKS.get());
         if (tick.tookFuel()) {
             heater.fuel.extractItem(0, 1, false);
@@ -129,6 +133,49 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /**
+     * Whether anything asks for heat, so that the next piece of fuel is lit (the owner's answer of 2026-11-25, n1125b-heater-idle-burn): a
+     * Basin with something in it standing on the Heater, which reads its heat as a Blaze Burner's, or a spinning Encased Fan whose current
+     * runs through it ({@link #fanBlowsThrough}), which is how Create blasts on a fan line with no Basin at all (the replay's line, row
+     * n1125b-fan-line-where). Nothing else asks, so fuel waits: five flakes put in for one melt no longer all burn.
+     */
+    boolean heatAsked(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos.above()) instanceof com.simibubi.create.content.processing.basin.BasinBlockEntity basin && !basin.isEmpty()) {
+            return true;
+        }
+        // Only a new piece of fuel waits on the answer, so the fans are looked for only when one could be lit, and at most once a second.
+        if (burning > 0 || fuel.getStackInSlot(0).isEmpty()) {
+            return false;
+        }
+        long now = level.getGameTime();
+        if (now - fanLooked >= FAN_LOOK_TICKS || now < fanLooked) {
+            fanLooked = now;
+            fanBlows = fanBlowsThrough(level, pos);
+        }
+        return fanBlows;
+    }
+
+    /** Whether a spinning Encased Fan faces this block along a line and its current reaches it ({@link HeaterRules#fanBlowsThrough}). */
+    private static boolean fanBlowsThrough(Level level, BlockPos pos) {
+        var kinetics = com.simibubi.create.infrastructure.config.AllConfigs.server().kinetics;
+        int reach = Math.max(kinetics.fanPushDistance.get(), kinetics.fanPullDistance.get()) + 1;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            for (int distance = 1; distance <= reach; distance++) {
+                BlockPos at = pos.relative(side, distance);
+                if (!level.isLoaded(at)) {
+                    break;
+                }
+                if (level.getBlockEntity(at) instanceof com.simibubi.create.content.kinetics.fan.EncasedFanBlockEntity fan) {
+                    boolean faces = fan.getBlockState().getValue(com.simibubi.create.content.kinetics.base.DirectionalKineticBlock.FACING) == side.getOpposite();
+                    if (HeaterRules.fanBlowsThrough(distance, faces, fan.getSpeed(), fan.getAirCurrent().maxDistance)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Create's goggles: heat, fuel and power, in the lines {@link #goggleLines} gives. */
