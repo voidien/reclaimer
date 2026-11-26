@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
@@ -34,7 +35,7 @@ public final class FlightSneakUse {
     @SubscribeEvent
     static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
-        if (event.getItemStack().getItem() instanceof BlockItem && player.getData(ModAttachments.FLIGHT_INPUT).down()) {
+        if (setsABlock(player, event.getItemStack())) {
             event.setUseBlock(TriState.FALSE);
         }
         if (emptyHandSneak(player, event.getHand(), event.getItemStack().isEmpty(), event.getLevel().getBlockState(event.getPos()))) {
@@ -49,6 +50,15 @@ public final class FlightSneakUse {
             event.setCanceled(true);
             event.setCancellationResult(result);
         }
+    }
+
+    /**
+     * Whether a use with this stack is a flying body's sneaking use that sets a block: a block in hand and the thrust-down key held.
+     * A handler that takes a plain click for itself ({@code machine/HandFeeding}) asks this beside the sneak flag, which a flying
+     * body never has.
+     */
+    public static boolean setsABlock(Player player, ItemStack stack) {
+        return stack.getItem() instanceof BlockItem && player.getData(ModAttachments.FLIGHT_INPUT).down();
     }
 
     /** Whether this click is a flying body's empty-hand sneaking use of a block that is made for one. */

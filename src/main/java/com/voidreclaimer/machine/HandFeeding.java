@@ -5,6 +5,7 @@ import com.simibubi.create.content.fluids.transfer.GenericItemFilling;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModTags;
 import javax.annotation.Nullable;
+import com.voidreclaimer.flight.FlightSneakUse;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -33,7 +34,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * Basin and its belt are in the tag (the belt by the owner's answer of the same day, n1123d-belt-hand-feed: a belt took no item from a
  * click, so a line could only start from a container with a funnel); a pack adds its own.
  *
- * <p>What the block already does with a click stays its own: a sneaking click, a fluid container (a bucket fills or empties a Basin),
+ * <p>What the block already does with a click stays its own: a sneaking click (a flying body's too, which is a block in hand with
+ * the thrust-down key held, {@link FlightSneakUse#setsABlock}: the block is set against the belt, replay finding of 2026-11-26), a fluid container (a bucket fills or empties a Basin),
  * an item Create can empty or fill (a bottle), and anything in {@code #void_reclaimer:kept_in_hand} (a wrench, the sponge that
  * empties a Basin) all go on to the block as before. So does an item in the block's own list, {@link ModTags#keptInHandAt}: a belt
  * keeps its shaft, its casings, its dyes and the Mechanical Belt item that joins or shortens it.
@@ -52,7 +54,7 @@ public final class HandFeeding {
         Player player = event.getEntity();
         BlockPos pos = event.getPos();
         ItemStack stack = event.getItemStack();
-        if (stack.isEmpty() || player.isSpectator() || player.isSecondaryUseActive()) {
+        if (stack.isEmpty() || player.isSpectator() || player.isSecondaryUseActive() || FlightSneakUse.setsABlock(player, stack)) {
             return;
         }
         BlockState state = level.getBlockState(pos);
