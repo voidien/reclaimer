@@ -1394,6 +1394,7 @@
   "menu.void_reclaimer.break_down.sure": "Are you sure?",
   "menu.void_reclaimer.inventory": "Inventory",
   "menu.void_reclaimer.inventory.dust": "Dust reserves",
+  "menu.void_reclaimer.inventory.give_only": "Overflow: items can only be taken out",
   "menu.void_reclaimer.inventory.locked": "Locked: install storage to unlock this row",
   "message.void_reclaimer.aim_steering": "Helm steering: the vessel swings to where you look",
   "message.void_reclaimer.air_filter.empty": "Air filter empty: the air is reaching the body",
