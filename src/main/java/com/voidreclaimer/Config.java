@@ -938,7 +938,7 @@ public final class Config {
         toggle("spinner", "The Spinner block (graphite into carbon thread) works and the Replicator can make it.");
         toggle("cloudSiphon", "The Cloud Siphon block (raw items out of a dense dust cloud) works and the Replicator can make it.");
         toggle("fanFreezing", "Encased Fans blowing through powder snow freeze items (Water Bucket into Packed Ice).");
-        toggle("spoutCasting", "Spouts can cast Liquid Silicon into a Quartz Wafer on an empty Depot.");
+        toggle("spoutCasting", "Spouts can cast Liquid Silicon into a Quartz Wafer on a Depot that holds a Wafer Mould.");
         ELECTROLYZER_STRESS = BUILDER.comment("Stress the Electrolyzer needs, in SU per RPM.").defineInRange("electrolyzerStress", 4.0, 0.0, 1024.0);
         SPINNER_STRESS = BUILDER.comment("Stress the Spinner needs, in SU per RPM.").defineInRange("spinnerStress", 2.0, 0.0, 1024.0);
         SIPHON_STRESS = BUILDER.comment("Stress the Cloud Siphon needs, in SU per RPM.").defineInRange("siphonStress", 4.0, 0.0, 1024.0);
