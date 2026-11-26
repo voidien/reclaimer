@@ -1305,6 +1305,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
         add("message.void_reclaimer.charging_pad.state_one", "Charging Pad: %1$s / %2$s FE, 1 drone charging, reach %4$s");
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
+        add("message.void_reclaimer.heater.took_back", "Heater: took back %s fuel waiting; %s s left on the piece burning");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
         add("goggles.void_reclaimer.heater.needs", "Needs %s FE a tick, gets %s");
@@ -2675,7 +2676,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.storage_link_cable", "Four cables that carry a Fabricator's storage link to more chests.");
         add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click it with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
-        add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
+        add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a deployed schematic, a saved blueprint or any Create schematic, block by block from the storage beside it, on Forge Energy. Use the schematic on it to load it; sneak with an empty hand to take it back.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");

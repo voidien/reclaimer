@@ -5,7 +5,9 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The Heater: Create's Basin heat without a Blaze, which needs the locked Nether (the owner's answer of 2026-11-02). It carries Create's
@@ -113,7 +116,15 @@ public class HeaterBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HeaterBlockEntity heater) {
-            player.displayClientMessage(heater.readout(), true);
+            if (HeaterRules.givesFuelBack(player.getMainHandItem().isEmpty(), heater.fuel().getStackInSlot(0).getCount())) {
+                ItemStack back = heater.fuel().extractItem(0, Integer.MAX_VALUE, false);
+                int given = back.getCount();
+                ItemHandlerHelper.giveItemToPlayer(player, back);
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.heater.took_back", given, heater.burningTicks() / 20)
+                        .withStyle(ChatFormatting.GRAY), true);
+            } else {
+                player.displayClientMessage(heater.readout(), true);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
