@@ -114,6 +114,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:modules/seed_vault` | Item tag | Utility modules that make Spires near them work twice as fast |
 | `HandUsable` | Interface (`api.body`), on an entity | A right-click with an empty hand reaches this entity, not the active tool |
 | `ToolModuleType.wear` | Interface method | How much each use wears a tool's section |
+| `ToolModuleType.worksOnItsOwn` | Interface method | Whether a tool works while chosen with no key held (the Tractor Beam), so the tool line says "EMPTY HAND NEEDED" for a busy hand at once, not only while the mining key is down |
 | `ToolModuleType.takes` | Interface method | Which artifact stats mean anything on a tool, so a trait never rolls where it does nothing |
 | `void_reclaimer:modules/relic_scanner` | Item tag | Sensors that ping far wrecks |
 | `void_reclaimer:modules/gravimeter` | Item tag | Sensors that act as a Gravimeter (`blackhole/Gravimeter`, black holes Phase 3): the nearest black hole's bearing out to `blackHoles.gravimeterRange`, a full mark that finds it within `gravimeterMarkRange`, for a constant drain (`gravimeterEnergy`). A kind's name on the mark is the lang key `black_hole_kind.<namespace>.<path>`, else its path, so a pack's kind names itself. Tests: `BlackHoleGravimeterGameTests` |
