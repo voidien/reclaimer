@@ -63,6 +63,36 @@ printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
 out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
 grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
 
+# A HUD, hold or screen change, or a new action bar line, with no "Client look:" in its note stops the ship (owner, 2026-11-26,
+# t1126a-client-look-first); a look in the note lets it land, and so does SHIP_UNSEEN_MEANT=1 for a change that shows nothing.
+git checkout -q -b hudunseen origin/main
+mkdir -p src/main/java/com/x/client/hud docs/progress
+echo 'class A {}' > src/main/java/com/x/client/hud/A.java
+printf '## Hud\n- Not seen in a client: a word.\n' > docs/progress/hudunseen.md
+out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) && fail "a HUD change with no client look went on: $out"
+grep -q "has no 'Client look:' line" <<< "$out" || fail "the client look check says why: $out"
+grep -q "landed hudunseen" <<< "$out" && fail "a HUD change with no client look landed"
+out=$(SHIP_UNSEEN_MEANT=1 bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "SHIP_UNSEEN_MEANT lets it land: $out"
+grep -q "landed hudunseen" <<< "$out" || fail "SHIP_UNSEEN_MEANT lands it: $out"
+git checkout -q -b hudseen origin/main
+mkdir -p src/main/java/com/x/client/screen docs/progress
+echo 'class B {}' > src/main/java/com/x/client/screen/B.java
+printf '## Screen\n- Client look: seen in the test client.\n' > docs/progress/hudseen.md
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "a screen change with a client look: $out"
+grep -q "landed hudseen" <<< "$out" || fail "a screen change with a client look lands: $out"
+git checkout -q -b barunseen origin/main
+mkdir -p src/main/java/com/x/machine docs/progress
+printf 'class C { void f(Object p) { p.displayClientMessage("x", true); } }\n' > src/main/java/com/x/machine/C.java
+printf '## Bar\n- Not seen in a client: an action bar line.\n' > docs/progress/barunseen.md
+out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a new action bar line with no client look went on: $out"
+grep -q "1 action bar line" <<< "$out" || fail "the client look check counts the action bar line: $out"
+git checkout -q -b plainserver origin/main
+mkdir -p src/main/java/com/x/machine docs/progress
+echo 'class D {}' > src/main/java/com/x/machine/D.java
+printf '## Server\n- Not seen in a client: a server rule.\n' > docs/progress/plainserver.md
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a server change with no client look: $out"
+grep -q "landed plainserver" <<< "$out" || fail "a server change with no client look lands: $out"
+
 # A commit made under any address but the owner's noreply one stops the ship (owner, 2026-11-13), and the printed rewrite lets it land.
 git checkout -q -b stranger origin/main
 echo s > s.txt
