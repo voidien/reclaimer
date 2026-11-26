@@ -270,6 +270,16 @@ STRUCTURES = {
     'millstone': {(2, 1, 2): {'Name': 'create:creative_motor', 'Properties': {'facing': 'up', 'waterlogged': 'false'}}, (2, 2, 2): {'Name': 'create:millstone'}},
     # Each wheel has its own motor, turning opposite ways; Create puts a controller in the gap between them.
     'crusher': {(1, 2, 2): WHEEL, (3, 2, 2): WHEEL, (1, 2, 3): MOTOR_NORTH, (3, 2, 3): MOTOR_NORTH, (2, 1, 2): {'Name': 'create:depot'}},
+    # The same two wheels on ONE Solar Tracker (the replay of 2026-11-25, row n1125b-tracker-one-way: the tracker turns one way, and the wheels
+    # must turn opposite ways). Cogwheels flip the direction at every mesh, so a row of small cogs between two wheels two blocks apart leaves them
+    # turning the same way. The way round is one large cogwheel: the tracker turns the wheel on the east and a small cog behind it (z 3), which meshes
+    # with the small cog above it, which meshes with the one beside that, which meshes diagonally with the large cogwheel behind the west wheel:
+    # three meshes, so that wheel turns the other way, at half the speed (a large cog turns at half a small one's). The east wheel has to be the
+    # driven one: CrusherLineGameTests found the controller facing up, the crushed item thrown out of the gap, with the wheels the other way round.
+    'crusher_line': {(1, 2, 2): WHEEL, (3, 2, 2): WHEEL, (2, 1, 2): {'Name': 'create:depot'},
+                     (3, 2, 3): COG_Z, (3, 3, 3): COG_Z, (2, 3, 3): COG_Z,
+                     (1, 2, 3): {'Name': 'create:large_cogwheel', 'Properties': {'axis': 'z', 'waterlogged': 'false'}},
+                     (3, 2, 4): {'Name': 'void_reclaimer:solar_tracker', 'Properties': {'axis': 'z'}}, (3, 1, 4): BASE},
     'deployer': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): DEPLOYER, (2, 1, 2): {'Name': 'create:depot'}},
     # A belt sets itself up when it is placed, so it needs no block entity data. The block at its end stops an item under the Spout.
     # Its motor stands south of the belt's start facing north, so a positive speed runs the belt east, under the machines.

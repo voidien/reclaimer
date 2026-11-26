@@ -296,6 +296,63 @@ final class MachineScenes {
         scene.idle(110);
     }
 
+    /**
+     * Structure {@code ponder/crusher_line.nbt}, the rig {@code CrusherLineGameTests} runs (the owner's answer of 2026-11-25, row
+     * {@code n1125b-tracker-one-way}: "Build it", the crusher scene with the reverse). Two Crushing Wheels on one Solar Tracker, which turns one
+     * way: the west wheel on the tracker's line, a chain of two small Cogwheels and a Large one round to the east wheel, three meshes, so it turns
+     * the other way at half the speed. What each text says is the test: the wheels turn opposite ways and a Raw Ice Shard comes out crushed.
+     */
+    static void crusherLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("crusher_line", "Crushing Wheels on One Solar Tracker");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tracker = util.grid().at(3, 2, 4);
+        BlockPos depot = util.grid().at(2, 1, 2);
+        BlockPos bigCog = util.grid().at(1, 2, 3);
+        scene.world().showSection(util.select().fromTo(3, 1, 4, 3, 2, 4), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().position(tracker), 16f);
+        scene.overlay().showText(100).text("A Solar Tracker turns one way, at 16 RPM. Two Crushing Wheels must turn opposite ways, one each side of a gap a block wide, so one of them needs a reverse")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(tracker));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(3, 2, 2, 3, 2, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().fromTo(3, 2, 2, 3, 2, 3), 16f);
+        scene.overlay().showText(100).text("The east wheel goes on the tracker's own line: a Cogwheel against its back, and the tracker against that. It turns as the tracker does")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(3, 2, 2)));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(2, 3, 3, 3, 3, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().position(3, 3, 3), -16f);
+        scene.world().setKineticSpeed(util.select().position(2, 3, 3), 16f);
+        scene.overlay().showText(110).text("From that Cogwheel the turn goes up and across through two more small Cogwheels. Each one meshes with the last and turns the other way, so the end of the row at the middle turns as the tracker does again")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 3, 3)));
+        scene.idle(120);
+
+        scene.world().showSection(util.select().fromTo(1, 2, 2, 1, 2, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 1, 2, 3), -8f);
+        scene.overlay().showText(110).text("A Large Cogwheel meshed diagonally with the last small one is the third mesh, the one that reverses. It carries the turn to the west wheel, the other way and at half the speed")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bigCog, Direction.WEST));
+        scene.idle(120);
+
+        scene.world().showSection(util.select().position(depot), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 2, 2)), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.RAW_ICE_SHARDS.get()));
+        scene.idle(30);
+        scene.world().modifyBlockEntity(depot, com.simibubi.create.content.logistics.depot.DepotBlockEntity.class,
+                be -> be.setHeldItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.CRUSHED_CRYO_ICE.get())));
+        scene.overlay().showText(110).text("Raw Ice Shards fed into the gap between the wheels come out as Crushed Cryo-Ice on the Depot under it. A row of small Cogwheels alone would leave the wheels turning the same way, and they would crush nothing")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(depot));
+        scene.idle(120);
+    }
+
     /** Structure {@code ponder/quantum_receiver.nbt}: a Receiver turning an Encased Fan down a shaft, the fan facing the camera. */
     static void quantumReceiver(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

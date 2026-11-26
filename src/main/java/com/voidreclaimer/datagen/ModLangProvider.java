@@ -1903,6 +1903,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.fan_line.text_3", "The Depot goes one block under the air's path, between them. In the path itself, or beyond the Heater, it blasts nothing");
         add("void_reclaimer.ponder.fan_line.text_4", "Metallic Grains used on the Depot are blasted into Refined Metal Nodules in under ten seconds, ready for the press");
         add("void_reclaimer.ponder.fan_line.text_5", "On the tracker's east end the same fan pushes instead. Then the Heater goes next to the fan and the Depot beyond it");
+        add("void_reclaimer.ponder.crusher_line.header", "Crushing Wheels on One Solar Tracker");
+        add("void_reclaimer.ponder.crusher_line.text_1", "A Solar Tracker turns one way, at 16 RPM. Two Crushing Wheels must turn opposite ways, one each side of a gap a block wide, so one of them needs a reverse");
+        add("void_reclaimer.ponder.crusher_line.text_2", "The east wheel goes on the tracker's own line: a Cogwheel against its back, and the tracker against that. It turns as the tracker does");
+        add("void_reclaimer.ponder.crusher_line.text_3", "From that Cogwheel the turn goes up and across through two more small Cogwheels. Each one meshes with the last and turns the other way, so the end of the row at the middle turns as the tracker does again");
+        add("void_reclaimer.ponder.crusher_line.text_4", "A Large Cogwheel meshed diagonally with the last small one is the third mesh, the one that reverses. It carries the turn to the west wheel, the other way and at half the speed");
+        add("void_reclaimer.ponder.crusher_line.text_5", "Raw Ice Shards fed into the gap between the wheels come out as Crushed Cryo-Ice on the Depot under it. A row of small Cogwheels alone would leave the wheels turning the same way, and they would crush nothing");
         add("void_reclaimer.ponder.probe_launcher.header", "Firing a Probe Launcher");
         add("void_reclaimer.ponder.probe_launcher.text_1", "The Probe Launcher fires a Remote Shell or a Relay to a far place");
         add("void_reclaimer.ponder.probe_launcher.text_2", "It fires only on a shaft turning fast enough, and each shot costs Forge Energy");

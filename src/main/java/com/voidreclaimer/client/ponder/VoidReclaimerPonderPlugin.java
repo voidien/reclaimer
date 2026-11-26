@@ -22,6 +22,9 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.HEATER.getId(), "heater", MachineScenes::heater);
         helper.addStoryBoard(ModBlocks.HEATER.getId(), "fan_line", MachineScenes::fanLine);
         helper.addStoryBoard(ModBlocks.SOLAR_TRACKER.getId(), "solar_tracker", MachineScenes::solarTracker);
+        // One scene for both ends of the problem: a tracker that turns one way, and the wheels that need opposite ways.
+        helper.addStoryBoard(ModBlocks.SOLAR_TRACKER.getId(), "crusher_line", MachineScenes::crusherLine);
+        helper.addStoryBoard(com.simibubi.create.AllBlocks.CRUSHING_WHEEL.getId(), "crusher_line", MachineScenes::crusherLine);
         helper.addStoryBoard(ModBlocks.SOLAR_TRACKER_MK2.getId(), "solar_tracker_mk2", MachineScenes::solarTrackerMk2);
         helper.addStoryBoard(ModBlocks.QUANTUM_RECEIVER.getId(), "quantum_receiver", MachineScenes::quantumReceiver);
         helper.addStoryBoard(ModBlocks.PROBE_LAUNCHER.getId(), "probe_launcher", MachineScenes::probeLauncher);
