@@ -274,6 +274,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         int waiting = waiting();
         if (!assembled) {
             say.accept(net.minecraft.ChatFormatting.GOLD, "launch.not_assembled");
+            // Which side its ring must be on: a controller facing along its ring said nothing until the ring would not count (finding 67).
+            say.accept(net.minecraft.ChatFormatting.GRAY, "launch.pad." + facing().getSerializedName());
         } else if (!Config.isEnabled("massDriver")) {
             say.accept(net.minecraft.ChatFormatting.GRAY, "thruster.off");
         } else if (waiting == 0) {
