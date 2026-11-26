@@ -49,6 +49,9 @@ run recipes python3 tools/progression.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
+    run reachability python3 tools/test_reachability.py
+fi
 # Before the GameTests, not after (the owner's answer of 2026-11-26, t1126b-datagen-first): a stale generated file stopped a ship ten minutes in,
 # after the build and both GameTest suites, for one line a hand edit of the lang file had missed. The check is quick and needs only the compiled
 # code, so a stale file now fails here and the slot is not spent on the suites first.
