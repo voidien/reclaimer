@@ -1913,6 +1913,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.fan_line.text_3", "The Depot goes one block under the air's path, between them. In the path itself, or beyond the Heater, it blasts nothing");
         add("void_reclaimer.ponder.fan_line.text_4", "Metallic Grains used on the Depot are blasted into Refined Metal Nodules in under ten seconds, ready for the press");
         add("void_reclaimer.ponder.fan_line.text_5", "On the tracker's east end the same fan pushes instead. Then the Heater goes next to the fan and the Depot beyond it");
+        add("void_reclaimer.ponder.wafer_cast.header", "Casting a Quartz Wafer");
+        add("void_reclaimer.ponder.wafer_cast.text_1", "A Spout holding Liquid Silicon stands two blocks over a Depot. With nothing on the Depot it casts nothing: the silicon waits in the Spout");
+        add("void_reclaimer.ponder.wafer_cast.text_2", "A Wafer Mould laid on the Depot is what the Spout casts into. The Replicator makes the mould from dust, and it is never used up");
+        add("void_reclaimer.ponder.wafer_cast.text_3", "It casts 250 mB of Liquid Silicon into one Quartz Wafer. The mould stays on the Depot, and the wafer comes out of the Depot: take it by hand, funnel or arm");
+        add("void_reclaimer.ponder.wafer_cast.text_4", "The next cast waits until the wafer is taken, and take the mould off the Depot and the Spout keeps its silicon");
         add("void_reclaimer.ponder.crusher_line.header", "Crushing Wheels on One Solar Tracker");
         add("void_reclaimer.ponder.crusher_line.text_1", "A Solar Tracker turns one way, at 16 RPM. Two Crushing Wheels must turn opposite ways, one each side of a gap a block wide, so one of them needs a reverse");
         add("void_reclaimer.ponder.crusher_line.text_2", "The east wheel goes on the tracker's own line: a Cogwheel against its back, and the tracker against that. It turns as the tracker does");

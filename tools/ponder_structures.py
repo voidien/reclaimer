@@ -280,6 +280,8 @@ STRUCTURES = {
                      (3, 2, 3): COG_Z, (3, 3, 3): COG_Z, (2, 3, 3): COG_Z,
                      (1, 2, 3): {'Name': 'create:large_cogwheel', 'Properties': {'axis': 'z', 'waterlogged': 'false'}},
                      (3, 2, 4): {'Name': 'void_reclaimer:solar_tracker', 'Properties': {'axis': 'z'}}, (3, 1, 4): BASE},
+    # A Spout stands two blocks over what it fills: the Depot under the gap (2, 2, 2) is the one it casts into.
+    'wafer_cast': {(2, 1, 2): {'Name': 'create:depot'}, (2, 3, 2): {'Name': 'create:spout'}},
     'deployer': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): DEPLOYER, (2, 1, 2): {'Name': 'create:depot'}},
     # A belt sets itself up when it is placed, so it needs no block entity data. The block at its end stops an item under the Spout.
     # Its motor stands south of the belt's start facing north, so a positive speed runs the belt east, under the machines.

@@ -8,6 +8,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Item | Structure | Title |
 |---|---|---|
 | Solar Tracker and Create's Crushing Wheel (a scene on each) | `crusher_line` | Crushing Wheels on One Solar Tracker (the replay of 2026-11-25: the tracker turns one way and the wheels need opposite ways; a chain of two small Cogwheels and a Large one is the reverse; the rig below) |
+| Wafer Mould, Quartz Wafer and Create's Spout (a scene on each) | `wafer_cast` | Casting a Quartz Wafer (a Spout over a Depot that holds a Wafer Mould: the mould stays, the wafer comes out of the Depot; an empty Depot casts nothing) |
 | Electrolyzer | `electrolyzer` | Splitting Water with the Electrolyzer |
 | Spinner | `spinner` | Spinning Graphite into Carbon Thread |
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
@@ -66,6 +67,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | `compactor` | Every compacting recipe, on a Press over a Basin | `BasinRigGameTests` | None yet |
 | `millstone` | Every milling recipe | `GrindRigGameTests` | None yet |
 | `crusher` | Every crushing recipe, on two wheels feeding a Depot | `GrindRigGameTests` | None yet |
+| `wafer_cast` | A real Spout over a Depot: it casts a Quartz Wafer into a Wafer Mould on the Depot, the mould stays and the wafer is the Depot's result, an empty Depot casts nothing | `WaferCastGameTests` | `wafer_cast` |
 | `crusher_line` | Two Crushing Wheels on one real Solar Tracker: the east wheel on its line, two small Cogwheels and a Large one carrying the turn to the west wheel, which they reverse; a Raw Ice Shard put in the gap comes out as Crushed Cryo-Ice on the Depot | `CrusherLineGameTests` | `crusher_line` |
 
 ## Machines with no scene
