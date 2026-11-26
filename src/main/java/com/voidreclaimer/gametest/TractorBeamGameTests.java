@@ -112,4 +112,50 @@ public final class TractorBeamGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * Replay finding 63 (the Omen, 2026-11-26): a Deployer a Harvester had mined hung beside a Mech with a full pack, the Mech flew off a
+     * few blocks and lower, freed a slot and ran the Beam, and the item was gone, with no entity within 300 blocks and nothing in the pack,
+     * inside three minutes. The Beam sets an item's motion toward the body and nothing else (no age, no pickup delay), so what it can do is
+     * bring the item against a block on its way. A Create Basin or Depot takes in an item that lands on its top
+     * ({@code updateEntityAfterFallOn}, which Create calls for any vertical hit on its top face), whatever pushed the item there: here the
+     * Beam, with the body below the block, draws an iron ingot down onto it, and the ingot is in the Basin's input, not on the floor. The
+     * item is not lost: it is in the machine. This test records that, so a later change to the Beam's pull sees it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBeamDrawsAnItemDownIntoABasinOrDepotInItsWay(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(187_680, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(origin, com.simibubi.create.AllBlocks.BASIN.getDefaultState(), 3);
+            space.setBlock(origin.east(20), com.simibubi.create.AllBlocks.DEPOT.getDefaultState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() - 3, origin.getZ() + 0.5);
+            ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 20.5, origin.getY() - 3, origin.getZ() + 0.5);
+            ItemEntity overBasin = item(space, Vec3.atCenterOf(origin).add(0.0, 2.0, 0.0), 0);
+            ItemEntity overDepot = item(space, Vec3.atCenterOf(origin.east(20)).add(0.0, 2.0, 0.0), 0);
+            overBasin.setNoGravity(true);
+            overDepot.setNoGravity(true);
+            helper.startSequence().thenExecuteFor(60, () -> {
+                TractorBeam.draw(player);
+                TractorBeam.draw(other);
+            }).thenExecute(() -> {
+                var basin = (com.simibubi.create.content.processing.basin.BasinBlockEntity) space.getBlockEntity(origin);
+                var depot = (com.simibubi.create.content.logistics.depot.DepotBlockEntity) space.getBlockEntity(origin.east(20));
+                boolean inBasin = basin != null && basin.getInputInventory().getStackInSlot(0).is(Items.IRON_INGOT)
+                        || basin != null && basin.getInputInventory().getStackInSlot(1).is(Items.IRON_INGOT);
+                boolean onDepot = depot != null && depot.getHeldItem().is(Items.IRON_INGOT);
+                String where = "basin " + (basin == null ? "none" : basin.getInputInventory().getStackInSlot(0)) + ", depot "
+                        + (depot == null ? "none" : depot.getHeldItem()) + ", basin entity " + overBasin.isAlive() + " at " + overBasin.position()
+                        + ", depot entity " + overDepot.isAlive() + " at " + overDepot.position();
+                for (ItemEntity left : java.util.List.of(overBasin, overDepot)) {
+                    left.discard();
+                }
+                space.setBlock(origin, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(origin.east(20), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+                TestPlayers.remove(other);
+                helper.assertTrue(inBasin && onDepot, "the Beam's pull did not put the items into the machines in their way: " + where);
+            }).thenSucceed();
+        });
+    }
 }
