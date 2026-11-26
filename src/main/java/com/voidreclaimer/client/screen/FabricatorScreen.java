@@ -1209,7 +1209,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 slot -> com.voidreclaimer.body.PackFull.takes(minecraft.player.getInventory(), menu.getSlot(slot).getItem())) : -1;
         if (kept >= 0) {
             // Finished work the pack has no room for: "Idle" said nothing of it, and a shift-click did nothing (replay finding 66).
-            status = Component.translatable("screen.void_reclaimer.fabricator.pack_full", menu.getSlot(kept).getItem().getHoverName());
+            status = Component.translatable("screen.void_reclaimer.fabricator.pack_full");
             color = Kit.CAUTION;
         } else if (jobs.isEmpty()) {
             status = Component.translatable("goggles.void_reclaimer.fabricator.idle");
