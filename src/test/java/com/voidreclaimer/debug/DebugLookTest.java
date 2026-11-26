@@ -38,6 +38,16 @@ class DebugLookTest {
         assertEquals(0.0, DebugLook.off(EYE, new Vec3(0, 0, 1), EYE), 0.0, "the point where the view is");
     }
 
+    @org.junit.jupiter.api.Test
+    void theBareLookSaysWhatAClickLandsOnAndWhetherTheToolReaches() {
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 12.5, pitch -30.0; a click lands on Depot at 1 2 3, its up face, 3.3 b away (reach 5.5 b)",
+                DebugLook.reportLine(EYE, 12.5f, -30f, "Depot at 1 2 3, its up face", 3.26, 5.5, null, 0));
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (5.5 b); Asteroid Andesite at 9 9 9, its west face is 7.8 b ahead, out of reach",
+                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 5.5, "Asteroid Andesite at 9 9 9, its west face", 7.84));
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (16.0 b), and nothing stands ahead",
+                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 16, null, 0));
+    }
+
     private static void assertAngles(float yaw, float pitch, DebugLook.Angles angles, String what) {
         assertEquals(yaw, angles.yaw(), 1.0e-4, what + ": yaw");
         assertEquals(pitch, angles.pitch(), 1.0e-4, what + ": pitch");
