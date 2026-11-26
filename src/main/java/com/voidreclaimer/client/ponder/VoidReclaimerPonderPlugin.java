@@ -26,6 +26,10 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.SOLAR_TRACKER.getId(), "crusher_line", MachineScenes::crusherLine);
         helper.addStoryBoard(com.simibubi.create.AllBlocks.CRUSHING_WHEEL.getId(), "crusher_line", MachineScenes::crusherLine);
         helper.addStoryBoard(ModBlocks.SOLAR_TRACKER_MK2.getId(), "solar_tracker_mk2", MachineScenes::solarTrackerMk2);
+        // The cast of a Quartz Wafer (the owner's answer of 2026-11-26, t1126b-cast-scene): on the mould, the wafer and the Spout that casts it.
+        helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.WAFER_MOULD.getId(), "wafer_cast", MachineScenes::waferCast);
+        helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.QUARTZ_WAFER.getId(), "wafer_cast", MachineScenes::waferCast);
+        helper.addStoryBoard(com.simibubi.create.AllBlocks.SPOUT.getId(), "wafer_cast", MachineScenes::waferCast);
         helper.addStoryBoard(ModBlocks.QUANTUM_RECEIVER.getId(), "quantum_receiver", MachineScenes::quantumReceiver);
         helper.addStoryBoard(ModBlocks.PROBE_LAUNCHER.getId(), "probe_launcher", MachineScenes::probeLauncher);
         helper.addStoryBoard(ModBlocks.RELAY.getId(), "relay", MachineScenes::relay);

@@ -46,4 +46,15 @@ class FabricatorStatusLayoutTest {
             assertTrue(FabricatorScreen.poweredY(lines) >= statusBottom, lines + " status lines end at " + statusBottom + ", the powered line starts at " + FabricatorScreen.poweredY(lines));
         }
     }
+
+    /** Row n1126b-fabricator-pack-full-word: the status names the first finished stack the pack has no room for, and none when all fit. */
+    @Test
+    void theStatusNamesTheFirstOutputThePackHasNoRoomFor() {
+        boolean[] holds = {false, true, true, true};
+        boolean[] fits = {false, true, false, false};
+        assertEquals(2, FabricatorScreen.firstKeptOut(4, slot -> holds[slot], slot -> fits[slot]), "slot 0 is empty, slot 1 fits, slot 2 is the first kept out");
+        assertEquals(-1, FabricatorScreen.firstKeptOut(4, slot -> holds[slot], slot -> true), "everything fits: no word");
+        assertEquals(-1, FabricatorScreen.firstKeptOut(4, slot -> false, slot -> false), "an empty output: no word, however full the pack");
+        assertEquals(-1, FabricatorScreen.firstKeptOut(2, slot -> holds[slot], slot -> fits[slot]), "only the slots asked for are looked at");
+    }
 }

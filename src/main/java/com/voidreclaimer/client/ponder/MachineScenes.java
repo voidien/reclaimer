@@ -353,6 +353,49 @@ final class MachineScenes {
         scene.idle(120);
     }
 
+    /**
+     * Structure {@code ponder/wafer_cast.nbt}: a Depot with a Spout two blocks over it (the owner's answer of 2026-11-26, row
+     * t1126b-cast-scene). A Spout casts a Quartz Wafer only into a Wafer Mould lying on the Depot; an empty Depot casts nothing. The mould stays,
+     * the wafer comes out of the Depot, the next cast waits. What it says is the rig test {@code WaferCastGameTests}.
+     */
+    static void waferCast(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("wafer_cast", "Casting a Quartz Wafer");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos depot = util.grid().at(2, 1, 2);
+        BlockPos spout = util.grid().at(2, 3, 2);
+        scene.world().showSection(util.select().position(depot), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().position(spout), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("A Spout holding Liquid Silicon stands two blocks over a Depot. With nothing on the Depot it casts nothing: the silicon waits in the Spout")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(depot));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(depot), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.WAFER_MOULD.get()));
+        scene.idle(30);
+        scene.world().modifyBlockEntity(depot, com.simibubi.create.content.logistics.depot.DepotBlockEntity.class,
+                be -> be.setHeldItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.WAFER_MOULD.get())));
+        scene.overlay().showText(100).text("A Wafer Mould laid on the Depot is what the Spout casts into. The Replicator makes the mould from dust, and it is never used up")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(depot));
+        scene.idle(110);
+
+        scene.world().createItemEntity(util.vector().centerOf(depot).add(0.0, 0.9, 0.55), net.minecraft.world.phys.Vec3.ZERO,
+                new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.QUARTZ_WAFER.get()));
+        scene.idle(10);
+        scene.overlay().showText(110).text("It casts 250 mB of Liquid Silicon into one Quartz Wafer. The mould stays on the Depot, and the wafer comes out of the Depot: take it by hand, funnel or arm")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(depot));
+        scene.idle(120);
+
+        scene.overlay().showText(100).text("The next cast waits until the wafer is taken, and take the mould off the Depot and the Spout keeps its silicon")
+                .placeNearTarget().pointAt(util.vector().topOf(spout));
+        scene.idle(110);
+    }
+
     /** Structure {@code ponder/quantum_receiver.nbt}: a Receiver turning an Encased Fan down a shaft, the fan facing the camera. */
     static void quantumReceiver(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

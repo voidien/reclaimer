@@ -30,6 +30,36 @@ public final class LaunchPad {
                 right.getStepZ() * across + facing.getStepZ() * forward);
     }
 
+    /**
+     * The way a controller faces when it is set: the horizontal way its player looks most, as before, unless that would run it along a
+     * line of ring blocks (a frame block on both sides along the look, none on both sides across it). Then it turns across the line, to
+     * the side the player looks toward more, so the pad is in front of it and the line is its near edge (the owner's answer of 2026-11-26,
+     * row n1126b-controller-faces-pad). Pure.
+     *
+     * @param looks the ways the player looks, most first ({@code Direction.orderedByNearest} of the player)
+     * @param frame whether the block beside the controller on that side is a ring block
+     */
+    public static Direction facingWhenSet(Direction[] looks, java.util.function.Predicate<Direction> frame) {
+        Direction first = null;
+        Direction across = null;
+        for (Direction look : looks) {
+            if (look.getAxis().isHorizontal()) {
+                if (first == null) {
+                    first = look;
+                } else if (across == null && look.getAxis() != first.getAxis()) {
+                    across = look;
+                }
+            }
+        }
+        if (first == null) {
+            return Direction.NORTH;
+        }
+        boolean alongALine = frame.test(first) && frame.test(first.getOpposite());
+        Direction side = across != null ? across : first.getClockWise();
+        boolean lineAcrossToo = frame.test(side) || frame.test(side.getOpposite());
+        return alongALine && !lineAcrossToo ? side : first;
+    }
+
     /** The pad's centre cell, {@link #HALF} blocks in front of the controller. */
     public static BlockPos centre(BlockPos controller, Direction facing) {
         return cell(controller, facing, 0, HALF);
