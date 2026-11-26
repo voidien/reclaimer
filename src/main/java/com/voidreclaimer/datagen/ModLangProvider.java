@@ -1820,12 +1820,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.machines.title", "Machines");
         add("codex.void_reclaimer.machines.text", "Machines float where I place them. The Electrolyzer, Spinner and Cloud Siphon run on "
                 + "rotation or Forge Energy and turn dust and ice into what the Replicator can't make. Each one's scene shows how it is set "
-                + "up.");
+                + "up. A Deployer faces you when set: set it from the far side of what it should work on.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
-                + "grinds ore to dust. The Fabricator makes iron from Metallic dust, and from iron and andesite the Create machines, the press "
-                + "first, that make what the Replicator can't.");
+                + "grinds ore to dust. Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is "
+                + "a Metallic or Silicate source without a trip to a cloud. The Fabricator makes iron from Metallic dust, and from iron and "
+                + "andesite the Create machines, the press first, that make what the Replicator can't.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
