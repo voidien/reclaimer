@@ -320,6 +320,67 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * A flying body never sneaks: Shift is its down thruster. With thrust down held, the drone's item links and sets its collect point as
+     * a sneaking use does, a container clicked with it is not opened, and an empty hand takes a released drone back (n1126e-sneak-key-in-flight).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aFlyingBodyHoldingThrustDownGivesTheDronesSneakingUses(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_500, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos box = pos.north(2);
+            chest(level, box);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+            helper.assertTrue(item.is(com.voidreclaimer.registry.ModTags.SNEAK_USE_ITEMS), "the Helper Drone is not in the item tag #void_reclaimer:sneak_use");
+            player.setItemInHand(InteractionHand.MAIN_HAND, item);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(false);
+            var down = com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true);
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(box).add(0, 0.5, 0), Direction.UP, box, false);
+            // No key held: the chest opens, as a plain click on a container does.
+            player.gameMode.useItemOn(player, level, item, InteractionHand.MAIN_HAND, hit);
+            boolean plainOpened = player.containerMenu != player.inventoryMenu;
+            player.closeContainer();
+            // Thrust down held: the chest is the drone's source, and stays shut.
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, down);
+            player.gameMode.useItemOn(player, level, item, InteractionHand.MAIN_HAND, hit);
+            boolean heldOpened = player.containerMenu != player.inventoryMenu;
+            player.closeContainer();
+            Optional<BlockPos> source = HelperDroneItem.links(item).source();
+            // In the air: the collect point, and no drone released.
+            player.gameMode.useItem(player, level, item, InteractionHand.MAIN_HAND);
+            boolean collecting = HelperDroneItem.links(item).collecting();
+            int released = level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(10)).size();
+            int inHand = player.getMainHandItem().getCount();
+            // A released drone: an empty hand with no key reads it, with thrust down takes it back.
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(1)), HelperLinks.EMPTY, player.getUUID());
+            boolean handUsable = drone.usedByHand(player);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+            drone.interact(player, InteractionHand.MAIN_HAND);
+            boolean plainTook = drone.isRemoved();
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, down);
+            drone.interact(player, InteractionHand.MAIN_HAND);
+            boolean heldTook = drone.isRemoved();
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+            level.setBlock(box, Blocks.AIR.defaultBlockState(), 3);
+            removeDrones(level, pos);
+            TestPlayers.remove(player);
+            helper.assertTrue(plainOpened, "with no key held, a click with the drone item did not open the chest");
+            helper.assertTrue(!heldOpened, "thrust down held, a click with the drone item opened the chest");
+            helper.assertTrue(source.isPresent() && source.get().equals(box), "thrust down held, the chest is not the drone's source: " + source);
+            helper.assertTrue(collecting, "thrust down held, a use in the air set no collect point");
+            helper.assertTrue(released == 0 && inHand == 1, "thrust down held, a use in the air released the drone: " + released + " out, " + inHand + " in hand");
+            helper.assertTrue(handUsable, "a click on a drone is not the hand's (HandUsable): the active tool would take it");
+            helper.assertTrue(!plainTook, "with no key held an empty hand took the drone back");
+            helper.assertTrue(heldTook, "thrust down held, an empty hand did not take the drone back");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void sneakUseTakesTheDroneBackAsAnItemWithItsLinks(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_200, Y, 0);

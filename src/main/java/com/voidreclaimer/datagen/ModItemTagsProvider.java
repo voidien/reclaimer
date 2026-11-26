@@ -39,6 +39,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
                 .add(com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get());
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.SHELL_TOOLS).add(ModItems.REPAIR_ARM.get());
+        tag(ModTags.SNEAK_USE_ITEMS).add(ModItems.HELPER_DRONE.get());
         // The first of these in the inventory brings the "nothing falls here" hint: the machines a new player throws items at.
         var fed = tag(ModTags.FED_MACHINES).add(com.voidreclaimer.registry.ModBlocks.SPINNER.get().asItem());
         for (String machine : java.util.List.of("crushing_wheel", "millstone", "basin", "mechanical_press", "mechanical_mixer", "depot", "deployer", "spout",

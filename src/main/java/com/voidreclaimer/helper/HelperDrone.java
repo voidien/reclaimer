@@ -79,7 +79,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>It runs on a small battery ({@link HelperBattery}): flying and working spend it, sunlight and a Station Core in range fill
  * it, and an empty one only slows the drone down.
  */
-public class HelperDrone extends Entity implements GeoEntity {
+public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.api.body.HandUsable {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     /** How often a drone looks at whether it is an old copy, as a shell does. */
     private static final int STALE_CHECK_TICKS = 20;
@@ -1108,13 +1108,19 @@ public class HelperDrone extends Entity implements GeoEntity {
         carried = ItemHandlerHelper.insertItem(handler, carried, false);
     }
 
+    /** A click on a drone is the drone's: its status line, or with a sneak (thrust down, flying) the drone taken back. Never the tool's. */
+    @Override
+    public boolean usedByHand(Player player) {
+        return true;
+    }
+
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (level().isClientSide) {
             return InteractionResult.SUCCESS;
         }
         // An old copy a crash left gives nothing up: the drone and its stack are in the link or the outbox.
-        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && !DroneRows.stale(this)) {
+        if (com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && player.getItemInHand(hand).isEmpty() && !DroneRows.stale(this)) {
             ItemStack item = toItem();
             if (!player.getInventory().add(item)) {
                 player.drop(item, false);
