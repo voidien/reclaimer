@@ -1,0 +1,10 @@
+## Replay vrfirst6: the hands-free rig's first leg, a belt to load the Launch Controller, not finished (2026-11-26, `replay-1126e`)
+Docs only: the last 50 minutes of the stretch, in play except where said. The log is in the Omen's `run/p19-notes.md` ("### 09:21" and "### 09:44").
+
+- **Made in play:** a Carbon trip (7 min 12 s, Carbon 3 to 34), Dried Kelp, a Mechanical Belt, two Andesite Funnels; the old rig's Solar Tracker moved up to the pad (the old press and Mixer have no power now). A three-block belt under the ring's south edge ran at 16 RPM with a funnel over each end against the ring.
+- **It did not load (a check in a copy, a payload by `/give`):** the belt ran along the ring and the funnels faced across it, so the payload rode under a funnel, off the belt's end and floated away. The payload line's scene has the belt run at the ring with the funnel over its end; I read that only after building.
+- **Relaying it was not finished.** Taking the belt up, the Harvester mined on through between my script's checks and took a ring Scaffold: the pad disassembled. The Scaffold was set back and the pad assembled again by `debug use ... sneak` (a check: finding 68, no real-key way). Two of the new Shafts came out on the wrong axis and time ran out. What stands and what to do next is in the log's FINAL STATE.
+- **Seen on the way:** a click on a belt with any item in hand lays the item on the belt, a Solar Tracker too (Create's rule; an empty hand takes it back); a Shaft takes its axis from the way the player looks, not the face clicked (Create's); and my own typing with no screen open opened the chat, which stops W dead: one way a "crawl" can be the player's own keys, though finding 69's shots show no chat line.
+
+## Ideas for the owner
+- (n1126c-funnel-faces-the-belt) **The payload line's scene could say in words which way the funnel faces**: "the belt runs at the ring; the funnel sits over its last block, its mouth back along the belt". A belt laid along the ring with funnels on the ring looks right, turns, and loads nothing, with no word.
