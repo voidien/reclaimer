@@ -1,0 +1,13 @@
+{
+  "values": [
+    "void_reclaimer:launch_controller",
+    "void_reclaimer:station_core",
+    "void_reclaimer:station_anchor",
+    "void_reclaimer:terraforming_spire",
+    "void_reclaimer:holo_projector",
+    "void_reclaimer:docking_clamp",
+    "void_reclaimer:dust_tank",
+    "void_reclaimer:asteroid_tug",
+    "void_reclaimer:blueprint_printer"
+  ]
+}

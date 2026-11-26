@@ -501,6 +501,11 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> MAGNETIC_BARREL_NOZZLE =
             BLOCKS.registerSimpleBlock("magnetic_barrel_nozzle",
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(3.0f, 6.0f).sound(SoundType.COPPER));
+    /**
+     * Blocks whose own use answers an empty hand held sneaking (assemble, set down, pick a readout): the click reaches them before the body's
+     * active tool takes it, and in flight the thrust-down key stands for the sneak (the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight).
+     */
+    public static final TagKey<Block> SNEAK_USE = BlockTags.create(VoidReclaimer.id("sneak_use"));
     /** Blocks that may form the launch complex's ring. */
     public static final TagKey<Block> LAUNCH_FRAME = BlockTags.create(VoidReclaimer.id("launch_frame"));
     /** The launch complex: the controller in the middle of the pad's near edge, and the invisible blocks that fill the pad while it is assembled. */
