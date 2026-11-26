@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.client.hud.DustMeterLayer;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +11,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -23,6 +28,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     static final int WIDTH = 320;
     static final int HEIGHT = 236;
     private static final int LOCKED = 0xCC05070A;
+    /** A locked slot that still holds items (a give-only slot): a lighter veil so the stack reads, and a dim frame round it. */
+    private static final int GIVE_ONLY = 0x6605070A;
+    private static final int GIVE_ONLY_FRAME = 0xFF6F8A99;
     private static final int ARMED_TICKS = 60;
 
     private Button breakDown;
@@ -126,7 +134,11 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         }
         for (Slot slot : menu.slots) {
             if (menu.isLocked(slot)) {
-                graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, LOCKED);
+                boolean giveOnly = InventoryLock.giveOnly(true, slot.hasItem());
+                graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, giveOnly ? GIVE_ONLY : LOCKED);
+                if (giveOnly) {
+                    graphics.renderOutline(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, GIVE_ONLY_FRAME);
+                }
             }
         }
         Slot hovered = hoveredSlot;
@@ -135,6 +147,16 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         } else {
             renderTooltip(graphics, mouseX, mouseY);
         }
+    }
+
+    /** A locked slot's stack says why it can only be taken out ({@link InventoryLock#giveOnly}): the body has fewer slots than it had. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        if (hoveredSlot != null && hoveredSlot.getItem() == stack && InventoryLock.giveOnly(menu.isLocked(hoveredSlot), !stack.isEmpty())) {
+            lines.add(Component.translatable("menu.void_reclaimer.inventory.give_only").withStyle(ChatFormatting.GRAY));
+        }
+        return lines;
     }
 
     @Override

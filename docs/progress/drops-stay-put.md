@@ -1,0 +1,7 @@
+## Drops stay put: what a body's tool breaks in zero-G drops at rest where it stood (2026-11-25, `drops-stay-put`)
+The owner's "Build it" of 2026-11-25 on Running page row `n1125d-drops-fly-ten-blocks` (it overrides the earlier Later on `n1124f-harvester-drops-stay`).
+- **What changed:** `Drilling.onDrops` listens to `BlockDropsEvent`. When the breaker is a body whose active tool digs (Drill, Laser, Harvester, powered) and the block stood in zero-G, each drop is put in the middle of the block's place with no speed. Before, the game's toss of 0.2 blocks a tick upward carried a machine's drop about 10 blocks, where it hung out of the Tractor Beam's reach: two Mechanical Presses and an Encased Fan were lost that way in the replay.
+- **What stays:** the toss under gravity (a Gravity Generator's field, Earth), with an item in the hand, and for a block no body broke (Create's drill, a turtle, a deployer).
+- **Test:** `AsteroidGameTests.whatABodysToolBreaksDropsAtRestWhereItWas`, seen to fail three ways with `tools/fault.py` (no stilling, no tool check, the drop not centred).
+- **Known issue closed:** the line "A block other than asteroid rock that a body's tool breaks ... throws its drop about 10 blocks" is deleted from `docs/known-issues.md`.
+- Not seen in a client yet: the replay of this stretch mines a machine with it and says what it saw in its own note. Server only; no saved data, no networking.
