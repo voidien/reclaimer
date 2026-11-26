@@ -2118,7 +2118,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.payload_line.text_3", "Then the payload: a Deployer with a Carbon Composite Plate, a Deployer with a High-Efficiency Solar Cell, a Spout of Liquid Silicon and a Press, twice over");
         add("void_reclaimer.ponder.payload_line.text_4", "A Spout turns no shaft, so the machines after each Spout want a Solar Tracker of their own, and a long row wants more than one");
         add("void_reclaimer.ponder.payload_line.text_5", "Hand each Deployer a stack of its part and each Spout a bucket of Liquid Silicon, then click Micro-Alloy Sheets onto the start of the belt");
-        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad");
+        add("void_reclaimer.ponder.payload_line.text_6", "A funnel over the belt's end, against a block of the launch ring, sends each payload on to the Launch Controller: run the belt one block below the pad. The belt runs up to the ring, with the funnel over its last block and its mouth back along the belt: a belt laid along the ring, with funnels on the ring, loads nothing");
         add("void_reclaimer.ponder.truss_line.header", "Making Dyson Shell Truss Modules on Two Belts");
         add("void_reclaimer.ponder.truss_line.text_1", "A Dyson Shell Truss Module takes three rounds of four steps. With a Solar Tracker after each Spout that is fifteen stations, so it wants a belt of its own");
         add("void_reclaimer.ponder.truss_line.text_2", "Each round: a Deployer with a Thermal Shielding Tile, a Deployer with a Micro-Alloy Sheet, a Spout of Coolant Fluid and a Press");
