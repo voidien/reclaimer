@@ -1205,7 +1205,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         List<FabricatorJob> jobs = frameJobs;
         Component status;
         int color;
-        if (jobs.isEmpty()) {
+        int kept = jobs.isEmpty() && menu.far() == null ? firstKeptOut(FabricatorBlockEntity.OUTPUT_SLOTS, slot -> menu.getSlot(slot).hasItem(),
+                slot -> com.voidreclaimer.body.PackFull.takes(minecraft.player.getInventory(), menu.getSlot(slot).getItem())) : -1;
+        if (kept >= 0) {
+            // Finished work the pack has no room for: "Idle" said nothing of it, and a shift-click did nothing (replay finding 66).
+            status = Component.translatable("screen.void_reclaimer.fabricator.pack_full");
+            color = Kit.CAUTION;
+        } else if (jobs.isEmpty()) {
             status = Component.translatable("goggles.void_reclaimer.fabricator.idle");
             color = Kit.DIM;
         } else if (menu.value(FabricatorMenu.WAITING) != 0) {
@@ -1224,6 +1230,19 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (menu.value(FabricatorMenu.POWERED) != 0) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, poweredY(shown), Kit.CYAN, false);
         }
+    }
+
+    /**
+     * The first output slot whose stack the body's pack has no room for, or -1: what the status names while no job runs (the owner's
+     * answer of 2026-11-26, row n1126b-fabricator-pack-full-word). Pure.
+     */
+    static int firstKeptOut(int slots, java.util.function.IntPredicate holds, java.util.function.IntPredicate packTakes) {
+        for (int slot = 0; slot < slots; slot++) {
+            if (holds.test(slot) && !packTakes.test(slot)) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     /**

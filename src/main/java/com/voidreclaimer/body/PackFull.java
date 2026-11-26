@@ -59,7 +59,7 @@ public final class PackFull {
      * body with rows locked has empty slots that take nothing, and counting them would say "room" where the item stays on the floor. Nor
      * is the empty hand of a Tractor Beam, which never takes what it draws in (row n1126b-beam-sets-the-drop).
      */
-    static boolean takes(Inventory pack, ItemStack stack) {
+    public static boolean takes(Inventory pack, ItemStack stack) {
         for (int i = 0; i < pack.items.size(); i++) {
             ItemStack held = pack.items.get(i);
             if (!InventoryLock.isLocked(pack.player, i) && (held.isEmpty() ? !handKept(pack, i) : roomFor(held, stack))) {
