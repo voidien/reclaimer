@@ -18523,6 +18523,13 @@ Docs only: two checks after `replay-1126`, both by command in the live save (cop
 - **Finding 63 is closed: nothing was lost.** A count of Deployers near the old rig found two: the working one, and a second at 1723 -281 -3746, right under the Heater under the Basin, empty and unpowered. That is where I was looking when I ran the Tractor Beam at 06:39 with one slot just freed: the Beam drew the drop into the hand and the held button set it down, as the Depot repeat showed. The known-issue line stands (a mined machine reads as lost); the owner's row is n1126b-beam-sets-the-drop.
 - **Finding 69, the roll is not the cause.** In open space two seconds of W moved the Mech 5.7 blocks with the view level and 5.7 blocks with it rolled about 90 degrees, both ways. The crawl was not seen again and is still not explained; its known-issue line now says so.
 
+## Replay vrfirst6: two "not checked" points checked (2026-11-26, `replay-1126c`)
+Docs only: checks by command in a copy of the save, after `replay-1126` and `replay-1126b`.
+
+- **Finding 68, the standing way did not work either.** Beside the controller on the ring, thrusters off (the HUD said so), the crosshair on the controller's top from 2.8 blocks, Shift held with real keys (the server's sneaking predicate passed) and a right-click with an empty hand: nothing, and no action bar word, in four tries. `debug use ... sneak` toggled the pad at once. The Mech floated ("not held"), it did not stand on the ring. Not explained: a floating body's sneak-use may be dropped somewhere not found yet, or the test client's Shift with a click may not arrive as a player's would. No real-key way to assemble the pad has been seen; the known-issue line says so now.
+- **Finding 66 checked.** With all 27 slots full, a Plate x2 made in the Fabricator stayed in its Output, the screen read "Idle" and no word named the pack.
+- The assembled pad's inside does draw (dark panels from the ring); the earlier shot was from too far.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
