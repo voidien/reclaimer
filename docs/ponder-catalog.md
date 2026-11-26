@@ -41,7 +41,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Artificial Mass | `artificial_mass` | Pulling a Vessel by Gravity with Artificial Mass |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
-| Swarm Satellite Payload | `payload_line` | Making Swarm Satellite Payloads on One Belt (the 11-23 playtest's line of 14 stations, Solar Trackers in the row and a funnel against the launch ring; not a rig, and nothing in it runs) |
+| Swarm Satellite Payload | `payload_line` | Making Swarm Satellite Payloads on One Belt (the 11-23 playtest's line of 14 stations, three Solar Trackers at the head for the first eight machines (640 SU at 16 RPM; one tracker gives 256), one after each Spout, the belt's own tracker in front of its start through a pair of Cogwheels that turn it round, and a funnel against the launch ring; a rig, the last row below) |
 | Dyson Shell Truss Module | `truss_line` | Making Dyson Shell Truss Modules on Two Belts (the 11-23 playtest's truss line: 15 stations on a belt of its own, the Frames' one-pass line on a second belt, and a Fluid Tank, pump and pipe to the three Spouts, clear of the Solar Trackers; not a rig, and nothing in it runs) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
@@ -69,6 +69,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | `crusher` | Every crushing recipe, on two wheels feeding a Depot | `GrindRigGameTests` | None yet |
 | `wafer_cast` | A real Spout over a Depot: it casts a Quartz Wafer into a Wafer Mould on the Depot, the mould stays and the wafer is the Depot's result, an empty Depot casts nothing | `WaferCastGameTests` | `wafer_cast` |
 | `crusher_line` | Two Crushing Wheels on one real Solar Tracker: the east wheel on its line, two small Cogwheels and a Large one carrying the turn to the west wheel, which they reverse; a Raw Ice Shard put in the gap comes out as Crushed Cryo-Ice on the Depot | `CrusherLineGameTests` | `crusher_line` |
+| `payload_line` | The belt line of the 11-23 playtest on real trackers: three at the head turn the first eight machines (640 SU asked, 256 given by each tracker), one tracker each for the two sections after a Spout, the belt's tracker in front of its start turning it east through two small Cogwheels, an item put on the belt goes east; with two head trackers the first machines overstress, and a tracker straight on the belt's shaft runs it backward | `PayloadLineGameTests` | `payload_line` |
 
 ## Machines with no scene
 Blocks with a block entity. Every one that teaches something has a scene now (i080's last, the Fabricator's, is above); the rest:
