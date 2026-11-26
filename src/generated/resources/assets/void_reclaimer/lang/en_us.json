@@ -148,7 +148,7 @@
   "block.void_reclaimer.hazard_plating_slab": "Hazard Plate Slab",
   "block.void_reclaimer.hazard_plating_stairs": "Hazard Plate Stairs",
   "block.void_reclaimer.heater": "Heater",
-  "block.void_reclaimer.heater.tooltip": "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.",
+  "block.void_reclaimer.heater.tooltip": "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.",
   "block.void_reclaimer.helm": "Helm",
   "block.void_reclaimer.helm.tooltip": "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces.",
   "block.void_reclaimer.helm_top": "Helm",
