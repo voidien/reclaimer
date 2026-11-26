@@ -75,6 +75,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.thrusters_off.short", "THR OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
         add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
+        // The standing word for a body out of power (row n1125b-stranded-dark-side): what is gone and what brings it back.
+        add("hud.void_reclaimer.low_power", "LOW POWER: no thrust. Find sunlight");
+        add("hud.void_reclaimer.low_power.mid", "LOW POWER: no thrust");
+        add("hud.void_reclaimer.low_power.short", "LOW POWER");
         // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
         add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.no_thrusters.short", "NO THR");

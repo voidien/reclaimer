@@ -74,6 +74,24 @@ public final class FlightHudLayer {
     }
 
     /**
+     * Whether the standing "LOW POWER" word shows (the owner's answer of 2026-11-25, row n1125b-stranded-dark-side): the body has run out of
+     * power, so it has no thrust whatever the switch says, and the cells beside the word are empty. Not for a rider, who has none to lose;
+     * a creative or spectator player is never short of power ({@link Energy#canPowerSystems}). Pure, for the unit test.
+     */
+    static boolean lowPowerWordShown(boolean canPowerSystems, boolean passenger) {
+        return !canPowerSystems && !passenger;
+    }
+
+    /**
+     * The word that says thrust is gone and what brings it back, where the speed line stands: red, in its three forms. A body held by a rock
+     * or a vessel has no speed line, which is how the replay's Mech spent sixteen minutes on a rock's night side with nothing to say why.
+     */
+    private static HudPiece lowPowerPiece(int room) {
+        return HudPiece.fitted(room, COLOR_WARNING, false, Component.translatable("hud.void_reclaimer.low_power"),
+                Component.translatable("hud.void_reclaimer.low_power.mid"), Component.translatable("hud.void_reclaimer.low_power.short"));
+    }
+
+    /**
      * The word that stands where the speed line does while the thrusters are off, with the key that turns them on, in capitals like the rest
      * of the line; dim for a body held on purpose (a Mech on its boots keeps them off), red otherwise, since Space then does not lift it.
      */
@@ -132,11 +150,13 @@ public final class FlightHudLayer {
 
     /**
      * The readout's lines for the stack right of the hotbar, lowest first: the dampener or a warning, the speed, and the afterburner while
-     * it is warm. While the thrusters are off, only the word that says so ({@link #offWordShown}). A line wider than {@code room} shows its short form, or wraps.
+     * it is warm. While the thrusters are off, only the word that says so ({@link #offWordShown}), or, with no power, "LOW POWER" ({@link #lowPowerWordShown}). A line wider than {@code room} shows its short form, or wraps.
      */
     static void pieces(Player player, int room, List<HudPiece> out) {
         if (!ThrusterFlight.isActive(player)) {
-            if (offWordShown(ThrusterFlight.switchedOff(player), player.isSpectator(), player.isPassenger(),
+            if (lowPowerWordShown(Energy.canPowerSystems(player), player.isPassenger())) {
+                out.add(lowPowerPiece(room));
+            } else if (offWordShown(ThrusterFlight.switchedOff(player), player.isSpectator(), player.isPassenger(),
                     player.isCreative() && !player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters())) {
                 out.add(offPiece(player, room));
             }

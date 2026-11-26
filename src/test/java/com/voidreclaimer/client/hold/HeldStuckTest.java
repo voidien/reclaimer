@@ -79,4 +79,12 @@ class HeldStuckTest {
         assertEquals(HeldStuck.ROCK_OFF, HeldStuck.key(true, true));
         assertEquals(HeldStuck.SHIP_OFF, HeldStuck.key(false, true));
     }
+
+    @Test
+    void aHoldTakingAFlyingBodyIsToldAtOnce() {
+        assertTrue(HeldStuck.takesFlying(true, true), "it flew a tick ago and is held now");
+        assertFalse(HeldStuck.takesFlying(false, true), "a body that was not flying and is held (a Mech on its boots) is not told");
+        assertFalse(HeldStuck.takesFlying(true, false), "a flying body that is not held is not told");
+        assertFalse(HeldStuck.takesFlying(false, false));
+    }
 }
