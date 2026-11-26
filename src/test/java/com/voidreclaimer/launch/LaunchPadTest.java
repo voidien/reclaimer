@@ -111,4 +111,22 @@ class LaunchPadTest {
             assertFalse(LaunchPad.onPad(controller, facing, LaunchPad.centre(controller, facing).above()), "a block above the pad");
         }
     }
+
+    /** Row n1126b-controller-faces-pad: set into a ring line while looking along it, the controller turns across the line. */
+    @Test
+    void aControllerSetIntoARingLineTurnsAcrossIt() {
+        Direction[] eastThenNorth = {Direction.EAST, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.WEST};
+        Set<Direction> line = Set.of(Direction.EAST, Direction.WEST);
+        assertEquals(Direction.NORTH, LaunchPad.facingWhenSet(eastThenNorth, line::contains), "looking along the line, a little north: the pad is north");
+        Direction[] eastThenSouth = {Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN, Direction.NORTH, Direction.WEST};
+        assertEquals(Direction.SOUTH, LaunchPad.facingWhenSet(eastThenSouth, line::contains), "a little south: the pad is south");
+        assertEquals(Direction.EAST, LaunchPad.facingWhenSet(eastThenNorth, side -> false), "no ring beside it: the way the player looks, as before");
+        assertEquals(Direction.EAST, LaunchPad.facingWhenSet(eastThenNorth, Set.of(Direction.NORTH, Direction.SOUTH)::contains),
+                "looking across the line already: the way the player looks");
+        assertEquals(Direction.EAST, LaunchPad.facingWhenSet(eastThenNorth, Set.of(Direction.EAST)::contains), "one ring block is no line");
+        assertEquals(Direction.EAST, LaunchPad.facingWhenSet(eastThenNorth, Set.of(Direction.EAST, Direction.WEST, Direction.NORTH)::contains),
+                "frame both ways (a corner, a floor of it): the way the player looks");
+        Direction[] straightDown = {Direction.DOWN, Direction.WEST, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.UP};
+        assertEquals(Direction.NORTH, LaunchPad.facingWhenSet(straightDown, line::contains), "looking down: the first level way is along, so it turns");
+    }
 }

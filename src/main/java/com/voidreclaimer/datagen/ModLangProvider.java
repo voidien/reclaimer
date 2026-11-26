@@ -1536,6 +1536,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.pinned", "Reads the block at %s, %s, %s from it");
         add("goggles.void_reclaimer.station.replicator", "Replicator %s× within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
+        add("goggles.void_reclaimer.launch.pad.north", "Its pad is to the north");
+        add("goggles.void_reclaimer.launch.pad.south", "Its pad is to the south");
+        add("goggles.void_reclaimer.launch.pad.east", "Its pad is to the east");
+        add("goggles.void_reclaimer.launch.pad.west", "Its pad is to the west");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
         add("goggles.void_reclaimer.launch.slow", "The shaft is too slow to wind it up");
         add("goggles.void_reclaimer.launch.winding", "Winding up: %s%%");
