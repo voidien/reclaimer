@@ -1,6 +1,10 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.asteroid.Drilling;
+import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -9,6 +13,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
@@ -45,13 +50,18 @@ public final class ModuleHudLayer {
         Component withReach = Component.translatable("hud.void_reclaimer.tool.reach", name, ToolReach.blocks(reach));
         double ahead = ahead(mc, player, ready, reach);
         boolean mining = mc.screen == null && mc.options.keyAttack.isDown();
+        boolean grinds = !ToolReach.handFull(mining, ready) && ahead < 0 && grindsOre(mc, tool, ready);
         Component cue = ToolReach.handFull(mining, ready) ? Component.translatable("hud.void_reclaimer.tool.hand_full")
-                : ahead < 0 ? null : Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach));
+                : ahead >= 0 ? Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach))
+                : grinds ? Component.translatable("hud.void_reclaimer.tool.grinds_ore") : null;
+        // The ore word has a short form for where the whole sentence does not fit beside the icon.
+        Component cueShort = grinds ? Component.translatable("hud.void_reclaimer.tool.grinds_ore.short") : null;
         out.add(new HudPiece(NAME_LEFT + font.width(cue != null ? cue : withReach), HEIGHT, (graphics, x, y, room) -> {
             graphics.renderItem(tool, x, y);
             int text = room - NAME_LEFT;
             if (text > 0 && cue != null) {
-                graphics.drawString(font, HudPiece.cut(font, cue, text), x + NAME_LEFT, y + 4, OUT_OF_REACH);
+                Component shownCue = cueShort != null && font.width(cue) > text ? cueShort : cue;
+                graphics.drawString(font, HudPiece.cut(font, shownCue, text), x + NAME_LEFT, y + 4, OUT_OF_REACH);
             } else if (text > 0) {
                 int form = HudPiece.firstFitting(text, font.width(withReach), font.width(name), font.width(shortName));
                 Component shown = form == 0 ? withReach : form == 1 ? name : shortName;
@@ -61,6 +71,15 @@ public final class ModuleHudLayer {
                 graphics.fill(x, y, x + ICON, y + ICON, 0x90000000);
             }
         }));
+    }
+
+    /** Whether the crosshair is on asteroid ore that this tool, with the hand free, grinds to dust ({@link ToolReach#grindsOre}). */
+    private static boolean grindsOre(Minecraft mc, ItemStack tool, boolean ready) {
+        ToolModuleType type = Parts.toolType(tool);
+        if (type == null || mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        return ToolReach.grindsOre(Drilling.digs(type), type.takesOreWhole(), ready, mc.level.getBlockState(hit.getBlockPos()).is(ModBlocks.ASTEROID_ORES));
     }
 
     /**
