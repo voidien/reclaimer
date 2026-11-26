@@ -103,4 +103,11 @@ class HeaterRulesTest {
         assertFalse(HeaterRules.fanBlowsThrough(22, true, 16f, 20f), "past the current");
         assertFalse(HeaterRules.fanBlowsThrough(0, true, 16f, 20f), "a fan is not its own target");
     }
+
+    @Test
+    void anEmptyHandGivesTheWaitingFuelBackAndAnyOtherHandReads() {
+        assertTrue(HeaterRules.givesFuelBack(true, 12), "an empty hand, fuel waiting");
+        assertFalse(HeaterRules.givesFuelBack(true, 0), "an empty hand, nothing waiting: it reads");
+        assertFalse(HeaterRules.givesFuelBack(false, 12), "a hand with something in it reads");
+    }
 }
