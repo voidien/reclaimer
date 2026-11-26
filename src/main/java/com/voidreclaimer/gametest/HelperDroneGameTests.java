@@ -326,7 +326,7 @@ public final class HelperDroneGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aFlyingBodyHoldingThrustDownGivesTheDronesSneakingUses(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(90_500, Y, 0);
+        BlockPos pos = new BlockPos(90_850, Y, 0);
         NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
