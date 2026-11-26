@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:starship",
+  "seconds": 40,
+  "until": "void_reclaimer:first_satellite",
+  "when": "void_reclaimer:always"
+}

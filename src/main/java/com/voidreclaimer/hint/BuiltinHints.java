@@ -28,6 +28,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> FEEDING = key("feeding");
     public static final ResourceKey<Hint> BELT_HOLD = key("belt_hold");
     public static final ResourceKey<Hint> IN_CLOUD = key("in_cloud");
+    public static final ResourceKey<Hint> FIRST_LAUNCH = key("first_launch");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -66,6 +67,10 @@ public final class BuiltinHints {
         // truss line of the playtest of 2026-11-23 stood still three times this way, and it happens the moment a station uses its last item.
         // After the feeding hint, which the same machines bring.
         map.put(BELT_HOLD, new Hint(id(HintConditions.HOLDS_BELT_HOLDER), Optional.empty(), Optional.empty(), 90, Hint.DEFAULT_SECONDS));
+        // What one satellite needs (n1126a-launch-needs-list): First Launches follows Starship at once, and the replay of 2026-11-25 stood at
+        // payload step 6 of 8 after 2 h 40 min with neither power nor pad begun, for nothing listed the parts in one place. It comes with
+        // Starship, which also opens the Launch Controller, and is kept in the Journal; a world with a satellite up never shows it.
+        map.put(FIRST_LAUNCH, new Hint(id(HintConditions.ALWAYS), Optional.of(id(HintConditions.FIRST_SATELLITE)), Optional.of(Milestones.STARSHIP), 100, 40));
         return map;
     }
 

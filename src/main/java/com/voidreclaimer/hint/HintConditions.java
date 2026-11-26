@@ -42,9 +42,11 @@ public final class HintConditions {
     public static final String FIRST_TRUSS = "first_truss";
     /** Inside a dust cloud: the reserve is filling, slowly while the body sits still (n1123p-cloud-hint). */
     public static final String IN_CLOUD = "in_cloud";
+    /** The Dyson Sphere has a satellite in orbit, whoever launched it: the first launch is done (n1126a-launch-needs-list). */
+    public static final String FIRST_SATELLITE = "first_satellite";
     /** Every built-in name, for tests that check the built-in hints name only these. */
     public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
-            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS, IN_CLOUD);
+            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS, IN_CLOUD, FIRST_SATELLITE);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -62,6 +64,8 @@ public final class HintConditions {
         CONDITIONS.register(HOLDS_BELT_HOLDER, () -> player -> player.getInventory().contains(com.voidreclaimer.registry.ModTags.BELT_HOLDERS));
         // One truss already gives a Receiver rotation; the sphere is the world's, so the card comes to everyone in it.
         CONDITIONS.register(FIRST_TRUSS, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).trusses() >= 1);
+        // One satellite already launched: the card that says what one needs is not for a player past it (the sphere is the world's).
+        CONDITIONS.register(FIRST_SATELLITE, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).satellites() >= 1);
         // The middle of the body is in a cloud, as the dust gain asks (DustTicker).
         CONDITIONS.register(IN_CLOUD, () -> HintConditions::inCloud);
     }
