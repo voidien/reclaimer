@@ -43,4 +43,13 @@ class ToolReachTest {
         assertFalse(ToolReach.handFull(true, true), "trigger held, hand free: the tool works");
         assertFalse(ToolReach.handFull(false, false), "no trigger: the dimmed name is enough");
     }
+
+    @Test
+    void theOreWordShowsForADiggerThatGrindsOreAimedAtOreWithAFreeHand() {
+        assertTrue(ToolReach.grindsOre(true, false, true, true), "the Harvester or the Drill on ore");
+        assertFalse(ToolReach.grindsOre(true, true, true, true), "the Mining Laser takes ore whole: nothing to say");
+        assertFalse(ToolReach.grindsOre(false, false, true, true), "a tool that does not dig, the Tractor Beam");
+        assertFalse(ToolReach.grindsOre(true, false, false, true), "the hand is busy: the tool does nothing at all");
+        assertFalse(ToolReach.grindsOre(true, false, true, false), "plain rock is not ore");
+    }
 }
