@@ -55,7 +55,8 @@ public interface ToolModuleType {
     /**
      * Whether this tool works on its own while it is the active tool, with no key held (the Tractor Beam draws loose items in). With the main
      * hand busy it does nothing at all then, and the HUD says so as soon as it is chosen ("EMPTY HAND NEEDED"), not only while the mining key is
-     * down, which a tool that works with no key never gets pressed.
+     * down, which a tool that works with no key never gets pressed. Its empty hand is also never filled by an item picked up or given, even
+     * when it is the only slot free ({@code InventoryLock.keepsHandEmpty}): the item stays out and "PACK FULL" shows.
      */
     default boolean worksOnItsOwn() {
         return false;

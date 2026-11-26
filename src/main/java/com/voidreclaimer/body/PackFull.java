@@ -56,16 +56,22 @@ public final class PackFull {
     /**
      * Whether {@code pack} would take at least some of {@code stack}: an open empty slot, or an open stack of the same with room, the offhand
      * included. A slot the body has not unlocked is neither ({@link InventoryLock}), as it is not for a pickup ({@code InventoryLockMixin}): a
-     * body with rows locked has empty slots that take nothing, and counting them would say "room" where the item stays on the floor.
+     * body with rows locked has empty slots that take nothing, and counting them would say "room" where the item stays on the floor. Nor
+     * is the empty hand of a Tractor Beam, which never takes what it draws in (row n1126b-beam-sets-the-drop).
      */
     static boolean takes(Inventory pack, ItemStack stack) {
         for (int i = 0; i < pack.items.size(); i++) {
             ItemStack held = pack.items.get(i);
-            if (!InventoryLock.isLocked(pack.player, i) && (held.isEmpty() || roomFor(held, stack))) {
+            if (!InventoryLock.isLocked(pack.player, i) && (held.isEmpty() ? !handKept(pack, i) : roomFor(held, stack))) {
                 return true;
             }
         }
         return roomFor(pack.offhand.get(0), stack);
+    }
+
+    /** The empty hand of a tool that works on its own is no room: nothing is put there ({@link InventoryLock#keepsHandEmpty}). */
+    private static boolean handKept(Inventory pack, int slot) {
+        return slot == pack.selected && InventoryLock.keepsHandEmpty(pack.player);
     }
 
     private static boolean roomFor(ItemStack held, ItemStack stack) {
