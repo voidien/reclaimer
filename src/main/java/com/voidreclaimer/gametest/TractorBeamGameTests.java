@@ -64,7 +64,28 @@ public final class TractorBeamGameTests {
                     inventory.setItem(slot, new ItemStack(Items.STICK, 64));
                 }
             }
+            // With only the hand free, a Beam takes nothing more: an item there would switch it off and the held use would place it
+            // (row n1126b-beam-sets-the-drop, replay finding 63).
             ItemStack last = new ItemStack(Items.GOLD_INGOT);
+            helper.assertFalse(inventory.add(last), "a Beam's hand, the only slot free, took an item");
+            helper.assertTrue(last.getCount() == 1 && player.getMainHandItem().isEmpty(), "the Beam's hand was filled: " + player.getMainHandItem());
+            helper.assertTrue(InventoryLock.keepsOut(inventory, 0), "one slot at a time, the Beam's hand should refuse too");
+            ItemEntity atFeet = item(player.serverLevel(), player.position(), 0);
+            atFeet.setItem(new ItemStack(Items.COBBLESTONE));
+            helper.assertTrue(com.voidreclaimer.body.PackFull.refusing(player), "PACK FULL should show: only the Beam's hand is free");
+            atFeet.playerTouch(player);
+            helper.assertTrue(atFeet.isAlive() && player.getMainHandItem().isEmpty(), "the drop at its feet went into the Beam's hand");
+            helper.assertFalse(InventoryLock.isLocked(player, 5), "the test frees slot 5, and the Mech has it locked");
+            inventory.setItem(5, ItemStack.EMPTY);
+            helper.assertFalse(com.voidreclaimer.body.PackFull.refusing(player), "a pack slot is free and it still said PACK FULL");
+            atFeet.playerTouch(player);
+            helper.assertTrue(!atFeet.isAlive() && inventory.getItem(5).is(Items.COBBLESTONE) && player.getMainHandItem().isEmpty(),
+                    "the drop should be in the pack slot, not the hand: slot 5 " + inventory.getItem(5) + ", hand " + player.getMainHandItem());
+            inventory.setItem(5, new ItemStack(Items.STICK, 64));
+
+            // A tool that needs a key (the Nanite Swarm) still takes an item in its hand when nothing else is free: nothing is refused.
+            Bodies.store(player, view.data().withModule(mount, new ItemStack(ModItems.NANITE_SWARM.get())));
+            helper.assertTrue(Modules.activeType(player) == ToolModules.NANITE_SWARM.get(), "the test needs a Swarm now: " + Modules.activeType(player));
             helper.assertTrue(inventory.add(last) && last.isEmpty(), "an item was refused with the hand free: " + last);
             helper.assertTrue(player.getMainHandItem().is(Items.GOLD_INGOT), "the last free slot went unused: " + player.getMainHandItem());
 
