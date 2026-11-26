@@ -3,6 +3,7 @@ package com.voidreclaimer.flight;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,11 +55,21 @@ public final class FlightSneakUse {
 
     /**
      * Whether a use with this stack is a flying body's sneaking use that sets a block: a block in hand and the thrust-down key held.
+     * An item in {@code #void_reclaimer:sneak_use} (the Helper Drone, whose sneaking use on a block links it) counts as a block does:
+     * the block clicked is not used, the item is (n1126e-sneak-key-in-flight).
      * A handler that takes a plain click for itself ({@code machine/HandFeeding}) asks this beside the sneak flag, which a flying
      * body never has.
      */
     public static boolean setsABlock(Player player, ItemStack stack) {
-        return stack.getItem() instanceof BlockItem && player.getData(ModAttachments.FLIGHT_INPUT).down();
+        return (stack.getItem() instanceof BlockItem || stack.is(ModTags.SNEAK_USE_ITEMS)) && player.getData(ModAttachments.FLIGHT_INPUT).down();
+    }
+
+    /**
+     * Whether a use by {@code player} counts as a sneaking one: the game's own sneak, or a flying body's thrust-down key. For the uses
+     * that are not a block's ({@code #void_reclaimer:sneak_use} covers those): the Helper Drone taken back, and its item's links.
+     */
+    public static boolean sneaking(Player player) {
+        return player.isShiftKeyDown() || player.getData(ModAttachments.FLIGHT_INPUT).down();
     }
 
     /** Whether this click is a flying body's empty-hand sneaking use of a block that is made for one. */

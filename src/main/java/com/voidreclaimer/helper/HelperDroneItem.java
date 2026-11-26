@@ -50,7 +50,7 @@ public class HelperDroneItem extends Item {
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         BlockPos pos = context.getClickedPos();
-        if (player != null && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity
+        if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity
                 && player.getOffhandItem().is(com.voidreclaimer.registry.ModTags.STORM_SCANNER_MODULES)) {
             // A Charging Pad with a Storm Scanner in the offhand makes a watch drone (the Watch Drone Calls page, 2026-11-19: no recipe of its
             // own, the scanner sets it): it watches round the pad.
@@ -62,7 +62,7 @@ public class HelperDroneItem extends Item {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (player != null && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity) {
+        if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity) {
             // A Charging Pad makes a repair drone (block wear PR 7): it mends and refills the vessels within helper.homeRange of the pad.
             if (!level.isClientSide) {
                 HelperLinks links = links(stack);
@@ -73,7 +73,7 @@ public class HelperDroneItem extends Item {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (player != null && player.isShiftKeyDown()) {
+        if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
             boolean rock = level.getBlockState(pos).is(ModBlocks.ASTEROID_BLOCKS);
             boolean container = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) != null;
             if (!rock && !container) {
@@ -114,7 +114,7 @@ public class HelperDroneItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown()) {
+        if (com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
             if (!level.isClientSide) {
                 BlockPos here = player.blockPosition();
                 HelperLinks links = links(stack);
