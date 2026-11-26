@@ -1,8 +1,0 @@
-## The give-only pack slots say why (2026-11-25, `give-only-slots`)
-The owner's answer of 2026-11-25 on the Running page, row `n1125b-give-only-slots`: "Build it: tooltip and dim frame". In the replay a body kept stacks in two pack slots (27 and 28) that the body no longer had room for: `InventoryLock` keeps a new item out of a locked slot but lets what is in it be taken out, and nothing on the screen said so. Client words and a frame only; the lock itself is unchanged.
-- `InventoryLock.giveOnly(locked, holdsItem)`: a locked slot that still holds items (pure).
-- `BodyInventoryScreen`: such a slot is veiled lighter than an empty locked slot (`GIVE_ONLY`, so the stack reads) and framed in the HUD's dim blue-grey (`GIVE_ONLY_FRAME`), and its item tooltip ends with "Overflow: items can only be taken out" (`menu.void_reclaimer.inventory.give_only`, from `getTooltipFromContainerItem`). An empty locked slot is as before.
-- `InventoryLockGiveOnlyTest` has the truth table. Lang in `ModLangProvider` and the generated `en_us.json`; `docs/design/ui.md` has the line.
-- Client look: seen in the test client (a drone body with its third pack row locked, 20 cobblestone and 5 iron ingots put in two of its slots): the two stacks sit in a lighter veil with a dim frame while the other locked slots stay dark, and hovering a stack ends its tooltip with "Overflow: items can only be taken out".
-- Faults caught, 2 of 2 (`tools/fault.py`, `InventoryLockGiveOnlyTest`): `giveOnly` as `locked` alone (an empty locked slot framed) and as `holdsItem` alone (an item in an open slot framed). The drawing is the client look's.
-- Closes: n1125b-give-only-slots

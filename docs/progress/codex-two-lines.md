@@ -1,7 +1,0 @@
-## Two lines in the Codex: grinding a near rock, and which way a Deployer faces (2026-11-25, `codex-two-lines`)
-The owner's answers of 2026-11-25 on the Running page, "Build it" on two word rows from the replay. Words only: two sentences in the lang provider and the generated `en_us.json`, in the two Codex pages' text.
-- `n1125d-grind-near-rock-word`, the Rock and ore page: "Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is a Metallic or Silicate source without a trip to a cloud." (In the replay a stand on a rock 30 blocks from the base gave 30 Metallic in 40 seconds, against a trip of 190 blocks to the cloud.)
-- `n1125e-deployer-faces-you`, the Machines page, the owner's line as given: "A Deployer faces you when set: set it from the far side of what it should work on." (In zero-G, over a Depot, a Deployer had to be set from underneath; Shift did not turn it.) The Deployer's own tooltip is Create's and was left alone.
-- Client look: seen in the test client (the Codex tab, with the Expansion milestone granted so Rock and ore shows): the Machines page ends "A Deployer faces you when set: set it from the far side of what it should work on." inside its panel, and the Rock and ore page carries the new sentence after the Harvester's, the rest of the page scrolling below as the longer pages do.
-- Closes: n1125d-grind-near-rock-word
-- Closes: n1125e-deployer-faces-you
