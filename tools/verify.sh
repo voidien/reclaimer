@@ -49,6 +49,17 @@ run recipes python3 tools/progression.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
+# Before the GameTests, not after (the owner's answer of 2026-11-26, t1126b-datagen-first): a stale generated file stopped a ship ten minutes in,
+# after the build and both GameTest suites, for one line a hand edit of the lang file had missed. The check is quick and needs only the compiled
+# code, so a stale file now fails here and the slot is not spent on the suites first.
+# Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
+# can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
+if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
+    # A cache line for a file a checkout or merge has since changed would make runData skip that file, and a stale file pass.
+    python3 tools/datagen_cache.py >/dev/null
+    run data timeout 300 ./gradlew runData
+    if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
+fi
 if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
         run main tools/gametest.sh main &
@@ -63,14 +74,6 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     fi
 else
     echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
-fi
-# Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
-# can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
-if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
-    # A cache line for a file a checkout or merge has since changed would make runData skip that file, and a stale file pass.
-    python3 tools/datagen_cache.py >/dev/null
-    run data timeout 300 ./gradlew runData
-    if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi
 if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/)'; then
     run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py'
@@ -89,6 +92,9 @@ if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; t
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(datagen_cache|test_datagen_cache)'; then
     run datagen-cache python3 tools/test_datagen_cache.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(verify|test_verify_order)'; then
+    run verify-order python3 tools/test_verify_order.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(light|test_light)'; then
     run light bash tools/test_light.sh
