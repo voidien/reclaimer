@@ -45,6 +45,18 @@ class StormInSpaceTest {
     }
 
     @Test
+    void theAddonsTurbineStillWorksItsWindOutInOnePlace() throws IOException {
+        String turbine = classText(ADDON + "blockentity/WindTurbineBlockEntity.class");
+        assertTrue(turbine.contains("updateWind") && turbine.contains("(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V") && turbine.contains("lastSentWind"),
+                "WindTurbineBlockEntity.updateWind(Level, BlockPos) or its wind fields are gone: mixin/WindInSpaceMixin hooks nothing and turbines find wind in deep space again");
+        String config = classText("void_reclaimer.compat.mixins.json");
+        int common = config.indexOf("\"mixins\"");
+        int client = config.indexOf("\"client\"");
+        int listed = config.indexOf("\"WindInSpaceMixin\"");
+        assertTrue(listed > common && listed < client, "the turbine works its wind out on the server: WindInSpaceMixin belongs in the config's common list");
+    }
+
+    @Test
     void bothMixinsAreListedForTheClient() throws IOException {
         String config = classText("void_reclaimer.compat.mixins.json");
         int client = config.indexOf("\"client\"");
