@@ -7,7 +7,7 @@ Replay finding 77 (row `n1126h-drone-follows-full-owner`, built on its recommend
 
 Known issues: not tested: the flight back to the point of a collector that set off and found the owner full on arrival (the test's drone never leaves its point).
 
-CLIENT_LOOK
+Client look: in world `vrtest` a drone released with a collect point 8 blocks off, the owner's Metallic at its top (600 there) and the drone's tank set full by command: within a second the action bar read "A full Helper Drone waits at its collect point: your store has no room." on one line, clear of the hotbar; the drone stayed at its point (phase WAITING, 20100.5 203.5 20095.5) and did not come to the owner 8 blocks away. The first wording, 83 characters, ran nearly the width of the window and was shortened. Picture `drone-full-owner-line.png` in the replay's clips folder.
 
 ## Decisions pending (for the owner)
 - Built without your answer, on the recommended option of row `n1126h-drone-follows-full-owner` (waits at its collect point, says so once). The row's other options: only the line, or leave it.
