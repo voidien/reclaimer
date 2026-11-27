@@ -216,8 +216,20 @@ public class HandFeedingGameTests {
                 clickTop(player, level, middle, new ItemStack(Items.STONE, 2));
                 boolean set = level.getBlockState(middle.above()).is(Blocks.STONE);
                 int left = player.getMainHandItem().getCount();
+                // A Create cogwheel too (replay finding 77, which was Create's own rule: no small cog beside a large one of its axis).
+                clickTop(player, level, pos.east(3), new ItemStack(AllBlocks.COGWHEEL.asItem(), 2));
+                boolean cogSet = AllBlocks.COGWHEEL.has(level.getBlockState(pos.east(3).above()));
+                int cogsLeft = player.getMainHandItem().getCount();
                 clickTop(player, level, pos.east(2), new ItemStack(Items.IRON_NUGGET, 5));
                 boolean nuggetsGone = player.getMainHandItem().isEmpty();
+                // And against the belt's side, as a line's drive cog is set in play: the body on that side of the belt.
+                BlockPos beside = middle.north();
+                level.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
+                player.setPos(pos.getX() + 1.5, pos.getY() + 1, pos.getZ() - 2.5);
+                click(player, level, middle, Direction.NORTH, new ItemStack(AllBlocks.COGWHEEL.asItem(), 2));
+                String besideState = level.getBlockState(beside).toString();
+                boolean sideCogSet = AllBlocks.COGWHEEL.has(level.getBlockState(beside));
+                int sideCogsLeft = player.getMainHandItem().getCount();
                 player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
                 helper.runAfterDelay(4, () -> {
                     java.util.List<String> carried = onBelt(level, middle);
@@ -225,13 +237,18 @@ public class HandFeedingGameTests {
                         level.setBlock(pos.east(x).above(), Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos.east(x), Blocks.AIR.defaultBlockState(), 3);
                     }
+                    level.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
                     for (var dropped : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) {
                         dropped.discard();
                     }
                     TestPlayers.remove(player);
                     helper.assertTrue(set && left == 1, "thrust down held, a click with 2 stone on a belt's top: stone set " + set + ", " + left + " left in the hand (want set, 1 left)");
+                    helper.assertTrue(cogSet && cogsLeft == 1, "thrust down held, a click with 2 cogwheels on a belt's top: cogwheel set " + cogSet + ", " + cogsLeft + " left in the hand (want set, 1 left)");
                     helper.assertTrue(nuggetsGone && carried.equals(java.util.List.of("5 iron_nugget")),
                             "thrust down held, a click with 5 nuggets: the belt carries " + carried + " (want 5 iron_nugget and no stone)");
+                    helper.assertTrue(sideCogSet && sideCogsLeft == 1,
+                            "thrust down held, a click with 2 cogwheels on a belt's north face: beside it stands " + besideState + ", " + sideCogsLeft
+                                    + " left in the hand (want a cogwheel set, 1 left)");
                     helper.succeed();
                 });
             });
