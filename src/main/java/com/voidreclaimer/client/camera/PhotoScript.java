@@ -191,13 +191,18 @@ public final class PhotoScript {
                         .executes(c -> sheet(c, 0.0))
                         .then(Commands.argument("distance", DoubleArgumentType.doubleArg(0.0, PhotoState.MAX_RANGE))
                                 .executes(c -> sheet(c, DoubleArgumentType.getDouble(c, "distance"))))))
-                // The GUI scale, 0 for auto, for this run only: options.txt keeps its own, so a restart goes back to it.
+                // The GUI scale, 0 for auto, for this run only: options.txt keeps its own, so a restart goes back to it. It says the scale the game took.
                 .then(Commands.literal("scale").then(Commands.argument("scale", IntegerArgumentType.integer(0, 6)).executes(c -> {
                     int scale = IntegerArgumentType.getInteger(c, "scale");
                     Minecraft mc = Minecraft.getInstance();
                     mc.tell(() -> {
                         mc.options.guiScale().set(scale);
                         mc.resizeDisplay();
+                        // The game caps the scale by the window (3 at 1280 x 720): say what it took, so a sweep does not read a shot as scale 4.
+                        String words = PhotoState.scaleWords(scale, (int) mc.getWindow().getGuiScale(),
+                                mc.getWindow().getWidth(), mc.getWindow().getHeight());
+                        mc.gui.getChat().addMessage(Component.literal(words));
+                        VoidReclaimer.LOGGER.info("Photo: {}", words);
                     });
                     return 1;
                 })))

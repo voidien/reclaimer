@@ -96,4 +96,12 @@ class PhotoStateTest {
         Vec3 look = PhotoState.direction(PhotoSheet.frontYaw(0f), 0f);
         assertEquals(-1.0, look.z, 1e-6);
     }
+
+    @Test
+    void theScaleCommandSaysTheScaleTheGameTook() {
+        assertEquals("GUI scale 3", PhotoState.scaleWords(3, 3, 1280, 720));
+        assertEquals("GUI scale auto: 3 at 1280 x 720", PhotoState.scaleWords(0, 3, 1280, 720));
+        // Asked for more than the window fits: the words name both, so a shot is not read as scale 4.
+        assertEquals("GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3", PhotoState.scaleWords(4, 3, 1280, 720));
+    }
 }
