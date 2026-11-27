@@ -38,6 +38,9 @@ class SceneArrivalTest {
         assertEquals(SceneArrival.RADIUS, SceneArrival.radiusFor("arena"));
         assertEquals(SceneArrival.BIG_RING_RADIUS, SceneArrival.radiusFor("bigring"));
         assertTrue(SceneArrival.BIG_RING_RADIUS * 16 > 79 + 2, "the big ring's wall is within the chunks waited for");
+        assertTrue(SceneArrival.BIG_RING_RADIUS * 16 > SceneArrival.BIG_RING_BOX,
+                "the big ring's box at its widest (" + SceneArrival.BIG_RING_BOX + " blocks out) reaches past the " + SceneArrival.BIG_RING_RADIUS
+                        + " chunks waited for: Sable unloads the ring as it turns");
     }
 
     @Test
