@@ -21,6 +21,12 @@ class BlocksReadoutTest {
     }
 
     @Test
+    void anOverstressedBlockSaysSoWithItsStressOfItsCapacityInPlaceOfTheSpeedItSaved() {
+        assertEquals("1723 -277 -3746 create:mechanical_mixer overstressed, 352 of 230.4 SU", BlocksReadout.line(new BlocksReadout.Found(
+                new BlockPos(1723, -277, -3746), "create:mechanical_mixer", "", 32f, new BlocksReadout.Stress(352f, 230.4f))));
+    }
+
+    @Test
     void aFewBlocksAreListedUnderAHeadLine() {
         List<String> lines = BlocksReadout.lines(FROM, TO, 330, List.of(new BlocksReadout.Found(new BlockPos(1723, -279, -3746), "create:basin", "facing=down", null)));
         assertEquals(List.of("1 block in 1721 -281 -3748 to 1731 -276 -3744 (330 cells):", "1723 -279 -3746 create:basin [facing=down]"), lines);
