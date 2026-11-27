@@ -1347,6 +1347,40 @@ public final class AeronauticsGameTests {
      * A pilot who leaves a ship flies relative to it: the dampener stops them at the ship's speed, however fast that is, so they can fly round it
      * and get back aboard. Past the range the ship no longer counts, and the same dampener stops them dead.
      */
+    /**
+     * Replay finding 69 (2026-11-26): a ship Sable still counts a body as on (a rock that brushed it) is its frame only within
+     * {@code flight.shipFrameRange}. Beyond it the body has no frame, however long Sable goes on counting, so a far tumbling rock no
+     * longer sets the speed the body flies against. The test says what Sable would ({@code ShipFrame.trackedBy}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aShipSableStillCountsABodyAsOnIsItsFrameOnlyWithinRange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_400, 200, 13_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            double range = com.voidreclaimer.Config.SHIP_FRAME_RANGE.get();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5 + range * 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            var sables = com.voidreclaimer.flight.ShipFrame.trackedBy;
+            try {
+                com.voidreclaimer.flight.ShipFrame.trackedBy = who -> who == player ? ship : sables.apply(who);
+                com.voidreclaimer.flight.ShipFrame.tick(player);
+                helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == ship, "a ship Sable counts the body as on, half the range away, is not its frame");
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(0, 0.1, 0));
+                player.setPos(pos.getX() + 0.5 + range + 40.0, pos.getY() + 2, pos.getZ() + 0.5);
+                com.voidreclaimer.flight.ShipFrame.tick(player);
+                helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == null, "a ship " + (range + 40) + " blocks off is still the body's frame because Sable counts the body as on it");
+                helper.assertTrue(com.voidreclaimer.flight.ShipFrame.speed(player).lengthSqr() == 0.0, "the far ship's turning still gives the body a frame speed: " + com.voidreclaimer.flight.ShipFrame.speed(player));
+            } finally {
+                com.voidreclaimer.flight.ShipFrame.trackedBy = sables;
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+            }
+            helper.succeed();
+        }));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theDampenerStopsABodyAtTheSpeedOfTheShipItLeft(GameTestHelper helper) {
         BlockPos pos = new BlockPos(96_400, 200, 12_000);

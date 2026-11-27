@@ -70,13 +70,13 @@ public final class ShipFrame {
     /**
      * The frame as this side has it, for {@code debug flight} (the server's) and the photo facts' {@code Client:} lines (the client's,
      * which is the one a body flies by): the ship, how far off it is, how fast it goes where the body is, and the ship Sable itself
-     * counts the body as on, which {@link #aboard} takes at any distance. Replay finding 69 (2026-11-26): for 20 minutes thrust one
+     * counts the body as on, which {@link #aboard} took at any distance until 2026-11-26. Replay finding 69 (2026-11-26): for 20 minutes thrust one
      * way crawled and the other way doubled, as a frame going 6 b/s would make it, and nothing printed the frame.
      */
     public static String readout(Player player) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         SubLevel ship = frame.held(player.level());
-        SubLevel tracked = Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+        SubLevel tracked = trackedBy.apply(player);
         return describe(ship == null ? null : String.valueOf(ship.getName()), ship == null ? 0.0 : distance(ship.boundingBox(), player.position()),
                 frame.speed.length() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND, tracked == null ? null : String.valueOf(tracked.getName()));
     }
@@ -109,8 +109,15 @@ public final class ShipFrame {
         if (player.getVehicle() instanceof HelmSeat seat) {
             return Ships.shipAt(player.level(), seat.helmPos());
         }
-        return Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+        // The ship Sable counts the body as on is taken only within the frame's range. Sable went on counting a body as on a rock that had
+        // brushed it, hundreds of blocks later, and the client then flew in that rock's frame: with the rock tumbling once a minute the
+        // frame went 6 b/s sixty blocks away, so thrust one way crawled and the other way doubled (replay finding 69, 2026-11-26).
+        SubLevel tracked = trackedBy.apply(player);
+        return tracked != null && distance(tracked.boundingBox(), player.position()) > Config.SHIP_FRAME_RANGE.get() ? null : tracked;
     }
+
+    /** The ship Sable counts {@code player} as on. A field so that a test can say what Sable would: its own tracking is not ours to set. */
+    public static volatile java.util.function.Function<Player, SubLevel> trackedBy = Sable.HELPER::getTrackingOrVehicleSubLevel;
 
     /** How far {@code point} is from {@code box}: 0 inside it. */
     static double distance(BoundingBox3dc box, Vec3 point) {
