@@ -8,3 +8,6 @@ Replay finding 79 (row `n1126i-far-rocks-pile-up`), the cause read from the code
 - Not checked: a piece going down past the world's floor (none is in the save), and the cost of many such vessels.
 
 Known issues: one line under "Ships and stations". The rule (remove a bare rock piece well past the world's top or bottom, or let a piece come to rest) waits on the owner's answer.
+
+## Decisions pending (for the owner)
+- (n1126i-far-rocks-pile-up) **What becomes of a rock piece that drifts off for good?** Default taken: nothing changed. Recommended: remove a bare rock piece (nothing but rock aboard) once it is a few hundred blocks past the world's top or bottom. Other options: a piece slows to rest after a few hundred blocks; both; leave it. On the Running Decisions page.
