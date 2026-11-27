@@ -382,6 +382,11 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         return tank;
     }
 
+    /** Sets the tank: what a Helper Drone item kept (the {@code helper_tank} component), or a test's. */
+    public void setTank(DustData dust) {
+        tank = dust;
+    }
+
     public Ferry.Phase phase() {
         return Ferry.Phase.values()[entityData.get(PHASE)];
     }
@@ -1138,6 +1143,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
         // An old copy a crash left gives nothing up: the drone and its stack are in the link or the outbox.
         if (com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && player.getItemInHand(hand).isEmpty() && !DroneRows.stale(this)) {
+            // The taker gets what fits of the tank's dust, and the item keeps the rest (replay finding 78: 50 Metallic were lost with no word).
+            if (player instanceof ServerPlayer taker && tank.total() > 0f) {
+                deliver(taker);
+            }
             ItemStack item = toItem();
             if (!player.getInventory().add(item)) {
                 player.drop(item, false);
@@ -1171,12 +1180,15 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 : Component.translatable("message.void_reclaimer.helper.carrying", carried.getCount(), carried.getHoverName());
     }
 
-    /** The drone as an item, with its links. */
+    /** The drone as an item, with its links, its battery and what its tank holds. */
     public ItemStack toItem() {
         ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
         item.set(ModDataComponents.HELPER_LINKS.get(), links);
         if (battery < 1f) {
             item.set(ModDataComponents.HELPER_BATTERY.get(), battery);
+        }
+        if (tank.total() > 0f) {
+            item.set(ModDataComponents.HELPER_TANK.get(), tank);
         }
         if (unreadCargo != null) {
             item.set(ModDataComponents.HELPER_CARGO.get(), net.minecraft.world.item.component.CustomData.of(unreadCargo));

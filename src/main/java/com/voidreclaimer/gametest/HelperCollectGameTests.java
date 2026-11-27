@@ -174,4 +174,49 @@ public final class HelperCollectGameTests {
             });
         });
     }
+
+    /**
+     * Replay finding 78 (2026-11-26): a collector taken back gives its taker what fits of its tank and keeps the rest in its item
+     * ({@code helper_tank}); set down again, the drone holds that dust. Before, the tank was lost with the drone, and nothing said so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCollectorTakenBackGivesWhatFitsAndItsItemKeepsTheRest(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(0, 80, 93_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            removeDrones(space, pos);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            owner.addTag(TestEventListeners.NO_DUST);
+            net.minecraft.resources.ResourceLocation kind = VoidReclaimer.id("metallic");
+            float top = DustData.capacity(owner);
+            owner.setData(ModAttachments.DUST, DustData.EMPTY.add(kind, top - 10f, top));
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(2)), HelperLinks.EMPTY, owner.getUUID());
+            drone.setTank(DustData.EMPTY.add(kind, 30f, 50f));
+            owner.getInventory().clearContent();
+            owner.setShiftKeyDown(true);
+            drone.interact(owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+            owner.setShiftKeyDown(false);
+            try {
+                helper.assertTrue(drone.isRemoved(), "the drone was not taken back");
+                float has = owner.getData(ModAttachments.DUST).get(kind);
+                helper.assertTrue(Math.abs(has - top) < 1.0e-3f, "the taker's store of " + top + " holds " + has);
+                net.minecraft.world.item.ItemStack item = owner.getInventory().getItem(owner.getInventory().selected);
+                helper.assertTrue(item.getItem() instanceof com.voidreclaimer.helper.HelperDroneItem, "no Helper Drone in the hand: " + item);
+                float kept = com.voidreclaimer.helper.HelperDroneItem.tank(item).get(kind);
+                helper.assertTrue(Math.abs(kept - 20f) < 1.0e-3f, "the item's tank holds " + kept + ", not the 20 that did not fit");
+                helper.assertTrue(!new net.minecraft.world.item.ItemStack(item.getItem()).has(com.voidreclaimer.registry.ModDataComponents.HELPER_TANK.get())
+                        && !HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4)), HelperLinks.EMPTY, null).toItem().has(com.voidreclaimer.registry.ModDataComponents.HELPER_TANK.get()),
+                        "an empty tank makes a component");
+                removeDrones(space, pos);
+                item.use(space, owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+                java.util.List<HelperDrone> out = space.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(16));
+                helper.assertTrue(out.size() == 1 && Math.abs(out.get(0).tank().get(kind) - 20f) < 1.0e-3f,
+                        "set down again: " + out.size() + " drones, tank " + (out.isEmpty() ? "none" : out.get(0).tank().get(kind)));
+            } finally {
+                removeDrones(space, pos);
+                owner.discard();
+            }
+            helper.succeed();
+        });
+    }
 }

@@ -92,6 +92,9 @@ public final class ModDataComponents {
     /** A Helper Drone item's battery as a share of full, 0 to 1. Absent means full. */
     public static final Supplier<DataComponentType<Float>> HELPER_BATTERY = COMPONENTS.registerComponentType("helper_battery",
             builder -> builder.persistent(com.mojang.serialization.Codec.floatRange(0f, 1f)).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT));
+    /** The dust in a Helper Drone item's tank, what a collector taken back still held (replay finding 78, 2026-11-26). Absent means none. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.dust.DustData>> HELPER_TANK = COMPONENTS.registerComponentType("helper_tank",
+            builder -> builder.persistent(com.voidreclaimer.dust.DustData.CODEC).networkSynchronized(com.voidreclaimer.dust.DustData.STREAM_CODEC));
     /**
      * A Helper Drone item's cargo that can't be read (an item from a mod that has gone), as it was saved: the drone carries it again when
      * it is set down, and it reads again when its mod is back.
