@@ -55,4 +55,14 @@ class SolarOutputTest {
         assertEquals(15 - SolarOutput.FULL_SKY_LIGHT, SolarOutput.clearSkyDarken(0.2507f), "deep space");
         assertEquals(SolarOutput.clearSkyDarken(0.25f), SolarOutput.clearSkyDarken(0.75f), "dusk and dawn are alike");
     }
+
+    @org.junit.jupiter.api.Test
+    void oneStepOfShadeIsLetOffUnlessSomethingStandsNearAbove() {
+        org.junit.jupiter.api.Assertions.assertEquals(15, Sunlight.letOff(14, false), "a lone block far above");
+        org.junit.jupiter.api.Assertions.assertEquals(14, Sunlight.letOff(14, true), "a block close above");
+        org.junit.jupiter.api.Assertions.assertEquals(13, Sunlight.letOff(12, false), "a wide roof far above still shades");
+        org.junit.jupiter.api.Assertions.assertEquals(15, Sunlight.letOff(15, false), "an open sky");
+        org.junit.jupiter.api.Assertions.assertEquals(0, Sunlight.letOff(0, false), "the dark stays dark");
+        org.junit.jupiter.api.Assertions.assertEquals(0, Sunlight.letOff(0, true));
+    }
 }
