@@ -13,7 +13,7 @@
 #   tools/client-test/quick.sh crop NAME WxH+X+Y [OUT]  a part of a shot, to read at a fraction of the whole one's cost (build/client-shots/OUT.png, NAME-crop by default)
 #   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen); says "no screen open" and exits 1 when none is
 #   tools/client-test/quick.sh test NAME       run a GameTest in the live client and print its result, to watch it: the method name, any case
-#   tools/client-test/quick.sh gclick X Y      left click at GUI coordinates (the window is 1280x720 at GUI scale 3)
+#   tools/client-test/quick.sh gclick X Y      left click at GUI coordinates (the window is 1280x720; the GUI scale is run/options.txt's, 3 when it has none)
 #   tools/client-test/quick.sh gsclick X Y     the same with shift held
 #   tools/client-test/quick.sh ghover X Y      move the mouse to GUI coordinates
 #   tools/client-test/quick.sh gdrag X Y DX DY left drag at GUI coordinates
@@ -22,7 +22,7 @@
 #   tools/client-test/quick.sh use [SECONDS]   click the right mouse button, or hold it for SECONDS, to use a tool
 #   tools/client-test/quick.sh scroll N        scroll the wheel, up when positive
 #   tools/client-test/quick.sh look YAW PITCH  turn the view by real mouse motion, in degrees: the way to check Helm and body steering
-#   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick takes scale 3)
+#   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick goes on counting by run/options.txt's scale)
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh pseudo on|off|status  every line of ours 40% longer (language vr_long, tools/client-test/pseudo_locale.py): stop the game, run `pseudo on`, `start`; `off` puts English back
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt
@@ -59,7 +59,10 @@ await_scene() {
     done
     return 0
 }
-SCALE=3
+# The GUI scale gclick and its kin multiply by: the run directory's own (a world played at scale 2 has a 640 x 360 GUI, and clicks counted
+# at 3 land a third too far out and say nothing), 3 when the file has none or says auto (0), which is 3 in this window.
+SCALE=$(sed -n 's/^guiScale:\([1-9]\)$/\1/p' run/options.txt 2>/dev/null | head -n 1)
+SCALE=${SCALE:-3}
 PORT=5005
 
 # Only this checkout's game: another worktree may be running its own at the same time.

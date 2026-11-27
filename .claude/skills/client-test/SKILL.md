@@ -20,7 +20,7 @@ tools/client-test/quick.sh photo NAME   # four views joined into build/client-sh
 tools/client-test/quick.sh compare A B  # what changed between two shots: pixels, where, and a marked picture
 tools/client-test/quick.sh gui          # with a screen open: its buttons, click regions and overlaps as text; F6 outlines them on screen; says "no screen open" (exit 1) when none is
 tools/client-test/quick.sh test NAME    # run a GameTest in the live client, to watch it; only when a log is not enough, it is the slow way
-tools/client-test/quick.sh gclick 160 12   # GUI coordinates (window 1280x720, GUI scale 3); also ghover, gdrag, key, scroll
+tools/client-test/quick.sh gclick 160 12   # GUI coordinates as `quick.sh gui` prints them (window 1280x720; counted by the run directory's GUI scale, 3 when options.txt has none); also ghover, gdrag, key, scroll
 tools/client-test/quick.sh stop
 ```
 - **Run it in the branch's own worktree, before the merge** (owner, 2026-11-11): `start` copies the world and `options.txt` from a checkout that has them when the worktree has none, and refuses while another checkout's test client is up (they share display :99 and port 5005).
@@ -40,7 +40,7 @@ Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). When a va
 - **Some faults only show in a client:** a seat's position, a block entity's animation and anything else drawn from what a client was sent. A GameTest sees the server, where those were right all along. Fly it.
 - `/void_reclaimer scene ship`, then `debug sit`, gives a flying ship in two commands. A shot's text file has `Client:` lines for where the client has the player and each ship, to set against the server's.
 - **A vessel on Create Propulsion's thrusters** (no scene builds one yet; checked 2026-11-16): with the player at 20000.5 204 20000.5, each under `/execute in void_reclaimer:deep_space run`: `fill 20004 204 20002 20004 204 20006 minecraft:stone`, `setblock 20004 205 20004 void_reclaimer:helm[facing=north]`, `setblock 20004 204 20001 createpropulsion:creative_thruster[facing=north]`, `setblock 20004 204 20007 createpropulsion:ion_thruster[facing=south]{EnergyStored:2000}` (an ion thruster holds 4,000 FE), `sable assemble connected 20004 204 20004`; then `/void_reclaimer debug sit`. The pilot HUD shows `ENERGY 2.0k/4.0k FE` and `THR 2`. **`vrtest` can load with the player dead**, on the death screen: then a block one chunk away says "That position is not loaded" and `debug sit` finds no Helm. Look with a `shot` first, and respawn with `gclick 213 114`.
-- `gclick` takes GUI pixels: a real pixel divided by 3.
+- `gclick` takes GUI pixels: a real pixel divided by the GUI scale, which it reads from `run/options.txt` (3 in `vrtest`; the replay's `reclaimer-w21` runs at 2, a 640 x 360 GUI, where clicks counted at 3 missed without a word until 2026-11-27).
 - `tp ... facing` aims from the feet. To aim from the eyes: `/execute anchored eyes run tp @s X Y Z facing A B C`.
 - `/data merge` on a creative motor changes its number and not its speed. Place it with the NBT: `/setblock ... create:creative_motor[facing=south]{ScrollValue:64}`.
 - `/sable remove @e` removes every ship in the level, which is fine in a test world.
