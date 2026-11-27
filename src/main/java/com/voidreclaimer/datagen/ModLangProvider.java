@@ -1594,7 +1594,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");
         add("goggles.void_reclaimer.steam_turbine.no_fuel", "No fuel: it needs Carbon Flakes");
         add("goggles.void_reclaimer.solar_tracker.dark", "No sunlight reaches it: it makes nothing");
-        add("goggles.void_reclaimer.solar_tracker.shaded", "Shaded: something stands above it");
+        add("goggles.void_reclaimer.shaded", "Shaded: something stands above it");
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");

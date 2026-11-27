@@ -170,6 +170,9 @@ public class GreenhouseBlockEntity extends BlockEntity implements com.simibubi.c
         } else {
             lines.add(Component.translatable("goggles.void_reclaimer.greenhouse.sunlight", Math.round(sun() * 100f), made).withStyle(ChatFormatting.GRAY));
         }
+        if (sun() > 0f) {
+            Sunlight.sayShaded(lines, level, worldPosition);
+        }
         MachineGoggles.tank(lines, Component.translatable("goggles.void_reclaimer.water"), water.getFluid(), capacity());
         MachineGoggles.tank(lines, Component.translatable("goggles.void_reclaimer.oxygen"), oxygen.getFluid(), capacity());
         return lines;

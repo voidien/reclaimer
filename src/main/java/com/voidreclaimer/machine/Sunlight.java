@@ -58,6 +58,20 @@ public final class Sunlight {
     }
 
     /**
+     * Adds the "Shaded" line to the goggle lines of a block at {@code pos} that runs on sunlight, when something takes part of its
+     * light: the Solar Trackers, the Solar Panel, the Greenhouse and the Backup Core all say it in the same words (the owner's answer of
+     * 2026-11-26, row n1126h-shade-rule-for-all-sunlight). Read where the lines are made, on either side: both know the light.
+     */
+    public static void sayShaded(java.util.List<net.minecraft.network.chat.Component> lines, Level level, BlockPos pos) {
+        if (level != null && shaded(level, pos)) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, SHADED_KEY);
+        }
+    }
+
+    /** The lang key of the "Shaded" line, after {@code goggles.void_reclaimer.}. */
+    public static final String SHADED_KEY = "shaded";
+
+    /**
      * The effective sky light above {@code pos}, 0 to 15 ({@link #lit} less {@link #skyDarken}), or 0 when a ship's solid hull is
      * straight above a block in the world: a ship's blocks sit in its plot, so the world's light never sees their shade (the owner's
      * answer of 2026-11-08, "fix it"). A block aboard a ship reads its plot's light as it is.
