@@ -292,6 +292,58 @@ public final class MagClampGameTests {
     }
 
     /**
+     * A ship one clamp holds already is not pulled by a second clamp of the same ship ({@code MagClampPull.heldAboard}): locked, there is
+     * nothing to pull it in by, so the second clamp, with a block of the held ship one cell past its face, says there is nothing there
+     * and keeps its energy. Without the rule it pulled against its own ship's lock and paid for it for as long as it was on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_clamp")
+    public static void aSecondClampLeavesAShipItsOwnShipHoldsAlone(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(0, 0, 180);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            // The clamps' ship: a bar of three along z with a clamp facing east at each end.
+            for (int z = 0; z <= 2; z++) {
+                space.setBlock(pos.offset(0, 0, z), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            space.setBlock(pos.offset(1, 0, 0), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST), 2);
+            space.setBlock(pos.offset(1, 0, 2), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST), 2);
+            ServerSubLevel ship = assemble(space, pos);
+            helper.assertTrue(ship != null, "the clamps' ship was not made");
+            List<MagClampBlockEntity> clamps = clampsOf(space, ship);
+            helper.assertTrue(clamps.size() == 2, "the ship has " + clamps.size() + " clamps, not two");
+            // The other ship: against the first clamp's face, and round to one empty cell past the second's.
+            for (BlockPos at : List.of(pos.offset(2, 0, 0), pos.offset(3, 0, 0), pos.offset(3, 0, 1), pos.offset(3, 0, 2))) {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            ServerSubLevel other = assemble(space, pos.offset(2, 0, 0));
+            helper.assertTrue(other != null && other != ship, "the other ship was not made");
+            clamps.forEach(clamp -> clamp.setComputerOn(true));
+            helper.runAfterDelay(15, () -> {
+                List<MagClampBlockEntity> locked = clamps.stream().filter(clamp -> clamp.isLocked() && clamp.jointHolds()).toList();
+                helper.assertTrue(locked.size() == 1 && other.getUniqueId().equals(locked.get(0).held()),
+                        "one clamp should hold the other ship; the two say " + clamps.get(0).status() + " and " + clamps.get(1).status());
+                MagClampBlockEntity second = clamps.get(clamps.get(0) == locked.get(0) ? 1 : 0);
+                int full = second.energyCapacity();
+                second.energy().receiveEnergy(full, false);
+                helper.runAfterDelay(20, () -> {
+                    String said = second.status() + ", pulling " + second.isPulling() + ", energy " + second.storedEnergy() + " of " + full;
+                    helper.assertTrue(second.status() == Status.NOTHING_THERE && !second.isPulling() && !second.isLocked(),
+                            "the second clamp did not leave the held ship alone: " + said);
+                    helper.assertTrue(second.storedEnergy() == full, "the second clamp paid for a pull on a ship its own ship holds: " + said);
+                    helper.assertTrue(locked.get(0).isLocked() && locked.get(0).jointHolds(), "the first clamp let go: " + locked.get(0).status());
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A clamp pulling a ship that rock between them holds still stalls once the ships have come no nearer in twenty looks, and pays no
      * more after it. The pull's own push reads as a closing speed of about 0.025 blocks a second against the rock, over the old speed
      * limit of 0.01, so a clamp that read the speed paid about 10 FE a tick for as long as it was on (measured 2026-11-23); it reads the
