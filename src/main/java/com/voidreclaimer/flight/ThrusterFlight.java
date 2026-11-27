@@ -208,6 +208,7 @@ public final class ThrusterFlight {
 
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
+        OutsidePush.entering(player, player.getDeltaMovement());
         takeShipSpeed(player);
         // A big body turns first, so thrust goes where it now points. A push off a wall is a move, not a speed: it stays out of the momentum.
         Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
@@ -237,6 +238,7 @@ public final class ThrusterFlight {
         }
         player.calculateEntityAnimation(true);
         calmWalkBob(player);
+        OutsidePush.leaving(player, player.getDeltaMovement());
     }
 
     /**

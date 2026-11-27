@@ -145,6 +145,7 @@ public final class FlightReport {
         // The ship the server flies the body relative to. The client works out its own and flies by that one: the photo facts print it.
         lines.add("Ship frame, as the server has it: " + ShipFrame.readout(player) + "; in that frame the body moves at "
                 + one(player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND) + " b/s (the client's own frame: photo facts, `Client: flies in`)");
+        lines.add(OutsidePush.line(player));
         return lines;
     }
 }
