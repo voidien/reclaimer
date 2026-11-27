@@ -67,16 +67,17 @@ public final class DebugLook {
 
     /**
      * The line a bare {@code debug look} says. {@code on} is what a click lands on, {@code away} blocks off, or null when nothing is
-     * within {@code reach}; then {@code ahead} is the first block along the view, {@code aheadAway} blocks off, or null for none.
+     * within reach ({@code reach} for what it lands on: a block's, or a body's when it is an entity; {@code bodyReach} is the reach for
+     * entities, shorter than a block's, and both are said when nothing is in reach); then {@code ahead} is the first block along the view, {@code aheadAway} blocks off, or null for none.
      */
-    public static String reportLine(Vec3 from, float yaw, float pitch, String on, double away, double reach, String ahead, double aheadAway) {
+    public static String reportLine(Vec3 from, float yaw, float pitch, String on, double away, double reach, double bodyReach, String ahead, double aheadAway) {
         String head = String.format(Locale.ROOT, "Camera at %.2f %.2f %.2f: yaw %.1f, pitch %.1f; ", from.x, from.y, from.z, yaw, pitch);
         if (on != null) {
             return head + String.format(Locale.ROOT, "a click lands on %s, %.1f b away (reach %.1f b)", on, away, reach);
         }
         if (ahead != null) {
-            return head + String.format(Locale.ROOT, "a click lands on nothing in reach (%.1f b); %s is %.1f b ahead, out of reach", reach, ahead, aheadAway);
+            return head + String.format(Locale.ROOT, "a click lands on nothing in reach (blocks %.1f b, entities %.1f b); %s is %.1f b ahead, out of reach", reach, bodyReach, ahead, aheadAway);
         }
-        return head + String.format(Locale.ROOT, "a click lands on nothing in reach (%.1f b), and nothing stands ahead", reach);
+        return head + String.format(Locale.ROOT, "a click lands on nothing in reach (blocks %.1f b, entities %.1f b), and nothing stands ahead", reach, bodyReach);
     }
 }
