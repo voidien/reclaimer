@@ -2,6 +2,49 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-11-27: 40 answers from before 11-20
+
+- `n1116z-scout-relay-chain` Balance: parked scouts as a free relay chain: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-relay-graph-once` Build the signal network once per check: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-holds-note-shells` Keep a held shell's place current aboard a moving vessel: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-relay-marks-picker` Mark relaying shells in the shell picker and network map: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-range-mark-shells` Show the Range Module's relay in link shells: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1119g-attachment-wipe-doc` Write down that a bad level attachment is wiped: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-ideas-built-dates` The ideas checker reads the short ids: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1119f-bad-entry-test` One bad-entry test for every saved codec: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1118c-split-test` One test of what a vessel split keeps: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-speed-helper-gone` Test helpers say when a vessel is gone: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-fuzz-every-menu` Run the menu fuzzer on every menu: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1116z-scene-spin-ring` A test scene with a spin-gravity ring and docked vessels: **Build it** Built by the T14 (scene-spin-ring, 86219976f): `scene ring` builds the ring and its four vessels. The first version did not turn in a client; fixed (ring-turns, 45b364190) and seen turning in the client with all four vessels docked. A default was taken (row `t1122c-ring-choices`).
+- `t1119e-ledger-debug` A debug command for what an away owner will be told: **Build it** Built by the T14 (ledger-debug, 383cb2c1b): `debug ledger` with `anchor_missed` and `cores_gone`, listed in docs/debug-commands.md.
+- `n1116z-debug-anchor-look` Debug anchor reads the Anchor you look at: **Build it** Built by the T14 (debug-anchor-look, 4e8138bae): `debug anchor` with no position reads the Anchor you look at; a default was taken (row `t1122c-anchorlook-choices`).
+- `n1116z-debug-sweep-why` Debug sweep says why a vessel counts as fast: **Build it** Built by the T14 (debug-sweep-why, 988b7179f): `debug sweep` says why the sweep ran fast or slow; a default was taken (row `t1122c-sweepwhy-choices`).
+- `n1119p-light-standing` Lightning: a body standing or seated: **Keep: only bodies in flight are struck (recommended)** Kept as built.
+- `n1119p-light-body-section` Lightning: which section of a body is struck: **Keep: the highest box's section, or a random one for a one-box body (recommended)** Kept as built.
+- `n1119q-space-snow` Deep space: snow and ice from vanilla's weather: **Keep: no snow or ice from the weather in deep space (recommended)** Kept as built.
+- `n1119q-drift-snow` Drifting rocks: the snow on a rock: **Keep: the snow drifts along with its rock (recommended)** Kept as built.
+- `n1119p-drift-pulling` Drifting rocks: a small rock big enough to pull: **Keep: rocks that pull never drift (recommended)** Kept as built.
+- `n1119r-dock-wreck` Docked body: in a wreck, until PR 2: **Keep: a wreck holds the docked bodies' parts (recommended)** Kept as built (body-docked-save, 44f0ba636).
+- `n1119r-dock-join` Docked body: two halves that each hold one: **Keep: they don't join (recommended)** Kept as built (join-mix-test, d975fcf7d).
+- `n1119r-dock-second` Docked body: a second one in the save: **Keep: the second is kept as saved, untouched (recommended)** Kept as built (body-docked-save, 44f0ba636).
+- `n1119u-ki-warn-not-refuse` The fold and the ship's note check: a note's known issues missing from docs/known-issues.md (n1118c-ki-fold-feeds): **Keep: warn and carry on (recommended)** Kept as built.
+- `n1119w-config-stale-log-only` Config: where a value left at an old default is reported (n1118c-config-stale): **Keep: the log only (recommended)** Kept as built (config-stale, 2672f7ca6).
+- `n1119j-wheel-alt` Module Wheel: a saved Left Alt from before its move: **as recommended** **Built** 11-19 (wheel-alt-move, merged 7b63a4ff2): a one-time move at client start, seen in a client.
+- `n1119f-grav-unseen-vessel` Gravity sync: a field on a vessel your game hasn't loaded yet (PR 2): **as recommended** **Built** 11-19 (grav-far-pose, merged 234f3133f): the server sends the vessel's place with such a field; not yet seen in a client (a known issue).
+- `n1119f-grav-field-order` Gravity sync: how overlapping fields add up (PR 2): **as recommended** Kept as built; nothing changes.
+- `n1119d-pages-grav` Gravity Sync Calls (i084): all 7 rows as recommended: **as recommended** Kept as built; nothing changes.
+- `n1119d-pages-known` Known Issue Calls: all 12 rows as recommended: **as recommended** Kept as built; nothing changes.
+- `n1119d-pages-oxygen` Oxygen Calls: all 12 rows as recommended: **as recommended** Kept as built; nothing changes.
+- `n1119d-pages-watch` Watch Drone Calls: all 8 rows as recommended: **as recommended** Kept as built; nothing changes.
+- `n1119e-nanite-alt` Nanite Range key: Left Alt is also Free Look: **as recommended** Kept as built; nothing changes.
+- `n1119e-greenhouse-numbers` Greenhouse: its numbers and price: **as recommended** Kept as built; nothing changes.
+- `n1119f-drift-cap` Off a deck: how much speed a body keeps when it steps off with its thrusters off: **as recommended** Kept as built; nothing changes.
+- `n1119n-uplink-black-hole` A body left on a ship through its Uplink, when the ship goes into a black hole's pull: does it follow?: **as recommended** Kept as built; nothing changes.
+- `n1119n-uplink-rides-ship` A body left on a parked ship through its Uplink: does it ride the ship when it moves?: **as recommended** Kept as built; nothing changes.
+- `n1119b-held-pose` Held body's pose judged in its own frame: **Keep: a held player's pose is judged in its frame (recommended)** Kept as built.
+- `n1119a-idle-helm-supplies` Idle Helm: thruster count, ways and supplies: **Keep Later, as answered (recommended)** Kept for later: the parked commit (73d1a67f5, idle-helm-supplies) stays unlanded.
+- `n1119a-idle-helm-velocity` Idle Helm: velocity and spin read from the vessel: **Keep: an idle Helm reads its vessel's real velocity and spin (recommended)** Kept as built.
+
 ## Moved 2026-11-21: 829 answers from before 11-19
 
 - `n1118c-ki-looks` Known issues: things never seen in a client: **Keep: one section (recommended)** Kept as built.
