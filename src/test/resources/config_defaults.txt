@@ -1,7 +1,7 @@
-# The default of every numeric and yes-or-no option of the common config (Config.SPEC), one `path=default` a line:
-# ConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to ConfigStale.changed
-# (a number) or ConfigStale.changedFlags (true or false), so a config file that kept it is warned about at load, then set the
-# line here to the new one. A new option needs its line too.
+# The default of every numeric, yes-or-no and named-choice option of the common config (Config.SPEC), one `path=default` a
+# line: ConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to
+# ConfigStale.changed (a number), ConfigStale.changedFlags (true or false) or ConfigStale.changedEnums (a name), so a config
+# file that kept it is warned about at load, then set the line here to the new one. A new option needs its line too.
 asteroids.drift=true
 asteroids.driftApproach=96
 asteroids.driftClearOfSpawn=1000
@@ -241,6 +241,7 @@ link.repairArmEnergy=20.0
 link.repairArmReach=16.0
 link.seatCharge=0.5
 link.seatRange=1024.0
+link.shellPrices=PARTS
 link.signalGrace=5
 link.staticBand=0.25
 link.stationCharge=2.0
