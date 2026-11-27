@@ -81,7 +81,9 @@ public final class HeldHandoffGameTests {
                         Vec3 at = pig.position();
                         helper.runAfterDelay(1, () -> {
                             Vec3 went = pig.position().subtract(at);
-                            String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off", lifted, speed.length(), went.length(), went.subtract(speed).length());
+                            // Up and standing say whether the deck met it again: in the one order this failed in, it went on as fast sideways and was stepped up 0.084.
+                            String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off (%.4f of it up, standing %s)", lifted, speed.length(), went.length(),
+                                    went.subtract(speed).length(), went.y - speed.y, pig.onGround());
                             VoidReclaimer.LOGGER.info("HOLD lift: {}", facts);
                             helper.assertTrue(lifted > 0.0 && lifted <= 0.5, "it was not lifted clear, or lifted too far: " + facts);
                             helper.assertTrue(went.subtract(speed).length() <= 0.02, "it was kicked on letting go: " + facts);
