@@ -431,6 +431,9 @@ public final class PhotoDebug {
                 com.voidreclaimer.space.ZeroGravity.isZeroG(mc.player) ? "zero-G" : "gravity",
                 mc.player.onGround() ? "on the ground" : "off the ground",
                 com.voidreclaimer.flight.ThrusterFlight.canEngage(mc.player) ? "can engage" : "can't engage"));
+        // The ship this client flies the body relative to: flight is the client's, so a frame that should not be there shows here (finding 69).
+        lines.add("Client: flies in " + com.voidreclaimer.flight.ShipFrame.readout(mc.player) + String.format(java.util.Locale.ROOT, "; moving %.2f b/s in it",
+                mc.player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(mc.player)).length() * 20.0));
         // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
         lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);

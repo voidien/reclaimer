@@ -141,6 +141,10 @@ public final class FlightReport {
         Facts facts = new Facts(player.getScoreboardName(), inactiveReason(player), input.forwardAxis(), input.strafeAxis(), input.verticalAxis(), input.boost(),
                 input.engaged(), powered, energy.energy(), energy.capacity(), dampener, body.maxSpeed(), burn, droneCap, cloud.density(), cloud.speedPenalty(),
                 stats.acceleration(), weight, support, com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player).length(), player.getDeltaMovement().length());
-        return describe(facts);
+        List<String> lines = describe(facts);
+        // The ship the server flies the body relative to. The client works out its own and flies by that one: the photo facts print it.
+        lines.add("Ship frame, as the server has it: " + ShipFrame.readout(player) + "; in that frame the body moves at "
+                + one(player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND) + " b/s (the client's own frame: photo facts, `Client: flies in`)");
+        return lines;
     }
 }

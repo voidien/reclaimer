@@ -67,6 +67,27 @@ public final class ShipFrame {
         return player.getData(ModAttachments.SHIP_FRAME).held(player.level());
     }
 
+    /**
+     * The frame as this side has it, for {@code debug flight} (the server's) and the photo facts' {@code Client:} lines (the client's,
+     * which is the one a body flies by): the ship, how far off it is, how fast it goes where the body is, and the ship Sable itself
+     * counts the body as on, which {@link #aboard} takes at any distance. Replay finding 69 (2026-11-26): for 20 minutes thrust one
+     * way crawled and the other way doubled, as a frame going 6 b/s would make it, and nothing printed the frame.
+     */
+    public static String readout(Player player) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        SubLevel ship = frame.held(player.level());
+        SubLevel tracked = Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+        return describe(ship == null ? null : String.valueOf(ship.getName()), ship == null ? 0.0 : distance(ship.boundingBox(), player.position()),
+                frame.speed.length() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND, tracked == null ? null : String.valueOf(tracked.getName()));
+    }
+
+    /** The wording of {@link #readout}: pure. */
+    static String describe(@Nullable String ship, double distance, double perSecond, @Nullable String tracked) {
+        String frame = ship == null ? "no ship's frame"
+                : String.format(java.util.Locale.ROOT, "the frame of %s, %.1f blocks away, going %.1f b/s where the body is", ship, distance, perSecond);
+        return frame + "; Sable counts the body as on " + (tracked == null ? "no ship" : tracked);
+    }
+
     @Nullable
     private SubLevel held(Level level) {
         SubLevelContainer container = ship == null ? null : SubLevelContainer.getContainer(level);

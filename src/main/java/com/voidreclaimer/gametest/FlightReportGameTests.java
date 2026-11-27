@@ -34,6 +34,8 @@ public final class FlightReportGameTests {
                 List<String> lines = FlightReport.lines(player);
                 helper.assertTrue(lines.get(0).endsWith("flies by thrusters"), "the first line: " + lines.get(0));
                 helper.assertTrue(lines.get(1).contains("forward (W)"), "the keys line: " + lines.get(1));
+                helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("Ship frame, as the server has it: no ship's frame; Sable counts the body as on no ship; in that frame the body moves at 0.0 b/s")),
+                        "the frame line of a body alone in space: " + lines);
                 String top = String.format(Locale.ROOT, "%.1f", Handling.of(player).maxSpeed() * 20.0);
                 helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("Top speed in force: " + top + " b/s")),
                         "the top speed line should read " + top + " b/s: " + lines);
