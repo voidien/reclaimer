@@ -255,6 +255,36 @@ public class HandFeedingGameTests {
         });
     }
 
+    /**
+     * A flying body's sneaking click sets a Create funnel on a chest as a sneaking player's does: in its putting-in mode (replay
+     * finding 80, 2026-11-27). Create gives a funnel that mode only when its player sneaks, and a flying body never has the sneak
+     * flag (Shift is thrust down): the funnel at a belt's end stood in its taking-out mode and the chest behind it caught nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFlyingBodyHoldingThrustDownSetsAFunnelThatPutsIn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(687_900, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+            level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() - 2.5, pos.getY() + 1, pos.getZ() - 2.5);
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true));
+            click(player, level, pos, Direction.WEST, new ItemStack(AllBlocks.ANDESITE_FUNNEL.asItem(), 2));
+            var funnel = level.getBlockState(pos.west());
+            int left = player.getMainHandItem().getCount();
+            boolean sneakFlagLeft = player.isShiftKeyDown();
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+            level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(player);
+            helper.assertTrue(AllBlocks.ANDESITE_FUNNEL.has(funnel) && left == 1, "thrust down held, a click with 2 funnels on a chest's west face: " + funnel + ", " + left + " left in the hand (want a funnel set, 1 left)");
+            helper.assertTrue(!funnel.getValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.EXTRACTING) && funnel.getValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.FACING) == Direction.WEST,
+                    "thrust down held, a funnel set on a chest's west face: " + funnel + " (want facing west and putting in, extracting=false, as a sneaking player's)");
+            helper.assertTrue(!sneakFlagLeft, "the sneak flag stayed set on the player after the click");
+            helper.succeed();
+        });
+    }
+
     /** Everything the belt through {@code pos} carries, as "count item". */
     private static java.util.List<String> onBelt(ServerLevel level, BlockPos pos) {
         var belt = ((com.simibubi.create.content.kinetics.belt.BeltBlockEntity) level.getBlockEntity(pos)).getControllerBE();
