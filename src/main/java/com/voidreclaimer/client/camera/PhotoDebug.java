@@ -434,6 +434,8 @@ public final class PhotoDebug {
         // The ship this client flies the body relative to: flight is the client's, so a frame that should not be there shows here (finding 69).
         lines.add("Client: flies in " + com.voidreclaimer.flight.ShipFrame.readout(mc.player) + String.format(java.util.Locale.ROOT, "; moving %.2f b/s in it",
                 mc.player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(mc.player)).length() * 20.0));
+        // What changed the body's speed between its own flight steps (finding 69's storm would have shown here).
+        lines.add("Client: " + com.voidreclaimer.flight.OutsidePush.line(mc.player).replaceFirst("^P", "p"));
         // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
         lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);
