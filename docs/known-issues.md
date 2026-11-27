@@ -226,7 +226,6 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09)
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
-- How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12)
 - A survival run with nothing stood in by command: hand-placed rigs, the brass chain mixed and pressed, redstone found. (survival-run-starship, 2026-11-22)
 
