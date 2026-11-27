@@ -110,10 +110,7 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
             int speed = Math.round(Math.abs(getGeneratedSpeed()));
             MachineGoggles.say(tooltip, ChatFormatting.GRAY, "solar_tracker.sunlight", Math.round(SolarOutput.share(light()) * 100f), speed,
                     speed > 0 ? SolarOutput.stress(light(), fullStress()) : 0);
-            // Read where the lines are made, on either side: both know the light, and the readout's own count tells the server to send.
-            if (level != null && Sunlight.shaded(level, worldPosition)) {
-                MachineGoggles.say(tooltip, ChatFormatting.GOLD, "solar_tracker.shaded");
-            }
+            Sunlight.sayShaded(tooltip, level, worldPosition);
         }
     }
 

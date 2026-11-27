@@ -95,6 +95,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
         lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.sun", Math.round(sunFraction() * 100))
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
+        com.voidreclaimer.machine.Sunlight.sayShaded(lines, level, worldPosition);
         return lines;
     }
 

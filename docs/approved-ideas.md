@@ -206,6 +206,7 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 - (n1121b-empty-drone-hop) **Let an empty drone body hop on to another drone** (the owner, 2026-11-22, the Running page: Later): When the main body can't be read, a hop from a drone body to a shell now works and carries its things along. A hop to another drone is still refused, because a drone body has no room for the extra things. When there are none, nothing would be lost, so the hop could go.
 - (n1121b-lost-unreadable-home) **What happens to a body lost while the main body can't be read** (the owner, 2026-11-22, the Running page: Later): Today such a body stands at 1 health and each hit tries the wake again. It could instead become a wreck and leave the player in a fresh starter shell beside it, or keep the player there with a line saying the main body must be mended first. This needs your call on what the player is owed.
 - (n1121b-unreadable-home-early) **Say early that the main body can't be read** (the owner, 2026-11-22, the Running page: Later): A player learns the main body can't be read only when a wake is refused. A line in `link status`, or a HUD mark while linked, would tell them sooner.
+- (n1126h-pad-missing-for-computers) **A computer could ask a launch controller which ring cells are missing** (the owner, 2026-11-26, the Running page: Later): The pad names its missing ring cell to a player. The same list could be a `missing()` call on the controller's peripheral, so a script that keeps a pad running can say where the gap is.
 
 ## Build it,Later,No
 

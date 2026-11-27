@@ -78,7 +78,7 @@ public final class SolarTrackerGameTests {
         java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
         tracker.addMachineLines(lines);
         return lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
-                && words.getKey().equals("goggles.void_reclaimer.solar_tracker.shaded"));
+                && words.getKey().equals("goggles.void_reclaimer.shaded"));
     }
 
     private static int sky(ServerLevel level) {

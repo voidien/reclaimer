@@ -166,6 +166,9 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         java.util.List<Component> lines = new java.util.ArrayList<>();
         lines.add(Component.translatable("block.void_reclaimer.solar_panel"));
         lines.add(sun);
+        if (light() > 0) {
+            Sunlight.sayShaded(lines, level, worldPosition);
+        }
         if (facing < 0.995f) {
             lines.add(Component.translatable("goggles.void_reclaimer.solar_panel.facing", Math.round(facing * 100f))
                     .withStyle(facing > 0f ? ChatFormatting.GRAY : ChatFormatting.GOLD));
