@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
@@ -22,6 +23,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * a new player has. Here a use with a block in hand while the thrust-down key is held skips the block's own use, as a sneaking use
  * does in the plain game, so the block is set against it. Both sides run it: the client's own prediction then agrees with the server.
  * Only a block in hand: any other item keeps the block's use, as a flying player holding Shift to sink past a machine expects.
+ * The item's use then runs with the sneak set for that call alone (2026-11-27, replay finding 80): Create sets a funnel to put items
+ * in only when its player sneaks, and a flying body's funnel on a chest stood in its taking-out mode.
  *
  * <p>An empty hand is the other half (the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight): a block in
  * {@code #void_reclaimer:sneak_use} (the Launch Controller, the station hearts, the Spire, the Holo Projector, the Docking Clamp) answers
@@ -38,6 +41,14 @@ public final class FlightSneakUse {
         Player player = event.getEntity();
         if (setsABlock(player, event.getItemStack())) {
             event.setUseBlock(TriState.FALSE);
+            if (!player.isShiftKeyDown()) {
+                // The item's own use runs here, with the sneak set for that call alone: an item that asks whether its player sneaks
+                // (a Create funnel puts items in only when set by a sneaking player, replay finding 80) then sets its block as a
+                // sneaking player's does.
+                event.setCanceled(true);
+                event.setCancellationResult(useSneaking(player, event.getItemStack(), new UseOnContext(player, event.getHand(), event.getHitVec())));
+                return;
+            }
         }
         if (emptyHandSneak(player, event.getHand(), event.getItemStack().isEmpty(), event.getLevel().getBlockState(event.getPos()))) {
             boolean was = player.isShiftKeyDown();
@@ -50,6 +61,25 @@ public final class FlightSneakUse {
             }
             event.setCanceled(true);
             event.setCancellationResult(result);
+        }
+    }
+
+    /** The use of {@code stack} on a block as a sneaking player's: the item's first say, then its use, a creative player's stack kept whole as the game keeps it. */
+    private static InteractionResult useSneaking(Player player, ItemStack stack, UseOnContext context) {
+        player.setShiftKeyDown(true);
+        try {
+            InteractionResult first = stack.onItemUseFirst(context);
+            if (first != InteractionResult.PASS) {
+                return first;
+            }
+            int count = stack.getCount();
+            InteractionResult result = stack.useOn(context);
+            if (player.isCreative()) {
+                stack.setCount(count);
+            }
+            return result;
+        } finally {
+            player.setShiftKeyDown(false);
         }
     }
 
