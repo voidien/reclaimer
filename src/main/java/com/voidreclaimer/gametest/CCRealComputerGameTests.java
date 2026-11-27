@@ -2053,9 +2053,14 @@ public final class CCRealComputerGameTests {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
             }
-            // A full chest to take from, so the drone has work for longer than the board is read.
+            // A full chest to take from, so the drone has work for longer than the board is read: 27 stacks of their own. (One stack object in all
+            // 27 slots, as `Arrays.fill` made, empties every slot when the drone takes from one: the work was over in 20 ticks, the drone sat at
+            // "waiting" with a one-tick "working" every 41, and the board caught a working drone only when a write fell on one: the CI's full run
+            // of 2026-11-26 never did, in 900 ticks.)
             ItemStack[] stone = new ItemStack[27];
-            java.util.Arrays.fill(stone, new ItemStack(Items.STONE, 64));
+            for (int slot = 0; slot < stone.length; slot++) {
+                stone[slot] = new ItemStack(Items.STONE, 64);
+            }
             fill(level, from, stone);
             fill(level, to);
             HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(padAt.above(2)), HelperLinks.EMPTY, null);
@@ -2098,8 +2103,13 @@ public final class CCRealComputerGameTests {
                     .thenWaitUntil(() -> {
                         pace();
                         List<String> board = projector.display().texts();
-                        helper.assertTrue(board.equals(List.of("THE SQUARE", "Power  1,234 of " + capacity + " FE", "Drones 1 in reach, 1 working", first.get(3))),
-                                "a drone at work is not the only line that changed on the board: " + board);
+                        boolean atWork = board.equals(List.of("THE SQUARE", "Power  1,234 of " + capacity + " FE", "Drones 1 in reach, 1 working", first.get(3)));
+                        // Once the CI's full run timed out here with "0 working" and the same test passed alone (2026-11-26, 9e8569328), with nothing to say
+                        // what the drone was doing: its own table from the pad (status, job, battery, what it carries) is in the message now.
+                        helper.assertTrue(atWork, "a drone at work is not the only line that changed on the board: " + board
+                                + (atWork ? "" : "; the pad's drones read " + lua.getDrones(pad)));
+                        helper.assertFalse(((ChestBlockEntity) level.getBlockEntity(from)).isEmpty(),
+                                "the drone was seen at work with its source chest already empty: nothing is left for it to ferry, and the board caught a one-tick flicker");
                     })
                     .thenExecute(() -> level.setData(ModAttachments.WEATHER, new WeatherState(Optional.of(STORM), 0, 110, 0.5f, -1)))
                     .thenWaitUntil(() -> {
