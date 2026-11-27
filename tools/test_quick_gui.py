@@ -43,6 +43,40 @@ def gui(old=None, screen=None):
         return subprocess.run(['bash', os.path.join(root, 'tools', 'client-test', 'quick.sh'), 'gui'], env=env, cwd=root, capture_output=True, text=True, timeout=60)
 
 
+# What xt.py does for a click here: writes its arguments down, so the test reads where the click went.
+RECORDING_XT = '''import sys
+with open('xt-args.txt', 'w') as out:
+    out.write(' '.join(sys.argv[1:]))
+'''
+
+
+def gclick(options=None):
+    """Runs `quick.sh gclick 100 50` in a fresh folder whose run/options.txt holds `options` (or is missing), and returns what xt.py was asked."""
+    with tempfile.TemporaryDirectory() as root:
+        os.makedirs(os.path.join(root, 'tools', 'client-test'))
+        shutil.copy(QUICK, os.path.join(root, 'tools', 'client-test', 'quick.sh'))
+        with open(os.path.join(root, 'tools', 'client-test', 'xt.py'), 'w') as xt:
+            xt.write(RECORDING_XT)
+        if options is not None:
+            os.makedirs(os.path.join(root, 'run'))
+            with open(os.path.join(root, 'run', 'options.txt'), 'w') as out:
+                out.write(options)
+        result = subprocess.run(['bash', os.path.join(root, 'tools', 'client-test', 'quick.sh'), 'gclick', '100', '50'], cwd=root, capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0, result.stdout + result.stderr
+        with open(os.path.join(root, 'xt-args.txt')) as args:
+            return args.read()
+
+
+class QuickGclick(unittest.TestCase):
+    def test_a_click_counts_by_the_run_directorys_gui_scale(self):
+        self.assertEqual(gclick('fov:0.0\nguiScale:2\nmaxFps:60\n'), 'click 200 100')
+
+    def test_a_click_counts_by_three_with_no_options_or_an_auto_scale(self):
+        self.assertEqual(gclick(), 'click 300 150')
+        self.assertEqual(gclick('guiScale:0\n'), 'click 300 150')
+        self.assertEqual(gclick('guiScale:3\n'), 'click 300 150')
+
+
 class QuickGui(unittest.TestCase):
     def test_a_screen_open_prints_its_own_list(self):
         result = gui(old='OldScreen', screen='NewScreen in a 427 x 240 GUI')
