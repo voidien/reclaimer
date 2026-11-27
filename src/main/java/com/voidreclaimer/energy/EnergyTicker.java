@@ -64,7 +64,8 @@ public final class EnergyTicker {
     }
 
     /**
-     * 0..1 sunlight at the player's eyes: raw sky light minus the level's current sky darkening, over full daylight.
+     * 0..1 sunlight at the player's eyes: the sky light as every sunlit thing counts it ({@code Sunlight.litIn}: a lone block more than
+     * {@code sunShadeReach} above costs nothing) minus the level's current sky darkening, over full daylight.
      * Deep space's fixed dim sun gives about 2/3 in the open; anything shaded or enclosed gets less or none, and so does a body under
      * a ship's hull, which sky light cannot see.
      */
@@ -78,7 +79,7 @@ public final class EnergyTicker {
         if (!level.dimensionType().hasSkyLight()) {
             return 0f;
         }
-        int effective = level.getBrightness(LightLayer.SKY, BlockPos.containing(at)) - com.voidreclaimer.machine.Sunlight.skyDarken(level);
+        int effective = com.voidreclaimer.machine.Sunlight.litIn(level, BlockPos.containing(at)) - com.voidreclaimer.machine.Sunlight.skyDarken(level);
         if (effective <= 0 || com.voidreclaimer.ship.Ships.hullOverhead(level, at, looker)) {
             return 0f;
         }

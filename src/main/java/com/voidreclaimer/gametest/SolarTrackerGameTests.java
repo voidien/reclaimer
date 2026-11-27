@@ -141,6 +141,49 @@ public final class SolarTrackerGameTests {
         });
     }
 
+    private static final BlockPos BODY_SHADE = new BlockPos(324_208, 80, 8);
+
+    /**
+     * Row n1127d-body-charging-shade (the owner's answer of 2026-11-27): what a body and a Helper Drone charge by follows the same shade
+     * rule as the trackers. A block within the eight blocks above takes a fifteenth of the sunlight; a lone block higher up, which the
+     * game's light counts just the same, takes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBodysSunlightFollowsTheShadeRule(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, BODY_SHADE, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Runnable tidy = () -> BlockPos.betweenClosed(BODY_SHADE.offset(-3, -1, -3), BODY_SHADE.offset(3, 13, 3))
+                    .forEach(p -> level.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3));
+            tidy.run();
+            net.minecraft.world.entity.Entity looker = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+            net.minecraft.world.phys.Vec3 eyes = net.minecraft.world.phys.Vec3.atCenterOf(BODY_SHADE);
+            java.util.function.IntSupplier sky = () -> level.getBrightness(net.minecraft.world.level.LightLayer.SKY, BODY_SHADE);
+            java.util.function.IntSupplier fifteenths = () -> Math.round(com.voidreclaimer.energy.EnergyTicker.sunExposure(looker, eyes) * 15f);
+            int reach = Config.SUN_SHADE_REACH.get();
+            BlockPos near = BODY_SHADE.above(reach);
+            BlockPos far = BODY_SHADE.above(reach + 4);
+            SpireGameTests.until(helper, 100, () -> sky.getAsInt() == 15, () -> {
+                int open = fifteenths.getAsInt();
+                helper.assertTrue(open > 1, "the open sun gives a body " + open + " fifteenths");
+                level.setBlock(near, Blocks.STONE.defaultBlockState(), 3);
+                SpireGameTests.until(helper, 100, () -> sky.getAsInt() == 14, () -> {
+                    int close = fifteenths.getAsInt();
+                    helper.assertTrue(close == open - 1, "a block " + reach + " above left a body's sunlight at " + close + " of " + open);
+                    level.setBlock(far, Blocks.STONE.defaultBlockState(), 3);
+                    level.setBlock(near, Blocks.AIR.defaultBlockState(), 3);
+                    helper.runAfterDelay(20, () -> {
+                        int light = sky.getAsInt();
+                        int lone = fifteenths.getAsInt();
+                        tidy.run();
+                        helper.assertTrue(light == 14, "the game's light under a lone block far above is " + light + ": the test proves nothing");
+                        helper.assertTrue(lone == open, "a lone block " + (reach + 4) + " above left a body's sunlight at " + lone + " of " + open);
+                        helper.succeed();
+                    });
+                }, tidy);
+            }, tidy);
+        });
+    }
+
     /** The Mk II follows the same light with its own numbers: 32 RPM and up to 2,048 SU in deep space's sun. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMk2TrackerTurnsFasterWithMoreStress(GameTestHelper helper) {
