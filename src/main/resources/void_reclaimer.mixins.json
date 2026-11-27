@@ -6,6 +6,7 @@
   "mixins": [
     "FallingBlockMixin",
     "PointedDripstoneMixin",
+    "HorseFallMixin",
     "EarthWeatherMixin",
     "DeepSpaceFrostMixin",
     "CreateBlockBreakMixin",

@@ -72,7 +72,14 @@ public final class GForceEntityHarm {
     /** A mob landed: vanilla charges for the fall (or a slime block or water spares it), so the reading of the tick it lands in harms it nothing at once. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     static void onFall(LivingFallEvent event) {
-        LivingEntity entity = event.getEntity();
+        landed(event.getEntity());
+    }
+
+    /**
+     * {@code entity} landed from a fall this tick. Also called for the mobs whose own fall never fires the event: horses, donkeys, mules
+     * and camels, and llamas ({@code mixin/HorseFallMixin}).
+     */
+    public static void landed(LivingEntity entity) {
         if (!(entity instanceof Player)) {
             GForceTrack track = GForceMeter.track(entity);
             if (track != null) {
