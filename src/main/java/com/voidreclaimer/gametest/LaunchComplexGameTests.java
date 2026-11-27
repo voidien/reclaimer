@@ -342,6 +342,90 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    private static java.util.List<net.minecraft.network.chat.contents.TranslatableContents> told(java.util.List<net.minecraft.network.protocol.Packet<?>> said,
+                                                                                                   boolean overlay) {
+        java.util.List<net.minecraft.network.chat.contents.TranslatableContents> lines = new java.util.ArrayList<>();
+        for (net.minecraft.network.protocol.Packet<?> packet : said) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay() == overlay
+                    && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words) {
+                lines.add(words);
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Row n1126g-pad-down-says-nothing (replay finding 76): a pad that sets itself down over a broken ring tells whoever is near, in the
+     * chat, where its controller is and which cell is missing, and nobody farther off; and a sneak-use on a ring with a few blocks gone
+     * names how many and the one nearest the player, where a ring barely begun still gets the shape.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPadThatSetsItselfDownSaysSoAndTheUseNamesTheMissingCell(GameTestHelper helper) {
+        inArea(helper, 89_580, (level, pos) -> {
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            net.minecraft.server.level.ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5);
+            net.minecraft.server.level.ServerPlayer far = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5 + LaunchComplex.TELL_RANGE + 2, pos.getZ() + 0.5);
+            var nearSaid = TestPlayers.recordPackets(near, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            var farSaid = TestPlayers.recordPackets(far, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            BlockPos farCorner = LaunchPad.cell(pos, FACING, LaunchPad.HALF, LaunchPad.SIZE - 1);
+            BlockPos beside = LaunchPad.cell(pos, FACING, 1, 0);
+            try {
+                spin(controller, 0, 25);
+                helper.assertTrue(told(nearSaid, false).isEmpty(), "a whole pad said " + nearSaid);
+
+                level.setBlock(farCorner, Blocks.AIR.defaultBlockState(), 3);
+                spin(controller, 0, 25);
+                helper.assertTrue(!controller.assembled(), "still assembled with a broken ring");
+                var lines = told(nearSaid, false);
+                helper.assertTrue(lines.size() == 1 && lines.get(0).getKey().equals("message.void_reclaimer.launch.set_itself_down")
+                        && java.util.Arrays.equals(lines.get(0).getArgs(), new Object[] {pos.getX(), pos.getY(), pos.getZ(),
+                                farCorner.getX(), farCorner.getY(), farCorner.getZ()}),
+                        "the player beside a pad that set itself down was told " + nearSaid);
+                helper.assertTrue(told(farSaid, false).isEmpty() && told(farSaid, true).isEmpty(), "a player out of hearing was told " + farSaid);
+                spin(controller, 0, 45);
+                helper.assertTrue(told(nearSaid, false).size() == 1, "a pad already down said it again: " + nearSaid);
+
+                nearSaid.clear();
+                LaunchComplex.toggle(controller, near);
+                lines = told(nearSaid, true);
+                helper.assertTrue(lines.size() == 1 && lines.get(0).getKey().equals("message.void_reclaimer.launch.ring_missing_one")
+                        && java.util.Arrays.equals(lines.get(0).getArgs(), new Object[] {farCorner.getX(), farCorner.getY(), farCorner.getZ()}),
+                        "one block gone, the use said " + nearSaid);
+
+                level.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
+                nearSaid.clear();
+                LaunchComplex.toggle(controller, near);
+                lines = told(nearSaid, true);
+                helper.assertTrue(lines.size() == 1 && lines.get(0).getKey().equals("message.void_reclaimer.launch.ring_missing")
+                        && java.util.Arrays.equals(lines.get(0).getArgs(), new Object[] {2, beside.getX(), beside.getY(), beside.getZ()}),
+                        "two blocks gone, the nearer beside the player, the use said " + nearSaid);
+                helper.assertTrue(!controller.assembled(), "assembled with two blocks gone");
+
+                java.util.List<BlockPos> ring = LaunchPad.ring(pos, FACING);
+                for (int i = 0; i < ring.size() / 2 + 1; i++) {
+                    level.setBlock(ring.get(i), Blocks.AIR.defaultBlockState(), 3);
+                }
+                nearSaid.clear();
+                LaunchComplex.toggle(controller, near);
+                lines = told(nearSaid, true);
+                helper.assertTrue(lines.size() == 1 && lines.get(0).getKey().equals("message.void_reclaimer.launch.ring_incomplete"),
+                        "most of the ring gone, the use said " + nearSaid);
+
+                ring(level, pos, ModBlocks.SCAFFOLD.get());
+                nearSaid.clear();
+                LaunchComplex.toggle(controller, near);
+                lines = told(nearSaid, true);
+                helper.assertTrue(controller.assembled() && lines.size() == 1 && lines.get(0).getKey().equals("message.void_reclaimer.launch.assembled"),
+                        "the ring whole again, the use said " + nearSaid);
+                LaunchComplex.disassemble(controller);
+            } finally {
+                TestPlayers.remove(near);
+                TestPlayers.remove(far);
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void breakingTheControllerSetsThePadDown(GameTestHelper helper) {
         // Looks for the dropped payload items: the chunk must tick entities first.

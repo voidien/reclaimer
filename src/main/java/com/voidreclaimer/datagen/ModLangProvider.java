@@ -748,6 +748,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.launch.not_assembled", "The launch complex is not assembled.");
         add("message.void_reclaimer.launch.ring_incomplete", "The ring is incomplete: 15 x 15 of frame blocks, with the controller in the middle of one side.");
         add("message.void_reclaimer.launch.blocked", "Something is on the pad.");
+        add("message.void_reclaimer.launch.ring_missing_one", "The ring is incomplete: one frame block is missing, at %s %s %s.");
+        add("message.void_reclaimer.launch.ring_missing", "The ring is incomplete: %s frame blocks are missing, the nearest at %s %s %s.");
+        add("message.void_reclaimer.launch.set_itself_down", "The launch pad at %s %s %s set itself down: a ring block is missing at %s %s %s.");
         add("message.void_reclaimer.launch.failed", "The launch complex could not be assembled.");
         add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
