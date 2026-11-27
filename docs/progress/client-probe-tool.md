@@ -9,8 +9,8 @@ The owner's "Build it" on row `n1127a-client-probe-tool`. Replay finding 69 (an 
 - `tools/test_client_probe.sh` runs all three modes against a small stand-in JVM (no game); `tools/verify.sh` runs it when the probe changes.
 - Listed in `docs/debug-commands.md` ("Scripts") and named in the `client-test` skill. Tools only: no game code.
 
-CLIENTLOOK
+Client look: against the running test client (a copy of the save), `probe.sh threads` listed its threads, `probe.sh read mc.player.getDeltaMovement mc.player.tickCount` printed `(0.0, 0.0, 0.0)` and `137`, and `probe.sh watch mc.player.tickCount 2` printed each change (`264 -> 265`) with the render thread's stack before it and the most common frames at the end.
 
-FAULTS
+Faults caught: 2 of 2, by the tool's own test (`tools/test_client_probe.sh`, 9 of 9 green before).
 
 Known issues: a method in a path is called on the probe's thread while the game runs, so a getter with a side effect is the caller's to avoid; the script says so.
