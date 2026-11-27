@@ -1,0 +1,54 @@
+package com.voidreclaimer.gametest;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.OptionalLong;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+
+class GameTestShuffleTest {
+    private static List<String> names() {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            names.add("batch_" + i + ":0");
+        }
+        return names;
+    }
+
+    @Test
+    void aSeedGivesTheSameOrderAgainWhateverOrderTheBatchesCameIn() {
+        List<String> one = GameTestShuffle.order(names(), Function.identity(), 7L);
+        List<String> turned = names();
+        Collections.reverse(turned);
+        assertEquals(one, GameTestShuffle.order(turned, Function.identity(), 7L), "the same seed gave another order for the same batches");
+        assertEquals(new HashSet<>(names()), new HashSet<>(one), "a shuffle lost or added a batch");
+        assertEquals(40, one.size());
+    }
+
+    @Test
+    void anotherSeedGivesAnotherOrderAndNeitherIsTheSortedOne() {
+        List<String> seven = GameTestShuffle.order(names(), Function.identity(), 7L);
+        List<String> eight = GameTestShuffle.order(names(), Function.identity(), 8L);
+        List<String> sorted = names();
+        Collections.sort(sorted);
+        assertNotEquals(seven, eight);
+        assertNotEquals(sorted, seven);
+        assertNotEquals(sorted, eight);
+    }
+
+    @Test
+    void noPropertyIsNoShuffleAndAWordIsAnError() {
+        assertTrue(GameTestShuffle.seed(null).isEmpty());
+        assertTrue(GameTestShuffle.seed(" ").isEmpty());
+        assertEquals(OptionalLong.of(42L), GameTestShuffle.seed("42"));
+        assertEquals(OptionalLong.of(-3L), GameTestShuffle.seed(" -3 "));
+        assertThrows(IllegalArgumentException.class, () -> GameTestShuffle.seed("new"));
+    }
+}
