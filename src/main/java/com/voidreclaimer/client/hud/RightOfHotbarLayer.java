@@ -38,7 +38,7 @@ public final class RightOfHotbarLayer {
             GravityHudLine.piece(player, room, out);
             GForceHudLine.piece(room, out);
             TetherHudLayer.piece(player, out);
-            ModuleHudLayer.piece(player, out);
+            ModuleHudLayer.piece(player, room, out);
             OrbitHudLine.piece(room, out);
             return out;
         });

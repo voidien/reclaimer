@@ -35,7 +35,7 @@ public final class ModuleHudLayer {
 
     private ModuleHudLayer() {}
 
-    static void piece(Player player, List<HudPiece> out) {
+    static void piece(Player player, int stackRoom, List<HudPiece> out) {
         ItemStack tool = Bodies.activeTool(player);
         if (tool.isEmpty()) {
             return;
@@ -53,6 +53,8 @@ public final class ModuleHudLayer {
         ToolModuleType type = Parts.toolType(tool);
         boolean handFull = ToolReach.handFull(mining, type != null && type.worksOnItsOwn(), ready);
         boolean grinds = !handFull && ahead < 0 && grindsOre(mc, tool, ready);
+        // With the trigger held on a block that breaks to nothing under the busy hand, a line above the tool's says so (row t1126e-busy-hand-loss).
+        boolean loses = handFull && mining && !player.isCreative() && Drilling.digs(type) && blockLost(mc, player);
         Component cue = handFull ? Component.translatable("hud.void_reclaimer.tool.hand_full")
                 : ahead >= 0 ? Component.translatable("hud.void_reclaimer.tool.out_of_reach", ToolReach.aheadBlocks(ahead, reach))
                 : grinds ? Component.translatable("hud.void_reclaimer.tool.grinds_ore") : null;
@@ -73,6 +75,18 @@ public final class ModuleHudLayer {
                 graphics.fill(x, y, x + ICON, y + ICON, 0x90000000);
             }
         }));
+        if (loses) {
+            // On a line of its own above the tool's: "EMPTY HAND NEEDED: this block would break to nothing" is wider than the room right of the hotbar
+            // at a usual window (the first look showed only the short word), so its second half is a piece, in two forms.
+            out.add(HudPiece.fitted(stackRoom, OUT_OF_REACH, false, Component.translatable("hud.void_reclaimer.tool.hand_full.loses"),
+                    Component.translatable("hud.void_reclaimer.tool.hand_full.loses.short")));
+        }
+    }
+
+    /** Whether the crosshair is on a block that, with the item now in the hand, breaks to nothing ({@link Drilling#breaksToNothing}). */
+    private static boolean blockLost(Minecraft mc, Player player) {
+        return mc.level != null && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && Drilling.breaksToNothing(player.getMainHandItem(), mc.level.getBlockState(hit.getBlockPos()));
     }
 
     /** Whether the crosshair is on asteroid ore that this tool, with the hand free, grinds to dust ({@link ToolReach#grindsOre}). */

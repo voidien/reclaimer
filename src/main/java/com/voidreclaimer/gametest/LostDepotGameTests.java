@@ -4,6 +4,8 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.asteroid.Drilling;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -14,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -101,6 +104,7 @@ public final class LostDepotGameTests {
                         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AllBlocks.SHAFT.get()));
                         float withShaft = state.getDestroyProgress(player, level, depot);
                         helper.assertTrue(!player.hasCorrectToolForDrops(state, level, depot), "a Shaft in the hand left the Harvester the right tool for a Depot");
+                        helper.assertTrue(Drilling.breaksToNothing(player.getMainHandItem(), state), "the HUD's rule did not call a Depot lost under a Shaft");
                         helper.assertTrue(withShaft > 0f && withTool >= 3f * withShaft,
                                 "with a Shaft in the hand the Depot should take at least three times as long: " + (1f / withTool) + " ticks with the tool, " + (1f / withShaft) + " with the Shaft");
                         helper.assertTrue(player.gameMode.destroyBlock(depot), "the Depot was not broken");
@@ -112,6 +116,56 @@ public final class LostDepotGameTests {
                         TestPlayers.remove(player);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** One case of the busy-hand word: this block under this hand, whether the rule calls it lost, and whether it breaks at all. */
+    private record Case(String what, BlockState state, ItemStack hand, boolean lost, boolean breaks) {}
+
+    /**
+     * The HUD's "this block would break to nothing" ({@code Drilling#breaksToNothing}, the owner's "Build it" on {@code t1126e-busy-hand-loss}) is
+     * said of exactly the blocks that really come back as nothing on the server's break path, and of no other: a Depot or a stone under a Shaft,
+     * not dirt (no tool wanted), not stone under a pickaxe (the right tool), not a Depot with the hand free (the Harvester takes it), and not
+     * asteroid rock, which with a busy hand does not break at all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void theBusyHandWordNamesExactlyTheBlocksThatBreakToNothing(GameTestHelper helper) {
+        BlockPos area = new BlockPos(240_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, area.offset(3, 2, 2), 12, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, area.getX() + 6.5, area.getY() + 1, area.getZ() + 2.5);
+            TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.MATTER_HARVESTER.get()));
+            BlockPos spot = area.offset(1, 1, 2);
+            ItemStack shaft = new ItemStack(AllBlocks.SHAFT.get());
+            List<Case> cases = List.of(
+                    new Case("a Depot under a Shaft", AllBlocks.DEPOT.getDefaultState(), shaft, true, true),
+                    new Case("stone under a Shaft", Blocks.STONE.defaultBlockState(), shaft, true, true),
+                    new Case("dirt under a Shaft", Blocks.DIRT.defaultBlockState(), shaft, false, true),
+                    new Case("stone under a pickaxe", Blocks.STONE.defaultBlockState(), new ItemStack(Items.IRON_PICKAXE), false, true),
+                    new Case("a Depot with the hand free", AllBlocks.DEPOT.getDefaultState(), ItemStack.EMPTY, false, true),
+                    new Case("asteroid rock under a Shaft", ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), shaft, false, false));
+            var sequence = helper.startSequence();
+            for (Case c : cases) {
+                sequence = sequence
+                        .thenExecute(() -> {
+                            level.setBlock(spot, c.state(), 3);
+                            player.setItemInHand(InteractionHand.MAIN_HAND, c.hand().copy());
+                            helper.assertTrue(Drilling.breaksToNothing(player.getMainHandItem(), c.state()) == c.lost(),
+                                    c.what() + ": the rule says lost=" + !c.lost() + ", it should say " + c.lost());
+                            helper.assertTrue(player.gameMode.destroyBlock(spot) == c.breaks(), c.what() + ": the break " + (c.breaks() ? "failed" : "went through"));
+                        })
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            List<ItemEntity> found = drops(level, spot);
+                            if (c.breaks()) {
+                                helper.assertTrue(found.isEmpty() == c.lost(),
+                                        c.what() + ": " + (c.lost() ? "should have left nothing, the world holds " + found : "should have dropped something, the world holds nothing"));
+                            }
+                            found.forEach(ItemEntity::discard);
+                            level.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+                        });
+            }
+            sequence.thenExecute(() -> TestPlayers.remove(player)).thenSucceed();
         });
     }
 }

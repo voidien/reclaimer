@@ -62,6 +62,17 @@ public final class Drilling {
         return type != null && (grinds(type) || type == ToolModules.HARVESTER.get() || type.takesOreWhole());
     }
 
+    /**
+     * Whether {@code state} breaks to nothing under {@code hand}, for a body whose digging tool would have taken it whole with the hand
+     * free (the owner's "Build it" of 2026-11-26, row {@code t1126e-busy-hand-loss}; the replay's lost Depot, finding 75): the hand holds an
+     * item, the block is stone that wants a pickaxe (Create's Depot, Basin and press), and that item is not the right tool for it, so the
+     * game drops nothing. Asteroid rock never counts: it wants no tool for its drops, and with a busy hand it does not break at all
+     * ({@link #onBreakSpeed}). The HUD says it beside "EMPTY HAND NEEDED" ({@code client/hud/ModuleHudLayer}).
+     */
+    public static boolean breaksToNothing(net.minecraft.world.item.ItemStack hand, BlockState state) {
+        return !hand.isEmpty() && state.requiresCorrectToolForDrops() && !hand.isCorrectToolForDrops(state);
+    }
+
     private static boolean grinds(ToolModuleType type) {
         return type == ToolModules.DRILL.get() || type == ToolModules.MINING_LASER.get();
     }
