@@ -1,3 +1,0 @@
-## The gametest skill warns about one ItemStack in many slots (2026-11-27, `gametest-skill-itemstack-aliasing`)
-Docs only. The `gametest` skill, "Blocks with contents", now says never to fill a chest with `Arrays.fill(stacks, new ItemStack(...))`: one stack object sits in every slot, so the first take empties them all, and a drone's 27-slot ferry ends in about 20 ticks instead of about 230. This was the cause of the red CI on `9e8569328` (fixed test-only in `square-test-drone-work`, `ec7900288`). It also says what to do with a timeout that shows only beside other tests: probe the thing's state every tick (`helper.onEachTick`, from the test's top level) before blaming load.
-- No game code changed, so the merge counter does not move.
