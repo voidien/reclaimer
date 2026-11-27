@@ -527,6 +527,47 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A block of the world's own between a panel and a hull does not hide the hull: under a glass roof the world's sky light stays
+     * open, the look for a hull goes on past the glass ({@code Ships.hullOverhead}), and the stone ship above shades the panel as it
+     * does over open space. Before, the ray stopped at the glass and the panel under a ship worked on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipOverAGlassRoofStillShadesAPanel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(282_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos roof = pos.offset(0, 6, 0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            space.setBlock(pos, com.voidreclaimer.registry.ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(pos.above(3), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+            var panel = (com.voidreclaimer.machine.SolarPanelBlockEntity) space.getBlockEntity(pos);
+            helper.runAfterDelay(10, () -> {
+                panel.refresh();
+                int underGlass = panel.light();
+                helper.assertTrue(underGlass > 0, "a panel under a lone pane of the world's glass sees no light, so this test proves nothing");
+                AeronauticsGameTests.command(server, space, pos, "fill " + (roof.getX() - 2) + " " + roof.getY() + " " + (roof.getZ() - 2) + " "
+                        + (roof.getX() + 2) + " " + roof.getY() + " " + (roof.getZ() + 2) + " minecraft:stone");
+                helper.runAfterDelay(2, () -> {
+                    AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
+                    AeronauticsGameTests.nameShip(server, space, roof);
+                    helper.runAfterDelay(20, () -> {
+                        panel.refresh();
+                        int open = com.voidreclaimer.core.BackupCoreBlockEntity.skyLight(space, pos);
+                        int seen = panel.light();
+                        AeronauticsGameTests.removeShip(server, space, roof);
+                        AeronauticsGameTests.clearArea(server, space, pos);
+                        helper.assertTrue(open > 0, "the world's light under the glass and the ship is shut (" + open + "), so this test proves nothing");
+                        helper.assertTrue(seen == 0, "a panel under the world's glass and a ship over it sees light " + seen + " (" + underGlass + " before the ship)");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Turns {@code ship} about x by each angle in turn and checks the panel and tracker aboard, then sets it down level. */
     private static void turnAndCheck(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos pos,
                                      dev.ryanhcode.sable.sublevel.ServerSubLevel ship, com.voidreclaimer.machine.SolarPanelBlockEntity panel,

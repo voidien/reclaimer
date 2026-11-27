@@ -89,11 +89,28 @@ public final class Ships {
         return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.empty());
     }
 
+    /** How many of the world's own blocks the look for a hull goes past: a glass roof, a few panes, a grate. */
+    private static final int HULL_LOOK_PASSES = 8;
+
+    /**
+     * The ray goes up to the first block. A block of the world's own (a glass roof over a panel) is not a hull and may let the sun
+     * through, so the look goes on from its top, up to {@link #HULL_LOOK_PASSES} times: a hull above a world block shades as one above
+     * open space does. A ship's block ends the look: it shades when it occludes.
+     */
     private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
-        BlockHitResult hit = level.clip(new ClipContext(from, top, shape, ClipContext.Fluid.NONE, context));
-        return hit.getType() == HitResult.Type.BLOCK && shipAt(level, hit.getBlockPos()) != null
-                && level.getBlockState(hit.getBlockPos()).canOcclude();
+        Vec3 start = from;
+        for (int pass = 0; pass < HULL_LOOK_PASSES && start.y < top.y; pass++) {
+            BlockHitResult hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
+            if (hit.getType() != HitResult.Type.BLOCK) {
+                return false;
+            }
+            if (shipAt(level, hit.getBlockPos()) != null) {
+                return level.getBlockState(hit.getBlockPos()).canOcclude();
+            }
+            start = new Vec3(from.x, Math.max(start.y, hit.getBlockPos().getY() + 1.0) + 1.0E-3, from.z);
+        }
+        return false;
     }
 
     /** The ship's Helm whose place in the world is nearest {@code world}, or null: a ship's new plot says nothing about where a block lay in its old one. */
