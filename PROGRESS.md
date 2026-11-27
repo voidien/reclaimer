@@ -19038,6 +19038,15 @@ Test only. The full CI on `9e8569328` (the Omen's `far-rock-gone`, 2026-11-26, 3
 - **Seen on the way:** a drone's status reads `working` with an empty source chest too (the test passed with one), so `working` means it has a ferry and is moving, and drops to `waiting` when it finds nothing to take.
 - A fresh full CI follows this merge (the red run's other steps, aero, bench, datagen, tools and all 58 restart tests, were green, but the record should show a green run).
 
+## replay-1127-correction: two lines of the replay note of 2026-11-27 were unfair to the Fabricator (docs only, 2026-11-27)
+The replay note `replay-1127` says a click on the Fabricator's Chest row "made nothing and said nothing" while eight planks lay in its output slots, and that the Solar Tracker's row "made nothing on my first two clicks, with no word". Both were my script clicking blind, not the screen keeping silent.
+
+- Read in `FabricatorScreen` after the note was written: a row the body cannot pay for stays in the list greyed, each missing ingredient of its tooltip is in the caution colour, and the tooltip ends "You haven't what this takes". A row counts the pack (and linked storage), not the Fabricator's own output slots: the planks, and on 11-27 00:45 most likely the Shafts the tracker wanted, lay there untaken.
+- Not seen in a client: I did not hover those rows in play, so the greyed row and its tooltip are from the code, not from a picture.
+- What is left of it as a finding: outputs waiting in the Fabricator's own slots do not count toward the next row, and the row does not say that what it lacks lies one click away. Not put on the Running page: small, and the tooltip already names what is missing.
+
+Known issues: none.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
