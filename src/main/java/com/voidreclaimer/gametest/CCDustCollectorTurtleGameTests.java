@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dust.DustSpills;
 import com.voidreclaimer.dust.DustTankBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -142,6 +143,15 @@ public final class CCDustCollectorTurtleGameTests {
             level.removeBlock(pos.north(), false);
             level.removeBlock(pos.above(), false);
             level.removeBlock(pos, false);
+            // A broken tank lets its dust out as a puff, and this cloud is the one the dust tests fly through: a brim-full puff left here
+            // filled their players' reserves whenever this batch ran before theirs.
+            Vec3 frontSpill = Vec3.atCenterOf(pos.north());
+            Vec3 aboveSpill = Vec3.atCenterOf(pos.above());
+            DustSpills.forget(level, frontSpill);
+            DustSpills.forget(level, aboveSpill);
+            double reach = DustSpills.radius();
+            helper.assertTrue(DustSpills.of(level).stream().noneMatch(spill -> spill.holds(frontSpill, reach) || spill.holds(aboveSpill, reach)),
+                    "the broken tanks' dust was left in the cloud: " + DustSpills.of(level));
             helper.succeed();
         });
     }
