@@ -120,6 +120,21 @@ public final class SpaceGameTests {
                 .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION, net.minecraft.core.Direction.DOWN), 3);
     }
 
+    /**
+     * The storm of Create: Advanced Electricity pushes no player in deep space ({@link com.voidreclaimer.space.StormInSpace}, replay
+     * finding 69): the addon itself counts deep space as a level with weather, which is why its wind reached flying bodies there.
+     */
+    @GameTest(template = "empty")
+    public static void theAddonsStormBlowsNowhereInDeepSpace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        helper.assertTrue(de.nightstudio.light_bulb_addon_create_crafts_and__addions.weather.Storm.hasWeather(space),
+                "the addon no longer counts deep space as a level with weather: StormInSpace and its two mixins are not needed any more");
+        helper.assertFalse(com.voidreclaimer.space.StormInSpace.blows(space, true), "the addon's storm blows in deep space");
+        helper.assertTrue(com.voidreclaimer.space.StormInSpace.blows(helper.getLevel(), true), "no storm blows in the overworld, where the addon says one does");
+        helper.assertFalse(com.voidreclaimer.space.StormInSpace.blows(helper.getLevel(), false), "a storm blows where the addon says none does");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void gravityStillWorksInOverworld(GameTestHelper helper) {
         ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, 1, 2, 1);
