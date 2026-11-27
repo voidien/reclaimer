@@ -411,6 +411,13 @@ public final class Holds {
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
     public static final double MOST_LIFT = 1.5;
     private static final double LIFT_STEP = 0.02;
+    /**
+     * How much further a body lifted clear is lifted, where nothing of the ship is in the way: the first step that clears leaves its box up
+     * to {@link #LIFT_STEP} from the deck (0.015 blocks for a pig on a deck at 30°), and that near a moving deck Sable's contact pushed it
+     * up 0.08 blocks and stood it on the deck in some runs and not in others with the game's state the same to the last digit, only in a
+     * tick that took longer ({@code aStandingBodyLetGoIsLiftedClearNotKicked}, 2026-11-27).
+     */
+    private static final double LIFT_GAP = 0.1;
 
     /**
      * Lets {@code entity} go, keeping its real speed in the world: the frame's motion and its own. A body standing on a turned deck has its
@@ -471,7 +478,9 @@ public final class Holds {
             AABB moved = box.move(up.scale(lift));
             if (!inShip(entity.level(), pose, moved)) {
                 if (lift > 0.0) {
-                    Vec3 at = entity.position().add(up.scale(lift));
+                    // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the box.
+                    double gap = inShip(entity.level(), pose, box.move(up.scale(lift + LIFT_GAP))) ? 0.0 : LIFT_GAP;
+                    Vec3 at = entity.position().add(up.scale(lift + gap));
                     entity.setPos(at.x, at.y, at.z);
                 }
                 return;

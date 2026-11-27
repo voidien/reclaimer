@@ -85,7 +85,8 @@ public final class HeldHandoffGameTests {
                             String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off (%.4f of it up, standing %s)", lifted, speed.length(), went.length(),
                                     went.subtract(speed).length(), went.y - speed.y, pig.onGround());
                             VoidReclaimer.LOGGER.info("HOLD lift: {}", facts);
-                            helper.assertTrue(lifted > 0.0 && lifted <= 0.5, "it was not lifted clear, or lifted too far: " + facts);
+                            // The first 0.02 step that clears is 0.24 here and leaves the box 0.015 from the deck: Holds.LIFT_GAP (0.1) goes on top.
+                            helper.assertTrue(lifted >= 0.3 && lifted <= 0.5, "it was not lifted clear with a gap to the deck, or lifted too far: " + facts);
                             helper.assertTrue(went.subtract(speed).length() <= 0.02, "it was kicked on letting go: " + facts);
                             pig.discard();
                             deck.remove(space);
