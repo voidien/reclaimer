@@ -20,6 +20,7 @@ import com.voidreclaimer.network.HeldMovePayload;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.hold.Holds;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -710,6 +711,50 @@ public final class GForceGameTests {
             helper.assertTrue(afterLanding == before, "the tick a pig landed in hurt it by " + (before - afterLanding));
             helper.assertTrue(afterStop == before, "the tick after a pig landed hurt it by " + (before - afterStop));
             helper.assertTrue(afterFling < before - 1.0f, "a fling two ticks after a landing did not hurt: " + before + " to " + afterFling);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A horse, a llama and a camel have falls of their own that never fire LivingFallEvent ({@code mixin/HorseFallMixin}): each one's real
+     * {@code causeFallDamage} covers the landing as a pig's event does, and the same fling two ticks later hurts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHorsesLandingIsLeftToItsFallToo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(499_600, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            List<String> problems = new ArrayList<>();
+            for (EntityType<? extends net.minecraft.world.entity.animal.horse.AbstractHorse> type : List.of(EntityType.HORSE, EntityType.LLAMA, EntityType.CAMEL)) {
+                net.minecraft.world.entity.animal.horse.AbstractHorse mob = type.create(level);
+                mob.moveTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                mob.setNoAi(true);
+                level.addFreshEntity(mob);
+                mob.invulnerableTime = 0;
+                GForceMeter.tick(mob);
+                GForceMeter.tick(mob);
+                float before = mob.getHealth();
+                // A fall of 4 blocks: under what hurts a horse, so only the G-force reading could harm it.
+                mob.causeFallDamage(4.0f, 1.0f, level.damageSources().fall());
+                moveAndRead(mob, 3.6);
+                float afterLanding = mob.getHealth();
+                moveAndRead(mob, 0.0);
+                float afterStop = mob.getHealth();
+                moveAndRead(mob, -3.6);
+                float afterFling = mob.getHealth();
+                mob.discard();
+                String name = EntityType.getKey(type).getPath();
+                if (afterLanding != before) {
+                    problems.add("the tick a " + name + " landed in hurt it by " + (before - afterLanding));
+                }
+                if (afterStop != before) {
+                    problems.add("the tick after a " + name + " landed hurt it by " + (before - afterStop));
+                }
+                if (!(afterFling < before - 1.0f)) {
+                    problems.add("a fling two ticks after a " + name + "'s landing did not hurt: " + before + " to " + afterFling);
+                }
+            }
+            helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
             helper.succeed();
         });
     }
