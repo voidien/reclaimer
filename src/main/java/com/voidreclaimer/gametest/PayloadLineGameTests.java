@@ -97,7 +97,7 @@ public final class PayloadLineGameTests {
         });
     }
 
-    /** Two trackers at the head are too few for it too (512 SU against 640): the machines stop. */
+    /** Two trackers at the head are too few for it too (512 SU against 640): the machines stop, and {@code debug blocks} says overstressed. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void twoTrackersAreTooFewForTheHead(GameTestHelper helper) {
         BlockPos area = new BlockPos(238_200, 80, 0);
@@ -112,6 +112,10 @@ public final class PayloadLineGameTests {
                         KineticBlockEntity first = row(level, area, 3);
                         helper.assertTrue(first.isOverStressed(), "two trackers should not carry 640 SU, but the first machine turns at " + first.getSpeed()
                                 + " and is not overstressed");
+                        // debug blocks says so in place of the speed the stopped machine still saves (row n1127f-blocks-says-overstressed).
+                        BlockPos at = first.getBlockPos();
+                        String line = com.voidreclaimer.debug.BlocksReadout.line(com.voidreclaimer.debug.BlocksReadout.read(level, at, at).get(0));
+                        helper.assertTrue(line.endsWith(" overstressed, 640 of 512 SU") && !line.contains(" speed "), "debug blocks on the stopped machine: " + line);
                     })
                     .thenSucceed();
         });

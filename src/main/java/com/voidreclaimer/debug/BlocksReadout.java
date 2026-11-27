@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,7 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * {@code debug blocks <from> <to>} (the owner's yes of 2026-11-27 at a stretch's briefing): every block in a box that is not air, one a
- * line, with its place, its id, its state and, for a block entity that saves a {@code Speed} (every Create kinetic block does), that speed.
+ * line, with its place, its id, its state and, for a block entity that saves a {@code Speed} (every Create kinetic block does), that speed,
+ * or that it is overstressed.
  * A rig built by hand in a replay could be read only one cell and one command at a time: 330 cells took four and a half minutes, and a
  * plain rock (no block entity) did not show at all, so a Mixer was once set on a rock nobody knew was there. Reads only.
  */
@@ -31,13 +33,33 @@ public final class BlocksReadout {
     /** At most this many blocks are listed one a line; past it only the counts by block are given. */
     public static final int MOST_LINES = 150;
 
-    /** One block of the box. {@code speed} is the block entity's saved {@code Speed}, or null when there is none. */
-    public record Found(BlockPos pos, String id, String state, @Nullable Float speed) {}
+    /**
+     * One block of the box. {@code speed} is the block entity's saved {@code Speed}, or null when there is none; {@code over} is its
+     * network's stress and capacity while that network is overstressed, and null otherwise.
+     */
+    public record Found(BlockPos pos, String id, String state, @Nullable Float speed, @Nullable Stress over) {
+        public Found(BlockPos pos, String id, String state, @Nullable Float speed) {
+            this(pos, id, state, speed, null);
+        }
+    }
 
-    /** The line for one block: "1728 -279 -3746 create:belt [slope=horizontal,part=middle] speed -16.0". */
+    /** An overstressed network's stress against its capacity, in SU. */
+    public record Stress(float stress, float capacity) {}
+
+    /**
+     * The line for one block: "1728 -279 -3746 create:belt [slope=horizontal,part=middle] speed -16.0". A kinetic block stopped by
+     * overstress keeps the speed it would turn at in its save, so its line says "overstressed, 352 of 230.4 SU" in that speed's place (row
+     * {@code n1127f-blocks-says-overstressed}: a stopped Mixer read "speed 32.0").
+     */
     public static String line(Found found) {
         return found.pos().getX() + " " + found.pos().getY() + " " + found.pos().getZ() + " " + found.id() + (found.state().isEmpty() ? "" : " [" + found.state() + "]")
-                + (found.speed() == null ? "" : String.format(Locale.ROOT, " speed %.1f", found.speed()));
+                + (found.over() != null ? " overstressed, " + su(found.over().stress()) + " of " + su(found.over().capacity()) + " SU"
+                        : found.speed() == null ? "" : String.format(Locale.ROOT, " speed %.1f", found.speed()));
+    }
+
+    /** A stress number as Create shows it: whole where it is whole, else to a tenth. */
+    private static String su(float value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value);
     }
 
     /**
@@ -73,14 +95,19 @@ public final class BlocksReadout {
             String values = state.getValues().entrySet().stream().map(entry -> entry.getKey().getName() + "=" + net.minecraft.Util.getPropertyName(entry.getKey(), entry.getValue()))
                     .sorted().collect(Collectors.joining(","));
             Float speed = null;
+            Stress over = null;
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity != null) {
                 CompoundTag saved = entity.saveWithoutMetadata(level.registryAccess());
                 if (saved.contains("Speed", Tag.TAG_ANY_NUMERIC)) {
                     speed = saved.getFloat("Speed");
                 }
+                if (entity instanceof KineticBlockEntity kinetic && kinetic.isOverStressed()) {
+                    CompoundTag network = saved.getCompound("Network");
+                    over = new Stress(network.getFloat("Stress"), network.getFloat("Capacity"));
+                }
             }
-            found.add(new Found(pos.immutable(), BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), values, speed));
+            found.add(new Found(pos.immutable(), BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), values, speed, over));
         }
         found.sort(java.util.Comparator.<Found>comparingInt(one -> one.pos().getX()).thenComparingInt(one -> one.pos().getY()).thenComparingInt(one -> one.pos().getZ()));
         return found;
