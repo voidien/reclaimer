@@ -499,6 +499,17 @@ From the agents' reads; none built.
 - (t1126g-ponder-mag-clamp) **A Ponder scene for the Mag Clamp** (the one in `docs/ponder-catalog.md`'s "A scene to come"; every other machine that teaches something has one, and the Helm key it was waiting on has been in since 2026-11-17). It would show a clamp switched on beside another vessel: the pull from up to four blocks (config `magClamp.range`), the joint that makes the two one body, why it stands off while a rock is in the way, and Ctrl+P at the Helm for all of a vessel's clamps. A real rig needs two Sable vessels, so its test would be an Aeronautics GameTest; a scene with no rig (as the Station and Docking one) would not. Cost: about two hours with the look for a plain scene, more for a rig. Not built: a scene has been the owner's yes each time (`t1126b-cast-scene`, `t1126d-launch-power-scene`).
 - **`n1127a-debug-outside-push`:** `debug flight` and the photo facts would have named finding 69 in a minute with one more line: the speed a flying body gained in the last tick outside our own flight step (another mod's push, a mixin, a packet). Recommended: build it (small, debug only).
 - **`n1127a-client-probe-tool`:** the read-only Java agent that found the storm (attach to the running test client, read fields, sample the render thread's stack when a value changes) as a tool under `tools/client-test/`, for the next fault that only a live client shows. Recommended: build it (tools only).
+- (agent) **`/vrphoto fields` says which pose placed each field** (own view or the server's place): the client check a held-bodies line asks for would be one command.
+- (agent) **`debug held` and the photo facts print a push from outside a held body's walk,** as `debug flight` does for flight since today.
+- (agent) **A GameTest pinning a solar flare's harm per second on a Mech in the open:** the flare can kill alone and nothing holds the owner's number.
+- (agent) **The body's and the Helper Drone's charging read raw sky light,** not the 8-block shade rule the panels got on 11-26 (`Sunlight.lit`): a lone block high overhead costs a body a fifteenth of its charge and a panel nothing. The owner's answer was "one rule for all sunlight".
+- (agent) **`scene bigring` waits for 6 chunks where its test found 8 are needed** (`SceneArrival.BIG_RING_RADIUS`).
+- (agent) **The black hole's edge takes a shell whose wake fails again every tick and logs each time:** log once a body.
+- (agent) **A snapshot of the client config's defaults,** as the common config has: `ConfigStale` skips the client config whole.
+- (agent) **Close the watch on the Aeronautics thruster tests:** fourteen green full CIs in a row since 2026-11-23.
+- (agent) **Lines that record what `javap` showed inside Sable's jar** (random ticks in a plot, the plot's block codec): one agent asked whether that sits within the owner's rule on Sable; the design docs have such facts since 11-11.
+- (n1127c-heater-asks-by-recipe) **The Heater lights its next piece only while the Basin holds something a heated recipe takes.** Later by default.
+- (n1127c-replay-death-restored) **Play the death and recovery from the kept save in a sitting of its own.** The default.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -19065,6 +19076,495 @@ Groundwork for row `n1127a-belt-end-catch` (still yours: whether and how the gam
 A scene or Codex line about a belt's end can rest on these, and a Create update that changes one fails here first. Listed under "Rigs" in `docs/ponder-catalog.md` (built in code, no structure file, no scene). No game code changed.
 
 Faults caught: 2 of 2, both in the test's own rig (the chest moved off the funnel: "0 in the chest, 1 on the belt"; the funnel moved out of the belt's way: "0 on the belt after 56 ticks"). The first test states a fact of Create's that nothing of ours can break, so it has no fault of its own.
+
+Known issues: none.
+
+## belt-end-basin-test: test only: a Basin past a belt's end takes what the belt carries (2026-11-27)
+Before the replay's plate line was built, the one unknown of its plan: whether a belt's end gives to a Basin on its own level. `BeltEndCatchGameTests.aBasinPastABeltsEndTakesTheItem` (spot 688_700): a real belt on a motor, a Basin in the cell past its end, the nugget ends in the Basin and none hangs loose. The replay then saw the same in play (five Fine Carbon Powder into the Basin within 12 s, a Carbon Paste made).
+
+Not seen in a client: a test only. Seen in play in the replay of 2026-11-27 (`run/p19-notes.md`).
+
+Faults caught: 1 of 1 (a chest in the Basin's place: the chest catches nothing).
+
+Known issues: none.
+
+## belt-end-scene: a Ponder scene on what catches the items at a belt's end (2026-11-27)
+The owner's answer of 2026-11-27 (row `n1127a-belt-end-catch`: "Build it", a Ponder scene). In the replay a first belt line lost all it made, and the catch took an hour and three wrong tries (findings 78 and 81).
+
+- `belt_end`, "Catching What a Belt Carries", on Create's Andesite Funnel and Mechanical Belt: a chest past the end catches nothing and the item hangs loose; a funnel in the cell past the end takes nothing and the item waits on the belt; a funnel over the belt's last block on a chest one block up fills the chest; a sneak-use sets the funnel on the chest's face, in flight too.
+- A new small scene, not a line in `payload_line`: that scene's last line already shows a funnel over a belt's end, and a player with a funnel in hand never opens the payload's scene.
+- Structure `ponder/belt_end.nbt` (`tools/ponder_structures.py`); the scene moves its items by script. Its claims are `BeltEndCatchGameTests` (merged earlier).
+- `docs/ponder-catalog.md` and `docs/design/machines-and-materials.md`: the scene's row and paragraph.
+
+Client look: the scene played from the Andesite Funnel (its seventh scene): the item rides the belt, goes on past the chest and hangs over it; with the funnel past the end it waits on the belt's last block; with the funnel over the last block it goes in, three times. All four lines read. The first draft put items on the belt itself and none showed (a belt from a structure with no saved data carries nothing in Ponder's level), and its text boxes covered the belt's end; both changed.
+
+No fault check: a scene's script has no test of its own; `PonderCatalogTest` and `BoundKeysInTextTest` read its row and its words (the second refused a line naming the Shift key).
+
+Known issues: none.
+
+## bigring-eight-chunks: the big ring scene waits for eight chunks (2026-11-27)
+Row `n1127d-bigring-eight-chunks` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
+known-issues sweep (`ki-sweep-1127c`).
+
+- **What was so:** `/void_reclaimer scene bigring` waited for six chunks each way (`SceneArrival.BIG_RING_RADIUS`), enough for
+  the ring's wall (81 blocks out) but not for its bounding box as it turns: 127 blocks out with a vessel docked, and Sable
+  unloads a ship whose box reaches a chunk that is not loaded. The scene's GameTest had found this and forced eight itself.
+- **Now:** `BIG_RING_RADIUS` is 8 (128 blocks), and the GameTest forces `SceneArrival.BIG_RING_RADIUS`, so the two cannot drift
+  apart. `SceneArrival.BIG_RING_BOX` (127) holds the measured number.
+- **Test:** `SceneArrivalTest.theBigRingWaitsForMoreChunksThanTheOthers` now asks that the chunks waited for reach past the box;
+  `RingSceneGameTests.theBigRingSceneIsAssembledWholeUnderTheRaisedCapAndTurnsAtItsOwnSpin` runs on the scene's own number.
+- **Known issue kept** (`docs/known-issues.md`): a player whose simulation distance is under eight chunks still loses the ring;
+  the line says what changed.
+
+Faults caught: 1 of 1 (`BIG_RING_RADIUS` back to 6: "the big ring's box at its widest (127 blocks out) reaches past the 6 chunks waited for: Sable unloads the ring as it turns").
+
+Not seen in a client: a debug scene's wait, a number; the scene's GameTest builds the ring with exactly the chunks the scene
+now waits for.
+
+## blocks-says-overstressed: debug blocks says when a kinetic block is stopped by overstress (2026-11-27)
+The owner's answer on row `n1127f-blocks-says-overstressed` of the Running Decisions page ("Build it: the line says overstressed, with stress of capacity"). In the replay a Mixer added to the plate line took its network to 352 of 230.4 SU and everything stopped, but `debug blocks` still printed "speed 32.0" for it: Create keeps the speed a block would turn at in its save while the network is overstressed.
+
+- `debug/BlocksReadout`: a line of a kinetic block whose network is overstressed (`KineticBlockEntity.isOverStressed`) ends "overstressed, 352 of 230.4 SU" in place of the speed, the two numbers read from the block's saved `Network` (`Stress`, `Capacity`). Every other line is as before.
+- Tests: `BlocksReadoutTest.anOverstressedBlockSaysSoWithItsStressOfItsCapacityInPlaceOfTheSpeedItSaved`; `PayloadLineGameTests.twoTrackersAreTooFewForTheHead` now reads the stopped machine's line too.
+- Docs: `docs/debug-commands.md`.
+
+Faults caught: 2 of 2 (the overstress check turned round: "debug blocks on the stopped machine: 238203 83 2 create:deployer [axis_along_first=true,facing=down] speed 16.0"; stress and capacity swapped in the line: "expected: <... overstressed, 352 of 230.4 SU>" in the unit test).
+
+Not seen in a client: a debug line. The GameTest reads it from a real stalled rig (two Solar Trackers under the payload line's head): "overstressed, 640 of 512 SU".
+
+Known issues: none new.
+
+## body-charging-shade: a body and a Helper Drone charge by the shade rule (2026-11-27)
+Row `n1127d-body-charging-shade` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"). It came from the
+known-issues sweep (`ki-sweep-1127c`).
+
+- **What was so:** `EnergyTicker.sunExposure`, which a body and a Helper Drone charge by, read the game's raw sky light. The game
+  takes one step off everything under a lone block at any height, so a ring block far overhead took a fifteenth of a body's
+  charge, while the trackers, the Solar Panel, the Greenhouse and the Backup Core had been let off that step since 2026-11-26.
+- **Now:** `Sunlight.litIn(level, cell)` gives the sky light of the cell a thing stands in, with the one step let off unless
+  something stands in the `sunShadeReach` (8) blocks straight above. `sunExposure` reads it. A block close above still costs a
+  fifteenth; a ship's hull overhead still shades fully (`Ships.hullOverhead`).
+- **Test:** `SolarTrackerGameTests.aBodysSunlightFollowsTheShadeRule`: open sky, a block 8 above (one fifteenth less), a lone
+  block 12 above (nothing less, though the game's light is 14).
+- **Docs:** `docs/design/machines-and-materials.md` ("Shade from a block overhead"), `docs/design/world-and-dust.md` (Charge).
+- `BackupCoreBlockEntity.skyLight` still reads raw sky light; only tests call it, so it is left alone.
+
+Faults caught: 1 of 1 (`sunExposure` put back on raw `getBrightness`: "a lone block 12 above left a body's sunlight at 9 of 10").
+
+Not seen in a client: the change is a server number with no new word or picture; the GameTest reads the same call a body and a
+drone charge by.
+
+## client-probe-tool: a read-only look inside the running test client (2026-11-27)
+The owner's "Build it" on row `n1127a-client-probe-tool`. Replay finding 69 (an addon's storm pushing a flying Mech) was found in the end by a hand-made Java agent attached to the running client; that agent is now a tool.
+
+- `tools/client-test/probe.sh read PATH...` prints values from the client's JVM: `mc` or `some.Class#staticMember`, then fields and no-argument methods joined by dots, private ones too.
+- `probe.sh watch PATH SECONDS [THREAD]` waits for the value to change and prints the client's main thread just before and just after, six times, then the frames seen most often around a change. This is what named the storm: the frame that writes a value nothing of ours writes.
+- `probe.sh threads` lists the JVM's threads.
+- `tools/client-test/probe/ClientProbe.java` is the agent and `Attach.java` loads it; the script compiles them once per version of the source into the temp folder and names the agent class after the source's hash, because a JVM keeps an agent class it has loaded.
+- `tools/test_client_probe.sh` runs all three modes against a small stand-in JVM (no game); `tools/verify.sh` runs it when the probe changes.
+- Listed in `docs/debug-commands.md` ("Scripts") and named in the `client-test` skill. Tools only: no game code.
+
+Client look: against the running test client (a copy of the save), `probe.sh threads` listed its threads, `probe.sh read mc.player.getDeltaMovement mc.player.tickCount` printed `(0.0, 0.0, 0.0)` and `137`, and `probe.sh watch mc.player.tickCount 2` printed each change (`264 -> 265`) with the render thread's stack before it and the most common frames at the end.
+
+Faults caught: 2 of 2, by the tool's own test (`tools/test_client_probe.sh`, 9 of 9 green before).
+
+Known issues: a method in a path is called on the probe's thread while the game runs, so a getter with a side effect is the caller's to avoid; the script says so.
+
+## close-1127: docs only: the stretch's close: shuffled orders run and one leak found, one idea filed as later, the answered archive trimmed, the notes folded (2026-11-27)
+The close of the solo stretch of 2026-11-27.
+
+- **The shuffle tool's first real runs** (`tools/gametest.sh --shuffle SEED`, `shuffled-batch-order`, 74e215d03), on main at 74e215d03, each a full suite on the usual world: the main suite with seeds 1127, 2, 3, 4, 5 and 7 passed (1,848 tests each), and the Aeronautics suite with seeds 1127 and 2 (219 each). **Seed 6 on the main suite fails one test, both times it was run:** `FarScreensGameTests.aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand`, "a placed machine did not join: FarScreens[rows=[], unread=[]]". The machine is placed and its row is missing; the test is in the default batch, so an earlier batch in that order leaves something that decides it. Not found in the time left: it is a line in `docs/known-issues.md` ("Tests and tools") with the command that shows it, and the next thing to look at. `main`'s own order passes, so no check of a branch is red by it.
+- **Filed as later** (`docs/approved-ideas.md`, "Later", UI and HUD): the Swarm's one-block outline hides near a deployed schematic (the owner's answer on row `n1127e-swarm-outline-near-schematic`).
+- **`docs/known-issues.md`:** the line on a string or list config option whose default changed now says the common config has none today, and that the client config's one list is skipped whole.
+- **`docs/history/running-decisions-answered.md`:** the Running Decisions page's older answered lines, moved word for word by `build.py trim`.
+- The page stands at no open row: the owner kept the lift gap of `release-lift-margin` (71720fc07; row `n1127g-release-lift-gap`, answered 17:31).
+
+Known issues: the far-screens test in shuffled order 6 (above); in `docs/known-issues.md`.
+
+## codex-belt-click: the Codex's Machines page says what a click on a belt does (2026-11-27)
+The owner's answer on row `n1127f-block-on-belt-rides` of the Running Decisions page ("Build it: the Codex's belt page says a click puts the stack on the belt and a sneak-click places the block"; I had recommended Later). In the replay 39 rock in the hand, clicked on a belt to set a block against it, all went onto the belt and rode off: Create's own rule, which nothing of ours said.
+
+- The Codex has no page for belts alone, so the line is on its Machines page (`codex.void_reclaimer.machines.text`), after the Basin's: "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off."
+- `ModLangProvider` and the generated `en_us.json`; `docs/design/machines-and-materials.md` ("Feeding Create's machines by hand", Belts too).
+
+Faults caught: 1 of 1 (datagen, "sneak-use" turned to "use" in the provider: "Caught: 1 files differ in src/generated", `en_us.json`).
+
+Seen in the client (`vrtest`, Diversified granted, `/vrphoto screen codex`, Systems, Machines, scrolled to the end; a 640 x 360 GUI): the sentence reads whole between the Basin's and the Solar Tracker's, six lines, nothing cut, and the page still ends inside its scroll.
+
+Known issues: none new.
+
+## debug-blocks-box: `debug blocks <from> <to>` lists every block in a box (2026-11-27)
+The owner's yes at the briefing of 2026-11-27. In the replay a hand-built rig could be read only one cell and one command at a time: 330 cells took four and a half minutes, and only block entities showed, so a Mixer was set on a rock nobody knew was there.
+
+- `debug/BlocksReadout`: `debug blocks <from> <to>` prints every block that is not air, in x, y, z order: place, id, state, and the saved `Speed` of a block entity that has one (every Create kinetic block). Reads only.
+- At most 32,768 cells; over 150 blocks it prints the count of each block, most first; an unloaded box is refused.
+- Tests: `BlocksReadoutTest` (the words), `BlocksReadoutGameTests` (a plain block, a log with its axis, a Create shaft with its speed, a block outside the box left out).
+- `docs/debug-commands.md`: the row.
+
+Client look: in a copy of the save, `/void_reclaimer debug blocks 1721 -281 -3748 1731 -276 -3744` listed the graphite line in one command: the belt's five blocks at -16, both Crushing Wheels at 16 and -16, the Press, the Andesite Belt Funnel with `shape=retracted`, the chest, and the plain rocks the old scan missed (a Basin, a Heater and a Deployer under the crusher among them).
+
+Faults caught: 2 of 2 (the saved speed not read: "the shaft with its state and its speed"; the sort taken out: the list's order).
+
+Known issues: none.
+
+## debug-outside-push: `debug flight` and the photo facts say what pushed a body from outside its flight step (2026-11-27)
+The owner's "Build it" on row `n1127a-debug-outside-push`. Replay finding 69 was an addon's storm adding speed to a flying Mech every tick; nothing of ours could say so, and it cost days.
+
+- `flight/OutsidePush`: `ThrusterFlight.travel` notes the speed it leaves the body with, and at the next step what the body carries in beyond that. Kept: the last step's push, a second of them (their sum is the speed gained in a second, with its way), and the largest single push of the last 10 s. A gap between steps (held, riding) starts it afresh; a measure older than 15 s is not shown.
+- `debug flight` ends with the line: "Pushed from outside the flight step: 0.20 b/s gained in the last step, 4.00 b/s over the last second toward -1.00 0.00 0.00; the largest single push in the last 10 s was 0.20 b/s, 3 steps ago", or "nothing in the last 10 s", or "not measured". The photo facts print it as `Client: pushed from outside ...`.
+- A body flies on its client, so the measure is the client's. It is kept by the player's id in a static map, so in singleplayer the server's `debug flight` reads the client's measure; a dedicated server says "not measured" and points at the photo facts. Debug only: nothing in the game reads it, and no packet was added.
+- Tests: `OutsidePushTest` (the words), `FlightReportGameTests` (two steps with nothing between read "nothing"; 0.05 b/tick added between two steps reads 1.00 b/s toward -x).
+- `docs/debug-commands.md`: the `debug flight` row.
+
+Client look: in a copy of `vrfirst6` (deleted after), a hovering Mech: `debug flight` ended "Pushed from outside the flight step: nothing in the last 10 s"; after a TNT blast three blocks off, "0.00 b/s gained in the last step, 11.63 b/s over the last second toward -0.83 0.56 0.00; the largest single push in the last 10 s was 11.63 b/s, 18 steps ago", and the photo facts printed the same after `Client: `.
+
+Faults caught: 2 of 2 (the measure at a step's start taken out: "a speed added between two steps: ... nothing in the last 10 s"; the note at a step's end taken out: "two steps with nothing between: ... not measured").
+
+Not tested: the largest push ageing out after 10 s; a dedicated server.
+
+Known issues: none.
+
+## flare-harm-test: a test holds a solar flare's harm on a Mech (2026-11-27)
+Row `n1127d-flare-harm-test` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
+known-issues sweep (`ki-sweep-1127c`). Test code only; the flare is unchanged.
+
+- `WeatherGameTests.aFlareTakesATwentiethOfAMechsHealthASecond` (in the cover test's batch, `weather_cover`: weather is the whole level's, and the two set and restore it within one tick each):
+  a preset Mech in the open, the shipped `solar_flare` set active by the level's weather state. Four seconds at full strength
+  take four twentieths of the body's health under its plating (4.0 of a Mech's 20.0), four seconds at half strength, the
+  weakest a flare comes, half that; and the flare still lasts 20 to 45 s. So the shortest weakest flare takes half a Mech's
+  health and the longest strongest more than all of it: the number is still the owner's to keep or change (idea
+  `n1123d-flare-harm`), and now a change to it, or to the weather code, shows.
+- A test player does not tick: the test ends its spawn protection first (`TestPlayers.endSpawnProtection`; without it the
+  flare took nothing) and ends the half second a hurt body is spared before each second's blow.
+- The known-issues line on the flare's harm no longer says that no test checks it.
+- **Found on the way: the suite depends on the order of its batches.** The test first had a batch of its own
+  (`weather_flare`). One more batch name changes the order every batch runs in, and in the new order two other tests failed,
+  twice in two verifies: `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` (a pig kicked on letting go) and
+  `DustGameTests.flyingThroughCloudCollectsItsKind` (a new player holding 67.5 Ice it never gathered). Both pass alone. What an
+  earlier batch leaves behind is not found; the flare test shares `weather_cover` instead, so the order on `main` is the old
+  one. The known-issues line has the numbers, and the dust test's message now says both of its.
+
+Faults caught: 1 of 1 (`BuiltinWeather.damage` taking twice the share: "four seconds of a full flare took 8.0 of a Mech's 20.0 health, not four twentieths (4.0)").
+
+Not seen in a client: test code only.
+
+Known issues: the suite depends on its batch order (in `docs/known-issues.md`).
+
+## gclick-reads-scale: the test client's GUI clicks count by the run directory's own scale (2026-11-27)
+A tool fix from the replay sitting of 2026-11-27 (stretch 11-27). Tools and a skill only.
+
+- `tools/client-test/quick.sh gclick`, `gsclick`, `ghover` and `gdrag` multiplied GUI coordinates by 3 whatever the game's
+  GUI scale was. The replay's run directory has `guiScale:2` (a 640 x 360 GUI, which `quick.sh gui` prints): two clicks
+  there landed a third too far out, on nothing, and the search text typed after them went into JEI's box. Nothing said so.
+- They now multiply by `guiScale` from `run/options.txt`, and by 3 when the file is missing or says auto (0), which is 3
+  in the 1280 x 720 window. `quick.sh hud` puts that same scale back when its sheet is done.
+- `tools/test_quick_gui.py` runs `gclick 100 50` beside a stand-in for `xt.py`: 200 100 at scale 2, 300 150 with no
+  options, auto, or 3.
+- The `client-test` skill says where the scale comes from.
+- Not covered: `quick.sh scale N` changes the running game's scale until it closes, and `gclick` goes on counting by the
+  file's.
+
+Faults caught: 1 of 1 (the scale fixed at 3 again: "'click 300 150' != 'click 200 100'").
+
+Not seen in a client: a tool; its test runs without the game.
+
+## hole-edge-log-once: a shell that cannot wake is logged once (2026-11-27)
+Row `n1127d-hole-edge-log-once` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
+known-issues sweep (`ki-sweep-1127c`).
+
+- **What was so:** `Links.onDeath` cancels a linked shell's death and queues a wake. When the wake fails (a home body that
+  cannot be read, on a broken save) the player stays in the shell, and inside a black hole's edge the edge kills it again the
+  next tick: "lost a shell and could not wake" was logged twenty times a second.
+- **Now:** `link/LostShellLog` remembers the shell each player was last warned about; the warning is logged once for a shell,
+  names the shell, and is logged again only after a wake, another shell or a restart.
+- **What it does not do:** the shell is still stuck inside the edge. The known-issues line stays, reworded.
+- **Test:** `LostShellLogTest` (three cases). No GameTest: the failing wake needs a broken save.
+
+Faults caught: 1 of 1 (`LostShellLog.first` answering true always: "the same shell was logged again on tick 0"; two tests failed).
+
+Not seen in a client: a server log line on a broken save only.
+
+## horse-landing-cover: a horse's, llama's or camel's landing is left to its fall, as any mob's (2026-11-27)
+From the known-issues sweep of 2026-11-27. A mob that lands is charged by vanilla for the fall, so the G-force of the stop is not charged on top: `GForceEntityHarm` hears `LivingFallEvent` and skips the instant harm for that tick and the next. Horses, donkeys, mules and camels (`AbstractHorse.causeFallDamage`) and llamas (their own) never reach the method that fires the event, so they paid twice. `mixin/HorseFallMixin` now calls the same cover at the head of both (checked against the 1.21.1 jar with `javap`: both are `causeFallDamage(float, float, DamageSource)`, and `Camel` has none of its own).
+
+- `flight/GForceEntityHarm.landed` (the event's body, shared); `mixin/HorseFallMixin`.
+- Test: `GForceGameTests.aHorsesLandingIsLeftToItsFallToo` (spot 499_600): a real horse, llama and camel, each landed through its own `causeFallDamage`.
+- Docs: `docs/design/plans.md`; the known-issues line keeps the two parts left (a steered mount, a mob landing on a Sable deck).
+
+Faults caught: 2 of 2 (the mixin off the list: "the tick a horse landed in hurt it by 13.25", the llama and the camel too; the mixin on `AbstractHorse` alone: "the tick a llama landed in hurt it by 13.25", so the llama's own target is needed).
+
+Not seen in a client: a server rule on mobs; the GameTest uses the real mobs and their real fall.
+
+Known issues: none new.
+
+## hull-shade-past-world-blocks: a hull over a glass roof shades what is under the glass (2026-11-27)
+From the known-issues sweep of 2026-11-27 ("Sunlight: the ray stops at the first block"). A Solar Panel, Solar Tracker, Greenhouse, Backup Core or body under a block of the world's own (a glass roof) kept its full sunlight with a ship's solid hull parked over the roof: the look for a hull (`Ships.hullOverhead`) stopped at the glass. Now a world block is not the end: the look goes on from its top, past up to eight of them, and a ship's occluding block above shades as it does over open space. A ship's own block still ends the look, as before. Nothing saved, nothing sent; the owner's answer of 2026-11-08 (a ship overhead shades) already covers it.
+
+- `ship/Ships.hullOverhead`: the loop. Cost: one more ray only where a world block stands overhead.
+- Test: `StationGameTests.aShipOverAGlassRoofStillShadesAPanel` (aero, spot 282_000): a panel under a pane of world glass reads light, and 0 once a stone ship stands over the glass, the world's sky light still open.
+- Docs: `docs/design/machines-and-materials.md` ("Shade from a ship"); the known-issues line rewritten to what is left.
+
+Faults caught: 2 of 2 (one pass only: "sees light 10 (10 before the ship)"; a ship's block never shades: both shade tests fail).
+
+Not seen in a client: a server rule read by machines; the two GameTests place real blocks and a real ship.
+
+Known issues: a ship's own glass under its own solid deck still ends the look (in `docs/known-issues.md`).
+
+## ki-docs-1127d: the thruster watch closed, four Later ideas filed (2026-11-27)
+Docs only. The owner's answers of 2026-11-27 (about 13:00) on the Running Decisions page.
+
+- **Row `n1127d-close-thruster-watch` ("Close the watch"):** the known-issues line that kept watch on the Aeronautics thruster
+  tests (`aChemicalThrusterPushesItsShip`, `anIonThrusterPushesItsShip`) is deleted: fourteen full CIs in a row were green
+  since the flaky run of 2026-11-23. The tests still write the thruster's state into a failure, so a new failure opens it
+  again with its log.
+- **Four ideas answered Later, now on `docs/approved-ideas.md` under "Later":** `n1127d-photo-fields-pose`,
+  `n1127d-debug-held-outside-push` (Debug tools), `n1127d-client-config-snapshot` (Workflow and tools),
+  `n1127c-heater-asks-by-recipe` (Drones and machines).
+- **Two known-issues lines made current,** from the read-only sweep agent of 2026-11-27 (read, not run): the G-force line on a
+  moved ship is wider than a `/tp` (the jump drive and `debug shipjump` too); `Ghosts.of`'s readers are few in practice.
+
+Not seen in a client: docs only.
+
+**The full CI's reset rides along:** `tools/ci-local.sh` ran green on `3025e1f10` (the Omen, 1183 s, 2026-11-27 12:57), which
+covers the twelve game-code merges counted since `ec7900288`. `HANDOFF.md`'s count goes to 3, the three game-code merges since that run (`body-charging-shade`, `bigring-eight-chunks`, `hole-edge-log-once`), and `docs/testing.md`'s record
+gains the run.
+
+## ki-sweep-1127a: known issues rechecked, Replicator and tools, Machines and materials, UI and HUD (2026-11-27)
+Docs only. The 24 lines of three areas of `docs/known-issues.md` read against the code, the replay log and the answered rows.
+
+- Corrected: the Tractor Beam line said the replay's lost Deployer (finding 63) was still unexplained; it was explained and fixed on 2026-11-26 (`baa12588b`).
+- Corrected: the Harvester's hanging drops line now says what has changed since (drops hang at rest, PACK FULL shows) and that the owner answered its idea Later.
+- Marked accepted: the arrival line over the red FALLING line (the owner's Keep on `n1123o-engage-title`).
+- Still so, by a grep of the code: the Replicator's 300 ms cancel gap, the Empty Schematic's placeholder price, the Probe Launcher's 59-pixel aim boxes, the Storage Link Cable not waterloggable.
+
+Not seen in a client: docs only.
+
+Known issues: none new.
+
+## ki-sweep-1127c: the rest of the known issues rechecked, twelve lines brought up to date (2026-11-27)
+Docs only. The second half of the stretch's sweep of `docs/known-issues.md`: every line of "World, flight and dust", "Held bodies", "Body", "Ships and stations", "Remote control", "Black holes", "Block wear", "CC", "Earth", "Extension points", "Tests and tools" and "Still to look at in a running game" read against the code at 351b66b3d by four read-only agents, each line's cited classes checked for commits since the recheck of 2026-11-23. About 150 lines: all but the ones below still stand as written, and none had been fixed without its line going.
+
+- **Brought up to date:** the two pocket lines (the owner's answer was the hint, built 8a2f6e9d0: `client/hold/BoxedIn`; the trap itself is unchanged); the far rock's kind (the Rock and ore page and the echo's dust name came since); the two sneaking uses out of a flying body's reach (the calls named rightly; the owner's Later); the warm server's reset list (`FarRocksGameTests` joined); the stale-config list (`heater.fuelTicks`); the art page (its ticked-row commands do run in node since f3d3f2ea5).
+- **Names put right:** `FlightAttitude.rollToward`; `RockJoints.isRock` and `AsteroidTugBlockEntity.ROCK_NAME`; the Anchor's `holds()`; "about seventy" static collections.
+- **Gone:** "A survival run with nothing stood in by command" (Still to look at): the vrfirst6 replay was played from a fresh spawn to the Starship milestone with nothing given or set by command (playtest-first-hours, replay-1125b to replay-1125d).
+- **Fixed in its own PR:** the hull over a glass roof (`hull-shade-past-world-blocks`).
+- **Small fixes the agents named, not built here** (each its own PR if taken): the scanner's cloud lookup once a tick (`PerTick`); a held stalactite that falls when a generator lights; landing cover for horses, llamas and camels; `AsteroidTugBench`'s settings put back in an `@AfterBatch`; a test that a worn vessel taken apart keeps its wear; an enum default in the stale-config snapshot; `/vrphoto scale` saying the scale it got; the in-a-block screen for a held body's own eyes; the held view's roll after the orbit camera's turn.
+
+Not seen in a client: docs only.
+
+Known issues: none new.
+
+## mag-clamp-held-aboard-test: a second clamp leaves a ship its own ship holds alone (2026-11-27)
+Test code only. From the read-only sweep agent of 2026-11-27 (its candidate 2), on the known-issues line "Mag Clamp: no
+GameTest flies a Helm ... or the held-aboard skip". No owner decision in it.
+
+- `MagClampGameTests.aSecondClampLeavesAShipItsOwnShipHoldsAlone` (batch `mag_clamp`): a ship with two clamps facing east, and
+  another ship against the first clamp's face that reaches round to one empty cell past the second's. The first locks; the
+  second, turned on and charged, says "nothing there", does not pull and keeps all its energy (`MagClampPull.heldAboard`).
+- The known-issues line keeps what is still untested (a Helm against a pull, an Anchor-held station's pull, two clamps on one
+  pair) and names the new test.
+
+Faults caught: 1 of 1 (the held-aboard branch of `MagClampBlockEntity.reachOut` switched off: "the second clamp did not leave the held ship alone: PULLING, pulling true, energy 3800 of 4000").
+
+Not seen in a client: test code only.
+
+## no-wind-in-space: the addon's wind turbines find no wind in deep space (2026-11-27)
+The owner's answer on row `n1127a-wind-turbines-in-space` ("No wind for the addon's turbines in deep space"). Create: Advanced Electricity's wind turbines worked out a wind from the game time, their height and the free air round the rotor, in any dimension, so a turbine in deep space made power from air that is not there.
+
+- `StormInSpace.wind(level)`: everywhere but deep space. `mixin/WindInSpaceMixin` asks it before a turbine's once-a-second sum: in deep space the wind is set to none (a turbine that had some tells its clients once, as the addon does) and the sum is skipped. What a turbine makes follows from its wind alone, so it makes nothing and its rotor stands.
+- Ruined Earth and every other dimension keep the addon's own sum.
+- Tests: `SpaceGameTests.theAddonsTurbinesFindNoWindInDeepSpace` (two real turbines, one in the overworld that must find wind, one in deep space that must find none); `StormInSpaceTest.theAddonsTurbineStillWorksItsWindOutInOnePlace` (the hooked method and fields are still in the addon's class, and the mixin is in the common list).
+- `docs/design/world-and-dust.md`: the rule, beside the storm's.
+
+Client look: in a copy of the save, a small wind turbine set in deep space read `Wind: 0.0f, Energy: 0` three seconds on; the same block set in the overworld at y 200 read `Wind: 0.6491905f, Energy: 500`.
+
+Faults caught: 2 of 2 (the rule answering "wind everywhere": "a turbine in deep space found wind 0.9511346"; the mixin off the list: the same, 0.9449895).
+
+Known issues: a turbine in deep space says nothing about why it stands still (the addon's own goggles text is not ours).
+
+## photo-scale-says-got: /vrphoto scale says the GUI scale the game took (2026-11-27)
+From the known-issues sweep of 2026-11-27. A debug command only. `/vrphoto scale 4` (and `quick.sh scale 4`) did nothing at 1280 x 720 and said nothing: the game takes the biggest scale at which the GUI is still 320 by 240, which is 3 there. Now the command says in chat and the log what the game took once the window has resized: `GUI scale 3`, `GUI scale auto: 3 at 1280 x 720`, or `GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3`.
+
+- `client/camera/PhotoState.scaleWords` (pure); `client/camera/PhotoScript` says it.
+- Test: `PhotoStateTest.theScaleCommandSaysTheScaleTheGameTook`.
+- Docs: `docs/debug-commands.md`; the known-issues line keeps only what is left (JEI's item list stays where it was until the screen reopens).
+
+Faults caught: 1 of 1 (the words never name the scale asked for: "expected: <GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3> but was: <GUI scale 3>").
+
+Client look: in the test client at 1280 x 720, `quick.sh scale 4`, `0`, `2` and `3` logged "Photo: GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3", "GUI scale auto: 3 at 1280 x 720", "GUI scale 2" and "GUI scale 3".
+
+Known issues: none new.
+
+## release-lift-margin: a body lifted clear of a deck when let go gets a real gap, not a hair's (2026-11-27)
+The cause, on our side, of `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` failing in some loaded runs (the known issue of flare-harm-test, 2026-11-27). A default taken alone during the solo stretch: row `n1127g-release-lift-gap` of the Running Decisions page.
+
+- **What was seen:** with a trace in the test (the deck's pose and speeds, the pig's place, each tick), a failing run and a passing run are the same to the last digit at the release and the tick after; only the pig ends 0.078 to 0.084 blocks higher, standing on the deck. The failing tick took 3.8 ms where the others take 1.2. `Holds.liftClear` stopped at the first 0.02 step that clears, which left the pig's box 0.015 blocks from the deck's plane, and the deck's spin and drift both lie in that plane. What Sable does with a body that near a moving deck was not read (its source is not ours to read); from our side, a hair's clearance is where the two runs part.
+- **The change:** `Holds.LIFT_GAP` (0.1): a body lifted clear is lifted that much further, where its box at that height is still clear of the ship, so a low ceiling is never hit; where it is not, the lift is as before. A body that needed no lift gets none.
+- **Shown:** without the gap 2 of 3 loaded tries failed (both suites side by side on fresh worlds, eight busy loops beside them, a test added in a batch `weather_flare` so that `held_lift` runs 91st: `tools/gametest.sh main` and `tools/gametest.sh aero` at once after deleting `run/world` and `run-aero/world`); with a 0.1 lift on top, five loaded tries in a row passed (all 1,847 tests of the main suite each time). The loop ran the plain form (0.1 always); what ships adds only the check for room, which on the test's open deck comes to the same lift.
+- Tests: `aStandingBodyLetGoIsLiftedClearNotKicked` now asks for a lift of at least 0.3 (the first clear step, 0.24, and the gap), so the gap is held by a test; the flake itself needs two suites side by side under load, which no single test makes.
+
+Faults caught: 1 of 1 (`LIFT_GAP` set to 0: "it was not lifted clear with a gap to the deck, or lifted too far: lifted 0.240, speed 0.0272, went 0.0272, 0.0000 off"; with the gap the test logs "lifted 0.340").
+
+Not seen in a client: 0.1 blocks more lift at the moment a tilted deck lets a standing body go.
+
+Known issues: the gap is shown by loaded runs, not explained (what Sable does there was not read), and under a ceiling too low for it the lift is as before; the line in `docs/known-issues.md` is rewritten to say so.
+
+## Replay vrfirst6: Carbon Paste hands free by the belt line, plates by three clicks, and the replay's first death (2026-11-27, `replay-1127`)
+Docs only. The stretch's plate leg, capped at 2.5 hours by the owner; it took 50 minutes over three sittings (11:05 to 11:54). The log is in the Omen's `run/p19-notes.md` ("11:05 on", "11:24 to 11:34", "11:36 to 11:50").
+
+- **Paste is hands free.** The graphite line's belt, one block longer and reversed, ends at the Basin under the Mechanical Mixer (a Basin in the cell past a belt's end takes what the belt carries: `aBasinPastABeltsEndTakesTheItem`, and seen in play). Four Raw Ice Shards and eight Carbon Flakes thrown into the Crushing Wheels came into the Basin as Crushed Cryo-Ice and Fine Carbon Powder within 12 s each; with the Heater fuelled (one click), 1,000 mB Water stood 16 s later and 8 Carbon Paste 47 s after the fuel. No click between the throw and the paste. From dust: 8 Ice and 18 Carbon for 8 paste, about 2.5 minutes.
+- **Plates by three clicks.** With the belt running west the press that stands on it presses whatever is put on east of it, and the Basin at the belt's end is the catch: the paste taken out of the Basin with an empty hand, clicked onto the belt past the press, and 8 Carbon Composite Plate taken out of the Basin 80 s later.
+- **A hands-free plate is not built.** The Basin gives its output only to a Depot or belt one below and beside it; the Heater is under it, the west Solar Tracker has 6.4 SU to spare and the crusher's none. It wants a second belt under the Basin's side, a press over it and a tracker of its own (andesite; the plan is in the log).
+- **The replay's first death, and a restore that is not play.** My flight script, asked to go 0.6 blocks down over the wheels, flew the Mech 3 blocks down into their gap: "Dev was processed by Crushing Wheels". I kept that save (`run/vrfirst6-death-1127`), put the live save back to its backup of 11:03 and built the lost steps again in ten minutes. Row `n1127c-replay-death-restored` asks whether the recovery is to be played.
+- **The throw.** Two throws from 4 blocks over the gap landed on a wheel's top and lay there; from 2.5 blocks over the wheels, half a block off the gap's middle and looking down into it, both stacks went in (as the note of 11-24 has it).
+- **The Heater's fuel.** It burnt four flakes in a row after the water was made: a Basin "with something in it" asks for heat, and this one kept 125 mB Water and then held the plates. As built (`n1125b-heater-idle-burn`); row `n1127c-heater-asks-by-recipe` has the idea.
+- **A check, not play (by command):** `debug blocks` and `data get` reads of the rig; the belt item moved to a hand key by command, which once overwrote a press just drawn in (one press given back by command).
+- **What stands in vrfirst6:** Mixer 1723 -277 -3746, Basin 1723 -279 -3746 (125 mB Water), belt 1724..1729 running west, cogs at 1729 -279 -3747 and 1729 -278 -3747 (the upper one off and one back at 1728 -279 -3747 gives the graphite line back); 8 plates in the pack.
+
+Not seen in a client: docs only; everything above was seen in play in the test client.
+
+## Known issues
+- A Heater under a Basin that keeps a rest of fluid, or that catches a belt's items, burns its whole fuel stack with nothing to heat: any content in the Basin asks for heat (replay 2026-11-27; row `n1127c-heater-asks-by-recipe`).
+- Nothing of ours says that Crushing Wheels kill a body that drifts into their gap (Create's rule; the replay's first death, 2026-11-27).
+
+## scanner-cloud-once-a-tick: the scanner outlines look up the clouds once a tick, not every frame (2026-11-27)
+From the known-issues sweep of 2026-11-27. Client only. `CloudScannerRenderer` asked `DustField.cloudsAround` for the clouds within 512 blocks on every frame (up to 27 cells of seeded lookups and a new list each time); only the shapes were cached. Now the list is held for the client tick through `client/hud/PerTick`, keyed by the field (a new world or seed makes a new field), looked up 64 blocks wider than the range so a body moving between ticks loses nothing, and each frame still keeps the clouds whose edge is within 512 blocks of the camera. What is drawn is the same.
+
+- `client/render/CloudScannerRenderer`: `AROUND`, `TICK_MARGIN`.
+- Docs: `docs/design/world-and-dust.md`; the known-issues line is deleted (fixed).
+- No new test: `PerTickTest` holds the cache's rule, and the renderer has no logic of its own to fault beyond it.
+
+Client look: in the test client, a Mech with a Dust Sensor 108 blocks outside a Carbon cloud (radius 371) at 21821 33 20221: the cloud's wire mesh and faint shell draw as before, whole and steady (`scanner-tick.png`).
+
+Known issues: none.
+
+## short-jump-held-test: test only: a pig held on a deck comes through a short jump unhurt (2026-11-27)
+Test only, after `short-jump-no-g-force` (1358263d1), whose GameTest had a loose pig and a seated pilot but nothing held on the deck by a Gravity Generator.
+
+- `ShipJumpGameTests.aShortJumpIsNoGForceForAPigHeldOnTheDeck` (spot 575_000): a held pig, `debug shipjump` by 10 blocks; it lives with its health, stays held and its meter reads nothing of the jump (1.0 g, its standing weight, before and after).
+- So all three ways of being aboard are held: loose, seated, held.
+
+Faults caught: 1 of 2 (the call out of the debug jump: "the short jump hurt the held pig, or its meter read it: pig alive false, health 0.0 of 10.0, read 125.0 g", so a held pig died of a 10-block jump before the fix too. Not caught, as in the first PR: `CARRIED_TICKS` 0, since the held pig was also moved by the next tick; the three ticks stay a margin only the unit test holds.)
+
+Seen in a client, for the fix itself (main 1358263d1, `vrtest`, survival): `scene ship`, `debug sit`, `debug shipjump by 0 0 10`: `debug gforce` read "Peak 0.00 g" for the seated player after the jump, and `debug gforce ship` "peak reading 0.00 g" for the vessel.
+
+Known issues: none new.
+
+## short-jump-no-g-force: a vessel's short jump is no G-force for those aboard (2026-11-27)
+From the known-issues sweep of 2026-11-27, and row `n1127e-short-jump-g-force` of the Running Decisions page, which was read from the code and not seen. A probe GameTest showed it: a jump drive's jump of 10 blocks killed the pig floating in the hull (125 g; a mob's limit is 30) and the seated pilot's meter read 125 g, by the drive and by `debug shipjump` alike. A move of over 16 blocks a tick is taken for a teleport, a shorter one read as flight, and a jump fires no teleport event for what it carries. Built alone as a fix of a death by a bug, the owner away; the row stays open for the rest (a shortest jump is still the owner's call), and reverting this is one PR.
+
+- `flight/GForceMeter.carried(level, box)`: everything in the hull's box that feels G-force has its track started again at every step for three ticks (`GForceTrack.carried`), since one seated or held aboard is may be carried a tick or two after the vessel itself is moved (in the GameTest it came by the next tick; the three ticks are a margin). Called by `ship/jump/Jumps.jump` and `debug/ShipJump.jump` before they move the vessel.
+- The cost: a real jolt in the three ticks after a jump reads nothing for those aboard.
+- Not saved (the track is a plain attachment), nothing sent to a client.
+- Tests: `JumpGoGameTests.aShortJumpIsNoGForceForThoseAboard` (spot 571_000: the drive's jump of 10 blocks, then the debug jump of 10 more, a loose pig and a seated pilot); `GForceTrackTest.whatAJumpCarriesReadsNothingWhicheverTickTheMoveComesIn`, `aMovePastWhatAJumpCarriesReadsAgain`.
+- Docs: `docs/design/plans.md` (G-force, "Built so far"); the known-issues line is narrowed to a `/tp` of a ship.
+
+Faults caught: 3 of 4 (the call out of the drive's jump: "the drive's short jump hurt the loose pig, or its meter read it ... pig alive false health 0.0 of 10.0"; out of the debug jump: "the seated pilot's meter read the debug jump"; the three ticks cut to the jump's own: "a 10-block move 2 ticks after the jump read as flight at tick 7 ==> expected: <0.0> but was: <125.0>" in the unit test. Not caught, and left so: `CARRIED_TICKS` 0 passed the GameTest, since there the move reached the pig and the seated pilot by the next tick and the one reset at the jump was enough; the three ticks are a margin for a later carry that only the unit test holds.)
+
+Not seen in a client: a server rule; the GameTest runs the real drive, the real debug jump and a real pig. A real player's body at a Helm was not flown through it: the test's pilot read 125 g before and nothing after, and its body is harmed by the same reading.
+
+Known issues: the line on a moved ship is narrowed, not closed (a `/tp` of a ship).
+
+## shuffled-batch-order: a tool that runs the GameTests in a seeded, shuffled batch order (2026-11-27)
+The owner's answer on row `n1127e-shuffled-batch-order` of the Running Decisions page ("Build it: a seeded shuffle, run by hand"). Vanilla keeps a run's batches in a hash map, so their order depends only on their names; a test that leaves something behind for a later batch shows only when a new batch name happens to reorder the suite, as one did on 2026-11-27 (the turtle test's spilt dust).
+
+- `tools/gametest.sh --shuffle SEED main|aero [filter]` (`--shuffle new` picks a seed; `VR_SHUFFLE`; `-PgametestShuffle=SEED` on both Gradle tasks). The seed is printed with the result and logged (`VR_SHUFFLE seed N: ... first [...]`).
+- `gametest/GameTestShuffle` (pure: sorted by name, then shuffled by the seed, so the same seed gives the same order while the set of batches is the same) and `mixin/GameTestShuffleMixin` (the return of vanilla's `GameTestBatchFactory.fromTestFunction`, checked against the 1.21.1 jar with `javap`). Without the property nothing changes.
+- Run by hand, as the owner chose: no branch check and not the full CI.
+- Tests: `GameTestShuffleTest` (three).
+- Docs: `docs/debug-commands.md`, the `gametest` skill.
+
+Faults caught: 2 of 2 (the sort by name dropped: "the same seed gave another order for the same batches"; the seed ignored: "expected: not equal but was: <[batch_39:0, batch_31:0, ..." in `anotherSeedGivesAnotherOrderAndNeitherIsTheSortedOne`). The mixin itself is held by no test: it was seen run.
+
+Seen run: `tools/gametest.sh --shuffle 7 main Jump` twice logged "VR_SHUFFLE seed 7: 9 batches, first [mag_boots:0, held_jump_nudge:0, held_knock:0, defaultBatch:0, black_hole_pull:0]" both times, and the runner's "Running test batch" lines came in that order; seed 8 gave "first [held_walk:0, jump_check:0, held_knock:0, black_hole_pull:0, held_jump_nudge:0]". All 25 tests passed each time; a run without the option logged no `VR_SHUFFLE` line. The line is logged twice a run (vanilla makes its batches twice), with the same order.
+
+Known issues: none new.
+
+## stalactite-falls-under-gravity: a held stalactite falls when a Gravity Generator lights under it (2026-11-27)
+From the known-issues sweep of 2026-11-27. A stalactite whose roof went in zero gravity stayed hanging (`PointedDripstoneMixin`, 2026-11-19), and stayed even once a Gravity Generator lit under it: `HeldFalling` kept only falling blocks. Now the mixin notes the stalactite it holds, and the sweep after a generator changes gives a roofless stalactite its tick back where the spot is no longer zero-G, as it does sand. One that hangs from something again is forgotten, not ticked (its tick would drop it whatever holds it). In memory only, as before; nothing saved or sent.
+
+- `mixin/PointedDripstoneMixin`: `HeldFalling.hold`. `space/HeldFalling.sweep`: `falls` (a `FallingBlock`, or a tip-down pointed dripstone that cannot survive).
+- Test: `GravityGameTests.aHeldStalactiteFallsWhenAGeneratorLightsUnderIt` (spot 293_800, batch `gravity_holding_off`): three stalactites; the roofless one is held and noted, and falls once the field lights; one hanging from its roof stays; a held one whose roof was put back stays.
+- Docs: `docs/design/world-and-dust.md`; the known-issues line is deleted (fixed).
+
+Faults caught: 3 of 3 (the mixin does not note it: "the held stalactite was not noted"; the sweep takes only supported ones: "did not fall once the field lit"; the sweep ticks any tip-down one: "the held stalactite whose roof was put back fell"; the last was missed by the test's first version, which had no put-back case).
+
+Not seen in a client: a server rule on blocks; the GameTest uses real blocks and a real generator.
+
+Known issues: none.
+
+## stale-config-enum-default: a named-choice option's default is in the stale-config snapshot (2026-11-27)
+From the known-issues sweep of 2026-11-27. `ConfigStale` warned of a number or a yes-or-no an old config file kept from an old default, and `ConfigStaleTest`'s snapshot held those two kinds; an option that is one of a fixed set of names (an enum; `link.shellPrices` is the only one) was on no list. Now `ConfigStale.changedEnums` (empty today) is read at load and reload like the other two, the snapshot holds `link.shellPrices=PARTS`, and the test names the `ChangedEnum` entry to add when such a default changes.
+
+- `ConfigStale`: `ChangedEnum`, `changedEnums`, a `warning` for names.
+- Tests: `ConfigStaleTest.aNamedChoiceIsHeldInTheSnapshotAndAChangedOneAsksForItsEntry`, `aNamedChoiceLeftAtItsOldDefaultIsNamedWithTheNewOne`; the snapshot walk takes enum defaults.
+- Docs: the known-issues line now covers only a string or list option.
+
+Faults caught: 2 of 2 (the warning for a name no longer skips a default changed back: `aNamedChoiceLeftAtItsOldDefaultIsNamedWithTheNewOne`; the snapshot loses its `link.shellPrices` line: "link.shellPrices is not in config_defaults.txt: add the line link.shellPrices=PARTS").
+
+Not seen in a client: a log warning and a unit test; nothing a player sees changes while no enum default has changed.
+
+Known issues: none new.
+
+## statics-nested-fields: the warm-statics scan sees nested classes too (2026-11-27)
+Test code only. From the read-only sweep agent of 2026-11-27 (its candidate 4); no owner decision in it.
+
+- **What was so:** `GameTestStaticsTest` finds a GameTest class's `static` fields that are not `final` (a warm GameTest
+  server keeps them set between runs). Its pattern matched fields four spaces in only, so a nested class's field was never seen.
+- **Now:** the pattern takes any multiple of four spaces. No such field stands today, so the list (`KNOWN`) is unchanged. The
+  fixture has a nested class and one inside it; the javadoc's count of `static final` collections is the real one.
+
+Faults caught: 1 of 1 (the pattern back to four spaces only: "expected: <[before, flag, at, deeper, deepest]> but was: <[before, flag, at]>", two tests).
+
+Not seen in a client: test code only.
+
+## tug-bench-restores: the tug bench puts its settings back after its batch, and a unit test holds every such batch to a hook (2026-11-27)
+From the known-issues sweep of 2026-11-27. Test code only. `AsteroidTugBench.bigRockTowBench` set the tug's cap to 100,000 blocks and the sweep's settings, and put them back only at its own end: a bench that failed half way left them for the rest of the run. Its batch `bench_tug` now has an `@AfterBatch` hook (the cap back to its default, `ShipSpeedLimitGameTests.sweepRestore`). The known-issues line said every batch calling `sweepSetup` or `ShipCrashGameTests.setup` had such a hook, "read by a script over the sources"; that script is now a unit test, which found this one.
+
+- `gametest/AsteroidTugBench`: `afterBench`.
+- Test: `GameTestStaticsTest.everyBatchThatSetsTheSweepsConfigHasAHookAfterIt` (31 batches today) and `theScanFindsTheBatchesThatSetAndTheOnesWithAHook`.
+- Docs: the known-issues line names the test.
+
+Faults caught: 1 of 1 (the bench loses its `@AfterBatch`: "a test that sets the sweep's or the crash tests' config and fails leaves it set for the rest of the run", naming `AsteroidTugBench: bench_tug`).
+
+Not seen in a client: test code only.
+
+Known issues: none.
+
+## turtle-tank-spill-tidy: the turtle test takes its spilt dust with it (2026-11-27)
+One of the two tests that failed in another batch order (`docs/progress/flare-harm-test.md`), found by reading. Test code only.
+
+- **What leaked.** `CCDustCollectorTurtleGameTests.aTurtleWithTheCloudCollectorScoopsTheCloudIntoTheTankItFaces` fills the
+  Dust Tank in front of its turtle to the brim with the cloud's kind and then removes its blocks. A removed Dust Tank lets its
+  dust out as a puff (`DustSpills`), which a body gathers 100 times as fast as a cloud's. The test stands in the cloud nearest
+  the origin, on the line east from its centre, and `DustGameTests` flies its players east from that same centre: in an order
+  where batch `cc_dust_collector_turtle` runs before the default batch, `flyingThroughCloudCollectsItsKind`'s new player came
+  out holding 67.5 Ice more than it had gathered. On `main` the turtle's batch runs after the default one, so it never showed.
+- **The fix.** The test forgets the puffs where its two tanks stood (`DustSpills.forget`) and fails if one is still there.
+- **Seen to hold:** with a batch `weather_flare` added on a scratch branch, to get the failing order back, the whole main suite
+  passed (1846 tests), the turtle's batch 148th and the default batch 284th.
+- **The other test, `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked`, is not a leak and is not fixed.** No batch
+  runs before it only in the failing order. It passed in that order alone, on an old world and on a fresh one, and failed again
+  only with the Aeronautics suite running beside it, as a verify runs them. Diagnostic lines in that run: the
+  tick after the pig is let go it has moved sideways exactly as it should and 0.084 up, and stands; no field pulls it, nothing
+  holds it. So the deck meets it again and it steps up. Why only then is not found (time-boxed). The test's message now says
+  how much of the kick was up and whether the body stands, and the known-issues line has the way to see it again.
+
+Faults caught: 1 of 1 (the two `DustSpills.forget` calls taken out: "the broken tanks' dust was left in the cloud").
+
+Not seen in a client: test code only.
+
+Known issues: the pig test's failure in one order under load is not explained (in `docs/known-issues.md`, reworded).
+
+## worn-station-set-down: test only: a worn block set down with its station keeps its wear (2026-11-27)
+From the known-issues sweep of 2026-11-27. Test only. Wear lives in a block's state, and tests held it from the world into a vessel (`aVesselBuiltFromAWornBlockKeepsItsWear`) and over a restart (`aWornVesselOutlivesARestart`); the way back out of a vessel was not tested. Now it is: a damaged gondola hull built into a station is damaged aboard and still damaged in the world once the station is set down. It passed first time, so there was no bug to fix.
+
+- Test: `StationGameTests.aWornBlockSetDownWithItsStationKeepsItsWear` (aero, spot 284_000).
+- Docs: the known-issues line is deleted (both halves are tested now).
+
+Faults caught: 1 of 1 (the hull set whole, so the test reads the stage it claims to: "aboard, the damaged hull is [0]"). The set-down itself is Simulated's call, so there is no code of ours to fault there.
+
+Not seen in a client: test only.
 
 Known issues: none.
 
