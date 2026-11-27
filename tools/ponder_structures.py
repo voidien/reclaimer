@@ -253,6 +253,16 @@ STRUCTURES = {
                        + [((x, 4, 6), pipe('west', 'east', 'north') if x in (3, 8) else pipe('west', 'north') if x == 13 else pipe('west', 'east'))
                           for x in range(2, 14)]
                        + [((x, 4, 5), pipe('south', 'down')) for x in (3, 8, 13)]),
+    # A belt's end, three ways (the replay of 2026-11-27, findings 78 and 81; the owner's answer of that day, row n1127a-belt-end-catch;
+    # BeltEndCatchGameTests runs each for real, built in code). A three-block belt running east from a motor behind its start. The scene
+    # first shows the chest past the end (3, 1, 2), then sets a funnel there with the second chest (4, 1, 2) behind it, then hides both
+    # and shows the catch that works: a funnel over the belt's last block, mouth back along the belt, on a chest one block up past the end
+    # (shape retracted, as the game sets it there: the replay's own funnel reads so).
+    'belt_end': {(0, 1, 3): MOTOR_NORTH, (0, 1, 2): belt('start'), (1, 1, 2): belt('middle'), (2, 1, 2): belt('end'),
+                 (3, 1, 2): CHEST, (4, 1, 2): CHEST,
+                 (2, 2, 2): {'Name': 'create:andesite_belt_funnel',
+                             'Properties': {'facing': 'west', 'powered': 'false', 'shape': 'retracted', 'waterlogged': 'false'}},
+                 (3, 2, 2): CHEST},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

@@ -2138,6 +2138,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.launch_power.text_2", "A Launch Controller winds up only from 64 RPM, and asks 32 SU for each RPM: 2,048 SU at 64 RPM, all of one Mk II. Straight on the Mk II's shaft it would turn at 32 and wind up nothing");
         add("void_reclaimer.ponder.launch_power.text_3", "So the turn is geared up. A Large Cogwheel goes on the tracker's shaft, and turns with it");
         add("void_reclaimer.ponder.launch_power.text_4", "A small Cogwheel meshed with it diagonally, one up and one across, turns twice as fast the other way, on the controller's back: 64 RPM, and the controller winds up");
+        add("void_reclaimer.ponder.belt_end.header", "Catching What a Belt Carries");
+        add("void_reclaimer.ponder.belt_end.text_1", "Nothing falls in zero-G, so a chest past a belt's end catches nothing: what the belt carries leaves its end and hangs loose");
+        add("void_reclaimer.ponder.belt_end.text_2", "A funnel in the cell past the end, its mouth to the belt, takes nothing either: the item waits on the belt's end and holds back all that comes after it");
+        add("void_reclaimer.ponder.belt_end.text_3", "What works is a funnel over the belt's last block, its mouth back along the belt, on a chest one block up past the end. All the belt carries goes into the chest");
+        add("void_reclaimer.ponder.belt_end.text_4", "A click on a chest opens it, so sneak-use the funnel on the chest's face over the belt. In flight the sneak key is also thrust down, and it sets the block all the same");
         add("void_reclaimer.ponder.payload_line.header", "Making Swarm Satellite Payloads on One Belt");
         add("void_reclaimer.ponder.payload_line.text_1", "One belt makes a Swarm Satellite Payload from a Micro-Alloy Sheet with no hand on it: a machine for each step of both recipes, in order");
         add("void_reclaimer.ponder.payload_line.text_2", "First the Zero-G Precision Frame: a Deployer with Graphite, a Deployer with a Micro-Alloy Sheet and a Press, twice over");
