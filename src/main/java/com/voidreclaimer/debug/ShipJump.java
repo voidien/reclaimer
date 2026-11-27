@@ -1,10 +1,12 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -40,6 +42,8 @@ public final class ShipJump {
             Jumps.holdFarEnd(level, to);
             BlockPos chunk = BlockPos.containing(to);
             level.getChunk(chunk.getX() >> 4, chunk.getZ() >> 4);
+            var box = ship.boundingBox();
+            GForceMeter.carried(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
         }
         handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         return new Result(from, to, before, speed(handle));

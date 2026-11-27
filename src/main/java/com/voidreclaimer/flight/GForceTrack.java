@@ -16,7 +16,8 @@ public final class GForceTrack {
      * A move that differs from the tick before's by more than this, in blocks, is a teleport and not flight, and the track starts again from
      * it: a change of 16 blocks a tick in one tick is 200 g, far past the limit at once. A body may fly as fast as it likes; only the change
      * counts. The cost: a seated or held body in a ship that stops from over 320 blocks a second in one tick reads nothing for it, and a
-     * teleport shorter than this that leaves its frame alone reads as flight (a {@code /tp} of a ship).
+     * teleport shorter than this that leaves its frame alone reads as flight (a {@code /tp} of a ship; a vessel's jump says so itself,
+     * {@link #carried}).
      */
     public static final double JUMP = 16.0;
     /** How many ticks a landing reads over ({@link #land}). */
@@ -45,6 +46,7 @@ public final class GForceTrack {
     @Nullable
     private Object told;
     private long stepped = Long.MIN_VALUE;
+    private long carriedUntil = Long.MIN_VALUE;
 
     /**
      * Starts the track again, keeping the load, when what the body moves in has changed since the last tick: its level, the seat it rides or
@@ -81,7 +83,20 @@ public final class GForceTrack {
         if (stepped != Long.MIN_VALUE && (now < stepped || now - stepped > 1L)) {
             jumped();
         }
+        if (now <= carriedUntil) {
+            jumped();
+        }
         stepped = now;
+    }
+
+    /**
+     * What the body is aboard was moved by no flight (a vessel's jump), and the body with it or just after: every step up to the game time
+     * {@code until} starts the track again ({@link #jumped}), so the move reads as nothing whichever of those ticks it reaches the body in.
+     * One seated or held aboard is carried by its vessel a tick or two after the vessel itself is moved.
+     */
+    public void carried(long until) {
+        carriedUntil = until;
+        jumped();
     }
 
     /**

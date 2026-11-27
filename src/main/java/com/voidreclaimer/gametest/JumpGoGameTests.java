@@ -3,6 +3,8 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -58,6 +60,7 @@ public final class JumpGoGameTests {
     private static final BlockPos COMPUTER = new BlockPos(565_000, 230, 0);
     private static final BlockPos LIST = new BlockPos(567_000, 230, 0);
     private static final BlockPos DEBUG = new BlockPos(569_000, 230, 0);
+    private static final BlockPos SHORT = new BlockPos(571_000, 230, 0);
 
     private JumpGoGameTests() {}
 
@@ -186,6 +189,63 @@ public final class JumpGoGameTests {
                 });
             });
         }));
+    }
+
+    /**
+     * A jump of 10 blocks is no G-force for those aboard, by the drive or by {@code debug shipjump}: the pig floating loose in the hull
+     * lives unhurt and neither its meter nor the seated pilot's reads the move. Under 16 blocks a tick a move read as flight before, 10
+     * blocks as 125 g: the pig died of the drive's jump and the pilot's meter read both (row {@code n1127e-short-jump-g-force}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = BATCH)
+    public static void aShortJumpIsNoGForceForThoseAboard(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, SHORT, 3, () -> {
+            clear(space, SHORT.offset(0, 0, 20), 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, SHORT, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                charge(space, driveOn(space, deck), Config.JUMP_BUFFER.get());
+                ServerPlayer pilot = seatedAt(helper, space, deck);
+                Vec3 start = middle(deck);
+                pilot.setData(ModAttachments.JUMP_PLACES,
+                        JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 10)), 32).orElseThrow());
+                Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
+                pig.setNoAi(true);
+                helper.runAfterDelay(20, () -> {
+                    float health = pig.getHealth();
+                    GForceTrack pigs = GForceMeter.track(pig);
+                    GForceTrack pilots = GForceMeter.track(pilot);
+                    JumpRefusal refused = Jumps.startFor(pilot, "near");
+                    helper.assertTrue(refused == null && pigs.measured() && pilots.measured(), "the jump did not spool, or a meter is not read here: " + refused);
+                    waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> helper.runAfterDelay(20, () -> {
+                        String drive = String.format(Locale.ROOT, "by the drive: deck moved %.2f, pig alive %s health %.1f of %.1f read %.1f g, pilot read %.1f g",
+                                middle(deck).z - start.z, pig.isAlive(), pig.getHealth(), health, pigs.peak(), pilots.peak());
+                        double pilotByDrive = pilots.peak();
+                        boolean pigWell = pig.isAlive() && pig.getHealth() == health && pigs.peak() < 1.0;
+                        boolean moved = Math.abs(middle(deck).z - start.z - 10) < 2.0;
+                        com.voidreclaimer.debug.ShipJump.jumpBy(deck.ship(), new Vec3(0, 0, 10));
+                        helper.runAfterDelay(20, () -> {
+                            String seen = drive + String.format(Locale.ROOT, "; by the debug jump: deck moved %.2f, pilot read %.1f g", middle(deck).z - start.z,
+                                    pilots.peak());
+                            VoidReclaimer.LOGGER.info("SHORT JUMP: {}", seen);
+                            try {
+                                helper.assertTrue(moved && Math.abs(middle(deck).z - start.z - 20) < 2.0, "the deck did not jump twice: " + seen);
+                                helper.assertTrue(pigWell, "the drive's short jump hurt the loose pig, or its meter read it: " + seen);
+                                helper.assertTrue(pilotByDrive < 1.0, "the seated pilot's meter read the drive's short jump: " + seen);
+                                helper.assertTrue(pilots.peak() < 1.0, "the seated pilot's meter read the debug jump: " + seen);
+                                helper.succeed();
+                            } finally {
+                                pilot.stopRiding();
+                                pig.discard();
+                                deck.remove(space);
+                                TestPlayers.remove(pilot);
+                            }
+                        });
+                    }));
+                });
+            });
+        });
     }
 
     /**

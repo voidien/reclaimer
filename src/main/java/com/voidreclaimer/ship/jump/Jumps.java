@@ -9,6 +9,7 @@ import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.HelmSeat;
@@ -453,6 +454,7 @@ public final class Jumps {
         List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
         List<Vec3> before = riders.stream().map(Entity::position).toList();
         Vec3 by = to.subtract(from);
+        GForceMeter.carried(level, box);
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
         for (int i = 0; i < riders.size(); i++) {
