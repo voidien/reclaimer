@@ -18903,6 +18903,14 @@ The owner's answer on row `n1126f-shaded-tracker-says-nothing` ("only a block wi
 
 Client look: in world `vrtest`, goggles on, a Solar Tracker alone in deep space: goggles and Jade both read "Sunlight: 100% of full, 16 RPM and 256 SU". With a stone block 5 above: "Sunlight: 90% of full, 16 RPM and 230 SU" and under it, in gold, "Shaded: something stands above it", in both boxes, each on one line. With the stone 12 above instead: 100%, 256 SU and no Shaded line. Picture `tracker-shaded-line.png` in the replay's clips folder. The live rig in `vrfirst6` (a tracker ten under the pad's ring) was not looked at yet.
 
+## far-rocks-nine: docs only: nine far rock vessels, not six, and one look below the floor (2026-11-26)
+A check in a copy of `vrfirst6` after `far-rocks-cause` (row `n1126i-far-rocks-pile-up`):
+
+- `debug shipcost` from y 20,203 lists nine small rock vessels: a second `rock_fragment` (21 blocks) at 1742 30955 -3736 with parts of 10, 7 and 5 blocks within 10 blocks of it, which fits "a part cut off a piece keeps its speed". Sable physics there: 0.58 ms a tick mean.
+- A 4-block vessel jumped to y -2600 (`debug shipjump`) was not among the loaded vessels from 10 blocks off; Sable's stored list still gave its old place. Removed or only not loaded: not determined.
+
+The known-issues line is corrected. No game code changed; the rule still waits on the owner.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
