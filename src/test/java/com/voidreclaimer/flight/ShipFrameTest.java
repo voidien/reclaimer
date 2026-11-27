@@ -58,4 +58,12 @@ class ShipFrameTest {
         FlightTracker tracker = new FlightTracker();
         assertEquals(new Vec3(1, 2, 3), tracker.inFrame(new Vec3(1, 2, 3), Vec3.ZERO));
     }
+
+    @Test
+    void theReadoutNamesTheFrameAndTheShipSableCountsTheBodyOn() {
+        assertEquals("no ship's frame; Sable counts the body as on no ship", ShipFrame.describe(null, 0.0, 0.0, null));
+        assertEquals("the frame of Wreck, 412.5 blocks away, going 6.0 b/s where the body is; Sable counts the body as on Wreck",
+                ShipFrame.describe("Wreck", 412.5, 6.0, "Wreck"));
+        assertEquals("no ship's frame; Sable counts the body as on Tug", ShipFrame.describe(null, 0.0, 0.0, "Tug"), "the range took the frame away");
+    }
 }
