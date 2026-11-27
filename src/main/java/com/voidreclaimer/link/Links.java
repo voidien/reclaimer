@@ -161,6 +161,8 @@ public final class Links {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Queue<Move> MOVES = new ArrayDeque<>();
+    /** The shells whose failed wake has been logged, so one that dies every tick is one line. */
+    private static final LostShellLog LOST_LOGGED = new LostShellLog();
     /** Who picked a shell on the death screen. Lives on the server thread. */
     private static final Map<UUID, UUID> WAKE_CHOICES = new HashMap<>();
     /** The link number of a wreck that has never been a shell. */
@@ -262,11 +264,14 @@ public final class Links {
             event.setCanceled(true);
             player.setHealth(1f);
             boolean gone = event.getSource().is(ModTags.LEAVES_NO_WRECK);
+            UUID shell = state(player).link().map(LinkState.Link::shell).orElse(player.getUUID());
             MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, false, result -> {
                 if (result == Result.WOKEN) {
+                    LOST_LOGGED.forget(player.getUUID());
                     player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
-                } else if (result != Result.NOT_LINKED) {
-                    LOGGER.warn("{} lost a shell and could not wake: {}", player.getScoreboardName(), result);
+                } else if (result != Result.NOT_LINKED && LOST_LOGGED.first(player.getUUID(), shell)) {
+                    // Still in the shell, so whatever killed it kills it again next tick (a black hole's edge): one line for the shell.
+                    LOGGER.warn("{} lost shell {} and could not wake: {} (said once for this shell)", player.getScoreboardName(), shell, result);
                 }
             }));
         }
@@ -574,6 +579,7 @@ public final class Links {
     static void onServerStopped(ServerStoppedEvent event) {
         MOVES.clear();
         WAKE_CHOICES.clear();
+        LOST_LOGGED.clear();
     }
 
     private static Result run(MinecraftServer server, Move move) {
