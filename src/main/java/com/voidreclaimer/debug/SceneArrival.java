@@ -25,8 +25,14 @@ import org.slf4j.Logger;
 public final class SceneArrival {
     /** How many chunks each way round a scene's origin have to be loaded before it is built: the ring's wall is 41 blocks out, and 3 chunks reach 48. */
     public static final int RADIUS = 3;
-    /** The big ring's wall is 81 blocks out: 6 chunks reach 96. */
-    public static final int BIG_RING_RADIUS = 6;
+    /**
+     * The big ring's wall is 81 blocks out, but Sable unloads a ship whose bounding box reaches a chunk that is not loaded, and a turning
+     * ring's box grows to 127 blocks out with a vessel docked ({@link #BIG_RING_BOX}): 8 chunks reach 128. It was 6 until 2026-11-27 (the
+     * owner's answer on row n1127d-bigring-eight-chunks), which the scene's own GameTest found too few.
+     */
+    public static final int BIG_RING_RADIUS = 8;
+    /** How far out, in blocks, the big ring's box reaches at its widest, an eighth of a turn round with a vessel docked (measured by its GameTest). */
+    public static final int BIG_RING_BOX = 127;
 
     /** How many chunks each way round the scene called {@code sceneId} have to be loaded: {@link #RADIUS}, and more for the big ring. */
     public static int radiusFor(String sceneId) {
