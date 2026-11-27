@@ -28,7 +28,7 @@ tools/client-test/quick.sh stop
 - So while tuning, keep helper methods and fields added in the first version, and iterate on method bodies.
 - The Gradle properties behind it replace editing `build.gradle`: `-PquickPlay=<world>`, `-PclientSize=<w>x<h>`, `-PhotSwap` (debug port 5005). Do not edit `build.gradle` for a client run any more.
 
-Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a real display, `./gradlew runClient` opens the game with the four performance mods and the playtest checklist (`docs/PLAYTEST.md`) can be played directly.
+Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). When a value in the client is wrong and no debug line says who sets it, `tools/client-test/probe.sh` reads fields in the running client and prints the main thread's stack as a value changes (`docs/debug-commands.md`, "Scripts"). With a real display, `./gradlew runClient` opens the game with the four performance mods and the playtest checklist (`docs/PLAYTEST.md`) can be played directly.
 1. **Launch:** see above.
 2. **First load:** `quick.sh start` copies the `vrtest` world from another checkout; with none anywhere, quick play fails: run `tools/client-test/bootstrap_world.sh` once to create it through the menus (creative, commands on). An "Experimental Settings" screen may show: click "I know what I'm doing" at (878, 464).
 3. **Set up the player** with `run "/command"`: `/void_reclaimer dust set @s void_reclaimer:metallic 200`, `/void_reclaimer milestone grant @s void_reclaimer:expansion`, `/void_reclaimer body reset @s`, `/gamemode survival`.
