@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The sunlight a block at a position gets, shared by the Solar Panel, the Solar Trackers and the Backup Core's charging. On either side. */
+/** The sunlight a block at a position gets, shared by the Solar Panel, the Solar Trackers and the Backup Core's charging, and what a body or a Helper Drone charges by ({@link #litIn}). On either side. */
 public final class Sunlight {
     private Sunlight() {}
 
@@ -31,6 +31,15 @@ public final class Sunlight {
      */
     public static int lit(Level level, BlockPos pos) {
         return letOff(level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above()), coveredNear(level, pos));
+    }
+
+    /**
+     * The same for something that stands in the cell {@code cell} itself, a body's eyes or a Helper Drone: the sky light of its own
+     * cell, with the step let off unless something stands in the {@code sunShadeReach} blocks straight above it (the owner's answer
+     * of 2026-11-27, row n1127d-body-charging-shade: one rule for all sunlight).
+     */
+    public static int litIn(Level level, BlockPos cell) {
+        return letOff(level.getBrightness(net.minecraft.world.level.LightLayer.SKY, cell), coveredNear(level, cell));
     }
 
     /** {@code sky} with one step of shade let off unless something stands near above; an open sky and the dark stay as they are. Pure. */
