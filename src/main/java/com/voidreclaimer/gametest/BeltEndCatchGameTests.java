@@ -168,4 +168,23 @@ public final class BeltEndCatchGameTests {
         }, () -> helper.assertTrue(nuggets(level, chest[0]) == 1 && onBelt(level, start) == 0,
                 "a funnel over the belt's last block: " + nuggets(level, chest[0]) + " in the chest, " + onBelt(level, start) + " on the belt (want 1 and 0)"));
     }
+
+    /**
+     * A Basin in the cell past a belt's end, on the belt's own level, takes what the belt carries (the replay of 2026-11-27: a line
+     * that ends in a Basin for a Mixer needs no funnel).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBasinPastABeltsEndTakesTheItem(GameTestHelper helper) {
+        BlockPos start = new BlockPos(688_700, 80, 0);
+        BlockPos[] basin = new BlockPos[1];
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        line(helper, start, (end, out) -> {
+            basin[0] = end.relative(out);
+            level.setBlock(basin[0], AllBlocks.BASIN.getDefaultState(), 3);
+        }, () -> {
+            int loose = level.getEntitiesOfClass(ItemEntity.class, new AABB(start).inflate(24), entity -> entity.getItem().is(Items.IRON_NUGGET)).size();
+            helper.assertTrue(nuggets(level, basin[0]) == 1 && onBelt(level, start) == 0,
+                    "a Basin past the belt's end: " + nuggets(level, basin[0]) + " in the Basin, " + onBelt(level, start) + " on the belt, " + loose + " loose (want 1, 0)");
+        });
+    }
 }
