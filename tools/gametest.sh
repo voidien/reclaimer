@@ -21,6 +21,10 @@
 #   tools/gametest.sh --lane 1/2 main      only the first of two shares of the suite (-PgametestLane=1/2): a batch whole, the default
 #                                          batch cut by class, the same cut every run. Run the shares in as many checkouts, each with its
 #                                          own world, as the machine has test slots (tools/test-slots.sh). VR_LANE=1/2 does the same.
+#   tools/gametest.sh --shuffle 7 main     the batches in the order seed 7 gives (-PgametestShuffle=7), not vanilla's fixed one, to find a
+#                                          test that leaves something behind for a later batch: run by hand, never a branch's own
+#                                          check. "--shuffle new" picks a seed. The seed is printed with the result: the same seed
+#                                          gives the same order again while the set of batches is the same. VR_SHUFFLE=7 does the same.
 #
 # The server also ends itself, after a thread dump (a VR_WATCHDOG line, status 124), 300 s past this script's own bound: a wrapper that
 # is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
@@ -31,12 +35,14 @@ rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
 saves=${VR_CHUNK_SAVES:-}
 lane=${VR_LANE:-}
+shuffle=${VR_SHUFFLE:-}
 while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
     --chunk-saves) saves=1; shift ;;
     --lane) lane=${2:?a lane, N/M}; shift 2 ;;
+    --shuffle) shuffle=${2:?a seed, a whole number, or new}; shift 2 ;;
     *) break ;;
   esac
 done
@@ -102,6 +108,11 @@ args=()
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
 [ -n "$lane" ] && args+=(-PgametestLane="$lane")
+if [ -n "$shuffle" ]; then
+  [ "$shuffle" = new ] && shuffle=$(( (RANDOM << 15) | RANDOM ))
+  case "$shuffle" in ''|*[!0-9-]*) echo "--shuffle wants a whole number or new, not $shuffle" >&2; exit 2 ;; esac
+  args+=(-PgametestShuffle="$shuffle")
+fi
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
 polls=450
 [ -n "$rate" ] && polls=5400
@@ -121,6 +132,7 @@ for _ in $(seq 1 "$polls"); do
 done
 sleep 2
 grep -aE "required tests|failed at|error:|What went wrong" "$log" | grep -v "DEBUG\|WARN" | cut -c1-"$width" | head -12
+[ -n "$shuffle" ] && echo "shuffled batch order, seed $shuffle (run it again: tools/gametest.sh --shuffle $shuffle $suite${filter:+ $filter})"
 # A server that ran past its limit ended itself (GameTestWatchdog) and says so; its thread dump follows in the log.
 grep -a "VR_WATCHDOG" "$log" | head -1 | cut -c1-"$width"
 # The slowest tests: a batch lasts as long as its slowest test.

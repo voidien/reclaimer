@@ -118,6 +118,10 @@ neoForge {
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
             }
+            // ./gradlew runGameTestServer -PgametestShuffle=7: the batches in the order that seed gives (tools/gametest.sh --shuffle 7).
+            if (project.hasProperty('gametestShuffle')) {
+                systemProperty 'void_reclaimer.gametestShuffle', project.property('gametestShuffle')
+            }
             // ./gradlew runGameTestServer -PgametestLane=1/2: the first of two shares of the suite, a batch whole (tools/gametest.sh --lane 1/2).
             // Each lane needs its own checkout: two runs in one share a world and a lock.
             if (project.hasProperty('gametestLane')) {
@@ -157,6 +161,10 @@ neoForge {
             // ./gradlew runGameTestAeronautics -PgametestFilter=theHoldsStop (same filter as runGameTestServer)
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
+            }
+            // ./gradlew runGameTestAeronautics -PgametestShuffle=7: the batches in the order that seed gives (tools/gametest.sh --shuffle 7).
+            if (project.hasProperty('gametestShuffle')) {
+                systemProperty 'void_reclaimer.gametestShuffle', project.property('gametestShuffle')
             }
             // ./gradlew runGameTestAeronautics -PgametestLane=1/2 (same lane as runGameTestServer)
             if (project.hasProperty('gametestLane')) {
