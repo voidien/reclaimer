@@ -144,6 +144,8 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private int scanIn;
     /** Collecting: the dust gathered and not yet handed over. */
     private DustData tank = DustData.EMPTY;
+    /** Whether the owner has been told that their store has no room for this full tank: said once, and again only after the tank has been given from or the store had room. */
+    private boolean toldOwnerFull;
     /** The way to the current target. Not saved: a drone works it out again after a load. */
     private final HelperSteering.Route route = new HelperSteering.Route();
     /** The chest on a ship followed last tick, and where its spot was then, for how far the ship has carried it since; not saved. */
@@ -956,9 +958,12 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
         double range = Config.HELPER_OWNER_RANGE.get();
         boolean ownerNear = player != null && player.level() == server && player.distanceToSqr(this) <= range * range;
+        // An owner with no room for any of the tank's dust is not flown to (replay finding 77: the drone stayed on a full owner for good,
+        // 290 blocks from its point): it waits at its collect point, and tells the owner once.
+        boolean canGive = ownerNear && roomFor(player);
         Optional<Vec3> target = switch (phase) {
-            case TO_POINT -> links.collect().map(this::spot);
-            case TO_OWNER -> ownerNear ? Optional.of(spot(player.blockPosition())) : Optional.empty();
+            case TO_POINT, WAITING -> links.collect().map(this::spot);
+            case TO_OWNER -> canGive ? Optional.of(spot(player.blockPosition())) : Optional.empty();
             default -> Optional.empty();
         };
         boolean arrived = fly(target);
@@ -974,10 +979,15 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
         boolean full = tank.total() >= Config.HELPER_TANK.get().floatValue() - 1.0e-4f;
         boolean waitOver = phase == Collecting.Phase.WAITING && --wait <= 0;
-        Collecting.Phase next = Collecting.after(phase, action, links.complete(), full, tank.total() > 0f, ownerNear, arrived, waitOver);
+        Collecting.Phase next = Collecting.after(phase, action, links.complete(), full, tank.total() > 0f, canGive, arrived, waitOver);
         if (next == Collecting.Phase.WAITING && phase != Collecting.Phase.WAITING) {
             wait = Config.HELPER_PAUSE.get();
         }
+        boolean ownerFull = full && ownerNear && !canGive;
+        if (ownerFull && !toldOwnerFull) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.owner_full"), true);
+        }
+        toldOwnerFull = ownerFull || toldOwnerFull && full && !canGive;
         if (next != phase) {
             setCollectPhase(next);
         }
@@ -998,6 +1008,13 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 * Config.HELPER_COLLECT_RATE.get().floatValue() * power;
         spend(Config.HELPER_WORK_DRAIN.get().floatValue() * power);
         tank = tank.add(sample.cloud().kind(), gain, Config.HELPER_TANK.get().floatValue());
+    }
+
+    /** Whether {@code player}'s store has room for any of the dust in the tank. */
+    private boolean roomFor(ServerPlayer player) {
+        DustData dust = player.getData(ModAttachments.DUST);
+        float capacity = DustData.capacity(player);
+        return tank.amounts().entrySet().stream().anyMatch(entry -> entry.getValue() > 0f && dust.get(entry.getKey()) < capacity - 1.0e-4f);
     }
 
     /** Hands the tank's dust to the owner, as much as fits; the rest stays aboard. */

@@ -1011,6 +1011,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.other_dimension", "Its links are in another dimension. Sneak-use a container here to link it again.");
         add("message.void_reclaimer.helper.not_a_container", "That block holds no items and is not asteroid rock.");
         add("message.void_reclaimer.helper.picked_up", "Helper Drone taken back.");
+        add("message.void_reclaimer.helper.owner_full", "A Helper Drone is full and waits at its collect point: no room in your store for its dust.");
         add("message.void_reclaimer.helper.empty", "nothing");
         add("message.void_reclaimer.helper.carrying", "%s x %s");
         add("message.void_reclaimer.helper.status.going_home", "Low: flying off to charge. Carrying %s.");

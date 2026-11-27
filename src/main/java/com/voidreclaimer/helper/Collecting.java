@@ -3,7 +3,7 @@ package com.voidreclaimer.helper;
 /**
  * The dust-collecting job's phases, pure: a drone flies to its collect point, gathers cloud dust there into its tank,
  * and when the tank is full flies to its owner and hands the dust over; with the owner out of reach, or the owner's own
- * storage full, it waits a while and tries again. Without a collect point it idles.
+ * storage with no room for any of it, it waits at its collect point and looks again after a while. Without a collect point it idles.
  */
 public final class Collecting {
     public enum Phase { IDLE, TO_POINT, GATHERING, TO_OWNER, WAITING }
@@ -23,8 +23,8 @@ public final class Collecting {
 
     /**
      * The phase after this tick: {@code linked} is a collect point, {@code full} whether the tank has reached its
-     * capacity, {@code holding} whether it holds any dust, {@code ownerNear} whether the owner is online and within
-     * reach, {@code arrived} whether the drone reached its target, {@code waitOver} whether a wait ran out.
+     * capacity, {@code holding} whether it holds any dust, {@code ownerNear} whether the owner is online, within
+     * reach and has room for some of the tank's dust, {@code arrived} whether the drone reached its target, {@code waitOver} whether a wait ran out.
      */
     public static Phase after(Phase phase, Action action, boolean linked, boolean full, boolean holding, boolean ownerNear,
                               boolean arrived, boolean waitOver) {
