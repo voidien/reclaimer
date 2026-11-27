@@ -5,12 +5,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.hud.PerTick;
 import com.voidreclaimer.dust.CloudShape;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.DustSensor;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
@@ -30,7 +32,8 @@ import org.joml.Matrix4f;
  * Dust Sensor scanner view (toggle with the scanner key): every cloud within {@link #RANGE} blocks of its edge is drawn
  * as a wire mesh in its kind's color, following its true lumpy edge ({@link CloudShape}), with a faint tinted shell.
  *
- * <p>Meshes are computed once per cloud on a background thread and cached. Drawn through a NeoForge render stage as
+ * <p>Meshes are computed once per cloud on a background thread and cached; which clouds are near is looked up once a client tick
+ * ({@link PerTick}). Drawn through a NeoForge render stage as
  * plain lines and translucent quads, unfogged (fog state is restored afterwards); chunk rendering is untouched
  * (Sodium-safe).
  */
@@ -42,7 +45,12 @@ public final class CloudScannerRenderer {
     private static final float SHELL_ALPHA = 0.07f;
     private static final int MAX_CACHED = 32;
 
+    /** A body's most travel between two ticks, with room: the clouds are looked up this much wider than {@link #RANGE}, then held for the tick. */
+    private static final double TICK_MARGIN = 64.0;
+
     private static final Map<Key, CompletableFuture<CloudShape>> SHAPES = new HashMap<>();
+    /** The clouds around the camera, looked up once a tick: a frame only sorts out which of them are within {@link #RANGE} of it. */
+    private static final PerTick<List<DustCloud>> AROUND = new PerTick<>();
 
     static {
         com.voidreclaimer.client.ClientResets.register("cloud scanner shapes", SHAPES::size, SHAPES::clear);
@@ -74,7 +82,7 @@ public final class CloudScannerRenderer {
         // A shape is the cloud's own, in the field's unbent space; near a black hole each vertex is drawn where it is seen (DustBend).
         Vec3 read = field.read(cam);
         UnaryOperator<Vec3> shown = field::shown;
-        for (DustCloud cloud : field.cloudsAround(read, RANGE)) {
+        for (DustCloud cloud : AROUND.get(field, () -> field.cloudsAround(read, RANGE + TICK_MARGIN))) {
             if (cloud.surfaceDistance(read) > RANGE) {
                 continue;
             }
