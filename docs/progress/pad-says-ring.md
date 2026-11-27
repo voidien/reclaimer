@@ -9,7 +9,7 @@ The owner's answer to `n1126g-pad-down-says-nothing` ("Both"), from replay findi
 
 Seen to fail: four faults, all caught (the hearing range made endless; the chat line removed; the farthest cell named for the nearest; the shape never given).
 
-Not seen in the client: the test client was stopped for the build. The lines are plain chat and action-bar text.
+Client look: in the `launch` scene (world `vrtest`) a ring corner set to air: within two seconds the chat read "The launch pad at 20512 200 20000 set itself down: a ring block is missing at 20505 200 20000." on two lines. With four corners gone a sneak-use (`debug use ... sneak`) put "The ring is incomplete: 4 frame blocks are missing, the nearest at 20519 200 20000." on the action bar, on one line clear of the hotbar; with three set back: "The ring is incomplete: one frame block is missing, at 20505 200 20000." Clip `pad-says-ring.mp4` (the chat line).
 
 ## Ideas for the owner
 - (n1126h-pad-missing-for-computers) **A computer could ask which ring cells are missing.** `LaunchComplex.missingFrames` now lists them; the launch controller's peripheral could give them as `missing()`, so a script that keeps a pad running can say where the gap is. Not built: nobody asked.
