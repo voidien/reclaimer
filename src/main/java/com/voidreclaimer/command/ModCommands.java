@@ -1317,6 +1317,12 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugLook.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                                                 net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos")))))
+                        .then(Commands.literal("blocks")
+                                .then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> com.voidreclaimer.debug.BlocksReadout.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "from"),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "to"))))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
