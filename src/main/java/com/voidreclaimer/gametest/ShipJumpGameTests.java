@@ -2,6 +2,8 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.ShipJump;
+import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.Locale;
@@ -68,5 +70,44 @@ public final class ShipJumpGameTests {
                 });
             });
         }));
+    }
+
+    /**
+     * A pig held on a deck by its Gravity Generator comes through a jump of 10 blocks unhurt, still held, and its meter reads nothing
+     * of it: one held aboard is moved with its vessel, and under 16 blocks a tick that read as flight, 125 g, before
+     * {@code short-jump-no-g-force}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShortJumpIsNoGForceForAPigHeldOnTheDeck(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        BlockPos pos = new BlockPos(575_000, 230, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+            JumpGoGameTests.clear(space, pos.offset(0, 0, 10), 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(2, 0, 2), 8));
+            Pig pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(0, 0, 0));
+            helper.runAfterDelay(25, () -> {
+                float health = pig.getHealth();
+                GForceTrack track = GForceMeter.track(pig);
+                double before = track.peak();
+                boolean measured = track.measured();
+                ShipJump.jumpBy(deck.ship(), new Vec3(0, 0, 10));
+                helper.runAfterDelay(20, () -> {
+                    var hold = Holds.of(pig);
+                    String facts = String.format(Locale.ROOT, "pig alive %s, health %.1f of %.1f, read %.1f g (%.1f g before the jump, measured %s), %s",
+                            pig.isAlive(), pig.getHealth(), health, track.peak(), before, measured, hold == null ? "not held" : "held");
+                    VoidReclaimer.LOGGER.info("SHORT JUMP HELD: {}", facts);
+                    try {
+                        helper.assertTrue(measured && before < 2.0, "the held pig's meter was not at rest before the jump: " + facts);
+                        helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the pig did not stay held on the deck: " + facts);
+                        helper.assertTrue(pig.isAlive() && pig.getHealth() == health && track.peak() < 2.0, "the short jump hurt the held pig, or its meter read it: " + facts);
+                        helper.succeed();
+                    } finally {
+                        pig.discard();
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
     }
 }
