@@ -44,6 +44,11 @@ public class HelperDroneItem extends Item {
         return stack.getOrDefault(ModDataComponents.HELPER_BATTERY.get(), 1f);
     }
 
+    /** The dust the item's drone still holds in its tank; none on a new item. */
+    public static com.voidreclaimer.dust.DustData tank(ItemStack stack) {
+        return stack.getOrDefault(ModDataComponents.HELPER_TANK.get(), com.voidreclaimer.dust.DustData.EMPTY);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -160,6 +165,7 @@ public class HelperDroneItem extends Item {
         }
         HelperDrone drone = HelperDrone.spawn(level, where, links(stack), ownerOf(level, where, player));
         drone.setBattery(battery(stack));
+        drone.setTank(tank(stack));
         net.minecraft.world.item.component.CustomData cargo = stack.get(ModDataComponents.HELPER_CARGO.get());
         if (cargo != null) {
             drone.setCargo(cargo.copyTag());
@@ -172,6 +178,10 @@ public class HelperDroneItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.void_reclaimer.helper.battery", Math.round(battery(stack) * 100f)).withStyle(ChatFormatting.GRAY));
+        float held = tank(stack).total();
+        if (held > 0f) {
+            tooltip.add(Component.translatable("tooltip.void_reclaimer.helper.tank", String.format(java.util.Locale.ROOT, "%.1f", held)).withStyle(ChatFormatting.GRAY));
+        }
         HelperLinks links = links(stack);
         if (links.watching()) {
             tooltip.add(link("tooltip.void_reclaimer.helper.watch", links.watch().orElse(null)));

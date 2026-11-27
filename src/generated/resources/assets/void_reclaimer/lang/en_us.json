@@ -2693,6 +2693,7 @@
   "tooltip.void_reclaimer.helper.none": "not set (sneak-use on an inventory)",
   "tooltip.void_reclaimer.helper.repair": "Repairs vessels near the Charging Pad at: %s",
   "tooltip.void_reclaimer.helper.source": "From: %s",
+  "tooltip.void_reclaimer.helper.tank": "Tank: %s dust",
   "tooltip.void_reclaimer.helper.watch": "Watches from the Charging Pad at: %s",
   "tooltip.void_reclaimer.issued": "Came with a new body: fits only your main body, and is lost if it is wrecked",
   "tooltip.void_reclaimer.issued_old": "From an old body: it no longer fits",

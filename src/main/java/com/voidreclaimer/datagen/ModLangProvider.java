@@ -1022,6 +1022,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.waiting", "Waiting: nothing to take or no room to give. Carrying %s.");
         add("message.void_reclaimer.helper.battery", "Battery %s%%.");
         add("tooltip.void_reclaimer.helper.battery", "Battery: %s%%");
+        add("tooltip.void_reclaimer.helper.tank", "Tank: %s dust");
         add("message.void_reclaimer.helper.status.ship_gone", "Waiting: the vessel its chest is on is not loaded or has gone. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.ship_fast", "Waiting: the vessel its chest is on is going too fast to follow. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
