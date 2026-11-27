@@ -15,11 +15,13 @@ import com.voidreclaimer.space.hold.Holds;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -123,6 +125,21 @@ public final class GForceMeter {
         GForceTrack track = track(event.getEntity());
         if (track != null) {
             track.jumped();
+        }
+    }
+
+    /** How many ticks after a vessel's jump a move of what was aboard is still the jump's ({@link #carried}). */
+    public static final int CARRIED_TICKS = 3;
+
+    /**
+     * A vessel whose hull is {@code box} is about to be moved by no flight (a jump drive's jump, {@code debug shipjump}), however short:
+     * nothing in it reads the move as G-force, loose, seated or held, for {@link #CARRIED_TICKS} ticks ({@link GForceTrack#carried}).
+     * A jump of under {@link GForceTrack#JUMP} blocks read as flight before: 10 blocks in a tick is 125 g, and it killed a pig aboard.
+     */
+    public static void carried(ServerLevel level, AABB box) {
+        long until = level.getGameTime() + CARRIED_TICKS;
+        for (Entity entity : level.getEntities((Entity) null, box, GForceMeter::feels)) {
+            entity.getData(ModAttachments.G_FORCE).carried(until);
         }
     }
 

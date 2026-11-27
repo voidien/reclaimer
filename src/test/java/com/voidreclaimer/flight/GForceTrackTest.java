@@ -348,4 +348,36 @@ class GForceTrackTest {
         assertTrue(track.landed());
         assertFalse(track.landed());
     }
+
+    @Test
+    void whatAJumpCarriesReadsNothingWhicheverTickTheMoveComesIn() {
+        for (int late = 1; late <= 3; late++) {
+            GForceTrack track = new GForceTrack();
+            Vec3 at = new Vec3(0, 64, 0);
+            for (long tick = 0; tick < 5; tick++) {
+                track.at(tick);
+                track.step(at, Vec3.ZERO, 1.0, 1.0);
+            }
+            track.carried(4 + 3);
+            for (long tick = 5; tick < 12; tick++) {
+                track.at(tick);
+                track.step(tick >= 4 + late ? at.add(0, 0, 10) : at, Vec3.ZERO, 1.0, 1.0);
+                assertEquals(0.0, track.reading(), 1e-9, "a 10-block move " + late + " ticks after the jump read as flight at tick " + tick);
+            }
+        }
+    }
+
+    @Test
+    void aMovePastWhatAJumpCarriesReadsAgain() {
+        GForceTrack track = new GForceTrack();
+        Vec3 at = new Vec3(0, 64, 0);
+        track.carried(3);
+        for (long tick = 0; tick < 8; tick++) {
+            track.at(tick);
+            track.step(at, Vec3.ZERO, 1.0, 1.0);
+        }
+        track.at(8);
+        track.step(at.add(0, 0, 10), Vec3.ZERO, 1.0, 1.0);
+        assertTrue(track.reading() > 100.0, "a 10-block move long after the jump read " + track.reading());
+    }
 }
