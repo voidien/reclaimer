@@ -19,13 +19,51 @@ public final class Sunlight {
         return com.voidreclaimer.space.ModDimensions.isDeepSpace(level) ? SolarOutput.clearSkyDarken(level.getTimeOfDay(1.0F)) : level.getSkyDarken();
     }
 
+    /** The game's sky light at its brightest, under an open sky. */
+    public static final int OPEN_SKY = 15;
+
     /**
-     * The effective sky light above {@code pos}, 0 to 15 ({@link BackupCoreBlockEntity#skyLight}), or 0 when a ship's solid hull is
+     * The sky light above {@code pos} as sunlight counts it, 0 to 15, before the time of day darkens it: the game's own, but one step
+     * of shade is let off when nothing stands in the {@code sunShadeReach} blocks straight above (the owner's answer of 2026-11-26, row
+     * n1126f-shaded-tracker-says-nothing). The game takes one step off the light of every block under a lone block at any height, so
+     * a ring block ten blocks over a Solar Tracker cost it a tenth of its output, and Crushing Wheels that ask all of it stood still.
+     * A wide cover far overhead takes more than one step in its middle and still shades what is under it, by one step less.
+     */
+    public static int lit(Level level, BlockPos pos) {
+        return letOff(level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above()), coveredNear(level, pos));
+    }
+
+    /** {@code sky} with one step of shade let off unless something stands near above; an open sky and the dark stay as they are. Pure. */
+    public static int letOff(int sky, boolean coveredNear) {
+        return sky > 0 && sky < OPEN_SKY && !coveredNear ? sky + 1 : sky;
+    }
+
+    /** Whether a block that stops the sky's light stands in the {@code sunShadeReach} blocks straight above {@code pos}. */
+    public static boolean coveredNear(Level level, BlockPos pos) {
+        int reach = com.voidreclaimer.Config.SUN_SHADE_REACH.get();
+        BlockPos.MutableBlockPos up = pos.mutable();
+        for (int i = 0; i < reach && up.getY() < level.getMaxBuildHeight(); i++) {
+            up.move(net.minecraft.core.Direction.UP);
+            if (!level.getBlockState(up).propagatesSkylightDown(level, up)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether something takes part of the sky's light from {@code pos}, though not all of it: what a tracker's "shaded" line says. */
+    public static boolean shaded(Level level, BlockPos pos) {
+        int lit = lit(level, pos);
+        return lit > 0 && lit < OPEN_SKY;
+    }
+
+    /**
+     * The effective sky light above {@code pos}, 0 to 15 ({@link #lit} less {@link #skyDarken}), or 0 when a ship's solid hull is
      * straight above a block in the world: a ship's blocks sit in its plot, so the world's light never sees their shade (the owner's
      * answer of 2026-11-08, "fix it"). A block aboard a ship reads its plot's light as it is.
      */
     public static int at(Level level, BlockPos pos) {
-        int sky = BackupCoreBlockEntity.skyLight(level, pos);
+        int sky = Math.max(0, lit(level, pos) - skyDarken(level));
         if (sky <= 0 || Ships.inPlots(level, pos)) {
             return sky;
         }

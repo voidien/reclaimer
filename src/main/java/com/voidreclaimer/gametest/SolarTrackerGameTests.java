@@ -72,6 +72,75 @@ public final class SolarTrackerGameTests {
         });
     }
 
+    private static final BlockPos SHADE = new BlockPos(324_108, 80, 8);
+
+    private static boolean saysShaded(SolarTrackerBlockEntity tracker) {
+        java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        tracker.addMachineLines(lines);
+        return lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                && words.getKey().equals("goggles.void_reclaimer.solar_tracker.shaded"));
+    }
+
+    private static int sky(ServerLevel level) {
+        return level.getBrightness(net.minecraft.world.level.LightLayer.SKY, SHADE.above());
+    }
+
+    private static void clearShade(ServerLevel level) {
+        BlockPos.betweenClosed(SHADE.offset(-3, 1, -3), SHADE.offset(3, 13, 3)).forEach(p -> level.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3));
+    }
+
+    /**
+     * Row n1126f-shaded-tracker-says-nothing (replay finding 74, the owner's answer of 2026-11-26): a block within the eight blocks above
+     * a tracker takes a tenth of its light and its goggles say "Shaded"; a lone block higher up, which the game's light counts just the
+     * same, costs nothing and says nothing; a wide roof at that height still shades it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void onlyABlockCloseAboveOrAWideRoofShadesATracker(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, SHADE, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clearShade(level);
+            level.setBlock(SHADE, ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            SolarTrackerBlockEntity tracker = (SolarTrackerBlockEntity) level.getBlockEntity(SHADE);
+            Runnable tidy = () -> {
+                clearShade(level);
+                level.setBlock(SHADE, Blocks.AIR.defaultBlockState(), 3);
+            };
+            int reach = Config.SUN_SHADE_REACH.get();
+            BlockPos near = SHADE.above(reach);
+            BlockPos far = SHADE.above(reach + 4);
+            SpireGameTests.until(helper, 100, () -> sky(level) == 15, () -> {
+                tracker.refresh();
+                int open = tracker.light();
+                helper.assertTrue(open == SolarOutput.FULL_SKY_LIGHT && !saysShaded(tracker), "an open tracker reads " + open + ", shaded " + saysShaded(tracker));
+                level.setBlock(near, Blocks.STONE.defaultBlockState(), 3);
+                SpireGameTests.until(helper, 100, () -> sky(level) == 14, () -> {
+                    tracker.refresh();
+                    helper.assertTrue(tracker.light() == open - 1, "a block " + reach + " above left the light at " + tracker.light());
+                    helper.assertTrue(saysShaded(tracker), "a tracker under a block close above does not say Shaded");
+                    level.setBlock(far, Blocks.STONE.defaultBlockState(), 3);
+                    level.setBlock(near, Blocks.AIR.defaultBlockState(), 3);
+                    helper.runAfterDelay(20, () -> {
+                        tracker.refresh();
+                        helper.assertTrue(sky(level) == 14, "the game's light under a lone block far above is " + sky(level) + ": the test proves nothing");
+                        helper.assertTrue(tracker.light() == open, "a lone block " + (reach + 4) + " above left the light at " + tracker.light());
+                        helper.assertTrue(!saysShaded(tracker), "a tracker under a lone block far above says Shaded");
+                        float wanted = (float) (double) Config.SOLAR_TRACKER_STRESS.get();
+                        helper.assertTrue(Math.abs(stress(tracker) - wanted) < 0.01f, "stress under a lone block far above " + stress(tracker));
+                        BlockPos.betweenClosed(far.offset(-3, 0, -3), far.offset(3, 0, 3)).forEach(p -> level.setBlock(p.immutable(), Blocks.STONE.defaultBlockState(), 3));
+                        SpireGameTests.until(helper, 200, () -> sky(level) <= 13, () -> {
+                            tracker.refresh();
+                            helper.assertTrue(tracker.light() == open - (14 - sky(level)) && tracker.light() < open,
+                                    "a wide roof far above (the game's light " + sky(level) + ") left the light at " + tracker.light());
+                            helper.assertTrue(saysShaded(tracker), "a tracker under a wide roof does not say Shaded");
+                            tidy.run();
+                            helper.succeed();
+                        }, tidy);
+                    });
+                }, tidy);
+            }, tidy);
+        });
+    }
+
     /** The Mk II follows the same light with its own numbers: 32 RPM and up to 2,048 SU in deep space's sun. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMk2TrackerTurnsFasterWithMoreStress(GameTestHelper helper) {

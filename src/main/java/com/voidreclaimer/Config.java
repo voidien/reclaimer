@@ -251,6 +251,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue RECEIVER_RPM;
     public static final ModConfigSpec.DoubleValue RECEIVER_MAX_STRESS;
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_RPM;
+    public static final ModConfigSpec.IntValue SUN_SHADE_REACH;
     public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_MK2_RPM;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
@@ -981,6 +982,8 @@ public final class Config {
                 .defineInRange("solarTrackerMk2Rpm", 32, 1, 256);
         SOLAR_TRACKER_MK2_STRESS = BUILDER.comment("Stress in SU one Solar Tracker Mk II gives in full sun: at 32 RPM its 2,048 SU runs one alternator.")
                 .defineInRange("solarTrackerMk2Stress", 2048.0, 0.0, 1_000_000.0);
+        SUN_SHADE_REACH = BUILDER.comment("How many blocks straight above a tracker, a panel, a Greenhouse or a Backup Core a block shades it from. A lone block farther up costs nothing; a wide cover still does. 0 lets every single step of shade off.")
+                .defineInRange("sunShadeReach", 8, 0, 512);
         BUILDER.pop();
 
         BUILDER.comment("The Solar Panel: Forge Energy from sunlight, with no rotation (the owner's answers of 2026-11-08).").push("solarPanel");

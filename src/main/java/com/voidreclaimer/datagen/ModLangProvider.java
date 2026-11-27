@@ -1587,6 +1587,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");
         add("goggles.void_reclaimer.steam_turbine.no_fuel", "No fuel: it needs Carbon Flakes");
         add("goggles.void_reclaimer.solar_tracker.dark", "No sunlight reaches it: it makes nothing");
+        add("goggles.void_reclaimer.solar_tracker.shaded", "Shaded: something stands above it");
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
@@ -1842,7 +1843,8 @@ public final class ModLangProvider extends LanguageProvider {
                 + "up. A Deployer faces you when set: set it from the far side of what it should work on. It takes the part I hold only on the "
                 + "face its hand comes out of: under a row facing down, I click from below. To wash or blast with a Create fan, "
                 + "lay the item on a Depot one block under the fan's stream: a thrown item will not stay in it. An item used on the small slot "
-                + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin.");
+                + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin. "
+                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
@@ -2970,7 +2972,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
-        blockLine("solar_tracker", "Sunlight turns it at 16 RPM. Keep the block above it clear: even a pipe takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
+        blockLine("solar_tracker", "Sunlight turns it at 16 RPM. A block within 8 blocks above it takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
