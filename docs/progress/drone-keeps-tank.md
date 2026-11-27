@@ -7,7 +7,7 @@ Replay finding 78 (row `n1126h-drone-take-back-loses-tank`, built on its recomme
 - Saved data: one new optional component; items saved before it read as an empty tank. `docs/design/extension-points.md` has its row.
 - Test: `HelperCollectGameTests.aCollectorTakenBackGivesWhatFitsAndItsItemKeepsTheRest` (30 in the tank, room for 10: the store at its top, 20 in the item, no component from an empty tank, 20 in the drone set down again). Three faults caught.
 
-CLIENT_LOOK
+Client look: in world `vrtest` a Helper Drone item with 20 Metallic in its tank: the tooltip reads "Battery: 100%", "Tank: 20.0 dust", "Collect dust at: 20100 202 20095 (brought to you)", each on one line. Released with a plain use, the drone's tank read 20.0 Metallic. The take-back itself was not clicked in the client (the GameTest runs it through `interact`). Picture `drone-item-tank-tooltip.png` in the replay's clips folder.
 
 ## Decisions pending (for the owner)
 - Built without your answer, on the recommended option of row `n1126h-drone-take-back-loses-tank` (give what fits, keep the rest in the item). The row's other options: the rest is lost and a line says how much, or leave it.
