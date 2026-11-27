@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -54,16 +55,20 @@ public final class AsteroidTugBench {
     @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "bench_tug")
     public static void bigRockTowBench(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        int most = Config.TUG_MOST_BLOCKS.get();
         Config.TUG_MOST_BLOCKS.set(100_000);
         ShipSpeedLimitGameTests.sweepSetup();
-        next(helper, space, 0, most);
+        next(helper, space, 0);
     }
 
-    private static void next(GameTestHelper helper, ServerLevel space, int index, int most) {
+    /** After the batch, pass or fail: a bench that stopped half way left the tug's cap at 100,000 and the sweep's settings for the rest of the run. */
+    @AfterBatch(batch = "bench_tug")
+    public static void afterBench(ServerLevel level) {
+        Config.TUG_MOST_BLOCKS.set(Config.TUG_MOST_BLOCKS.getDefault());
+        ShipSpeedLimitGameTests.sweepRestore();
+    }
+
+    private static void next(GameTestHelper helper, ServerLevel space, int index) {
         if (index == SIDES.length) {
-            Config.TUG_MOST_BLOCKS.set(most);
-            ShipSpeedLimitGameTests.sweepRestore();
             helper.succeed();
             return;
         }
@@ -121,7 +126,7 @@ public final class AsteroidTugBench {
                 ships.removeSubLevel(rock, SubLevelRemovalReason.REMOVED);
                 ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
                 held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
-                next(helper, space, index + 1, most);
+                next(helper, space, index + 1);
             });
             });
         });

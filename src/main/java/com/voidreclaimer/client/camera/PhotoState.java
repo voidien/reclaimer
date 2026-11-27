@@ -107,6 +107,20 @@ public final class PhotoState {
         position = next;
     }
 
+    /**
+     * What {@code /vrphoto scale} says once the window has resized: the GUI scale the game took, and, when that is not the one asked
+     * for, why (the game takes the biggest scale at which the GUI is still 320 by 240, so 1280 by 720 stops at 3).
+     */
+    public static String scaleWords(int asked, int got, int width, int height) {
+        if (asked == 0) {
+            return "GUI scale auto: " + got + " at " + width + " x " + height;
+        }
+        if (asked == got) {
+            return "GUI scale " + got;
+        }
+        return "GUI scale " + got + ", not the " + asked + " asked for: " + width + " x " + height + " fits no more than " + got;
+    }
+
     private static float clampFov(float value) {
         return Math.max(MIN_FOV, Math.min(MAX_FOV, value));
     }

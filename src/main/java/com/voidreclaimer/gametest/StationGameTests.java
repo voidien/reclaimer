@@ -73,6 +73,56 @@ public final class StationGameTests {
     }
 
     /**
+     * A worn block's wear is in its state, so it comes back out of a vessel as it went in: a damaged gondola hull built into a station
+     * is damaged aboard, and still damaged in the world once the station is set down (world to vessel is
+     * {@code BlockWearGameTests.aVesselBuiltFromAWornBlockKeepsItsWear}; this is the way back).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWornBlockSetDownWithItsStationKeepsItsWear(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(284_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            var hullBlock = com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get();
+            var damaged = com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED;
+            space.setBlock(pos.south(4), hullBlock.defaultBlockState().setValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, damaged), 3);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Worn");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(5, () -> {
+                StationCoreBlockEntity moved = coreOf(space, "Worn");
+                helper.assertTrue(moved != null && moved.ship() != null, "no assembled core named Worn");
+                java.util.List<String> aboard = new java.util.ArrayList<>();
+                for (BlockPos p : StationAssembly.blocksOf(space, moved.ship())) {
+                    if (space.getBlockState(p).is(hullBlock)) {
+                        aboard.add(String.valueOf(com.voidreclaimer.api.blockwear.BlockWearStage.of(space.getBlockState(p))));
+                    }
+                }
+                helper.assertTrue(aboard.equals(java.util.List.of(String.valueOf(damaged))), "aboard, the damaged hull is " + aboard);
+                StationAssembly.Result result = StationAssembly.disassemble(moved);
+                helper.runAfterDelay(5, () -> {
+                    java.util.List<String> down = new java.util.ArrayList<>();
+                    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 10))) {
+                        if (space.getBlockState(p).is(hullBlock)) {
+                            down.add(String.valueOf(com.voidreclaimer.api.blockwear.BlockWearStage.of(space.getBlockState(p))));
+                        }
+                    }
+                    if (result != StationAssembly.Result.DISASSEMBLED) {
+                        command(server, space, pos, "sable remove @e[name=Worn,limit=1]");
+                    }
+                    clearArea(server, space, pos);
+                    helper.assertTrue(result == StationAssembly.Result.DISASSEMBLED, "setting down: " + result);
+                    helper.assertTrue(down.equals(java.util.List.of(String.valueOf(damaged))), "set down, the damaged hull is " + down);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A Station Anchor assembles its platform as a Station Core does, but no more blocks than its own limit
      * ({@code station.anchorMaxBlocks}, set to 3 here for a 4-block platform), and the station is listed with the anchor's speed.
      */

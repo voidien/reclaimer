@@ -25,6 +25,14 @@ public final class ConfigStale {
     /** One yes-or-no option whose default changed: the default it had before, and the day it changed. */
     record ChangedFlag(ModConfigSpec.BooleanValue option, boolean was, String since) {}
 
+    /** One option that is one of a fixed set of names, whose default changed: the name it had before, and the day it changed. */
+    record ChangedEnum(ModConfigSpec.EnumValue<?> option, String was, String since) {}
+
+    /** Every named-choice option whose default has changed, with its old default: none yet ({@code link.shellPrices} is still PARTS). */
+    static List<ChangedEnum> changedEnums() {
+        return List.of();
+    }
+
     /** Every yes-or-no option whose default has changed, with its old default. */
     static List<ChangedFlag> changedFlags() {
         // crash.wearsFirst was on until 5002525f4 (2026-11-13): an old file keeps it, and a crash then wears the body's parts first.
@@ -76,6 +84,13 @@ public final class ConfigStale {
                 VoidReclaimer.LOGGER.warn(warning);
             }
         }
+        for (ChangedEnum changed : changedEnums()) {
+            String warning = warning(String.join(".", changed.option().getPath()), changed.option().get().name(), changed.was(),
+                    changed.option().getDefault().name(), changed.since());
+            if (warning != null) {
+                VoidReclaimer.LOGGER.warn(warning);
+            }
+        }
     }
 
     /** The warning for an option whose value is {@code value}: null unless that is its old default {@code was}, and not today's {@code now}. */
@@ -94,6 +109,15 @@ public final class ConfigStale {
             return null;
         }
         return told(path, Boolean.toString(value), since, Boolean.toString(now));
+    }
+
+    /** The same for a named choice. */
+    @Nullable
+    static String warning(String path, String value, String was, String now, String since) {
+        if (!value.equals(was) || was.equals(now)) {
+            return null;
+        }
+        return told(path, value, since, now);
     }
 
     private static String told(String path, String value, String since, String now) {

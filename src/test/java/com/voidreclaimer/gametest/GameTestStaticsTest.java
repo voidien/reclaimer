@@ -103,6 +103,100 @@ class GameTestStaticsTest {
         assertEquals(Set.of(), gone, "listed here, but no longer a non-final static of a class with no WarmRuns.onBegin: take it off the list");
     }
 
+    private static final Pattern MARKED = Pattern.compile("(?m)^    (?=@(?:net\\.minecraft\\.gametest\\.framework\\.)?(?:GameTest|AfterBatch|BeforeBatch)\\b)");
+    private static final Pattern MARK = Pattern.compile("^@(?:net\\.minecraft\\.gametest\\.framework\\.)?(\\w+)(?:\\(([^)]*)\\))?");
+    private static final Pattern BATCH = Pattern.compile("batch\\s*=\\s*(\"[^\"]+\"|\\w+)");
+    private static final Pattern SETS = Pattern.compile("\\bsweepSetup\\s*\\(|\\bShipCrashGameTests\\.setup\\s*\\(");
+    private static final Pattern OWN_SETUP = Pattern.compile("(?<![.\\w])setup\\s*\\(\\)");
+
+    /** A batch as an annotation names it: the text in quotes, or a {@code String} constant of the same class. */
+    private static String batch(String arguments, String code) {
+        Matcher batch = BATCH.matcher(arguments);
+        if (!batch.find()) {
+            return null;
+        }
+        String named = batch.group(1);
+        if (named.startsWith("\"")) {
+            return named.substring(1, named.length() - 1);
+        }
+        Matcher constant = Pattern.compile("String\\s+" + named + "\\s*=\\s*\"([^\"]+)\"").matcher(code);
+        return constant.find() ? constant.group(1) : named;
+    }
+
+    /**
+     * The batches of one class whose tests call the sweep's or the crash tests' setup (into {@code setting}, as {@code Class: batch}),
+     * and every batch the class has an {@code @AfterBatch} hook for (into {@code hooked}). A test is read from its annotation to the
+     * next one, so a helper under a test counts as that test's. A net, not a proof: a hook is taken to put the settings back.
+     */
+    static void settingBatches(String name, String source, Set<String> setting, Set<String> hooked) {
+        String code = COMMENT.matcher(source).replaceAll("");
+        String[] parts = MARKED.split(code);
+        for (int i = 1; i < parts.length; i++) {
+            Matcher mark = MARK.matcher(parts[i]);
+            if (!mark.find()) {
+                continue;
+            }
+            String batch = batch(mark.group(2) == null ? "" : mark.group(2), code);
+            if (mark.group(1).equals("AfterBatch")) {
+                hooked.add(batch);
+            } else if (mark.group(1).equals("GameTest")
+                    && (SETS.matcher(parts[i]).find() || name.equals("ShipCrashGameTests") && OWN_SETUP.matcher(parts[i]).find())) {
+                setting.add(name + ": " + (batch == null ? "no batch of its own" : batch));
+            }
+        }
+    }
+
+    /**
+     * {@code ShipSpeedLimitGameTests.sweepSetup} and {@code ShipCrashGameTests.setup} change config values for the tests of a batch;
+     * only an {@code @AfterBatch} hook puts them back when a test fails half way (a restore at the test's end is skipped by a failure).
+     * {@code AsteroidTugBench} had none until 2026-11-27.
+     */
+    @Test
+    void everyBatchThatSetsTheSweepsConfigHasAHookAfterIt() throws IOException {
+        Set<String> setting = new TreeSet<>();
+        Set<String> hooked = new TreeSet<>();
+        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/gametest"))) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).sorted().toList()) {
+                settingBatches(file.getFileName().toString().replace(".java", ""), Files.readString(file), setting, hooked);
+            }
+        }
+        assertTrue(setting.size() > 20 && setting.contains("AsteroidTugBench: bench_tug"), "the scan found " + setting + ", so it has stopped working");
+        Set<String> bare = new TreeSet<>();
+        for (String entry : setting) {
+            if (!hooked.contains(entry.substring(entry.indexOf(": ") + 2))) {
+                bare.add(entry);
+            }
+        }
+        assertEquals(Set.of(), bare, "a test that sets the sweep's or the crash tests' config and fails leaves it set for the rest of the run:"
+                + " give its batch an @AfterBatch hook that calls sweepRestore (or afterCrashes)");
+    }
+
+    private static final String SETTING_FIXTURE = """
+            final class Fixture {
+                private static final String BATCH = "named";
+                @GameTest(template = "empty", batch = "plain")
+                public static void plain(GameTestHelper helper) { helper.succeed(); }
+                @GameTest(template = "empty", batch = "sets")
+                public static void sets(GameTestHelper helper) { ShipSpeedLimitGameTests.sweepSetup(); }
+                @GameTest(template = "empty", batch = BATCH)
+                public static void crash(GameTestHelper helper) { ShipCrashGameTests.setup(); }
+                @GameTest(template = "empty")
+                public static void none(GameTestHelper helper) { ShipSpeedLimitGameTests.sweepSetup(); }
+                // @GameTest(batch = "commented") sweepSetup();
+                @AfterBatch(batch = BATCH)
+                public static void after(ServerLevel level) { ShipSpeedLimitGameTests.sweepRestore(); }
+            }
+            """;
+
+    @Test
+    void theScanFindsTheBatchesThatSetAndTheOnesWithAHook() {
+        Set<String> setting = new TreeSet<>();
+        Set<String> hooked = new TreeSet<>();
+        settingBatches("Fixture", SETTING_FIXTURE, setting, hooked);
+        assertEquals(Set.of("Fixture: sets", "Fixture: named", "Fixture: no batch of its own"), setting);
+        assertEquals(Set.of("named"), hooked);
+    }
+
     private static final String FIXTURE = """
             package com.voidreclaimer.gametest;
 
