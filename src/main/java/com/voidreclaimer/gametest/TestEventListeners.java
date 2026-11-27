@@ -765,6 +765,15 @@ public final class TestEventListeners {
         }
     }
 
+    /** Counts the far rocks asked about and keeps them while the test says so; the flags are {@link FarRocksGameTests}', reset each warm run. */
+    @SubscribeEvent
+    static void onFarRock(com.voidreclaimer.api.event.FarRockRemoveEvent event) {
+        FarRocksGameTests.asked++;
+        if (FarRocksGameTests.keep) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Body stats get +10 max health. */
     public static final String TOUGH = "vr_test_tough";
     /** Tool module use is cancelled. */

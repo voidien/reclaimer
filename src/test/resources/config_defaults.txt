@@ -12,6 +12,7 @@ asteroids.driftShare=0.25
 asteroids.driftSlowest=0.2
 asteroids.drillDustYield=1.0
 asteroids.drillEnergy=0.5
+asteroids.farRockGone=512
 asteroids.fractureHoles=48
 asteroids.fractures=true
 asteroids.machineOreShare=0.5
