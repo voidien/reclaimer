@@ -328,6 +328,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue ASTEROID_FRACTURE_HOLES;
     public static final ModConfigSpec.IntValue ASTEROID_PIECE_BLOCKS;
     public static final ModConfigSpec.IntValue ASTEROID_MOST_PIECES;
+    public static final ModConfigSpec.IntValue ASTEROID_FAR_ROCK_GONE;
     public static final ModConfigSpec.IntValue TUG_MOST_BLOCKS;
     public static final ModConfigSpec.BooleanValue DRIFT;
     public static final ModConfigSpec.DoubleValue DRIFT_SHARE;
@@ -1119,6 +1120,8 @@ public final class Config {
         ASTEROID_FRACTURE_HOLES = BUILDER.comment("Blocks drilled within a 32-block cube before a piece breaks off.").defineInRange("fractureHoles", 48, 1, 100_000);
         ASTEROID_PIECE_BLOCKS = BUILDER.comment("The most blocks in a piece that breaks off.").defineInRange("pieceBlocks", 48, 8, 4096);
         ASTEROID_MOST_PIECES = BUILDER.comment("The most loose pieces in a level at once: past this rocks stop splitting, so vessels stay few.").defineInRange("mostPieces", 12, 0, 1024);
+        // The owner's answer of 2026-11-26 (n1126i-far-rocks-pile-up): only rock, 512 past.
+        ASTEROID_FAR_ROCK_GONE = BUILDER.comment("A vessel of nothing but asteroid rock is removed once its middle is this many blocks past the top or bottom of the world, where a piece that broke off would drift for good. 0 removes none.").defineInRange("farRockGone", 512, 0, 1_000_000);
         // The owner's answers: "up to about 500 blocks, then test bigger" (2026-11-02), then 8,000 once the bench towed 8,000 cheaply (2026-11-13).
         TUG_MOST_BLOCKS = BUILDER.comment("The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.").defineInRange("tugMostBlocks", 8_000, 1, 100_000);
         // The Drifting Asteroids Calls page, all as recommended (the owner, 2026-11-19): one small rock in four, at most 12 round a player, none

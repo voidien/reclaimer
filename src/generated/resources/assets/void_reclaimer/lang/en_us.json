@@ -3003,6 +3003,8 @@
   "void_reclaimer.configuration.farChunks.tooltip": "Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for.\nDefault: 3",
   "void_reclaimer.configuration.farEndTicks": "Far end ticks",
   "void_reclaimer.configuration.farEndTicks.tooltip": "Ticks past the spool a jump waits for the far end to load and show a clear spot, before it is refused.\nDefault: 200",
+  "void_reclaimer.configuration.farRockGone": "Far rock gone",
+  "void_reclaimer.configuration.farRockGone.tooltip": "A vessel of nothing but asteroid rock is removed once its middle is this many blocks past the top or bottom of the world, where a piece that broke off would drift for good. 0 removes none.\nDefault: 512",
   "void_reclaimer.configuration.fastest": "Fastest",
   "void_reclaimer.configuration.feBase": "FE base",
   "void_reclaimer.configuration.feBase.tooltip": "Forge Energy any shot costs.\nDefault: 2000",
