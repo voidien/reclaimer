@@ -20,8 +20,9 @@ import org.junit.jupiter.api.Test;
  * (known issue "The warm GameTest server does not reset statics ..."). A class with such a field registers a reset that runs as each
  * warm run begins ({@code WarmRuns.onBegin}), or the field is listed here. This reads the source: a field of a class under
  * {@code gametest/} that is {@code static} and not {@code final}, in a class that never calls {@code WarmRuns.onBegin}, must be in
- * {@link #KNOWN}. A net, not a proof: it sees a field of the top-level class only (not of a nested one), and a {@code static final}
- * collection (about fifty, in {@code TestEventListeners} and {@code GameTestPack}, keyed by position or id) is not a field that can be set to
+ * {@link #KNOWN}. A net, not a proof: a nested class's field is found by its indent and listed under the file's class
+ * (since 2026-11-27; none stands today), and a {@code static final}
+ * collection (68 on 2026-11-27, in {@code TestEventListeners} and {@code GameTestPack}, keyed by position or id) is not a field that can be set to
  * another value, so it is left to the tests that fill it.
  */
 class GameTestStaticsTest {
@@ -52,9 +53,12 @@ class GameTestStaticsTest {
             "WarmRuns.listening");
 
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
-    /** A field of the top-level class: four spaces in, modifiers, a type, a name, then {@code =} or {@code ;}. */
+    /**
+     * A field of the top-level class or of a nested one: four spaces in or a multiple of it, modifiers, a type, a name, then {@code =}
+     * or {@code ;}. A local of a method is never {@code static}, so the deeper indents add no false find.
+     */
     private static final Pattern FIELD = Pattern.compile(
-            "(?m)^    ((?:(?:public|private|protected|static|final|volatile|transient)\\s+)+)[\\w<>\\[\\].,? ]+?\\s+(\\w+)\\s*[=;]");
+            "(?m)^(?:    )+((?:(?:public|private|protected|static|final|volatile|transient)\\s+)+)[\\w<>\\[\\].,? ]+?\\s+(\\w+)\\s*[=;]");
     private static final Pattern RESETS = Pattern.compile("\\bWarmRuns\\.onBegin\\s*\\(");
 
     private static Path root() {
@@ -208,9 +212,13 @@ class GameTestStaticsTest {
                 static boolean flag = false;
                 public static net.minecraft.core.BlockPos at;
                 private int perTest;
-                private static int count() { return 0; }
+                private static int count() { final int local = 1; return local; }
                 static final class Nested {
                     private static int deeper;
+                    private static final int NESTED_FIXED = 4;
+                    static final class Inner {
+                        static String deepest = "";
+                    }
                 }
                 private static final int FIXED = 3;
             }
@@ -218,12 +226,12 @@ class GameTestStaticsTest {
 
     @Test
     void theScanFindsAStaticThatIsNotFinalAndNothingElse() {
-        assertEquals(List.of("before", "flag", "at"), loose(FIXTURE));
+        assertEquals(List.of("before", "flag", "at", "deeper", "deepest"), loose(FIXTURE));
     }
 
     @Test
     void aClassThatRegistersAWarmResetIsLeftAlone() {
         assertEquals(List.of(), loose(FIXTURE.replace("private int perTest;", "static { WarmRuns.onBegin(() -> before = null); }")));
-        assertEquals(List.of("before", "flag", "at"), loose(FIXTURE.replace("private int perTest;", "// WarmRuns.onBegin(reset)")));
+        assertEquals(List.of("before", "flag", "at", "deeper", "deepest"), loose(FIXTURE.replace("private int perTest;", "// WarmRuns.onBegin(reset)")));
     }
 }
