@@ -2103,6 +2103,110 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/belt_end.nbt}: what catches the items at a belt's end (the replay of 2026-11-27, findings 78 and 81; the owner's
+     * answer of that day, row {@code n1127a-belt-end-catch}: "Build it", a Ponder scene). A first belt line in deep space loses all it makes:
+     * off the end the items hang loose. The scene shows the two shapes that fail, a chest past the end and a funnel in the cell past the end,
+     * then the one that works, a funnel over the belt's last block on a chest one block up. What each text says is a test of
+     * {@code BeltEndCatchGameTests}. The scene moves its items itself ({@link #ride}): a belt loaded from a structure with no saved data
+     * carries nothing in Ponder's level.
+     */
+    static void beltEnd(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("belt_end", "Catching What a Belt Carries");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection belt = util.select().fromTo(0, 1, 2, 2, 1, 2);
+        Selection motor = util.select().position(0, 1, 3);
+        BlockPos past = util.grid().at(3, 1, 2);
+        BlockPos behind = util.grid().at(4, 1, 2);
+        BlockPos funnel = util.grid().at(2, 2, 2);
+        BlockPos chest = util.grid().at(3, 2, 2);
+        net.minecraft.world.item.ItemStack graphite = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.HIGH_PURITY_GRAPHITE.get());
+        // On the belt's top, over the middle of its first block and of its last. A belt along x with a negative speed runs east, as its
+        // motor behind the start turns it in the world, two blocks in 30 ticks at this speed.
+        Vec3 start = new Vec3(0.5, 1.0 + 13.0 / 16.0, 2.5);
+        Vec3 end = new Vec3(2.5, 1.0 + 13.0 / 16.0, 2.5);
+        scene.world().showSection(belt.copy().add(motor), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(belt.copy().add(motor), -32f);
+        scene.world().showSection(util.select().position(past), Direction.DOWN);
+        scene.idle(15);
+
+        ElementLink<EntityElement> loose = onBelt(scene, start, graphite);
+        ride(scene, loose, start, end, 30);
+        // Off the end it goes on, up over the chest, and hangs.
+        ride(scene, loose, end, new Vec3(3.4, 2.5, 2.5), 25);
+        scene.overlay().showText(100).text("Nothing falls in zero-G, so a chest past a belt's end catches nothing: what the belt carries leaves its end and hangs loose")
+                .attachKeyFrame().pointAt(util.vector().topOf(past));
+        ride(scene, loose, new Vec3(3.4, 2.5, 2.5), new Vec3(3.7, 2.9, 2.5), 110);
+
+        scene.world().modifyEntity(loose, net.minecraft.world.entity.Entity::discard);
+        scene.world().setBlock(past, com.simibubi.create.AllBlocks.ANDESITE_FUNNEL.getDefaultState()
+                .setValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.FACING, Direction.WEST)
+                .setValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.EXTRACTING, false), true);
+        scene.world().showSection(util.select().position(behind), Direction.WEST);
+        scene.idle(15);
+        ElementLink<EntityElement> waiting = onBelt(scene, start, graphite);
+        ride(scene, waiting, start, end, 30);
+        scene.overlay().showText(100).text("A funnel in the cell past the end, its mouth to the belt, takes nothing either: the item waits on the belt's end and holds back all that comes after it")
+                .attachKeyFrame().pointAt(util.vector().blockSurface(past, Direction.WEST));
+        scene.idle(110);
+
+        scene.world().modifyEntity(waiting, net.minecraft.world.entity.Entity::discard);
+        scene.world().hideSection(util.select().fromTo(3, 1, 2, 4, 1, 2), Direction.UP);
+        scene.idle(20);
+        // The block the chest is set on: a rock in play, since a chest needs a face to be set against.
+        scene.world().setBlock(past, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), false);
+        scene.world().setBlock(behind, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        scene.world().showSection(util.select().position(past), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(chest), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(funnel), Direction.DOWN);
+        scene.idle(15);
+        Vec3 mouth = new Vec3(2.2, end.y, 2.5);
+        ElementLink<EntityElement> caught = onBelt(scene, start, graphite);
+        ride(scene, caught, start, mouth, 26);
+        scene.world().modifyEntity(caught, net.minecraft.world.entity.Entity::discard);
+        scene.world().flapFunnel(funnel, false);
+        scene.overlay().showText(110).text("What works is a funnel over the belt's last block, its mouth back along the belt, on a chest one block up past the end. All the belt carries goes into the chest")
+                .attachKeyFrame().pointAt(util.vector().blockSurface(funnel, Direction.WEST));
+        scene.idle(20);
+        for (int more = 0; more < 2; more++) {
+            ElementLink<EntityElement> next = onBelt(scene, start, graphite);
+            ride(scene, next, start, mouth, 26);
+            scene.world().modifyEntity(next, net.minecraft.world.entity.Entity::discard);
+            scene.world().flapFunnel(funnel, false);
+            scene.idle(20);
+        }
+
+        scene.overlay().showText(110).text("A click on a chest opens it, so sneak-use the funnel on the chest's face over the belt. In flight the sneak key is also thrust down, and it sets the block all the same")
+                .attachKeyFrame().pointAt(util.vector().blockSurface(chest, Direction.WEST));
+        scene.idle(120);
+    }
+
+    /** An item lying at {@code at}, which stays where the scene puts it: Ponder's level has gravity, and deep space has none. */
+    private static ElementLink<EntityElement> onBelt(CreateSceneBuilder scene, Vec3 at, net.minecraft.world.item.ItemStack stack) {
+        ElementLink<EntityElement> link = scene.world().createItemEntity(at, Vec3.ZERO, stack.copy());
+        scene.world().modifyEntity(link, entity -> entity.setNoGravity(true));
+        return link;
+    }
+
+    /** The item at {@code link} carried in a straight line from {@code from} to {@code to} over {@code ticks} ticks, a step a tick, as {@link #fly} moves a drone. */
+    private static void ride(CreateSceneBuilder scene, ElementLink<EntityElement> link, Vec3 from, Vec3 to, int ticks) {
+        for (int i = 1; i <= ticks; i++) {
+            Vec3 at = from.lerp(to, (double) i / ticks);
+            scene.world().modifyEntity(link, entity -> {
+                entity.setPos(at.x, at.y, at.z);
+                entity.setDeltaMovement(Vec3.ZERO);
+            });
+            scene.idle(1);
+        }
+    }
+
+    /**
      * Structure {@code ponder/truss_line.nbt}: the truss line of the 2026-11-23 playtest's fifth and sixth legs (the owner's answer of that
      * day, row n1123j-truss-scene). The truss's recipe three times over on a belt of its own, a Solar Tracker in the row at its head and
      * after each Spout; the Frames' one-pass line on a second belt in front, five blocks clear; and behind, one block up, a Fluid Tank, a Mechanical Pump and

@@ -64,6 +64,9 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.getId(), "assembly_line", MachineScenes::assemblyLine);
         // The whole belt line from a sheet to a payload, as the 11-23 playtest built it (n1123d-payload-line-blueprint).
         helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.getId(), "payload_line", MachineScenes::payloadLine);
+        // What catches the items at a belt's end, on the two Create items a player holds when asking: the Andesite Funnel and the Mechanical Belt (n1127a-belt-end-catch).
+        helper.addStoryBoard(com.simibubi.create.AllBlocks.ANDESITE_FUNNEL.getId(), "belt_end", MachineScenes::beltEnd);
+        helper.addStoryBoard(com.simibubi.create.AllItems.BELT_CONNECTOR.getId(), "belt_end", MachineScenes::beltEnd);
         // The truss line on its own belt, Frames from a second, and one pipe to its three Spouts, as the playtest ran it (n1123j-truss-scene).
         helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.DYSON_SHELL_TRUSS_MODULE.getId(), "truss_line", MachineScenes::trussLine);
         helper.addStoryBoard(ModBlocks.SHIELD_PYLON.getId(), "shield_pylon", MachineScenes::shieldPylon);
