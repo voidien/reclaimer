@@ -135,6 +135,39 @@ public final class SpaceGameTests {
         helper.succeed();
     }
 
+    /**
+     * A wind turbine of the addon finds no wind in deep space and finds some in the overworld (n1127a-wind-turbines-in-space): two real
+     * turbines, each ticked by its own level for two of its once-a-second sums.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theAddonsTurbinesFindNoWindInDeepSpace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos out = new BlockPos(692_000, 80, 0);
+        net.minecraft.world.level.block.Block turbine = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("light_bulb_addon_create_crafts_and__addions", "wind_turbine_small"));
+        helper.assertTrue(turbine != net.minecraft.world.level.block.Blocks.AIR, "the addon's small wind turbine is gone from the block registry");
+        NaniteGameTests.inLoadedArea(helper, out, 6, () -> {
+            space.setBlock(out, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(out, turbine.defaultBlockState(), 3);
+            BlockPos home = helper.absolutePos(new BlockPos(1, 2, 1));
+            helper.getLevel().setBlock(home, turbine.defaultBlockState(), 3);
+            helper.runAfterDelay(45, () -> {
+                var here = (de.nightstudio.light_bulb_addon_create_crafts_and__addions.blockentity.WindTurbineBlockEntity) helper.getLevel().getBlockEntity(home);
+                var there = (de.nightstudio.light_bulb_addon_create_crafts_and__addions.blockentity.WindTurbineBlockEntity) space.getBlockEntity(out);
+                helper.assertTrue(here != null && there != null, "a turbine set by its block has no block entity");
+                float atHome = here.getWind();
+                float inSpace = there.getWind();
+                helper.getLevel().setBlock(home, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(out, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(atHome > 0f, "the overworld's turbine found no wind (" + atHome + "): the addon's own sum is not running, so the test proves nothing");
+                helper.assertTrue(inSpace == 0f, "a turbine in deep space found wind " + inSpace);
+                helper.assertFalse(com.voidreclaimer.space.StormInSpace.wind(space), "deep space has wind for turbines");
+                helper.assertTrue(com.voidreclaimer.space.StormInSpace.wind(helper.getLevel()), "the overworld has no wind for turbines");
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty")
     public static void gravityStillWorksInOverworld(GameTestHelper helper) {
         ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, 1, 2, 1);

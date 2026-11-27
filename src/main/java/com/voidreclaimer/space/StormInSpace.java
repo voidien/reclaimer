@@ -10,10 +10,18 @@ import net.minecraft.world.level.Level;
  * thrust with it doubled, with it off the body ran away past its top speed, and at rest the dampener hid it (replay finding 69, seen on
  * 2026-11-26 and explained on 2026-11-27 by reading a running client: {@code docs/progress/no-storm-in-space.md}).
  * <p>{@code mixin/StormInSpaceMixin} and {@code mixin/StormSoundInSpaceMixin} ask this where the addon's client asks whether a level
- * has weather. Its wind turbines ask the addon itself and are left as they are.
+ * has weather.
+ * <p>Its wind turbines find no wind in deep space either (the owner's answer of 2026-11-27, row n1127a-wind-turbines-in-space: there
+ * is no air to move): {@code mixin/WindInSpaceMixin} asks {@link #wind} before a turbine works out its wind, and a turbine with no wind
+ * makes nothing. On ruined Earth, as in any other dimension, the addon's own sum stands.
  */
 public final class StormInSpace {
     private StormInSpace() {}
+
+    /** Whether the addon's wind turbines find wind in {@code level}: everywhere but deep space. */
+    public static boolean wind(Level level) {
+        return !ModDimensions.isDeepSpace(level);
+    }
 
     /** Whether the addon's storm acts on a player in {@code level}: what the addon says ({@code addonSays}), except in deep space, never. */
     public static boolean blows(Level level, boolean addonSays) {
