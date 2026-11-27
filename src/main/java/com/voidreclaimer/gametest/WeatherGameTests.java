@@ -315,4 +315,59 @@ public final class WeatherGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A solar flare's harm on a Mech in the open (row n1127d-flare-harm-test, the owner's answer of 2026-11-27; the number is the owner's
+     * to keep or change, idea n1123d-flare-harm): each second it takes a twentieth of the body's health under its plating at full
+     * strength and half that at half strength, the weakest a flare comes, so the shortest weakest flare (20 s) takes half a body's
+     * health and the longest strongest (45 s) more than all of it. The flare is read from its shipped file. Weather is the whole
+     * level's, so it shares the cover test's batch: each of the two sets the weather, reads and puts it back within one tick, with its
+     * own players, and nothing else runs beside them. (A batch of its own changed the order of every batch of the suite, which two
+     * other tests turned out to depend on: {@code docs/known-issues.md}, 2026-11-27.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "weather_cover")
+    public static void aFlareTakesATwentiethOfAMechsHealthASecond(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(104_800, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ResourceLocation flare = VoidReclaimer.id("solar_flare");
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+                TestPlayers.endSpawnProtection(player);
+                player.setHealth(player.getMaxHealth());
+                float under = com.voidreclaimer.body.Bodies.healthUnderPlating(player);
+                helper.assertTrue(under > 0f && under <= player.getMaxHealth(), "a Mech's health under its plating is " + under + " of " + player.getMaxHealth());
+                float lostFull = flareSeconds(space, player, flare, 1f, 4);
+                helper.assertTrue(Math.abs(lostFull - 4 * under / 20f) < 0.01f,
+                        "four seconds of a full flare took " + lostFull + " of a Mech's " + under + " health, not four twentieths (" + 4 * under / 20f + ")");
+                player.setHealth(player.getMaxHealth());
+                float lostHalf = flareSeconds(space, player, flare, 0.5f, 4);
+                helper.assertTrue(Math.abs(lostHalf - 4 * under / 40f) < 0.01f,
+                        "four seconds of a flare at half strength took " + lostHalf + " of a Mech's " + under + " health, not four fortieths (" + 4 * under / 40f + ")");
+                var kind = SpaceWeatherTicker.registry(space).get(flare);
+                helper.assertTrue(kind != null && kind.minSeconds() == 20 && kind.maxSeconds() == 45,
+                        "the flare lasts " + (kind == null ? "nothing" : kind.minSeconds() + " to " + kind.maxSeconds()) + " s, not 20 to 45: what one flare takes in all has changed");
+                helper.succeed();
+            } finally {
+                space.setData(ModAttachments.WEATHER, WeatherState.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * The health {@code seconds} seconds of {@code weather} at {@code strength} take from {@code player}. A test player does not tick, so
+     * the half second in which a hurt body is spared a second blow is ended by hand before each: a real second is 20 ticks, twice that.
+     */
+    private static float flareSeconds(ServerLevel level, ServerPlayer player, ResourceLocation weather, float strength, int seconds) {
+        level.setData(ModAttachments.WEATHER, new WeatherState(java.util.Optional.of(weather), 0, seconds + 5, strength, -1));
+        float before = player.getHealth();
+        for (int second = 0; second < seconds; second++) {
+            player.invulnerableTime = 0;
+            seconds(level, 1);
+        }
+        level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+        return before - player.getHealth();
+    }
 }
