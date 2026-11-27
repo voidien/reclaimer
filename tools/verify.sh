@@ -93,6 +93,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
     run relics python3 tools/relic_templates.py --check
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/probe|test_client_probe)'; then
+    run client-probe bash tools/test_client_probe.sh
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(datagen_cache|test_datagen_cache)'; then
     run datagen-cache python3 tools/test_datagen_cache.py
 fi
