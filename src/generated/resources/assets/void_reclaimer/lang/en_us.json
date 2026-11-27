@@ -1549,6 +1549,7 @@
   "message.void_reclaimer.helper.mine_set": "Mine point set: %s %s %s. Sneak-use the inventory to bring the rock to.",
   "message.void_reclaimer.helper.not_a_container": "That block holds no items and is not asteroid rock.",
   "message.void_reclaimer.helper.other_dimension": "Its links are in another dimension. Sneak-use a container here to link it again.",
+  "message.void_reclaimer.helper.owner_full": "A full Helper Drone waits at its collect point: your store has no room.",
   "message.void_reclaimer.helper.picked_up": "Helper Drone taken back.",
   "message.void_reclaimer.helper.repair_set": "Repair job set: the vessels within %4$s blocks of the Charging Pad at %1$s %2$s %3$s, paid from the pad's storage. Release the drone.",
   "message.void_reclaimer.helper.source_set": "Source set: %s %s %s. Sneak-use the destination next.",

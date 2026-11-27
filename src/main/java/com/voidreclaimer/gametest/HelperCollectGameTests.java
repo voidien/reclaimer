@@ -128,4 +128,50 @@ public final class HelperCollectGameTests {
             });
         });
     }
+
+    /**
+     * Replay finding 77 (2026-11-26): a full collector whose owner is near with no room for its dust does not fly to the owner and stay
+     * on them; it waits at its collect point and tells the owner once. When the store has room again it brings the dust.
+     * Its own batch: the others put the tank's size back at their tick 200, while this one still needs the small tank.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "fullOwnerCollector")
+    public static void aFullCollectorWhoseOwnerHasNoRoomWaitsAtItsPointAndSaysSoOnce(GameTestHelper helper) {
+        withFastCollecting(helper, new Vec3(0, 80, 91_000), (space, cloud, centre) -> {
+            removeDrones(space, centre);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, centre.getX() + 20.5, centre.getY(), centre.getZ() + 0.5);
+            owner.addTag(TestEventListeners.NO_DUST);
+            float top = DustData.capacity(owner);
+            owner.setData(ModAttachments.DUST, DustData.EMPTY.add(cloud.kind(), top, top));
+            var said = TestPlayers.recordPackets(owner, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(centre).add(0, 2, 0),
+                    new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(centre)), owner.getUUID());
+            Runnable tidy = () -> {
+                removeDrones(space, centre);
+                owner.discard();
+                Config.HELPER_TANK.set(50.0);
+                Config.HELPER_COLLECT_RATE.set(1.0);
+            };
+            helper.runAfterDelay(200, () -> {
+                try {
+                    long told = said.stream().filter(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay()
+                            && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                            && words.getKey().equals("message.void_reclaimer.helper.owner_full")).count();
+                    helper.assertTrue(drone.tank().total() >= 0.5f, "the tank should be full: " + drone.tank().total());
+                    helper.assertTrue(drone.collectPhase() == Collecting.Phase.WAITING, "an owner with no room: " + drone.collectPhase());
+                    double fromPoint = Math.sqrt(drone.distanceToSqr(Vec3.atCenterOf(centre))), fromOwner = drone.distanceTo(owner);
+                    helper.assertTrue(fromPoint < 6.0 && fromOwner > 12.0, "the drone waits " + fromPoint + " from its point and " + fromOwner + " from its owner");
+                    helper.assertTrue(told == 1, "the owner was told " + told + " times in 200 ticks");
+                    helper.assertTrue(Math.abs(owner.getData(ModAttachments.DUST).get(cloud.kind()) - top) < 1.0e-3f, "a full store changed");
+                } catch (RuntimeException e) {
+                    tidy.run();
+                    throw e;
+                }
+                owner.setData(ModAttachments.DUST, DustData.EMPTY);
+                SpireGameTests.until(helper, 200, () -> owner.getData(ModAttachments.DUST).get(cloud.kind()) > 0.4f, () -> {
+                    tidy.run();
+                    helper.succeed();
+                }, tidy);
+            });
+        });
+    }
 }
