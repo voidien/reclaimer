@@ -242,6 +242,53 @@ public final class GravityGameTests {
     }
 
     /**
+     * A stalactite whose roof goes in deep space stays where it hangs ({@code PointedDripstoneMixin}) and is noted by
+     * {@code HeldFalling}; a Gravity Generator that lights under it afterwards gives its tick back and it falls, as held sand does.
+     * One that hangs from a roof under the same field is left alone, and so is a held one whose roof was put back before the field lit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
+    public static void aHeldStalactiteFallsWhenAGeneratorLightsUnderIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(293_800, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            BlockState tip = Blocks.POINTED_DRIPSTONE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION, Direction.DOWN);
+            // Both in the generator's own chunk, as the sand test's sand is.
+            BlockPos loose = pos.offset(2, 3, 2);
+            BlockPos hanging = pos.offset(2, 3, 0);
+            level.setBlock(loose.above(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(hanging.above(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(loose, tip, 3);
+            level.setBlock(hanging, tip, 3);
+            BlockPos roofedAgain = pos.offset(0, 3, 2);
+            level.setBlock(roofedAgain.above(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(roofedAgain, tip, 3);
+            level.setBlock(roofedAgain.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(loose.above(), Blocks.AIR.defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(level.getBlockState(loose).is(Blocks.POINTED_DRIPSTONE), "the stalactite fell with no field over it: " + level.getBlockState(loose));
+                helper.assertTrue(com.voidreclaimer.space.HeldFalling.holds(level, loose), "the held stalactite was not noted");
+                helper.assertTrue(com.voidreclaimer.space.HeldFalling.holds(level, roofedAgain), "the second held stalactite was not noted");
+                level.setBlock(roofedAgain.above(), Blocks.STONE.defaultBlockState(), 3);
+                GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, 0.5);
+                helper.runAfterDelay(70, () -> {
+                    helper.assertTrue(generator.isLit(), "the generator is dark with " + generator.storedEnergy() + " FE");
+                    helper.assertTrue(level.getBlockState(loose).isAir(), "the stalactite did not fall once the field lit: " + level.getBlockState(loose));
+                    helper.assertTrue(!com.voidreclaimer.space.HeldFalling.holds(level, loose), "the fallen stalactite is still noted as held");
+                    helper.assertTrue(level.getBlockState(hanging).is(Blocks.POINTED_DRIPSTONE), "the stalactite that hangs from its roof went too: " + level.getBlockState(hanging));
+                    helper.assertTrue(level.getBlockState(roofedAgain).is(Blocks.POINTED_DRIPSTONE), "the held stalactite whose roof was put back fell: " + level.getBlockState(roofedAgain));
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
      * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again. With
      * config {@code gravity.holdBodies} off: with it on, the field holds them in the world's frame instead ({@code HeldWorldGameTests}).
