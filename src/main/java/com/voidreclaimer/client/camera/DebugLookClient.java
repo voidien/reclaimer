@@ -113,7 +113,9 @@ public final class DebugLookClient {
     private static void sayOnly(Minecraft mc, LocalPlayer player, Camera camera) {
         Vec3 from = camera.isDetached() ? player.getEyePosition() : camera.getPosition();
         Vec3 eyes = player.getEyePosition();
-        double reach = player.blockInteractionRange();
+        // An entity is clicked from nearer than a block (4.0 against 5.5 for a Mech): the line names the reach of what it landed on.
+        double bodyReach = player.entityInteractionRange();
+        double reach = mc.hitResult instanceof EntityHitResult ? bodyReach : player.blockInteractionRange();
         String on = pick(player, mc.hitResult);
         double away = on == null ? 0 : mc.hitResult.getLocation().distanceTo(eyes);
         String ahead = null;
@@ -124,7 +126,7 @@ public final class DebugLookClient {
             ahead = pick(player, far);
             aheadAway = far.getLocation().distanceTo(eyes);
         }
-        String line = DebugLook.reportLine(from, player.getYRot(), player.getXRot(), on, away, reach, ahead, aheadAway);
+        String line = DebugLook.reportLine(from, player.getYRot(), player.getXRot(), on, away, reach, bodyReach, ahead, aheadAway);
         mc.gui.getChat().addMessage(Component.literal(line));
         VoidReclaimer.LOGGER.info("Debug look: {}", line);
     }

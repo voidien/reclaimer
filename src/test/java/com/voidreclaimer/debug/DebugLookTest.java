@@ -41,11 +41,13 @@ class DebugLookTest {
     @org.junit.jupiter.api.Test
     void theBareLookSaysWhatAClickLandsOnAndWhetherTheToolReaches() {
         assertEquals("Camera at 10.50 64.00 -3.25: yaw 12.5, pitch -30.0; a click lands on Depot at 1 2 3, its up face, 3.3 b away (reach 5.5 b)",
-                DebugLook.reportLine(EYE, 12.5f, -30f, "Depot at 1 2 3, its up face", 3.26, 5.5, null, 0));
-        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (5.5 b); Asteroid Andesite at 9 9 9, its west face is 7.8 b ahead, out of reach",
-                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 5.5, "Asteroid Andesite at 9 9 9, its west face", 7.84));
-        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (16.0 b), and nothing stands ahead",
-                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 16, null, 0));
+                DebugLook.reportLine(EYE, 12.5f, -30f, "Depot at 1 2 3, its up face", 3.26, 5.5, 4.0, null, 0));
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on Helper Drone, 3.8 b away (reach 4.0 b)",
+                DebugLook.reportLine(EYE, 0f, 0f, "Helper Drone", 3.8, 4.0, 4.0, null, 0), "an entity is named with the reach for entities");
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (blocks 5.5 b, entities 4.0 b); Asteroid Andesite at 9 9 9, its west face is 7.8 b ahead, out of reach",
+                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 5.5, 4.0, "Asteroid Andesite at 9 9 9, its west face", 7.84));
+        assertEquals("Camera at 10.50 64.00 -3.25: yaw 0.0, pitch 0.0; a click lands on nothing in reach (blocks 16.0 b, entities 14.5 b), and nothing stands ahead",
+                DebugLook.reportLine(EYE, 0f, 0f, null, 0, 16, 14.5, null, 0));
     }
 
     private static void assertAngles(float yaw, float pitch, DebugLook.Angles angles, String what) {
