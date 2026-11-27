@@ -126,11 +126,11 @@ public final class RingSceneGameTests {
     /**
      * How many chunks each way round the big ring's middle the test forces. Sable unloads a ship whose bounding box, widened by a block, reaches
      * a chunk that is not loaded, and that box is the ring's turned by its spin: a ring about 90 blocks across the middle (the wall 82 out, a clamp
-     * and its vessel past it) has a box 127 blocks out when it has turned an eighth, which is eight chunks, not the six the scene waits for
-     * ({@code SceneArrival.BIG_RING_RADIUS}: the player's own chunks are far more). With six, the ring was unloaded sixteen ticks after its last
+     * and its vessel past it) has a box 127 blocks out when it has turned an eighth, which is eight chunks: what the scene waits for since 2026-11-27
+     * ({@code SceneArrival.BIG_RING_RADIUS}, six before). With six, the ring was unloaded sixteen ticks after its last
      * vessel docked, with all of its 169 chunks still loaded.
      */
-    private static final int BIG_RING_FORCED = 8;
+    private static final int BIG_RING_FORCED = SceneArrival.BIG_RING_RADIUS;
 
     /**
      * The {@code bigring} scene (the owner's yes of 2026-11-23, row t1122c-ring-choices): the ring at twice the radius is assembled whole under
