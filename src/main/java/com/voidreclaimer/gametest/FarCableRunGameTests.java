@@ -95,8 +95,16 @@ public final class FarCableRunGameTests {
 
     /** Each tick the screen's own check runs, as a server player's tick does; a fresh lambda asks for the next. */
     private static void watch(GameTestHelper helper, ServerLevel level, ServerPlayer player, Runnable cleanup, int tick) {
-        boolean open = player.containerMenu.stillValid(player);
-        long counted = StorageLinks.count(level, FABRICATOR, stack -> stack.is(Items.DIAMOND));
+        boolean open;
+        long counted;
+        try {
+            open = player.containerMenu.stillValid(player);
+            counted = StorageLinks.count(level, FABRICATOR, stack -> stack.is(Items.DIAMOND));
+        } catch (RuntimeException e) {
+            // The relay rows and the player go whatever happens: a later test on this server would read the rows.
+            cleanup.run();
+            throw e;
+        }
         if (counted == DIAMONDS) {
             cleanup.run();
             helper.succeed();
