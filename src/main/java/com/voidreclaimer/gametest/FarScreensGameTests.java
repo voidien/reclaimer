@@ -50,6 +50,48 @@ public final class FarScreensGameTests {
     }
 
     /**
+     * A machine placed straight after a use that changed a block and did not succeed still joins: NeoForge tells that use's change in
+     * front of the placing, as one event of several blocks that names the stale one. The change is left behind here the way such a use
+     * leaves it, so the test needs no other test to run before it (it was found by a shuffled batch order, seed 6).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "far_screens_stale_place")
+    public static void aMachinePlacedAfterAUseThatLeftAChangeBehindStillJoins(GameTestHelper helper) {
+        BlockPos placed = new BlockPos(179_300, 80, 0);
+        BlockPos stale = placed.east(5);
+        NaniteGameTests.inLoadedArea(helper, placed, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, placed.getX() + 0.5, placed.getY() + 2, placed.getZ() + 1.5);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(placed.below(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(stale, Blocks.STONE.defaultBlockState(), 3);
+            // What a use that changes a block and then fails leaves in the level: the change, recorded and never told.
+            level.capturedBlockSnapshots.clear();
+            level.captureBlockSnapshots = true;
+            level.setBlock(stale, Blocks.AIR.defaultBlockState(), 3);
+            level.captureBlockSnapshots = false;
+            int left = level.capturedBlockSnapshots.size();
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.FABRICATOR.get()));
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(placed.below()).add(0, 0.5, 0), Direction.UP, placed.below(), false));
+            FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
+            boolean set = level.getBlockState(placed).is(ModBlocks.FAR_SCREENS);
+            GlobalPos placedAt = GlobalPos.of(level.dimension(), placed);
+            level.capturedBlockSnapshots.clear();
+            level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(left == 1, "the stale change was not left behind, so the test shows nothing: " + left + " recorded");
+            helper.assertTrue(set, "the Fabricator was not placed");
+            helper.assertTrue(list.has(placedAt), "a machine placed after a use that left a change behind did not join: " + list);
+            helper.assertTrue(list.kind(placedAt).equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.FABRICATOR.get()))), "its row says " + list.kind(placedAt));
+            helper.assertTrue(!list.has(GlobalPos.of(level.dimension(), stale)), "the stale change joined the list: " + list);
+            helper.succeed();
+        });
+    }
+
+    /**
      * Placed by the player joins; set by a command does not until a hand opens it; broken in a loaded chunk leaves, unloaded stays. Each
      * row knows what its machine is, and a loaded chunk tells it again when the machine is swapped for another.
      */

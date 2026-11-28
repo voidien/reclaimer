@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
@@ -27,10 +28,32 @@ public final class FarScreenPlaces {
     private FarScreenPlaces() {
     }
 
+    /**
+     * A placing of several blocks at once comes as one event that names only the first of them ({@code getPlacedBlock}, {@code getPos}),
+     * and NeoForge keeps the block changes of a use that did not succeed and tells them in front of the next placing in the level: a
+     * machine set straight after such a use came as "void air at a ship's plot, void air again, then the Fabricator", and got no row
+     * (seen 2026-11-27 in a shuffled test order). So every block of the event is read, and only one that stands there now as a far
+     * screens machine joins: a stale change, or a block of the placing that is no machine, is passed over.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onPlaced(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getLevel() instanceof ServerLevel level
-                && event.getPlacedBlock().is(ModBlocks.FAR_SCREENS)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent many) {
+            for (BlockSnapshot placed : many.getReplacedBlockSnapshots()) {
+                // A stale change can be far off (a ship's plot): reading an unloaded place would load its chunk.
+                if (placed.getLevel() != level || !level.isLoaded(placed.getPos())) {
+                    continue;
+                }
+                BlockState now = level.getBlockState(placed.getPos());
+                if (now.is(ModBlocks.FAR_SCREENS)) {
+                    note(player, GlobalPos.of(level.dimension(), placed.getPos().immutable()), Optional.of(BuiltInRegistries.BLOCK.getKey(now.getBlock())));
+                }
+            }
+            return;
+        }
+        if (event.getPlacedBlock().is(ModBlocks.FAR_SCREENS)) {
             note(player, GlobalPos.of(level.dimension(), event.getPos().immutable()), Optional.of(BuiltInRegistries.BLOCK.getKey(event.getPlacedBlock().getBlock())));
         }
     }

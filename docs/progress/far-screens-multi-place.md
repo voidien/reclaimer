@@ -1,0 +1,16 @@
+## far-screens-multi-place: a machine placed straight after a use that failed still joins the far screens list (2026-11-27)
+
+The bug the shuffle tool's first runs found (`close-1127`, `ki-far-screens-multi`), fixed at the owner's word before the full CI starts running a shuffled order.
+
+- **The bug:** NeoForge records every block change made during an item's use and tells them with the placing only when the use succeeds. Changes recorded in a use that did not succeed stay in the level's list and are told in front of the next placing by anyone, which then comes as one multi-block event whose `getPlacedBlock()` and `getPos()` are the stale first block. `FarScreenPlaces.onPlaced` read only those, so a Fabricator placed straight after such a use got no row, and could not be opened from afar until it was opened once by hand.
+- **The fix:** a multi-block placing is read block by block (`getReplacedBlockSnapshots`), and a block joins when it is in this level and stands there now as a `#void_reclaimer:far_screens` machine. A stale change (void air, stone; or one in another level or at a place not loaded) and a block of the placing that is no machine are passed over. A single placing is read as before.
+- **Test:** `FarScreensGameTests.aMachinePlacedAfterAUseThatLeftAChangeBehindStillJoins` (batch `far_screens_stale_place`, spot 179_300): it leaves a change behind itself, the way a failed use does (a block change made while the level is recording, never told), then places a Fabricator by hand and reads the list: the machine has its row with its kind, the stale place has none. It needs no other test before it, so it holds in the fixed order.
+- **Shuffled runs:** `tools/gametest.sh --shuffle 6 main`, the order that showed the bug, passed three runs in a row, and seeds 11 and 12 once each, all 1,849 tests every time. After those five, one check was added (a snapshot in another level, or at a place that is not loaded, is passed over before its block is read, so a stale change at a far ship's plot loads no chunk), and seed 6 passed a fourth time on that code, with the 12 far-screens tests in the fixed order.
+- Docs: `docs/design/plans.md` (far screens, step 1); the entry in `docs/known-issues.md` is gone, and a shorter line stays for what is still not known: which use leaves the change behind. The owner kept that line and put finding the use on `HANDOFF.md`'s Next list: if it is one of our own items, it is fixed as its own bug.
+- `HANDOFF.md` was 17,475 characters with the Next-list line, over `ContextSizeTest`'s 17,000: the "Built" line of 2026-11-22 and 23 moved word for word to `docs/history/handoff-built-2026-11-22-to-23.md`, as the older ones did. The file's "Built in the last two stretches" now holds one line, of 2026-11-24.
+
+Faults caught: 1 of 1 (the reading of a multi-block event switched off: "a machine placed after a use that left a change behind did not join: FarScreens[rows=[], unread=[]]").
+
+Not seen in a client: the list a player sees is the same list the test reads; the stale change cannot be made by hand on purpose until its source is known.
+
+Known issues: the use that leaves a block change behind without succeeding is not found (the line in `docs/known-issues.md`).
