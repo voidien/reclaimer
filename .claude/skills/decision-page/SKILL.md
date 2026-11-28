@@ -3,7 +3,7 @@ name: decision-page
 description: Build or update a decisions page for the owner (checkbox options and a notes box per row, answers in the page's db), and keep the Running Decisions page. Use when more than 3 questions are open, when a default was taken alone, or when answers must be read and moved to "Answered already".
 ---
 
-The rules are in `HANDOFF.md`, "The owner's standing rules": more than 3 open questions go on one page (3 or fewer through AskUserQuestion), and every default taken alone goes on the Running Decisions page as well as in the PR's progress note. This is how a page is made, so no session copies an old page by hand.
+The rules are in `CLAUDE.md`, "The owner's standing rules": more than 3 open questions go on one page (3 or fewer through AskUserQuestion), and every default taken alone goes on the Running Decisions page as well as in the PR's progress note. This is how a page is made, so no session copies an old page by hand.
 
 ## The tool
 `tools/decision-page/build.py` turns a JSON file of rows into the page (`template.html` beside it is the one layout: the ship's log look, light and dark, phone width).
@@ -39,7 +39,7 @@ python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisio
 - **Keep the running page to recent answers (the owner, 2026-11-21).** After moving answers, run `python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisions-answered.md MMDD` from a checkout's root, MMDD about a week back: answered lines whose row id is dated before that day, and the undated ones from before the id rule, move word for word (as Markdown) to the top of that archive, newest first, and the page's "Answered already" names it. Then `build` and publish as usual. The archive change goes in the next PR (docs alone is fine). The answers themselves stay in the page's database.
 
 ## Decided alone, yours to undo (a trial to 2026-12-04)
-The rule is in `HANDOFF.md`, "Decide and log": a choice about tools, tests or debug aids, or about wording, hints or screen layout, is taken alone and logged; numbers and balance, and every other kind, stay questions. A logged row goes in a section of the Running Decisions page with `h` "Decided alone, yours to undo", after the open groups:
+The rule is in `CLAUDE.md`, the owner's standing rules, "Decide and log": a choice about tools, tests or debug aids, or about wording, hints or screen layout, is taken alone and logged; numbers and balance, and every other kind, stay questions. A logged row goes in a section of the Running Decisions page with `h` "Decided alone, yours to undo", after the open groups:
 - `id`: as any row's, with `-da-` after the batch letter (`n1127e-da-seed-in-record`), so the trial's rows can be counted at its end.
 - `t`: what was decided, in the owner's words. `have`: what it was before. `take`: the one-line reason, and the PR's hash once merged.
 - `opts`: exactly `"Keep (recommended)"` and `"Undo it"`. Never a third: a choice that needs more options was a question.

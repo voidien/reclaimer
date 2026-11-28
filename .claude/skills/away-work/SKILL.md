@@ -3,7 +3,7 @@ name: away-work
 description: The rules for away-work, the stretch that follows an unattended stretch on a night the owner opted in ("go on tonight"). Use when the solo mod says the owner opted in to away-work, before choosing what to work on, and when writing its morning summary.
 ---
 
-The rule is in `HANDOFF.md`, "Away-work" (the owner's terms of 2026-11-28, for the first week: 4 hours a night, starting only at a stretch's end, opt-in per night). The solo mod starts it: when the owner said "go on tonight" during a stretch (or `/solo tonight`), the stretch's end is followed, once, by 4 more unattended hours. No opt-in, no away-work: a stretch then ends as it always did.
+The rule is in `CLAUDE.md`, the owner's standing rules, "Away-work" (the owner's terms of 2026-11-28, for the first week: 4 hours a night, starting only at a stretch's end, opt-in per night). The solo mod starts it: when the owner said "go on tonight" during a stretch (or `/solo tonight`), the stretch's end is followed, once, by 4 more unattended hours. No opt-in, no away-work: a stretch then ends as it always did.
 
 ## First
 Close the stretch that just ended as if it were the end: a clean stopping point, the end-of-session rules, its short report with the questions waiting on the owner and where they are written down, and its one-line summary to the phone (`mcp__phone__send`). Then start.
@@ -11,7 +11,7 @@ Close the stretch that just ended as if it were the end: a clean stopping point,
 ## What to work on, in this order, and nothing else
 1. A red `main`, or a full CI that is owed.
 2. Answered rows of the decisions pages that are not built yet (`decision-page` skill, "Answers").
-3. `HANDOFF.md`'s Next list, top down, skipping every item that waits on the owner.
+3. `HANDOFF.md`'s Next list, top down, skipping every item that waits on the owner (its "Waiting on the owner" names them) and every one marked a later idea.
 4. Open lines of `docs/known-issues.md` whose fix needs no decision.
 
 Never: an item that waits on the owner; a new idea without the owner's yes; a number or a balance value (a question stays a question: a row on the Running Decisions page, and its item is skipped); art that costs money; anything on Sable's source; a GitHub call. A choice about tools, tests, debug aids, wording, hints or layout follows the decide-and-log rule while its trial runs.

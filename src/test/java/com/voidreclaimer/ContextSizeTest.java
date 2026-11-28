@@ -16,13 +16,17 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Keeps a session's start light (the owner's rule of 2026-11-06, {@code CLAUDE.md} "Where text goes"). Every session loads
- * {@code CLAUDE.md} whole and reads {@code HANDOFF.md}'s start, so both stay short: rules and the map, and the current state. Reference
+ * {@code CLAUDE.md} whole and reads {@code HANDOFF.md}, so both stay short: the rules, the owner's standing rules and the map in the
+ * first, the current state alone in the second (the owner, 2026-11-28; until then each had 17,000 and the standing rules were in
+ * {@code HANDOFF.md}, so the two caps together are about what they were). Reference
  * goes to {@code docs/}, how-to into skills, and an area's invariants into that area's own {@code CLAUDE.md}, which loads only when work
  * is there, so those stay short too. A file over its size fails with its biggest sections, the ones to move.
  */
 class ContextSizeTest {
-    /** About 6.7k tokens at the 2.55 characters a token measured for {@code CLAUDE.md}: its kept rules are about 13,100 characters. */
-    static final int ROOT_MOST = 17_000;
+    /** About 10.6k tokens at the 2.55 characters a token measured for {@code CLAUDE.md}: the rules, and the owner's standing rules. */
+    static final int ROOT_MOST = 27_000;
+    /** About 3.1k tokens: what is next, what waits on the owner, the pages and the last full CI. Finished work is in {@code PROGRESS.md}. */
+    static final int HANDOFF_MOST = 8_000;
     /** About 1.2k tokens: an area's rules and pointers to its design doc. */
     static final int AREA_MOST = 3_000;
     private static final Path ROOT = root();
@@ -63,7 +67,7 @@ class ContextSizeTest {
     @Test
     void theFilesEverySessionReadsStayShort() throws IOException {
         within(ROOT.resolve("CLAUDE.md"), ROOT_MOST);
-        within(ROOT.resolve("HANDOFF.md"), ROOT_MOST);
+        within(ROOT.resolve("HANDOFF.md"), HANDOFF_MOST);
     }
 
     @Test
