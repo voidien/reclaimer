@@ -37,3 +37,11 @@ python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisio
 - Act on it (or pass it to the session whose area it is), then `answer PAGE.json ID 'the picks' 'Kept as built.'` and republish: the row leaves its section and its line goes on top of "Answered already", with what came of it and the hash. A note the owner wrote goes into the outcome text in quotes.
 - An answer that asks for a change is a go for that change, and its PR's note says which row it came from.
 - **Keep the running page to recent answers (the owner, 2026-11-21).** After moving answers, run `python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisions-answered.md MMDD` from a checkout's root, MMDD about a week back: answered lines whose row id is dated before that day, and the undated ones from before the id rule, move word for word (as Markdown) to the top of that archive, newest first, and the page's "Answered already" names it. Then `build` and publish as usual. The archive change goes in the next PR (docs alone is fine). The answers themselves stay in the page's database.
+
+## Decided alone, yours to undo (a trial to 2026-12-04)
+The rule is in `HANDOFF.md`, "Decide and log": a choice about tools, tests or debug aids, or about wording, hints or screen layout, is taken alone and logged; numbers and balance, and every other kind, stay questions. A logged row goes in a section of the Running Decisions page with `h` "Decided alone, yours to undo", after the open groups:
+- `id`: as any row's, with `-da-` after the batch letter (`n1127e-da-seed-in-record`), so the trial's rows can be counted at its end.
+- `t`: what was decided, in the owner's words. `have`: what it was before. `take`: the one-line reason, and the PR's hash once merged.
+- `opts`: exactly `"Keep (recommended)"` and `"Undo it"`. Never a third: a choice that needs more options was a question.
+- An untouched row is kept. Leave it in the section until the trial ends; move a row to `answered` only when the owner ticked a box. A ticked "Undo it" is built as the next thing done, and its `answered` line says so with the hash.
+- At the trial's end, count the `-da-` rows by kind (tools or wording) and how many were undone, and report it.
