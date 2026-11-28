@@ -131,6 +131,7 @@ jobs:
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered
           - aHeldPigOutlivesARestart
+          - aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
           - aFoundBlackHoleOutlivesARestart
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart

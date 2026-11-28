@@ -63,6 +63,12 @@ public final class FlightTracker {
         }
     }
 
+    /** Where the player was seen last, a tick ago until {@link #saw} notes this tick: null when not seen since a teleport. */
+    @javax.annotation.Nullable
+    Vec3 lastSeen() {
+        return seen.peekLast();
+    }
+
     /** Forgets where the player was seen: a teleport is not a move. */
     void forgetSeen() {
         seen.clear();

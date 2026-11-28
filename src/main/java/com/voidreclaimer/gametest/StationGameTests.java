@@ -618,6 +618,58 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A ship's own glass under its own deck does not read as open sky: the look for a hull goes on past the ship's glass, from where the
+     * ray leaves it ({@code Ships.hullOverhead}), to the stone deck over it, level and turned (fixed 2026-11-28: the look ended at the
+     * glass, so a panel under a ship glazed underneath worked on). A ship of glass alone still lets the sun through.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipsOwnGlassUnderItsDeckStillShadesAPanel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(283_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos glass = pos.offset(0, 6, 0);
+        BlockPos lone = pos.offset(8, 6, 0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            space.setBlock(pos, com.voidreclaimer.registry.ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (glass.getX() - 2) + " " + glass.getY() + " " + (glass.getZ() - 2) + " "
+                    + (glass.getX() + 2) + " " + glass.getY() + " " + (glass.getZ() + 2) + " minecraft:glass");
+            AeronauticsGameTests.command(server, space, pos, "fill " + (glass.getX() - 2) + " " + (glass.getY() + 1) + " " + (glass.getZ() - 2) + " "
+                    + (glass.getX() + 2) + " " + (glass.getY() + 1) + " " + (glass.getZ() + 2) + " minecraft:stone");
+            AeronauticsGameTests.command(server, space, pos, "fill " + (lone.getX() - 1) + " " + lone.getY() + " " + (lone.getZ() - 1) + " "
+                    + (lone.getX() + 1) + " " + lone.getY() + " " + (lone.getZ() + 1) + " minecraft:glass");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + glass.getX() + " " + glass.getY() + " " + glass.getZ());
+                AeronauticsGameTests.nameShip(server, space, glass);
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + lone.getX() + " " + lone.getY() + " " + lone.getZ());
+                AeronauticsGameTests.nameShip(server, space, lone);
+                helper.runAfterDelay(20, () -> {
+                    var panel = (com.voidreclaimer.machine.SolarPanelBlockEntity) space.getBlockEntity(pos);
+                    panel.refresh();
+                    int seen = panel.light();
+                    Vec3 under = Vec3.atCenterOf(pos).add(0.0, 0.6, 0.0);
+                    boolean shaded = com.voidreclaimer.ship.Ships.hullOverhead(space, under);
+                    boolean glassOnly = com.voidreclaimer.ship.Ships.hullOverhead(space, Vec3.atCenterOf(lone.below(6)).add(0.0, 0.6, 0.0));
+                    var ship = AeronauticsGameTests.shipNamed(space, glass);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                            .teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateX(Math.toRadians(20)));
+                    helper.runAfterDelay(5, () -> {
+                        boolean turned = com.voidreclaimer.ship.Ships.hullOverhead(space, under);
+                        AeronauticsGameTests.removeShip(server, space, glass);
+                        AeronauticsGameTests.removeShip(server, space, lone);
+                        AeronauticsGameTests.clearArea(server, space, pos);
+                        helper.assertTrue(!glassOnly, "a ship of glass alone read as a hull");
+                        helper.assertTrue(shaded && seen == 0, "a panel under a ship's own glass and its stone deck reads open sky: hull " + shaded + ", light " + seen);
+                        helper.assertTrue(turned, "the ship turned 20 degrees: its glass under its deck reads as open sky");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Turns {@code ship} about x by each angle in turn and checks the panel and tracker aboard, then sets it down level. */
     private static void turnAndCheck(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos pos,
                                      dev.ryanhcode.sable.sublevel.ServerSubLevel ship, com.voidreclaimer.machine.SolarPanelBlockEntity panel,

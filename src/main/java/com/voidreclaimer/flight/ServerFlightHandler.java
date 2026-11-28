@@ -52,6 +52,8 @@ public final class ServerFlightHandler {
             return;
         }
         FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
+        // The move since the last tick, before it is noted: a body faster than a portal's pane is not missed by it.
+        com.voidreclaimer.earth.PortalSweep.crossed(player, tracker.lastSeen());
         tracker.saw(player.position());
         if (!ThrusterFlight.isActive(player)) {
             tracker.clear();

@@ -291,4 +291,32 @@ class LinkStateTest {
         LinkState back = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(LinkState.NONE);
         assertEquals(Optional.of(link.withAboard(Optional.empty())), back.link(), "a ship and spot that can't be read lost the link");
     }
+
+    /** The facing goes through a save; one from before the field is empty, and one that can't be read costs only the facing. */
+    @Test
+    void theFacingGoesThroughASaveAndAnOldOrBadOneIsEmpty() {
+        LinkState.Aboard aboard = new LinkState.Aboard(new UUID(3L, 4L), new Vec3(2.5, 1.0, -0.5), Optional.of(new Vec3(0.0, 0.0, 1.0)));
+        CompoundTag saved = (CompoundTag) LinkState.Aboard.CODEC.encodeStart(NbtOps.INSTANCE, aboard).getOrThrow();
+        assertEquals(aboard, LinkState.Aboard.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+        CompoundTag old = saved.copy();
+        old.remove("facing");
+        assertEquals(new LinkState.Aboard(aboard.ship(), aboard.local()), LinkState.Aboard.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow(),
+                "a save from before the field");
+        CompoundTag bad = saved.copy();
+        bad.putString("facing", "not a facing");
+        assertEquals(new LinkState.Aboard(aboard.ship(), aboard.local()), LinkState.Aboard.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow(),
+                "a facing that can't be read lost the ship or the spot");
+    }
+
+    @Test
+    void aTurningCarryMovesAndTurnsTheBodyAndKeepsTheRest() {
+        LinkState.Place place = new LinkState.Place(net.minecraft.world.level.Level.OVERWORLD, new Vec3(1, 2, 3), 10f, 5f);
+        LinkState.Link link = new LinkState.Link(new UUID(1L, 2L), 1L, new CompoundTag(), place, Optional.of(new UUID(7L, 8L)), 99L)
+                .withAboard(Optional.of(new LinkState.Aboard(new UUID(3L, 4L), Vec3.ZERO)));
+        LinkState.Link carried = link.carriedTo(place.dimension(), new Vec3(4, 5, 6), -80f, 7f);
+        assertEquals(new LinkState.Place(place.dimension(), new Vec3(4, 5, 6), -80f, 7f), carried.from());
+        assertEquals(link.aboard(), carried.aboard());
+        assertEquals(link.seat(), carried.seat());
+        assertEquals(link.since(), carried.since());
+    }
 }
