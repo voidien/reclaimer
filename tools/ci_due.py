@@ -15,7 +15,11 @@ game-code ship, which put HANDOFF.md into half of all merges, stopped ships on m
 A merge that touches saved data, chunk handling or a restart test (a <name>BeforeRestart or <name>AfterRestart GameTest in any
 class, or CI's list of them in build.yml) makes a run due soon whatever the count: within five more game-code merges or an hour,
 whichever comes first, so two such merges close together share one run. It was "straight after", and such runs were most of all
-runs. Nothing fires when the hour passes: the next ship says "due now", and so does --status.
+runs. The next ship says "due now" when the hour has passed, and so does --status, which the reclaimer-guard mod asks every ten
+minutes and tells the session.
+
+A due run is run by the machine that is not shipping. Its ceiling: due for an hour, or with five more game-code merges on top of
+it, the line reads "overdue", and the machine that is shipping finishes the ship in hand, stops and runs it.
 
 A saved-data or chunk hit is a word match on the changed lines, so it names the file and the word: a person decides whether it is
 real. A codec field counts as saved data (`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id,
@@ -34,6 +38,9 @@ EVERY = 10
 # A restart-test, saved-data or chunk change makes a run due soon, not at once: two close together share one run.
 SOON_MERGES = 5
 SOON_SECONDS = 3600
+# The ceiling on a run that is due and has not been run: then the machine that is shipping stops and runs it.
+LATE_MERGES = 5
+LATE_SECONDS = 3600
 LAST_RUN = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
 TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/")
 GAME = re.compile(r"^src/(main|generated)/")
@@ -221,7 +228,7 @@ def clock(seconds):
     return time.strftime("%H:%M", time.localtime(seconds))
 
 
-WHERE = " Run it on the T14 unless this machine is idle (CLAUDE.md, rule 8)."
+WHERE = " Run it on the T14 unless this machine is idle; after an hour or five more game-code merges it is overdue (CLAUDE.md, rule 8)."
 
 
 def decide(entries, mine=None):
@@ -230,23 +237,40 @@ def decide(entries, mine=None):
 
     Every tenth game-code merge makes a run due. A restart-test, saved-data or chunk change makes one due soon: within SOON_MERGES
     more game-code merges or SOON_SECONDS, whichever comes first, so that two such changes close together share one run (the
-    owner, 2026-11-28; it was "due now", and only about 28% of runs came from the count)."""
+    owner, 2026-11-28; it was "due now", and only about 28% of runs came from the count).
+
+    A run that is due is run by the machine that is not shipping. The ceiling (the owner, 2026-11-28): once it has been due for
+    LATE_SECONDS, or LATE_MERGES more game-code merges have landed on top of it, it is overdue, and whoever is shipping stops
+    after the ship in hand and runs it."""
     every = entries + ([mine] if mine else [])
-    count = sum(1 for entry in every if entry["game"])
+    games = [i for i, entry in enumerate(every) if entry["game"]]
+    count = len(games)
     tally = f"{count} of {EVERY} game-code merges"
-    if count >= EVERY:
-        return f"Full CI: due now: {tally}.{WHERE}"
     first = next((i for i, entry in enumerate(every) if entry["trigger"]), None)
+    # When the run became due, and at which entry (None: by the clock alone), with the words for why.
+    due = []
+    if count >= EVERY:
+        due.append((every[games[EVERY - 1]]["time"], games[EVERY - 1], f"{tally}"))
     if first is not None:
         waiting = every[first]
-        after = sum(1 for entry in every[first + 1:] if entry["game"])
-        by = waiting["time"] + SOON_SECONDS
+        after = [i for i in games if i > first]
         who = "this merge" if waiting is mine else f"{waiting['sha']} (merged {clock(waiting['time'])})"
-        if after >= SOON_MERGES:
-            return f"Full CI: due now: {who} {waiting['trigger']}, and {after} game-code merges have landed since ({tally}).{WHERE}"
-        if now() >= by:
-            return f"Full CI: due now: {who} {waiting['trigger']}, and an hour has passed ({tally}).{WHERE}"
-        left = SOON_MERGES - after
+        if len(after) >= SOON_MERGES:
+            at = after[SOON_MERGES - 1]
+            due.append((every[at]["time"], at, f"{who} {waiting['trigger']}, and {len(after)} game-code merges have landed since ({tally})"))
+        if now() >= waiting["time"] + SOON_SECONDS:
+            due.append((waiting["time"] + SOON_SECONDS, None, f"{who} {waiting['trigger']}, and an hour has passed ({tally})"))
+    if due:
+        since, at, why = min(due, key=lambda found: found[0])
+        on_top = sum(1 for i in games if (i > at if at is not None else every[i]["time"] >= since))
+        if on_top >= LATE_MERGES or now() >= since + LATE_SECONDS:
+            waited = f"{on_top} more game-code merges have landed on top" if on_top >= LATE_MERGES else "that is over an hour"
+            return (f"Full CI: overdue: {why}. Due since {clock(since)}, and {waited}: finish the ship in hand, stop shipping and"
+                    f" run it on this machine now, unless the other machine has said it is running it (CLAUDE.md, rule 8).")
+        return f"Full CI: due now: {why}.{WHERE}"
+    if first is not None:
+        left = SOON_MERGES - len(after)
+        by = waiting["time"] + SOON_SECONDS
         return (f"Full CI: due soon: {who} {waiting['trigger']}: a run is due in {left} more game-code merge{'s' if left != 1 else ''}"
                 f" or at {clock(by)}, whichever comes first ({tally}).")
     if mine and not mine["game"]:
