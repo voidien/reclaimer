@@ -23,8 +23,10 @@ run() { # name command...
     shift
     if "$@" > "build/verify-$name.log" 2>&1 8>&-; then
         echo "ok    $name $((SECONDS - at))s"
+        python3 tools/run_log.py append verify "$name" ok "$((SECONDS - at))" "build/verify-$name.log"
     else
         echo "FAIL  $name $((SECONDS - at))s, see build/verify-$name.log"
+        python3 tools/run_log.py append verify "$name" fail "$((SECONDS - at))" "build/verify-$name.log"
         grep -aE "failed at|failed in game tick|error:|What went wrong" "build/verify-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5
         if grep -aq "exit value 134\|fatal error has been detected" "build/verify-$name.log"; then echo "      the JVM crashed, not a test: run it again (docs/machine.md, \"JVM crash\")"; fi
         failed=1
@@ -123,10 +125,15 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
+    run run-log python3 tools/test_run_log.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
 fi
 echo "done in $((SECONDS - start))s"
+# One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
+python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"
 # What tools/land.sh asks about. Only a clean tree counts: a passing run of uncommitted work says nothing about a commit.
 if [ "$failed" = 0 ] && [ -z "$(git status --porcelain -- src tools .github build.gradle gradle.properties)" ]; then
     git rev-parse HEAD >> "$(git rev-parse --git-common-dir)/void-reclaimer-verified"

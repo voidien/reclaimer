@@ -58,13 +58,24 @@ started=$(date '+%Y-%m-%d %H:%M')
 scope=$([ "$restart" = 1 ] || echo ", no main restart tests")
 note_result "running on $(git rev-parse --short "$commit") since $started$scope"
 
+# A line per step in the shared run log (tools/run_log.py), from this script's own checkout: the commit under test may be older than the tool.
+run_log_tool=$(cd "$(dirname "$0")" && pwd)/run_log.py
+# The batch-order seed goes on the main suite's lines (the steps named gametests...) and on the whole run's line: the other steps are not shuffled.
+run_log() {
+    [ -f "$run_log_tool" ] || return 0
+    local shuffled=
+    case "$1" in gametests*) shuffled=$seed ;; esac
+    VR_SHUFFLE="$shuffled" python3 "$run_log_tool" append ci "$1" "$2" "$3" "build/ci-$1.log" --sha "$commit" || true
+}
 step() { # name command...   runs in the current directory, which is the worktree whose build/ gets the log
     local name=$1 at=$SECONDS out detail
     shift
     if "$@" > "build/ci-$name.log" 2>&1 8>&-; then
         echo "ok    $name $((SECONDS - at))s"
+        run_log "$name" ok "$((SECONDS - at))"
     else
         out="FAIL  $name $((SECONDS - at))s, see $PWD/build/ci-$name.log"
+        run_log "$name" fail "$((SECONDS - at))"
         detail=$(grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed|^restart-batch" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5)
         [ -z "$detail" ] || out+=$'\n'$detail
         echo "$out"
@@ -192,6 +203,7 @@ for pid in "${lane_pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" (a r
 echo "      $tests restart tests in $lanes lane(s), $(grep -c . <<< "$plan") steps: $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
 verdict=$([ "$failed" = 0 ] && echo green || echo red)
+[ ! -f "$run_log_tool" ] || VR_SHUFFLE="$seed" python3 "$run_log_tool" append ci all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))" --sha "$commit" || true
 note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope, batch order seed $seed${failed_steps:+; failed:$failed_steps}"
 # A red main suite in a shuffled order is a real failure: never run again until green. First the same order, then the fixed one
 # (docs/testing.md, "A red run in a shuffled order").
