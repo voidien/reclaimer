@@ -1,6 +1,6 @@
 import type { EngineInterface, PluginOptions, Register, ToolCallResult } from 'claude-code'
 
-import { resolvePath, runnableText, segments, stripped, unquote } from './shell'
+import { interpreterCode, interpreterFile, resolvePath, runnableText, segments, shellInvocation, shellStringsIn, splitCommands, stripped, tokens, unquote, unquoteShell } from './shell'
 import type { Env, Segment } from './shell'
 
 type Engine = EngineInterface
@@ -78,7 +78,8 @@ export function heavyOf(text: string): Heavy {
 
 // git's subcommand and what follows it, past `-C dir`, `-c key=value` and `--flags`.
 function gitParts(text: string): { sub: string; rest: string } | null {
-  const found = /^git((?:\s+(?:-[Cc]\s+\S+|--\S+))*)\s+([a-z][\w-]*)(.*)$/s.exec(text)
+  // Its options come first: -C DIR, -c KEY=VALUE, --git-dir DIR (or =DIR) and the like, and one-letter flags such as -P.
+  const found = /^git((?:\s+(?:-[Cc]\s+(?:'[^']*'|"[^"]*"|\S+)|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env)\s+(?!-)\S+|--\S+|-[a-zA-Z]))*)\s+([a-z][\w-]*)(.*)$/s.exec(text)
 
   return found === null ? null : { sub: found[2] ?? '', rest: found[3] ?? '' }
 }
@@ -107,6 +108,8 @@ export function touchesWorkTree(text: string): string | null {
     case 'revert':
     case 'clean':
       return sub
+    case 'bisect':
+      return /^\s+(log|view|visualize|help|terms)\b/.test(rest) ? null : sub
     default:
       return null
   }
@@ -156,25 +159,56 @@ async function branchOf($: Engine, dir: string): Promise<string> {
   return ran === null ? '' : ran.stdout.trim()
 }
 
-// An HTTP call that writes: curl with a method that is not GET or HEAD (a method held in a variable counts) or with a body,
-// wget posting, HTTPie with a writing method, or Python sending one.
-const HTTP_WRITE = new RegExp(
+// An HTTP call that writes to the forge, read one command at a time for the command-line tools (so a `| tr -d '\r'` after a GET is
+// not curl's -d): curl with a method that is not GET or HEAD (a method held in a variable counts), or with a body and no -G; wget
+// posting; HTTPie with a writing method or data items; and in Python or JavaScript code, a writing call however its method is
+// spelled (requests.delete, request('DELETE'), fetch with method: 'POST', urlopen with data).
+const CURL_METHOD = new RegExp(
+  [String.raw`\s(?:-X|--request)[\s=]*['"]?(?!(?:GET|HEAD)\b)[A-Za-z$"{]`, String.raw`\s-[a-zA-Z]+X\s*['"]?(?!(?:GET|HEAD)\b)[A-Za-z$"{]`].join('|'),
+)
+const CURL_DATA = new RegExp(
   [
-    String.raw`\bcurl\b[^\n;|&]*?\s(?:-X|--request)[\s=]*['"]?(?!(?:GET|HEAD)\b)[A-Za-z$"{]`,
-    String.raw`\bcurl\b[^\n;|&]*?\s(?:-d|--data(?:-[a-z]+)?|-F|--form(?:-string)?|--json|-T|--upload-file)(?:[\s='"]|$)`,
-    String.raw`\bcurl\b[^\n;|&]*?\$\{[^}]*:\+-(?:d|X|F)\b`,
-    String.raw`\bwget\b[^\n;|&]*?--(?:post-data|post-file|body-data|body-file|method[=\s]+['"]?(?!(?:GET|HEAD)\b)[A-Za-z$])`,
-    String.raw`\b(?:http|https|xh)\s+(?:-\S+\s+)*(?:POST|PUT|PATCH|DELETE)\b`,
-    String.raw`\brequests\.(?:post|put|patch|delete)\s*\(`,
-    String.raw`\bmethod\s*=\s*['"](?:POST|PUT|PATCH|DELETE)['"]`,
+    String.raw`\s(?:-d|--data(?:-[a-z]+)?|-F|--form(?:-string)?|--json|-T|--upload-file)(?:[\s='"@]|$)`,
+    String.raw`\s-[a-zA-Z]*[dFT](?:[\s='"@]|$)`,
+    String.raw`\s-d\S`,
+    String.raw`\$\{[^}]*:\+-(?:d|X|F)\b`,
   ].join('|'),
 )
+const CURL_GET = /\s(?:--get|-[a-zA-Z]*G[a-zA-Z]*)(?=\s|$)/
+const WGET_WRITE = /--(?:post-data|post-file|body-data|body-file)\b|--method[=\s]+['"]?(?!(?:GET|HEAD)\b)[A-Za-z$]/i
+const HTTPIE_WRITE = /^(?:\S*\/)?(?:http|https|xh|xhs)\b(?:\s+(?:-[a-zA-Z]\s+\S+|--\S+|-\S+))*\s+(?:post|put|patch|delete)\b|^(?:\S*\/)?(?:http|https|xh|xhs)\b.*\s[A-Za-z_][\w.[\]-]*(?::=|=)(?!=)/i
+const CODE_WRITE = new RegExp(
+  [
+    String.raw`\.(?:post|put|patch|delete)\s*\(`,
+    String.raw`\.request\s*\(\s*(?:method\s*=\s*)?['"](?:post|put|patch|delete)['"]`,
+    String.raw`\bmethod\s*[:=]\s*['"](?:post|put|patch|delete)['"]`,
+    String.raw`\b(?:urlopen|Request)\s*\([^)]*\bdata\s*=`,
+    String.raw`\burlopen\s*\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*(?!timeout|context)[^)\s]`,
+    String.raw`\bputrequest\s*\(\s*['"](?:post|put|patch|delete)['"]`,
+  ].join('|'),
+  'i',
+)
 
-// Whether a command, with the scripts it runs, writes to the forge over HTTP. Nothing here does that by design: code reaches the
-// forge by git alone, so a writing HTTP call can only be to its settings (branch protection, the repository, collaborators, keys,
-// tokens, hooks), which are the owner's (the owner, 2026-11-28). Reading them stays allowed.
+// Whether a command, with the scripts it runs and the code it hands an interpreter, writes to the forge over HTTP. Nothing here does
+// that by design: code reaches the forge by git alone, so a writing HTTP call can only be to its settings (branch protection, the
+// repository, collaborators, keys, tokens, hooks), which are the owner's. The rule is wide in what it refuses: every kind of
+// writing call (the owner, 2026-11-28). It reads text, so text that only mentions such a call can be refused too; that is accepted
+// while real work never meets it, and one that does goes on the decisions page. Reading (a plain GET) is allowed. A line continued
+// with a backslash is read as one line.
 export function writesForge(text: string, forge: string): boolean {
-  return text.includes(forge) && HTTP_WRITE.test(text)
+  const flat = text.replace(/\\\r?\n/g, ' ')
+  if (!flat.includes(forge)) return false
+  for (const part of splitCommands(flat)) {
+    if (!part.includes(forge)) continue
+    if (/\bcurl\b/.test(part)) {
+      if (CURL_METHOD.test(part)) return true
+      if (!CURL_GET.test(part) && CURL_DATA.test(part)) return true
+    }
+    if (/\bwget\b/.test(part) && WGET_WRITE.test(part)) return true
+    if (HTTPIE_WRITE.test(part.trim())) return true
+  }
+
+  return CODE_WRITE.test(flat)
 }
 
 // The heredocs a command feeds to an interpreter (`python3 - <<'PY'`): code that runs, where a heredoc written to a file is data.
@@ -182,20 +216,6 @@ export function fedToInterpreters(command: string): string[] {
   const found = command.matchAll(/\b(?:python3?|node|ruby|perl|deno|bun)\b[^\n<]*<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)\n\s*\2(?:\n|$)/g)
 
   return [...found].map(hit => hit[3] ?? '')
-}
-
-// The scripts a command runs by path, `bash /x.sh` or `/x.sh` itself, as text (three at most; the project's own tools/ are left out).
-async function scriptTexts($: Engine, found: readonly Segment[]): Promise<string[]> {
-  const texts: string[] = []
-  for (const seg of found) {
-    const run = /^(?:(?:bash|sh|zsh|python3?)\s+(?:-\S+\s+)*)?(['"]?)(\/[^\s'"$]+\.(?:sh|py))\1(?:\s|$)/.exec(seg.text)
-    const path = run?.[2] ?? ''
-    if (run === null || /\/tools\//.test(path) || texts.length >= 3) continue
-    const text = await $.fs.read(path).catch(() => null)
-    if (typeof text === 'string' && text.length <= MAX_SCRIPT_BYTES) texts.push(text)
-  }
-
-  return texts
 }
 
 // What sessions write in the primary checkout by design: a handoff, and the questions of an unattended stretch.
@@ -236,23 +256,100 @@ export function changesPrimary(text: string): string | null {
     case 'clean':
     case 'commit':
       return /^\s+(--help|-h)\s*$/.test(rest) ? null : sub
+    case 'bisect':
+      return /^\s+(log|view|visualize|help|terms)\b/.test(rest) ? null : sub
     default:
       return null
   }
 }
 
+// The targets of a command's redirects that write: > FILE, >> FILE, &> FILE, >| FILE and >& FILE (but not >&2 or >&-), the target
+// quoted or not; not a > inside quotes, a comparison [[ a > b ]], arithmetic (( i > 0 )) or a >( process substitution ).
+function redirectTargets(text: string): string[] {
+  const plain = text.replace(/\[\[[\s\S]*?\]\]/g, ' _ ').replace(/\(\([\s\S]*?\)\)/g, ' _ ')
+  const out: string[] = []
+  let quote: string | null = null
+  for (let i = 0; i < plain.length; i += 1) {
+    const c = plain[i] ?? ''
+    if (quote !== null) {
+      if (c === '\\' && quote === '"') i += 1
+      else if (c === quote) quote = null
+      continue
+    }
+    if (c === '\\') {
+      i += 1
+      continue
+    }
+    if (c === '$' && plain[i + 1] === "'") {
+      let j = i + 2
+      while (j < plain.length && plain[j] !== "'") j += plain[j] === '\\' ? 2 : 1
+      i = j
+      continue
+    }
+    if (c === "'" || c === '"') {
+      quote = c
+      continue
+    }
+    if (c !== '>') continue
+    let j = i + 1
+    if (plain[j] === '>' || plain[j] === '|') j += 1
+    const toDescriptor = plain[j] === '&'
+    if (toDescriptor) j += 1
+    while (plain[j] === ' ' || plain[j] === '\t') j += 1
+    if (plain[j] === '(') continue
+    const word = tokens(plain.slice(j))[0] ?? ''
+    const target = unquoteShell(word.split(/[;&|<>()]/)[0] ?? '')
+    i = j + Math.max(0, word.length - 1)
+    if (target === '' || (toDescriptor && /^(?:\d+|-)$/.test(target))) continue
+    out.push(target)
+  }
+
+  return out
+}
+
+// The files an in-place sed or perl edits: the words after its script, which is the first plain word or the one -e or -f names.
+function inPlaceFiles(text: string): string[] {
+  const words = tokens(text).map(unquoteShell)
+  const first = words[0] ?? ''
+  if (first !== 'sed' && first !== 'perl') return []
+  let inPlace = false
+  let hasScript = false
+  const files: string[] = []
+  for (let k = 1; k < words.length; k += 1) {
+    const word = words[k] ?? ''
+    if (word === '--') continue
+    if (first === 'sed' && /^--in-place/.test(word)) inPlace = true
+    else if (/^-[a-zA-Z]*i/.test(word)) inPlace = true
+    if (first === 'sed' ? /^(?:-[a-zA-Z]*[ef]|--expression|--file)$/.test(word) : /^-[a-zA-Z]*e$/.test(word)) {
+      hasScript = true
+      k += 1
+      continue
+    }
+    if (word.startsWith('-') && word !== '-') continue
+    if (!hasScript) {
+      hasScript = true
+      continue
+    }
+    files.push(word)
+  }
+
+  return inPlace ? files : []
+}
+
 // The files a simple command writes by a redirect, tee, or an in-place sed or perl, resolved from where it runs.
-// A target behind a variable is left out: the guard reads commands, it does not run them.
+// A target behind a variable or a substitution is left out: the guard reads commands, it does not run them.
 export function shellWrites(text: string, dir: string, home: string): string[] {
+  const found = redirectTargets(text)
   // A quoted piece with a space or an angle bracket in it is data (a sed script, an echo's words), not a path.
   const bare = text.replace(/'[^']*'|"[^"]*"/g, piece => (/[\s<>]/.test(piece) ? ' _ ' : unquote(piece)))
-  const found: string[] = []
-  for (const hit of bare.matchAll(/(?<![<>])(?:\d*|&)>>?\|?\s*(?!&)([^\s;&|<>()]+)/g)) found.push(hit[1] ?? '')
   const tee = /(?:^|\|\s*)tee\s+(.*)$/.exec(bare)
-  if (tee !== null) found.push(...(tee[1] ?? '').split(/\s+/).filter(word => word !== '' && !word.startsWith('-') && !/^\d*>/.test(word)))
-  if (/^(?:sed\s+(?:-\S+\s+)*-i|perl\s+-\S*i)/.test(bare)) found.push(bare.trim().split(/\s+/).pop() ?? '')
+  if (tee !== null) found.push(...(tee[1] ?? '').split(/\s+/).filter(word => word !== '' && !word.startsWith('-') && !/^\d*>/.test(word) && word !== '_SUB_'))
+  found.push(...inPlaceFiles(text))
 
-  return found.filter(path => path !== '' && path !== '_' && !path.includes('$') && !path.startsWith('/dev/')).map(path => resolvePath(path, dir, home)).filter(path => path !== '?')
+  return found
+    .filter(path => path !== '' && path !== '_' && !path.includes('$') && !path.includes('_SUB_') && !path.startsWith('/dev/'))
+    .map(path => resolvePath(path, dir, home))
+    .filter(path => path !== '?')
 }
 
 function isInside(path: string, dir: string): boolean {
@@ -328,23 +425,35 @@ async function envOf($: Engine): Promise<Env> {
   return env
 }
 
-// Scripts an earlier call wrote and this one runs by an absolute path are read
-// and checked as well (the project's own tools/ scripts are judged by name).
-async function withScripts($: Engine, command: string, found: readonly Segment[], env: Env): Promise<Segment[]> {
+// Scripts an earlier call wrote and this one runs are read and checked as well: a shell script (bash x.sh, source x.sh, ./x.sh,
+// /tmp/x.sh, bash < x.sh) for its commands, and a Python or JavaScript file (python3 x.py, node x.mjs) for the commands it runs;
+// both for the forge rule's text. Four at most; the project's own tools/ scripts are judged by name.
+async function runFiles($: Engine, command: string, found: readonly Segment[], env: Env): Promise<{ segments: Segment[]; texts: string[] }> {
   const all = [...found]
+  const texts: string[] = []
+  const home = env.HOME ?? ''
   let reads = 0
   for (const seg of found) {
-    const run = /^(?:bash|sh|zsh)\s+(?:-\S+\s+)*(['"]?)(\/[^\s'"$]+\.sh)\1(?:\s|$)/.exec(seg.text)
-    const path = run?.[2] ?? ''
+    const shell = shellInvocation(seg.text)
+    const first = unquoteShell(tokens(seg.text)[0] ?? '')
+    const direct = /\//.test(first) && /\.(?:sh|bash)$|^[^.]*$/.test(first.split('/').pop() ?? '') ? first : null
+    const asShell = shell?.mode === 'file' ? (shell.file ?? null) : direct
+    const asCode = interpreterFile(seg.text)
+    const path = asShell ?? asCode
+    if (path === null || path.includes('$') || reads >= 4) continue
+    const full = resolvePath(path, seg.dir, home)
     // A script this same command writes is read from the command, not the old copy on disk.
-    const isWrittenHere = new RegExp(`>\\s*["']?${escape(path)}["']?`).test(command)
-    if (run === null || /\/tools\//.test(path) || isWrittenHere || reads >= 3) continue
+    const isWrittenHere = new RegExp(`>\\s*["']?[^\\s"']*${escape(path.split('/').pop() ?? path)}["']?`).test(command)
+    if (full === '?' || /\/tools\//.test(full) || isWrittenHere) continue
     reads += 1
-    const text = await $.fs.read(run[2] ?? '').catch(() => null)
-    if (typeof text === 'string' && text.length <= MAX_SCRIPT_BYTES) all.push(...segments(text, seg.dir, env))
+    const text = await $.fs.read(full).catch(() => null)
+    if (typeof text !== 'string' || text.length > MAX_SCRIPT_BYTES) continue
+    texts.push(text)
+    if (asShell !== null) all.push(...segments(text, seg.dir, env))
+    else for (const run of shellStringsIn(text)) all.push(...segments(run, seg.dir, env))
   }
 
-  return all
+  return { segments: all, texts }
 }
 
 // Whether a path is a project worktree's own PROGRESS.md.
@@ -388,7 +497,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
   const isStoppedClient = (p: Proc) => /devlaunch/.test(p.command) && stopped.some(tree => p.cwd !== '?' && isInside(p.cwd, tree))
   const running = async () => (procs ??= await heavyProcs($).catch(() => [])).filter(p => !isStoppedClient(p))
 
-  for (const seg of await withScripts($, command, segments(command, start, env), env)) {
+  for (const seg of (await runFiles($, command, segments(command, start, env), env)).segments) {
     const tree = worktreeOf(seg.dir, settings.primary)
     if (tree === null && !isRootInProject) continue
     const text = seg.text
@@ -415,7 +524,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
           }
     }
 
-    if (/^pkill\b/.test(text) && /\s-[a-zA-Z]*f/.test(text) && !hasBracketTrick(text)) {
+    if (/^pkill\b/.test(text) && /\s(?:-[a-zA-Z]*f|--full\b)/.test(text) && !hasBracketTrick(text)) {
       return {
         rule: 'pkill -f',
         reason:
@@ -491,7 +600,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
 
   const runnable = runnableText(command)
   if (isRootInProject || worktreeOf(start, settings.primary) !== null) {
-    const all = [runnable, ...fedToInterpreters(command), ...(await scriptTexts($, segments(command, start, env)))].join('\n')
+    const codes = interpreterCode(command)
+    const all = [runnable, ...fedToInterpreters(command), ...codes, ...codes.flatMap(shellStringsIn), ...(await runFiles($, command, segments(command, start, env), env)).texts].join('\n')
     if (writesForge(all, settings.forge)) {
       return {
         rule: 'forge settings',
@@ -500,11 +610,27 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     }
   }
 
-  // Killing by a -f pattern also matches the shell that runs this command.
-  const kill =
-    /\bkill\b[^;&|\n]*\$\(\s*pgrep\s+((?:-\S+\s+)*-[a-zA-Z]*f[a-zA-Z]*\s+.*?)\)/.exec(runnable) ??
-    /\bpgrep\s+((?:-\S+\s+)*-[a-zA-Z]*f[a-zA-Z]*\s+[^|\n]*)\|\s*xargs\s+(?:-\S+\s+)*kill\b/.exec(runnable)
-  if (kill !== null && !hasBracketTrick(kill[1] ?? '') && (isRootInProject || worktreeOf(start, settings.primary) !== null)) {
+  // Killing what a `pgrep -f` finds also kills the shell that runs this command, whose own command line holds the pattern. Refused
+  // when the PIDs of a pgrep -f (or --full) whose pattern has no bracket reach a kill: kill $(pgrep ...) or with backticks, a NAME or
+  // loop variable set from pgrep and then killed, pgrep piped (through filters) into xargs kill or a while-read loop that kills, and
+  // Python's os.kill over a pgrep it runs. A kill of plain numbers, or a pgrep that only lists, is not.
+  const code = interpreterCode(command)
+  const killText = [runnable, ...code.flatMap(shellStringsIn)].join('\n')
+  const PGREP_F = String.raw`pgrep((?:\s+-\S+)*?\s+(?:-[a-zA-Z]*f[a-zA-Z]*|--full)(?:\s+-\S+)*)\s+(\S+)`
+  const PGREP_F_PATTERN = String.raw`pgrep(?:\s+-\S+)*?\s+(?:-[a-zA-Z]*f[a-zA-Z]*|--full)(?:\s+-\S+)*\s+(\S+)`
+  const unbracketed = (found: RegExpMatchArray | null) => found !== null && !hasBracketTrick(found[2] ?? '')
+  const fed: boolean[] = []
+  for (const found of killText.matchAll(new RegExp(String.raw`\bkill\b[^;&|\n]*(?:\$\(|\x60)\s*${PGREP_F}`, 'g'))) fed.push(unbracketed(found))
+  for (const found of killText.matchAll(new RegExp(String.raw`\b${PGREP_F}[^;&\n]*\|(?:[^;&\n|]*\|)*\s*(?:xargs\b[^;&|\n]*\bkill\b|while\b[\s\S]*?\bkill\b)`, 'g'))) fed.push(unbracketed(found))
+  for (const found of killText.matchAll(new RegExp(String.raw`(?:\b([A-Za-z_]\w*)=|\bfor\s+([A-Za-z_]\w*)\s+in\s+)["']?(?:\$\(|\x60)\s*${PGREP_F_PATTERN}`, 'g'))) {
+    const name = found[1] ?? found[2] ?? ''
+    const pattern = found[3] ?? ''
+    if (name !== '' && !hasBracketTrick(pattern) && new RegExp(String.raw`\bkill\b[^;&|\n]*\$\{?${name}\b`).test(killText)) fed.push(true)
+  }
+  const pythonKill = /\.kill\s*\(/.test(code.join('\n')) && new RegExp(String.raw`\b${PGREP_F}`).test(code.flatMap(shellStringsIn).join('\n'))
+  const pgreps = fed.filter(Boolean)
+  const kills = pgreps.length > 0 || pythonKill
+  if (kills && (isRootInProject || worktreeOf(start, settings.primary) !== null)) {
     return {
       rule: 'kill by pgrep -f',
       reason:
