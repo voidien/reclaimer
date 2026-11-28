@@ -12,7 +12,7 @@ What comes next is the owner's to place. Planned and waiting: black holes Phases
 - **Two-lane verify with memory caps, a later idea (the owner, 2026-11-28):** the main suite in two lanes beside Aeronautics made a verify's GameTest part about 55 s faster on the Omen (a mean of 253 s against 311 s, over six and seven runs) and left 2.6 GB of memory free, so it was not adopted (`docs/testing.md`, "CI"). With each server's memory capped it might fit. Keep this line only until `python3 tools/run_log.py read --tool verify` shows that the gate's time matters; then measure, or drop it.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
-- **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs. **The T14's first start (owner, 2026-11-28):** run `tools/install-mods.sh`, restart Claude Code, then start. Its old mods cannot refuse a stretch; the new solo mod does while `tools/install-mods.sh --check` fails. This sentence goes once it has.
+- **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs.
 
 **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM): what is left of it is helper drones on ships and across dimensions, the T14's by the owner's audit answer.
 
