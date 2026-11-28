@@ -40,6 +40,8 @@ public final class FarMenus {
     private static final TicketType<ChunkPos> SCREEN = TicketType.create("void_reclaimer_far_screen", Comparator.comparingLong(ChunkPos::toLong), 3 * EVERY_TICKS);
     /** Enough for the block entity to tick while its screen is open. */
     private static final int TICKET_RADIUS = 2;
+    /** Around each chunk the machine's Storage Link Cable run is found in: the chunks its cables and the containers on them touch. */
+    private static final int RUN_RADIUS = 1;
     /** The place a far open is making a menu for, while {@link #open} has it made; read by the menu's server constructor. */
     private static final ThreadLocal<GlobalPos> OPENING = new ThreadLocal<>();
 
@@ -238,8 +240,23 @@ public final class FarMenus {
         return at != null && Signal.fromBody(player, level.dimension(), at).reachable();
     }
 
+    /**
+     * Holds the machine's chunks, and those of the Storage Link Cable run it reads from: a run may be {@code fabricator.cableBlocks}
+     * long, past the machine's own chunks, and its walk stops at a chunk that is not loaded, so a container at the far end was not
+     * counted from afar (known issue, 2026-11-17). Each chunk the run is found in is held with the chunk around it, so each read
+     * (every {@link #EVERY_TICKS}) finds the run a chunk further, until it has all of it; every ticket lapses on its own once the
+     * screen closes, as the machine's does.
+     */
     private static void hold(ServerLevel level, BlockPos pos) {
         ChunkPos chunk = new ChunkPos(pos);
         level.getChunkSource().addRegionTicket(SCREEN, chunk, TICKET_RADIUS, chunk);
+        java.util.Set<Long> held = new java.util.HashSet<>();
+        for (BlockPos cable : com.voidreclaimer.fabricator.StorageLinks.cablesAt(level, pos).cables()) {
+            ChunkPos at = new ChunkPos(cable);
+            // The machine's own ticket already loads the chunks a step inside its edge with their neighbours.
+            if (chunk.getChessboardDistance(at) >= TICKET_RADIUS && held.add(at.toLong())) {
+                level.getChunkSource().addRegionTicket(SCREEN, at, RUN_RADIUS, at);
+            }
+        }
     }
 }
