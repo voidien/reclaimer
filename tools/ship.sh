@@ -11,7 +11,7 @@
 #                                     entry is not a fold, and is refused without this
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
-# It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address, or whose
+# It commits under the owner's name with no model name (CLAUDE.md, the owner's standing rules), and refuses a branch with a commit by any other address, or whose
 # commits, merge title or body name a model (a Co-Authored-By line for Claude or Anthropic,
 # or Claude followed by a model family's name). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
@@ -53,7 +53,7 @@ ship() {
         echo "Nothing was merged or pushed." >&2
         exit 1
     fi
-    # No model's name in a commit or the merge (HANDOFF.md, "Docs"; i135: a handoff once copied the harness's attribution reminder,
+    # No model's name in a commit or the merge (CLAUDE.md, the owner's standing rules, "Docs"; i135: a handoff once copied the harness's attribution reminder,
     # whose Co-Authored-By line names the model, and the next session followed it). Claude-Session lines are fine.
     local named c
     named=$( {
@@ -62,7 +62,7 @@ ship() {
         sed 's/^/body: /' "$body"
     } | grep -iE '^[^ ]+ co-authored-by:.*(claude|anthropic)|\bclaude (opus|sonnet|haiku|fable)\b' | cut -c1-160)
     if [ -n "$named" ]; then
-        echo "These lines name a model (HANDOFF.md: no model names in commits, PRs or code):" >&2
+        echo "These lines name a model (CLAUDE.md, the owner's standing rules, "Docs": no model names in commits, PRs or code):" >&2
         printf '%s\n' "$named" | head -8 >&2
         echo "Take them out of the body, or reword the commits (git rebase with 'reword', or git commit --amend for the last)." >&2
         echo "Nothing was merged or pushed." >&2
@@ -76,7 +76,7 @@ ship() {
     if [ "$said" -gt 0 ]; then
         notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md')
         if [ -z "$notes" ] || ! grep -qE 'Client look:|Not seen in a client:' $notes; then
-            echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (HANDOFF.md, \"Tests\")." >&2
+            echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (CLAUDE.md, the owner's standing rules, \"Tests\")." >&2
         fi
     fi
     # A HUD, hold or screen build is looked at in the test client before it lands (owner, 2026-11-26, t1126a-client-look-first): two builds
@@ -97,7 +97,7 @@ ship() {
             fi
             if [ "$looks" -eq 0 ]; then
                 echo "This branch changes what a player sees on the HUD, a hold line or a screen ($(printf '%s\n' $seen_files | head -3 | tr '\n' ' ')$said_bar action bar line(s)), and its progress note has no 'Client look:' line." >&2
-                echo "Look at it in the test client first (HANDOFF.md, \"Tests\"; the client-test skill) and write what was seen in the note as 'Client look: ...'; 'Not seen in a client:' is for a change with nothing to see." >&2
+                echo "Look at it in the test client first (CLAUDE.md, the owner's standing rules, \"Tests\"; the client-test skill) and write what was seen in the note as 'Client look: ...'; 'Not seen in a client:' is for a change with nothing to see." >&2
                 echo "A change that shows nothing (a tidy-up, a moved name) ships with SHIP_UNSEEN_MEANT=1. The commit was made; nothing was merged or pushed." >&2
                 exit 1
             fi
@@ -121,7 +121,7 @@ ship() {
         echo "Fix the note's headings (docs/progress/README.md) and ship again. The commit was made; nothing was merged or pushed." >&2
         exit 1
     fi
-    # Only the fold writes PROGRESS.md (HANDOFF.md, "Docs"; owner's rule, idea t1122d-ship-guards-progress): a hand edit of a folded entry once
+    # Only the fold writes PROGRESS.md (CLAUDE.md, the owner's standing rules, "Docs"; owner's rule, idea t1122d-ship-guards-progress): a hand edit of a folded entry once
     # passed every check and was flagged only afterwards by a hook one session runs. A fold shows in the branch's diff by the notes it removes,
     # or by an entry it adds (a note copied in and folded in the same branch leaves no removed file), or SHIP_FOLD=1 says it is one.
     if [ -z "${SHIP_PROGRESS_MEANT:-}" ] && [ -z "${SHIP_FOLD:-}" ] && [ -n "$(git diff --name-only origin/main...HEAD -- PROGRESS.md)" ]; then
@@ -130,7 +130,7 @@ ship() {
         entry=$(git diff -U0 origin/main...HEAD -- PROGRESS.md | grep -E '^\+## .*\(20[0-9]{2}-[0-9]{2}-[0-9]{2}, `[A-Za-z0-9_-]+`\)' || true)
         if [ -z "$folded" ] && [ -z "$entry" ]; then
             echo "This branch edits PROGRESS.md and is not a fold: only python3 tools/progress_fold.py writes it, from the notes in docs/progress" >&2
-            echo "(HANDOFF.md, \"Docs\"). Put the news in docs/progress/<slug>.md instead (a client look that came after a merge too: its own note)," >&2
+            echo "(CLAUDE.md, the owner's standing rules, \"Docs\"). Put the news in docs/progress/<slug>.md instead (a client look that came after a merge too: its own note)," >&2
             echo "or fold the notes in this branch, which removes them. If a hand edit is meant (pruning the owner's lists, say), run it again" >&2
             echo "with SHIP_PROGRESS_MEANT=1. The commit was made; nothing was merged or pushed." >&2
             exit 1

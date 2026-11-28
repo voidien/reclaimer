@@ -33,7 +33,7 @@ const PROGRESS_SHELL_WRITE =
 // Python writing it, read from the whole command: the shell parser keeps a heredoc's body as data.
 const PROGRESS_PY_WRITE = /PROGRESS\.md['"]\)?\.write_text\(|open\([^)]*PROGRESS\.md['"]\s*,\s*['"][wa]/
 const PROGRESS_NOTE =
-  'reclaimer-guard: that wrote PROGRESS.md, the folded record, which a PR does not edit (HANDOFF.md, the standing rules\' "Docs"; docs/progress/README.md). ' +
+  'reclaimer-guard: that wrote PROGRESS.md, the folded record, which a PR does not edit (CLAUDE.md, the owner\'s standing rules, "Docs"; docs/progress/README.md). ' +
   'What a PR finished goes in a new docs/progress/<slug>.md; an idea or an unattended default goes under `## Ideas for the owner` or `## Decisions pending (for the owner)` in that file, and the fold moves it into PROGRESS.md\'s lists. ' +
   'Only `python3 tools/progress_fold.py` writes PROGRESS.md, in a docs-only PR at the end of a session. Unless this is that fold or the owner asked for the edit, take the change back out and put it in a docs/progress file.'
 
