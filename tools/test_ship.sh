@@ -152,6 +152,18 @@ printf '## A: done\n- A.\n\n## Ideas for the owner\n- An idea.\n' > docs/progres
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "a ship with the note fixed: $out"
 grep -q "landed bad-note" <<< "$out" || fail "the fixed note lands: $out"
 
+# A branch that changes the mods names the row the owner sees for it (owner, 2026-11-28): without "Mods row: ID" in its note it
+# stops; with it, it lands.
+git checkout -q -b mods-change origin/main
+mkdir -p tools/claude-mods/guard docs/progress && echo "// a rule" > tools/claude-mods/guard/register.ts
+printf '## mods-change: a rule\n- A rule.\n' > docs/progress/mods-change.md
+out=$(bash tools/ship.sh "m" "M" ../body.md 2>&1) && fail "a mods change with no row named went on: $out"
+grep -q "no 'Mods row: ROW-ID' line" <<< "$out" || fail "the missing row is said: $out"
+grep -q "landed mods-change" <<< "$out" && fail "a mods change with no row landed: $out"
+printf '## mods-change: a rule\n- A rule.\n\nMods row: n1128b-da-a-rule\n' > docs/progress/mods-change.md
+out=$(bash tools/ship.sh "m" "M" ../body.md 2>&1) || fail "a mods change with its row named: $out"
+grep -q "landed mods-change" <<< "$out" || fail "the mods change with its row lands: $out"
+
 # Only the fold writes PROGRESS.md (idea t1122d-ship-guards-progress): a branch that edits it by hand is stopped, with the way out said;
 # a branch that removes the notes it folds, adds an entry (a note copied in and folded in the same branch) or says SHIP_PROGRESS_MEANT=1 lands.
 git checkout -q main && git merge -q --ff-only origin/main
