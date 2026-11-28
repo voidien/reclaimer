@@ -1696,8 +1696,12 @@ public final class StationGameTests {
                         var clamp = clampOf(space, "DockSeat");
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
                         var station = com.voidreclaimer.ship.Ships.shipAt(space, clamp.getBlockPos());
+                        int recorded = space.capturedBlockSnapshots.size();
                         var docked = clamp.dock();
+                        int leftRecorded = space.capturedBlockSnapshots.size() - recorded;
                         helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                        // Docking a vessel with a Helm once left the Helm's top recorded as an item use's change, told with the next placing.
+                        helper.assertTrue(leftRecorded == 0, "docking left " + leftRecorded + " block changes recorded as an item use's: " + space.capturedBlockSnapshots);
                         String vessel = "vr_test_" + pos.getX();
                         // The Helm looks for its clamp once a second.
                         helper.runAfterDelay(25, () -> {
