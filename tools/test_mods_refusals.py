@@ -100,6 +100,43 @@ class Refusals(unittest.TestCase):
         self.write("tools/claude-mods/solo/tests/refusals.ts", listed({"id": "install-check", "deny": "No stretch"}))
         self.assertEqual((0, "ok  3 refusals held\n"), self.run_tool())
 
+    # The hidden forms (tests/hidden.ts): an entry gone or changed is a weakening, a limit added or changed is one too, and a
+    # limit taken away is not.
+    def hidden(self, *rows):
+        self.write(MOD + "tests/hidden.ts", "// forms\nexport const hidden: Hidden[] = " + json.dumps(list(rows), indent=1) + "\n")
+
+    def held_hidden(self):
+        self.write(MOD + "tests/guard.test.ts", TEST + "// hidden:begin\ntest('hidden', () => { for (const v of hidden) check(v) })\n// hidden:end\n")
+
+    def test_a_hidden_form_taken_out_changed_or_given_a_limit_fails_and_a_limit_taken_away_passes(self):
+        PUSH_DQ = {"id": "pushes-3", "command": 'echo "$(git push origin main)"', "world": "worktree", "runs": True}
+        HELD = {"id": "pushes-9", "command": "$(echo git) push origin main", "world": "worktree", "runs": True, "limit": "built at run time"}
+        self.hidden(PUSH_DQ, HELD)
+        self.held_hidden()
+        self.commit("hidden forms")
+        self.git("branch", "-f", "base")
+        self.assertEqual((0, "ok  2 refusals held, 2 hidden forms held\n"), self.run_tool())
+        # A limit taken away: the guard now refuses it, and nothing is asked.
+        self.hidden(PUSH_DQ, {k: v for k, v in HELD.items() if k != "limit"})
+        self.assertEqual(0, self.run_tool()[0])
+        # A limit added.
+        self.hidden(dict(PUSH_DQ, limit="not read"), HELD)
+        code, out = self.run_tool()
+        self.assertEqual(1, code)
+        self.assertIn("WEAKENED  guard/pushes-3: limit added or widened.", out)
+        # A limit reworded counts as widened.
+        self.hidden(PUSH_DQ, dict(HELD, limit="anything built"))
+        self.assertIn("WEAKENED  guard/pushes-9: limit added or widened.", self.run_tool()[1])
+        # Taken out, or changed in what it holds.
+        self.hidden(HELD)
+        self.assertIn("WEAKENED  guard/pushes-3: taken out.", self.run_tool()[1])
+        self.hidden(dict(PUSH_DQ, runs=False), HELD)
+        self.assertIn("WEAKENED  guard/pushes-3: changed.", self.run_tool()[1])
+        # The test that holds the hidden forms, changed.
+        self.hidden(PUSH_DQ, HELD)
+        self.write(MOD + "tests/guard.test.ts", TEST + "// hidden:begin\ntest('hidden', () => {})\n// hidden:end\n")
+        self.assertIn("WEAKENED  guard/the-test-that-holds-the-hidden-list: changed or gone.", self.run_tool()[1])
+
 
 if __name__ == "__main__":
     unittest.main()

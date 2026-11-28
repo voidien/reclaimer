@@ -1,7 +1,7 @@
 {
   "name": "reclaimer-guard",
-  "version": "0.4.1",
-  "description": "Refuses the shell commands Void Reclaimer's HANDOFF.md says break things: git checkout under a running build, a second heavy job, builds and edits in the primary checkout, a push or forced push straight to main, self-killing pkill -f, GitHub, and any HTTP call that writes to the forge (its settings are the owner's). Warns Claude when PROGRESS.md is written outside tools/progress_fold.py.",
+  "version": "0.5.0",
+  "description": "Refuses the shell commands Void Reclaimer's rules forbid: a push to main, any change in the primary checkout, an HTTP call that writes to the forge, git checkout under a running build, a second heavy job, builds in the primary checkout, a kill by a pattern that matches its own shell, and GitHub; it reads a command as the shell would, so one hidden in quotes, a substitution, a heredoc, eval or a runner is refused too. Runs the full CI's timer, and warns Claude when PROGRESS.md is written outside tools/progress_fold.py.",
   "userConfig": {
     "primary": {
       "type": "string",

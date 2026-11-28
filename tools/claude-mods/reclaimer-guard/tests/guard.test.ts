@@ -4,6 +4,7 @@ import type { On, ProcessRunResult } from 'claude-code'
 
 import { segments } from '../hooks/shell'
 import { refusals } from './refusals'
+import { hidden } from './hidden'
 
 const HOME = '/home/void'
 const P = '/home/void/Projects/reclaimer'
@@ -567,3 +568,27 @@ test('every listed refusal still refuses', async ($, on) => {
   }
 })
 // refusals:end
+
+// hidden:begin
+test('a refused command hidden in quotes, a substitution, a heredoc, eval or a runner is refused, and text bash does not run is not', async ($, on) => {
+  const world = engine(on)
+  const worlds: Record<string, Partial<World>> = {
+    worktree: { cwd: `${P}-w12` },
+    primary: { cwd: P },
+    'second-heavy': { cwd: `${P}-w3`, procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } },
+    'under-build': { cwd: `${P}-main`, procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } },
+    'main-checkout': { cwd: `${P}-main` },
+  }
+  const wrong: string[] = []
+  for (const v of hidden) {
+    Object.assign(world, { cwd: P, root: P, procs: '', cwds: {}, isLockHeld: false, branch: v.branch ?? 'hatch-iris', files: v.files ?? {} }, worlds[v.world])
+    world.ran.length = 0
+    const refused = (await bash($, v.command)) !== undefined
+    const line = `${v.id} [${v.form}] ${v.command.replace(/\n/g, '\\n').slice(0, 140)}`
+    if (refused !== v.runs && v.limit === undefined) wrong.push(`${v.runs ? 'GAP' : 'FALSE REFUSAL'} ${line}`)
+    // A limit the guard has grown past is said too, so the list is kept true: take the limit out.
+    if (refused === v.runs && v.limit !== undefined) wrong.push(`LIMIT NO LONGER NEEDED ${line}`)
+  }
+  expect(wrong.join('\n')).toBe('')
+})
+// hidden:end
