@@ -175,7 +175,8 @@ public final class UplinkModuleGameTests {
     /**
      * A body left on a parked ship rides it: when the ship moves later (here 20 blocks and a quarter turn), the link's place and the
      * same mirror go where the body's spot on the deck went, and waking puts the player there, not where the deck was (the known issue
-     * "A parked ship that moves after an Uplink link", fixed 2026-11-19).
+     * "A parked ship that moves after an Uplink link", fixed 2026-11-19); and the quarter turn turns the way the body faces with it, the
+     * link's, the mirror's and the woken player's (fixed 2026-11-28: it kept the facing it had in the world).
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAParkedShipRidesItWhenItMoves(GameTestHelper helper) {
@@ -192,13 +193,28 @@ public final class UplinkModuleGameTests {
                 UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
                         player.getUUID()).getUUID();
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.setYRot(30f);
+                player.setYHeadRot(30f);
                 UUID[] mirror = new UUID[1];
+                float[] leftYaw = new float[1];
+                LinkState.Link[] parked = new LinkState.Link[1];
                 helper.startSequence()
                         .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
                         .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
                         .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a parked ship's deck"))
                         .thenExecute(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard)
                                 .filter(aboard -> aboard.ship().equals(deck.ship().getUniqueId())).isPresent(), "the link does not know the ship the body was left on"))
+                        .thenExecute(() -> {
+                            leftYaw[0] = Links.state(player).link().orElseThrow().from().yaw();
+                            helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).flatMap(LinkState.Aboard::facing).isPresent(),
+                                    "the link does not keep the way the body faced on the ship");
+                        })
+                        .thenIdle(2)
+                        .thenExecute(() -> parked[0] = Links.state(player).link().orElseThrow())
+                        .thenIdle(5)
+                        // A deck standing still writes the link no more: a facing within TURNED of the kept one is not a turn.
+                        .thenExecute(() -> helper.assertTrue(Links.state(player).link().orElseThrow() == parked[0],
+                                "the link was written again while the deck stood still"))
                         .thenExecute(() -> {
                             helper.assertTrue(BodyUplink.standsOn(space, deck.ship(), spot), "a body on the deck does not stand on it");
                             helper.assertTrue(!BodyUplink.standsOn(space, deck.ship(), spot.add(0.0, 6.0, 0.0)), "a body six blocks over the deck stands on it");
@@ -217,6 +233,13 @@ public final class UplinkModuleGameTests {
                             helper.assertTrue(from.distanceTo(now) < 0.01, "the body stayed at " + from + " and its spot on the deck is at " + now);
                             helper.assertTrue(space.getEntity(mirror[0]) instanceof BodyHost shown && !shown.isRemoved() && shown.position().distanceTo(now) < 0.01,
                                     "the mirror did not go with the deck to " + now);
+                            // The game's yaw grows clockwise seen from above; the deck turned a quarter counter-clockwise.
+                            float turned = net.minecraft.util.Mth.wrapDegrees(leftYaw[0] - 90f);
+                            float linkYaw = Links.state(player).link().orElseThrow().from().yaw();
+                            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(linkYaw - turned)) < 1f,
+                                    "the body left facing " + leftYaw[0] + " faces " + linkYaw + " after the deck's quarter turn, not " + turned);
+                            helper.assertTrue(space.getEntity(mirror[0]) instanceof BodyHost shown && Math.abs(net.minecraft.util.Mth.wrapDegrees(shown.getYRot() - turned)) < 1f,
+                                    "the mirror did not turn with the deck to " + turned);
                         })
                         .thenExecute(() -> {
                             // link status names the vessel ridden and where the spot on it is now (n1119n-link-status-aboard).
@@ -232,6 +255,9 @@ public final class UplinkModuleGameTests {
                             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
                             Vec3 now = deck.world(spot);
                             helper.assertTrue(player.position().distanceTo(now) < 1.0, "it woke at " + player.position() + ", not on the deck at " + now);
+                            float turned = net.minecraft.util.Mth.wrapDegrees(leftYaw[0] - 90f);
+                            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(player.getYRot() - turned)) < 1f,
+                                    "it woke facing " + player.getYRot() + ", not " + turned + " as the turned deck has it");
                             helper.assertTrue(mirrorNear(space, now) == null, "the mirror stayed under the body");
                             Holds.release(player);
                             space.getEntity(shell).discard();
@@ -357,6 +383,86 @@ public final class UplinkModuleGameTests {
                         .thenSucceed();
             });
         }));
+    }
+
+    private static final UUID FACING_PLAYER = new UUID(0x7E57L, 0xF4C1L);
+    private static final UUID FACING_HOLDER = new UUID(0x7E57L, 0xF4C2L);
+    private static final BlockPos FACING_SPOT = new BlockPos(185_400, 300, 2_000);
+
+    /**
+     * A body left facing 30 degrees on a parked deck through its own Uplink, the deck held loaded by a ticket, when the server stops: the
+     * facing in the ship's frame goes into the player file with the link (fixed 2026-11-28).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyLeftOnAParkedShipKeepsItsFacingThroughARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, FACING_SPOT, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, FACING_SPOT, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(com.voidreclaimer.ship.ShipTickets.hold(space, deck.ship(), FACING_HOLDER), "the ticket was refused");
+                Vec3 left = deck.world(deck.local(1.5, 0.2, 1.5));
+                ServerPlayer player = TestPlayers.joinAs(helper, FACING_PLAYER);
+                player.setData(ModAttachments.LINK, LinkState.NONE);
+                player.teleportTo(space, left.x, left.y, left.z, 30f, 0f);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(FACING_SPOT).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+                        player.getUUID()).getUUID();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.setYRot(30f);
+                player.setYHeadRot(30f);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
+                        .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).flatMap(LinkState.Aboard::facing).isPresent(),
+                                "no link from the deck that keeps the way the body faced on it"))
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * After the restart the link still has the facing on the ship, and a quarter turn of the deck then turns the body left on it: a quarter
+     * counter-clockwise takes 90 off the game's yaw. Then everything goes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyLeftOnAParkedShipKeepsItsFacingThroughARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        String name = "Held deck " + FACING_SPOT.getX();
+        ServerPlayer player = TestPlayers.joinAs(helper, FACING_PLAYER);
+        LinkState.Link link = Links.state(player).link().orElse(null);
+        helper.assertTrue(link != null && link.aboard().flatMap(LinkState.Aboard::facing).isPresent(),
+                "the player file came back without the facing on the ship: " + link);
+        float turned = net.minecraft.util.Mth.wrapDegrees(link.from().yaw() - 90f);
+        AABB around = new AABB(FACING_SPOT).inflate(32.0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(StationGameTests.shipNamed(space, name) != null, "the deck did not load"))
+                .thenExecute(() -> {
+                    var ship = StationGameTests.shipNamed(space, name);
+                    RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), new Quaterniond().rotateY(Math.PI / 2));
+                })
+                .thenWaitUntil(() -> {
+                    float yaw = Links.state(player).link().orElseThrow().from().yaw();
+                    helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - turned)) < 1f,
+                            "after the restart the deck's quarter turn left the body facing " + yaw + ", not " + turned);
+                })
+                .thenExecute(() -> {
+                    var ship = StationGameTests.shipNamed(space, name);
+                    com.voidreclaimer.ship.ShipTickets.release(space, ship, FACING_HOLDER);
+                    dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(ship,
+                            dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                    space.getEntitiesOfClass(BodyHost.class, around).forEach(net.minecraft.world.entity.Entity::discard);
+                    Holds.release(player);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    // The first half forced the 3 x 3 of chunks around the spot, and forced chunks are saved with the level.
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            space.setChunkForced((FACING_SPOT.getX() >> 4) + dx, (FACING_SPOT.getZ() >> 4) + dz, false);
+                        }
+                    }
+                })
+                .thenSucceed();
     }
 
     /** Moves {@code deck}'s ship by {@code by}, keeping its turn. */

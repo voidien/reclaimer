@@ -95,6 +95,7 @@ jobs:
           - aCrashKeepsOnlyWhatWasSaved
           - aLinkOutlivesACrash
           - aFarScreenListOutlivesACrash
+          - aFarFabricatorReachesTheEndOfItsCableRun
           - aRelayListOutlivesARestart
           - aPulseHoldsItsSectorOverARestart
           - aProbeOutlivesARestart
@@ -131,6 +132,7 @@ jobs:
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered
           - aHeldPigOutlivesARestart
+          - aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
           - aFoundBlackHoleOutlivesARestart
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart

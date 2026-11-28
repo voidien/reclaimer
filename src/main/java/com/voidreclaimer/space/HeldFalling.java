@@ -8,14 +8,22 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -128,6 +136,43 @@ public final class HeldFalling {
             if (held != null && held.sweep) {
                 sweep(level);
             }
+        }
+    }
+
+    /**
+     * A falling block let loose some other way than by a {@link FallingBlock}'s own tick (scaffolding with nothing to stand on, a block from
+     * Create's Potato Cannon, a mod's own falling block) would drift off in zero-G as an entity and drop as an item after 30 seconds: it is
+     * put back where it starts, as the block it carries, as {@code FallingBlockMixin} holds a falling block (2026-11-28). A block that
+     * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it waits for the next change
+     * beside it. One read from disk is left as it was.
+     */
+    @SubscribeEvent
+    static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() || !(event.getEntity() instanceof FallingBlockEntity falling) || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockPos pos = falling.blockPosition();
+        BlockState state = falling.getBlockState();
+        if (state.isAir() || !ZeroGravity.isZeroG(level, pos) || !level.getBlockState(pos).canBeReplaced()) {
+            return;
+        }
+        // Letting go of a waterlogged block leaves its water behind (FallingBlockEntity.fall), so it takes the water back.
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED) && level.getFluidState(pos).isSourceOfType(Fluids.WATER)) {
+            state = state.setValue(BlockStateProperties.WATERLOGGED, true);
+        }
+        event.setCanceled(true);
+        level.setBlock(pos, state, Block.UPDATE_ALL);
+        CompoundTag data = falling.blockData;
+        BlockEntity entity = data == null ? null : level.getBlockEntity(pos);
+        if (entity != null) {
+            // As a falling block that lands does it: what it carried goes over what the new block entity starts with.
+            CompoundTag tag = entity.saveWithoutMetadata(level.registryAccess());
+            tag.merge(data);
+            entity.loadWithComponents(tag, level.registryAccess());
+            entity.setChanged();
+        }
+        if (!(state.getBlock() instanceof FallingBlock)) {
+            level.getBlockTicks().clearArea(new BoundingBox(pos));
         }
     }
 

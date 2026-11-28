@@ -47,13 +47,20 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
     /**
      * Where on a ship a body was left through its own Uplink (i046): the ship's id and the spot in the ship's frame. The link's {@code from}
      * is carried along with the ship from it ({@link BodyUplink}), as a seat aboard a ship carries it, so a parked ship that moves later
-     * takes the body with it instead of leaving it floating where the ship was.
+     * takes the body with it instead of leaving it floating where the ship was. {@code facing} is the way the body looked, as a unit vector in
+     * the ship's frame ({@link AboardFacing}), so a ship that turns later turns the body with it; empty for a save from before the field
+     * (2026-11-28), whose body keeps the facing it had in the world, and for one that can't be read, which costs only the facing.
      */
-    public record Aboard(UUID ship, Vec3 local) {
+    public record Aboard(UUID ship, Vec3 local, Optional<Vec3> facing) {
         static final Codec<Aboard> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("ship").forGetter(Aboard::ship),
-                Vec3.CODEC.fieldOf("local").forGetter(Aboard::local)
+                Vec3.CODEC.fieldOf("local").forGetter(Aboard::local),
+                Vec3.CODEC.lenientOptionalFieldOf("facing").forGetter(Aboard::facing)
         ).apply(instance, Aboard::new));
+
+        public Aboard(UUID ship, Vec3 local) {
+            this(ship, local, Optional.empty());
+        }
     }
 
     /**
@@ -124,8 +131,12 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
          * a seat aboard it, and the body with it, to another level.
          */
         Link carriedTo(ResourceKey<Level> dimension, Vec3 position) {
-            return new Link(shell, epoch, home, new Place(dimension, position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone,
-                    aboard);
+            return carriedTo(dimension, position, from.yaw(), from.pitch());
+        }
+
+        /** The same link, with the main body carried to {@code position} and turned to {@code yaw} and {@code pitch}: a ship it rides turned. */
+        Link carriedTo(ResourceKey<Level> dimension, Vec3 position, float yaw, float pitch) {
+            return new Link(shell, epoch, home, new Place(dimension, position, yaw, pitch), seat, since, shielded, seatEnd, drone, aboard);
         }
 
         /** The same link, with the main body left on {@code value}'s ship, or on none. */

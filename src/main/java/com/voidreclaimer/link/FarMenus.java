@@ -40,6 +40,8 @@ public final class FarMenus {
     private static final TicketType<ChunkPos> SCREEN = TicketType.create("void_reclaimer_far_screen", Comparator.comparingLong(ChunkPos::toLong), 3 * EVERY_TICKS);
     /** Enough for the block entity to tick while its screen is open. */
     private static final int TICKET_RADIUS = 2;
+    /** A chunk of a machine's Storage Link Cable run is held alone: loaded (full status) but not ticking. */
+    private static final int RUN_RADIUS = 0;
     /** The place a far open is making a menu for, while {@link #open} has it made; read by the menu's server constructor. */
     private static final ThreadLocal<GlobalPos> OPENING = new ThreadLocal<>();
 
@@ -238,8 +240,36 @@ public final class FarMenus {
         return at != null && Signal.fromBody(player, level.dimension(), at).reachable();
     }
 
+    /**
+     * Holds the machine's chunks, and those of the Storage Link Cable run it reads from: a run may be {@code fabricator.cableBlocks}
+     * long, past the machine's own chunks, and its walk stops at a chunk that is not loaded, so a container at the far end was not
+     * counted from afar (known issue, 2026-11-17). For a machine that reads a run (a Fabricator or a Blueprint Printer), each chunk a
+     * cable of the run, or a block beside one, stands in is held too: loaded, never ticking (the run's machines do not start working
+     * while the screen is open, the reviewer's finding of 2026-11-28). The next chunk along is beside the last cable found, so each read
+     * (every {@link #EVERY_TICKS}) finds the run a chunk further, until it has all of it: about two seconds for 64 cables, and half a
+     * minute for the most a run may have, 512. Every ticket lapses on its own once the screen closes, as the machine's does.
+     */
     private static void hold(ServerLevel level, BlockPos pos) {
         ChunkPos chunk = new ChunkPos(pos);
         level.getChunkSource().addRegionTicket(SCREEN, chunk, TICKET_RADIUS, chunk);
+        // Asked of a loaded machine only, so a hold at an open loads nothing more than it did.
+        if (!level.isLoaded(pos) || !com.voidreclaimer.fabricator.StorageLinks.readsRuns(level.getBlockState(pos))) {
+            return;
+        }
+        java.util.Set<Long> held = new java.util.HashSet<>();
+        for (BlockPos cable : com.voidreclaimer.fabricator.StorageLinks.cablesAt(level, pos).cables()) {
+            holdRun(level, chunk, cable, held);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                holdRun(level, chunk, cable.relative(side), held);
+            }
+        }
+    }
+
+    /** Holds the chunk of {@code at}, loaded and not ticking, unless the machine's own ticket already loads it. */
+    private static void holdRun(ServerLevel level, ChunkPos machine, BlockPos at, java.util.Set<Long> held) {
+        ChunkPos chunk = new ChunkPos(at);
+        if (machine.getChessboardDistance(chunk) > TICKET_RADIUS && held.add(chunk.toLong())) {
+            level.getChunkSource().addRegionTicket(SCREEN, chunk, RUN_RADIUS, chunk);
+        }
     }
 }
