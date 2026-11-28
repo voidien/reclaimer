@@ -11,11 +11,11 @@
     MACHINE   who ran it, as the record says it: "the ThinkPad T14", "the Omen"
     WHAT      optional: what the run was for, such as "the run owed after greenhouse (a7c645743)"
 
-It rewrites HANDOFF.md's "**Full CI** last ran green on ..." paragraph with this run and "Code merges since: N.", N being
-the game-code merges on main's first-parent line after HASH (tools/ci_due.py's rule: src/main and src/generated, less the
-GameTests and their pack), and puts the run in front of docs/testing.md's record of runs. Then ship the two lines as a PR of
-their own (tools/ship.sh): tools/ci_due.py --land keeps the lower count, as a branch's own step. Before this, the setting back
-rode in an end-of-stretch PR, and for hours tools/ship.sh kept adding to main's old number (it read 32 when the true count was 10).
+It rewrites HANDOFF.md's "**Full CI** last ran green on HASH ..." sentence with this run, and puts the run in front of
+docs/testing.md's record of runs. Then ship the two lines as a PR of their own (tools/ship.sh). That hash is where the count of
+game-code merges starts (tools/ci_due.py reads it and counts from git), so the count is set back the moment this lands; it prints
+the count for the reader, and writes no number. Before this, the setting back rode in an end-of-stretch PR, and for hours
+tools/ship.sh kept adding to main's old number (it read 32 when the true count was 10).
 
 Run it in a checkout branched from origin/main. It refuses a hash that is not on origin/main, and one the record already holds.
 """
@@ -31,7 +31,6 @@ import ci_due  # noqa: E402
 HANDOFF = pathlib.Path("HANDOFF.md")
 TESTING = pathlib.Path("docs/testing.md")
 LAST = re.compile(r"\*\*Full CI\*\* last ran green on [^\n]*?(?=When it runs, who runs it)")
-COUNT = re.compile(r"Code merges since: \d+\.")
 RECORD_HEAD = "keeps the last run and the count):** "
 RECORD_RUN = "**Full CI** last ran on "
 
@@ -40,26 +39,12 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def merges_since(commit, main="origin/main"):
-    """The game-code merges on main's first-parent line after commit, by tools/ci_due.py's rule (a commit made on main
-    directly, which the rules never do, counts as one)."""
-    count = 0
-    for merge in git("rev-list", "--first-parent", f"{commit}..{main}").split():
-        files = git("diff", "--name-only", "--no-renames", f"{merge}^1", merge).splitlines()
-        if any(ci_due.GAME.search(f) and not ci_due.TESTS.search(f) for f in files):
-            count += 1
-    return count
-
-
-def handoff_text(text, short, day, machine, seconds, what, count):
+def handoff_text(text, short, day, machine, seconds, what):
     found = LAST.search(text)
     if not found:
         raise SystemExit("HANDOFF.md has no \"**Full CI** last ran green on ... When it runs, who runs it\" paragraph")
     said = f"**Full CI** last ran green on {short} ({day}, on {machine}, {seconds} s{': ' + what if what else ''}). "
-    text = text[:found.start()] + said + text[found.end():]
-    if not COUNT.search(text):
-        raise SystemExit("HANDOFF.md has no \"Code merges since: N.\"")
-    return COUNT.sub(f"Code merges since: {count}.", text, count=1)
+    return text[:found.start()] + said + text[found.end():]
 
 
 def testing_text(text, short, day, machine, seconds, what):
@@ -92,8 +77,8 @@ def main(argv):
         return 2
     short = full[:9]
     day = datetime.date.today().isoformat()
-    count = merges_since(full)
-    handoff = handoff_text(HANDOFF.read_text(), short, day, machine, seconds, what, count)
+    count = ci_due.merges_since(full)
+    handoff = handoff_text(HANDOFF.read_text(), short, day, machine, seconds, what)
     testing = testing_text(TESTING.read_text(), short, day, machine, seconds, what)
     HANDOFF.write_text(handoff)
     TESTING.write_text(testing)

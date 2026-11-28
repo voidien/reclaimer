@@ -14,8 +14,9 @@ echo "now:    $(date '+%a %Y-%m-%d %H:%M %Z')"
 echo "main:   $(git -C "$here" log --oneline -1 origin/main 2>/dev/null | cut -c1-110)"
 handoff=$(git -C "$here" show origin/main:HANDOFF.md 2>/dev/null)
 ci=$(grep -m1 '^\*\*Full CI\*\*' <<< "$handoff" | sed -E 's/\*\*//g; s/ When it runs.*//' | cut -c1-140)
-count=$(grep -o -m1 'Code merges since: [0-9]*' <<< "$handoff")
-echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${count:-no counter}"
+# The count of game-code merges since that run, and whether a run is due or due soon, read from git (tools/ci_due.py --status).
+due=$(cd "$here" && python3 tools/ci_due.py --status origin/main 2>/dev/null)
+echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${due:-not counted}"
 
 # This machine's last full CI. "running" with the run's lock free means it was cut off before its result.
 ci_tree=${VR_CI_WORKTREE:-$(dirname "$here")/reclaimer-ci}

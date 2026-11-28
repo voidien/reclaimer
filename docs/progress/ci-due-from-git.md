@@ -1,0 +1,17 @@
+## ci-due-from-git: the full CI's count is read from git, and saved-data runs are shared (2026-11-28)
+
+The owner's go of 2026-11-28 on two of the audit's recommendations (`audit-2026-11-27`): the counter out of `HANDOFF.md`, and coalesced triggers, with the full CI kept off the Omen while it ships.
+
+- **The count is read from git.** `tools/ci_due.py` counts the game-code merges on main's first-parent line since the run `HANDOFF.md` names ("**Full CI** last ran green on HASH", which only `tools/ci_reset.py` writes). The sentence "Code merges since: N." is gone from `HANDOFF.md`, and no ship writes that file for the count any more: it was in 1,201 of 2,483 merges, stopped ships on merge conflicts, and read wrong three times. `--bump` is still taken and does nothing; `--land` gives the tree back unchanged and says the line again when main moved. Checked against yesterday's history: 8 at 042815003 and 9 at 8b041b77f, as the counter read.
+- **Shared runs.** A merge that touches saved data, chunk handling or a restart test no longer makes a run due at once: the line reads "due soon", a run being due within five more game-code merges or an hour, whichever comes first, so two such merges close together share one run. After that the line reads "due now" and names the merge that waited. Nothing fires when the hour passes: the next ship says it, and `python3 tools/ci_due.py --status` does (new), which `tools/stretch-status.sh` now prints.
+- **Where it runs.** A "due now" line ends "Run it on the T14 unless this machine is idle", and `CLAUDE.md` rule 8 says the Omen never runs the full CI while it is shipping: the T14 does, or the run waits for the Omen's next pause.
+- `tools/ci_reset.py` writes the run and no number; `tools/ship.sh` no longer commits "HANDOFF: the merge counter".
+- Tests: `tools/test_ci_due.py` (37: the count from git, the status of main, a branch that records a run, due soon with its hour and its merges, a second trigger sharing the first one's clock, the five merges, the hour, a recorded run clearing what waited, the landing), and `test_ship.sh`, `test_land.sh`, `test_ci_reset.py`, `test_stretch_status.py` brought in line. Docs: `CLAUDE.md` rule 8, `docs/testing.md`, `docs/debug-commands.md`.
+
+Faults caught: 5 of 5 (the five merges ignored: `test_a_saved_data_merge_on_main_waits_for_five_more_or_an_hour`; the hour ignored: `test_an_hour_after_a_saved_data_merge_a_run_is_due_now`; no "due soon" at all: 14 tests; the tenth ignored: `test_the_tenth_is_due` and `test_the_status_of_main_as_it_stands`; a recorded run not read from the branch: `test_a_branch_that_records_a_full_run_says_the_count_since_that_run`).
+
+## Decisions pending (for the owner)
+- **A red main can wait longer for its full CI now.** With the T14 offline and the Omen shipping, a due run waits for the Omen's next pause, where the rule of 2026-11-16 had the Omen take it after 10 minutes. Default taken: the owner's words of 2026-11-28 ("keep the full CI off the Omen while it's shipping") come first, and the older sentence stays for an Omen that is not shipping.
+- **Nothing rings when the hour passes.** A saved-data merge followed by no other ship is said to be due only when someone asks (`--status`, a stretch's end). Default taken: no timer; a stretch's end always asks.
+
+Known issues: a branch cut before this merge still carries the old sentence in its `HANDOFF.md`; merging main in takes main's, and if git stops there, take main's `HANDOFF.md` paragraph as it is.

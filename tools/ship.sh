@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Takes the current branch to main in one step, stopping at the first thing that goes wrong:
-#   commit, read the branch's progress notes as the fold will (tools/progress_fold.py --check), merge main, move the full CI's merge counter (tools/ci_due.py), ./gradlew fastTest (about 5 s, before the two minutes
+#   commit, read the branch's progress notes as the fold will (tools/progress_fold.py --check), merge main, ask whether the full CI is due (tools/ci_due.py, which counts from git), ./gradlew fastTest (about 5 s, before the two minutes
 #   of tools/verify.sh), tools/verify.sh, tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
@@ -172,16 +172,12 @@ ship() {
         echo "main has a newer tools/ship.sh: running that one" >&2
         exec bash tools/ship.sh "$subject" "$title" "$body"
     fi
-    # The full CI's merge counter in HANDOFF.md (owner, 2026-11-12: only game code counts; saved data, chunk handling or a
-    # restart test makes it due at once). It moves here, after main is merged in, as main's count plus one, so a ship run again
-    # counts once. The line it prints is said again after the landing.
+    # Whether the full CI is due once this lands (owner, 2026-11-12: only game code counts; a saved-data, chunk or restart-test
+    # change makes it due soon). Asked here, after main is merged in; the count is read from git, so nothing is written and a
+    # ship run again counts once. The line is said again after the landing.
     local due=""
     if [ -f tools/ci_due.py ] && [ -f HANDOFF.md ]; then
-        due=$(python3 tools/ci_due.py --bump origin/main) || { echo "tools/ci_due.py failed. Nothing was pushed." >&2; exit 1; }
-        git add HANDOFF.md
-        if [ -n "$(git diff --cached --name-only)" ]; then
-            commit "HANDOFF: the merge counter" || exit 1
-        fi
+        due=$(python3 tools/ci_due.py origin/main) || { echo "tools/ci_due.py failed. Nothing was pushed." >&2; exit 1; }
     fi
     # A phase's last code PR carries the fold of the notes (SHIP_FOLD=1), with no docs-only PR after it. It folds here, after main
     # is merged in, so it writes onto main's PROGRESS.md and cannot conflict with it.

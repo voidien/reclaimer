@@ -1,37 +1,40 @@
 #!/usr/bin/env python3
-"""Says whether this merge makes the full CI due, and moves HANDOFF.md's merge counter (owner, 2026-11-12).
+"""Says whether the full CI is due, counting from git (owner, 2026-11-12; from git and with shared runs, 2026-11-28).
 
-    python3 tools/ci_due.py [--bump] [BASE]     BASE defaults to origin/main; the branch is HEAD
-    python3 tools/ci_due.py --land TREE HEAD [MAIN]     for tools/land.sh: the merge tree with the count made right
+    python3 tools/ci_due.py [BASE]             the line for HEAD merged onto BASE (origin/main); tools/ship.sh says it after a landing
+    python3 tools/ci_due.py --status [MAIN]    the line for main as it stands: run it at a stretch's end, or when asked what is owed
+    python3 tools/ci_due.py --land TREE HEAD [MAIN]    for tools/land.sh: the merge tree, and the line again if main moved
 
-The full set (tools/ci-local.sh) runs on main after every tenth merge that changes game code, and straight after one that
-touches saved data, chunk handling or a restart test (a <name>BeforeRestart or <name>AfterRestart GameTest in any class, or
-CI's list of them in build.yml). Tests, tools and docs alone do not count. Game code is src/main and
-src/generated, less the GameTests and their pack. --bump writes BASE's "Code merges since: N." plus one into HANDOFF.md when
-the merge changes game code (so running it twice counts once). It prints one line, for tools/ship.sh to repeat after the landing. A saved-data or chunk hit is a word
-match on the changed lines, so it names the file and the word: a person decides whether it is real. A codec field counts as saved data
-(`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id, i004's hint times) has none of the NBT words,
-and on the last 100 merges these two words fired on 4, each a real save change.
-A changed line inside a block entity's getUpdateTag or handleUpdateTag is not saved data: what those send a client is never kept, though
-they name CompoundTag (the Payload Chamber's getUpdateTag once made "due now"). Chunk words still count there.
+The full set (tools/ci-local.sh) runs on main after every tenth merge that changes game code. Game code is src/main and
+src/generated, less the GameTests and their pack; tests, tools and docs alone do not count. The count is read from git: the
+merges on main's first-parent line after the last full run, which HANDOFF.md names ("**Full CI** last ran green on HASH", written
+by tools/ci_reset.py alone). Nothing writes a number into HANDOFF.md any more: it was "Code merges since: N.", moved by every
+game-code ship, which put HANDOFF.md into half of all merges, stopped ships on merge conflicts and read wrong three times
+(9 for 10, 32 for 10, 8 for 4). --bump is still taken and does nothing.
 
---land counts again at the landing. tools/ship.sh counts against main as it was when it merged main in, minutes before
-tools/land.sh lands. A branch that landed between the two from the same main wrote the same "N+1" line, and git merges two
-identical changes cleanly, so the second landing came out one short (824ce6dc and 7a4cd620 both wrote 9 on 2026-11-14, when
-the true count was 10). So the count in the merge is main's at the landing plus this branch's own step (its counter less
-its merge base's), or, for a branch that did not move the counter at all (main merged in by hand, taking main's HANDOFF.md),
-main's plus one when it changes game code. It prints the tree to merge on the first line and, when the count changed, the line
-to say on the second.
+A merge that touches saved data, chunk handling or a restart test (a <name>BeforeRestart or <name>AfterRestart GameTest in any
+class, or CI's list of them in build.yml) makes a run due soon whatever the count: within five more game-code merges or an hour,
+whichever comes first, so two such merges close together share one run. It was "straight after", and such runs were most of all
+runs. Nothing fires when the hour passes: the next ship says "due now", and so does --status.
+
+A saved-data or chunk hit is a word match on the changed lines, so it names the file and the word: a person decides whether it is
+real. A codec field counts as saved data (`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id,
+i004's hint times) has none of the NBT words, and on the last 100 merges these two words fired on 4, each a real save change.
+A changed line inside a block entity's getUpdateTag or handleUpdateTag is not saved data: what those send a client is never kept,
+though they name CompoundTag (the Payload Chamber's getUpdateTag once made "due now"). Chunk words still count there.
 """
 import os
 import pathlib
 import re
 import subprocess
 import sys
-import tempfile
+import time
 
 EVERY = 10
-COUNTER = re.compile(r"Code merges since: (\d+)\.")
+# A restart-test, saved-data or chunk change makes a run due soon, not at once: two close together share one run.
+SOON_MERGES = 5
+SOON_SECONDS = 3600
+LAST_RUN = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
 TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/")
 GAME = re.compile(r"^src/(main|generated)/")
 RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
@@ -163,65 +166,108 @@ def restart_files(files, base, head="HEAD"):
     return out
 
 
-def decide(files, found, count, own=None, restarts=()):
-    """The line to print, and whether the counter moves. `own` is the branch's own count, when it sets one (a reset after a
-    full CI): a merge with no game code then says that count, not main's. `restarts` are the files restart_files found."""
-    game = [f for f in files if GAME.search(f) and not TESTS.search(f)]
-    restart = [f for f in files if RESTART.search(f)] + list(restarts)
-    after = count + 1 if game else count
-    # A due-now line for a restart test or saved data says the count too, so it is not lost from a ship's output.
-    tally = f"{after} of {EVERY} game-code merges"
+def changed(base, head="HEAD"):
+    return [f for f in git("diff", "--name-only", "--no-renames", base, head).splitlines() if f]
+
+
+def is_game(files):
+    return any(GAME.search(f) and not TESTS.search(f) for f in files)
+
+
+def last_run(rev):
+    """The commit of the last full run, as HANDOFF.md at rev names it ("**Full CI** last ran green on HASH", which only
+    tools/ci_reset.py writes), or None."""
+    try:
+        found = LAST_RUN.search(git("show", f"{rev}:HANDOFF.md"))
+        return git("rev-parse", "--verify", "-q", found.group(1) + "^{commit}").strip() if found else None
+    except subprocess.CalledProcessError:
+        return None
+
+
+def trigger(base, head, files):
+    """What in base..head makes a run due soon whatever the count, in words, or None: a restart test, saved data, chunk handling."""
+    restart = [f for f in files if RESTART.search(f)] + restart_files(files, base, head)
     if restart:
-        return f"Full CI: due now: this merge changes a restart test ({pathlib.Path(restart[0]).name}; {tally}).", bool(game), after
+        return f"changes a restart test ({pathlib.Path(restart[0]).name})"
+    found = hits(base, head)
     if found:
         name, word, kind = found[0]
         more = f" and {len(found) - 1} more file{'s' if len(found) > 2 else ''}" if len(found) > 1 else ""
-        return f"Full CI: due now: this merge may touch {kind} ({name}: {word}{more}; {tally}).", bool(game), after
-    if not game:
-        if own is not None and own < count:
-            return f"Full CI: not due: no game code changed; this merge sets the count back to {own} of {EVERY}.", False, own
-        return f"Full CI: not due: no game code changed ({count} of {EVERY} game-code merges).", False, after
-    if after >= EVERY:
-        return f"Full CI: due now: {after} of {EVERY} game-code merges.", True, after
-    return f"Full CI: not due: {after} of {EVERY} game-code merges, no saved-data, chunk or restart-test change.", True, after
+        return f"may touch {kind} ({name}: {word}{more})"
+    return None
 
 
-def count_in(rev):
-    """The counter in HANDOFF.md at rev (a commit or a tree), or None."""
-    try:
-        found = COUNTER.search(git("show", f"{rev}:HANDOFF.md"))
-    except subprocess.CalledProcessError:
-        return None
-    return int(found.group(1)) if found else None
+def history(last, main):
+    """Every commit on main's first-parent line after the last full run, oldest first: its short hash, its time, whether it changes
+    game code (a commit made on main directly, which the rules never do, counts as one) and its trigger."""
+    out = []
+    for sha in git("rev-list", "--first-parent", "--reverse", f"{last}..{main}").split():
+        files = changed(f"{sha}^1", sha)
+        out.append({"sha": sha[:9], "time": int(git("show", "-s", "--format=%ct", sha).strip()), "game": is_game(files),
+                    "trigger": trigger(f"{sha}^1", sha, files)})
+    return out
 
 
-def land(tree, head, main):
-    """The tree to merge and the line to say (None when the merge already had the right count)."""
-    base = git("merge-base", main, head).strip()
-    before, mine, now, merged = (count_in(rev) for rev in (base, head, main, tree))
-    # A branch that set the count back (to 0 after a full CI) is merged as git merged it.
-    if None in (before, mine, now, merged) or mine < before:
-        return tree, None
-    files = [f for f in git("diff", "--name-only", "--no-renames", base, head).splitlines() if f]
-    # A branch that did not count itself (a landing mended by hand: main merged in and main's HANDOFF.md taken, with no
-    # --bump after it, as happened once on 2026-11-14) counts here, once, when it changes game code.
-    counted = mine > before
-    want = now + (mine - before if counted else int(any(GAME.search(f) and not TESTS.search(f) for f in files)))
-    if merged == want:
-        return tree, None
-    text = git("show", f"{tree}:HANDOFF.md")
-    found = COUNTER.search(text)
-    blob = git("hash-object", "-w", "--stdin", given=text[:found.start()] + f"Code merges since: {want}." + text[found.end():]).strip()
-    mode = git("ls-tree", tree, "HANDOFF.md").split()[0]
-    # A throwaway index, so no worktree or real index is touched.
-    with tempfile.TemporaryDirectory() as scratch:
-        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(scratch, "index"))
-        git("read-tree", tree, env=env)
-        git("update-index", "--cacheinfo", f"{mode},{blob},HANDOFF.md", env=env)
-        tree = git("write-tree", env=env).strip()
-    line = decide(files, hits(base, head), now, restarts=restart_files(files, base, head))[0]
-    why = f"main moved to {now} during the checks" if counted else "the branch had not counted itself (mended by hand?)"
-    return tree, f"{line} Counted again at the landing: {why}, so {merged} became {want}."
+def merges_since(commit, main="origin/main"):
+    """The game-code merges on main's first-parent line after commit."""
+    return sum(1 for sha in git("rev-list", "--first-parent", f"{commit}..{main}").split() if is_game(changed(f"{sha}^1", sha)))
+
+
+def now():
+    return int(os.environ.get("VR_CI_DUE_NOW") or time.time())
+
+
+def clock(seconds):
+    return time.strftime("%H:%M", time.localtime(seconds))
+
+
+WHERE = " Run it on the T14 unless this machine is idle (CLAUDE.md, rule 8)."
+
+
+def decide(entries, mine=None):
+    """The line to print. `entries` is main's history since the last full run; `mine` is the merge being shipped, as an entry with
+    no hash, or None when the question is about main as it stands.
+
+    Every tenth game-code merge makes a run due. A restart-test, saved-data or chunk change makes one due soon: within SOON_MERGES
+    more game-code merges or SOON_SECONDS, whichever comes first, so that two such changes close together share one run (the
+    owner, 2026-11-28; it was "due now", and only about 28% of runs came from the count)."""
+    every = entries + ([mine] if mine else [])
+    count = sum(1 for entry in every if entry["game"])
+    tally = f"{count} of {EVERY} game-code merges"
+    if count >= EVERY:
+        return f"Full CI: due now: {tally}.{WHERE}"
+    first = next((i for i, entry in enumerate(every) if entry["trigger"]), None)
+    if first is not None:
+        waiting = every[first]
+        after = sum(1 for entry in every[first + 1:] if entry["game"])
+        by = waiting["time"] + SOON_SECONDS
+        who = "this merge" if waiting is mine else f"{waiting['sha']} (merged {clock(waiting['time'])})"
+        if after >= SOON_MERGES:
+            return f"Full CI: due now: {who} {waiting['trigger']}, and {after} game-code merges have landed since ({tally}).{WHERE}"
+        if now() >= by:
+            return f"Full CI: due now: {who} {waiting['trigger']}, and an hour has passed ({tally}).{WHERE}"
+        left = SOON_MERGES - after
+        return (f"Full CI: due soon: {who} {waiting['trigger']}: a run is due in {left} more game-code merge{'s' if left != 1 else ''}"
+                f" or at {clock(by)}, whichever comes first ({tally}).")
+    if mine and not mine["game"]:
+        return f"Full CI: not due: no game code changed ({tally})."
+    return f"Full CI: not due: {tally}, no saved-data, chunk or restart-test change."
+
+
+def line_for(main, head=None, base=None):
+    """The line for main as it stands, or for head merged onto it (its own changes are base..head; base defaults to main)."""
+    theirs = last_run(main)
+    ours = last_run(head) if head else None
+    if (ours or theirs) is None:
+        return "Full CI: HANDOFF.md names no last run (\"**Full CI** last ran green on HASH\"), so nothing is counted."
+    if head is None:
+        return decide(history(theirs, main))
+    if ours and ours != theirs:
+        # A branch that records a full run (tools/ci_reset.py): the count is what has landed since that run.
+        count = merges_since(ours, main)
+        return f"Full CI: not due: this merge records the run on {ours[:9]}; {count} of {EVERY} game-code merges since."
+    files = changed(base or main, head)
+    return decide(history(theirs, main), {"sha": None, "time": now(), "game": is_game(files), "trigger": trigger(base or main, head, files)})
 
 
 def main(argv):
@@ -229,30 +275,20 @@ def main(argv):
         if len(argv) not in (3, 4):
             print("usage: tools/ci_due.py --land TREE HEAD [MAIN]", file=sys.stderr)
             return 2
-        tree, line = land(argv[1], argv[2], argv[3] if len(argv) == 4 else "origin/main")
-        print(tree)
-        if line:
-            print(line)
+        # The count is read from git, so the merge tree is right as it is: nothing in it holds a number to mend.
+        print(argv[1])
+        main_rev = argv[3] if len(argv) == 4 else "origin/main"
+        base = git("merge-base", main_rev, argv[2]).strip()
+        if base != git("rev-parse", main_rev).strip():
+            print(line_for(main_rev, argv[2], base) + " Counted again at the landing: main moved during the checks.")
         return 0
-    bump = "--bump" in argv
+    if argv[:1] == ["--status"]:
+        print(line_for(argv[1] if len(argv) > 1 else "origin/main"))
+        return 0
+    # --bump is still taken, and does nothing: there is no counter to move.
     rest = [a for a in argv if a != "--bump"]
     base = rest[0] if rest else "origin/main"
-    handoff = pathlib.Path("HANDOFF.md")
-    text = handoff.read_text()
-    counter = COUNTER.search(text)
-    # The count is main's plus this merge, so a ship run again after a failure does not count the branch twice.
-    try:
-        counted = COUNTER.search(git("show", f"{base}:HANDOFF.md"))
-    except subprocess.CalledProcessError:
-        counted = None
-    if not counter or not counted:
-        print("Full CI: HANDOFF.md has no \"Code merges since: N.\" line, so nothing is counted.")
-        return 0
-    files = [f for f in git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines() if f]
-    line, moves, after = decide(files, hits(base), int(counted.group(1)), int(counter.group(1)), restart_files(files, base))
-    if bump and moves:
-        handoff.write_text(text[:counter.start()] + f"Code merges since: {after}." + text[counter.end():])
-    print(line)
+    print(line_for(base, "HEAD"))
     return 0
 
 
