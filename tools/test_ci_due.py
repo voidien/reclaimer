@@ -113,7 +113,7 @@ class Due(unittest.TestCase):
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
         line, _ = self.run_tool("--bump")
-        self.assertIn("due now: 10 of 10 game-code merges. Run it on the T14 unless this machine is idle", line)
+        self.assertIn("due now: 10 of 10 game-code merges. Run it on the T14 unless this machine is idle; after an hour or five more game-code merges it is overdue", line)
 
     def test_the_status_of_main_as_it_stands(self):
         self.assertEqual("Full CI: not due: 3 of 10 game-code merges, no saved-data, chunk or restart-test change.", self.status())
@@ -169,6 +169,29 @@ class Due(unittest.TestCase):
         self.write("docs/x.md", "x\n")
         self.commit("docs")
         self.assertIn("and an hour has passed", self.run_tool(later=3700)[0])
+
+    # The ceiling: a run that is due and not run for an hour, or with five more game-code merges on top, is overdue.
+    def test_a_due_run_is_overdue_after_an_hour_or_five_more_game_code_merges(self):
+        self.land_game(7)
+        self.assertIn("due now: 10 of 10", self.status())
+        self.assertIn("due now: 10 of 10", self.status(later=3500))
+        self.assertRegex(self.status(later=3700), r"overdue: 10 of 10 game-code merges\. Due since \d\d:\d\d, and that is over an hour: finish the ship in hand, stop shipping and run it on this machine now")
+        self.land_game(4)
+        self.assertIn("due now: 14 of 10", self.status())
+        self.land_game(1)
+        self.assertRegex(self.status(), r"overdue: 15 of 10 game-code merges\. Due since \d\d:\d\d, and 5 more game-code merges have landed on top")
+        # The ship that makes it the fifth is told so.
+        self.git("branch", "-f", "base", "HEAD~1")
+        self.assertIn("overdue: 15 of 10", self.run_tool()[0])
+
+    def test_a_saved_data_merge_is_overdue_two_hours_on_or_ten_merges_on(self):
+        self.saved()
+        self.git("branch", "-f", "base")
+        self.assertIn("due now", self.status(later=3700))
+        self.assertRegex(self.status(later=7300), r"overdue: \w{9} \(merged \d\d:\d\d\) may touch saved data .*and an hour has passed \(4 of 10 game-code merges\)\. Due since \d\d:\d\d, and that is over an hour")
+        self.land_game(5)
+        self.assertIn("due now", self.status())
+        self.assertIn("5 game-code merges have landed since (9 of 10", self.status())
 
     def test_a_recorded_run_clears_what_waited(self):
         self.saved()
