@@ -1,0 +1,61 @@
+{
+  "name": "solo",
+  "version": "0.3.0",
+  "description": "Unattended stretches: /solo 8h (or \"go autonomous for 8 hours\") keeps Claude working without questions until the time is up, then has it wrap up and sends the report's first line to your phone. A stretch does not start while the project's tools/install-mods.sh --check fails.",
+  "userConfig": {
+    "deferTo": {
+      "type": "string",
+      "title": "Where Claude writes down questions while you're away",
+      "description": "Said to Claude whenever it would ask you something during a stretch.",
+      "default": "the project's own list of decisions waiting on the owner (for example \"Decisions pending\" in PROGRESS.md), or .claude/solo-questions.md if it has none"
+    },
+    "keepGoing": {
+      "type": "boolean",
+      "title": "Keep Claude going while time is left",
+      "description": "When Claude ends a turn with time left and nothing running in the background, it is told to carry on (twice at most without doing anything, then it may stop and you get a push).",
+      "default": true
+    },
+    "useWaits": {
+      "type": "boolean",
+      "title": "Use the wait for background jobs",
+      "description": "When Claude ends a turn that did work while a background job it started is still running, it is told once (per set of running jobs) to start the next piece of work that doesn't need that job's result, instead of sitting idle until it ends. A stop with nothing new done waits quietly, as before.",
+      "default": true
+    },
+    "autoArm": {
+      "type": "boolean",
+      "title": "Start a stretch from your own words",
+      "description": "A message like \"go autonomous for 8 hours\" or \"quit in 3 hours\" starts one, as /solo 8h would.",
+      "default": true
+    },
+    "reminderMinutes": {
+      "type": "number",
+      "title": "Remind Claude of the time left every this many minutes",
+      "description": "Added after a tool's result, which you never see. 0 turns the reminders off.",
+      "default": 20
+    },
+    "freshAtTokens": {
+      "type": "number",
+      "title": "Start fresh past (tokens)",
+      "description": "In a stretch, once the conversation passes this size (at most 60% of the model's window), Claude finishes its step and the stretch goes on in a fresh conversation from a handoff. Needs the handoff mod. 0 turns it off.",
+      "default": 200000
+    },
+    "briefFirst": {
+      "type": "boolean",
+      "title": "Briefing first",
+      "description": "A stretch starts with Claude asking you everything it needs, all at once; the clock starts when it begins working, after /solo go, or after 20 minutes without an answer.",
+      "default": true
+    },
+    "awayHours": {
+      "type": "number",
+      "title": "Away-work: hours a night",
+      "description": "When you say \"go on tonight\" during a stretch (or /solo tonight), a stretch of this length follows it, once, for that night only.",
+      "default": 4
+    },
+    "awayTask": {
+      "type": "string",
+      "title": "Away-work: what Claude is told to work by",
+      "description": "Said to Claude when the away-work stretch begins.",
+      "default": "work by the project's away-work rules (its away-work skill or document): only work that is already answered or listed there, nothing new, and stop early when those rules say to."
+    }
+  }
+}

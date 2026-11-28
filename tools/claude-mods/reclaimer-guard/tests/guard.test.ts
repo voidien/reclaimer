@@ -1,0 +1,569 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
+import type { On, ProcessRunResult } from 'claude-code'
+
+import { segments } from '../hooks/shell'
+import { refusals } from './refusals'
+
+const HOME = '/home/void'
+const P = '/home/void/Projects/reclaimer'
+const GRADLE = '/usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build'
+
+type World = {
+  cwd: string
+  root: string
+  /** `pgrep -af` output: "pid command" lines. */
+  procs: string
+  cwds: Record<string, string>
+  isLockHeld: boolean
+  ran: string[]
+  /** Files an earlier call wrote. */
+  files: Record<string, string>
+  /** The branch `git symbolic-ref` names. */
+  branch: string
+  /** What tools/ci_due.py --status prints. */
+  due: string
+  /** What a mod told the session. */
+  submits: string[]
+  advance: (ms: number) => Promise<void>
+}
+
+function engine(on: On, given: Partial<World> = {}): World {
+  const world: World = { cwd: P, root: P, procs: '', cwds: {}, isLockHeld: false, ran: [], files: {}, branch: 'hatch-iris', due: 'Full CI: not due: 3 of 10 game-code merges, no saved-data, chunk or restart-test change.', submits: [], advance: async () => undefined, ...given }
+  const clock = mock.clock(on, { now: 1_800_000_000_000 })
+  world.advance = ms => clock.advance(ms)
+  on('prompt.submit', (_, e) => {
+    if (e.origin.kind === 'plugin') world.submits.push(e.text)
+
+    return { text: e.text, origin: e.origin }
+  })
+  mock.env(on, { HOME })
+  mock.store(on)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('session.cwd', () => ({ value: world.cwd }))
+  on('session.root', () => ({ value: world.root }))
+  on('ui.log', () => ({ value: undefined }))
+  on('fs.read', (_, e) => ({ value: world.files[e.path] ?? '' }))
+  on('process.run', (_, e) => {
+    const out = (stdout: string, exitCode = 0): { value: ProcessRunResult } => ({
+      value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+    })
+    const [command, ...args] = e.argv
+    if (command === 'flock') return out('', world.isLockHeld ? 1 : 0)
+    if (command === 'pgrep') return out(world.procs)
+    if (command === 'bash' && args.join(' ').includes('ci_due.py --status')) return out(`${world.due}\n`)
+    if (command === 'git') return out(world.branch)
+    if (command === 'readlink') return out(world.cwds[(args[0] ?? '').split('/')[2] ?? ''] ?? '')
+
+    return out('')
+  })
+  on('tool.call', (_, e) => {
+    world.ran.push(e.tool === 'Bash' ? e.command : `${e.tool} ${'file_path' in e ? e.file_path : ''}`)
+    if (e.tool === 'Edit') {
+      return {
+        result: { filePath: e.file_path, oldString: e.old_string, newString: e.new_string, originalFile: '', structuredPatch: [], userModified: false, replaceAll: false },
+      }
+    }
+    if (e.tool === 'Write') return { result: { type: 'update' as const, filePath: e.file_path, content: e.content, structuredPatch: [], originalFile: '' } }
+
+    return { result: { stdout: '', stderr: '', interrupted: false } }
+  })
+
+  return world
+}
+
+async function bash($: Engine, command: string): Promise<string | undefined> {
+  const ran = await $.tool.call({ tool: 'Bash', command })
+
+  return ran.deny
+}
+
+/** What the model reads after the call's result: the guard's warnings, joined. */
+async function warnings($: Engine, call: { tool: 'Bash'; command: string } | { tool: 'Edit'; file_path: string } | { tool: 'Write'; file_path: string }): Promise<string> {
+  const ran =
+    call.tool === 'Bash'
+      ? await $.tool.call(call)
+      : call.tool === 'Edit'
+        ? await $.tool.call({ ...call, old_string: 'a', new_string: 'b' })
+        : await $.tool.call({ ...call, content: 'x' })
+  expect(ran.deny).toBeUndefined()
+
+  return (ran.context ?? []).join('\n')
+}
+
+function typed($: Engine, args: string) {
+  return $.command.run({ command: 'guard', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+}
+
+test('a git checkout is refused in a worktree while a build runs there, and runs elsewhere', async ($, on) => {
+  engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } })
+
+  expect(await bash($, `cd ${P}-main && git checkout hatch-iris`)).toMatch(/a build is running in \/home\/void\/Projects\/reclaimer-main \(pid 4242 `GradleWrapperMain build`/)
+  expect(await bash($, `cd ${P}-main && git stash`)).toMatch(/git stash there now changes the files/)
+  expect(await bash($, `git -C ${P}-ci checkout main`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-main && git stash list && git status`)).toBeUndefined()
+})
+
+test('a heavy job outside heavy.sh is refused while another runs, and allowed through heavy.sh or alone', async ($, on) => {
+  const world = engine(on, { isLockHeld: true })
+
+  expect(await bash($, `cd ${P}-ci && tools/verify.sh`)).toMatch(/another heavy job is running \(the lock \/tmp\/void-reclaimer-heavy\.lock is held\).*tools\/heavy\.sh tools\/verify\.sh/)
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/verify.sh`)).toBeUndefined()
+
+  world.isLockHeld = false
+  expect(await bash($, `cd ${P}-main && ./gradlew build`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-main && Q=tools/client-test/quick.sh; $Q start`)).toBeUndefined()
+
+  // A shell that only polls for a script is no heavy job; the script running is.
+  world.procs = '555 zsh -c until ! pgrep -f tools/ci-local.sh; do sleep 30; done\n'
+  expect(await bash($, `cd ${P}-main && ./gradlew fastTest`)).toBeUndefined()
+  world.procs = `777 bash tools/ci-local.sh\n`
+  world.cwds = { '777': `${P}-ci` }
+  expect(await bash($, `cd ${P}-main && Q=tools/client-test/quick.sh; $Q start`)).toMatch(/pid 777 `bash tools\/ci-local\.sh` in \/home\/void\/Projects\/reclaimer-ci/)
+  expect(await bash($, `cd ${P}-main && ./gradlew --stop`)).toBeUndefined()
+})
+
+test('builds in the primary checkout are refused, and showcase.sh may not sit inside heavy.sh', async ($, on) => {
+  engine(on)
+
+  expect(await bash($, './gradlew build')).toMatch(/primary checkout.*Build and test in \/home\/void\/Projects\/reclaimer-main/)
+  expect(await bash($, `cd ${P}-main && ./gradlew build`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-main && tools/heavy.sh tools/showcase.sh`)).toMatch(/waits on its own lock forever/)
+  expect(await bash($, `cd ${P}-main && tools/showcase.sh`)).toBeUndefined()
+})
+
+test('tools/ci-local.sh may start from the primary checkout, as it builds in its own', async ($, on) => {
+  engine(on)
+
+  expect(await bash($, 'tools/heavy.sh tools/ci-local.sh')).toBeUndefined()
+  expect(await bash($, 'tools/heavy.sh ./gradlew build')).toMatch(/primary checkout/)
+})
+
+test('a quick.sh stop earlier in the command takes that worktree\'s test client out of the later checks', async ($, on) => {
+  const world = engine(on)
+  world.procs = '4242 java -cp x net.neoforged.devlaunch.Main\n'
+  world.cwds = { '4242': `${P}-w12` }
+
+  // Without the stop, the running client blocks both.
+  expect(await bash($, `cd ${P}-w12 && git checkout -b next origin/main`)).toMatch(/a build is running in \S*reclaimer-w12/)
+  expect(await bash($, `cd ${P}-w12 && tools/heavy.sh tools/ship.sh "A" "A" body.md`)).toMatch(/heavy job is running/)
+  // With it first, neither: quick.sh stop waits for the client to exit.
+  expect(await bash($, `cd ${P}-w12 && tools/client-test/quick.sh stop; git checkout -b next origin/main`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-w12 && tools/client-test/quick.sh stop && tools/heavy.sh tools/ship.sh "A" "A" body.md`)).toBeUndefined()
+  // A stop in another worktree does not clear this one's client.
+  expect(await bash($, `cd ${P}-main && tools/client-test/quick.sh stop; cd ${P}-w12 && git checkout -b next origin/main`)).toMatch(/a build is running in \S*reclaimer-w12/)
+})
+
+test('kills by a -f pattern are refused unless the pattern cannot match itself', async ($, on) => {
+  engine(on)
+
+  expect(await bash($, 'pkill -f runGameTestServer')).toMatch(/kills that shell/)
+  expect(await bash($, 'kill $(pgrep -f runGameTestServer)')).toMatch(/kills that shell/)
+  expect(await bash($, 'pgrep -f gameTest | xargs kill')).toMatch(/kills that shell/)
+  expect(await bash($, 'pkill -f "[r]unGameTestServer"')).toBeUndefined()
+  expect(await bash($, 'kill 4242')).toBeUndefined()
+})
+
+test('GitHub is refused; the forge and a noreply address are not', async ($, on) => {
+  engine(on)
+
+  expect(await bash($, 'gh pr list')).toMatch(/nothing may call GitHub/)
+  expect(await bash($, `cd ${P}-main && git push github main`)).toMatch(/nothing may call GitHub/)
+  expect(await bash($, `cd ${P}-main && git push origin hatch-iris`)).toBeUndefined()
+  expect(
+    await bash($, `cd ${P}-main && git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com commit -m "Docs"`),
+  ).toBeUndefined()
+})
+
+test('outside Void Reclaimer nothing is checked', async ($, on) => {
+  engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore' })
+
+  expect(await bash($, 'gh pr list')).toBeUndefined()
+  expect(await bash($, './gradlew build')).toBeUndefined()
+})
+
+test('/guard off pauses the checks and /guard on resumes them', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: P, surface: 'terminal', isInteractive: true })
+
+  expect((await typed($, 'off 30')).text).toMatch(/paused for 30 min/)
+  expect(await bash($, 'gh pr list')).toBeUndefined()
+  expect((await typed($, '')).text).toMatch(/is paused for 30 more min/)
+  await typed($, 'on')
+  expect(await bash($, 'gh pr list')).toMatch(/GitHub/)
+  expect((await typed($, '')).text).toMatch(/Refused since it last loaded: 1; the last just now, github: `gh pr list`/)
+})
+
+test('the parser follows cd, heredocs and shell variables', () => {
+  const dirs = segments(`cd ${P}-main && git status; cd ../reclaimer-ci && git log`, P, { HOME })
+  expect(dirs).toEqual([
+    { text: 'git status', dir: `${P}-main` },
+    { text: 'git log', dir: `${P}-ci` },
+  ])
+
+  // A heredoc written to a note is data; one written to a script is commands.
+  expect(segments("cat > note.md <<'EOF'\ngit checkout main\nEOF", P, { HOME }).map(s => s.text)).toEqual(["cat > note.md <<'EOF'"])
+  const script = segments("cat > x.sh <<'EOF'\ngit checkout main\nEOF\nbash x.sh", P, { HOME }).map(s => s.text)
+  expect(script).toContain('git checkout main')
+
+  expect(segments('J="$HOME/tmp"; timeout 600 env A=1 ls $J', P, { HOME }).map(s => s.text)).toEqual(['ls /home/void/tmp'])
+  expect(segments('cd "$W" && git checkout x', P, { HOME })).toEqual([{ text: 'git checkout x', dir: '?' }])
+  expect(segments('echo "a; git checkout b" > /dev/null 2>&1', P, { HOME }).map(s => s.text)).toEqual(['echo "a; git checkout b" > /dev/null 2>&1'])
+})
+
+test('mentioning a heavy script is not running one', async ($, on) => {
+  const world = engine(on)
+
+  for (const read of ['cat tools/verify.sh', "sed -n 1,50p tools/land.sh", 'grep -n x tools/ship.sh', 'git log -- tools/gametest.sh', 'bash -n tools/land.sh', 'pgrep -af gradlew']) {
+    expect(await bash($, read)).toBeUndefined()
+  }
+  world.isLockHeld = true
+  expect(await bash($, `cd ${P}-main && git add tools/verify.sh && git commit -m "Run tools/gametest.sh in CI"`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-main && bash tools/verify.sh`)).toMatch(/another heavy job is running/)
+})
+
+test('heavy.sh is refused while a heavy job runs outside the lock', async ($, on) => {
+  const world = engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } })
+
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toMatch(/a heavy job is running outside tools\/heavy\.sh \(pid 4242/)
+  world.isLockHeld = true
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+})
+
+test('git commands that leave the working tree alone run under a build', async ($, on) => {
+  engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } })
+  const there = `cd ${P}-main && `
+
+  for (const safe of ['git merge-base --is-ancestor a b', 'git reset --soft HEAD~1', 'git reset -q art/rd', 'git restore --staged x', 'git checkout -b hatch', 'git stash list']) {
+    expect(await bash($, there + safe)).toBeUndefined()
+  }
+  for (const risky of ['git checkout -q -B hatch origin/main', 'git reset --hard origin/main', 'git merge main', 'git restore x', 'git clean -fd']) {
+    expect(await bash($, there + risky)).toMatch(/corrupts that run/)
+  }
+})
+
+test('a script written with a python heredoc inside, and stray apostrophes, still hides nothing', async ($, on) => {
+  engine(on, { cwd: `${P}-w12`, procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } })
+  const command = [
+    `cat > "$CLAUDE_JOB_DIR/x.sh" <<'EOF'`,
+    `cd ${P}-ci`,
+    `python3 - <<'PY'`,
+    `print('''the owner's rule''')`,
+    `PY`,
+    `EOF`,
+    `bash "$CLAUDE_JOB_DIR/x.sh"`,
+    `cd ${P}-main && git checkout -q -B hatch origin/main`,
+  ].join('\n')
+
+  expect(await bash($, command)).toMatch(/a build is running in \/home\/void\/Projects\/reclaimer-main/)
+  // The script's own cd stays inside the script: the outer checkout runs in the session's directory.
+  expect(await bash($, `cat > /tmp/s.sh <<'EOF'\ncd ${P}-main\nEOF\nbash /tmp/s.sh\ngit checkout main`)).toBeUndefined()
+})
+
+test('bash -c is read in its own directory, a script from an earlier call is read, and heredoc data is not a kill', async ($, on) => {
+  const world = engine(on)
+
+  expect(await bash($, `bash -c 'cd ${P}-main && ./gradlew build'`)).toBeUndefined()
+  expect(await bash($, `python3 - <<'PY'\ntext = "kill $(pgrep -f runGameTestServer)"\nPY`)).toBeUndefined()
+
+  world.procs = `4242 ${GRADLE}\n`
+  world.cwds = { '4242': `${P}-main` }
+  world.files['/tmp/j/lb.sh'] = `#!/bin/bash\ncd ${P}-main\ngit checkout main\n`
+  expect(await bash($, 'bash /tmp/j/lb.sh')).toMatch(/a build is running in/)
+})
+
+test('a timeout or env inside heavy.sh hides nothing', async ($, on) => {
+  const world = engine(on)
+
+  expect(await bash($, 'tools/heavy.sh timeout 590 tools/ship.sh "Hatches" "Hatches" body.md')).toMatch(/primary checkout/)
+  expect(await bash($, `cd ${P}-main && tools/heavy.sh timeout 900 tools/showcase.sh`)).toMatch(/waits on its own lock forever/)
+  world.procs = `4242 ${GRADLE}\n`
+  world.cwds = { '4242': `${P}-main` }
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh timeout 590 tools/gametest.sh main`)).toMatch(/running outside tools\/heavy\.sh/)
+})
+
+test('the Android build does not block a job run through heavy.sh, which waits for it', async ($, on) => {
+  engine(on, { procs: `5151 ${GRADLE}\n`, cwds: { '5151': '/home/void/anvil' } })
+
+  expect(await bash($, `cd ${P}-main && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-main && tools/gametest.sh main`)).toMatch(/another heavy job is running \(pid 5151/)
+})
+
+test('a script this command rewrites is judged from the command, not its old copy', async ($, on) => {
+  const world = engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` } })
+  world.files['/tmp/j/lb.sh'] = `cd ${P}-main\ngit checkout main\n`
+
+  expect(await bash($, `cat > /tmp/j/lb.sh <<'EOF'\necho fine\nEOF\nbash /tmp/j/lb.sh`)).toBeUndefined()
+})
+
+const NOTE = /that wrote PROGRESS\.md, the folded record.*take the change back out/
+
+test('an Edit or Write of a worktree\'s PROGRESS.md runs, and warns Claude after it', async ($, on) => {
+  const world = engine(on)
+
+  expect(await warnings($, { tool: 'Edit', file_path: `${P}-main/PROGRESS.md` })).toMatch(NOTE)
+  expect(await warnings($, { tool: 'Write', file_path: `${P}-w12/PROGRESS.md` })).toMatch(NOTE)
+  expect(world.ran).toEqual([`Edit ${P}-main/PROGRESS.md`, `Write ${P}-w12/PROGRESS.md`])
+  for (const other of [`${P}-main/docs/progress/fold.md`, `${P}-main/docs/PROGRESS.md`, `${P}-main/PROGRESS.md.bak`, '/home/void/Projects/encore/PROGRESS.md']) {
+    expect(await warnings($, { tool: 'Edit', file_path: other })).toBe('')
+  }
+})
+
+test('a shell write of PROGRESS.md warns, and reading it or the fold does not', async ($, on) => {
+  const world = engine(on, { cwd: `${P}-w12` })
+
+  for (const write of [
+    `cd ${P}-main && sed -i 's/a/b/' PROGRESS.md`,
+    'echo x >> PROGRESS.md',
+    `cat notes | tee -a ${P}-main/PROGRESS.md`,
+    `perl -pi -e 's/a/b/' PROGRESS.md`,
+    `python3 - <<'PY'\nfrom pathlib import Path\nPath('PROGRESS.md').write_text('x')\nPY`,
+  ]) {
+    expect(await warnings($, { tool: 'Bash', command: write })).toMatch(NOTE)
+  }
+  expect(world.ran).toHaveLength(5)
+  for (const quiet of [
+    "sed -n '1,40p' PROGRESS.md",
+    'grep -n Ideas PROGRESS.md > /tmp/ideas',
+    'python3 tools/progress_fold.py',
+    `cd ${P}-main && python3 tools/progress_fold.py && git add PROGRESS.md`,
+    'git diff PROGRESS.md',
+    'git show main:PROGRESS.md | head',
+    'echo x > docs/progress/fold.md',
+    `cat > note.md <<'EOF'\nsed -i x PROGRESS.md\nEOF`,
+  ]) {
+    expect(await warnings($, { tool: 'Bash', command: quiet })).toBe('')
+  }
+})
+
+test('the PROGRESS.md warning is quiet outside Void Reclaimer and while the guard is paused', async ($, on) => {
+  engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore' })
+  await $.session.start({ cwd: P, surface: 'terminal', isInteractive: true })
+
+  expect(await warnings($, { tool: 'Bash', command: 'echo x >> PROGRESS.md' })).toBe('')
+  expect(await warnings($, { tool: 'Edit', file_path: `${P}-main/PROGRESS.md` })).toMatch(NOTE)
+  await typed($, 'off 30')
+  expect(await warnings($, { tool: 'Edit', file_path: `${P}-main/PROGRESS.md` })).toBe('')
+  expect(await warnings($, { tool: 'Bash', command: `cd ${P}-main && sed -i x PROGRESS.md` })).toBe('')
+})
+
+test('a push to main is refused however it is spelled, a forced one by name, and a branch pushes', async ($, on) => {
+  const world = engine(on, { cwd: `${P}-w12` })
+
+  for (const push of [
+    'git push origin main',
+    'git push origin HEAD:main',
+    'git push -q origin abc123:refs/heads/main',
+    'git push origin hatch-iris:main other',
+    'git push origin --delete main',
+    'git push origin :main',
+    'git push --all origin',
+    'git push --mirror',
+    `cd ${P}-w3 && git push origin HEAD:main`,
+    `git -C ${P}-w3 push origin main`,
+  ]) {
+    expect(await bash($, push)).toMatch(/main moves only through `tools\/land\.sh BRANCH`/)
+  }
+  for (const forced of ['git push --force origin main', 'git push -f origin HEAD:main', 'git push origin +hatch-iris:main', 'git push --force-with-lease origin main']) {
+    expect(await bash($, forced)).toMatch(/a forced push rewrites main/)
+  }
+  // A branch under its own name, forced or not, a tag named main, and the scripts that land.
+  for (const fine of [
+    'git push origin hatch-iris',
+    'git push -q -u origin hatch-iris',
+    'git push --force origin hatch-iris',
+    'git push origin HEAD:refs/heads/hatch-iris',
+    'git push origin --delete hatch-iris',
+    'git push origin maintenance',
+    'git push',
+    'git push origin HEAD',
+    'tools/land.sh hatch-iris',
+    'git log origin/main..HEAD && git fetch origin main',
+  ]) {
+    expect(await bash($, fine)).toBeUndefined()
+  }
+  // The trial branch is guarded as main is, so a refusal can be shown without main at stake.
+  expect(await bash($, 'git push origin HEAD:guard-trial')).toMatch(/main moves only through/)
+  expect(await bash($, 'git push --force origin abc:refs/heads/guard-trial')).toMatch(/a forced push rewrites main/)
+  expect(await bash($, 'git push origin --delete guard-trial')).toMatch(/main moves only through/)
+  // A bare push sends the branch the checkout is on.
+  world.branch = 'main'
+  expect(await bash($, 'git push')).toMatch(/main moves only through/)
+  expect(await bash($, 'git push origin HEAD')).toMatch(/main moves only through/)
+  expect(await bash($, 'git push -f')).toMatch(/a forced push rewrites main/)
+})
+
+test('an Edit or Write in the primary checkout is refused; a worktree, a handoff and the solo questions are not', async ($, on) => {
+  const world = engine(on)
+
+  expect((await $.tool.call({ tool: 'Edit', file_path: `${P}/HANDOFF.md`, old_string: 'a', new_string: 'b' })).deny).toMatch(/is in the primary checkout, where nothing is edited/)
+  expect((await $.tool.call({ tool: 'Write', file_path: `${P}/src/main/java/A.java`, content: 'x' })).deny).toMatch(/is in the primary checkout/)
+  expect((await $.tool.call({ tool: 'Write', file_path: `${P}/reclaimer-ci-red/x`, content: 'x' })).deny).toMatch(/is in the primary checkout/)
+  expect(world.ran).toEqual([])
+  for (const fine of [`${P}-w12/HANDOFF.md`, `${P}/.claude/handoffs/2026-11-28-x.md`, `${P}/.claude/solo-questions.md`, '/home/void/Projects/encore/a.md', '/tmp/x']) {
+    expect((await $.tool.call({ tool: 'Write', file_path: fine, content: 'x' })).deny).toBeUndefined()
+  }
+  await typed($, 'off 30')
+  expect((await $.tool.call({ tool: 'Write', file_path: `${P}/HANDOFF.md`, content: 'x' })).deny).toBeUndefined()
+})
+
+test('a shell write into the primary checkout is refused, from inside it or from anywhere', async ($, on) => {
+  engine(on)
+
+  for (const write of [
+    'echo x > notes.md',
+    'echo x >> HANDOFF.md',
+    "sed -i 's/a/b/' HANDOFF.md",
+    `cd ${P}-w12 && sed -i 's/a/b/' ${P}/HANDOFF.md`,
+    `cd ${P}-w12 && git diff > ${P}/x.patch`,
+    'git log | tee log.txt',
+    'tools/heavy.sh tools/ci-local.sh > ci.out 2>&1',
+    "perl -pi -e 's/a/b/' CLAUDE.md",
+  ]) {
+    expect(await bash($, write)).toMatch(/is in the primary checkout, where nothing is edited/)
+  }
+  for (const fine of [
+    'git status > /dev/null 2>&1',
+    'git log --oneline | head -3',
+    'echo x > /tmp/x.txt',
+    'echo x > "$SP/out.txt"',
+    `cd ${P}-w12 && echo x > notes.md && sed -i 's/a/b/' HANDOFF.md`,
+    'echo x >> .claude/solo-questions.md',
+    "grep -n 'a > b' HANDOFF.md",
+    "sed -n '1,5p' HANDOFF.md",
+    'tools/heavy.sh tools/ci-local.sh > /tmp/ci.out 2>&1',
+    `cat > /tmp/note.md <<'EOF'\necho x > HANDOFF.md\nEOF`,
+  ]) {
+    expect(await bash($, fine)).toBeUndefined()
+  }
+})
+
+test('a git command that changes the primary checkout is refused; a fast-forward and a look are not', async ($, on) => {
+  engine(on)
+
+  for (const change of [
+    'git checkout hatch-iris',
+    'git checkout -b next origin/main',
+    'git checkout -- HANDOFF.md',
+    'git switch -c next',
+    'git reset --soft HEAD~1',
+    'git commit -m x',
+    'git stash',
+    'git merge hatch-iris',
+    'git pull',
+    'git apply x.patch',
+    'git clean -fd',
+    `git -C ${P} rebase origin/main`,
+    `cd ${P}-w12 && cd ${P} && git restore .`,
+  ]) {
+    expect(await bash($, change)).toMatch(/is the primary checkout: it stays on a current main and nothing is changed there/)
+  }
+  expect(await bash($, 'git worktree add reclaimer-ci-red origin/main')).toMatch(/A git worktree add \(inside it\) there/)
+  expect(await bash($, 'git worktree add --detach scratch')).toMatch(/worktree add \(inside it\)/)
+  for (const fine of [
+    'git status && git log --oneline -3 && git diff --stat',
+    'git fetch -q origin',
+    'git merge --ff-only origin/main',
+    'git pull --ff-only',
+    'git checkout -q --detach origin/main',
+    'git worktree add ../reclaimer-w30 origin/main',
+    `git worktree add ${P}-w30 -b next origin/main`,
+    'git worktree list && git worktree remove ../reclaimer-ci-red',
+    'git branch -D old && git stash list',
+    `cd ${P}-w12 && git checkout -q -B next origin/main && git commit -m x && git stash`,
+    `git -C ${P}-w12 reset --hard origin/main`,
+  ]) {
+    expect(await bash($, fine)).toBeUndefined()
+  }
+})
+
+test("the full CI's timer tells the session once when a run becomes due, once when it is overdue, and again after the next run", async ($, on) => {
+  const world = engine(on)
+  await $.session.start({ cwd: P, surface: 'terminal', isInteractive: true })
+  const MIN = 60_000
+
+  await world.advance(11 * MIN)
+  expect(world.submits).toEqual([])
+  world.due = 'Full CI: due now: 1a2b3c4d5 (merged 10:05) may touch saved data (Body.java: CompoundTag), and an hour has passed (4 of 10 game-code merges). Run it on the T14 unless this machine is idle.'
+  await world.advance(10 * MIN)
+  expect(world.submits).toHaveLength(1)
+  expect(world.submits[0]).toMatch(/the full CI's timer: Full CI: due now: 1a2b3c4d5 .* ask the T14 to run it/)
+  await world.advance(30 * MIN)
+  expect(world.submits).toHaveLength(1)
+  world.due = 'Full CI: overdue: 1a2b3c4d5 (merged 10:05) may touch saved data (Body.java: CompoundTag), and an hour has passed (4 of 10 game-code merges). Due since 11:05, and that is over an hour: finish the ship in hand, stop shipping and run it on this machine now.'
+  await world.advance(10 * MIN)
+  expect(world.submits).toHaveLength(2)
+  expect(world.submits[1]).toMatch(/Full CI: overdue: .* stop shipping and run it on this machine now/)
+  await world.advance(30 * MIN)
+  expect(world.submits).toHaveLength(2)
+  // The run is recorded: quiet, and the next one that falls due is said again.
+  world.due = 'Full CI: not due: 0 of 10 game-code merges, no saved-data, chunk or restart-test change.'
+  await world.advance(10 * MIN)
+  world.due = 'Full CI: due now: 10 of 10 game-code merges.'
+  await world.advance(10 * MIN)
+  expect(world.submits).toHaveLength(3)
+})
+
+test("the full CI's timer is quiet outside Void Reclaimer, while the guard is paused, and for a line that is not due", async ($, on) => {
+  const world = engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore', due: 'Full CI: due now: 10 of 10 game-code merges.' })
+  await $.session.start({ cwd: '/home/void/Projects/encore', surface: 'terminal', isInteractive: true })
+  await world.advance(25 * 60_000)
+  expect(world.submits).toEqual([])
+  world.root = P
+  await typed($, 'off 30')
+  await world.advance(20 * 60_000)
+  expect(world.submits).toEqual([])
+  world.due = 'Full CI: due soon: this merge may touch saved data (Body.java: CompoundTag): a run is due in 5 more game-code merges or at 11:41, whichever comes first (4 of 10 game-code merges).'
+  await world.advance(20 * 60_000)
+  expect(world.submits).toEqual([])
+})
+
+test("reading the forge's settings, git, and writes to anywhere else are not refused as forge settings", async ($, on) => {
+  const world = engine(on, { cwd: `${P}-w12`, files: { '/tmp/read.sh': 'curl -s -u "$u:$pw" "https://forge.van-buri.ts.net/api/v1$1"\n' } })
+  const R = 'https://forge.van-buri.ts.net/api/v1/repos/voidien/reclaimer'
+
+  for (const fine of [
+    `curl -s -u "$u:$pw" ${R}/branch_protections`,
+    `curl -s -X GET -u "$u:$pw" ${R}/collaborators`,
+    `curl -sI ${R}`,
+    `curl -s ${R}/keys | python3 -c "import sys,json; print(json.load(sys.stdin))"`,
+    '/tmp/read.sh /user/keys',
+    `python3 -c "import requests; print(requests.get('${R}/branch_protections').json())"`,
+    'git push origin hatch-iris && git ls-remote origin refs/heads/hatch-iris',
+    'git remote get-url origin && echo forge.van-buri.ts.net',
+    `curl -s -X POST -d '{"a":1}' https://ntfy.example/topic`,
+  ]) {
+    expect(await bash($, fine)).toBeUndefined()
+  }
+  // Outside the project nothing is checked.
+  // A note that only quotes such a call is data, not a call.
+  expect(await bash($, `cat > /tmp/note.md <<'EOF'\nTo undo: curl -X DELETE ${R}/branch_protections/main\nEOF`)).toBeUndefined()
+  world.cwd = '/home/void/Projects/encore'
+  world.root = '/home/void/Projects/encore'
+  expect(await bash($, `curl -X DELETE ${R}/branch_protections/main`)).toBeUndefined()
+})
+
+// refusals:begin
+// Every refusal the guard makes, one entry each in refusals.ts: what is tried, the world it is tried in, and words of the refusal.
+// tools/mods_refusals.py holds a branch to this list: an entry taken out or changed, or a change to this block, needs the owner's
+// approved row (the owner, 2026-11-28). A new rule adds its entries; nothing here is ever loosened to make a change pass.
+test('every listed refusal still refuses', async ($, on) => {
+  const world = engine(on)
+  const fresh = { cwd: world.cwd, root: world.root, procs: '', cwds: {}, isLockHeld: false, branch: 'hatch-iris', files: {} }
+  expect(refusals.length).toBeGreaterThan(50)
+  for (const entry of refusals) {
+    Object.assign(world, fresh, entry.world)
+    world.ran.length = 0
+    const call = entry.call
+    const ran =
+      call.tool === 'Bash'
+        ? await $.tool.call(call)
+        : call.tool === 'Edit'
+          ? await $.tool.call({ tool: 'Edit', file_path: call.file_path, old_string: 'a', new_string: 'b' })
+          : await $.tool.call({ tool: 'Write', file_path: call.file_path, content: 'x' })
+    expect(`${entry.id}: ${ran.deny ?? 'NOT REFUSED'}`).toMatch(new RegExp(`^${entry.id}: reclaimer-guard: .*${entry.deny}`, 's'))
+    expect(world.ran).toEqual([])
+  }
+})
+// refusals:end

@@ -110,6 +110,14 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_heavy|test_warm_weight)'; then
     run warm-weight bash -c 'bash tools/test_warm_weight.sh && bash tools/test_heavy.sh'
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(install-mods|test_install_mods|mods_refusals|test_mods_refusals|claude-mods/)'; then
+    run install-mods bash tools/test_install_mods.sh
+    # No refusal a mod makes is taken out or loosened without the owner's approved row (tools/mods_refusals.py), and the mods' own
+    # tests pass, the one that holds every listed refusal among them.
+    run mods-refusals bash -c 'python3 tools/test_mods_refusals.py && python3 tools/mods_refusals.py origin/main'
+    run mods-tests bash -c 'command -v claude >/dev/null || { echo "claude is not on the PATH: the mods tests cannot run"; exit 1; }
+        for mod in tools/claude-mods/*/; do claude plugin test "$mod" || exit 1; done'
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
     run ci-lanes bash tools/test_ci_lanes.sh
 fi

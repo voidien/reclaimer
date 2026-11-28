@@ -1,0 +1,668 @@
+import type { EngineInterface, PluginOptions, Register, ToolCallResult } from 'claude-code'
+
+import { resolvePath, runnableText, segments, stripped, unquote } from './shell'
+import type { Env, Segment } from './shell'
+
+type Engine = EngineInterface
+type Settings = { primary: string; lock: string; forge: string }
+type Proc = { pid: number; command: string; cwd: string }
+type Refusal = { at: number; rule: string; command: string }
+type Verdict = { rule: string; reason: string }
+type Heavy = { isHeavy: boolean; isWrapped: boolean; isSelfLocking: boolean; inner: string }
+
+const MINUTE = 60_000
+const SCRIPTS = 'verify|ci-local|gametest|land|ship|restart-test|showcase'
+// A heavy job by its command word: what the segment runs, not what it mentions.
+const HEAVY_WORD = new RegExp(String.raw`^(?:(?:bash|sh)\s+)?(?:\S*/)?(?:gradlew(?=\s|$)|tools/(?:${SCRIPTS})\.sh(?=\s|$)|quick\.sh\s+start\b)`)
+const GRADLE_QUERY = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?gradlew\s+(?:-\S+\s+)*--?(stop|status|version|help|v)\b/
+// showcase.sh takes the heavy lock itself: inside heavy.sh it waits on itself.
+const SELF_LOCKING = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?tools\/showcase\.sh(?=\s|$)/
+const WRAPPER = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?heavy\.sh\s+([\s\S]*)$/
+const SCRIPT_ARG = new RegExp(`(^|/)tools/(${SCRIPTS})\\.sh$`)
+const PROC_PATTERN = `GradleWrapperMain|devlaunch|BootstrapLauncher|tools/(${SCRIPTS})\\.sh`
+const PAUSE_KEY = 'pausedUntil'
+// The full CI's timer: how often the due line is asked for, and what was last said about it (shared by every session).
+const CI_EVERY = 10 * MINUTE
+const CI_SAID = 'ciSaid'
+const ASIDE = 'If this check is wrong, tell the owner: /guard off pauses it.'
+const MAX_SCRIPT_BYTES = 200_000
+// A shell write into a file named PROGRESS.md: sed -i or perl -i on it, or a redirect or tee into it.
+// tools/progress_fold.py, the one script that may write it, does so from inside, so its command matches none.
+const PROGRESS_SHELL_WRITE =
+  /(?:\bsed\s+(?:-\S+\s+)*-i\S*|\bperl\s+-\S*i\S*)\s[^|;&]*PROGRESS\.md(?![\w.])|(?:>>?|\btee\s+(?:-a\s+)?)\s*['"]?[^\s'"|;&]*PROGRESS\.md(?![\w.])/
+// Python writing it, read from the whole command: the shell parser keeps a heredoc's body as data.
+const PROGRESS_PY_WRITE = /PROGRESS\.md['"]\)?\.write_text\(|open\([^)]*PROGRESS\.md['"]\s*,\s*['"][wa]/
+const PROGRESS_NOTE =
+  'reclaimer-guard: that wrote PROGRESS.md, the folded record, which a PR does not edit (HANDOFF.md, the standing rules\' "Docs"; docs/progress/README.md). ' +
+  'What a PR finished goes in a new docs/progress/<slug>.md; an idea or an unattended default goes under `## Ideas for the owner` or `## Decisions pending (for the owner)` in that file, and the fold moves it into PROGRESS.md\'s lists. ' +
+  'Only `python3 tools/progress_fold.py` writes PROGRESS.md, in a docs-only PR at the end of a session. Unless this is that fold or the owner asked for the edit, take the change back out and put it in a docs/progress file.'
+
+// The module's own memory: lost on a reload, which is fine for a log.
+let refusals: Refusal[] = []
+
+function settingsFrom(options: PluginOptions): Settings {
+  const text = (value: unknown, fallback: string) =>
+    typeof value === 'string' && value.trim() !== '' ? value.trim().replace(/\/+$/, '') : fallback
+
+  return {
+    primary: text(options.primary, '/home/void/Projects/reclaimer'),
+    lock: text(options.lock, '/tmp/void-reclaimer-heavy.lock'),
+    forge: text(options.forge, 'forge.van-buri.ts.net'),
+  }
+}
+
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+// The worktree a directory is in: the primary checkout or a sibling <primary>-<name>.
+export function worktreeOf(dir: string, primary: string): string | null {
+  if (dir === '?') return null
+  const found = new RegExp(`^${escape(primary)}(-[^/]+)?(?=/|$)`).exec(dir)
+
+  return found === null ? null : found[0]
+}
+
+export function heavyOf(text: string): Heavy {
+  const wrapped = WRAPPER.exec(text)
+  // heavy.sh's own command, past any `timeout 590` or `env` in front of it.
+  const inner = wrapped === null ? text : stripped((wrapped[1] ?? '').trim())
+
+  return {
+    isHeavy: HEAVY_WORD.test(inner) && !GRADLE_QUERY.test(inner),
+    isWrapped: wrapped !== null,
+    isSelfLocking: SELF_LOCKING.test(inner),
+    inner,
+  }
+}
+
+// git's subcommand and what follows it, past `-C dir`, `-c key=value` and `--flags`.
+function gitParts(text: string): { sub: string; rest: string } | null {
+  const found = /^git((?:\s+(?:-[Cc]\s+\S+|--\S+))*)\s+([a-z][\w-]*)(.*)$/s.exec(text)
+
+  return found === null ? null : { sub: found[2] ?? '', rest: found[3] ?? '' }
+}
+
+// Whether a git command changes the files in the working tree.
+export function touchesWorkTree(text: string): string | null {
+  const git = gitParts(text)
+  if (git === null) return null
+  const { sub, rest } = git
+  switch (sub) {
+    case 'checkout':
+      return /^\s+(-[bB]\s+\S+\s*|--help\s*)$/.test(rest) ? null : sub
+    case 'switch':
+      return /^\s+(-[cC]\s+\S+\s*|--help\s*)$/.test(rest) ? null : sub
+    case 'stash':
+      return /^\s+(list|show|drop|clear)\b/.test(rest) ? null : sub
+    case 'reset':
+      return /\s--(hard|merge|keep)\b/.test(rest) ? sub : null
+    case 'restore':
+      return /\s(--staged|-S)\b/.test(rest) && !/\s(--worktree|-W)\b/.test(rest) ? null : sub
+    case 'rebase':
+    case 'merge':
+    case 'pull':
+    case 'cherry-pick':
+    case 'am':
+    case 'revert':
+    case 'clean':
+      return sub
+    default:
+      return null
+  }
+}
+
+function callsGitHub(text: string): boolean {
+  if (/^gh(\s|$)/.test(text)) return true
+  const git = gitParts(text)
+  if (git === null) return false
+  if (['push', 'fetch', 'pull', 'clone', 'ls-remote'].includes(git.sub)) return /(^|\s)['"]?(github(\s|$)|\S*github\.com[:/])/.test(git.rest)
+
+  return git.sub === 'remote' && /^\s+(add|set-url)\b.*github\.com/.test(git.rest)
+}
+
+type Push = { targets: string[]; isForce: boolean; isAll: boolean; isBare: boolean }
+
+// A `git push` read as where it writes: the names after the colon of each refspec (or the bare names, which --delete removes too).
+// isBare: no refspec, or HEAD, so git pushes the branch the checkout is on.
+export function pushOf(text: string): Push | null {
+  const git = gitParts(text)
+  if (git === null || git.sub !== 'push') return null
+  const words = git.rest.trim().split(/\s+/).filter(word => word !== '').map(unquote)
+  const flags = words.filter(word => word.startsWith('-'))
+  const refspecs = words.filter(word => !word.startsWith('-')).slice(1)
+  const bare = refspecs.map(spec => spec.replace(/^\+/, ''))
+
+  return {
+    targets: bare.map(spec => (spec.includes(':') ? spec.slice(spec.lastIndexOf(':') + 1) : spec)),
+    isForce: flags.some(flag => /^--force(-with-lease|-if-includes)?(=|$)/.test(flag) || /^-[a-zA-Z]*f/.test(flag)) || refspecs.some(spec => spec.startsWith('+')),
+    isAll: flags.some(flag => /^--(all|mirror|branches)$/.test(flag)),
+    isBare: refspecs.length === 0 || bare.some(spec => spec === 'HEAD' || spec === '@'),
+  }
+}
+
+// main, and one name kept for trying these rules without touching main: the forge protects `guard-trial` the same way,
+// so a refusal can be shown on it (the owner, 2026-11-28).
+const PROTECTED = ['main', 'guard-trial']
+
+function isMainRef(name: string): boolean {
+  return PROTECTED.some(branch => name === branch || name === `refs/heads/${branch}`)
+}
+
+async function branchOf($: Engine, dir: string): Promise<string> {
+  if (dir === '?') return ''
+  const ran = await $.process.run(['git', '-C', dir, 'symbolic-ref', '--short', '-q', 'HEAD'], { timeoutMs: 5_000 }).catch(() => null)
+
+  return ran === null ? '' : ran.stdout.trim()
+}
+
+// An HTTP call that writes: curl with a method that is not GET or HEAD (a method held in a variable counts) or with a body,
+// wget posting, HTTPie with a writing method, or Python sending one.
+const HTTP_WRITE = new RegExp(
+  [
+    String.raw`\bcurl\b[^\n;|&]*?\s(?:-X|--request)[\s=]*['"]?(?!(?:GET|HEAD)\b)[A-Za-z$"{]`,
+    String.raw`\bcurl\b[^\n;|&]*?\s(?:-d|--data(?:-[a-z]+)?|-F|--form(?:-string)?|--json|-T|--upload-file)(?:[\s='"]|$)`,
+    String.raw`\bcurl\b[^\n;|&]*?\$\{[^}]*:\+-(?:d|X|F)\b`,
+    String.raw`\bwget\b[^\n;|&]*?--(?:post-data|post-file|body-data|body-file|method[=\s]+['"]?(?!(?:GET|HEAD)\b)[A-Za-z$])`,
+    String.raw`\b(?:http|https|xh)\s+(?:-\S+\s+)*(?:POST|PUT|PATCH|DELETE)\b`,
+    String.raw`\brequests\.(?:post|put|patch|delete)\s*\(`,
+    String.raw`\bmethod\s*=\s*['"](?:POST|PUT|PATCH|DELETE)['"]`,
+  ].join('|'),
+)
+
+// Whether a command, with the scripts it runs, writes to the forge over HTTP. Nothing here does that by design: code reaches the
+// forge by git alone, so a writing HTTP call can only be to its settings (branch protection, the repository, collaborators, keys,
+// tokens, hooks), which are the owner's (the owner, 2026-11-28). Reading them stays allowed.
+export function writesForge(text: string, forge: string): boolean {
+  return text.includes(forge) && HTTP_WRITE.test(text)
+}
+
+// The heredocs a command feeds to an interpreter (`python3 - <<'PY'`): code that runs, where a heredoc written to a file is data.
+export function fedToInterpreters(command: string): string[] {
+  const found = command.matchAll(/\b(?:python3?|node|ruby|perl|deno|bun)\b[^\n<]*<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)\n\s*\2(?:\n|$)/g)
+
+  return [...found].map(hit => hit[3] ?? '')
+}
+
+// The scripts a command runs by path, `bash /x.sh` or `/x.sh` itself, as text (three at most; the project's own tools/ are left out).
+async function scriptTexts($: Engine, found: readonly Segment[]): Promise<string[]> {
+  const texts: string[] = []
+  for (const seg of found) {
+    const run = /^(?:(?:bash|sh|zsh|python3?)\s+(?:-\S+\s+)*)?(['"]?)(\/[^\s'"$]+\.(?:sh|py))\1(?:\s|$)/.exec(seg.text)
+    const path = run?.[2] ?? ''
+    if (run === null || /\/tools\//.test(path) || texts.length >= 3) continue
+    const text = await $.fs.read(path).catch(() => null)
+    if (typeof text === 'string' && text.length <= MAX_SCRIPT_BYTES) texts.push(text)
+  }
+
+  return texts
+}
+
+// What sessions write in the primary checkout by design: a handoff, and the questions of an unattended stretch.
+export function isPrimaryPath(path: string, primary: string): boolean {
+  if (path === '?' || worktreeOf(path, primary) !== primary) return false
+
+  return !path.startsWith(`${primary}/.claude/handoffs/`) && path !== `${primary}/.claude/solo-questions.md`
+}
+
+// A git command that changes the primary checkout's files, its HEAD or its branch. The way it is kept current is let through:
+// a fast-forward (`merge --ff-only`, `pull --ff-only`) and `checkout --detach origin/main`.
+export function changesPrimary(text: string): string | null {
+  const git = gitParts(text)
+  if (git === null) return null
+  const { sub, rest } = git
+  switch (sub) {
+    case 'checkout':
+      return /^(\s+-q)?\s+--detach(\s+-q)?\s+origin\/main\s*$/.test(rest) || /^\s+--help\s*$/.test(rest) ? null : sub
+    case 'merge':
+    case 'pull':
+      return /\s--ff-only\b/.test(rest) ? null : sub
+    case 'stash':
+      return /^\s+(list|show)\b/.test(rest) ? null : sub
+    case 'worktree': {
+      const add = /^\s+add\s+(?:-\S+\s+(?:\S+\s+)?)*?([^-\s]\S*)/.exec(rest)
+      const path = unquote(add?.[1] ?? '')
+
+      return add !== null && !path.startsWith('/') && !path.startsWith('../') && !path.startsWith('~') && !path.startsWith('$') ? 'worktree add (inside it)' : null
+    }
+    case 'switch':
+    case 'reset':
+    case 'restore':
+    case 'rebase':
+    case 'cherry-pick':
+    case 'am':
+    case 'apply':
+    case 'revert':
+    case 'clean':
+    case 'commit':
+      return /^\s+(--help|-h)\s*$/.test(rest) ? null : sub
+    default:
+      return null
+  }
+}
+
+// The files a simple command writes by a redirect, tee, or an in-place sed or perl, resolved from where it runs.
+// A target behind a variable is left out: the guard reads commands, it does not run them.
+export function shellWrites(text: string, dir: string, home: string): string[] {
+  // A quoted piece with a space or an angle bracket in it is data (a sed script, an echo's words), not a path.
+  const bare = text.replace(/'[^']*'|"[^"]*"/g, piece => (/[\s<>]/.test(piece) ? ' _ ' : unquote(piece)))
+  const found: string[] = []
+  for (const hit of bare.matchAll(/(?<![<>])(?:\d*|&)>>?\|?\s*(?!&)([^\s;&|<>()]+)/g)) found.push(hit[1] ?? '')
+  const tee = /(?:^|\|\s*)tee\s+(.*)$/.exec(bare)
+  if (tee !== null) found.push(...(tee[1] ?? '').split(/\s+/).filter(word => word !== '' && !word.startsWith('-') && !/^\d*>/.test(word)))
+  if (/^(?:sed\s+(?:-\S+\s+)*-i|perl\s+-\S*i)/.test(bare)) found.push(bare.trim().split(/\s+/).pop() ?? '')
+
+  return found.filter(path => path !== '' && path !== '_' && !path.includes('$') && !path.startsWith('/dev/')).map(path => resolvePath(path, dir, home)).filter(path => path !== '?')
+}
+
+function isInside(path: string, dir: string): boolean {
+  return path === dir || path.startsWith(`${dir}/`)
+}
+
+function shorten(text: string, max = 80): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+}
+
+function ago(ms: number): string {
+  const minutes = Math.round(ms / MINUTE)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+
+  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}m ago`
+}
+
+// Heavy jobs running on the machine: a Gradle client, a game JVM it forked, or
+// one of the project's heavy scripts as a process of its own. A shell whose
+// command line merely mentions a script (a polling loop) does not count.
+async function heavyProcs($: Engine): Promise<Proc[]> {
+  const ran = await $.process.run(['pgrep', '-af', PROC_PATTERN], { timeoutMs: 5_000 })
+  const procs: Proc[] = []
+  for (const line of ran.stdout.split('\n')) {
+    const found = /^(\d+)\s+(.*)$/.exec(line.trim())
+    if (found === null) continue
+    const command = found[2] ?? ''
+    const argv = command.split(/\s+/)
+    const exe = (argv[0] ?? '').split('/').pop() ?? ''
+    const isJava = exe.startsWith('java') && /GradleWrapperMain|devlaunch|BootstrapLauncher/.test(command)
+    const isScript = SCRIPT_ARG.test(argv[0] ?? '') || (/^(bash|sh|zsh)$/.test(exe) && SCRIPT_ARG.test(argv[1] ?? ''))
+    if (!isJava && !isScript) continue
+    const cwd = await $.process
+      .run(['readlink', `/proc/${found[1]}/cwd`], { timeoutMs: 5_000 })
+      .then(
+        r => r.stdout.trim() || '?',
+        () => '?',
+      )
+    procs.push({ pid: Number(found[1]), command, cwd })
+    if (procs.length >= 8) break
+  }
+
+  return procs
+}
+
+async function isLockHeld($: Engine, lock: string): Promise<boolean> {
+  const ran = await $.process.run(['flock', '-n', lock, 'true'], { timeoutMs: 5_000 }).catch(() => null)
+
+  return ran !== null && ran.exitCode === 1
+}
+
+function describe(procs: readonly Proc[]): string {
+  return procs
+    .slice(0, 3)
+    .map(p => `pid ${p.pid} \`${shorten(p.command.replace(/^\S*java\s.*?(GradleWrapperMain|devlaunch\S*|BootstrapLauncher)/, '$1'), 60)}\` in ${p.cwd}`)
+    .join('; ')
+}
+
+function hasBracketTrick(pattern: string): boolean {
+  return /\[[^\]]+\]/.test(pattern)
+}
+
+async function envOf($: Engine): Promise<Env> {
+  const env: Record<string, string> = {}
+  const home = await $.env.get('HOME').catch(() => undefined)
+  const jobDir = await $.env.get('CLAUDE_JOB_DIR').catch(() => undefined)
+  if (typeof home === 'string' && home !== '') env.HOME = home
+  if (typeof jobDir === 'string' && jobDir !== '') env.CLAUDE_JOB_DIR = jobDir
+
+  return env
+}
+
+// Scripts an earlier call wrote and this one runs by an absolute path are read
+// and checked as well (the project's own tools/ scripts are judged by name).
+async function withScripts($: Engine, command: string, found: readonly Segment[], env: Env): Promise<Segment[]> {
+  const all = [...found]
+  let reads = 0
+  for (const seg of found) {
+    const run = /^(?:bash|sh|zsh)\s+(?:-\S+\s+)*(['"]?)(\/[^\s'"$]+\.sh)\1(?:\s|$)/.exec(seg.text)
+    const path = run?.[2] ?? ''
+    // A script this same command writes is read from the command, not the old copy on disk.
+    const isWrittenHere = new RegExp(`>\\s*["']?${escape(path)}["']?`).test(command)
+    if (run === null || /\/tools\//.test(path) || isWrittenHere || reads >= 3) continue
+    reads += 1
+    const text = await $.fs.read(run[2] ?? '').catch(() => null)
+    if (typeof text === 'string' && text.length <= MAX_SCRIPT_BYTES) all.push(...segments(text, seg.dir, env))
+  }
+
+  return all
+}
+
+// Whether a path is a project worktree's own PROGRESS.md.
+export function isProgressFile(path: string, primary: string): boolean {
+  const tree = worktreeOf(path, primary)
+
+  return tree !== null && path === `${tree}/PROGRESS.md`
+}
+
+// Whether a shell command writes a worktree's PROGRESS.md.
+export function writesProgress(command: string, found: readonly Segment[], primary: string, isHere: boolean): boolean {
+  const inProject = (dir: string) => isHere || worktreeOf(dir, primary) !== null
+
+  return found.some(seg => inProject(seg.dir) && PROGRESS_SHELL_WRITE.test(seg.text)) || ((isHere || found.some(seg => inProject(seg.dir))) && PROGRESS_PY_WRITE.test(command))
+}
+
+async function shellWritesProgress($: Engine, command: string, settings: Settings): Promise<boolean> {
+  const start = await $.session.cwd()
+  const isHere = worktreeOf(await $.session.root(), settings.primary) !== null || worktreeOf(start, settings.primary) !== null
+
+  return writesProgress(command, segments(command, start, await envOf($)), settings.primary, isHere)
+}
+
+// The tool's result with the warning after it, which the model reads and the person does not see.
+// A refused or failed call wrote nothing, so it goes back as it came.
+function warned<R extends ToolCallResult>(result: R): R {
+  if (result.deny !== undefined || result.isError === true) return result
+
+  return { ...result, context: [...(result.context ?? []), PROGRESS_NOTE] }
+}
+
+export async function judge($: Engine, command: string, settings: Settings): Promise<Verdict | null> {
+  const env = await envOf($)
+  const start = await $.session.cwd()
+  const root = await $.session.root()
+  const isRootInProject = worktreeOf(root, settings.primary) !== null
+  let procs: Proc[] | null = null
+  // A test client a `quick.sh stop` earlier in this command stops (it waits for
+  // the exit, killing after 20 s) is gone by the later parts (owner, 2026-11-16).
+  const stopped: string[] = []
+  const isStoppedClient = (p: Proc) => /devlaunch/.test(p.command) && stopped.some(tree => p.cwd !== '?' && isInside(p.cwd, tree))
+  const running = async () => (procs ??= await heavyProcs($).catch(() => [])).filter(p => !isStoppedClient(p))
+
+  for (const seg of await withScripts($, command, segments(command, start, env), env)) {
+    const tree = worktreeOf(seg.dir, settings.primary)
+    if (tree === null && !isRootInProject) continue
+    const text = seg.text
+    const heavy = heavyOf(text)
+
+    if (callsGitHub(text)) {
+      return {
+        rule: 'github',
+        reason: 'GitHub suspended the account on 2026-11-03, so nothing may call GitHub (HANDOFF.md). The code lives on the forge: the `origin` remote.',
+      }
+    }
+
+    const push = pushOf(text)
+    if (push !== null && (push.isAll || push.targets.some(isMainRef) || (push.isBare && PROTECTED.includes(await branchOf($, seg.dir))))) {
+      return push.isForce
+        ? {
+            rule: 'force push to main',
+            reason: 'a forced push rewrites main for every checkout and both machines, and nothing here ever needs one. main moves only through `tools/land.sh` (or `tools/ship.sh`), which pushes without force.',
+          }
+        : {
+            rule: 'push to main',
+            reason:
+              'main moves only through `tools/land.sh BRANCH` (or `tools/ship.sh`), which refuses a branch that has not passed `tools/verify.sh` here (CLAUDE.md, rule 8). A push straight to main, a delete of it, or a push of every branch skips that check. Push the branch under its own name and land it.',
+          }
+    }
+
+    if (/^pkill\b/.test(text) && /\s-[a-zA-Z]*f/.test(text) && !hasBracketTrick(text)) {
+      return {
+        rule: 'pkill -f',
+        reason:
+          'a `pkill -f` pattern also matches the shell running this command, so it kills that shell (HANDOFF.md). Find the PID first (`pgrep -af PATTERN`) and kill that PID, or write the pattern as `[g]ameTest` so it cannot match itself.',
+      }
+    }
+
+    if (tree !== null && /(^|[\s/])tools\/client-test\/quick\.sh\s+stop\b/.test(text)) stopped.push(tree)
+
+    // tools/ci-local.sh builds in its own clean checkout (<primary>-ci), wherever it starts (owner, 2026-11-16).
+    const isCiLocal = /(^|[\s/])tools\/ci-local\.sh\b/.test(text)
+    if (tree !== null && tree === settings.primary && heavy.isHeavy && !isCiLocal) {
+      return {
+        rule: 'primary checkout',
+        reason: `${settings.primary} is the primary checkout: Claude Code starts there and reads its CLAUDE.md, so it stays on a current main and nothing builds there (HANDOFF.md). Build and test in ${settings.primary}-main.`,
+      }
+    }
+
+    if (heavy.isWrapped && heavy.isSelfLocking) {
+      return {
+        rule: 'showcase in heavy.sh',
+        reason: 'tools/showcase.sh takes the heavy-job lock itself, so inside tools/heavy.sh it waits on its own lock forever. Run it on its own.',
+      }
+    }
+
+    if (heavy.isHeavy && !heavy.isSelfLocking) {
+      const isHeld = await isLockHeld($, settings.lock)
+      const all = await running()
+      // Unwrapped: anything heavy on the machine is a clash. Wrapped: heavy.sh
+      // waits for the lock and for the Android build, but not for one of this
+      // project's heavy jobs someone started without the lock.
+      const others = heavy.isWrapped ? all.filter(p => worktreeOf(p.cwd, settings.primary) !== null) : all
+      const isClash = heavy.isWrapped ? !isHeld && others.length > 0 : isHeld || others.length > 0
+      if (isClash) {
+        const what = others.length > 0 ? describe(others) : `the lock ${settings.lock} is held`
+        return {
+          rule: 'one heavy job',
+          reason: heavy.isWrapped
+            ? `a heavy job is running outside tools/heavy.sh (${what}), so the lock is free and heavy.sh would not wait for it. Two at once ran this machine out of memory on 2026-11-02 (HANDOFF.md). Wait for that job to end first.`
+            : `another heavy job is running (${what}). Two at once ran this machine out of memory on 2026-11-02 (HANDOFF.md). Run it as \`tools/heavy.sh ${shorten(heavy.inner, 60)}\`, in the background, so it waits for the lock.`,
+        }
+      }
+    }
+
+    if (tree !== null && tree === settings.primary) {
+      const change = changesPrimary(text)
+      if (change !== null) {
+        return {
+          rule: 'primary checkout: git',
+          reason: `${settings.primary} is the primary checkout: it stays on a current main and nothing is changed there (HANDOFF.md). A git ${change} there moves it off main or changes its files. Do it in a worktree (${settings.primary}-wN); only a fast-forward to origin/main keeps the primary current.`,
+        }
+      }
+    }
+    const written = shellWrites(text, seg.dir, env.HOME ?? '').find(path => isPrimaryPath(path, settings.primary))
+    if (written !== undefined) {
+      return {
+        rule: 'primary checkout: write',
+        reason: `${written} is in the primary checkout, where nothing is edited (HANDOFF.md): it stays a clean copy of main. Write it in a worktree (${settings.primary}-wN), or in the scratchpad if it is a log or a temporary file.`,
+      }
+    }
+
+    const verb = tree === null ? null : touchesWorkTree(text)
+    if (tree !== null && verb !== null) {
+      const there = (await running()).filter(p => p.cwd !== '?' && isInside(p.cwd, tree))
+      if (there.length > 0) {
+        return {
+          rule: 'git under a build',
+          reason: `a build is running in ${tree} (${describe(there)}). A git ${verb} there now changes the files under it and corrupts that run (HANDOFF.md). Wait for it to finish, or do this in another worktree such as ${settings.primary}-ci.`,
+        }
+      }
+    }
+  }
+
+  const runnable = runnableText(command)
+  if (isRootInProject || worktreeOf(start, settings.primary) !== null) {
+    const all = [runnable, ...fedToInterpreters(command), ...(await scriptTexts($, segments(command, start, env)))].join('\n')
+    if (writesForge(all, settings.forge)) {
+      return {
+        rule: 'forge settings',
+        reason: `this writes to the forge (${settings.forge}) over HTTP. Code reaches the forge by git alone, so such a call can only change its settings: branch protection, the repository's settings, collaborators, SSH keys, tokens or hooks. Those are the owner's to change, by hand (the owner, 2026-11-28). Reading them (a plain GET) is allowed; if a setting should change, say which and why, and the owner changes it.`,
+      }
+    }
+  }
+
+  // Killing by a -f pattern also matches the shell that runs this command.
+  const kill =
+    /\bkill\b[^;&|\n]*\$\(\s*pgrep\s+((?:-\S+\s+)*-[a-zA-Z]*f[a-zA-Z]*\s+.*?)\)/.exec(runnable) ??
+    /\bpgrep\s+((?:-\S+\s+)*-[a-zA-Z]*f[a-zA-Z]*\s+[^|\n]*)\|\s*xargs\s+(?:-\S+\s+)*kill\b/.exec(runnable)
+  if (kill !== null && !hasBracketTrick(kill[1] ?? '') && (isRootInProject || worktreeOf(start, settings.primary) !== null)) {
+    return {
+      rule: 'kill by pgrep -f',
+      reason:
+        'a `pgrep -f` pattern also matches the shell running this command, so this kills that shell (HANDOFF.md). Run `pgrep -af PATTERN` first and kill the PIDs it prints, or write the pattern as `[g]ameTest` so it cannot match itself.',
+    }
+  }
+
+  return null
+}
+
+async function pausedUntil($: Engine): Promise<number> {
+  const value = await $.store.get(PAUSE_KEY)
+
+  return typeof value === 'number' ? value : 0
+}
+
+async function status($: Engine): Promise<string> {
+  const now = await $.clock.now()
+  const until = await pausedUntil($)
+  const state = until > now ? `paused for ${Math.ceil((until - now) / MINUTE)} more min` : 'on'
+  const last = refusals[refusals.length - 1]
+  const log =
+    last === undefined
+      ? 'Nothing refused since it last loaded.'
+      : `Refused since it last loaded: ${refusals.length}; the last ${ago(now - last.at)}, ${last.rule}: \`${last.command}\`.`
+
+  return [
+    `reclaimer-guard is ${state}. In Void Reclaimer's folders it refuses:`,
+    '- git checkout, switch, stash, rebase, reset --hard, merge, pull, restore or clean in a worktree while a Gradle run or test script runs there',
+    '- a heavy job (gradlew, verify, ci-local, gametest, land, ship, client start) outside tools/heavy.sh while another heavy job runs, and one inside it while a heavy job runs outside the lock',
+    '- tools/showcase.sh inside tools/heavy.sh, where it waits on its own lock',
+    '- a build in the primary checkout',
+    '- an Edit or Write of a file in the primary checkout, a shell redirect, tee or sed -i into it, and a git command that changes it (checkout, switch, reset, commit, stash, rebase, a worktree added inside it, ...); a handoff, solo-questions.md and a fast-forward to origin/main pass',
+    '- a push to main, a delete of it, or a push of every branch: main moves only through tools/land.sh or tools/ship.sh; a forced one is named as such',
+    '- an HTTP call that writes to the forge (curl, wget, HTTPie or Python with POST, PUT, PATCH or DELETE, or a body): branch protection, repository settings, collaborators, SSH keys, tokens and hooks are the owner\'s to change; reading them is allowed',
+    '- the same for the branch guard-trial, which exists to try these rules on: the forge protects it as it does main (no forced push, no delete)',
+    '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
+    '- anything that calls GitHub',
+    'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
+    'Every ten minutes it also asks tools/ci_due.py whether the full CI is due, and tells the session once when a run becomes due and once when it becomes overdue.',
+    'It reads commands, not a shell: a command it cannot make sense of, or a check that fails, is let through.',
+    log,
+    '/guard off [minutes] pauses it (60 by default); /guard on turns it back on.',
+  ].join('\n')
+}
+
+// What a session is told when the full CI's line (tools/ci_due.py --status) says a run is due or overdue; null for any other line.
+export function ciNotice(line: string): { kind: 'due' | 'overdue'; text: string } | null {
+  if (line.startsWith('Full CI: overdue')) return { kind: 'overdue', text: `reclaimer-guard, the full CI's timer: ${line}` }
+  if (line.startsWith('Full CI: due now')) {
+    return {
+      kind: 'due',
+      text: `reclaimer-guard, the full CI's timer: ${line} If this machine is shipping, ask the T14 to run it, or note that it is offline; if this machine is idle, run it here (tools/heavy.sh tools/ci-local.sh). This is said once.`,
+    }
+  }
+
+  return null
+}
+
+// Every ten minutes, in a Void Reclaimer session: fetch main, ask whether the full CI is due, and tell the session once when it
+// becomes due and once when it becomes overdue (the owner, 2026-11-28: a run made due by the clock alone had nothing to say so).
+async function ciTick($: Engine, settings: Settings): Promise<void> {
+  if ((await pausedUntil($)) > (await $.clock.now())) return
+  if (worktreeOf(await $.session.root(), settings.primary) === null) return
+  await $.process.run(['git', '-C', settings.primary, 'fetch', '-q', 'origin'], { timeoutMs: 30_000 }).catch(() => null)
+  const ran = await $.process
+    .run(['bash', '-c', 'cd "$1" && python3 tools/ci_due.py --status origin/main', '_', settings.primary], { timeoutMs: 60_000 })
+    .catch(() => null)
+  if (ran === null || ran.exitCode !== 0) return
+  const notice = ciNotice(ran.stdout.trim().split('\n')[0] ?? '')
+  const said = await $.store.get(CI_SAID)
+  if (notice === null) {
+    if (said !== undefined) await $.store.delete(CI_SAID)
+    return
+  }
+  if (said === notice.kind) return
+  await $.store.set(CI_SAID, notice.kind)
+  $.ui.log(`reclaimer-guard: the full CI is ${notice.kind}; told the session`)
+  await $.prompt.submit({ text: notice.text }).catch(() => undefined)
+}
+
+async function refuseEdit($: Engine, tool: string, path: string, settings: Settings): Promise<{ deny: string }> {
+  refusals = [...refusals.slice(-19), { at: await $.clock.now(), rule: 'primary checkout: edit', command: `${tool} ${shorten(path)}` }]
+  $.ui.log(`reclaimer-guard refused (primary checkout: edit): ${tool} ${shorten(path)}`)
+
+  return {
+    deny: `reclaimer-guard: ${path} is in the primary checkout, where nothing is edited (HANDOFF.md): it stays a clean copy of main. Make the change in a worktree (${settings.primary}-wN) and ship it from there. ${ASIDE}`,
+  }
+}
+
+export const register: Register = (on, options) => {
+  const settings = settingsFrom(options)
+  refusals = []
+
+  on('session.start', async ($, e, next) => {
+    await $.command.register({
+      name: 'guard',
+      description: "Void Reclaimer's command guard: what it refuses; off [minutes] pauses it, on resumes",
+      argumentHint: '[off [minutes]|on]',
+      immediate: true,
+    })
+    $.clock.every(CI_EVERY, () => {
+      void ciTick($, settings).catch(() => undefined)
+    })
+
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    if ((await pausedUntil($)) > (await $.clock.now())) return next(e)
+    const verdict = await judge($, e.command, settings)
+    if (verdict === null) {
+      // Decided before the command runs: nothing after `next` may throw, or the catch below would run it again.
+      const isProgress = await shellWritesProgress($, e.command, settings).catch(() => false)
+      if (!isProgress) return next(e)
+      $.ui.log(`reclaimer-guard warned (PROGRESS.md): ${shorten(e.command)}`)
+
+      return warned(await next(e))
+    }
+    refusals = [...refusals.slice(-19), { at: await $.clock.now(), rule: verdict.rule, command: shorten(e.command) }]
+    $.ui.log(`reclaimer-guard refused (${verdict.rule}): ${shorten(e.command)}`)
+
+    return { deny: `reclaimer-guard: ${verdict.reason} ${ASIDE}` }
+  }).catch(($, e, next) => next(e))
+
+  on('tool.call', { tool: 'Edit' }, async ($, e, next) => {
+    if ((await pausedUntil($)) > (await $.clock.now())) return next(e)
+    if (isPrimaryPath(e.file_path, settings.primary)) return refuseEdit($, 'Edit', e.file_path, settings)
+    if (!isProgressFile(e.file_path, settings.primary)) return next(e)
+    $.ui.log(`reclaimer-guard warned (PROGRESS.md): Edit ${e.file_path}`)
+
+    return warned(await next(e))
+  }).catch(($, e, next) => next(e))
+
+  on('tool.call', { tool: 'Write' }, async ($, e, next) => {
+    if ((await pausedUntil($)) > (await $.clock.now())) return next(e)
+    if (isPrimaryPath(e.file_path, settings.primary)) return refuseEdit($, 'Write', e.file_path, settings)
+    if (!isProgressFile(e.file_path, settings.primary)) return next(e)
+    $.ui.log(`reclaimer-guard warned (PROGRESS.md): Write ${e.file_path}`)
+
+    return warned(await next(e))
+  }).catch(($, e, next) => next(e))
+
+  on('command.run', { command: 'guard' }, async ($, e) => {
+    const args = (e.args ?? '').trim().split(/\s+/).filter(word => word !== '')
+    if (args[0] === 'off') {
+      const minutes = Number(args[1] ?? 60)
+      const span = Number.isFinite(minutes) && minutes > 0 ? Math.min(minutes, 24 * 60) : 60
+      await $.store.set(PAUSE_KEY, (await $.clock.now()) + span * MINUTE)
+
+      return { text: `reclaimer-guard is paused for ${span} min. /guard on turns it back on.` }
+    }
+    if (args[0] === 'on') {
+      await $.store.delete(PAUSE_KEY)
+
+      return { text: 'reclaimer-guard is on.' }
+    }
+
+    return { text: await status($) }
+  })
+}

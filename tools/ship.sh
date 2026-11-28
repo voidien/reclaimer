@@ -103,6 +103,17 @@ ship() {
             fi
         fi
     fi
+    # Every merge that touches the mods is one the owner sees (owner, 2026-11-28): its note names the row put on the Running Decisions
+    # page for it, in the section "Decided alone, yours to undo", as "Mods row: ROW-ID", with one line on what changed.
+    if [ -n "$(git diff --name-only origin/main...HEAD -- tools/claude-mods/)" ]; then
+        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+        if [ -z "$notes" ] || ! grep -qE '^Mods row: [nt][0-9]{4}[a-z]-da-[a-z0-9-]+' $notes; then
+            echo "This branch changes tools/claude-mods/, and its progress note has no 'Mods row: ROW-ID' line." >&2
+            echo "Put a row on the Running Decisions page (\"Decided alone, yours to undo\", one line on what changed; the decision-page skill) and name it in the note." >&2
+            echo "The commit was made; nothing was merged or pushed." >&2
+            exit 1
+        fi
+    fi
     # A note's headings are read now, as the fold will read them, not hours or days later at the fold (owner, 2026-11-19,
     # n1119o-notes-at-ship): a note the fold would refuse stops the ship.
     notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)

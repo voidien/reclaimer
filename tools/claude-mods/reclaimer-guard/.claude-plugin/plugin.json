@@ -1,0 +1,25 @@
+{
+  "name": "reclaimer-guard",
+  "version": "0.4.0",
+  "description": "Refuses the shell commands Void Reclaimer's HANDOFF.md says break things: git checkout under a running build, a second heavy job, builds and edits in the primary checkout, a push or forced push straight to main, self-killing pkill -f, GitHub, and any HTTP call that writes to the forge (its settings are the owner's). Warns Claude when PROGRESS.md is written outside tools/progress_fold.py.",
+  "userConfig": {
+    "primary": {
+      "type": "string",
+      "title": "Primary checkout",
+      "description": "The project's primary checkout; its worktrees are the sibling folders named <primary>-<name>.",
+      "default": "/home/void/Projects/reclaimer"
+    },
+    "lock": {
+      "type": "string",
+      "title": "Heavy-job lock file",
+      "description": "The flock file tools/heavy.sh holds while a heavy job runs.",
+      "default": "/tmp/void-reclaimer-heavy.lock"
+    },
+    "forge": {
+      "type": "string",
+      "title": "The forge's host",
+      "description": "An HTTP call that writes to this host is refused: its settings are the owner's. git is not an HTTP call.",
+      "default": "forge.van-buri.ts.net"
+    }
+  }
+}
