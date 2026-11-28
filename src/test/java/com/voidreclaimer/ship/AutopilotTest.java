@@ -318,24 +318,52 @@ class AutopilotTest {
         Autopilot.Dock ready = new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, true, false);
         int waited = 0;
         for (int tick = 0; tick < 400; tick++) {
-            waited = Autopilot.ApproachDock.counted(waited, atSpot);
+            waited = Autopilot.ApproachDock.counted(waited, atSpot, 0.0);
         }
         assertEquals(400, waited);
-        assertEquals(400, Autopilot.ApproachDock.counted(waited, offSpot), "a tick off the spot neither counts nor starts again");
-        assertEquals(0, Autopilot.ApproachDock.counted(waited, ready), "one ready tick starts the wait again");
-        assertEquals(1, Autopilot.ApproachDock.counted(Autopilot.ApproachDock.counted(waited, ready), atSpot));
+        assertEquals(400, Autopilot.ApproachDock.counted(waited, offSpot, 2.0), "a tick off the spot on its way there neither counts nor starts again");
+        assertEquals(0, Autopilot.ApproachDock.counted(waited, ready, 0.0), "one ready tick starts the wait again");
+        assertEquals(1, Autopilot.ApproachDock.counted(Autopilot.ApproachDock.counted(waited, ready, 0.0), atSpot, 0.0));
         // So a clamp that is ready for a moment every so often never ends the command, while one that stays not ready does.
         Autopilot.ApproachDock command = new Autopilot.ApproachDock();
         waited = 0;
         for (int tick = 0; tick < 1200; tick++) {
-            waited = Autopilot.ApproachDock.counted(waited, tick % 500 == 499 ? ready : atSpot);
+            waited = Autopilot.ApproachDock.counted(waited, tick % 500 == 499 ? ready : atSpot, 0.0);
             assertNull(command.ended(docking(atSpot.waited(waited))), "ended at tick " + tick + " though the clamp was ready every 500");
         }
-        waited = Autopilot.ApproachDock.counted(0, ready);
+        waited = Autopilot.ApproachDock.counted(0, ready, 0.0);
         for (int tick = 0; tick < Autopilot.ApproachDock.NOT_READY_TICKS; tick++) {
-            waited = Autopilot.ApproachDock.counted(waited, atSpot);
+            waited = Autopilot.ApproachDock.counted(waited, atSpot, 0.0);
         }
         assertEquals("not_ready", command.ended(docking(atSpot.waited(waited))));
+    }
+
+    /**
+     * A vessel that stops short of its waiting spot, more than a block off it, for good: it is no longer on its way there, so its
+     * ticks count as waiting and the command ends {@code not_ready} after 30 seconds, where it used to wait without end (known issue,
+     * 2026-11-12). Still moving against the clamp's face, it is on its way, and the count is kept.
+     */
+    @Test
+    void aVesselStoppedShortOfItsWaitingSpotStillGivesUpAfterThirtySeconds() {
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        Vector3d north = new Vector3d(0, 0, -1);
+        // Two blocks short of the spot (five out where it waits at three), and two to the side: not at its spot.
+        Autopilot.Dock stuck = dock(square, north, 5, false, false);
+        assertEquals(false, Autopilot.ApproachDock.waiting(stuck));
+        assertEquals(0.1, Autopilot.ApproachDock.STOPPED_BELOW);
+        assertEquals(1, Autopilot.ApproachDock.counted(0, stuck, 0.0), "a vessel at rest off its spot waits");
+        assertEquals(1, Autopilot.ApproachDock.counted(0, stuck, 0.09), "a drift under a tenth of a block a second is at rest");
+        assertEquals(0, Autopilot.ApproachDock.counted(0, stuck, 0.1), "a vessel moving against the face is on its way");
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        int waited = 0;
+        for (int tick = 0; tick < Autopilot.ApproachDock.NOT_READY_TICKS - 1; tick++) {
+            waited = Autopilot.ApproachDock.counted(waited, stuck, 0.0);
+        }
+        assertNull(command.ended(docking(stuck.waited(waited))));
+        waited = Autopilot.ApproachDock.counted(waited, stuck, 0.0);
+        assertEquals("not_ready", command.ended(docking(stuck.waited(waited))));
+        // A clamp that turns ready still starts the wait again, wherever the vessel stands.
+        assertEquals(0, Autopilot.ApproachDock.counted(waited, dock(square, north, 5, true, false), 0.0));
     }
 
     /**
