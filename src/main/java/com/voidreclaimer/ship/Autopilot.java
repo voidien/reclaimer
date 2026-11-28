@@ -204,6 +204,12 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         static final int NOT_READY_TICKS = 600;
         /** How near its waiting spot the hull counts as waiting, blocks: a vessel still on its way there is not kept waiting yet. */
         static final double WAITING_WITHIN = 1.0;
+        /**
+         * How slowly the vessel may move against the clamp's face and count as stopped, blocks a second: a vessel that has stopped
+         * short of its waiting spot is no longer on its way there, so its ticks count as waiting too (known issue, 2026-11-12: one
+         * that hung more than {@link #WAITING_WITHIN} off the spot for good waited without end).
+         */
+        static final double STOPPED_BELOW = 0.1;
 
         /** A phase of the docking, as {@link #phase} names it: the clamp would take the vessel and the hull flies in to its face. */
         public static final String CLOSING = "closing";
@@ -230,10 +236,13 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
 
         /**
          * The Helm's count of waiting ticks after this tick, from {@code waited} before it: back to 0 whenever the clamp would take the
-         * vessel, even for a tick; one more for a tick it {@link #waiting waits}; kept as it was while it is off its spot.
+         * vessel, even for a tick; one more for a tick it {@link #waiting waits}, or stands off its spot {@link #STOPPED_BELOW stopped}
+         * against the clamp's face; kept as it was while it moves off its spot (on its way there, or nudged).
+         *
+         * @param speed how fast the vessel moves against the clamp's face this tick, blocks a second
          */
-        static int counted(int waited, Dock dock) {
-            return dock.ready() ? 0 : waiting(dock) ? waited + 1 : waited;
+        static int counted(int waited, Dock dock, double speed) {
+            return dock.ready() ? 0 : waiting(dock) || speed < STOPPED_BELOW ? waited + 1 : waited;
         }
 
         @Override

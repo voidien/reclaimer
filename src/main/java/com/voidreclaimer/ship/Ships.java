@@ -95,7 +95,9 @@ public final class Ships {
     /**
      * The ray goes up to the first block. A block of the world's own (a glass roof over a panel) is not a hull and may let the sun
      * through, so the look goes on from its top, up to {@link #HULL_LOOK_PASSES} times: a hull above a world block shades as one above
-     * open space does. A ship's block ends the look: it shades when it occludes.
+     * open space does. A ship's block that occludes is a hull and shades; one that doesn't (the ship's own glass) lets the sun through
+     * too, so the look walks on through the ship's blocks from where the ray leaves it ({@link #pastShipGlass}), to a deck over it, and
+     * on to the world above and another ship (2026-11-28: it ended the look at the first block of a ship).
      */
     private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
@@ -105,12 +107,80 @@ public final class Ships {
             if (hit.getType() != HitResult.Type.BLOCK) {
                 return false;
             }
-            if (shipAt(level, hit.getBlockPos()) != null) {
-                return level.getBlockState(hit.getBlockPos()).canOcclude();
+            SubLevel ship = shipAt(level, hit.getBlockPos());
+            if (ship != null) {
+                double past = pastShipGlass(level, ship, hit.getBlockPos(), start, top);
+                if (past == HULL) {
+                    return true;
+                }
+                if (!(past > start.y)) {
+                    return false;
+                }
+                start = new Vec3(from.x, past + 1.0E-3, from.z);
+                continue;
             }
             start = new Vec3(from.x, Math.max(start.y, hit.getBlockPos().getY() + 1.0) + 1.0E-3, from.z);
         }
         return false;
+    }
+
+    /** What {@link #pastShipGlass} gives for a ray that met the ship's hull. */
+    private static final double HULL = Double.POSITIVE_INFINITY;
+
+    /** How many of a ship's blocks one look walks through, glass after glass: more counts as a hull as far as the sun is concerned. */
+    private static final int SHIP_GLASS_STEPS = 16;
+
+    /**
+     * The look for a hull met {@code first}, a block of {@code ship}: it walks on along the ray from {@code start} to {@code top} through the
+     * ship's own blocks, one after another, in the ship's coordinates. One that occludes is the ship's hull ({@link #HULL}); otherwise the
+     * world height at which the ray comes out into open air, from where the look goes on; NaN when the ray misses the block it met. A look
+     * that starts inside a block does not meet that block, so the block straight after another is read here, not by the next look.
+     */
+    private static double pastShipGlass(Level level, SubLevel ship, BlockPos first, Vec3 start, Vec3 top) {
+        dev.ryanhcode.sable.companion.math.Pose3dc pose = ship.logicalPose();
+        Vec3 a = pose.transformPositionInverse(start);
+        Vec3 b = pose.transformPositionInverse(top);
+        BlockPos at = first;
+        for (int step = 0; step < SHIP_GLASS_STEPS; step++) {
+            if (level.getBlockState(at).canOcclude()) {
+                return HULL;
+            }
+            double far = leavesCube(a.x, b.x, at.getX(), a.y, b.y, at.getY(), a.z, b.z, at.getZ());
+            if (Double.isNaN(far)) {
+                return Double.NaN;
+            }
+            double beyond = Math.min(1.0, far + 1.0E-6);
+            BlockPos next = BlockPos.containing(a.x + (b.x - a.x) * beyond, a.y + (b.y - a.y) * beyond, a.z + (b.z - a.z) * beyond);
+            if (next.equals(at) || level.getBlockState(next).isAir()) {
+                return start.y + (top.y - start.y) * far;
+            }
+            at = next;
+        }
+        return HULL;
+    }
+
+    /**
+     * Where along the segment from {@code (ax, ay, az)} to {@code (bx, by, bz)}, from 0 to 1, it leaves the unit cube whose least corner is
+     * {@code (cx, cy, cz)}; NaN when it never is in the cube. Pure, for a unit test.
+     */
+    static double leavesCube(double ax, double bx, double cx, double ay, double by, double cy, double az, double bz, double cz) {
+        double near = 0.0;
+        double far = 1.0;
+        double[][] axes = {{ax, bx, cx}, {ay, by, cy}, {az, bz, cz}};
+        for (double[] axis : axes) {
+            double d = axis[1] - axis[0];
+            if (Math.abs(d) < 1.0E-12) {
+                if (axis[0] < axis[2] || axis[0] > axis[2] + 1.0) {
+                    return Double.NaN;
+                }
+                continue;
+            }
+            double t0 = (axis[2] - axis[0]) / d;
+            double t1 = (axis[2] + 1.0 - axis[0]) / d;
+            near = Math.max(near, Math.min(t0, t1));
+            far = Math.min(far, Math.max(t0, t1));
+        }
+        return near <= far ? far : Double.NaN;
     }
 
     /** The ship's Helm whose place in the world is nearest {@code world}, or null: a ship's new plot says nothing about where a block lay in its old one. */

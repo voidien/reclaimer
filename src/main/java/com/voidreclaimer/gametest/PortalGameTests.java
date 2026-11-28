@@ -275,6 +275,49 @@ public final class PortalGameTests {
         });
     }
 
+    /**
+     * A body that crosses the pane between two ticks still travels (portal-fast-cross, 2026-11-23): a Shuttle or a Ship with an
+     * Afterburner reaches 60 blocks a second, three a tick, and the pane block alone finds a body only where a move ends. Here the
+     * body is a block and a half short of the pane at one tick and two and a half past it at the next, never in it
+     * ({@code earth/PortalSweep}). A batch of its own: the trip sets the level's one way back, which
+     * {@link #aPlayerTravelsToTheReturnGateAndBack} reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "portal_swept")
+    public static void aBodyThatCrossesThePaneBetweenTwoTicksStillTravels(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos origin = new BlockPos(13_700, 64, 0);
+        space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true);
+        space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clear(space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "frame did not light");
+            BlockPos pane = origin.east(WIDTH / 2).above(1);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pane.getX() + 0.5, pane.getY(), pane.getZ() - 1.5);
+            Runnable cleanup = () -> {
+                TestPlayers.remove(player);
+                clear(space, origin);
+                space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
+                space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
+            };
+            try {
+                net.minecraft.world.phys.AABB cell = new net.minecraft.world.phys.AABB(pane);
+                helper.assertFalse(player.getBoundingBox().intersects(cell), "the body starts in the pane: " + player.getBoundingBox());
+                player.doTick();
+                // Four blocks in one tick, as a client's move comes in: no teleport, and no stop in the pane on the way.
+                player.setPos(pane.getX() + 0.5, pane.getY(), pane.getZ() + 2.5);
+                helper.assertFalse(player.getBoundingBox().intersects(cell), "the body ends in the pane: " + player.getBoundingBox());
+                until(helper, "trip after crossing the pane between two ticks", player, 20, () -> player.level().dimension() == RuinedEarth.DIMENSION, player::doTick, () -> {
+                    cleanup.run();
+                    helper.succeed();
+                });
+            } catch (RuntimeException e) {
+                cleanup.run();
+                throw e;
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aPlayerTravelsToTheReturnGateAndBack(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
