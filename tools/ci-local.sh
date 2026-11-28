@@ -41,6 +41,14 @@ git checkout -q --detach "$commit" || exit 2
 # A clean machine: CI started every job with no run folders and so no worlds, configs or saves.
 rm -rf run run-aero
 echo "CI run on $(git log -1 --format='%h %s' "$commit" | cut -c1-90)"
+# The main GameTest suite runs in one shuffled batch order, a new one each run, in place of the fixed order (the owner, 2026-11-27,
+# after seed 6 found a placing told as another block): a test that leaves something behind for a later batch then shows here, not
+# months later inside an unrelated PR. The seed is printed first, kept in build/ci-last.txt and written into the record
+# (tools/ci_reset.py --seed). VR_CI_SEED=N runs the order of seed N again. A commit from before 74e215d03 has no
+# -PgametestShuffle and runs in the fixed order whatever is said here.
+seed=${VR_CI_SEED:-$(( (RANDOM << 15) | RANDOM ))}
+case "$seed" in ''|*[!0-9-]*) echo "VR_CI_SEED wants a whole number, not $seed" >&2; exit 2 ;; esac
+echo "batch order: the main GameTest suite shuffled, seed $seed (this order again: VR_CI_SEED=$seed tools/ci-local.sh $(git rev-parse --short "$commit"))"
 start=$SECONDS
 failed=0
 failed_steps=
@@ -135,16 +143,16 @@ wait_prepared() {
 gametest_suite() { # name task bound (the main suite only: see the header)
     local name=$1 task=$2 bound=$3 lane pid pids=()
     if [ "$lanes" = 1 ]; then
-        step "$name" tools/timed.sh "$bound" moddev/gameTest ./gradlew "$task" -PgametestHeap=10G -PgametestChunkSaves --stacktrace
+        step "$name" tools/timed.sh "$bound" moddev/gameTest ./gradlew "$task" -PgametestHeap=10G -PgametestChunkSaves -PgametestShuffle="$seed" --stacktrace
         return
     fi
     for lane in $(seq 2 "$lanes"); do
         ( cd "$(lane_dir "$lane")" && step "$name-lane$lane" tools/timed.sh "$bound" moddev/gameTest ./gradlew "$task" \
-            -PgametestHeap="${VR_CI_LANE_HEAP:-6G}" -PgametestChunkSaves -PgametestLane="$lane/$lanes" --stacktrace ) 8>&- &
+            -PgametestHeap="${VR_CI_LANE_HEAP:-6G}" -PgametestChunkSaves -PgametestLane="$lane/$lanes" -PgametestShuffle="$seed" --stacktrace ) 8>&- &
         pids+=($!)
     done
     step "$name-lane1" tools/timed.sh "$bound" moddev/gameTest ./gradlew "$task" \
-        -PgametestHeap="${VR_CI_LANE_HEAP:-6G}" -PgametestChunkSaves -PgametestLane="1/$lanes" --stacktrace
+        -PgametestHeap="${VR_CI_LANE_HEAP:-6G}" -PgametestChunkSaves -PgametestLane="1/$lanes" -PgametestShuffle="$seed" --stacktrace
     for pid in "${pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" $name (in another lane)"; }; done
 }
 
@@ -184,6 +192,19 @@ for pid in "${lane_pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" (a r
 echo "      $tests restart tests in $lanes lane(s), $(grep -c . <<< "$plan") steps: $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
 verdict=$([ "$failed" = 0 ] && echo green || echo red)
-note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope${failed_steps:+; failed:$failed_steps}"
+note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope, batch order seed $seed${failed_steps:+; failed:$failed_steps}"
+# A red main suite in a shuffled order is a real failure: never run again until green. First the same order, then the fixed one
+# (docs/testing.md, "A red run in a shuffled order").
+case "$failed_steps" in *gametests*)
+    echo "      the main suite failed in the order of seed $seed. Read build/ci-gametests*.log, then:"
+    if [ "$lanes" = 1 ]; then
+        echo "        the same order:   tools/gametest.sh --chunk-saves --shuffle $seed main"
+        echo "        the fixed order:  tools/gametest.sh --chunk-saves main"
+    else
+        echo "        the same order:   tools/gametest.sh --chunk-saves --lane N/$lanes --shuffle $seed main   (N: the lane that failed)"
+        echo "        the fixed order:  tools/gametest.sh --chunk-saves --lane N/$lanes main"
+    fi
+    echo "        failing only shuffled, it is an order-dependence bug: a line in docs/known-issues.md with the seed and that command" ;;
+esac
 echo "done in $((SECONDS - start))s: main at $(git rev-parse --short "$commit") is $verdict"
 exit $failed

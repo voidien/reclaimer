@@ -78,6 +78,16 @@ class Reset(unittest.TestCase):
         self.assertIn(f"count):** **Full CI** last ran on {short}, green in 2990 s ({day}, on the Omen, the run owed after greenhouse); "
                       "the run before, on 0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14); the run before, on 10b92163c", testing)
 
+    def test_the_seed_of_the_batch_order_goes_into_both_records(self):
+        self.merge("game-one", JAVA + "body/Body.java", "class Body { int a; }\n")
+        self.publish()
+        done = self.reset("--seed", "481516", self.run_on, "1190", "the Omen", "the run owed after greenhouse")
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("on the Omen, 1190 s: batch order seed 481516; the run owed after greenhouse). When it runs", pathlib.Path("HANDOFF.md").read_text())
+        self.assertIn("green in 1190 s (" + datetime.date.today().isoformat() + ", on the Omen, batch order seed 481516; the run owed after greenhouse); the run before",
+                      pathlib.Path("docs/testing.md").read_text())
+        self.assertEqual(2, self.reset("--seed", "new", self.run_on, "1190", "the Omen").returncode, "a seed that is no number is refused")
+
     def test_a_run_on_main_now_sets_the_count_to_nothing(self):
         self.merge("game-one", JAVA + "body/Body.java", "class Body { int a; }\n")
         self.publish()
