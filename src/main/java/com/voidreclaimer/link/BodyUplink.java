@@ -163,7 +163,8 @@ public final class BodyUplink {
             SubLevel found = level == null ? null : Holds.ship(level, ship);
             Vec3 local = found == null ? null : found.logicalPose().transformPositionInverse(link.from().position());
             if (local != null && standsOn(level, found, local)) {
-                Links.leftAboard(player, new LinkState.Aboard(ship, local));
+                org.joml.Vector3d facing = AboardFacing.local(found.logicalPose().orientation(), link.from().yaw(), link.from().pitch());
+                Links.leftAboard(player, new LinkState.Aboard(ship, local, Optional.of(new Vec3(facing.x, facing.y, facing.z))));
             }
         });
     }
@@ -196,8 +197,9 @@ public final class BodyUplink {
      * The body left on a ship goes where its spot on the deck goes, and its mirror with it, as a seat aboard carries its body
      * ({@code UplinkSeatBlockEntity}): a ship parked when the body was left can move later. A ship that isn't loaded doesn't move, so the
      * body stays where it was last carried to; one that is gone for good leaves it there too. A spot within a black hole's pull is not
-     * followed ({@link #inPull}): the body waits at the last spot outside and rides on when the ship comes out. Ahead of the link's own
-     * tick ({@link #onRide}), so a wake this tick lands on the spot as it is now.
+     * followed ({@link #inPull}): the body waits at the last spot outside and rides on when the ship comes out. A ship that turns turns the
+     * body's facing too ({@link AboardFacing}; a link from before the facing was kept keeps the facing it had). Ahead of the link's own
+     * tick ({@link #onRide}), so a wake this tick lands on the spot, facing the way it faces, as it is now.
      */
     private static void ride(ServerPlayer player) {
         UUID id = player.getUUID();
@@ -215,12 +217,25 @@ public final class BodyUplink {
         if (inPull(level, at)) {
             return;
         }
-        if (at.distanceToSqr(link.from().position()) > CARRIED * CARRIED) {
-            Links.homeCarriedTo(player, at);
+        LinkState.Place from = link.from();
+        float[] facing = aboard.facing()
+                .map(local -> AboardFacing.world(ship.logicalPose().orientation(), local.x, local.y, local.z, from.yaw()))
+                .orElse(new float[] {from.yaw(), from.pitch()});
+        boolean turned = AboardFacing.turned(facing[0], from.yaw()) || Math.abs(facing[1] - from.pitch()) > AboardFacing.TURNED;
+        if (at.distanceToSqr(from.position()) > CARRIED * CARRIED || turned) {
+            Links.homeCarriedTo(player, at, facing[0], facing[1]);
         }
         BodyHost mirror = MIRRORS.get(id);
-        if (mirror != null && !mirror.isRemoved() && mirror.position().distanceToSqr(at) > CARRIED * CARRIED) {
-            mirror.teleportTo(at.x, at.y, at.z);
+        if (mirror != null && !mirror.isRemoved()) {
+            if (mirror.position().distanceToSqr(at) > CARRIED * CARRIED) {
+                mirror.teleportTo(at.x, at.y, at.z);
+            }
+            if (AboardFacing.turned(facing[0], mirror.getYRot()) || Math.abs(facing[1] - mirror.getXRot()) > AboardFacing.TURNED) {
+                mirror.setYRot(facing[0]);
+                mirror.setXRot(facing[1]);
+                mirror.setYBodyRot(facing[0]);
+                mirror.setYHeadRot(facing[0]);
+            }
         }
     }
 
