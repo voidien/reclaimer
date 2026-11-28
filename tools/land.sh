@@ -25,9 +25,8 @@ if ! tree=$(git merge-tree --write-tree origin/main "$head" 2>/dev/null); then
     echo "$branch does not merge cleanly with main: merge main into it first (tools/ship.sh does)" >&2
     exit 1
 fi
-# The full CI's merge counter in HANDOFF.md, counted again against the main fetched above: main may have moved while the branch
-# was checked, and two branches that counted from the same main merge cleanly at the same number (tools/ci_due.py --land). A branch
-# mended by hand that took main's HANDOFF.md and never counted itself is counted here, once, when it changes game code.
+# The full CI's count of game-code merges, read again from git against the main fetched above: main may have moved while the
+# branch was checked (tools/ci_due.py --land). The tree comes back as it went in: no number is kept in any file.
 counted=""
 if [ -f tools/ci_due.py ]; then
     recount=$(python3 tools/ci_due.py --land "$tree" "$head" origin/main) || { echo "tools/ci_due.py --land failed, so nothing was merged" >&2; exit 1; }

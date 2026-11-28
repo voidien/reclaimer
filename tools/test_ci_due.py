@@ -17,9 +17,13 @@ class Due(unittest.TestCase):
         self.cwd = os.getcwd()
         os.chdir(self.dir.name)
         self.git("init", "-q", "-b", "main")
-        self.write("HANDOFF.md", "Full CI ... Code merges since: 3.\n")
         self.write(JAVA + "body/Body.java", "class Body {}\n")
         self.commit("root")
+        # The last full run was on the root; HANDOFF.md names it, and three game-code commits have landed since.
+        self.run_on = self.rev("HEAD")
+        self.write("HANDOFF.md", f"**Full CI** last ran green on {self.run_on[:9]} (a day, on the Omen, 1190 s). When it runs, who runs it\n")
+        self.commit("the run is recorded")
+        self.land_game(3)
         self.git("branch", "base")
 
     def tearDown(self):
@@ -37,32 +41,54 @@ class Due(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def run_tool(self, *args):
-        done = subprocess.run([sys.executable, str(TOOL), *args, "base"], capture_output=True, text=True, check=True)
-        return done.stdout.strip(), pathlib.Path("HANDOFF.md").read_text()
+    def rev(self, name):
+        return subprocess.run(["git", "rev-parse", name], capture_output=True, text=True, check=True).stdout.strip()
+
+    def land_game(self, times):
+        """Game-code commits on the branch checked out, each its own file."""
+        for _ in range(times):
+            self.landed = getattr(self, "landed", 0) + 1
+            self.write(JAVA + f"old/Old{self.landed}.java", f"class Old{self.landed} {{}}\n")
+            self.commit(f"old {self.landed}")
+
+    def settle(self):
+        """What a test has set up so far is main as a full run left it: the run is recorded on it, and three game-code commits follow."""
+        ran = self.rev("HEAD")
+        self.write("HANDOFF.md", f"**Full CI** last ran green on {ran[:9]} (a day, on the Omen, 1190 s). When it runs, who runs it\n")
+        self.commit("the run is recorded")
+        self.land_game(3)
+        self.git("branch", "-f", "base")
+
+    def run_tool(self, *args, later=0):
+        """The tool's line for HEAD onto "base", and HANDOFF.md, which it must never write. `later`: seconds from now."""
+        before = pathlib.Path("HANDOFF.md").read_text()
+        env = dict(os.environ, VR_CI_DUE_NOW=str(int(__import__("time").time()) + later))
+        done = subprocess.run([sys.executable, str(TOOL), *args, "base"], capture_output=True, text=True, check=True, env=env)
+        self.assertEqual(before, pathlib.Path("HANDOFF.md").read_text(), "the tool wrote HANDOFF.md")
+        return done.stdout.strip(), before
+
+    def status(self, main="main", later=0):
+        env = dict(os.environ, VR_CI_DUE_NOW=str(int(__import__("time").time()) + later))
+        return subprocess.run([sys.executable, str(TOOL), "--status", main], capture_output=True, text=True, check=True, env=env).stdout.strip()
 
     def test_game_code_counts_and_is_not_due_before_ten(self):
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
         line, handoff = self.run_tool("--bump")
         self.assertIn("not due: 4 of 10", line)
-        self.assertIn("Code merges since: 4.", handoff)
 
     def test_without_bump_the_counter_stays(self):
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
         line, handoff = self.run_tool()
         self.assertIn("4 of 10", line)
-        self.assertIn("Code merges since: 3.", handoff)
 
     def test_running_twice_counts_once(self):
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
         self.run_tool("--bump")
-        self.commit("the counter")
-        line, handoff = self.run_tool("--bump")
+        line, _ = self.run_tool("--bump")
         self.assertIn("not due: 4 of 10", line)
-        self.assertIn("Code merges since: 4.", handoff)
 
     def test_tests_tools_and_docs_do_not_count(self):
         self.write(JAVA + "gametest/BodyGameTests.java", "class BodyGameTests {}\n")
@@ -72,45 +98,103 @@ class Due(unittest.TestCase):
         self.commit("not code")
         line, handoff = self.run_tool("--bump")
         self.assertIn("not due: no game code changed (3 of 10", line)
-        self.assertIn("Code merges since: 3.", handoff)
 
-    def test_a_reset_after_a_full_ci_says_the_count_it_sets(self):
-        self.write("HANDOFF.md", "Full CI last ran on abc ... Code merges since: 0.\n")
+    def test_a_branch_that_records_a_full_run_says_the_count_since_that_run(self):
+        # The run was on the commit that had two of the three game-code commits; one has landed since.
+        ran = self.rev("HEAD~1")
+        self.write("HANDOFF.md", f"**Full CI** last ran green on {ran[:9]} (today, on the Omen, 1194 s). When it runs, who runs it\n")
         self.commit("the full CI is green")
-        line, handoff = self.run_tool("--bump")
-        self.assertIn("sets the count back to 0 of 10", line)
-        self.assertNotIn("3 of 10", line)
-        self.assertIn("Code merges since: 0.", handoff)
+        line, _ = self.run_tool()
+        self.assertIn(f"not due: this merge records the run on {ran[:9]}; 1 of 10 game-code merges since.", line)
 
     def test_the_tenth_is_due(self):
-        self.write("HANDOFF.md", "Code merges since: 9.\n")
-        self.commit("nine")
+        self.land_game(6)
         self.git("branch", "-f", "base")
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
-        line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: 10 of 10", line)
-        self.assertIn("Code merges since: 10.", handoff)
+        line, _ = self.run_tool("--bump")
+        self.assertIn("due now: 10 of 10 game-code merges. Run it on the T14 unless this machine is idle", line)
+
+    def test_the_status_of_main_as_it_stands(self):
+        self.assertEqual("Full CI: not due: 3 of 10 game-code merges, no saved-data, chunk or restart-test change.", self.status())
+        self.land_game(7)
+        self.assertIn("due now: 10 of 10", self.status())
+
+    def test_with_no_run_named_nothing_is_counted(self):
+        self.write("HANDOFF.md", "words\n")
+        self.commit("no run")
+        self.git("branch", "-f", "base")
+        self.assertIn("names no last run", self.status())
+
+    # A change to saved data, chunks or a restart test makes a run due soon, not at once, so two close together share a run.
+    def saved(self, name="Save"):
+        self.write(JAVA + f"body/{name}.java", f"class {name} {{ void save(CompoundTag tag) {{}} }}\n")
+        self.commit(name)
+
+    def test_a_saved_data_merge_is_due_soon_and_says_by_when(self):
+        self.saved()
+        line, _ = self.run_tool()
+        self.assertRegex(line, r"due soon: this merge may touch saved data \(Save\.java: CompoundTag\): a run is due in 5 more game-code merges"
+                               r" or at \d\d:\d\d, whichever comes first \(4 of 10 game-code merges\)\.$")
+
+    def test_a_saved_data_merge_on_main_waits_for_five_more_or_an_hour(self):
+        self.saved()
+        short = self.rev("HEAD")[:9]
+        self.land_game(1)
+        self.git("branch", "-f", "base")
+        self.assertRegex(self.status(), rf"due soon: {short} \(merged \d\d:\d\d\) may touch saved data \(Save\.java: CompoundTag\): a run is due in 4 more game-code merges")
+        # A second such merge shares the run: the first one's clock stands.
+        self.saved("Other")
+        line, _ = self.run_tool()
+        self.assertRegex(line, rf"due soon: {short} .* a run is due in 3 more game-code merges")
+        # Docs do not move it.
+        self.write("docs/x.md", "x\n")
+        self.commit("docs")
+        self.assertIn("in 3 more game-code merges", self.run_tool()[0])
+        # Five game-code merges after it: due now.
+        self.land_game(2)
+        self.git("branch", "-f", "base")
+        self.assertIn("in 1 more game-code merge or", self.status())
+        self.land_game(1)
+        line, _ = self.run_tool()
+        self.assertRegex(line, rf"due now: {short} \(merged \d\d:\d\d\) may touch saved data \(Save\.java: CompoundTag\), and 5 game-code merges have landed since \(9 of 10 game-code merges\)\. Run it on the T14")
+
+    def test_an_hour_after_a_saved_data_merge_a_run_is_due_now(self):
+        self.saved()
+        self.git("branch", "-f", "base")
+        self.assertIn("due soon", self.status())
+        self.assertIn("due soon", self.status(later=3500))
+        self.assertRegex(self.status(later=3700), r"due now: \w{9} \(merged \d\d:\d\d\) may touch saved data .*, and an hour has passed \(4 of 10 game-code merges\)")
+        # The next ship says so too, whatever it changes.
+        self.write("docs/x.md", "x\n")
+        self.commit("docs")
+        self.assertIn("and an hour has passed", self.run_tool(later=3700)[0])
+
+    def test_a_recorded_run_clears_what_waited(self):
+        self.saved()
+        ran = self.rev("HEAD")
+        self.land_game(1)
+        self.write("HANDOFF.md", f"**Full CI** last ran green on {ran[:9]} (today, on the Omen, 1194 s). When it runs, who runs it\n")
+        self.commit("the full CI is green")
+        self.assertEqual("Full CI: not due: 1 of 10 game-code merges, no saved-data, chunk or restart-test change.", self.status(later=7200))
 
     def test_saved_data_is_due_now_and_named(self):
         self.write(JAVA + "body/Body.java", "class Body { void save(CompoundTag tag) {} }\n")
         self.commit("save")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge may touch saved data (Body.java: CompoundTag;", line)
-        self.assertTrue(line.endswith("(Body.java: CompoundTag; 4 of 10 game-code merges)."), line)
-        self.assertIn("Code merges since: 4.", handoff)
+        self.assertIn("due soon: this merge may touch saved data (Body.java: CompoundTag)", line)
+        self.assertTrue(line.endswith("(4 of 10 game-code merges)."), line)
 
     def test_a_codec_field_is_saved_data(self):
         self.write(JAVA + "replicator/Job.java", "class Job { Codec<Job> C = r.group(Codec.INT.optionalFieldOf(\"id\", 0).forGetter(Job::id)); }\n")
         self.commit("a field")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge may touch saved data (Job.java: optionalFieldOf;", line)
-        self.assertIn("Code merges since: 4.", handoff)
-        self.git("branch", "-f", "base")
+        self.assertIn("due soon: this merge may touch saved data (Job.java: optionalFieldOf)", line)
+        self.settle()
         self.write(JAVA + "replicator/Order.java", "class Order { Codec<Order> C = r.group(Codec.INT.fieldOf(\"id\").forGetter(Order::id)); }\n")
         self.commit("a required field")
         line, _ = self.run_tool()
-        self.assertIn("may touch saved data (Order.java: fieldOf;", line)
+        self.assertIn("may touch saved data (Order.java: fieldOf)", line)
 
     def test_a_codec_field_in_a_gametest_is_not_saved_data(self):
         self.write(JAVA + "gametest/JobGameTests.java", "class JobGameTests { Object c = Codec.INT.fieldOf(\"id\"); }\n")
@@ -130,39 +214,37 @@ class Due(unittest.TestCase):
         self.commit("a payload and its screen")
         line, handoff = self.run_tool("--bump")
         self.assertIn("not due: 4 of 10 game-code merges", line)
-        self.assertIn("Code merges since: 4.", handoff)
 
     def test_a_stored_word_in_a_payload_is_still_saved_data(self):
         self.write(JAVA + "network/SavePayload.java", "class SavePayload { void handle() { new SavedData(); } }\n")
         self.commit("a payload that stores")
         line, _ = self.run_tool()
-        self.assertIn("may touch saved data (SavePayload.java: SavedData;", line)
+        self.assertIn("may touch saved data (SavePayload.java: SavedData)", line)
 
     def test_a_restart_test_line_says_the_count(self):
         self.write(JAVA + "gametest/RestartGameTests.java", "class RestartGameTests {}\n")
         self.write(JAVA + "body/Body.java", "class Body { int mass; }\n")
         self.commit("restart and code")
         line, _ = self.run_tool()
-        self.assertTrue(line.endswith("(RestartGameTests.java; 4 of 10 game-code merges)."), line)
+        self.assertTrue(line.endswith("(4 of 10 game-code merges)."), line)
 
     def test_a_stored_word_in_a_debug_command_is_still_saved_data(self):
         self.write(JAVA + "debug/DebugLog.java", "class DebugLog extends SavedData {}\n")
         self.commit("debug store")
         line, _ = self.run_tool()
-        self.assertIn("may touch saved data (DebugLog.java: SavedData;", line)
+        self.assertIn("may touch saved data (DebugLog.java: SavedData)", line)
 
     def test_chunk_handling_is_due_now(self):
         self.write(JAVA + "space/Tickets.java", "class Tickets { TicketType<?> t; }\n")
         self.commit("chunks")
         line, _ = self.run_tool()
-        self.assertIn("may touch chunk handling (Tickets.java: TicketType;", line)
+        self.assertIn("may touch chunk handling (Tickets.java: TicketType)", line)
 
     def test_a_restart_test_is_due_now_though_it_is_a_test(self):
         self.write(JAVA + "gametest/RestartGameTests.java", "class RestartGameTests {}\n")
         self.commit("restart")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge changes a restart test (RestartGameTests.java;", line)
-        self.assertIn("Code merges since: 3.", handoff)
+        self.assertIn("due soon: this merge changes a restart test (RestartGameTests.java)", line)
 
     # A restart pair can live in any GameTest class (seven held them on 2026-11-15): helm-restart-hold's, in AeronauticsGameTests,
     # once said "not due".
@@ -179,7 +261,7 @@ class Due(unittest.TestCase):
     def ship_tests(self):
         self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS)
         self.commit("ship tests")
-        self.git("branch", "-f", "base")
+        self.settle()
 
     def test_a_restart_pair_in_another_class_is_due_now(self):
         self.write(JAVA + "gametest/ShipGameTests.java", "class ShipGameTests {\n"
@@ -188,15 +270,14 @@ class Due(unittest.TestCase):
                    "}\n")
         self.commit("restart pair")
         line, handoff = self.run_tool("--bump")
-        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java;", line)
-        self.assertIn("Code merges since: 3.", handoff)
+        self.assertIn("due soon: this merge changes a restart test (ShipGameTests.java)", line)
 
     def test_a_change_inside_a_restart_tests_body_is_due_now(self):
         self.ship_tests()
         self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS.replace("        int speed = 1;\n    }\n}", "        int speed = 2;\n    }\n}"))
         self.commit("restart body")
         line, _ = self.run_tool()
-        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java;", line)
+        self.assertIn("due soon: this merge changes a restart test (ShipGameTests.java)", line)
 
     def test_a_change_beside_a_restart_test_is_not_due(self):
         self.ship_tests()
@@ -208,14 +289,14 @@ class Due(unittest.TestCase):
     def test_a_restart_test_listed_in_the_workflow_is_due_now(self):
         self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n")
         self.commit("workflow")
-        self.git("branch", "-f", "base")
+        self.settle()
         self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
         self.commit("listed")
         line, _ = self.run_tool()
-        self.assertIn("due now: this merge changes a restart test (build.yml;", line)
+        self.assertIn("due soon: this merge changes a restart test (build.yml)", line)
+        self.settle()
         self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    # Each on its own machine.\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
         self.commit("a comment")
-        self.git("branch", "-f", "base", "HEAD~1")
         line, _ = self.run_tool()
         self.assertIn("not due", line)
 
@@ -225,77 +306,28 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn("not due", line)
 
-    # --land: main at 3 is "base". Two branches count 4 from it; "other" lands first, then this one is merged onto it.
-    def two_landings(self, mine="Code merges since: 4.\n", theirs="Code merges since: 4.\n"):
+    # --land: the count is read from git, so the merge tree is never changed; the line is said again when main moved.
+    def landing(self, moved):
         self.git("checkout", "-q", "-b", "other")
-        self.write(JAVA + "body/Other.java", "class Other {}\n")
-        self.write("HANDOFF.md", "Full CI ... " + theirs)
-        self.commit("other")
+        if moved:
+            self.write(JAVA + "body/Other.java", "class Other {}\n")
+            self.commit("other")
         self.git("checkout", "-q", "main")
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
-        self.write("HANDOFF.md", "Full CI ... " + mine)
         self.commit("mine")
         tree = subprocess.run(["git", "merge-tree", "--write-tree", "other", "main"], capture_output=True, text=True, check=True).stdout.strip()
         done = subprocess.run([sys.executable, str(TOOL), "--land", tree, "main", "other"], capture_output=True, text=True, check=True)
         lines = done.stdout.strip().splitlines()
         return tree, lines[0], lines[1] if len(lines) > 1 else None
 
-    def show(self, tree, path):
-        return subprocess.run(["git", "show", f"{tree}:{path}"], capture_output=True, text=True, check=True).stdout
-
-    def test_a_landing_after_another_from_the_same_main_counts_both(self):
-        merged, tree, line = self.two_landings()
-        self.assertEqual("Full CI ... Code merges since: 4.\n", self.show(merged, "HANDOFF.md"))
-        self.assertEqual("Full CI ... Code merges since: 5.\n", self.show(tree, "HANDOFF.md"))
-        self.assertIn("not due: 5 of 10", line)
-        self.assertIn("main moved to 4 during the checks, so 4 became 5", line)
-        # The rest of the tree is the merge's: both branches' code is in it.
-        self.assertEqual("class Other {}\n", self.show(tree, JAVA + "body/Other.java"))
-        self.assertEqual("class Body { int speed; }\n", self.show(tree, JAVA + "body/Body.java"))
-
-    def test_the_recount_can_make_the_full_ci_due(self):
-        self.write("HANDOFF.md", "Code merges since: 8.\n")
-        self.commit("eight")
-        self.git("branch", "-f", "base")
-        _, tree, line = self.two_landings(mine="Code merges since: 9.\n", theirs="Code merges since: 9.\n")
-        self.assertIn("Code merges since: 10.", self.show(tree, "HANDOFF.md"))
-        self.assertIn("due now: 10 of 10", line)
-
-    def test_a_landing_onto_a_main_that_did_not_count_is_kept_as_merged(self):
-        merged, tree, line = self.two_landings(theirs="Code merges since: 3.\n")
+    def test_a_landing_onto_a_main_that_moved_counts_both_and_keeps_the_tree(self):
+        merged, tree, line = self.landing(moved=True)
         self.assertEqual(merged, tree)
-        self.assertIsNone(line)
-        self.assertIn("Code merges since: 4.", self.show(tree, "HANDOFF.md"))
+        self.assertIn("not due: 5 of 10 game-code merges", line)
+        self.assertIn("Counted again at the landing: main moved during the checks.", line)
 
-    def test_a_reset_is_kept_as_merged(self):
-        merged, tree, line = self.two_landings(mine="Code merges since: 0.\n", theirs="Code merges since: 3.\n")
-        self.assertEqual(merged, tree)
-        self.assertIsNone(line)
-
-    # A landing mended by hand: main ("other", at 4) merged into the branch, main's HANDOFF.md taken, no --bump after it.
-    def mended_landing(self, path, text):
-        self.git("checkout", "-q", "-b", "other")
-        self.write(JAVA + "body/Other.java", "class Other {}\n")
-        self.write("HANDOFF.md", "Full CI ... Code merges since: 4.\n")
-        self.commit("other")
-        self.git("checkout", "-q", "main")
-        self.write(path, text)
-        self.commit("mine")
-        self.git("merge", "-q", "--no-edit", "other")
-        tree = subprocess.run(["git", "merge-tree", "--write-tree", "other", "main"], capture_output=True, text=True, check=True).stdout.strip()
-        done = subprocess.run([sys.executable, str(TOOL), "--land", tree, "main", "other"], capture_output=True, text=True, check=True)
-        lines = done.stdout.strip().splitlines()
-        return tree, lines[0], lines[1] if len(lines) > 1 else None
-
-    def test_a_game_code_landing_mended_by_hand_counts_itself(self):
-        merged, tree, line = self.mended_landing(JAVA + "body/Body.java", "class Body { int speed; }\n")
-        self.assertEqual("Full CI ... Code merges since: 4.\n", self.show(merged, "HANDOFF.md"))
-        self.assertEqual("Full CI ... Code merges since: 5.\n", self.show(tree, "HANDOFF.md"))
-        self.assertIn("not due: 5 of 10", line)
-        self.assertIn("had not counted itself", line)
-
-    def test_a_docs_landing_mended_by_hand_is_kept_as_merged(self):
-        merged, tree, line = self.mended_landing("docs/notes.md", "words\n")
+    def test_a_landing_onto_the_main_it_was_checked_on_says_nothing_more(self):
+        merged, tree, line = self.landing(moved=False)
         self.assertEqual(merged, tree)
         self.assertIsNone(line)
 
@@ -322,7 +354,7 @@ class Due(unittest.TestCase):
     def chamber(self, text=None):
         self.write(JAVA + "machine/Chamber.java", text or self.CHAMBER)
         self.commit("a chamber")
-        self.git("branch", "-f", "base")
+        self.settle()
 
     def test_a_new_getUpdateTag_is_not_saved_data(self):
         self.chamber("class Chamber {\n    int n;\n}\n")
@@ -330,7 +362,6 @@ class Due(unittest.TestCase):
         self.commit("sync it")
         line, handoff = self.run_tool("--bump")
         self.assertIn("not due: 4 of 10 game-code merges", line)
-        self.assertIn("Code merges since: 4.", handoff)
 
     def test_a_changed_line_in_handleUpdateTag_or_getUpdateTag_is_not_saved_data(self):
         self.chamber()

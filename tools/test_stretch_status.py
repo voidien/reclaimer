@@ -40,7 +40,7 @@ class StretchStatus(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as lock:
             out = status(lock.name)
         self.assertRegex(out, r'(?m)^main:   [0-9a-f]{7,} ')
-        self.assertRegex(out, r'(?m)^CI:     .*Code merges since: \d+')
+        self.assertRegex(out, r'(?m)^CI:     .*\| Full CI: (not due|due soon|due now): ')
         here = os.path.basename(subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(SCRIPT),
                                                capture_output=True, text=True).stdout.strip())
         self.assertRegex(out, r'(?m)^  %s ' % here)

@@ -124,23 +124,21 @@ printf 'body\n\nA `Co-Authored-By:` trailer for Claude is refused; Claude-Sessio
 out=$(bash tools/ship.sh "n" "N" ../prose-body.md 2>&1) || fail "prose about the rule, not a trailer, stops the reworded branch: $out"
 grep -q "landed named" <<< "$out" || fail "the reworded branch lands with prose about the rule: $out"
 
-# The full CI's counter moves once for a game-code branch, even when the ship is run again, and the landing says whether it is due.
+# The landing says whether the full CI is due, counted from git since the run HANDOFF.md names: no ship writes a number there.
 git checkout -q main && git merge -q --ff-only origin/main
 cp "$here/ci_due.py" tools/ci_due.py
-echo "Code merges since: 3." > HANDOFF.md
-g add -A && g commit -qm "the counter and its tool" && git push -q origin HEAD:main
+echo "**Full CI** last ran green on $(git rev-parse --short=9 HEAD) (a day). When it runs, who runs it" > HANDOFF.md
+g add -A && g commit -qm "the last run and the tool that counts from it" && git push -q origin HEAD:main
 git checkout -q -b counted origin/main
 mkdir -p src/main/java/x && echo "class A {}" > src/main/java/x/A.java
 out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) || fail "a game-code ship: $out"
-grep -q "Full CI: not due: 4 of 10" <<< "$out" || fail "the landing says the count: $out"
-grep -q "Code merges since: 4." HANDOFF.md || fail "the counter moved: $(cat HANDOFF.md)"
+grep -q "Full CI: not due: 1 of 10" <<< "$out" || fail "the landing says the count: $out"
+git diff --quiet origin/main -- HANDOFF.md || fail "a ship wrote HANDOFF.md: $(cat HANDOFF.md)"
 out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) || fail "the same ship again: $out"
-grep -q "Code merges since: 4." HANDOFF.md || fail "a ship run again counted twice: $(cat HANDOFF.md)"
 git checkout -q -b uncounted origin/main
 echo doc > notes.md
 out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "a docs ship: $out"
-grep -q "not due: no game code changed (3 of 10" <<< "$out" || fail "a docs ship says it does not count: $out"
-grep -q "Code merges since: 3." HANDOFF.md || fail "a docs ship moved the counter: $(cat HANDOFF.md)"
+grep -q "not due: no game code changed (0 of 10" <<< "$out" || fail "a docs ship says it does not count: $out"
 
 # A note whose headings the fold would refuse stops the ship, not a fold hours later (owner, 2026-11-19, n1119o-notes-at-ship); fixed,
 # it lands.

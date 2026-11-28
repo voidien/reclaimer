@@ -11,7 +11,7 @@ import unittest
 TOOL = pathlib.Path(__file__).resolve().parent / "ci_reset.py"
 JAVA = "src/main/java/com/voidreclaimer/"
 HANDOFF = ("# Handoff\n\n**Full CI** last ran green on 0657ff322 (2026-11-19, on the ThinkPad T14, 3047 s: the final run). "
-           "When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, \"CI\". Code merges since: 32.\n")
+           "When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, \"CI\". The count is read from git.\n")
 TESTING = ("# Testing\n- **The full CI's record (moved, `HANDOFF.md` keeps the last run and the count):** **Full CI** last ran on "
            "0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14); the run before, on 10b92163c, green in 2992 s.\n")
 
@@ -72,7 +72,9 @@ class Reset(unittest.TestCase):
         day = datetime.date.today().isoformat()
         handoff = pathlib.Path("HANDOFF.md").read_text()
         self.assertIn(f"**Full CI** last ran green on {short} ({day}, on the Omen, 2990 s: the run owed after greenhouse). When it runs", handoff)
-        self.assertIn("Code merges since: 2.", handoff, "two merges changed game code; docs and GameTests alone don't count")
+        self.assertIn("code merges since: 2.", done.stdout, "two merges changed game code; docs and GameTests alone don't count")
+        self.assertIn("The count is read from git.", handoff, "the rest of the paragraph stays")
+        self.assertNotRegex(handoff, r"Code merges since: \d", "no number is written into HANDOFF.md")
         self.assertNotIn("0657ff322", handoff, "the old run left HANDOFF.md")
         testing = pathlib.Path("docs/testing.md").read_text()
         self.assertIn(f"count):** **Full CI** last ran on {short}, green in 2990 s ({day}, on the Omen, the run owed after greenhouse); "
@@ -93,7 +95,7 @@ class Reset(unittest.TestCase):
         self.publish()
         done = self.reset("main", "3000", "the ThinkPad T14")
         self.assertEqual(0, done.returncode, done.stderr)
-        self.assertIn("Code merges since: 0.", pathlib.Path("HANDOFF.md").read_text())
+        self.assertIn("code merges since: 0.", done.stdout)
         self.assertIn("3000 s (" + datetime.date.today().isoformat() + ", on the ThinkPad T14); the run before, on 0657ff322",
                       pathlib.Path("docs/testing.md").read_text(), "no what, no comma")
 
