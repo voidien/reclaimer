@@ -2,8 +2,10 @@
 """Writes a green full CI into the two places that keep it, so the merge counter is set back the moment a run is read
 (n1119c-ci-reset-own-pr, the owner's yes of 2026-11-19).
 
-    python3 tools/ci_reset.py HASH SECONDS MACHINE [WHAT]
+    python3 tools/ci_reset.py [--seed N] HASH SECONDS MACHINE [WHAT]
 
+    --seed N  the batch order's seed, as tools/ci-local.sh printed it and build/ci-last.txt keeps it: the record then says
+              "batch order seed N", so a run can be had again in the same order (tools/gametest.sh --shuffle N)
     HASH      the main commit the run checked (it must be on origin/main)
     SECONDS   how long the run took
     MACHINE   who ran it, as the record says it: "the ThinkPad T14", "the Omen"
@@ -72,11 +74,16 @@ def testing_text(text, short, day, machine, seconds, what):
 
 
 def main(argv):
-    if len(argv) not in (3, 4) or not argv[1].isdigit():
-        print("usage: python3 tools/ci_reset.py HASH SECONDS MACHINE [WHAT]", file=sys.stderr)
+    seed = None
+    if len(argv) >= 2 and argv[0] == "--seed":
+        seed, argv = argv[1], argv[2:]
+    if len(argv) not in (3, 4) or not argv[1].isdigit() or (seed is not None and not seed.lstrip("-").isdigit()):
+        print("usage: python3 tools/ci_reset.py [--seed N] HASH SECONDS MACHINE [WHAT]", file=sys.stderr)
         return 2
     rev, seconds, machine = argv[0], int(argv[1]), argv[2]
     what = argv[3] if len(argv) == 4 else ""
+    if seed is not None:
+        what = f"batch order seed {seed}" + ("; " + what if what else "")
     try:
         full = git("rev-parse", "--verify", f"{rev}^{{commit}}")
         subprocess.run(["git", "merge-base", "--is-ancestor", full, "origin/main"], check=True)
