@@ -104,7 +104,8 @@ public final class WearReadoutGameTests {
 
     /**
      * A holo projector built into a vessel, showing the {@code wear} readout (block wear PR 8b), gives its condition: two hull plating
-     * blocks, one whole and one damaged, read 67% (four stages left of six), and a broken one is missing. Off any vessel it says so.
+     * blocks, one whole and one damaged, read 67% (four stages left of six), and a broken one is missing, named as the game names it
+     * ("Hull Plate", not its id's "Hull plating", 2026-11-28). Off any vessel it says so.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHoloProjectorAboardShowsItsVesselsCondition(GameTestHelper helper) {
@@ -150,7 +151,7 @@ public final class WearReadoutGameTests {
                 space.setBlock(alone, Blocks.AIR.defaultBlockState(), 3);
                 helper.assertTrue(List.of("CONDITION", "Not aboard a vessel").equals(off), "off any vessel it showed " + off);
                 helper.assertTrue(List.of("CONDITION", "Condition 67%", "Whole 1  Worn 0", "Damaged 1  Failing 0", "Missing 1 block",
-                        "  Hull plating x1").equals(aboard), "aboard it showed " + aboard);
+                        "  Hull Plate x1").equals(aboard), "aboard it showed " + aboard);
                 helper.succeed();
             });
         });
