@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.ship.RecordedChanges;
 import com.voidreclaimer.network.StationPreviewPayload;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -301,7 +302,8 @@ public final class StationAssembly {
         Rotation rotation = StationMath.blockRotation(turns);
         BlockPos anchor = core.getBlockPos();
         BlockPos target = BlockPos.containing(ship.logicalPose().transformPosition(Vec3.atCenterOf(anchor)));
-        SimAssemblyHelper.disassembleSubLevel(level, ship, anchor, target, rotation, true);
+        // The disassembly leaves block changes recorded as if an item had made them (RecordedChanges).
+        RecordedChanges.isolated(level, () -> SimAssemblyHelper.disassembleSubLevel(level, ship, anchor, target, rotation, true));
         return Result.DISASSEMBLED;
     }
 

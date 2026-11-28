@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.ship.RecordedChanges;
 import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
@@ -398,7 +399,10 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
         UUID vessel = visitor.getUniqueId();
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
-        SimAssemblyHelper.disassembleSubLevel(server, visitor, touching, front, rotation, true);
+        // The disassembly leaves block changes recorded as if an item had made them (RecordedChanges).
+        ServerSubLevel moving = visitor;
+        BlockPos from = touching;
+        RecordedChanges.isolated(server, () -> SimAssemblyHelper.disassembleSubLevel(server, moving, from, front, rotation, true));
         seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
         docked.clear();
         docked.addAll(landing);
