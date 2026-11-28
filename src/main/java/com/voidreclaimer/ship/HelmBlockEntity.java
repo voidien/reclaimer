@@ -1040,7 +1040,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             RigidBodyHandle paceBody = command instanceof Autopilot.MatchVelocity ? commandBody : otherBody;
             Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, paceBody == null ? null : paceBody.getLinearVelocity(new Vector3d()),
-                    command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame) : null);
+                    command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame, body) : null);
             if (vessel != null) {
                 vessel = vessel.faced(helm.faceWanted);
             }
@@ -1380,7 +1380,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * Whether the hull is sent in is kept from tick to tick ({@link DockingApproach#readyToSeat}).
      */
     @Nullable
-    private Autopilot.Dock dock(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
+    private Autopilot.Dock dock(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame, RigidBodyHandle body) {
         DockingApproach approach = approach(server, ship, frame);
         if (approach == null || approachClamp == null) {
             return null;
@@ -1400,7 +1400,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return null;
         }
         // The wait is the command's, not a renewal's: the same command given again keeps its count.
-        approachWaited = Autopilot.ApproachDock.counted(approachWaited, dock);
+        double speed = body.getLinearVelocity(new Vector3d()).sub(dock.faceVelocity()).length();
+        approachWaited = Autopilot.ApproachDock.counted(approachWaited, dock, speed);
         return dock.waited(approachWaited);
     }
 
