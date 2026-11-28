@@ -710,6 +710,15 @@ Known issues: none new. The addon's storm cycle itself still runs (`/stormy`); i
 - **`n1127b-sneak-reaches-the-item`:** a flying body's Shift now counts as the sneak for the item in hand, not only for skipping the clicked block's use. Default taken: built, since without it a funnel cannot be set to fill a chest in flight. Options: keep; or keep and also say in the Codex that Shift sets a funnel to fill; or take it back and teach the Wrench instead.
 
 Known issues: none.
+- **A red main can wait longer for its full CI now.** With the T14 offline and the Omen shipping, a due run waits for the Omen's next pause, where the rule of 2026-11-16 had the Omen take it after 10 minutes. Default taken: the owner's words of 2026-11-28 ("keep the full CI off the Omen while it's shipping") come first, and the older sentence stays for an Omen that is not shipping.
+- **Nothing rings when the hour passes.** A saved-data merge followed by no other ship is said to be due only when someone asks (`--status`, a stretch's end). Default taken: no timer; a stretch's end always asks.
+
+Known issues: a branch cut before this merge still carries the old sentence in its `HANDOFF.md`; merging main in takes main's, and if git stops there, take main's `HANDOFF.md` paragraph as it is.
+- **The caps are 27,000 and 8,000, not the 25,000 and 9,000 said beforehand.** With workflow rule 11 and the longer rule 8, `CLAUDE.md` came to 26,215 characters. Default taken: 27,000 for `CLAUDE.md` and 8,000 for `HANDOFF.md`, so the two together stay near what they were. Row `n1128d-da-context-caps` on the Running Decisions page (Keep / Undo it).
+
+Mods row: n1128d-da-guard-pointer
+
+Known issues: `CLAUDE.md` has under 800 characters of room, so the next standing rule needs a trim first: a rule that is how-to belongs in a skill. The guard's other refusal messages still say "(HANDOFF.md)" for rules that live in `docs/machine.md`; they name the wrong file, and were left for a mods change of their own.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -19641,6 +19650,120 @@ Faults caught: 1 of 1 (the seed left out of the line: "AssertionError: Lists dif
 Not seen in a whole full CI: `ci-local.sh`'s own `step` and `run_log` were run against a scratch log (the seed on `gametests` and `gametests-lane1`, none on `aeronautics`, a failed step written as fail); the next full CI is the first whole run, and its lines should be read then (`python3 tools/run_log.py read --tool ci`).
 
 Known issues: none.
+
+## away-work-ci: an away-work night runs the full CI if one is due, and its summary opens with the result (2026-11-28)
+The owner's answer of 2026-11-28. Docs only (the `away-work` skill).
+
+- Before a night ends, and before any early stop, `tools/ci_due.py --status` is asked with half an hour left; "due soon", "due now" or "overdue" means the night stops shipping and runs the full CI on the Omen, and records a green one. It replaces "a night in which game code merged ends with a full CI".
+- The morning summary's first line is always the full CI: green or red with the commit and the seed, or "not run" with why, which says plainly when one was due and the night could not run it. The phone line starts with it too.
+
+Known issues: none.
+
+## away-work: on a night the owner opts in, four more unattended hours follow a stretch (2026-11-28)
+The owner's answers of 2026-11-28 to the away-work design (`audit-2026-11-27`): 4 hours a night, starting only at a stretch's end, opt-in per night, all for the first week; not turned on until the guard changes were in (they are: the guard refuses a push to main, a forced one, and any change in the primary checkout, and the forge protects `main`).
+
+- `HANDOFF.md`, the owner's standing rules: "Away-work". The `away-work` skill: what it may work on (a red main or an owed full CI, answered rows, the Next list, known issues that need no decision), what it never touches, one chain a machine, when it stops early, and the morning summary on the Running Decisions page.
+- **The opt-in** is in the solo mod (0.2.0, outside this repository): the owner's "go on tonight" during a stretch, in the message that starts one, or `/solo tonight`, makes a 4-hour stretch follow that stretch, once; `/solo tonight off` or "don't go on tonight" leaves it off. Its tests hold the start, the single use, the ordinary end with no opt-in, and the words. The T14 has neither this nor the new guard until its mods are synced.
+- Docs only in this repository.
+
+Not seen whole: no night has run yet. The first one is the trial; its morning summary should say what did not work.
+
+Known issues: none.
+
+## ci-due-from-git: the full CI's count is read from git, and saved-data runs are shared (2026-11-28)
+The owner's go of 2026-11-28 on two of the audit's recommendations (`audit-2026-11-27`): the counter out of `HANDOFF.md`, and coalesced triggers, with the full CI kept off the Omen while it ships.
+
+- **The count is read from git.** `tools/ci_due.py` counts the game-code merges on main's first-parent line since the run `HANDOFF.md` names ("**Full CI** last ran green on HASH", which only `tools/ci_reset.py` writes). The sentence "Code merges since: N." is gone from `HANDOFF.md`, and no ship writes that file for the count any more: it was in 1,201 of 2,483 merges, stopped ships on merge conflicts, and read wrong three times. `--bump` is still taken and does nothing; `--land` gives the tree back unchanged and says the line again when main moved. Checked against yesterday's history: 8 at 042815003 and 9 at 8b041b77f, as the counter read.
+- **Shared runs.** A merge that touches saved data, chunk handling or a restart test no longer makes a run due at once: the line reads "due soon", a run being due within five more game-code merges or an hour, whichever comes first, so two such merges close together share one run. After that the line reads "due now" and names the merge that waited. Nothing fires when the hour passes: the next ship says it, and `python3 tools/ci_due.py --status` does (new), which `tools/stretch-status.sh` now prints.
+- **Where it runs.** A "due now" line ends "Run it on the T14 unless this machine is idle", and `CLAUDE.md` rule 8 says the Omen never runs the full CI while it is shipping: the T14 does, or the run waits for the Omen's next pause.
+- `tools/ci_reset.py` writes the run and no number; `tools/ship.sh` no longer commits "HANDOFF: the merge counter".
+- Tests: `tools/test_ci_due.py` (37: the count from git, the status of main, a branch that records a run, due soon with its hour and its merges, a second trigger sharing the first one's clock, the five merges, the hour, a recorded run clearing what waited, the landing), and `test_ship.sh`, `test_land.sh`, `test_ci_reset.py`, `test_stretch_status.py` brought in line. Docs: `CLAUDE.md` rule 8, `docs/testing.md`, `docs/debug-commands.md`.
+
+Faults caught: 5 of 5 (the five merges ignored: `test_a_saved_data_merge_on_main_waits_for_five_more_or_an_hour`; the hour ignored: `test_an_hour_after_a_saved_data_merge_a_run_is_due_now`; no "due soon" at all: 14 tests; the tenth ignored: `test_the_tenth_is_due` and `test_the_status_of_main_as_it_stands`; a recorded run not read from the branch: `test_a_branch_that_records_a_full_run_says_the_count_since_that_run`).
+
+## ci-overdue: a full CI that is due and not run for an hour, or five merges, is overdue, and the shipping machine runs it (2026-11-28)
+The owner's answer of 2026-11-28 to the row `n1128a-omen-waits-with-t14-offline`: keep "never while shipping", with a ceiling.
+
+- `tools/ci_due.py`: a run that is due (the tenth game-code merge, or a saved-data, chunk or restart-test merge that has waited its five merges or its hour) and has been due for an hour, or has five more game-code merges on top of it, reads "Full CI: overdue: ... Due since HH:MM ...: finish the ship in hand, stop shipping and run it on this machine now, unless the other machine has said it is running it". A "due now" line names the ceiling.
+- `CLAUDE.md` rule 8, `docs/testing.md` and `docs/debug-commands.md` say it.
+- **The timer the first version left out** (the owner undid the row `n1128a-da-due-soon-no-timer`): the `reclaimer-guard` mod (0.3.0, outside this repository) asks `tools/ci_due.py --status` every ten minutes and tells the session once when a run becomes due, and once when it becomes overdue.
+- Tests: two new in `tools/test_ci_due.py` (39 in all): the count's run overdue after an hour and after five more merges, and a saved-data merge's run overdue an hour after it became due.
+
+Faults caught: 2 of 2 (the merges on top ignored, and the hour ignored: `test_a_due_run_is_overdue_after_an_hour_or_five_more_game_code_merges` each time; the hour also `test_a_saved_data_merge_is_overdue_two_hours_on_or_ten_merges_on`).
+
+Known issues: none.
+
+## ci-reset-9a36f3473: the full CI is green on 9a36f3473, the first run of the merged shuffle script (2026-11-28)
+- The owner asked for one full CI on current main, as the first run of the merged script and the first to write into the run log. Green in 1,194 s on the Omen, seed 464801765. Checked: the seed is on the output's second line and in both lanes' logs; `build/ci-last.txt` reads "green on 9a36f3473 in 1194 s, from 2026-11-28 10:19, batch order seed 464801765"; the run log holds 52 lines of this run, the seed on `gametests-lane1`, `gametests-lane2` and `all` and on no other step.
+- `tools/ci_reset.py --seed` wrote the run into `HANDOFF.md` and the record.
+- Docs only.
+
+Known issues: none.
+
+## ci-reset-cf982c205: the full CI is green on cf982c205, run alone with memory sampled (2026-11-28)
+- The owner asked for one full CI on the Omen with nothing else running and a sampler on, before the first away-work night. Green in 1,195 s, seed 460456605.
+- **Memory (sampled every 10 s, 119 samples):** the least memory available was 12.3 GB of 31, while the two main-suite lanes ran side by side (about 7.0 GB each); the Aeronautics suite alone reached 11.2 GB, with more free than that. Swap did not move (3.0 GB was in use before the run, left from the two-lane measurement, and 3.0 GB after). Something waited for a CPU at most 11% of a ten-second window, for memory 0.2%, for the disk 5%.
+- So a full CI alone leaves about twice the 6 GB the owner set as the line. What would bring a night under it is anything heavy beside it: the two-lane verify measurement ran three servers at once and left 2.6 GB.
+- `tools/ci_reset.py --seed` wrote the run into `HANDOFF.md` and the record. Docs only. The samples are kept outside the repository (`reclaimer-audit/ci-samples-cf982c205.txt`).
+
+Known issues: none.
+
+## HANDOFF.md's finished history, moved out on 2026-11-28 (handoff-current-state)
+The owner's word of 2026-11-28: `HANDOFF.md` holds only the current state. Its standing rules moved into `CLAUDE.md` ("The owner's standing rules"), and what it said of finished work is here, word for word as it stood on 2026-11-28 (its older lines are in `docs/history/`, the files named `handoff-built-...`).
+
+- **What moved where.**
+  - `CLAUDE.md` gained "The owner's standing rules": every bullet of `HANDOFF.md`'s section of that name, word for word but for pointers that said "this file" or "above". Two did not move there: "Waiting on the owner" is state and stays in `HANDOFF.md` as its own section, with the open forge row in front; and the CC: Tweaked peripheral rule was a true duplicate of the one under "Design docs" (its words are the last line of this entry). The docs rule now says `HANDOFF.md` holds only the current state and finished work goes to `PROGRESS.md` through a PR's note and the fold; the T14's first-start sentence stays in `HANDOFF.md`.
+  - `HANDOFF.md` keeps: what comes next, the Next list (with "two-lane verify with memory caps" as a later idea), what is left of the mod review, the owner's pages, a short "Playable?", the last full CI, and what waits on the owner. 16,913 characters became about 5,900.
+  - `ContextSizeTest`: `CLAUDE.md` may be 27,000 characters (it was 17,000; it is 26,215) and `HANDOFF.md` 8,000 (it was 17,000): 35,000 together where it was 34,000, and a session reads both at its start either way.
+  - Pointers followed: the `decision-page` and `away-work` skills, `tools/ship.sh`'s messages, and the guard mod's note about `PROGRESS.md` (0.4.1, a pointer only; no refusal changed).
+- **The two-lane verify measurement is recorded** in `docs/testing.md` ("CI"): about 55 s faster a verify, 2.6 GB of memory left free on the Omen, not adopted.
+
+**The finished history, as `HANDOFF.md` held it:**
+
+- 1. The build order is built through its last step. Step 8 (drifting asteroids and lightning, 2026-11-19; the modular body and the jump drive, 2026-11-20) and step 9, the Colossus (all fifteen calls of its page, the shell last, 2026-11-21: `docs/design/body.md`, "Colossus"), are done, as are steps 6 and 7: far machine screens and drone takeover (2026-11-17), block wear and repair in all nine PRs of its plan (2026-11-17 and 18), and the watch drone and oxygen (2026-11-19), with gravity sync (i084, 2026-11-19).
+
+- Held bodies 6.2, big bodies parked aboard, is built (2026-11-17); levelling with a block waits on the owner's own flight. i113 (the sweep counts a ship's turn, with a turn stop) merged 2026-11-17 (025fa7ba8). `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
+
+- **While the T14 is down** the Omen takes its lane (standing rules below): CC item 11's programs. The Mag Clamp's recipe and the First Dust, First Structure and Diversified component tiers are built (2026-11-16).
+
+- Step 5 (Fabricator step 3, components and the reprice) is built but for machine output and Forge Energy for a player's own job, kept out on purpose. Black holes Phases 1 to 3 are built (`docs/design/plans.md`, "Black holes"). The order this replaced: `docs/history/handoff-built-2026-11-08-to-15.md`.
+
+- **Built in the last two stretches** (older ones, word for word: `docs/history/handoff-built-2026-11-22-to-23.md`, `docs/history/handoff-built-2026-11-20-to-21.md`, `docs/history/handoff-built-2026-11-18-to-19.md` and, before them, `docs/history/handoff-built-2026-11-08-to-15.md`):
+
+- **2026-11-24:** the first hours replayed in a fresh world (`vrfirst6`, at its first iron), and small fixes. **A held Mech pinned on a rock**, its leaning box jammed between faces too steep to stand on, now stands (`TurnedSweep`'s jam rule), and "Held by the rock: Space lets go" shows after three seconds (`docs/known-issues.md`, "Held bodies").
+
+- **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM) is worked through but for helper drones on ships and across dimensions, the T14's by the owner's audit answer (a chest on a loaded ship under a config speed; other dimensions refused). Two Spires no longer pay for one sector (`Spires.heldByOther`).
+
+- **Playable?** Yes, to the Starship: on 2026-11-22 a survival run in a client went from the Mech to all four Starship items on real recipes and real machines (`PROGRESS.md`, "A survival run from the Mech to the Starship"). It was not unbroken: machines were set in place by command, and andesite, dust, the brass parts and redstone were given; finding redstone and mixing brass were never played (`docs/known-issues.md`). On 2026-11-23 the second leg went on from there to Dyson tier 1: one Dyson Swarm Satellite made by hand on the Deployer, Spout and Press, and launched from a Launch Controller run by one Solar Tracker Mk II (`PROGRESS.md`, "A survival run from the Starship to the first Dyson launch"); the Motor, the Circuit, graphite and dust were given. The third leg built that belt line: one belt turns a Micro-Alloy Sheet into a launched satellite in 86 seconds, and the 51st went up through it, for tier 2 (`PROGRESS.md`, playtest-belt-line). Legs four to ten (playtest-truss2, -truss-line, -after-lattice, -receiver, -earthfall, -return, -first-green): a first truss on the single rigs, the line re-tooled for trusses to tier 3 (44 of 50 by command), Coolant piped and the shell closed (1,987 of 2,000 by command), a Quantum Receiver made on that line, Earth reached and left again, and a sector restored. Before it, the survival run check of 2026-11-21 traced the path on paper and saw the first hour in a client.
+
+**The rule dropped as a duplicate, as it stood:**
+
+- **Every new block or item with state or actions gets a CC: Tweaked peripheral** in the same PR (`docs/design/ships-and-stations.md`, the `new-block` skill).
+
+## mods-in-repo: the guard and solo mods are in the repository, with an installer both machines run (2026-11-28)
+The owner's answer of 2026-11-28: the T14 does not start a stretch until it has guard 0.2.0 and solo 0.2.0, and installing them is the first thing it does when it next starts. The mods lived only in `~/.claude/mods` on the Omen and went to the T14 as patches by message; a rule a mod enforces is only as good as the copy each machine has.
+
+- `tools/claude-mods/reclaimer-guard` (0.4.0) and `tools/claude-mods/solo` (0.3.0): the mods' own files, as installed on the Omen today. What changed in them on 2026-11-27 and 28:
+  - **reclaimer-guard:** refuses a push to main however it is spelled (a delete, `--all`, a bare push from main) and names a forced one; refuses an Edit, a Write, a shell redirect, `tee` or `sed -i` into the primary checkout and a git command that changes it (a handoff, `.claude/solo-questions.md` and a fast-forward to `origin/main` pass); guards the trial branch `guard-trial` as it does main; and every ten minutes asks `tools/ci_due.py --status`, telling the session once when a full CI becomes due and once when it becomes overdue. **It refuses any HTTP call that writes to the forge** (the owner, 2026-11-28, until the agents push as a user of their own): code reaches the forge by git alone, so a `curl`, `wget`, HTTPie or Python call there with POST, PUT, PATCH or DELETE, or a body, can only change its settings, which are the owner's: branch protection, the repository's settings, collaborators, SSH keys, tokens, hooks. A script run by path and a heredoc fed to an interpreter are read too; reading the settings (a plain GET) passes, as does git. This is wider than the five things the owner named: every writing call to the forge is refused, since none is needed. 29 tests.
+  - **solo:** "go on tonight" during a stretch or in the message that starts one, or `/solo tonight`, makes 4 hours of away-work follow that stretch, once; `/solo tonight off` cancels. **A stretch does not start while `tools/install-mods.sh --check` fails** (the owner, 2026-11-28: enforced, not only written down): `/solo 8h` answers with what is behind, and the owner's "go autonomous for ..." starts nothing and has Claude say so. A project without the script is not checked. 25 tests.
+- **Two limits on changing the mods (the owner, 2026-11-28; `CLAUDE.md`, workflow rule 11; agents go on maintaining them).**
+  - *A change that removes or weakens a refusal waits for the owner's Keep.* Made mechanical: each mod lists its refusals as data in `tests/refusals.ts` (59 for the guard: every rule it enforces, several spellings each, 18 of them the forge's settings; 3 for solo's install check), one test of the mod holds every entry, and `tools/mods_refusals.py` fails `tools/verify.sh` when an entry of main is taken out or changed, the test that holds the list is changed, or the list is gone, unless `tools/claude-mods/approved-weakenings.md` names the owner's row. A new rule adds entries and needs nothing. `tools/verify.sh` also runs the mods' own tests now when a mod changes.
+  - *Every merge that touches `tools/claude-mods/` gets a "decided alone, yours to undo" row.* `tools/ship.sh` stops such a branch whose note has no `Mods row: ID` line.
+  - What the check cannot do: it reads no page, so a row's id in `approved-weakenings.md` is taken on trust, and a rule could be weakened in the mod's code while its listed refusals still pass (the list holds 62 cases, not every input). The row on every mods merge is what puts such a change in front of the owner.
+- `tools/install-mods.sh` copies a mod whose version here is newer than the installed one, and `--check` exits 1 if any is behind or missing. `HANDOFF.md` keeps one sentence, for the T14's first start only: its old mods cannot refuse anything, so it installs and restarts by that line, which goes once it has.
+- `docs/machine.md` holds the five steps of the swap to a Forgejo user of the agents' own, which the owner will do (row `n1128c-forge-agent-user`, open until then).
+- The forge protects `main` and `guard-trial` since 2026-11-28 (ordinary pushes pass; a delete is refused, seen on `guard-trial`).
+- Tests: `tools/test_mods_refusals.py` (six), a case in `tools/test_ship.sh` for the row, `tools/test_install_mods.sh` (missing, installed, an older copy replaced with its stale files, the engine's types kept, a newer copy left alone); `tools/verify.sh` runs it when the installer or a mod changes. Docs: `docs/debug-commands.md`.
+
+Faults caught: 7 of 7 (the forge rule switched off: the guard's list test said "forge-branch-protection-create: NOT REFUSED"; a changed refusal let through, a changed test block let through, and an unapproved weakening let through: `tools/test_mods_refusals.py` failed each time; one guard rule switched off: the guard's list test said "build-in-the-primary: NOT REFUSED"; the solo mod's check ignored: its test failed; the installer's version check turned round, so a fresh install read as behind: "FAIL after the install the check still fails").
+
+Not seen on the T14: it was not running. Its first session reads the rule in `HANDOFF.md`.
+
+The forge refusing a forced push was seen by the owner on `guard-trial` ("branch guard-trial is protected from force push"), and `main`'s rule reads the same as `guard-trial`'s in every setting (this Forgejo has no separate force-push setting: a branch with a rule is refused a forced push and a delete).
+
+Known issues: none.
+
+Mods row: n1128b-da-mods-in-repo
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
