@@ -19582,6 +19582,66 @@ A correction to `ki-far-screens-multi` (ee119a3e9), made minutes after it: its n
 
 Known issues: none new.
 
+## ci-reset-8b041b77f: the full CI is green on 8b041b77f, the first run in a shuffled order (2026-11-27)
+- The full CI ran on `main` at 8b041b77f on the Omen, straight after `far-screens-multi-place`: green in 1,197 s, with the main suite in the batch order of seed 574626712 in both lanes (925 and 924 tests) and all 58 restart tests. The script was `ci-shuffled-order`'s, run before it merged, to see it whole once.
+- `tools/ci_reset.py --seed 574626712` wrote the run into `HANDOFF.md` and `docs/testing.md`'s record; the count of game-code merges is 0.
+- Docs only.
+
+Known issues: none.
+
+## ci-shuffled-order: the full CI runs its main suite in a new shuffled batch order each run (2026-11-27)
+The owner's go of 2026-11-27, after the audit and the shuffle tool's first runs (seed 6 found `far-screens-multi-place`): "run the main suite in one shuffled order on every full CI run", in place of the fixed order, so the run is no longer.
+
+- `tools/ci-local.sh` picks a seed each run (`VR_CI_SEED=N` for a given one), prints it as the second line of its output with the command for that order again, passes `-PgametestShuffle` to the main suite (whole, or every lane with the same seed) and writes "batch order seed N" into `build/ci-last.txt`. The Aeronautics suite and a branch's own checks keep the fixed order.
+- A red main suite prints what to do: the same order again, then the fixed order (`tools/gametest.sh --chunk-saves [--lane N/M] [--shuffle SEED] main`).
+- `tools/ci_reset.py --seed N ...` puts the seed into `HANDOFF.md`'s last-run line and the record in `docs/testing.md`.
+- **The rule for a red shuffled run** (the owner's, in `docs/testing.md`, "A red run in a shuffled order", `CLAUDE.md` rule 8 and the `gametest` skill): a real failure, never run again until green; replay with the seed, then the fixed order; failing only shuffled, an order-dependence bug that goes into `docs/known-issues.md` with the seed and the command.
+- Tests: `test_ci_reset.py` (the seed in both records; a seed that is no number refused). `ci-local.sh` itself has no test of its own: it was seen in two real runs. **The red path**, on a throwaway branch with one main-suite test red on purpose (deleted after, with its temporary CI worktree; one lane, `--no-restart`): the second line named seed 44090220, the run was red with `gametests` failed, `build/ci-last.txt` read "batch order seed 44090220; failed: gametests", and both commands were printed; run by hand, the same-order command failed on that test with the same `VR_SHUFFLE` line as the CI's log, and the fixed-order command failed with no such line. The `--lane N/M` form of the two commands was not run. **The green path**, a whole run on `main` at 8b041b77f (the Omen, two lanes): seed 574626712 on the second line and in each lane's log, green in 1,197 s (the last fixed-order run took 1,183 s), `build/ci-last.txt` "green on 8b041b77f in 1197 s, from 2026-11-27 19:08, batch order seed 574626712".
+
+Faults caught: 1 of 1 (the seed left out of what `ci_reset.py` writes: "'on the Omen, 1190 s: batch order seed 481516; the run owed after greenhouse). When it runs' not found in" `HANDOFF.md`).
+
+Known issues: none new. A commit from before `74e215d03` has no `-PgametestShuffle` and runs in the fixed order though the output says shuffled.
+
+## decide-and-log-trial: tools and wording choices are decided alone and logged, for one week (2026-11-27)
+The owner's go of 2026-11-27 on the audit's F2 (84% and 90% of those rows were answered as recommended, and both kinds are easy to undo), as a trial to 2026-12-04 on both machines.
+
+- `HANDOFF.md`, the owner's standing rules: "Decide and log, a one-week trial". Tools, tests and debug aids, and wording, hints and screen layout, are decided alone with a one-line reason and logged with "Keep" and "Undo it" boxes; untouched is kept. Numbers and balance stay questions during the trial, as does every other kind.
+- The `decision-page` skill: how a logged row is written (the section "Decided alone, yours to undo", an id with `-da-`, two options only), and the count owed at the trial's end.
+- Docs only: no code, no test.
+
+Known issues: none.
+
+## far-screens-multi-place: a machine placed straight after a use that failed still joins the far screens list (2026-11-27)
+The bug the shuffle tool's first runs found (`close-1127`, `ki-far-screens-multi`), fixed at the owner's word before the full CI starts running a shuffled order.
+
+- **The bug:** NeoForge records every block change made during an item's use and tells them with the placing only when the use succeeds. Changes recorded in a use that did not succeed stay in the level's list and are told in front of the next placing by anyone, which then comes as one multi-block event whose `getPlacedBlock()` and `getPos()` are the stale first block. `FarScreenPlaces.onPlaced` read only those, so a Fabricator placed straight after such a use got no row, and could not be opened from afar until it was opened once by hand.
+- **The fix:** a multi-block placing is read block by block (`getReplacedBlockSnapshots`), and a block joins when it is in this level and stands there now as a `#void_reclaimer:far_screens` machine. A stale change (void air, stone; or one in another level or at a place not loaded) and a block of the placing that is no machine are passed over. A single placing is read as before.
+- **Test:** `FarScreensGameTests.aMachinePlacedAfterAUseThatLeftAChangeBehindStillJoins` (batch `far_screens_stale_place`, spot 179_300): it leaves a change behind itself, the way a failed use does (a block change made while the level is recording, never told), then places a Fabricator by hand and reads the list: the machine has its row with its kind, the stale place has none. It needs no other test before it, so it holds in the fixed order.
+- **Shuffled runs:** `tools/gametest.sh --shuffle 6 main`, the order that showed the bug, passed three runs in a row, and seeds 11 and 12 once each, all 1,849 tests every time. After those five, one check was added (a snapshot in another level, or at a place that is not loaded, is passed over before its block is read, so a stale change at a far ship's plot loads no chunk), and seed 6 passed a fourth time on that code, with the 12 far-screens tests in the fixed order.
+- Docs: `docs/design/plans.md` (far screens, step 1); the entry in `docs/known-issues.md` is gone, and a shorter line stays for what is still not known: which use leaves the change behind. The owner kept that line and put finding the use on `HANDOFF.md`'s Next list: if it is one of our own items, it is fixed as its own bug.
+- `HANDOFF.md` was 17,475 characters with the Next-list line, over `ContextSizeTest`'s 17,000: the "Built" line of 2026-11-22 and 23 moved word for word to `docs/history/handoff-built-2026-11-22-to-23.md`, as the older ones did. The file's "Built in the last two stretches" now holds one line, of 2026-11-24.
+
+Faults caught: 1 of 1 (the reading of a multi-block event switched off: "a machine placed after a use that left a change behind did not join: FarScreens[rows=[], unread=[]]").
+
+Not seen in a client: the list a player sees is the same list the test reads; the stale change cannot be made by hand on purpose until its source is known.
+
+Known issues: the use that leaves a block change behind without succeeding is not found (the line in `docs/known-issues.md`).
+
+## run-log: every check of a verify and a full CI leaves a line in a shared run log (2026-11-27)
+The owner's go of 2026-11-27 on the audit's proposed patch: the audit had to dig run times, failing tests and flaky suites out of session logs, and the next one should not.
+
+- `tools/run_log.py`: `append` writes one JSON line (time, commit, branch, machine, tool, suite, seed, seconds, result, the tests that failed, read from the check's log) to `void-reclaimer-runs.jsonl` in the common git directory, shared by every worktree and tracked by none; `read` prints runs and failures by suite with median and 90th-percentile seconds, the tests that failed most, and the flaky suites (failed and passed on one commit). Appending never fails a run.
+- `tools/verify.sh` and `tools/ci-local.sh` write a line for each check and one for the whole run.
+- **The seed (the owner's ask):** a full CI's main-suite lines (`gametests`, or each lane's) and its `all` line carry the batch-order seed that `ci-local.sh` picked and saved (`ci-shuffled-order`); its other steps, which are not shuffled, carry none.
+- Tests: `tools/test_run_log.py` (three; `verify.sh` runs it when the tool changes). Docs: `docs/debug-commands.md` (a row), `docs/testing.md` ("The run log").
+- The file starts empty: the full CI of 8b041b77f ran before this and is not in it. Each machine keeps its own file; the T14's lines are not seen here.
+
+Faults caught: 1 of 1 (the seed left out of the line: "AssertionError: Lists differ: ['574626712', None] != [None, None]").
+
+Not seen in a whole full CI: `ci-local.sh`'s own `step` and `run_log` were run against a scratch log (the seed on `gametests` and `gametests-lane1`, none on `aeronautics`, a failed step written as fail); the next full CI is the first whole run, and its lines should be read then (`python3 tools/run_log.py read --tool ci`).
+
+Known issues: none.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
