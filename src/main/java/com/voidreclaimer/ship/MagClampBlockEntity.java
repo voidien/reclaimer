@@ -280,8 +280,8 @@ public class MagClampBlockEntity extends BlockEntity {
             Vec3 point = own.logicalPose().transformPosition(local);
             ServerSubLevel other = solidShipAt(server, own, point);
             if (other != null) {
-                if (MagClampPull.heldAboard(server, own, other.getUniqueId())) {
-                    // Another clamp of this ship holds it already: there is nothing to pull it in by.
+                if (MagClampPull.heldAboard(server, own, other.getUniqueId()) || MagClampPull.heldAboard(server, other, own.getUniqueId())) {
+                    // A clamp of this ship holds it already, or one of its own holds this ship: there is nothing to pull it in by.
                     return set(Status.NOTHING_THERE);
                 }
                 if (stalled(own, other)) {
