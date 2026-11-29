@@ -29,13 +29,18 @@ public final class BlackHoleLook {
     /** The disk's tilt from the hole's level plane, so a viewer level with the hole still sees its face a little. */
     private static final float TILT = (float) Math.toRadians(4);
 
+    /** The far plane of the frame being drawn, for {@link FarSize#squeeze}. Render thread only. */
+    private static float far = Float.MAX_VALUE;
+
     private BlackHoleLook() {}
 
     /**
-     * Draws one black hole: its middle {@code c} from the camera and its shadow's radius {@code r}, both as drawn (nearer and smaller for
-     * one far off), the camera's {@code left} and {@code up}, at {@code time} seconds of game time. Its own batches end here.
+     * Draws one black hole: its middle {@code c} from the camera and its shadow's radius {@code r}, the camera's {@code left} and
+     * {@code up}, at {@code time} seconds of game time, each point past two render distances pulled in toward {@code far}, the far plane
+     * ({@link FarSize#depth}). Nothing of it writes depth: far pieces, then the shadow, then the near pieces. Its own batches end here.
      */
-    static void draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, double time) {
+    static void draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, double time, float far) {
+        BlackHoleLook.far = far;
         Vector3f view = new Vector3f(c).normalize();
         // The disk's plane: level, tilted a little about x.
         Vector3f diskU = new Vector3f(1, 0, 0);
@@ -54,9 +59,9 @@ public final class BlackHoleLook {
         disk(glow, pose, c, r, diskU, diskV, view, time, false);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
         // The shadow, which hides the far half.
-        VertexConsumer dark = buffers.getBuffer(RenderType.debugQuads());
+        VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
         billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, 0f, 0f, 0f, 1f);
-        buffers.endBatch(RenderType.debugQuads());
+        buffers.endBatch(BlackHoleRenderTypes.SHADOW);
         // In front of it: the photon ring and the disk's near half.
         glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
         billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.9f);
@@ -147,6 +152,8 @@ public final class BlackHoleLook {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f offset, float[] colour, float alpha) {
-        out.addVertex(pose, c.x + offset.x, c.y + offset.y, c.z + offset.z).setColor(colour[0], colour[1], colour[2], Mth.clamp(alpha, 0f, 1f));
+        float x = c.x + offset.x, y = c.y + offset.y, z = c.z + offset.z;
+        float k = (float) FarSize.squeeze(Math.sqrt(x * x + y * y + z * z), far);
+        out.addVertex(pose, x * k, y * k, z * k).setColor(colour[0], colour[1], colour[2], Mth.clamp(alpha, 0f, 1f));
     }
 }

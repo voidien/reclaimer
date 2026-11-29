@@ -25,6 +25,27 @@ public final class FarSize {
         return real >= floor ? 1.0 : Math.max(dimmest, real / floor);
     }
 
+    /**
+     * How far from the camera a point {@code distance} out is drawn (black holes Phase 4, depth compression): where it is out to half of
+     * {@code far}, the projection's far plane (four render distances, so two render distances: past every loaded chunk), then pulled in
+     * smoothly, at the same slope where it starts, toward 0.95 of {@code far}, never past it. Moved along its own line from the camera, a
+     * point stays on its true pixel, and an edge between two such points stays the line between the same pixels; the world within two
+     * render distances meets it at its true depth.
+     */
+    public static double depth(double distance, double far) {
+        double from = far * 0.5;
+        if (distance <= from) {
+            return distance;
+        }
+        double room = far * 0.95 - from;
+        return from + room * (1.0 - Math.exp(-(distance - from) / room));
+    }
+
+    /** What to scale a point {@code distance} from the camera by to draw it at its {@link #depth}: 1 where it is drawn where it is. */
+    public static double squeeze(double distance, double far) {
+        return distance <= 1e-6 ? 1.0 : depth(distance, far) / distance;
+    }
+
     /** From 1 to 0 over the last {@code over} share of {@code sight}: 1 well inside it, 0 at it and past it, and 0 for a sight of 0. */
     public static double fade(double distance, double sight, double over) {
         if (sight <= 0 || distance >= sight) {

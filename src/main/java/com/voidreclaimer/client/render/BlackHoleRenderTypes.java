@@ -23,6 +23,20 @@ public final class BlackHoleRenderTypes extends RenderType {
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false));
 
+    /**
+     * The black of a shadow: see-through by its alpha (a far disc fading in), both faces, drawn over the world by depth and, as every
+     * layer of a black hole, writing none, so each is drawn in the painter's order (far pieces, shadow, near pieces) and a point pulled
+     * in toward the far plane ({@link FarSize#depth}) never hides the world.
+     */
+    public static final RenderType SHADOW = create("void_reclaimer_black_hole_shadow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
+            1536, false, false, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
     private BlackHoleRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
                                  Runnable setup, Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);
