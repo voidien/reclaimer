@@ -178,8 +178,9 @@ final class KeepOut {
     /**
      * Where the labels of one layer's marks go: for each of {@code dots} (a mark's centre, {@code {x, y}}, in the layer's order, nearest
      * first) whose entry in {@code widths} is over 0, the label's {@code {x, y}}, and null for a mark with no label. A label is centred
-     * on its mark and kept on a screen {@code screenWidth} wide, goes over or under it as {@link #labelOver} says, and keeps clear of
-     * every dot, of {@code pieces} and of {@code labels}, to which each placed label is added.
+     * on its mark and kept on a screen {@code screenWidth} wide, goes over or under it as {@link #labelOver} says, unless the other side
+     * of its mark keeps it two lines nearer at least, and keeps clear of every dot, of {@code pieces} and of {@code labels}, to which each
+     * placed label is added.
      */
     static int[][] labels(List<int[]> dots, int[] widths, int screenWidth, int screenHeight, List<int[]> labels, List<int[]> pieces, int line, int height) {
         int[][] out = new int[dots.size()][];
@@ -192,8 +193,17 @@ final class KeepOut {
             int[] dot = dots.get(i);
             int x = Math.max(2, Math.min(dot[0] - w / 2, screenWidth - w - 2));
             boolean over = labelOver(dot[0], dot[1], screenHeight, w / 2 + DOT, placed);
+            int start = dot[1] + (over ? -LABEL_ABOVE : LABEL_BELOW);
+            int y = label(x, start, w, over, labels, dots, pieces, line, height);
+            // In a crowd the way it was sent can stack it far from its mark (GATE four lines up, L188): the other side of its mark, when
+            // that is two lines nearer at least, keeps it by its mark. A line's step is ordinary stacking and keeps the way it was sent.
+            int otherStart = dot[1] + (over ? LABEL_BELOW : -LABEL_ABOVE);
+            int other = label(x, otherStart, w, !over, labels, dots, pieces, line, height);
+            if (Math.abs(other - otherStart) + 2 * line <= Math.abs(y - start)) {
+                y = other;
+                over = !over;
+            }
             placed.add(new int[] {dot[0], dot[1], over ? 1 : 0});
-            int y = label(x, dot[1] + (over ? -LABEL_ABOVE : LABEL_BELOW), w, over, labels, dots, pieces, line, height);
             labels.add(new int[] {x, y, w});
             out[i] = new int[] {x, y};
         }
