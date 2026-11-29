@@ -264,8 +264,21 @@ public final class Holds {
     }
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
-        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded,
-                hold.exactUp, hold.boots, hold.spin, hold.yaw);
+        UUID deck = deckOf(hold);
+        Vec3 feet = deck != null ? hold.deckPose.transformPositionInverse(hold.feet) : hold.feet;
+        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, feet, hold.velocity, hold.grounded,
+                hold.exactUp, hold.boots, hold.spin, hold.yaw, deck);
+    }
+
+    /**
+     * The deck a body held to the world's blocks stands on, with its pose noted when its feet were last set ({@link #noteDeck}, or a deck
+     * claim the server took, {@link #rideClaimedDeck}), or null: such a body's feet cross the network in that deck's coordinates, and each
+     * side places them by its own copy of the deck's pose (the owner's answer {@code n1129b-held-deck-coords}). A client draws a fast ship
+     * several ticks behind the server, so feet in the world would be that far off the deck it draws.
+     */
+    @Nullable
+    static UUID deckOf(Hold hold) {
+        return isWorld(hold.ship) && hold.deck != null && hold.deckPose != null ? hold.deck : null;
     }
 
     /**
@@ -330,6 +343,13 @@ public final class Holds {
         }
         Pose3dc pose = pose(level, payload.ship());
         boolean sameFrame = hold != null && hold.ship.equals(payload.ship()) && hold.up == payload.up();
+        // Feet on a deck are in its coordinates: placed by this side's own copy of its pose (deckOf). A deck not here yet leaves the body
+        // where this side has it.
+        SubLevel deckShip = payload.deck() == null ? null : ship(level, payload.deck());
+        Pose3dc deckPose = deckShip == null || deckShip.isRemoved() ? null : deckShip.logicalPose();
+        boolean placed = payload.deck() == null || deckPose != null;
+        Vec3 feet = payload.deck() == null ? payload.feet() : deckPose != null ? deckPose.transformPosition(payload.feet())
+                : hold != null && sameFrame ? hold.feet : entity.position();
         if (own && pose == null && !payload.markOnly()) {
             // Its ship hasn't reached this client (a login): the client's own tick drops the hold for want of a pose, and the server won't say
             // again, so the word waits here for the ship ({@link #retryPending}).
@@ -348,7 +368,7 @@ public final class Holds {
         }
         if (!sameFrame) {
             Hold before = hold;
-            hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            hold = new Hold(payload.ship(), payload.up(), payload.pull(), feet);
             keepLook(before, hold);
             hold.yaw = payload.yaw();
             hold.writtenSpeed = entity.getDeltaMovement();
@@ -369,10 +389,22 @@ public final class Holds {
         hold.spin = payload.spin();
         hold.pull = payload.pull();
         hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
-        hold.feet = payload.feet();
+        hold.yaw = payload.yaw();
+        if (!placed) {
+            return;
+        }
+        hold.feet = feet;
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
-        hold.yaw = payload.yaw();
+        if (deckPose != null) {
+            // Its ride goes on from this side's copy of the deck now (rideDeck).
+            hold.deck = payload.deck();
+            if (hold.deckPose == null) {
+                hold.deckPose = new dev.ryanhcode.sable.companion.math.Pose3d(deckPose);
+            } else {
+                hold.deckPose.set(deckPose);
+            }
+        }
     }
 
     /**
@@ -1669,8 +1701,11 @@ public final class Holds {
         noteDeck(player, hold, true);
         place(player, pose, hold, true);
         if (player.level().isClientSide()) {
+            // On a deck, held to the world's blocks: the feet in the deck's coordinates, by this client's copy of its pose (deckOf).
+            UUID deck = deckOf(hold);
+            Vec3 feet = deck != null ? hold.deckPose.transformPositionInverse(hold.feet) : hold.feet;
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity, hold.sweptUp));
+                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, feet, hold.velocity, hold.sweptUp, deck));
         }
     }
 
@@ -1917,11 +1952,35 @@ public final class Holds {
             correct(player, hold);
             return;
         }
-        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up() || payload.deck() != null && !isWorld(hold.ship)) {
             // A move still on its way from the frame the body just left: refused before its up can touch the new hold's box, which
-            // starts at the server's own exact up, as the client's new hold does.
+            // starts at the server's own exact up, as the client's new hold does. Only a hold to the world's blocks claims on a deck.
             correct(player, hold);
             return;
+        }
+        Vec3 claimedFeet = payload.feet();
+        if (isWorld(hold.ship)) {
+            if (payload.deck() == null) {
+                // Off any deck its client stands on: the server's note of one goes, so its word is in the world's coordinates again.
+                hold.deck = null;
+                hold.deckPose = null;
+            } else {
+                SubLevel deck = ship(player.level(), payload.deck());
+                if (deck == null || deck.isRemoved()) {
+                    // A deck the server doesn't have (gone, or not loaded here): the claim can't be placed, and the word goes in the world's.
+                    hold.deck = null;
+                    hold.deckPose = null;
+                    correct(player, hold);
+                    return;
+                }
+                Pose3dc deckNow = deck.logicalPose();
+                rideClaimedDeck(player, hold, payload.deck(), deckNow);
+                claimedFeet = deckNow.transformPosition(payload.feet());
+                if (!Double.isFinite(claimedFeet.lengthSqr())) {
+                    correct(player, hold);
+                    return;
+                }
+            }
         }
         // For debug held: how far its client's claimed up is from the server's exact up, taken or not (the reviewer's count).
         hold.noteClaimedUp(payload.sweptUp());
@@ -1934,7 +1993,7 @@ public final class Holds {
         }
         // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
         pushFromWorld(player, hold, parked ? hold.upVector() : boxUp(hold));
-        Vec3 claimed = payload.feet().subtract(hold.feet);
+        Vec3 claimed = claimedFeet.subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
         hold.banked = Math.min(MOST_BANKED, hold.banked + MOST_MOVE * Math.max(0L, tick - hold.bankedTick));
@@ -1964,8 +2023,38 @@ public final class Holds {
         fallAndStep(player, hold, moved, stoodBefore);
         place(player, pose, hold, false);
         hold.moves++;
-        if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
+        if (hold.feet.distanceTo(claimedFeet) > CORRECT_OVER) {
             correct(player, hold);
+        }
+    }
+
+    /**
+     * Before a held player's claim in its deck's coordinates is measured ({@link #acceptMove}): the server's feet for it are carried as
+     * the server's own copy of that deck moved since the last claim on it, swept among the world's blocks only, as its client's ride carried
+     * it before its move ({@link #rideDeck}). So the claim measures its own walk over the deck, and the deck its client draws several ticks
+     * behind is no part of it (the owner's answer {@code n1129b-held-deck-coords}). A carry further than {@link #mostCarry} is a ship that
+     * jumped and is not taken; one whose last claim was on no deck, or on another, is measured from where the server has it. The deck and
+     * its pose now are noted for the next claim, and for the server's word back ({@link #deckOf}).
+     */
+    private static void rideClaimedDeck(net.minecraft.server.level.ServerPlayer player, Hold hold, UUID deck, Pose3dc now) {
+        hold.deckCarry = Vec3.ZERO;
+        if (deck.equals(hold.deck) && hold.deckPose != null) {
+            Vec3 carry = DeckRide.deckMoved(hold.deckPose, now, hold.feet);
+            if (Double.isFinite(carry.lengthSqr()) && carry.lengthSqr() > 0.0 && carry.length() <= mostCarry(player)) {
+                List<BodyBoxes.Box> big = bigBody(player, hold);
+                Vec3 up = big != null ? hold.upVector() : boxUp(hold);
+                List<BodyBoxes.Box> body = boxes(player, hold, up);
+                AABB reach = bounds(body).expandTowards(carry).inflate(0.1);
+                TurnedSweep.Swept carried = TurnedSweep.sweep(up, body, parts(player.level(), reach), List.of(), carry, 0.0, null, false);
+                hold.feet = hold.feet.add(carried.move());
+                hold.deckCarry = carried.move();
+            }
+        }
+        hold.deck = deck;
+        if (hold.deckPose == null) {
+            hold.deckPose = new dev.ryanhcode.sable.companion.math.Pose3d(now);
+        } else {
+            hold.deckPose.set(now);
         }
     }
 

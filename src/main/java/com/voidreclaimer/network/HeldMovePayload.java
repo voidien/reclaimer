@@ -21,11 +21,21 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * <p>{@code sweptUp} is the up the client's box stood along for this move, in the ship's coordinates ({@code Hold.sweptUp}); null where
  * it has none yet. Off its face's axis the server turns its own box to it, not to the up it worked out at its own last tick, when it is
  * near enough that one ({@link com.voidreclaimer.space.hold.HoldRule#claimedUp}): moves that come bunched then turn as the client's did.
+ *
+ * <p>{@code deck}: a player held to the world's blocks that stands on a ship's deck claims its {@code feet} in that deck's own
+ * coordinates, and the server places them by its own copy of the deck's pose (the owner's answer {@code n1129b-held-deck-coords}): its
+ * client rides a copy of the deck drawn several ticks behind the server's, and feet in the world would carry that lag. Null for any
+ * other: {@code feet} are in the frame's coordinates.
  */
-public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity, @Nullable Vec3 sweptUp) implements CustomPacketPayload {
+public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity, @Nullable Vec3 sweptUp, @Nullable UUID deck) implements CustomPacketPayload {
     /** A move with no swept up: the server turns its box to its own exact up. */
     public HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity) {
-        this(ship, up, feet, velocity, null);
+        this(ship, up, feet, velocity, null, null);
+    }
+
+    /** A move in its frame's coordinates, on no deck. */
+    public HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity, @Nullable Vec3 sweptUp) {
+        this(ship, up, feet, velocity, sweptUp, null);
     }
 
     public static final Type<HeldMovePayload> TYPE = new Type<>(VoidReclaimer.id("held_move"));
@@ -41,6 +51,10 @@ public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity,
         if (payload.sweptUp != null) {
             buf.writeVec3(payload.sweptUp);
         }
+        buf.writeBoolean(payload.deck != null);
+        if (payload.deck != null) {
+            buf.writeUUID(payload.deck);
+        }
     }
 
     private static HeldMovePayload read(FriendlyByteBuf buf) {
@@ -48,7 +62,8 @@ public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity,
         Direction up = Direction.from3DDataValue(buf.readByte());
         Vec3 feet = buf.readVec3();
         Vec3 velocity = buf.readVec3();
-        return new HeldMovePayload(ship, up, feet, velocity, buf.readBoolean() ? buf.readVec3() : null);
+        Vec3 sweptUp = buf.readBoolean() ? buf.readVec3() : null;
+        return new HeldMovePayload(ship, up, feet, velocity, sweptUp, buf.readBoolean() ? buf.readUUID() : null);
     }
 
     @Override

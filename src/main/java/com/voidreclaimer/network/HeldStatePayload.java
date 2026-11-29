@@ -3,6 +3,7 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import java.util.UUID;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,9 +20,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Mag Boots, or its ship's spin. A word with {@code markOnly} changes those two and the pull alone, sent when they change in a frame that stays: the
  * receiver's own player keeps its place and speed. {@code yaw} is a big body's yaw in its frame ({@code Hold.yaw}), NaN for any other: a
  * NaN is not sent.
+ *
+ * <p>{@code deck}: a body held to the world's blocks that stands on a ship's deck ({@code Hold.deck}) has its {@code feet} in that deck's
+ * own coordinates, and the receiver places it by its own copy of the deck's pose, as a ship-frame hold is (the owner's answer
+ * {@code n1129b-held-deck-coords}): a client draws a fast ship several ticks behind the server, so feet in the world would put the body that
+ * far off the deck it draws. Null for any other: {@code feet} are in the frame's coordinates.
  */
 public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded,
-        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly, float yaw) implements CustomPacketPayload {
+        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly, float yaw, @Nullable UUID deck) implements CustomPacketPayload {
     public static final Type<HeldStatePayload> TYPE = new Type<>(VoidReclaimer.id("held_state"));
     private static final UUID NONE = new UUID(0L, 0L);
 
@@ -32,24 +38,31 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
 
     /** A held body was let go; {@code lift} if it is lifted clear of the ship first, which a hand-off to another frame is not. */
     public static HeldStatePayload letGo(int entity, boolean lift) {
-        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false, Vec3.ZERO, lift, false, false, false, Float.NaN);
+        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false, Vec3.ZERO, lift, false, false, false, Float.NaN, null);
     }
 
     /** A held body's frame. */
     public static HeldStatePayload held(int entity, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, Vec3 exactUp,
             boolean boots, boolean spin, float yaw) {
-        return new HeldStatePayload(entity, true, ship, up, pull, feet, velocity, grounded, exactUp, false, boots, spin, false, yaw);
+        return held(entity, ship, up, pull, feet, velocity, grounded, exactUp, boots, spin, yaw, null);
+    }
+
+    /** A held body's frame; with a {@code deck}, its {@code feet} are in that deck's coordinates. */
+    public static HeldStatePayload held(int entity, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, Vec3 exactUp,
+            boolean boots, boolean spin, float yaw, @Nullable UUID deck) {
+        return new HeldStatePayload(entity, true, ship, up, pull, feet, velocity, grounded, exactUp, false, boots, spin, false, yaw, deck);
     }
 
     /** This word, changing only what holds the body ({@code boots}, {@code spin}). */
     public HeldStatePayload onlyMark() {
-        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true, yaw);
+        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true, yaw, deck);
     }
 
     private static final int BOOTS = 1;
     private static final int SPIN = 2;
     private static final int MARK_ONLY = 4;
     private static final int BIG = 8;
+    private static final int DECK = 16;
 
     private static void write(FriendlyByteBuf buf, HeldStatePayload payload) {
         buf.writeVarInt(payload.entity);
@@ -65,9 +78,12 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
             buf.writeBoolean(payload.grounded);
             buf.writeVec3(payload.exactUp);
             buf.writeByte((payload.boots ? BOOTS : 0) | (payload.spin ? SPIN : 0) | (payload.markOnly ? MARK_ONLY : 0)
-                    | (Float.isNaN(payload.yaw) ? 0 : BIG));
+                    | (Float.isNaN(payload.yaw) ? 0 : BIG) | (payload.deck != null ? DECK : 0));
             if (!Float.isNaN(payload.yaw)) {
                 buf.writeFloat(payload.yaw);
+            }
+            if (payload.deck != null) {
+                buf.writeUUID(payload.deck);
             }
         }
     }
@@ -85,8 +101,9 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
         boolean grounded = buf.readBoolean();
         Vec3 exactUp = buf.readVec3();
         int marks = buf.readByte();
-        HeldStatePayload whole = held(entity, ship, up, pull, feet, velocity, grounded, exactUp, (marks & BOOTS) != 0, (marks & SPIN) != 0,
-                (marks & BIG) != 0 ? buf.readFloat() : Float.NaN);
+        float yaw = (marks & BIG) != 0 ? buf.readFloat() : Float.NaN;
+        HeldStatePayload whole = held(entity, ship, up, pull, feet, velocity, grounded, exactUp, (marks & BOOTS) != 0, (marks & SPIN) != 0, yaw,
+                (marks & DECK) != 0 ? buf.readUUID() : null);
         return (marks & MARK_ONLY) != 0 ? whole.onlyMark() : whole;
     }
 

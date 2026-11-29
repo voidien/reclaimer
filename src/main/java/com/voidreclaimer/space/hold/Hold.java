@@ -154,6 +154,12 @@ public final class Hold {
      */
     UUID deck;
     dev.ryanhcode.sable.companion.math.Pose3d deckPose;
+
+    /** The deck it stood on after its last move, held to the world's blocks, or null ({@link #deck}): for tests and readouts. */
+    @javax.annotation.Nullable
+    public UUID deck() {
+        return deck;
+    }
     /** How far its deck carried it in its last tick, in blocks: a body that leaves the deck into the air keeps it ({@link #inherited}). */
     Vec3 deckCarry = Vec3.ZERO;
     /**

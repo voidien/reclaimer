@@ -933,6 +933,135 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * A player held to the world's blocks that stands on a ship's deck claims its feet in the deck's coordinates (the owner's answer
+     * {@code n1129b-held-deck-coords}): a test player on a deck flying at 60 blocks a second claims, each tick, the same spot on it, as a
+     * client standing still does whatever its copy of the deck lags. The server places each claim by its own deck, carries its feet by its
+     * own deck first, and takes every one: no move is sent back, and the player stands on its spot. Feet in the world (before) would have
+     * carried the client's lag; and without the server's own carry each claim would have dragged the body across the deck, into the post
+     * behind its spot, and been sent back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayerOnADeckClaimsItsFeetInTheDecksCoordinates(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(503_000, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(),
+                    (level, top) -> level.setBlock(top, Blocks.IRON_BLOCK.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                Vec3 spot = deck.local(2.0, 0.0, 0.0);
+                Vec3 world = deck.world(spot);
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                java.util.UUID id = deck.ship().getUniqueId();
+                Runnable tidy = () -> {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                // Its client's claim: standing still on its spot, in the deck's coordinates; no server walk, as for a real player.
+                Runnable claim = () -> {
+                    Hold hold = Holds.of(player);
+                    if (hold != null) {
+                        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, spot, Vec3.ZERO, null, id));
+                    }
+                };
+                eachTick(helper, claim, 3, () -> {
+                    int before = Holds.of(player) == null ? -1 : Holds.of(player).corrections;
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(60.0, 0.0, 0.0));
+                    Vec3 deckFrom = deck.world(spot);
+                    eachTick(helper, claim, 6, () -> {
+                        Hold hold = Holds.of(player);
+                        Vec3 onDeck = deck.ship().logicalPose().transformPositionInverse(player.position());
+                        String facts = String.format(Locale.ROOT, "held %s, standing %s, on deck %s, %.3f from its spot, moves sent back %d, the deck flew %.1f",
+                                hold != null, hold != null && hold.grounded, hold != null ? hold.deck() : null, onDeck.distanceTo(spot),
+                                hold == null ? -1 : hold.corrections - before, deck.world(spot).distanceTo(deckFrom));
+                        tidy.run();
+                        helper.assertTrue(hold != null && hold.grounded && id.equals(hold.deck()), "the player is not standing on the deck: " + facts);
+                        helper.assertTrue(deck.world(spot).distanceTo(deckFrom) > 10.0, "the deck did not fly: " + facts);
+                        helper.assertTrue(hold.corrections == before, "a claim on the deck was sent back: " + facts);
+                        helper.assertTrue(onDeck.distanceTo(spot) < 0.01, "the player is off its spot on the deck: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The server's word on a player held to the world's blocks on a deck is in the deck's coordinates too (the owner's answer
+     * {@code n1129b-held-deck-coords}): a claim too far to take is sent back with the deck and the player's feet on it, and the receiver
+     * places them by its own copy of the deck, wherever that has the deck by then. A claim on a deck the server does not have is sent back
+     * in the world's coordinates, and the server's note of a deck goes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMoveSentBackOnADeckIsInTheDecksCoordinates(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(505_000, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 spot = deck.local(1.0, 0.0, 0.0);
+                Vec3 world = deck.world(spot);
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                java.util.UUID id = deck.ship().getUniqueId();
+                Runnable tidy = () -> {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(player,
+                        com.voidreclaimer.network.HeldStatePayload.TYPE);
+                Runnable still = () -> {
+                    Hold hold = Holds.of(player);
+                    if (hold != null) {
+                        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, spot, Vec3.ZERO, null, id));
+                    }
+                };
+                eachTick(helper, still, 3, () -> {
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(20.0, 0.0, 0.0));
+                    eachTick(helper, still, 3, () -> {
+                        sent.clear();
+                        Hold hold = Holds.of(player);
+                        // Six blocks across the deck in a tick: too far to take.
+                        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, spot.add(0.0, 0.0, 6.0), Vec3.ZERO, null, id));
+                        var word = sent.isEmpty() ? null : (com.voidreclaimer.network.HeldStatePayload) sent.get(sent.size() - 1);
+                        Vec3 wordWorld = hold.feet;
+                        eachTick(helper, () -> {}, 3, () -> {
+                            String facts = "the word " + word + ", its feet in the world then " + wordWorld;
+                            if (word == null || !id.equals(word.deck()) || word.feet().distanceTo(spot) > 0.01) {
+                                tidy.run();
+                                helper.fail("the move sent back is not on the deck at the player's spot: " + facts);
+                                return;
+                            }
+                            // The receiver, three ticks later: its copy of the deck has flown on, and the feet go with it.
+                            Holds.applySync(space, word);
+                            Hold placed = Holds.of(player);
+                            Vec3 there = deck.ship().logicalPose().transformPosition(spot);
+                            String after = facts + "; placed at " + placed.feet + ", the deck's spot now " + there;
+                            if (placed.feet.distanceTo(there) > 1.0e-6 || placed.feet.distanceTo(wordWorld) < 2.0 || !id.equals(placed.deck())) {
+                                tidy.run();
+                                helper.fail("the receiver did not place the feet by its own copy of the deck: " + after);
+                                return;
+                            }
+                            sent.clear();
+                            Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(placed.ship, placed.up, spot, Vec3.ZERO, null, java.util.UUID.randomUUID()));
+                            var lost = sent.isEmpty() ? null : (com.voidreclaimer.network.HeldStatePayload) sent.get(sent.size() - 1);
+                            Hold left = Holds.of(player);
+                            tidy.run();
+                            helper.assertTrue(lost != null && lost.deck() == null && left.deck() == null && lost.feet().distanceTo(left.feet) < 1.0e-9,
+                                    "a claim on a deck the server doesn't have was not sent back in the world's coordinates: " + lost);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** {@code tick} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
     private static void eachTick(GameTestHelper helper, Runnable tick, int ticks, Runnable done) {
         if (ticks <= 0) {

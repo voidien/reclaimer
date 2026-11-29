@@ -50,4 +50,18 @@ class HeldStatePayloadTest {
         assertEquals(HeldStatePayload.letGo(7, true), roundTrip(HeldStatePayload.letGo(7, true)));
         assertEquals(HeldStatePayload.letGo(7, false), roundTrip(HeldStatePayload.letGo(7, false)));
     }
+
+    @Test
+    void aHoldOnADeckCarriesTheDeckItsFeetAreIn() {
+        UUID deck = UUID.fromString("5d1c3e0a-7f26-4b8e-9a51-2c4e8b7f9d30");
+        for (float yaw : new float[] {Float.NaN, 42.5f}) {
+            HeldStatePayload sent = HeldStatePayload.held(9, new UUID(0L, 0L), Direction.UP, 0.08, new Vec3(1.5, 0.0, -2.25), new Vec3(0.0, -0.08, 0.0),
+                    true, new Vec3(0, 1, 0), false, false, yaw, deck);
+            assertEquals(sent, roundTrip(sent), "a whole word, yaw " + yaw);
+            assertEquals(deck, roundTrip(sent).deck());
+            assertEquals(sent.onlyMark(), roundTrip(sent.onlyMark()), "a mark-only word keeps it");
+        }
+        org.junit.jupiter.api.Assertions.assertNull(roundTrip(HeldStatePayload.held(9, deck, Direction.UP, 0.08, Vec3.ZERO, Vec3.ZERO, true,
+                new Vec3(0, 1, 0), false, false, Float.NaN)).deck(), "a word with no deck says none");
+    }
 }
