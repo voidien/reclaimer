@@ -1775,13 +1775,57 @@ public final class Holds {
     }
 
     /**
-     * The world's own blocks near a held body, in its ship's coordinates ({@link #worldParts}); none where its ship isn't loaded. A body
-     * held by a ship's field meets the world as well as its ship (the owner's answer of 2026-11-09).
+     * The blocks near a held body that are not its frame's own, in its frame's coordinates: for a ship's frame the world's
+     * ({@link #worldParts}; none where its ship isn't loaded), as a body held by a ship's field meets the world as well as its ship (the
+     * owner's answer of 2026-11-09); for the world's frame the ships' near it ({@link #shipParts}), so a ship that moves into a body held
+     * to the world's blocks pushes it aside, as it pushes one that isn't held, and a held body walks into a hull as into a wall (the
+     * owner's answer of 2026-11-28, {@code n1128o-ship-meets-walker}).
      */
     private static List<BodyBoxes.Box> worldNear(Entity entity, Hold hold, AABB reach) {
-        // In the world's own frame its blocks are the frame's (parts): counted here as well, each would be met twice.
-        Pose3dc pose = isWorld(hold.ship) ? null : pose(entity.level(), hold.ship);
+        if (isWorld(hold.ship)) {
+            // The world's own blocks are the frame's (parts): counted here as well, each would be met twice.
+            return shipParts(entity.level(), reach);
+        }
+        Pose3dc pose = pose(entity.level(), hold.ship);
         return pose == null ? List.of() : worldParts(entity.level(), pose, reach);
+    }
+
+    /**
+     * The blocks of every ship whose box meets {@code reach}, a box in the world's coordinates, as boxes in the world's coordinates: each
+     * turned by its ship's turn and placed by its pose, as that side has it. A ship's blocks are in its plot, far from where it flies, so
+     * the world's own blocks in {@code reach} are none of them.
+     */
+    static List<BodyBoxes.Box> shipParts(Level level, AABB reach) {
+        List<BodyBoxes.Box> out = List.of();
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(reach))) {
+            if (!(access instanceof SubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            Pose3dc pose = ship.logicalPose();
+            AABB around = null;
+            for (int corner = 0; corner < 8; corner++) {
+                Vec3 at = pose.transformPositionInverse(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
+                        (corner & 4) == 0 ? reach.minZ : reach.maxZ));
+                AABB point = new AABB(at, at);
+                around = around == null ? point : around.minmax(point);
+            }
+            List<AABB> parts = parts(level, around);
+            if (parts.isEmpty()) {
+                continue;
+            }
+            if (out.isEmpty()) {
+                out = new ArrayList<>();
+            }
+            Quaterniond turn = new Quaterniond(pose.orientation());
+            org.joml.Vector3dc scale = pose.scale();
+            for (AABB part : parts) {
+                Vec3 middle = pose.transformPosition(part.getCenter());
+                out.add(new BodyBoxes.Box("", new org.joml.Vector3d(middle.x, middle.y, middle.z), new org.joml.Vector3d(part.getXsize() * scale.x() / 2.0,
+                        part.getYsize() * scale.y() / 2.0, part.getZsize() * scale.z() / 2.0), turn));
+            }
+        }
+        return out;
     }
 
     /**
