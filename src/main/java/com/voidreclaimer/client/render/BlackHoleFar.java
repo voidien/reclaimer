@@ -1,6 +1,5 @@
 package com.voidreclaimer.client.render;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.BlackHoleSightPayload;
@@ -118,32 +117,43 @@ public final class BlackHoleFar {
         }
         Vector3f left = new Vector3f(camera.getLeftVector());
         Vector3f up = new Vector3f(camera.getUpVector());
-        PoseStack poses = event.getPoseStack();
-        Matrix4f pose = poses.last().pose();
+        Matrix4f pose = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        // Every shadow, then every glow: two draw calls in all, however many are in sight.
+        VertexConsumer dark = buffers.getBuffer(RenderType.debugQuads());
         for (BlackHoleSightPayload.Seen hole : holes) {
-            Vec3 toward = hole.centre().subtract(from);
-            double distance = toward.length();
-            float fade = (float) FarSize.fade(distance, hole.sight(), FADES_OVER);
-            if (distance < 1e-3 || fade <= 0f) {
-                continue;
-            }
-            double shown = Math.min(distance, farthest);
-            double scale = shown / distance;
-            Vector3f c = new Vector3f((float) (toward.x * scale), (float) (toward.y * scale), (float) (toward.z * scale));
-            double outer = hole.edge() * GLOW_OUTER;
-            // In edge radii as drawn: the true edge, or the floor's share of it.
-            float unit = (float) (FarSize.share(outer, distance, pixelShare, MIN_PIXELS) * shown / GLOW_OUTER);
-            float bright = fade * (float) FarSize.dimming(outer, distance, pixelShare, MIN_PIXELS, DIMMEST);
-
-            VertexConsumer dark = buffers.getBuffer(RenderType.debugQuads());
-            ring(dark, pose, c, left, up, 0f, unit, 0f, 0f, 0f, fade, 0f, 0f, 0f, fade);
-            buffers.endBatch(RenderType.debugQuads());
-            VertexConsumer glow = buffers.getBuffer(BlackHoleLook.Glow.TYPE);
-            ring(glow, pose, c, left, up, unit, unit * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.95f * bright, 1.0f, 0.78f, 0.5f, 0.8f * bright);
-            ring(glow, pose, c, left, up, unit * RING_OUTER, unit * GLOW_OUTER, 1.0f, 0.62f, 0.3f, 0.55f * bright, 0.55f, 0.16f, 0.04f, 0f);
-            buffers.endBatch(BlackHoleLook.Glow.TYPE);
+            draw(dark, true, hole, from, farthest, pixelShare, pose, left, up);
         }
+        buffers.endBatch(RenderType.debugQuads());
+        VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+        for (BlackHoleSightPayload.Seen hole : holes) {
+            draw(glow, false, hole, from, farthest, pixelShare, pose, left, up);
+        }
+        buffers.endBatch(BlackHoleRenderTypes.GLOW);
+    }
+
+    /** One black hole's black disc ({@code shadow}) or its ring and glow, where and how big it is drawn; nothing past its sight. */
+    private static void draw(VertexConsumer out, boolean shadow, BlackHoleSightPayload.Seen hole, Vec3 from, double farthest, double pixelShare,
+                             Matrix4f pose, Vector3f left, Vector3f up) {
+        Vec3 toward = hole.centre().subtract(from);
+        double distance = toward.length();
+        float fade = (float) FarSize.fade(distance, hole.sight(), FADES_OVER);
+        if (distance < 1e-3 || fade <= 0f) {
+            return;
+        }
+        double shown = Math.min(distance, farthest);
+        double scale = shown / distance;
+        Vector3f c = new Vector3f((float) (toward.x * scale), (float) (toward.y * scale), (float) (toward.z * scale));
+        double outer = hole.edge() * GLOW_OUTER;
+        // In edge radii as drawn: the true edge, or the floor's share of it.
+        float unit = (float) (FarSize.share(outer, distance, pixelShare, MIN_PIXELS) * shown / GLOW_OUTER);
+        if (shadow) {
+            ring(out, pose, c, left, up, 0f, unit, 0f, 0f, 0f, fade, 0f, 0f, 0f, fade);
+            return;
+        }
+        float bright = fade * (float) FarSize.dimming(outer, distance, pixelShare, MIN_PIXELS, DIMMEST);
+        ring(out, pose, c, left, up, unit, unit * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.95f * bright, 1.0f, 0.78f, 0.5f, 0.8f * bright);
+        ring(out, pose, c, left, up, unit * RING_OUTER, unit * GLOW_OUTER, 1.0f, 0.62f, 0.3f, 0.55f * bright, 0.55f, 0.16f, 0.04f, 0f);
     }
 
     /** A flat ring facing the camera (a disc, from 0), its colour going from the inner one to the outer. */

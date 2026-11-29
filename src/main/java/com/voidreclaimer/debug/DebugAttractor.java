@@ -30,7 +30,7 @@ import org.joml.Vector3d;
  * A test black hole for trying orbits before the real ones are built (the owner's ask of 2026-11-08; the real ones come after
  * Station Anchor A2, `docs/design/plans.md`). One point in a level that pulls ships, as a step of the ship layer, with the strength the
  * planned black holes will have for its edge radius ({@link OrbitMath}), drawn on clients with the Interstellar look
- * ({@code client/render/BlackHoleLook}). It pulls ships only: no bodies, no edge, no danger. Kept with the level until cleared, so an
+ * ({@code client/render/DebugBlackHole}, drawn by {@code BlackHoleLook}). It pulls ships only: no bodies, no edge, no danger. Kept with the level until cleared, so an
  * orbit survives a restart. Set by {@code debug attractor} and the orbit scene.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
