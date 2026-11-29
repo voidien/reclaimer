@@ -212,15 +212,19 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /**
      * What the goggles say of a Helm: who sits in it, the vessel it stands on and the station holding that vessel, and how many thrusters
-     * it can fire. The client only hears them from the server, in the block's update tag.
+     * it can fire, and where the vessel stands round the black hole whose pull reaches it ({@code standing} empty when none does, or
+     * before its first look; else {@code none}, {@code orbit} or {@code held}, {@code distance} blocks from its middle, in {@code band},
+     * an {@link com.voidreclaimer.space.OrbitRules.Band} in lower case; black holes Phase 5). The client only hears them from the server,
+     * in the block's update tag.
      */
-    record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters, boolean parked, int script) {
+    record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters, boolean parked, int script,
+            String standing, int distance, String band) {
         /**
          * {@code script}: no script, a script at the Helm that flies, the hold after a script's loss, or a script at the Helm that waits
          * because a pilot sits or a clamp holds the vessel (n1116z-ap-goggles-waits).
          */
         static final int NO_SCRIPT = 0, SCRIPT = 1, SCRIPT_LOST = 2, SCRIPT_WAITS = 3;
-        static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT);
+        static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT, "", 0, "");
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -232,12 +236,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             tag.putInt("thrusters", thrusters);
             tag.putBoolean("parked", parked);
             tag.putInt("script", script);
+            tag.putString("standing", standing);
+            tag.putInt("hole_distance", distance);
+            tag.putString("band", band);
             return tag;
         }
 
         static Goggles read(CompoundTag tag) {
             return new Goggles(tag.getString("pilot"), tag.getBoolean("on_ship"), tag.getString("vessel"), tag.getBoolean("docked"),
-                    tag.getString("docked_to"), tag.getInt("thrusters"), tag.getBoolean("parked"), tag.getInt("script"));
+                    tag.getString("docked_to"), tag.getInt("thrusters"), tag.getBoolean("parked"), tag.getInt("script"), tag.getString("standing"),
+                    tag.getInt("hole_distance"), tag.getString("band"));
         }
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
@@ -260,6 +268,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                     say(lines, net.minecraft.ChatFormatting.AQUA, "helm.docked_unnamed");
                 } else {
                     say(lines, net.minecraft.ChatFormatting.AQUA, "helm.docked", dockedTo);
+                }
+            }
+            if (!standing.isEmpty()) {
+                net.minecraft.network.chat.Component where = net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.helm.band." + band);
+                switch (standing) {
+                    case "orbit" -> say(lines, net.minecraft.ChatFormatting.AQUA, "helm.orbit", distance, where);
+                    case "held" -> say(lines, net.minecraft.ChatFormatting.AQUA, "helm.held", distance, where);
+                    default -> say(lines, net.minecraft.ChatFormatting.GOLD, "helm.not_in_orbit", distance, where);
                 }
             }
             if (thrusters > 0) {
@@ -1479,8 +1495,26 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return seen;
         }
         Player pilot = pilot();
-        return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters, parked,
-                state.script() != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : state.holdsAfterLoss() ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT);
+        ServerSubLevel ship = Ships.shipAt(server, worldPosition);
+        String standing = "";
+        int distance = 0;
+        String band = "";
+        java.util.Optional<com.voidreclaimer.api.blackhole.VesselStanding> now = ship == null ? java.util.Optional.empty()
+                : com.voidreclaimer.api.blackhole.VesselStanding.of(server, ship.getUniqueId());
+        if (now.isPresent()) {
+            Vector3d middle = new Vector3d(ship.logicalPose().position());
+            com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHolePull.nearest(server, middle.x, middle.z);
+            if (hole != null) {
+                double out = new Vec3(middle.x, middle.y, middle.z).distanceTo(hole.centre());
+                standing = now.get().standing().name().toLowerCase(java.util.Locale.ROOT);
+                distance = (int) Math.round(out);
+                band = com.voidreclaimer.space.OrbitRules.band(out, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach()).name()
+                        .toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+        return new Goggles(pilot == null ? "" : pilot.getName().getString(), ship != null, vessel, docked, dockedTo, thrusters, parked,
+                state.script() != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : state.holdsAfterLoss() ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT,
+                standing, distance, band);
     }
 
     @Override
