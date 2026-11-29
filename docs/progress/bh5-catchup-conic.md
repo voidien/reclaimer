@@ -12,8 +12,13 @@
   - going straight out at escape speed, by the parabola's sqrt(2r^3/9GM);
   - falling from rest, by the free-fall time.
   
-  Each event time, advanced to with `OrbitMath.advance`, lands at its distance going the right way, and at its closest pass. A hyperbola going out never comes back, and a circle has no events. RESULTS_LINE
-- **Fault checks (`tools/fault.py`):** FAULTS_LINE
+  Each event time, advanced to with `OrbitMath.advance`, lands at its distance going the right way, and at its closest pass. A hyperbola going out never comes back, and a circle has no events. `OrbitPathTest` 6 of 6. Either end of [rp, ra] within a share of 1e-12 of the orbit's size is that end: rounding puts a computed closest pass a hair off the true one, and at the farthest pass the distance is flat, so bisection alone missed half a lap by a hundred millionth.
+- **Fault checks (`tools/fault.py`):** 5 of 5 caught, each by a readable failure:
+  - the time measured from now, not from the closest pass;
+  - the time since the closest pass always counted as past;
+  - the next closest pass of an ellipse going out dropped;
+  - the farthest pass snap dropped;
+  - the circle guard dropped.
 
 ## Decisions pending (for the owner)
 - None for this piece. The wake's own questions are rows `n1129k-wake-*`.
