@@ -53,11 +53,11 @@ public final class BlackHoleReadout {
             out.append(" (held at the floor, true ").append(hundredths(real)).append(" px)");
         }
         if (fade < 1) {
-            out.append(", fading in ").append(hundredths(fade));
+            out.append(", fading in ").append(part(fade));
         }
         double bright = fade * FarSize.dimming(outer, distance, pixelShare, BlackHoleFar.MIN_PIXELS, BlackHoleFar.DIMMEST);
         if (bright < fade) {
-            out.append(", brightness ").append(hundredths(bright));
+            out.append(", brightness ").append(part(bright));
         }
         return out.toString();
     }
@@ -75,12 +75,12 @@ public final class BlackHoleReadout {
 
     /** After a black hole's detail: how much of the full look it shows, crossing over from the far disc; nothing for none. */
     public static String weight(double weight) {
-        return weight <= 0 ? "" : weight >= 1 ? ", the full look" : ", the full look at " + hundredths(weight);
+        return weight <= 0 ? "" : weight >= 1 ? ", the full look" : ", the full look at " + part(weight);
     }
 
     /** After that: how far it has faded in since it came to the sight list, under 1 (after a jump or a teleport); nothing once in. */
     public static String coming(double share) {
-        return share >= 1 ? "" : ", coming in " + hundredths(share);
+        return share >= 1 ? "" : ", coming in " + part(share);
     }
 
     /** The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail, motes and cost. */
@@ -105,6 +105,11 @@ public final class BlackHoleReadout {
 
     private static String tenths(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /** A share known to lie between 0 and 1, never shown as either: one a hair under 1 reads "0.99", not "1.00". */
+    static String part(double value) {
+        return hundredths(Math.min(0.99, Math.max(0.01, value)));
     }
 
     private static String hundredths(double value) {
