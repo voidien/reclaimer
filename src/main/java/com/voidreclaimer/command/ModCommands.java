@@ -177,6 +177,20 @@ public final class ModCommands {
         return rows.size();
     }
 
+    /** The effects no mod can read that the player's bodies keep as saved (debug/UnreadEffectsReadout). Returns how many lines. */
+    private static int unreadEffects(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.UnreadEffectsReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
+    /** Everything seen that keeps the tether anchor at {@code pos}, in the source's level, as its recall point (debug/TetherWho). Returns how many lines. */
+    private static int tetherWho(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
+        java.util.List<String> lines = com.voidreclaimer.debug.TetherWho.lines(source.getServer(), net.minecraft.core.GlobalPos.of(source.getLevel().dimension(), pos));
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Each frame the player's body is docked into, as the link state keeps it (debug/DocksReadout). Returns how many docks. */
     private static int linkDocks(CommandSourceStack source, ServerPlayer player) {
         java.util.List<com.voidreclaimer.link.LinkState.Dock> docks = com.voidreclaimer.link.Links.state(player).docks();
@@ -386,6 +400,14 @@ public final class ModCommands {
         java.util.List<String> lines = com.voidreclaimer.compat.cc.ListeningComputers.debugLines(source.getLevel(), at);
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return lines.size();
+    }
+
+    /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
+    private static int heldLetGo(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
+        for (net.minecraft.world.entity.Entity entity : targets) {
+            com.voidreclaimer.space.hold.Holds.letGoLines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
+        return targets.size();
     }
 
     /** {@code debug helm at <pos>}: the same for a Helm named by where it stands, so one a computer flies, with nobody in its chair, can be read. */
@@ -1214,6 +1236,10 @@ public final class ModCommands {
                                                 }))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.literal("letgo")
+                                        .executes(ctx -> heldLetGo(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .executes(ctx -> heldLetGo(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
                                 .then(Commands.literal("waiting")
                                         .executes(ctx -> {
                                             com.voidreclaimer.space.hold.HoldReadout.waiting(ctx.getSource().getLevel())
@@ -1349,6 +1375,15 @@ public final class ModCommands {
                                                 .executes(ctx -> com.voidreclaimer.debug.BlocksReadout.command(ctx.getSource(),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "from"),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "to"))))))
+                        .then(Commands.literal("unreadable")
+                                .then(Commands.literal("hand")
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("effects")
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.block(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
@@ -1443,6 +1478,11 @@ public final class ModCommands {
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
                                         .executes(ctx -> chunks(ctx.getSource(), net.minecraft.commands.arguments.coordinates.ColumnPosArgument.getColumnPos(ctx, "where").toChunkPos())))))
+                .then(Commands.literal("tether")
+                        .then(Commands.literal("who")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> tetherWho(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))))
                 .then(Commands.literal("link")
                         .then(Commands.literal("census")
                                 .then(Commands.argument("player", EntityArgument.player())

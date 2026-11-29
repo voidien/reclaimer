@@ -218,4 +218,42 @@ public final class CCSalvageTurtleGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A turtle passes by a Relic Locker that keeps a stack it can't read, as the Salvage Tool does: taken apart, what it keeps would be lost
+     * with no item to carry it. The dig says why and changes nothing (the owner's answer of 2026-11-28, {@code n1128q-ingredient-carrying}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
+    public static void aTurtleNeverTakesApartALockerThatKeepsWhatItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(476_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
+            helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");
+            ITurtleAccess turtle;
+            try {
+                turtle = CCTurtleGameTests.turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(salvage));
+            turtle.setFuelLevel(5 * Config.SALVAGE_TURTLE_FUEL.get());
+            BlockPos locker = pos.north();
+            DustTankBlockEntity tank = tank(level, pos.south());
+            level.setBlock(locker, ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 3);
+            level.getBlockEntity(locker).loadCustomOnly(KeptItemsGameTests.plainSaved(level.registryAccess()), level.registryAccess());
+            int fuel = turtle.getFuelLevel();
+            refusedWith(helper, "It keeps items no mod can read", use(turtle, TurtleVerb.DIG, Direction.NORTH), "a locker keeping a gone mod's item");
+            helper.assertTrue(level.getBlockState(locker).is(ModBlocks.RELIC_LOCKER.get()) && turtle.getFuelLevel() == fuel && tank.held().total() == 0f,
+                    "a refused dig changed the locker, the fuel or the tank");
+            ((net.minecraft.world.Container) level.getBlockEntity(locker)).clearContent();
+            level.removeBlock(locker, false);
+            level.removeBlock(pos.south(), false);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4.0))
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
 }

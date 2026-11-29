@@ -137,6 +137,8 @@ jobs:
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart
           - aKeptItemThatCantBeReadOutlivesARestart
+          - aBrokenAnchorsFreedClipsOutliveARestart
+          - anEffectItCantReadOutlivesACrash
           - aGhostOutlivesARestart
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash

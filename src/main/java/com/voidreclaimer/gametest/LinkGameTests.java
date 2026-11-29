@@ -262,6 +262,67 @@ public final class LinkGameTests {
         swapBodies(helper, 73_000.5, BuiltinBodies.DRONE, BuiltinBodies.SHIP);
     }
 
+    /**
+     * An effect no mod can read now (a gone mod's) rides with its body as a shell keeps it: put on, it waits on the player as saved, the
+     * body's next snapshot takes it along, and a body put on without one leaves none behind (the owner's answer of 2026-11-28,
+     * {@code n1128p-snapshot-unread-effects}).
+     */
+    @GameTest(template = "empty")
+    public static void anEffectNoModCanReadRidesWithItsBody(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 72_800.5, 80, 0.5);
+        BodyHost shell = null;
+        try {
+            player.removeAllEffects();
+            BodySnapshot plain = BodySnapshot.take(player);
+            CompoundTag gone = goneEffect();
+            ListTag effects = new ListTag();
+            effects.add(new MobEffectInstance(MobEffects.LUCK, 1200).save());
+            effects.add(gone.copy());
+            new BodySnapshot(plain.body(), plain.energy(), plain.tether(), plain.items(), plain.selected(), plain.health(), effects).applyTo(player);
+            helper.assertTrue(player.getActiveEffects().size() == 1 && player.hasEffect(MobEffects.LUCK), "the effects put on: " + player.getActiveEffects());
+            helper.assertTrue(List.of(gone).equals(player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS)),
+                    "the player keeps as saved " + player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS));
+            BodySnapshot taken = BodySnapshot.take(player);
+            helper.assertTrue(taken.effects().size() == 2 && taken.effects().contains(gone), "the body's next snapshot holds " + taken.effects());
+            shell = BodyHost.spawn(player.serverLevel(), new Vec3(72_800.5, 80, 8.5), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            taken.applyTo(shell);
+            helper.assertTrue(BodySnapshot.of(shell).effects().contains(gone), "the shell lost it: " + BodySnapshot.of(shell).effects());
+            plain.applyTo(player);
+            helper.assertTrue(player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS) == null && player.getActiveEffects().isEmpty()
+                    && BodySnapshot.take(player).effects().isEmpty(), "a body put on without one keeps " + BodySnapshot.take(player).effects());
+            BodySnapshot.of(shell).applyTo(player);
+            helper.assertTrue(List.of(gone).equals(player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS)),
+                    "back from the shell, the player keeps " + player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS));
+            CompoundTag other = goneEffect("gone_mod:other");
+            ListTag otherEffects = new ListTag();
+            otherEffects.add(other.copy());
+            new BodySnapshot(plain.body(), plain.energy(), plain.tether(), plain.items(), plain.selected(), plain.health(), otherEffects).applyTo(player);
+            helper.assertTrue(List.of(other).equals(player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS)),
+                    "a body put on with another one keeps " + player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS));
+            helper.succeed();
+        } finally {
+            if (shell != null) {
+                shell.discard();
+            }
+            player.removeData(ModAttachments.UNREAD_EFFECTS);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** An effect as the game saves it, of a mod that is gone. */
+    static CompoundTag goneEffect() {
+        return goneEffect("gone_mod:glow");
+    }
+
+    /** An effect as the game saves it, of the gone mod's effect {@code id}. */
+    static CompoundTag goneEffect(String id) {
+        CompoundTag effect = new CompoundTag();
+        effect.putString("id", id);
+        effect.putByte("amplifier", (byte) 1);
+        effect.putInt("duration", 1200);
+        return effect;
+    }
+
     /** What a link will do: the two bodies change places, then change back. Nothing changes, and nothing appears or vanishes. */
     private static void swapBodies(GameTestHelper helper, double x, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> shellBody,
                                    net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> playerBody) {

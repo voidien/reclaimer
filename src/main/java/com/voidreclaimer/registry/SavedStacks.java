@@ -205,7 +205,7 @@ public final class SavedStacks {
 
     /**
      * Whether {@code stack} carries stacks its block kept and could not read: such an item is never used up as a plain one of its kind, by
-     * a print that places the block without the item's components ({@code nanite/SchematicPrint}), or what it carries would be lost.
+     * a print that places the block without the item's components ({@link #paysAsPlain}), or what it carries would be lost.
      */
     public static boolean carriesUnread(ItemStack stack) {
         return stack.has(ModDataComponents.KEPT_UNREAD.get());
@@ -221,6 +221,42 @@ public final class SavedStacks {
         @SuppressWarnings("deprecation")
         CompoundTag tag = carried.getUnsafe();
         return tag.getAllKeys().stream().mapToInt(key -> tag.getList(key, Tag.TAG_COMPOUND).size()).sum();
+    }
+
+    /**
+     * The only components an item may carry and still be used up as a plain one: a name, lore and an anvil's cost, which no block keeps.
+     * In a class of its own, so this one loads without the game's registries (the unit tests of its other helpers run without them).
+     */
+    private static final class Plain {
+        static final java.util.Set<net.minecraft.core.component.DataComponentType<?>> TYPES = java.util.Set.of(
+                net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.core.component.DataComponents.LORE,
+                net.minecraft.core.component.DataComponents.REPAIR_COST);
+    }
+
+    /**
+     * Whether {@code stack} may be used up as a plain one of its item, by a print that places its block without the item's components (a
+     * nanite schematic print, the Swarm's refill, the Blueprint Printer): only when it carries nothing but a name, lore or an anvil's
+     * cost. Anything else may be contents the placed block would not get, so is never paid away: an Electrolyzer's or Greenhouse's tanks,
+     * a Dust Tank's dust, a container's slots, a block's saved data, what its block could not read ({@link #carriesUnread}), or a component
+     * of another mod's (the owner's answers of 2026-11-28, {@code n1128q-pays-as-plain} and {@code n1128q-print-keeps-components}).
+     */
+    public static boolean paysAsPlain(ItemStack stack) {
+        for (var entry : stack.getComponentsPatch().entrySet()) {
+            if (!Plain.TYPES.contains(entry.getKey())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code stack} pays for {@code one} of a Create item requirement, as every print asks it: Create's own match (by item alone,
+     * or by item and components for a strict one), and for a plain match an item that {@link #paysAsPlain}. A use that only wears the item
+     * (shears, say) takes no components away, so wears any that match.
+     */
+    public static boolean pays(com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement one, ItemStack stack) {
+        return one.matches(stack) && (one.usage == com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType.DAMAGE
+                || one instanceof com.simibubi.create.content.schematics.requirement.ItemRequirement.StrictNbtStackRequirement || paysAsPlain(stack));
     }
 
     /** Writes {@code slots} as {@link ContainerHelper#saveAllItems} does, then {@code kept} after them, as saved. */

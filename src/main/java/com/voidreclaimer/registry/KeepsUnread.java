@@ -22,6 +22,15 @@ public interface KeepsUnread {
     List<KeptList> keptLists();
 
     /**
+     * Whether {@code blockEntity} keeps any stack it can't read: such a block is never taken apart for its dust, which would leave no item
+     * to carry them (the Salvage Tool, the Salvage Turtle); it breaks as any block and drops itself carrying them (the owner's answer of
+     * 2026-11-28, {@code n1128q-ingredient-carrying}).
+     */
+    static boolean keepsAny(@javax.annotation.Nullable Object blockEntity) {
+        return blockEntity instanceof KeepsUnread keeps && keeps.keptLists().stream().anyMatch(list -> !list.kept().get().isEmpty());
+    }
+
+    /**
      * One list it keeps: the key it is saved and carried under, where the stack is in an entry (the entry itself, or a part of it), and
      * the block's own field, read and set. {@code keep} is called only as {@link SavedStacks#keepCarried} sets the block down, and only
      * where the block's own call allows it: the Blueprint Printer calls it only while it holds and keeps no schematic, so its {@code keep}

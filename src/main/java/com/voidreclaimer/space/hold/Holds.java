@@ -393,7 +393,16 @@ public final class Holds {
             }
             // A tick of the frame's pull along its down, as the server adds: a body at rest stays on its deck, a falling one goes on falling.
             Vec3 down = moveUp(hold).scale(-hold.pull);
+            boolean world = isWorld(hold.ship);
+            if (world) {
+                // One on a ship's deck rides the client's copy of it, as the server has it ride the server's (the reviewer's finding: else it
+                // stood still between corrections and jumped at each).
+                rideDeck(entity, hold, false);
+            }
             hold.velocity = sweep(entity, hold, hold.velocity.add(down), 0.0, true);
+            if (world) {
+                noteDeck(entity, hold, false);
+            }
             place(entity, pose, hold, false);
         }
     }
@@ -453,7 +462,7 @@ public final class Holds {
         // A player with its thrusters off drifts on at that speed (its own part capped at a walk) instead of drag stopping it. Not one
         // going over to another frame, parked in another's place or teleported: it isn't leaving a deck.
         if (liftClear) {
-            Drift.start(entity, hold.ship);
+            Drift.start(entity, hold.ship, !isWorld(hold.ship) ? null : hold.deck != null ? hold.deckCarry : hold.inherited);
         } else {
             Drift.stop(entity);
         }
@@ -481,20 +490,75 @@ public final class Holds {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
         List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP));
-        boolean big = boxes.size() > 1;
+        Lift found = lift(boxes, blocks, up, boxes.size() > 1);
+        if (found.clear() && found.lift() + found.gap() > 0.0) {
+            Vec3 at = entity.position().add(up.scale(found.lift() + found.gap()));
+            entity.setPos(at.x, at.y, at.z);
+        }
+    }
+
+    /** How far a let-go lifts a body along its frame's up ({@link #lift}): to clear the ship's blocks, the gap on top, and whether it cleared them. */
+    public record Lift(double lift, double gap, boolean clear) {}
+
+    /**
+     * The lift {@link #liftClear} gives {@code boxes} among {@code blocks}, along {@code up}, a step at a time up to {@link #MOST_LIFT}, and
+     * the real gap on top where there is room: given after a lift, and to a big body ({@code big}) even with none. Not clear within
+     * {@link #MOST_LIFT}: none at all, as before.
+     */
+    static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big) {
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
             if (!meets(moved(boxes, up.scale(lift)), blocks)) {
-                if (lift > 0.0 || big) {
-                    // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
-                    double gap = meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? 0.0 : LIFT_GAP;
-                    if (lift + gap > 0.0) {
-                        Vec3 at = entity.position().add(up.scale(lift + gap));
-                        entity.setPos(at.x, at.y, at.z);
-                    }
-                }
-                return;
+                // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
+                double gap = (lift > 0.0 || big) && !meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? LIFT_GAP : 0.0;
+                return new Lift(lift, gap, true);
             }
         }
+        return new Lift(0.0, 0.0, false);
+    }
+
+    /** The lift letting {@code entity} go now would give it, by every box it will have ({@link #letGoBoxes}); null when not held. Read only. */
+    @Nullable
+    public static Lift letGo(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
+        List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
+        return lift(boxes, shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP)), up, boxes.size() > 1);
+    }
+
+    /**
+     * For {@code debug held letgo}, read only: what letting {@code entity} go now would do. The lift its real box alone would ask for, its
+     * own boxes alone (a parked big body's), and both, which is what a let-go goes by, each with the gap it would get; moves nothing.
+     */
+    public static List<String> letGoLines(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        String name = entity.getName().getString();
+        if (pose == null) {
+            return List.of(name + ": not held, or its frame is not loaded: a let-go lifts nothing");
+        }
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
+        List<com.voidreclaimer.body.BodyBoxes.Box> all = letGoBoxes(entity, hold);
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, all, up.scale(MOST_LIFT + LIFT_GAP));
+        boolean big = all.size() > 1;
+        List<String> lines = new ArrayList<>();
+        lines.add(String.format(java.util.Locale.ROOT, "%s, let go now: up (%.3f, %.3f, %.3f), its real box %.2f by %.2f%s, %d of the ship's blocks near",
+                name, up.x, up.y, up.z, entity.getBbWidth(), entity.getBbHeight(), big ? " and " + (all.size() - 1) + " boxes of its own" : "", blocks.size()));
+        lines.add(liftLine("its real box", lift(all.subList(all.size() - 1, all.size()), blocks, up, false)));
+        if (big) {
+            lines.add(liftLine("its own boxes", lift(all.subList(0, all.size() - 1), blocks, up, true)));
+            lines.add(liftLine("both, as a let-go goes", lift(all, blocks, up, true)));
+        }
+        return lines;
+    }
+
+    private static String liftLine(String which, Lift lift) {
+        return lift.clear()
+                ? String.format(java.util.Locale.ROOT, "  %s: lift %.3f, gap %.3f, so %.3f along up", which, lift.lift(), lift.gap(), lift.lift() + lift.gap())
+                : String.format(java.util.Locale.ROOT, "  %s: not clear within %.2f, so not lifted", which, MOST_LIFT);
     }
 
     /**
@@ -1418,6 +1482,7 @@ public final class Holds {
             }
             return;
         }
+        rideDeck(entity, hold, true);
         Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         Vec3 normal = up.scale(velocity.dot(up));
@@ -1433,6 +1498,7 @@ public final class Holds {
         hold.velocity = sweep(entity, hold, velocity, entity.maxUpStep(), true);
         Vec3 moved = hold.feet.subtract(feetBefore);
         fallAndStep(entity, hold, moved, stoodBefore);
+        noteDeck(entity, hold, true);
         place(entity, pose, hold, true);
         if (!entity.level().isClientSide()) {
             turnWithFrame(entity, pose, hold);
@@ -1486,6 +1552,7 @@ public final class Holds {
             hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
                     hold.forward);
         }
+        rideDeck(player, hold, true);
         // A parked big body doesn't walk or climb: it falls to its deck and rides.
         boolean parked = bigBody(player, hold) != null;
         Vec3 wish = parked ? Vec3.ZERO : HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
@@ -1500,6 +1567,7 @@ public final class Holds {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
             hold.moves++;
         }
+        noteDeck(player, hold, true);
         place(player, pose, hold, true);
         if (player.level().isClientSide()) {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
@@ -1789,7 +1857,11 @@ public final class Holds {
             double down = Math.min(-hold.velocity.dot(fieldUp(hold)) - hold.pull, Math.max(0.0, -claimed.dot(fieldUp(hold))) + hold.pull);
             hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5)) : 0.0;
         }
-        fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
+        Vec3 moved = hold.feet.subtract(feetBefore);
+        if (!hold.grounded && isWorld(hold.ship)) {
+            moved = moved.add(fieldUp(hold).scale(deckSink(player, hold, moved)));
+        }
+        fallAndStep(player, hold, moved, stoodBefore);
         place(player, pose, hold, false);
         hold.moves++;
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
@@ -1877,35 +1949,205 @@ public final class Holds {
      * The blocks of every ship whose box meets {@code reach}, a box in the world's coordinates, as boxes in the world's coordinates: each
      * turned by its ship's turn and placed by its pose, as that side has it ({@link com.voidreclaimer.body.BoxCollision#onShip(Pose3dc,
      * AABB)}, as a body that isn't held meets them). A ship's blocks are in its plot, far from where it flies, so the world's own blocks
-     * in {@code reach} are none of them. They are still: a world-held body on a deck does not ride it (a known issue).
+     * in {@code reach} are none of them. They are given no speed: a world-held body standing on one rides it by {@link #rideDeck} instead.
      */
     static List<BodyBoxes.Box> shipParts(Level level, AABB reach) {
         List<BodyBoxes.Box> out = List.of();
-        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
-                new dev.ryanhcode.sable.companion.math.BoundingBox3d(reach))) {
-            if (!(access instanceof SubLevel ship) || ship.isRemoved()) {
-                continue;
-            }
-            Pose3dc pose = ship.logicalPose();
-            AABB around = null;
-            for (int corner = 0; corner < 8; corner++) {
-                Vec3 at = pose.transformPositionInverse(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
-                        (corner & 4) == 0 ? reach.minZ : reach.maxZ));
-                AABB point = new AABB(at, at);
-                around = around == null ? point : around.minmax(point);
-            }
-            List<AABB> parts = parts(level, around);
+        for (SubLevel ship : shipsNear(level, reach)) {
+            List<BodyBoxes.Box> parts = shipParts(level, ship, reach);
             if (parts.isEmpty()) {
                 continue;
             }
             if (out.isEmpty()) {
                 out = new ArrayList<>();
             }
-            for (AABB part : parts) {
-                out.add(com.voidreclaimer.body.BoxCollision.onShip(pose, part));
+            out.addAll(parts);
+        }
+        return out;
+    }
+
+    /** The ships whose box meets {@code reach}, a box in the world's coordinates, but those Sable has removed. */
+    private static List<SubLevel> shipsNear(Level level, AABB reach) {
+        List<SubLevel> out = new ArrayList<>();
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(reach))) {
+            if (access instanceof SubLevel ship && !ship.isRemoved()) {
+                out.add(ship);
             }
         }
         return out;
+    }
+
+    /** {@link #shipParts(Level, AABB)} of one {@code ship}: its blocks in {@code reach}, as boxes in the world's coordinates. */
+    private static List<BodyBoxes.Box> shipParts(Level level, SubLevel ship, AABB reach) {
+        Pose3dc pose = ship.logicalPose();
+        AABB around = null;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = pose.transformPositionInverse(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
+                    (corner & 4) == 0 ? reach.minZ : reach.maxZ));
+            AABB point = new AABB(at, at);
+            around = around == null ? point : around.minmax(point);
+        }
+        List<AABB> parts = parts(level, around);
+        if (parts.isEmpty()) {
+            return List.of();
+        }
+        List<BodyBoxes.Box> out = new ArrayList<>(parts.size());
+        for (AABB part : parts) {
+            out.add(com.voidreclaimer.body.BoxCollision.onShip(pose, part));
+        }
+        return out;
+    }
+
+    /**
+     * A body held to the world's blocks that stood on a ship's deck after its last move rides it (the owner's answer of 2026-11-28,
+     * {@code n1128f-world-hold-on-deck}): before its own move it is carried as the deck's point under its feet moved since, by the ship's
+     * pose then and now, so a deck that slides, turns, rises or sinks takes it along. The carry is swept among the world's own blocks only:
+     * a world wall stops it, and the deck it rides never does. A carry of more than {@link #mostCarry} is a ship that jumped, not one that
+     * flew, and is not taken. One that came onto the deck in its last tick has this first carry taken off its speed, which from here on is
+     * its speed over the deck, as friction on the deck makes it (the reviewer's finding: else it slid on ahead by its old speed). One off
+     * the deck in the air is carried by the speed it kept ({@link Hold#inherited}) instead, among the world's blocks and the ships': what a
+     * wall stops of it is gone. Called at the start of a held body's tick, on the side that moves it: a player's and a mob it rides is
+     * carried by its own client's copy of the deck's pose (known issue {@code held-rides-deck}). {@code own} false is a client's copy of a
+     * body the server moves ({@link #placeOnClient}): it rides the deck, and its speed is left as the server last gave it.
+     */
+    private static void rideDeck(Entity entity, Hold hold, boolean own) {
+        boolean riding = hold.deck != null && hold.grounded && isWorld(hold.ship);
+        boolean arrived = hold.deckArrived;
+        hold.deckArrived = false;
+        Vec3 carry = Vec3.ZERO;
+        if (riding) {
+            SubLevel ship = ship(entity.level(), hold.deck);
+            if (ship != null && !ship.isRemoved()) {
+                carry = ship.logicalPose().transformPosition(hold.deckPose.transformPositionInverse(hold.feet)).subtract(hold.feet);
+            }
+        } else if (own && isWorld(hold.ship)) {
+            carry = hold.inherited;
+        }
+        if (!Double.isFinite(carry.lengthSqr()) || carry.length() > mostCarry(entity)) {
+            carry = Vec3.ZERO;
+        }
+        if (riding && arrived && own) {
+            hold.velocity = hold.velocity.subtract(carry);
+        }
+        hold.deckCarry = Vec3.ZERO;
+        if (carry.lengthSqr() == 0.0) {
+            hold.inherited = Vec3.ZERO;
+            return;
+        }
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        Vec3 up = big != null ? hold.upVector() : boxUp(hold);
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        AABB reach = bounds(body).expandTowards(carry).inflate(0.1);
+        TurnedSweep.Swept carried = TurnedSweep.sweep(up, body, parts(entity.level(), reach), riding ? List.of() : shipParts(entity.level(), reach), carry,
+                0.0, null, false);
+        hold.feet = hold.feet.add(carried.move());
+        // The carry kept as speed on leaving the deck is what the world's blocks let it move: one a world wall stopped is none.
+        if (riding) {
+            hold.deckCarry = carried.move();
+        } else {
+            hold.inherited = carried.move();
+        }
+    }
+
+    /**
+     * The longest carry a deck gives: twice what a ship at the speed limit flies in a tick (a spinning hull's rim goes faster than its
+     * middle), or {@link #MOST_MOVE} if that is more. A player's is {@link #MOST_MOVE}, the most of a claim the server takes. Further is a
+     * ship that jumped.
+     */
+    private static double mostCarry(Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.player.Player) {
+            return MOST_MOVE;
+        }
+        return Math.max(MOST_MOVE, 2.0 * com.voidreclaimer.Config.SHIP_SPEED_LIMIT.get() / 20.0);
+    }
+
+    /**
+     * Notes the ship's deck a body held to the world's blocks stands on after its move, and that ship's pose now, for {@link #rideDeck} at
+     * its next tick. One that left a deck into the air (a jump, a walk off its edge) keeps the deck's last carry ({@link Hold#inherited}),
+     * as a body jumping off a moving deck does. One that came onto a deck, from the air, the world's floor or another deck, has its speed
+     * in the world as its own, the deck's next carry to be taken off it. One that landed on the world's floor from the air has the speed it
+     * kept as its own, for the floor's friction to stop; one that stepped off a deck straight onto the world's floor keeps none.
+     * {@code own} false only notes the deck ({@link #rideDeck}).
+     */
+    private static void noteDeck(Entity entity, Hold hold, boolean own) {
+        SubLevel under = hold.grounded && isWorld(hold.ship) ? deckUnder(entity, hold) : null;
+        UUID now = under == null ? null : under.getUniqueId();
+        if (own) {
+            if (!hold.grounded) {
+                if (hold.deck != null) {
+                    hold.inherited = hold.deckCarry;
+                }
+            } else if (now != null && !now.equals(hold.deck)) {
+                hold.velocity = hold.velocity.add(hold.inherited).add(hold.deckCarry);
+                hold.inherited = Vec3.ZERO;
+                hold.deckArrived = true;
+            } else if (now == null) {
+                if (hold.deck == null) {
+                    hold.velocity = hold.velocity.add(hold.inherited);
+                }
+                hold.inherited = Vec3.ZERO;
+            }
+        }
+        hold.deck = now;
+        if (under == null) {
+            hold.deckPose = null;
+        } else if (hold.deckPose == null) {
+            hold.deckPose = new dev.ryanhcode.sable.companion.math.Pose3d(under.logicalPose());
+        } else {
+            hold.deckPose.set(under.logicalPose());
+        }
+    }
+
+    /**
+     * The ship whose deck is just under a held body's feet, along its frame's down, or null: the first of them, should two meet there. It
+     * stands on that deck as {@link #stands} has a body stand, on a face within {@link TurnedSweep#STEEPEST} of its up: a hull's wall
+     * leaning back a little is no deck (the reviewer's finding).
+     */
+    @javax.annotation.Nullable
+    private static SubLevel deckUnder(Entity entity, Hold hold) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        Vec3 up = big != null ? hold.upVector() : boxUp(hold);
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        Vec3 down = up.scale(-GROUND_PROBE);
+        AABB reach = bounds(body).expandTowards(down).inflate(0.1);
+        for (SubLevel ship : shipsNear(entity.level(), reach)) {
+            List<BodyBoxes.Box> parts = shipParts(entity.level(), ship, reach);
+            if (!parts.isEmpty() && TurnedSweep.sweep(up, body, List.of(), parts, down).grounded()) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    /** How far under a world-held player's feet, at most, a ship's deck is taken as the one its client stands on: its copy lags. */
+    private static final double LAG_PROBE = 1.0;
+
+    /**
+     * How far a ship's deck within {@link #LAG_PROBE} under a world-held player's feet sank along its frame's down in a tick, no more than
+     * the player's move went down ({@code moved}), or 0. Its client rides its own copy of the deck, which lags the server's: on a sinking
+     * deck it stands a little above the server's, which then sees it fall all the way down and hurts it on landing (the reviewer's
+     * finding). A fall is counted over that deck instead: the deck's sink is no fall.
+     */
+    private static double deckSink(Entity entity, Hold hold, Vec3 moved) {
+        Vec3 fieldUp = fieldUp(hold);
+        double went = -moved.dot(fieldUp);
+        if (went <= 0.0) {
+            return 0.0;
+        }
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        Vec3 up = big != null ? hold.upVector() : boxUp(hold);
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        Vec3 probe = up.scale(-LAG_PROBE);
+        AABB reach = bounds(body).expandTowards(probe).inflate(0.1);
+        double sink = 0.0;
+        for (SubLevel ship : shipsNear(entity.level(), reach)) {
+            List<BodyBoxes.Box> parts = shipParts(entity.level(), ship, reach);
+            if (!parts.isEmpty() && TurnedSweep.sweep(up, body, List.of(), parts, probe).grounded()) {
+                sink = Math.max(sink, -com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, hold.feet).dot(fieldUp));
+            }
+        }
+        return Double.isFinite(sink) ? Math.min(went, sink) : 0.0;
     }
 
     /**

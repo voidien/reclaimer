@@ -1,0 +1,15 @@
+## A body put on keeps an effect no mod can read (the owner's Build it, n1128p-snapshot-unread-effects, 2026-11-29)
+- **What changed:** a body put on from a snapshot (a link, a wake, a hop, a dock's frame) used to drop an effect of a mod that has gone, where a parked shell keeps it as saved: a gap in extensibility rule 9 (from the L76 review). Now `BodySnapshot.applyTo(ServerPlayer)` keeps each effect `MobEffectInstance.load` can't read in a new player attachment, `ModAttachments.UNREAD_EFFECTS` (a list of the effects as saved), and `BodySnapshot.take` puts them back among the body's effects, so the next shell or snapshot has them again. The list is set before any effect goes on, so an addon's listener that throws from `addEffect` leaves no stale list of the last body's.
+- **Saved data:** one new player attachment, `void_reclaimer:unread_effects`, saved with the player and absent when there are none; old saves have none and load as before. Not kept through a death (no `copyOnDeath`): a death ends a body's effects, these too, as vanilla's are. An effect it keeps comes back only with the body's next snapshot, not at login: a body worn on until then keeps it waiting (an idea below).
+- **Milk and `/effect clear`:** an effect waiting as saved is not on the player, so neither clears it: it rides on and goes on with the body's next snapshot, once its mod is back. Kept as it is (a reviewer's point, 2026-11-29): clearing it too would need a hook on every way an effect is cleared, and the effect can't act while it waits.
+- **No error per move:** an effect whose id no registry holds is kept without being handed to `MobEffectInstance.load`, which would log an error each time the body is put on.
+- **Invariant:** `link/CLAUDE.md` gains the line that an effect no mod can read waits as saved (`UNREAD_EFFECTS`) for the next snapshot and is never dropped (a reviewer's point).
+- **Where:** `registry/ModAttachments` (`UNREAD_EFFECTS`), `link/BodySnapshot` (`take`, `applyTo(ServerPlayer)`), `docs/design/plans.md` ("Remote control", what swaps).
+- **Tests:** `LinkGameTests.anEffectNoModCanReadRidesWithItsBody` (put on with a readable and a gone effect, the player wears one and keeps the other as saved, the next snapshot holds both, a shell keeps it, a body put on without one leaves no list, back from the shell it is kept again, and a body put on with another gone effect keeps only that one) and the restart pair `RestartGameTests.anEffectItCantReadOutlivesACrash` (a real link puts the shell's gone effect on the player, the move saves the player file, a crash: the player file still has it), in the `restart:` matrix of `.github/workflows/build.yml` (it crashes, so it is not in `tools/restart-batch.txt`).
+- Not seen in a client: nothing a player reads changed.
+
+## Ideas for the owner
+- An effect kept as saved could also be tried again when the player logs in, so a mod put back brings its effect back at once rather than at the body's next snapshot. Small, but a gameplay change (Later).
+
+## Decisions pending (for the owner)
+- None.

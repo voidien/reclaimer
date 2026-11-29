@@ -149,6 +149,95 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID FREED_PLAYER = new UUID(0x7E57L, 0xA2C4L);
+    private static final UUID FREED_SHELL = new UUID(0x7E57L, 0xA2C5L);
+    private static final BlockPos FREED_SPOT = new BlockPos(83_400, 80, 0);
+
+    /**
+     * A broken anchor frees a loaded shell and a docked frame clipped to it; both are saved, the shell with its chunk and the dock with
+     * the player file, so a stop and start must bring them back freed (the owner's answer of 2026-11-28, {@code n1128p-anchor-removed-offline}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenAnchorsFreedClipsOutliveARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, FREED_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, FREED_PLAYER);
+            player.teleportTo(space, FREED_SPOT.getX() + 0.5, FREED_SPOT.getY() + 1, FREED_SPOT.getZ() + 2.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            space.setBlock(FREED_SPOT, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+            com.voidreclaimer.tether.TetherData clipped = com.voidreclaimer.tether.TetherData.NONE
+                    .withClip(net.minecraft.core.GlobalPos.of(space.dimension(), FREED_SPOT));
+            BodyHost shell = BodyHost.spawnWithId(space, net.minecraft.world.phys.Vec3.atCenterOf(FREED_SPOT.south(4)), HostRole.SHELL,
+                    Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), FREED_SHELL);
+            shell.setData(ModAttachments.TETHER, clipped);
+            player.setData(ModAttachments.LINK, LinkState.NONE.withDock(new LinkState.Dock(FREED_SHELL, 1L, 10f, 0f, clipped, List.of())));
+            space.setBlock(FREED_SPOT, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertFalse(shell.getData(ModAttachments.TETHER).clipped(), "the shell was not freed");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenAnchorsFreedClipsOutliveARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FREED_PLAYER);
+        LinkState state = Links.state(player);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(FREED_SHELL) instanceof BodyHost, "the shell is lost"))
+                .thenExecute(() -> {
+                    BodyHost shell = (BodyHost) space.getEntity(FREED_SHELL);
+                    com.voidreclaimer.tether.TetherData shellTether = shell.getData(ModAttachments.TETHER);
+                    shell.discard();
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(!shellTether.clipped() && shellTether.anchor().isEmpty(), "the shell came back clipped: " + shellTether);
+                    helper.assertTrue(state.docks().size() == 1 && !state.docks().get(0).frameTether().clipped()
+                            && state.docks().get(0).frameTether().anchor().isEmpty(), "the dock came back clipped: " + state.docks());
+                    helper.succeed();
+                });
+    }
+
+    private static final UUID UNREAD_EFFECT_PLAYER = new UUID(0x7E57L, 0xEFFEL);
+    private static final BlockPos UNREAD_EFFECT_SPOT = new BlockPos(80_600, 80, 0);
+
+    /**
+     * A link's move ends by saving the player file: an effect no mod can read, put on with the shell's body, waits on the player as saved
+     * ({@code ModAttachments.UNREAD_EFFECTS}), so a crash right after must find it there (the owner's answer of 2026-11-28,
+     * {@code n1128p-snapshot-unread-effects}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anEffectItCantReadOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, UNREAD_EFFECT_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, UNREAD_EFFECT_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.removeData(ModAttachments.UNREAD_EFFECTS);
+            player.teleportTo(space, UNREAD_EFFECT_SPOT.getX() + 0.5, UNREAD_EFFECT_SPOT.getY(), UNREAD_EFFECT_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            net.minecraft.nbt.ListTag effects = new net.minecraft.nbt.ListTag();
+            effects.add(LinkGameTests.goneEffect());
+            shell.setEffects(effects);
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            helper.assertTrue(List.of(LinkGameTests.goneEffect()).equals(player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS)),
+                    "the link did not keep the effect it can't read: " + player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS));
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anEffectItCantReadOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.joinAs(helper, UNREAD_EFFECT_PLAYER);
+        List<net.minecraft.nbt.CompoundTag> kept = player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS);
+        boolean linked = Links.state(player).linked();
+        player.setData(ModAttachments.LINK, LinkState.NONE);
+        player.removeData(ModAttachments.UNREAD_EFFECTS);
+        TestPlayers.remove(player);
+        helper.assertTrue(linked, "the player file does not know about the link");
+        helper.assertTrue(List.of(LinkGameTests.goneEffect()).equals(kept), "the crash lost the effect it can't read: " + kept);
+        helper.succeed();
+    }
+
     private static final BlockPos WORN_SPOT = new BlockPos(77_400, 80, 0);
 
     /**
