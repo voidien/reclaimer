@@ -240,4 +240,31 @@ class BlackHoleShapeTest {
         // None under the band, however few there are.
         assertArrayEquals(new boolean[] {false, false}, BlackHoleShape.pickFull(new double[] {4, 1}, new double[2], new double[2], new double[2], 4));
     }
+
+    @Test
+    void theGlowDimsAsTheDiskFillsTheScreenDownToItsFloor() {
+        double height = 1080;
+        // Under a fifth of the screen across, whole; across all of it and beyond, the floor.
+        assertEquals(1, BlackHoleShape.exposure(100, height));
+        assertEquals(1, BlackHoleShape.exposure(108, height));
+        assertEquals(0.45, BlackHoleShape.exposure(540, height), 1e-12);
+        assertEquals(0.45, BlackHoleShape.exposure(50_000, height), 1e-12);
+        assertEquals(1, BlackHoleShape.exposure(0, height));
+        assertEquals(1, BlackHoleShape.exposure(Double.NaN, height));
+        double last = 1;
+        for (double pixels = 0; pixels <= 800; pixels += 0.5) {
+            double exposed = BlackHoleShape.exposure(pixels, height);
+            assertTrue(exposed <= last && last - exposed < 0.003, "at " + pixels + " px: " + last + " to " + exposed);
+            assertTrue(exposed >= 0.45 - 1e-12);
+            last = exposed;
+        }
+    }
+
+    @Test
+    void theShadowIsLeftOutExactlyFromInsideThePhotonRing() {
+        assertTrue(BlackHoleShape.insideRing(15.9, 16));
+        assertTrue(!BlackHoleShape.insideRing(16, 16));
+        assertTrue(!BlackHoleShape.insideRing(40, 16));
+        assertTrue(BlackHoleShape.insideRing(0, 16));
+    }
 }

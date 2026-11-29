@@ -1,0 +1,11 @@
+## The black hole look from close in and from inside the photon ring (black holes Phase 4, PR 10, 2026-11-28)
+- **What changed:** the full look (a real black hole near enough, the test black hole of `debug attractor`, `/vrphoto blackhole here`):
+  - **Exposure** (`BlackHoleShape.exposure`): the additive glow of a disk across most of the screen washed the view, and the HUD's warning rows over it, toward white. Now the disk and the bent image of its far side dim as the disk fills the screen. They stay whole while it spans under a fifth of the screen's height, then fall smoothly to 45% as it spans all of it. The photon ring is never dimmed. That is the page's default `n1128q-bh4-exposure`.
+  - **Inside the photon ring** (`BlackHoleShape.insideRing`, only a creative or spectating camera gets there, as the edge takes the rest): the disk alone is drawn. A camera-facing shadow round a point the camera is inside of is no shape at all. That is the page's default `n1128q-bh4-inside`, groundwork before Phase 5's orbits.
+- **Where:** `client/render/BlackHoleShape`, `BlackHoleLook`.
+- **Tests:** `BlackHoleShapeTest`:
+  - the glow is whole under a fifth of the screen, the floor across all of it and beyond, and never jumps;
+  - the shadow is left out exactly from inside the photon ring.
+- **Stacked on** `bh4-appear` (Phase 4 PR 9).
+- **Decisions pending:** `n1128q-bh4-exposure` and `n1128q-bh4-inside`, built as recommended.
+- Not seen in a client yet, for the stretch's client batch. `debug attractor here 16`, `debug still on`: shots from 400, 150 and 60 blocks should show the glow dimming as the disk fills the screen, never white. In spectator inside 16 blocks of its middle, the disk alone. No text a player reads changed.
