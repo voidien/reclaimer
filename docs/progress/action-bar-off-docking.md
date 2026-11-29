@@ -9,6 +9,6 @@ The known-issues sweep (the owner, 2026-11-28), L190. On a screen under 272 GUI 
 
 Faults caught: 3 of 3 (`tools/fault.py`, `HudSlotsTest`): `meetsDocking` always false (the new test, and the sweep: "docking block overlaps action bar's one row at 320x240"); the line placed a text height lower (`+ TEXT`: 126 not 108, and the sweep: it meets the crosshair); and the room over the crosshair between the screen's edges only (the sweep: "right of the hotbar 12 overlaps action bar's one row at 320x240").
 
-Client look: LOOK.
+Client look: `scene dock`, its computer shut down, seated at the Helm (`debug sit`), docking mode's block showing ("READY: TOUCH THE CLAMP"), and `/title @s actionbar` lines short and long. At 320 x 240 and 427 x 240 the line stands over the crosshair and all five rows of the block are clear: at 427 x 240 the short line wraps into two rows beside the stack right of the hotbar, and a line too long for three rows is cut on one, as before; at 320 x 240 that run's tall chat ran behind it (the chat may cross the middle).
 
 Decided alone (screen layout, the trial to 2026-12-04): row `n1128o-da-action-bar-over-crosshair` on the Running page.
