@@ -163,7 +163,7 @@ public final class ShipResumeGameTests {
     /**
      * A ship removed for good ({@code sable remove}) never comes back, so its speeds go with it; one that only unloads keeps them
      * ({@link #aShipThatFliesOutOfItsChunksComesBackAtFullSpeed}). While it is there, its row is stamped with the game tick it was
-     * true at, this tick or the last (the catch-up's time stamp, n1129d-bh5-catch-up).
+     * true at, its level's last physics step's tick (the catch-up's time stamp, n1129d-bh5-catch-up).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShipRemovedForGoodForgetsItsSpeeds(GameTestHelper helper) {
@@ -186,13 +186,15 @@ public final class ShipResumeGameTests {
                 helper.runAfterDelay(10, () -> {
                     var row = com.voidreclaimer.ship.motion.ShipResume.remembered(space, id);
                     boolean before = row.isPresent();
-                    // Its row carries the game tick it was true at, for the catch-up (n1129d-bh5-catch-up): this tick or the last.
-                    long behind = row.map(one -> space.getGameTime() - one.tick()).orElse(Long.MIN_VALUE);
+                    // Its row carries the game tick it was true at, for the catch-up (n1129d-bh5-catch-up): its level's last physics step's.
+                    long last = com.voidreclaimer.ship.motion.ShipLayer.lastStepTick(space);
+                    String stamp = row.map(one -> one.stamped() ? "stamped " + one.tick() : "not stamped").orElse("no row") + ", the last step at " + last;
+                    boolean stampedLast = row.isPresent() && row.get().stamped() && row.get().tick() == last;
                     StationGameTests.remove(server, space, pos, name);
                     helper.runAfterDelay(5, () -> {
                         space.setChunkForced(chunkX, chunkZ, false);
                         helper.assertTrue(before, "the ship's speeds were never remembered");
-                        helper.assertTrue(behind >= 0 && behind <= 1, "a loaded ship's row is not stamped with this tick: " + behind + " ticks behind");
+                        helper.assertTrue(stampedLast, "a loaded ship's row is not stamped with its last physics step's tick: " + stamp);
                         helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.remembered(space, id).isEmpty(),
                                 "a ship removed for good kept its speeds");
                         helper.succeed();

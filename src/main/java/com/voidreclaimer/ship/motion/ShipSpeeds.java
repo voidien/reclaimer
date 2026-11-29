@@ -22,8 +22,9 @@ import net.minecraft.nbt.Tag;
  * those speeds would point it wrong. A ship removed for good is forgotten ({@link #forget}). Kept by when each ship was last seen: past
  * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). A
  * pinned ship's row (a station's, seen as one) is kept apart and never goes for room, so a station left unloaded long, in a world of many
- * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins too, so the speeds also
- * outlast a restart: after a load every ship counts as come back.
+ * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins and time stamps too
+ * (the game tick a row was true at, for the catch-up, n1129d-bh5-catch-up; a row saved without one, or with one of another tag kind, has
+ * none and never catches up), so the speeds also outlast a restart: after a load every ship counts as come back.
  */
 public final class ShipSpeeds {
     /** How many ships it remembers; a level with more loaded at once still keeps them all, as they are seen every step. */
@@ -46,14 +47,21 @@ public final class ShipSpeeds {
         public Speeds(double vx, double vy, double vz, double wx, double wy, double wz, double x, double y, double z) {
             this(vx, vy, vz, wx, wy, wz, x, y, z, NO_STAMP);
         }
+
+        /** Whether it has a time stamp. Ask this, or {@link #awayTicks}, before any arithmetic on {@link #tick}: {@link #NO_STAMP} overflows. */
+        public boolean stamped() {
+            return tick != NO_STAMP;
+        }
     }
 
     /**
      * How many whole ticks {@code row} was away by game tick {@code now}, not counting the tick about to run: -1 for a row with no time
-     * stamp (it never catches up), 0 for one seen last tick or later. A pure count, for the catch-up.
+     * stamp (it never catches up), 0 for one seen last tick or later. A pure count, for the catch-up. It counts right only from before
+     * the step of tick {@code now} ({@code ShipResume.arrive} at the step's start); a ship that comes back after the step (its body was
+     * not ready before it) has had tick {@code now}'s step already, and is one tick less behind.
      */
     public static long awayTicks(Speeds row, long now) {
-        if (row.tick() == NO_STAMP) {
+        if (!row.stamped()) {
             return -1;
         }
         return Math.max(0, now - row.tick() - 1);
@@ -204,7 +212,7 @@ public final class ShipSpeeds {
             tag.putDouble("x", s.x());
             tag.putDouble("y", s.y());
             tag.putDouble("z", s.z());
-            if (s.tick() != NO_STAMP) {
+            if (s.stamped()) {
                 // Only a stamped row: one with none stays unstamped, never saved as tick 0 (which would mean the world's whole age away).
                 tag.putLong("tick", s.tick());
             }
