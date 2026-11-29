@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"tag": "void_reclaimer_test:oak_then_birch"}
+  ],
+  "result": {"id": "minecraft:stick", "count": 1}
+}
