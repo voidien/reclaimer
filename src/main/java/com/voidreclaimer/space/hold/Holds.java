@@ -469,41 +469,88 @@ public final class Holds {
         }
     }
 
-    /** Lifts {@code entity} along its frame's up, a little at a time, until its world-upright box meets none of the ship's blocks. */
+    /**
+     * Lifts {@code entity} along its frame's up, a little at a time, until the boxes it will have once let go ({@link #letGoBoxes}) meet
+     * none of the ship's blocks, then a real gap more where there is room. A small body's world-upright box is in a turned deck, so it is
+     * lifted. A parked big body has that box too, which vanilla's move and Sable's collision go by, and its own boxes, let go as they stood
+     * resting on the deck within a hair: it is lifted until both are clear and given the gap even when it needs no lift. The lift went by
+     * the upright box alone before (known issue L44), which stood a fin's depth above the deck for a Frigate, so a big body was let go
+     * touching a deck that could move into it on the next tick. The ship's blocks are gathered once, over the whole of the lift.
+     */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
-        // The box it will have once let go: while held, its own box is turned with its frame (plan step 2.5).
-        AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(entity.position());
+        List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP));
+        boolean big = boxes.size() > 1;
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
-            AABB moved = box.move(up.scale(lift));
-            if (!inShip(entity.level(), pose, moved)) {
-                if (lift > 0.0) {
-                    // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the box.
-                    double gap = inShip(entity.level(), pose, box.move(up.scale(lift + LIFT_GAP))) ? 0.0 : LIFT_GAP;
-                    Vec3 at = entity.position().add(up.scale(lift + gap));
-                    entity.setPos(at.x, at.y, at.z);
+            if (!meets(moved(boxes, up.scale(lift)), blocks)) {
+                if (lift > 0.0 || big) {
+                    // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
+                    double gap = meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? 0.0 : LIFT_GAP;
+                    if (lift + gap > 0.0) {
+                        Vec3 at = entity.position().add(up.scale(lift + gap));
+                        entity.setPos(at.x, at.y, at.z);
+                    }
                 }
                 return;
             }
         }
     }
 
-    /** Whether a box in the world overlaps any of the ship's blocks, each turned with the ship. */
-    private static boolean inShip(Level level, Pose3dc pose, AABB world) {
+    /**
+     * The boxes {@code entity} will have once let go, in the world: its world-upright box at its real size ({@code getBbWidth}), which vanilla's move
+     * and Sable's collision go by (its own box is turned with its frame while held, plan step 2.5); and for a parked big body with boxes
+     * of its own ({@link com.voidreclaimer.body.BodyBoxes.Kind#BOXES}), those too ({@link com.voidreclaimer.body.BodyBoxes#place}), at the
+     * heading {@link #parkedHeading} gives back to it.
+     */
+    public static List<com.voidreclaimer.body.BodyBoxes.Box> letGoBoxes(Entity entity, Hold hold) {
+        List<com.voidreclaimer.body.BodyBoxes.Box> boxes = new ArrayList<>();
+        com.voidreclaimer.body.BodyHeading heading = hold.big() ? parkedHeading(entity) : null;
+        if (heading != null && entity instanceof LivingEntity body) {
+            com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
+            com.voidreclaimer.body.BodyData data = view.data();
+            if (com.voidreclaimer.body.BodyBoxes.kind(view.chassis()) == com.voidreclaimer.body.BodyBoxes.Kind.BOXES) {
+                boxes.addAll(com.voidreclaimer.body.BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), entity.position(),
+                        heading.rotation(), view.stats().scale()));
+            }
+        }
+        // Its real box, the size setPos builds it at: a body keeps a player's box whatever its scale, where getDimensions gives the scaled one.
+        boxes.add(com.voidreclaimer.body.BodyBoxes.Box.of(net.minecraft.world.entity.EntityDimensions.fixed(entity.getBbWidth(), entity.getBbHeight())
+                .makeBoundingBox(entity.position())));
+        return boxes;
+    }
+
+    private static List<com.voidreclaimer.body.BodyBoxes.Box> moved(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, Vec3 by) {
+        return boxes.stream().map(box -> box.moved(by)).toList();
+    }
+
+    /** The ship's blocks, each turned with the ship, that {@code boxes} could meet anywhere on their way along {@code sweep}. */
+    private static List<com.voidreclaimer.body.BodyBoxes.Box> shipBlocks(Level level, Pose3dc pose, List<com.voidreclaimer.body.BodyBoxes.Box> boxes, Vec3 sweep) {
         AABB plot = null;
-        for (double x : new double[] {world.minX, world.maxX}) {
-            for (double y : new double[] {world.minY, world.maxY}) {
-                for (double z : new double[] {world.minZ, world.maxZ}) {
-                    Vec3 local = pose.transformPositionInverse(new Vec3(x, y, z));
+        for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
+            for (Vec3 corner : com.voidreclaimer.body.BodyBoxes.corners(box)) {
+                for (Vec3 at : new Vec3[] {corner, corner.add(sweep)}) {
+                    Vec3 local = pose.transformPositionInverse(at);
                     AABB point = new AABB(local, local);
                     plot = plot == null ? point : plot.minmax(point);
                 }
             }
         }
-        com.voidreclaimer.body.BodyBoxes.Box body = com.voidreclaimer.body.BodyBoxes.Box.of(world.deflate(1.0E-4));
-        for (AABB part : parts(level, plot)) {
-            if (com.voidreclaimer.body.BodyBoxes.push(body, com.voidreclaimer.body.BoxCollision.onShip(pose, part)).isPresent()) {
-                return true;
+        if (plot == null) {
+            return List.of();
+        }
+        return parts(level, plot).stream().map(part -> com.voidreclaimer.body.BoxCollision.onShip(pose, part)).toList();
+    }
+
+    /** Whether any of {@code boxes} overlaps any of {@code blocks}. Touching is not overlapping: each box is taken a hair smaller. */
+    private static boolean meets(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks) {
+        for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
+            com.voidreclaimer.body.BodyBoxes.Box shrunk = new com.voidreclaimer.body.BodyBoxes.Box(box.socket(), box.middle(),
+                    new org.joml.Vector3d(box.half()).sub(1.0E-4, 1.0E-4, 1.0E-4).max(new org.joml.Vector3d()), box.turn());
+            for (com.voidreclaimer.body.BodyBoxes.Box block : blocks) {
+                if (com.voidreclaimer.body.BodyBoxes.push(shrunk, block).isPresent()) {
+                    return true;
+                }
             }
         }
         return false;
