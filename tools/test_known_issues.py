@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Tests tools/known_issues.py, which builds docs/known-issues.md from a file per issue (the owner, 2026-11-28), on a copy of it in a
+throwaway tree: the order of the lines, the check of the built list, and each kind of file it refuses."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+LAYOUT = """# Known issues
+
+The header.
+
+## World
+
+An opening line.
+
+<!-- issues -->
+
+## Ships
+
+### Held bodies
+
+<!-- issues -->
+
+## Fixed since (for the record)
+
+### Ships, fixed
+
+<!-- issues -->
+"""
+
+
+class KnownIssuesTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, 'tools'))
+        os.makedirs(os.path.join(self.root, 'docs', 'known-issues'))
+        shutil.copy(os.path.join(HERE, 'known_issues.py'), os.path.join(self.root, 'tools', 'known_issues.py'))
+        self.write('_layout.md', LAYOUT)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def write(self, name, text):
+        with open(os.path.join(self.root, 'docs', 'known-issues', name), 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def run_tool(self, *args):
+        done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), *args],
+                              capture_output=True, text=True)
+        return done.returncode, done.stderr
+
+    def listed(self):
+        with open(os.path.join(self.root, 'docs', 'known-issues.md'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_lines_go_under_their_heading_l_files_by_number_then_by_name(self):
+        self.write('L10.md', 'area: World\n\nTen. (a, 2026-11-01)\n')
+        self.write('L2.md', 'area: World\n\nTwo,\nwrapped. (b, 2026-11-02)\n')
+        self.write('zz-slug.md', 'area: World\n\nNew. (zz-slug, 2026-11-28)\n')
+        self.write('ab-slug.md', 'area: World\n\nAlso new. (ab-slug, 2026-11-28)\n')
+        self.write('L5.md', 'area: Held bodies\n\nHeld. (c, 2026-11-03)\n')
+        self.write('L7.md', 'area: Ships, fixed\n\nFixed once. (d, 2026-11-04)\n')
+        self.write('_notes.md', 'not an issue')
+        self.write('.L3.md.swp', 'an editor\'s file')
+        self.write('L3.md~', 'an editor\'s backup')
+        self.assertEqual((0, ''), self.run_tool())
+        self.assertEqual(LAYOUT
+                         .replace('An opening line.\n\n<!-- issues -->\n',
+                                  'An opening line.\n\n- Two, wrapped. (b, 2026-11-02) ([L2](known-issues/L2.md))\n'
+                                  '- Ten. (a, 2026-11-01) ([L10](known-issues/L10.md))\n'
+                                  '- Also new. (ab-slug, 2026-11-28) ([ab-slug](known-issues/ab-slug.md))\n'
+                                  '- New. (zz-slug, 2026-11-28) ([zz-slug](known-issues/zz-slug.md))\n')
+                         .replace('### Held bodies\n\n<!-- issues -->\n',
+                                  '### Held bodies\n\n- Held. (c, 2026-11-03) ([L5](known-issues/L5.md))\n')
+                         .replace('### Ships, fixed\n\n<!-- issues -->\n',
+                                  '### Ships, fixed\n\n- Fixed once. (d, 2026-11-04) ([L7](known-issues/L7.md))\n'),
+                         self.listed())
+
+    def test_the_check_passes_the_built_list_and_fails_a_hand_edit_a_stale_list_or_none(self):
+        self.write('L1.md', 'area: World\n\nOne. (a, 2026-11-01)\n')
+        code, said = self.run_tool('--check')
+        self.assertEqual(1, code)
+        self.assertIn('no docs/known-issues.md', said)
+        self.assertEqual(0, self.run_tool()[0])
+        self.assertEqual((0, ''), self.run_tool('--check'))
+        with open(os.path.join(self.root, 'docs', 'known-issues.md'), 'a', encoding='utf-8') as f:
+            f.write('- A hand edit.\n')
+        code, said = self.run_tool('--check')
+        self.assertEqual(1, code)
+        self.assertIn('Edit the files in docs/known-issues/', said)
+        self.assertEqual(0, self.run_tool()[0])
+        os.remove(os.path.join(self.root, 'docs', 'known-issues', 'L1.md'))
+        self.assertEqual(1, self.run_tool('--check')[0], 'a fix that deleted its file and left the list as it was')
+
+    def test_a_file_it_cannot_place_or_read_is_refused_by_name(self):
+        cases = [
+            ('L1.md', 'area: Nowhere\n\nLost.\n', 'L1 ("Nowhere")'),
+            ('L1.md', 'area: Fixed since (for the record)\n\nA heading with no issues mark.\n', 'L1 ("Fixed since'),
+            ('L1.md', 'World\n\nNo area line.\n', 'L1.md: the first line is not "area: "'),
+            ('L1.md', 'area: World\nNo blank line.\n', 'L1.md: no blank line after the area line'),
+            ('L1.md', 'area: World\n\n', 'L1.md: no issue after the area line'),
+            ('L1.md', 'area: World\n\n- A dash.\n', 'L1.md: the issue starts with "- "'),
+            ('a b.md', 'area: World\n\nA space in the name.\n', 'a b.md: an issue\'s file is NAME.md'),
+            ('far-cable.MD', 'area: World\n\nThe wrong ending.\n', 'far-cable.MD: an issue\'s file is NAME.md'),
+            ('far-cable', 'area: World\n\nNo ending.\n', 'far-cable: an issue\'s file is NAME.md'),
+            ('L3.txt', 'area: World\n\nA text file.\n', 'L3.txt: an issue\'s file is NAME.md'),
+            ('L1.md', 'area: World\n\nOne paragraph.\n\nAnd a second.\n', 'L1.md: a second paragraph'),
+            ('new-slug.md', 'area: Ships, fixed\n\nFixed, and filed as new.\n', 'new-slug.md: its area "Ships, fixed" is under "Fixed since"'),
+        ]
+        for name, text, expected in cases:
+            with self.subTest(name=name, text=text):
+                self.write(name, text)
+                try:
+                    code, said = self.run_tool()
+                    self.assertEqual(1, code, said)
+                    self.assertIn(expected, said)
+                    self.assertFalse(os.path.exists(os.path.join(self.root, 'docs', 'known-issues.md')), 'nothing is written')
+                finally:
+                    os.remove(os.path.join(self.root, 'docs', 'known-issues', name))
+                    if os.path.exists(os.path.join(self.root, 'docs', 'known-issues.md')):
+                        os.remove(os.path.join(self.root, 'docs', 'known-issues.md'))
+
+    def test_windows_line_ends_a_byte_order_mark_and_blank_lines_round_the_text_are_read_as_one_line(self):
+        self.write('L1.md', '\ufeffarea: World\r\n\r\nOne,\r\nwrapped.\r\n\r\n')
+        self.assertEqual((0, ''), self.run_tool())
+        self.assertIn('\n- One, wrapped. ([L1](known-issues/L1.md))\n', self.listed())
+
+    def test_a_layout_it_cannot_use_is_refused(self):
+        self.write('_layout.md', '# Known issues\n\n<!-- issues -->\n')
+        self.assertIn('before any heading', self.run_tool()[1])
+        self.write('_layout.md', '## World\n\n<!-- issues -->\n\n## World\n\n<!-- issues -->\n')
+        self.assertIn('the heading "World" is there twice', self.run_tool()[1])
+        self.write('_layout.md', '## World\n\n<!-- issues -->\n\n<!-- issues -->\n')
+        self.assertIn('two "<!-- issues -->" lines under "World"', self.run_tool()[1])
+
+    def test_it_takes_no_other_argument(self):
+        self.assertEqual(2, self.run_tool('--write')[0])
+        self.assertEqual(2, self.run_tool('--check', 'x')[0])
+        self.assertEqual(0, self.run_tool('--help')[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

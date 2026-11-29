@@ -624,4 +624,51 @@ public final class HeldWorldGameTests {
         player.doTick();
         helper.runAfterDelay(1, () -> tickThen(helper, player, ticks - 1, then));
     }
+
+    /**
+     * A ship that moves into a pig held in the world's frame, standing on a wall of world blocks, pushes it aside along its way, as it
+     * pushes a body that isn't held, and does not pass through it (the owner's answer of 2026-11-28, {@code n1128o-ship-meets-walker}: the
+     * ship's blocks are not the world's, so it went through and left the pig standing inside its hull).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_ship")
+    public static void aShipThatMovesIntoABodyHeldInTheWorldPushesItAside(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_300, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            wall(space, pos);
+            HeldDecks.Deck ship = HeldDecks.build(space, pos.offset(0, 0, -24), 0, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                // One block, clear of the wall's face by a fifth, two blocks short of the pig along the wall and across its height.
+                Vec3 middle = ship.world(ship.local(0.0, -0.5, 0.0));
+                Vec3 to = new Vec3(pos.getX() + 1.7, pos.getY() + 0.5, pos.getZ() - 1.5);
+                var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship.ship());
+                org.joml.Vector3d at = new org.joml.Vector3d(ship.ship().logicalPose().position()).add(to.x - middle.x, to.y - middle.y, to.z - middle.z);
+                handle.teleport(at, new org.joml.Quaterniond());
+                Entity pig = pigOffTheWall(space, pos, 0.0);
+                Vec3 start = pig.position();
+                helper.runAfterDelay(5, () -> {
+                    HeldDecks.setMoving(ship, 0.0, new Vec3(0.0, 0.0, 2.0));
+                    helper.runAfterDelay(25, () -> {
+                        Hold hold = Holds.of(pig);
+                        Vec3 block = ship.world(ship.local(0.0, -0.5, 0.0));
+                        AABB hull = new AABB(block, block).inflate(0.5);
+                        AABB box = pig.getBoundingBox();
+                        double in = box.intersects(hull) ? Math.min(Math.min(box.maxX, hull.maxX) - Math.max(box.minX, hull.minX),
+                                Math.min(box.maxZ, hull.maxZ) - Math.max(box.minZ, hull.minZ)) : 0.0;
+                        String facts = String.format(Locale.ROOT, "held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it", hold != null,
+                                pig.position(), start, box, hull, in);
+                        Holds.release(pig);
+                        pig.discard();
+                        ship.remove(space);
+                        unbuild(space, pos);
+                        helper.assertTrue(hold != null && Holds.isWorld(hold.ship), "the pig is not held in the world's frame: " + facts);
+                        helper.assertTrue(block.z - to.z > 2.0, "the ship did not move along the wall: " + facts);
+                        helper.assertTrue(in < 0.3, "the ship went into the pig: " + facts);
+                        helper.assertTrue(pig.position().z - start.z > 0.5, "the ship did not push the pig aside: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
 }

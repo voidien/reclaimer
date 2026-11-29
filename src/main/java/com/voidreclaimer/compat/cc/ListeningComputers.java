@@ -162,6 +162,36 @@ public final class ListeningComputers {
         return set == null ? 0 : set.size();
     }
 
+    /**
+     * For {@code debug listeners}, read only: the computers listening to the block at {@code pos}, each by its id and what it is
+     * attached by (a side for a computer beside the block, the peripheral's name on the network for one on a wired modem), one cut
+     * off and not yet found gone told so; then the events kept for the place ({@link #hold}) and how long each has left. It drops
+     * nothing: a gone computer or a lapsed event is only thrown out by the next event, as in play.
+     */
+    public static List<String> debugLines(Level level, BlockPos pos) {
+        GlobalPos place = GlobalPos.of(level.dimension(), pos.immutable());
+        List<String> lines = new java.util.ArrayList<>();
+        Set<IComputerAccess> set = LISTENERS.getOrDefault(place, Set.of());
+        lines.add(set.size() + (set.size() == 1 ? " computer listens" : " computers listen") + " to " + pos.toShortString() + " in " + level.dimension().location());
+        for (IComputerAccess computer : set) {
+            String by;
+            try {
+                by = computer.getAttachmentName();
+            } catch (NotAttachedException e) {
+                by = null;
+            }
+            lines.add("  computer #" + computer.getID() + (by == null ? ": cut off, dropped at the next event" : ", attached as " + by));
+        }
+        List<Held> held = HELD.getOrDefault(place, List.of());
+        long now = level.getGameTime();
+        lines.add(held.size() + (held.size() == 1 ? " event kept" : " events kept") + " for the first computer to listen here");
+        for (Held event : held) {
+            long left = event.until() - now;
+            lines.add("  " + event.event() + (left >= 0 ? ": " + left + " ticks left" : ": out of time " + -left + " ticks ago, thrown out at the next hold"));
+        }
+        return lines;
+    }
+
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         LISTENERS.clear();

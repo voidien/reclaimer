@@ -239,6 +239,64 @@ grep -q "landed undo" <<< "$out" && fail "a branch that undoes main landed"
 out=$(SHIP_DELETIONS_MEANT=1 bash tools/ship.sh "u" "U" ../body.md 2>&1) || fail "meant removals: $out"
 grep -q "landed undo" <<< "$out" || fail "meant removals land: $out"
 
+# docs/known-issues.md is built from a file per issue (owner, 2026-11-28): two branches that each fix a neighbouring issue both land,
+# the list built again where the merge stops on it, and a branch that edits the list by hand stops before merging.
+# The split itself: a main from before it that changed its list since would lose that change at the merge, so the ship stops.
+git checkout -q -b presplit origin/main
+mkdir -p docs && printf '# Known issues\n\n## World\n\n- Old one.\n' > docs/known-issues.md
+g add -A && g commit -qm "an old list" && git push -q origin HEAD:main
+git checkout -q -b oldfix origin/main
+printf '# Known issues\n\n## World\n\n- Old one.\n- Old two.\n' > docs/known-issues.md
+g commit -qam "a line added the old way" && git push -q origin HEAD:main
+git checkout -q -b splitter HEAD~1
+cp "$here/known_issues.py" tools/known_issues.py
+mkdir -p docs/known-issues
+printf '# Known issues\n\n## World\n\n<!-- issues -->\n' > docs/known-issues/_layout.md
+printf 'area: World\n\nOld one.\n' > docs/known-issues/L5.md
+python3 tools/known_issues.py
+out=$(bash tools/ship.sh "split" "Split" ../body.md 2>&1) && fail "a split over main's later change to its list went on: $out"
+grep -q "merging would lose that change" <<< "$out" || fail "a split over main's later change to its list says why: $out"
+grep -q "landed splitter" <<< "$out" && fail "a split over main's later change to its list landed"
+
+git checkout -q -b issues-base origin/main
+cp "$here/known_issues.py" tools/known_issues.py
+mkdir -p docs/known-issues
+printf '# Known issues\n\n## World\n\n<!-- issues -->\n' > docs/known-issues/_layout.md
+for n in 1 2 3 4; do printf 'area: World\n\nIssue %s.\n' "$n" > "docs/known-issues/L$n.md"; done
+python3 tools/known_issues.py
+g add -A && g commit -qm "a list built from its files" && git push -q origin HEAD:main
+git checkout -q -b issue2 origin/main
+git rm -q docs/known-issues/L2.md && python3 tools/known_issues.py
+g commit -qam "issue 2 fixed" && git push -q origin HEAD:main
+git checkout -q -b issue3 HEAD~1
+git rm -q docs/known-issues/L3.md && python3 tools/known_issues.py
+out=$(bash tools/ship.sh "fix 3" "Fix 3" ../body.md 2>&1) || fail "a fix beside one main has: $out"
+grep -q "landed issue3" <<< "$out" || fail "a fix beside one main has lands: $out"
+grep -q "Issue [23]" docs/known-issues.md && fail "the merged list keeps a fixed issue: $(cat docs/known-issues.md)"
+[ "$(grep -c '^- Issue [14]' docs/known-issues.md)" = 2 ] || fail "the merged list lost an open issue: $(cat docs/known-issues.md)"
+python3 tools/known_issues.py --check || fail "the merged list is not what the files make"
+git checkout -q -b handedit origin/main
+echo "- A hand edit." >> docs/known-issues.md
+out=$(bash tools/ship.sh "hand" "Hand" ../body.md 2>&1) && fail "a hand edit of the list went on: $out"
+grep -q "Put the change in docs/known-issues/" <<< "$out" || fail "a hand edit of the list says where the change goes: $out"
+grep -q "landed handedit" <<< "$out" && fail "a hand edit of the list landed"
+# A branch that changed an issue's file and left the list as it was has the list built for it.
+git checkout -q -b filesonly origin/main
+git rm -q docs/known-issues/L4.md
+out=$(bash tools/ship.sh "fix 4" "Fix 4" ../body.md 2>&1) || fail "a fix of a file with the list not built: $out"
+grep -q "landed filesonly" <<< "$out" || fail "a fix of a file with the list not built lands: $out"
+grep -q "Issue 4" docs/known-issues.md && fail "the list was not built for a branch that changed only the files"
+# A hand edit that reached main stops a ship, which would drop it, until main's list is built again.
+git checkout -q -b mainedit origin/main
+echo "- A hand edit on main." >> docs/known-issues.md
+g commit -qam "a hand edit on main" && git push -q origin HEAD:main
+git checkout -q -b beside HEAD~1
+echo x > x.txt
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) && fail "a ship over a hand edit on main went on: $out"
+grep -q "merging would lose that change" <<< "$out" || fail "a ship over a hand edit on main says why: $out"
+git checkout -q -b mainfix origin/main
+python3 tools/known_issues.py && g commit -qam "main's list built again" && git push -q origin HEAD:main
+
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
 sed -i 's/^ship() {$/ship() {\n    echo "the new copy ran"; exit 0/' tools/ship.sh

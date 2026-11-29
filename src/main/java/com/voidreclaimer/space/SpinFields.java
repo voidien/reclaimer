@@ -5,7 +5,9 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -14,7 +16,7 @@ import org.joml.Vector3d;
 
 /**
  * The spin gravity of the ships in a level ({@link SpinGravity}, held bodies plan Phase 5): each ship turning faster than config
- * {@code gravity.spinThreshold} throws what is inside its bounds outward from its axis.
+ * {@code gravity.spinThreshold} throws what is inside its bounds (its own block bounds, in its frame) outward from its axis.
  *
  * <p>Loose things it pushes: mobs, items, XP and parked shells on the server, and a body on thrusters through its own client
  * ({@code ThrusterFlight} reads {@code ZeroGravity.pullOn}). Where no field and no boots hold a body, the hold rule takes it into the spinning ship's frame with its up toward the axis
@@ -70,6 +72,9 @@ public final class SpinFields {
         double threshold = Config.SPIN_GRAVITY_THRESHOLD.get();
         java.util.List<Spun> out = java.util.List.of();
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(at, at).inflate(1.0E-3)))) {
+            if (!holds(access, at)) {
+                continue;
+            }
             Vec3 pull = of(level, access, at, threshold);
             if (pull.lengthSqr() > 0.0) {
                 if (out.isEmpty()) {
@@ -79,6 +84,26 @@ public final class SpinFields {
             }
         }
         return out;
+    }
+
+    /**
+     * Whether {@code at} is inside {@code access}'s own block bounds, in its frame: Sable finds a ship by the box around it that stands
+     * square to the world, which a turned ship fills only in part, so a thing just past a tilted ship's corner was pulled too (2026-11-28).
+     * A ship whose blocks this side can't read keeps Sable's box, as before.
+     */
+    private static boolean holds(SubLevelAccess access, Vec3 at) {
+        if (!(access instanceof SubLevel ship) || ship.getPlot() == null) {
+            return true;
+        }
+        BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
+        // An empty box (min past max) says nothing of where the blocks are.
+        return blocks == null || blocks.minX() > blocks.maxX() || within(access.logicalPose().transformPositionInverse(at), blocks.minX(), blocks.minY(), blocks.minZ(),
+                blocks.maxX(), blocks.maxY(), blocks.maxZ());
+    }
+
+    /** Whether {@code local} lies within the blocks from {@code (minX, minY, minZ)} to {@code (maxX, maxY, maxZ)}, both corner blocks in. */
+    static boolean within(Vec3 local, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        return local.x >= minX && local.x <= maxX + 1.0 && local.y >= minY && local.y <= maxY + 1.0 && local.z >= minZ && local.z <= maxZ + 1.0;
     }
 
     private static Vec3 of(Level level, SubLevelAccess access, Vec3 at, double threshold) {
