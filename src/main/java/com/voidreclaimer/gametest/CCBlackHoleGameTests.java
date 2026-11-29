@@ -291,6 +291,19 @@ public final class CCBlackHoleGameTests {
                             "a circle's speed gave an orbit that is not nearly round: " + orbit);
                     double lap = OrbitMath.lapSeconds(hole.strength(), distance);
                     helper.assertTrue(orbit.get("period") instanceof Double period && Math.abs(period - lap) < 0.3 * lap, "the lap reads " + orbit.get("period") + ", not near " + lap);
+                    // Phase 5's reading, from the black hole's own bands: half the reach out is the working band's outer side (10 r of 20 r),
+                    // so the band is read from where the vessel's middle is now, not taken for granted.
+                    String band = com.voidreclaimer.space.OrbitRules.band(distanceNow, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach()).name()
+                            .toLowerCase(java.util.Locale.ROOT);
+                    helper.assertTrue(band.equals(orbit.get("band")) && (band.equals("working") || band.equals("outer")),
+                            "a vessel " + distanceNow + " blocks out reads the band " + orbit.get("band") + ", not " + band);
+                    helper.assertTrue(near(orbit, "innerBand", hole.innerBand(), 1e-9) && near(orbit, "workingBand", hole.workingBand(), 1e-9)
+                            && near(orbit, "innerBandR", hole.innerBand() / hole.edge(), 1e-9) && near(orbit, "workingBandR", hole.workingBand() / hole.edge(), 1e-9),
+                            "the black hole's bands read " + orbit + ", not " + hole.innerBand() + " and " + hole.workingBand());
+                    helper.assertTrue(orbit.get("periapsis") instanceof Double closest && near(orbit, "periapsisMargin", closest - hole.innerBand(), 1e-9)
+                            && near(orbit, "periapsisMarginR", (closest - hole.innerBand()) / hole.edge(), 1e-9) && (Double) orbit.get("periapsisMargin") > 0,
+                            "a nearly round orbit half the reach out should pass well outside the inner band: " + orbit);
+                    helper.assertTrue(Boolean.TRUE.equals(orbit.get("staysInReach")), "a nearly round orbit half the reach out stays in reach: " + orbit);
                     helper.succeed();
                 } finally {
                     deck.remove(space);
