@@ -145,7 +145,10 @@ public final class ShipResume {
         of(level).keepPinned(ship);
     }
 
-    /** Whether {@code ship}'s remembered speeds in {@code level} are pinned, never evicted for room: a station's (n1129d-bh5-pin-speeds). */
+    /**
+     * Whether {@code ship}'s remembered speeds in {@code level} are pinned, never evicted for room: a station's (n1129d-bh5-pin-speeds), or a
+     * ship's that has had Sable's force-load ticket ({@code ShipTickets.hold}; n1129h-pin-ticketed).
+     */
     public static boolean pinned(ServerLevel level, UUID ship) {
         return of(level).isPinned(ship);
     }

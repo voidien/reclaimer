@@ -389,6 +389,7 @@ public final class RelayGameTests {
         dev.ryanhcode.sable.sublevel.ServerSubLevel[] ship = new dev.ryanhcode.sable.sublevel.ServerSubLevel[1];
         UUID[] id = new UUID[1];
         UUID moved = new UUID(177_900L, 1L);
+        UUID[] gone = new UUID[1];
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             command(server, space, pos, "fill " + (pos.getX() - 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() - 1) + " " + (pos.getX() + 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() + 1) + " minecraft:iron_block");
@@ -435,7 +436,13 @@ public final class RelayGameTests {
                         helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, ship[0], moved), "a relay that left a ship still holds it");
                         space.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(space).without(moved));
                         nameShip(server, space, pos);
+                        gone[0] = ship[0].getUniqueId();
                         removeShip(server, space, pos);
+                    })
+                    // A ship removed for good leaves its pin with its row, kept or not (n1129h-pin-ticketed).
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(!com.voidreclaimer.ship.motion.ShipResume.pinned(space, gone[0])
+                                && com.voidreclaimer.ship.motion.ShipResume.remembered(space, gone[0]).isEmpty(), "a ship removed for good kept its pinned row");
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                     })
                     .thenSucceed();

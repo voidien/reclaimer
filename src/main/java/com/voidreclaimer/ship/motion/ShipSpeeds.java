@@ -21,8 +21,9 @@ import net.minecraft.nbt.Tag;
  * gets them only if it comes back where they were taken ({@link #samePlace}): after a crash Sable may wake it at an older place, where
  * those speeds would point it wrong. A ship removed for good is forgotten ({@link #forget}). Kept by when each ship was last seen: past
  * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). A
- * pinned ship's row (a station's, seen as one) is kept apart and never goes for room, so a station left unloaded long, in a world of many
- * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins and time stamps too
+ * pinned ship's row (a station's, seen as one, or any ship's that has had Sable's force-load ticket, kept pinned for good) is kept apart and
+ * never goes for room, so a station or a Relay's ship left unloaded long, in a world of many other ships, still wakes with its own speed
+ * (the owner's answers n1129d-bh5-pin-speeds and n1129h-pin-ticketed). Saved with the level, pins and time stamps too
  * (the game tick a row was true at, for the catch-up, n1129d-bh5-catch-up; a row saved without one, or with one of another tag kind, has
  * none and never catches up), so the speeds also outlast a restart: after a load every ship counts as come back.
  */
