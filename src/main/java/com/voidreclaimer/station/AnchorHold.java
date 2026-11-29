@@ -310,6 +310,29 @@ public final class AnchorHold {
             loaded.places.put(id, new dev.ryanhcode.sable.companion.math.Pose3d(now));
             return null;
         }
+        Back back = back(place, now, local, seconds);
+        if (back.lost()) {
+            loaded.places.put(id, new dev.ryanhcode.sable.companion.math.Pose3d(now));
+            return null;
+        }
+        if (back.there()) {
+            return null;
+        }
+        return new Vector3d[] {back.move(), back.spin()};
+    }
+
+    /**
+     * How far a station whose centre of mass is {@code local} in its own frame, at pose {@code now}, is off its {@code place}, and the
+     * step back that would take it there ({@link #wayBack}, which this changes nothing for): its centre of mass {@code target} at its place,
+     * {@code distance} blocks and {@code angle} radians off it, {@code near} the distance within which it is at its place (Sable's float grid
+     * far out), whether it is {@code there} (within {@code near} and {@link #AT_TURN}) or was moved on purpose ({@code lost}: past
+     * {@link #PLACE_LOST} or {@link #TURN_LOST}), and the speed and turning, blocks and radians a second, of the step back.
+     */
+    record Back(net.minecraft.world.phys.Vec3 target, double distance, double angle, double near, boolean lost, boolean there, Vector3d move, Vector3d spin) {}
+
+    /** {@link Back} for a station at {@code now} held at {@code place}, put back over about {@code seconds}: reads only. */
+    static Back back(dev.ryanhcode.sable.companion.math.Pose3dc place, dev.ryanhcode.sable.companion.math.Pose3dc now, net.minecraft.world.phys.Vec3 local,
+            double seconds) {
         net.minecraft.world.phys.Vec3 target = place.transformPosition(local);
         net.minecraft.world.phys.Vec3 middle = now.transformPosition(local);
         Vector3d offset = new Vector3d(target.x - middle.x, target.y - middle.y, target.z - middle.z);
@@ -321,12 +344,10 @@ public final class AnchorHold {
         double angle = 2.0 * Math.atan2(axis.length(), diff.w);
         double distance = offset.length();
         double near = Math.max(AT_PLACE, com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(middle));
-        if (distance > PLACE_LOST || angle > TURN_LOST) {
-            loaded.places.put(id, new dev.ryanhcode.sable.companion.math.Pose3d(now));
-            return null;
-        }
-        if (distance < near && angle < AT_TURN) {
-            return null;
+        boolean lost = distance > PLACE_LOST || angle > TURN_LOST;
+        boolean there = distance < near && angle < AT_TURN;
+        if (lost || there) {
+            return new Back(target, distance, angle, near, lost, there, new Vector3d(), new Vector3d());
         }
         // A share of the way each step, so a hit is undone smoothly and nothing is overshot: a fifth of it a tick for a second.
         double rate = Math.min(20.0, 4.0 / seconds);
@@ -335,7 +356,7 @@ public final class AnchorHold {
                 : Math.min(Math.min(Math.max(angle * rate, LEAST_TURN_BACK), MOST_TURN_BACK), angle * 20.0);
         Vector3d move = linear == 0.0 ? new Vector3d() : offset.normalize().mul(linear);
         Vector3d spin = turnRate == 0.0 ? new Vector3d() : axis.normalize().mul(turnRate);
-        return new Vector3d[] {move, spin};
+        return new Back(target, distance, angle, near, false, false, move, spin);
     }
 
     /** No Anchor holds {@code ship} any more: its place is forgotten, and the way back last sent, which no stop will pay for, is taken off. */
@@ -373,6 +394,41 @@ public final class AnchorHold {
         }
         lines.add(String.format(java.util.Locale.ROOT, "Paid for stops in the last second: %d FE in %d steps; owed %.3f FE", paid, steps,
                 loaded == null ? 0.0 : loaded.owed.getOrDefault(ship.getUniqueId(), 0.0)));
+        return lines;
+    }
+
+    /**
+     * For {@code debug anchor}: the place its Anchors hold {@code ship} at and put it back to after a hit, how far and how much turned it is
+     * off it beside the tolerance it counts as there within, the step back it would take now, and the way back sent last step
+     * (n1128t-debug-anchor-place, the T14's idea). Reads only: the place is taken and reset by {@link #wayBack} alone.
+     */
+    public static List<String> placeLines(ServerLevel level, ServerSubLevel ship) {
+        List<String> lines = new ArrayList<>();
+        double seconds = Config.ANCHOR_PUT_BACK_SECONDS.get();
+        Loaded loaded = LEVELS.get(level);
+        dev.ryanhcode.sable.companion.math.Pose3d place = loaded == null ? null : loaded.places.get(ship.getUniqueId());
+        if (seconds <= 0.0) {
+            lines.add("Kept place: none, putting back is off (station.anchorPutBackSeconds 0)");
+        } else if (place == null) {
+            lines.add("Kept place: none yet (taken at the next step an Anchor holds it)");
+        } else {
+            org.joml.Vector3dc mass = ship.getMassTracker().getCenterOfMass();
+            Back back = back(place, ship.logicalPose(), new net.minecraft.world.phys.Vec3(mass.x(), mass.y(), mass.z()), seconds);
+            lines.add(String.format(java.util.Locale.ROOT, "Kept place: its centre of mass at %.3f %.3f %.3f; off it %.4f blocks and %.4f degrees (there within %.4f blocks and %.4f degrees)",
+                    back.target().x, back.target().y, back.target().z, back.distance(), Math.toDegrees(back.angle()), back.near(), Math.toDegrees(AT_TURN)));
+            if (back.lost()) {
+                lines.add(String.format(java.util.Locale.ROOT, "  past %.0f blocks or %.0f degrees: moved on purpose, so held where it is from the next step",
+                        PLACE_LOST, Math.toDegrees(TURN_LOST)));
+            } else if (back.there()) {
+                lines.add("  at its place: no step back");
+            } else {
+                lines.add(String.format(java.util.Locale.ROOT, "  the step back: %.3f b/s (%.3f, %.3f, %.3f), turning %.4f rad/s",
+                        back.move().length(), back.move().x, back.move().y, back.move().z, back.spin().length()));
+            }
+        }
+        Vector3d[] sent = loaded == null ? null : loaded.sentBack.get(ship.getUniqueId());
+        lines.add(sent == null ? "Way back sent last step: none"
+                : String.format(java.util.Locale.ROOT, "Way back sent last step: %.3f b/s, turning %.4f rad/s", sent[0].length(), sent[1].length()));
         return lines;
     }
 
