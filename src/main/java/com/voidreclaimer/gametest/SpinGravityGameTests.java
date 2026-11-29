@@ -321,7 +321,12 @@ public final class SpinGravityGameTests {
         BlockPos pos = new BlockPos(336_000, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {
+                // A column, so the point aboard (3 out, half a block up) is inside the ship's blocks' bounds (SpinFields.within).
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
             helper.runAfterDelay(5, () -> {
                 Vec3 aboard = deck.world(deck.local(3.0, 0.5, 0.0));
                 Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
@@ -368,7 +373,12 @@ public final class SpinGravityGameTests {
         BlockPos pos = new BlockPos(339_200, 230, 6_200);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {
+                // A column, so the point aboard (3 out, half a block up) is inside the ship's blocks' bounds (SpinFields.within).
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
             helper.runAfterDelay(5, () -> {
                 Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
                 var player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
