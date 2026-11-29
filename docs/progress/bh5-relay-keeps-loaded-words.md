@@ -1,8 +1,0 @@
-## Black holes Phase 5: the Station Anchor's, Station Core's and Relay's descriptions say a lit Relay keeps a station loaded (2026-11-29)
-- **What changed (wording, decided alone):** the owner's answer n1129d-bh5-keep-loaded ("a lit Relay aboard, as now; say so in the Core's, Anchor's and Extractor's text"). The Replicator's descriptions of the Station Anchor and the Station Core gain one sentence: "Far from you a station is unloaded and waits where it is, in orbit or held too; a lit Relay aboard keeps it loaded, so its orbit goes on while you are away." The Relay's description, which its item tooltip repeats, gains "Lit aboard, it keeps a vessel loaded." (a machine's tooltip line stays under 170 characters, `BlockItemTooltipsTest`) The Matter Extractor does not exist yet: its text says so when Phase 6 builds it. When the catch-up the owner chose (n1129d-bh5-catch-up, Kepler propagation) is built, "waits where it is" changes with it.
-- **Tests:** the rule the text states is held by `RelayGameTests.aLitRelayHoldsItsShip` (a lit Relay holds its ship's ticket, a dark one lets go) and the bench `blackHoleRelayOrbitBench` (PR 10: three laps on the Relay's ticket alone; left dark, it is lost); that an unloaded ship waits where it is, by `blackHoleUnloadedChunksBench`. `RecipeDescriptionTest`, `WhatItIsLangTest` and `BoundKeysInTextTest` read the lines (in `tools/verify.sh`'s `fastTest`); `src/generated` from `runData`.
-- Not seen in a client: the three descriptions in the Replicator and the Relay's tooltip; owed a look in the stretch's client batch.
-- Decided alone: row `n1129g-da-relay-keeps-loaded-words` on the Running Decisions page ("Keep" or "Undo it").
-
-## Decisions pending (for the owner)
-- None.
