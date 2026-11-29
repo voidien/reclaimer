@@ -1,9 +1,0 @@
-## Black holes Phase 5, PR 6: the Anchor screen's use line counts holding against a pull (2026-11-29)
-- **What changed (client UI, one step):** the Station Anchor screen's use line, right of the state while it holds, said its upkeep share and how long the reserve lasts on that alone ("10 FE/t, 2 min"), so near a black hole it promised minutes where there were seconds. `StationAnchorScreen.use` now reads the menu's hold-cost slot (PR 5, `StationAnchorMenu.holdCost`): with stops paid of late it says both and the time left with both, "10+13 FE/t, 52 s" (new lang key `screen.void_reclaimer.station_anchor.use_pulled`); with none, the line is as before. There was no room for a row of its own (the state line at y 34, the page line at 44), so the spec's "Holding against the pull" row became this compact line.
-- **Decided alone (screen layout and wording):** the compact line in place of a new row, and its words "%s+%s FE/t, %s". Row `n1129f-da-anchor-screen-use-pulled`.
-- **Tests:** `StationAnchorScreenTest.theUseLineCountsWhatHoldingAgainstAPullCostsInTheTimeLeft` (20,000 FE at a share of 10 and 13 more for stops lasts 43 s, not 100; no stops gives the old line; free; stops alone drain a free upkeep; no line while switched off). The server's side of the number is PR 5's GameTest (the screen's slot says 13 at 4.9 r). `StationAnchorScreenTest` passes 4 of 4 and `StationAnchorStateTextTest` 1 of 1 (2026-11-29).
-- **Fault checks (`tools/fault.py`):** 2 of 2 caught, both in `StationAnchorScreen.use`, each failing `StationAnchorScreenTest.theUseLineCountsWhatHoldingAgainstAPullCostsInTheTimeLeft` (unit).
-- Client look: (2026-11-29, the test client, an anchored and charged 5 x 5 station 4.96 r from a medium black hole) the screen's state row read "Holding   10+13 FE/t, 3 min left" with 85,455 of 100,000 FE (85,455 FE at 23 FE/t is 186 s), in the row's room beside the state, nothing cut off.
-
-## Decisions pending (for the owner)
-- None.
