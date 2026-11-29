@@ -7,7 +7,7 @@ The known-issues sweep (the owner, 2026-11-28), L187. The marks' labels kept out
 - Known issues: L187 deleted.
 - **Tests.** `GogglesClaimTest`: the box round a name and two lines, and the frame alone with no lines; at GUI 320 x 240 a wreck's mark just under and right of the crosshair sends its label onto the readout with nothing claimed, and off it with the readout claimed.
 
-Faults caught: (to come)
+Faults caught: 4 of 4 (`tools/fault.py`, `GogglesClaimTest`): the last line's width taken for the widest (`width = widths[i]`); the last line's height taken for all of them (`height = heights[i]`); no frame (`FRAME = 0`); and no height at all (`y + FRAME` as the bottom: both tests, the label no longer lying on the readout even unclaimed).
 
 Client look: (to come)
 
