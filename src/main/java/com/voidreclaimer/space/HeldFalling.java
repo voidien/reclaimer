@@ -1,6 +1,11 @@
 package com.voidreclaimer.space;
 
 import com.voidreclaimer.VoidReclaimer;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -21,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -151,7 +158,7 @@ public final class HeldFalling {
         if (event.loadedFromDisk() || !(event.getEntity() instanceof FallingBlockEntity falling) || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos pos = falling.blockPosition();
+        BlockPos pos = spot(level, falling);
         BlockState state = falling.getBlockState();
         if (state.isAir() || !ZeroGravity.isZeroG(level, pos) || !level.getBlockState(pos).canBeReplaced()) {
             return;
@@ -174,6 +181,37 @@ public final class HeldFalling {
         if (!(state.getBlock() instanceof FallingBlock)) {
             level.getBlockTicks().clearArea(new BoundingBox(pos));
         }
+    }
+
+    /**
+     * Where a falling block entity let loose starts, as a block: its own block, or, for one let loose aboard a ship, the place in that
+     * ship's plot it came from. Sable moves every new entity whose type isn't tagged {@code sable:retain_in_sub_level} out of a ship's
+     * plot into the world, a falling block's too, at the head of {@code ServerLevel.addFreshEntity} and so before this event: it places
+     * the entity's middle by the ship's pose and keeps its feet that far below it ({@code EntitySubLevelUtil.kickEntity}, read as names
+     * with javap, 2026-11-28). Undone here, so a block let loose on a ship goes back on the ship, not into the world where its hull is.
+     * Any spot that is free within a block of a ship's own block bounds counts, so a falling block let loose in the world inside a hull's
+     * box is put aboard too. The block more is the block itself: it has left its place by the time Sable moves it, and with it the bounds
+     * may have shrunk off its cell (a block on a deck one block deep).
+     */
+    static BlockPos spot(ServerLevel level, FallingBlockEntity falling) {
+        Vec3 at = falling.position();
+        Vec3 middle = new Vec3(0.0, falling.getBbHeight() / 2.0, 0.0);
+        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(at, at).inflate(1.0E-3)))) {
+            if (!(access instanceof SubLevel ship) || ship.getPlot() == null) {
+                continue;
+            }
+            Vec3 local = access.logicalPose().transformPositionInverse(at.add(middle)).subtract(middle);
+            // Its feet are on its block's floor; a quarter up keeps a hair of rounding from naming the block under it.
+            BlockPos aboard = BlockPos.containing(local.x, local.y + 0.25, local.z);
+            BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
+            if (blocks != null && blocks.minX() <= blocks.maxX() && aboard.getX() >= blocks.minX() - 1 && aboard.getX() <= blocks.maxX() + 1
+                    && aboard.getY() >= blocks.minY() - 1 && aboard.getY() <= blocks.maxY() + 1
+                    && aboard.getZ() >= blocks.minZ() - 1 && aboard.getZ() <= blocks.maxZ() + 1
+                    && level.getBlockState(aboard).canBeReplaced()) {
+                return aboard;
+            }
+        }
+        return falling.blockPosition();
     }
 
     @SubscribeEvent
