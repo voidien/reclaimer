@@ -21,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -158,6 +159,38 @@ public final class SpaceGameTests {
                     space.setBlock(spot.east(2), Blocks.AIR.defaultBlockState(), 3);
                     space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, false);
                 }
+            });
+        });
+    }
+
+    /**
+     * A block let loose aboard a ship in zero gravity goes back on the ship, not into the world where its hull is (2026-11-28): Sable moves
+     * a falling block entity out of a ship's plot as it is added, before {@code HeldFalling} sees it, so the block was put back in the
+     * world, inside the turned hull. The deck is turned so the plot and the world differ on every axis.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockLetLooseAboardAShipStaysOnTheShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_400, 230, 6_400);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond().rotateZ(Math.toRadians(30)).rotateX(Math.toRadians(20)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                BlockPos aboard = BlockPos.containing(deck.local(1.0, 0.5, 1.0));
+                space.setBlock(aboard, Blocks.STONE.defaultBlockState(), 3);
+                Vec3 world = deck.world(Vec3.atCenterOf(aboard));
+                FallingBlockEntity.fall(space, aboard, Blocks.STONE.defaultBlockState());
+                helper.runAfterDelay(5, () -> {
+                    BlockState onShip = space.getBlockState(aboard);
+                    BlockState inWorld = space.getBlockState(BlockPos.containing(world));
+                    boolean drifting = !space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(BlockPos.containing(world)).inflate(4)).isEmpty();
+                    space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(BlockPos.containing(world)).inflate(4)).forEach(Entity::discard);
+                    space.setBlock(BlockPos.containing(world), Blocks.AIR.defaultBlockState(), 3);
+                    deck.remove(space);
+                    helper.assertTrue(onShip.is(Blocks.STONE), "a block let loose aboard the ship is not on it: " + onShip + ", in the world " + inWorld);
+                    helper.assertTrue(!inWorld.is(Blocks.STONE), "a block let loose aboard the ship was put back in the world, inside its hull");
+                    helper.assertTrue(!drifting, "a falling block entity drifts by the ship");
+                    helper.succeed();
+                });
             });
         });
     }
