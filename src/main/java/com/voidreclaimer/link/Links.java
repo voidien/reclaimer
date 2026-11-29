@@ -1056,10 +1056,13 @@ public final class Links {
         state.link().ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.carriedTo(link.from().dimension(), position, yaw, pitch))));
     }
 
-    /** A seat aboard a ship has been carried along, and the main body with it, maybe into another level (the Atmospheric Portal). */
-    static void homeCarriedTo(ServerPlayer player, ResourceKey<Level> dimension, Vec3 position) {
+    /**
+     * A seat aboard a ship has been carried along, and the main body with it, maybe into another level (the Atmospheric Portal), turned to
+     * {@code yaw} and {@code pitch} as the ship turned ({@link UplinkSeatBlockEntity}).
+     */
+    static void homeCarriedTo(ServerPlayer player, ResourceKey<Level> dimension, Vec3 position, float yaw, float pitch) {
         LinkState state = state(player);
-        state.link().ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.carriedTo(dimension, position))));
+        state.link().ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.carriedTo(dimension, position, yaw, pitch))));
     }
 
     /** The main body was left on a ship through its own Uplink, at {@code aboard}: from now on the ship carries it ({@link BodyUplink}). */

@@ -588,7 +588,7 @@ public final class Holds {
             return;
         }
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
-        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+        if (knocked(outside)) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
         Vec3 up = moveUp(hold);
@@ -1355,7 +1355,7 @@ public final class Holds {
         }
         // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
-        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+        if (knocked(outside)) {
             Vec3 inFrame = pose.transformNormalInverse(outside);
             hold.velocity = hold.velocity.add(inFrame);
         }
@@ -1925,8 +1925,17 @@ public final class Holds {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(player, hold));
     }
 
-    /** A change of speed smaller than this is vanilla's own rounding, not a knock. */
-    private static final double OUTSIDE = 0.005;
+    /**
+     * A change of speed smaller than this is vanilla's own rounding, not a knock: it zeroes each axis of a speed under 0.003 a tick
+     * ({@code LivingEntity.aiStep}), which on all three axes at once is 0.0052 (it was 0.005, under that, so the zeroing could pass as a
+     * push and slide a grounded held body, known issue L35).
+     */
+    private static final double OUTSIDE = 0.006;
+
+    /** Whether a change of a held body's speed in the world since its last tick, {@code outside}, is a knock to fold into its frame. */
+    static boolean knocked(Vec3 outside) {
+        return outside.lengthSqr() > OUTSIDE * OUTSIDE;
+    }
 
     /**
      * A fall builds up along the frame's down while the body is off the ground, and on landing hurts as one from the height that reaches

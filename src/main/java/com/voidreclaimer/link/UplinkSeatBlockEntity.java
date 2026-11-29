@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaterniondc;
+import org.joml.Vector3dc;
 
 /**
  * An Uplink Seat. Its id lasts as long as the block does, wherever a ship takes it, because a link has to find its seat again and a
@@ -103,16 +105,41 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         occupant().ifPresent(Links::seatLost);
     }
 
+    /**
+     * The way the main body linked from this seat faces, in the ship's frame, and the link it was taken for (its player and epoch): a ship
+     * that turns turns the body with it ({@link AboardFacing}). Not saved: a seat loaded again takes it afresh from the link's facing, which
+     * a turn has already written there, and a ship asleep with its seat does not turn.
+     */
+    @Nullable
+    private Vector3dc facing;
+    @Nullable
+    private UUID facingOf;
+    private long facingEpoch;
+
     private void keepShip(ServerLevel level, ServerSubLevel ship, boolean check) {
         Optional<ServerPlayer> player = occupant();
         if (player.isPresent()) {
             ShipTickets.hold(level, ship, id);
             BlockPos spot = Tether.freeSpotNear(level, worldPosition);
-            if (spot != null) {
-                Links.homeCarriedTo(player.get(), level.dimension(), ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(spot)));
+            LinkState.Link link = Links.state(player.get()).link().orElse(null);
+            if (spot != null && link != null) {
+                LinkState.Place from = link.from();
+                Quaterniondc turn = ship.logicalPose().orientation();
+                if (facing == null || !player.get().getUUID().equals(facingOf) || link.epoch() != facingEpoch) {
+                    facing = AboardFacing.local(turn, from.yaw(), from.pitch());
+                    facingOf = player.get().getUUID();
+                    facingEpoch = link.epoch();
+                }
+                float[] look = AboardFacing.world(turn, facing.x(), facing.y(), facing.z(), from.yaw());
+                boolean turned = AboardFacing.turned(look[0], from.yaw()) || Math.abs(look[1] - from.pitch()) > AboardFacing.TURNED;
+                Links.homeCarriedTo(player.get(), level.dimension(), ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(spot)),
+                        turned ? look[0] : from.yaw(), turned ? look[1] : from.pitch());
             }
-        } else if (check) {
-            ShipTickets.release(level, ship, id);
+        } else {
+            facing = null;
+            if (check) {
+                ShipTickets.release(level, ship, id);
+            }
         }
     }
 
