@@ -106,4 +106,21 @@ class OrbitRulesTest {
         assertFalse(OrbitRules.judge(circle, 2.5 * EDGE, REACH).orbits());
         assertEquals(OrbitRules.Band.INNER, OrbitRules.band(r, EDGE, 2.5 * EDGE, WORKING, REACH));
     }
+
+    /** The reason a vessel's orbit is told as over: under the edge first, then not bound, then the inner band, else past the reach. */
+    @Test
+    void aLeftOrbitsReasonPutsTheEdgeFirstThenUnboundThenTheInnerBand() {
+        var under = new OrbitRules.Verdict(false, false, true, false, -10);
+        assertEquals(com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.INNER_BAND, OrbitRules.leftReason(20, 24, under),
+                "a closest pass under the edge is the inner band's, though not bound");
+        var flung = new OrbitRules.Verdict(false, false, true, false, -10);
+        assertEquals(com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.UNBOUND, OrbitRules.leftReason(30, 24, flung),
+                "outside the edge, not bound comes before dipping into the inner band");
+        var dips = new OrbitRules.Verdict(false, true, true, false, -10);
+        assertEquals(com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.INNER_BAND, OrbitRules.leftReason(30, 24, dips),
+                "bound, its closest pass in the inner band");
+        var far = new OrbitRules.Verdict(false, true, false, true, 10);
+        assertEquals(com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.LEAVES_REACH, OrbitRules.leftReason(60, 24, far),
+                "bound and clear of the inner band, it left by its farthest pass");
+    }
 }

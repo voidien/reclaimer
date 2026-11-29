@@ -161,6 +161,21 @@ public final class AnchorRules {
         return Math.sqrt(1.0 - Math.max(0L, paid) / (double) cost);
     }
 
+    /**
+     * {@code kept}, the speed a stop paid only in part leaves a station, with its part toward a black hole ({@code toward}, a unit vector
+     * from the station to the black hole's middle) cut to at most {@code cap} blocks a second: while any charge comes in, a hold that cannot
+     * pay brakes the fall to a slow drift (the owner's answer n1129d-bh5-anchor-empty). Its other parts, and a speed away from the black
+     * hole, are left as they are. A new vector; {@code kept} is not changed.
+     */
+    public static Vector3d capFall(Vector3d kept, Vector3d toward, double cap) {
+        double in = kept.dot(toward);
+        Vector3d capped = new Vector3d(kept);
+        if (in > cap) {
+            capped.fma(cap - in, toward);
+        }
+        return capped;
+    }
+
     /** The lang key of the line using an Anchor says for {@code state}: assembled (the default, and every state of a station), not a station yet, or not its station. */
     public static String statusKey(int state) {
         return state == NOT_ITS_STATION ? "message.void_reclaimer.station_anchor.status_not_its_station"

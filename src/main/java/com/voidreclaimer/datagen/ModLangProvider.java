@@ -1510,6 +1510,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.docked_unnamed", "Docked at a station");
         add("goggles.void_reclaimer.helm.thrusters", "Thrusters: %s");
         add("goggles.void_reclaimer.helm.parked", "Parking hold on: holds still while empty");
+        add("goggles.void_reclaimer.helm.orbit", "In orbit round a black hole, %1$s b out, %2$s");
+        add("goggles.void_reclaimer.helm.held", "Held by its Station Anchor near a black hole, %1$s b out, %2$s");
+        add("goggles.void_reclaimer.helm.not_in_orbit", "Not in orbit round a black hole, %1$s b out, %2$s");
+        add("goggles.void_reclaimer.helm.band.inside", "past its edge");
+        add("goggles.void_reclaimer.helm.band.inner", "in its inner band");
+        add("goggles.void_reclaimer.helm.band.working", "in its working band");
+        add("goggles.void_reclaimer.helm.band.outer", "in its outer band");
+        add("goggles.void_reclaimer.helm.band.beyond", "past its reach");
         add("goggles.void_reclaimer.helm.script", "A computer has the Helm");
         add("goggles.void_reclaimer.helm.script_lost", "Its computer was lost: holding still");
         add("goggles.void_reclaimer.helm.script_waits", "A computer waits for the Helm");
