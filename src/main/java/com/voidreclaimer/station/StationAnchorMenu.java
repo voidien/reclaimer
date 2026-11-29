@@ -29,7 +29,12 @@ public class StationAnchorMenu extends PagedChestMenu {
     public static final int SWITCH = 11;
     /** The share of the reserve under which a holding Anchor warns its owner (config {@code station.anchorLowReserve}), in thousandths. */
     public static final int LOW_SHARE = 12;
-    public static final int DATA = 13;
+    /**
+     * Forge Energy a tick holding its station has cost beyond the upkeep over the last second (the stops: a black hole's pull, a steady
+     * push), rounded up and cut to what 15 bits carry: with {@link #UPKEEP}, what its time left is counted from.
+     */
+    public static final int HOLD_COST = 13;
+    public static final int DATA = 14;
     /** Flips the hold switch. */
     public static final int HOLD = 2;
     public static final int CHEST_Y = 57;
@@ -72,6 +77,7 @@ public class StationAnchorMenu extends PagedChestMenu {
             case MAX_HIGH -> high(anchor.maxBlocks());
             case SWITCH -> anchor.holdSwitch() ? 1 : 0;
             case LOW_SHARE -> thousandths(Config.ANCHOR_LOW_RESERVE.get());
+            case HOLD_COST -> (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.ceil(anchor.holdCostPerTick())));
             default -> 0;
         };
     }
@@ -107,6 +113,11 @@ public class StationAnchorMenu extends PagedChestMenu {
     /** Forge Energy a tick while it holds. */
     public int upkeep() {
         return number(UPKEEP);
+    }
+
+    /** Forge Energy a tick holding has cost beyond the upkeep of late ({@link #HOLD_COST}). */
+    public int holdCost() {
+        return number(HOLD_COST);
     }
 
     /** What the Anchor is doing: {@link AnchorRules#state}. */
