@@ -8,9 +8,9 @@ The known-issues sweep (the owner, 2026-11-28), L186. Three or more marks on one
 - Known issues: L186 deleted.
 - **Tests.** `KeepOutTest`: three marks on one spot stand at 200, 209 and 191; a free mark stays and one at the screen's right edge goes inward; and a seeded property test, 5,000 crowded frames of up to eight marks on screens 200 to 600 wide, where no mark touches one before it or leaves the screen.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1. `KeepOut.apart` keeping every mark where it lands (`if (true) return x;`) fails all three `KeepOutTest` tests (a mark 9 px off, a touching pair in frame 2, the second mark at 200 not 209).
 
-Client look: LOOK.
+Client look: `hud-marks-fan.png` over eight screen sizes; the wreck, ore and small relic marks at (24, 10) stand side by side above their labels at every scale, none on top of another.
 
 ## Decisions pending (for the owner)
 - None.

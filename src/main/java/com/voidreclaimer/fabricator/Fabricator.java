@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -224,11 +225,13 @@ public final class Fabricator {
 
     /**
      * How to pay for {@code recipe} from {@code inventory}, null when something is missing, or {@link #CANT_LAY_OUT}. Vanilla's recipe
-     * book picks which items fill which ingredient, so a tag ingredient never takes the one item another ingredient needs; the grid it
-     * lays out must then really match the recipe, which also checks what the picker can't see, such as an item's data. Changes nothing.
+     * book says whether it can be paid; each ingredient then takes its item as our own recipes spend a tagged input ({@link #byTagOrder}:
+     * the first {@code first} slots, the storage, before the rest, and the ingredient's own order inside each part), never the one item
+     * another ingredient needs. The grid it lays out must then really match the recipe, which also checks what the picker can't see, such
+     * as an item's data. Changes nothing.
      */
     @Nullable
-    public static Payment plan(List<ItemStack> inventory, CraftingRecipe recipe, Level level) {
+    public static Payment plan(List<ItemStack> inventory, CraftingRecipe recipe, Level level, int first) {
         StackedContents contents = new StackedContents();
         for (ItemStack stack : inventory) {
             if (usable(stack)) {
@@ -251,13 +254,14 @@ public final class Fabricator {
         int[] spare = inventory.stream().mapToInt(ItemStack::getCount).toArray();
         Map<Integer, Integer> slots = new LinkedHashMap<>();
         List<ItemStack> items = new ArrayList<>();
+        int[] chosen = byTagOrder(inventory, ingredients, first);
         int cell = 0;
         for (int i = 0; i < ingredients.size(); i++) {
             Ingredient ingredient = ingredients.get(i);
             if (ingredient.isEmpty()) {
                 continue;
             }
-            int slot = find(inventory, spare, picked.getInt(i), ingredient);
+            int slot = chosen != null ? chosen[i] : find(inventory, spare, picked.getInt(i), ingredient);
             if (slot < 0) {
                 return null;
             }
@@ -280,6 +284,75 @@ public final class Fabricator {
         results.add(made);
         recipe.getRemainingItems(input).stream().filter(left -> !left.isEmpty()).forEach(results::add);
         return new Payment(new RecipeInputs.Plan(slots, items), results);
+    }
+
+    /**
+     * The slot each of {@code ingredients} takes, in the order our own recipes spend a tagged input ({@code RecipeInputs}, pay-order,
+     * 2026-11-23): every slot among the first {@code first} (the storage) before any after them, and inside each part the ingredient's own
+     * list (a tag's order), slot order within one item. Each ingredient takes the first that leaves the rest of the recipe payable, so a
+     * tag never takes the one item another ingredient needs. A crafting job picked by vanilla's recipe book alone, by item number
+     * (known issue, pay-order, 2026-11-23). Null when no choice leaves the rest payable, where the recipe book counts differently: the
+     * picker's own choice is taken then. An empty ingredient takes nothing (-1).
+     */
+    @Nullable
+    private static int[] byTagOrder(List<ItemStack> inventory, List<Ingredient> ingredients, int first) {
+        int[] spare = new int[inventory.size()];
+        for (int slot = 0; slot < spare.length; slot++) {
+            spare[slot] = usable(inventory.get(slot)) ? inventory.get(slot).getCount() : 0;
+        }
+        int[] chosen = new int[ingredients.size()];
+        java.util.Arrays.fill(chosen, -1);
+        for (int i = 0; i < ingredients.size(); i++) {
+            Ingredient ingredient = ingredients.get(i);
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            List<Integer> payers = new ArrayList<>();
+            for (int slot = 0; slot < spare.length; slot++) {
+                if (spare[slot] > 0 && ingredient.test(inventory.get(slot))) {
+                    payers.add(slot);
+                }
+            }
+            ItemStack[] listed = ingredient.getItems();
+            payers.sort(java.util.Comparator.<Integer>comparingInt(slot -> slot < first ? 0 : 1)
+                    .thenComparingInt(slot -> RecipeInputs.rank(listed, inventory.get(slot))));
+            NonNullList<Ingredient> rest = NonNullList.create();
+            ingredients.subList(i + 1, ingredients.size()).stream().filter(left -> !left.isEmpty()).forEach(rest::add);
+            // One item in one part answers the same whichever of its slots is tried, so a refused one is not tried again.
+            java.util.Set<String> refused = new java.util.HashSet<>();
+            for (int slot : payers) {
+                String kind = (slot < first ? "storage " : "body ") + StackedContents.getStackingIndex(inventory.get(slot));
+                if (refused.contains(kind)) {
+                    continue;
+                }
+                spare[slot]--;
+                if (payable(inventory, spare, rest)) {
+                    chosen[i] = slot;
+                    break;
+                }
+                spare[slot]++;
+                refused.add(kind);
+            }
+            if (chosen[i] < 0) {
+                return null;
+            }
+        }
+        return chosen;
+    }
+
+    /** Whether what is {@code spare} in {@code inventory} pays every one of {@code ingredients}, by the recipe book's count. */
+    private static boolean payable(List<ItemStack> inventory, int[] spare, NonNullList<Ingredient> ingredients) {
+        if (ingredients.isEmpty()) {
+            return true;
+        }
+        StackedContents contents = new StackedContents();
+        for (int slot = 0; slot < spare.length; slot++) {
+            if (spare[slot] > 0) {
+                contents.accountStack(inventory.get(slot).copyWithCount(spare[slot]));
+            }
+        }
+        return contents.canCraft(new net.minecraft.world.item.crafting.ShapelessRecipe("", net.minecraft.world.item.crafting.CraftingBookCategory.MISC,
+                ItemStack.EMPTY, ingredients), null);
     }
 
     /** A slot with an item the picker chose ({@code item}, its registry number) that the ingredient takes and that has one to spare. */
@@ -349,7 +422,7 @@ public final class Fabricator {
         if (result != FabricatorRules.Result.QUEUED) {
             return result;
         }
-        Payment payment = plan(inventory, holder.value(), level);
+        Payment payment = plan(inventory, holder.value(), level, pay.usesStorage() ? stored.size() : 0);
         if (payment == null) {
             return FabricatorRules.Result.MISSING_ITEMS;
         }
@@ -387,7 +460,7 @@ public final class Fabricator {
                 Energy.isExempt(player), energy.lowPower(), energy.energy(), cost);
         PayPool pool = pool(player, fabricator);
         List<ItemStack> inventory = pool.stacks();
-        Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level) : null;
+        Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level, pool.storageSlots()) : null;
         if (result == FabricatorRules.Result.QUEUED && payment == null) {
             result = FabricatorRules.Result.MISSING_ITEMS;
         } else if (result == FabricatorRules.Result.QUEUED && (payment == CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()))) {

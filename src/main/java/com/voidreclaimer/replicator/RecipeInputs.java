@@ -129,7 +129,7 @@ public final class RecipeInputs {
     }
 
     /** Where {@code stack}'s item stands in an input's list of items; past the end when it is not there. */
-    private static int rank(ItemStack[] listed, ItemStack stack) {
+    public static int rank(ItemStack[] listed, ItemStack stack) {
         for (int place = 0; place < listed.length; place++) {
             if (stack.is(listed[place].getItem())) {
                 return place;
