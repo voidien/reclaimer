@@ -1,0 +1,23 @@
+## Each black hole's own disk plane (black holes Phase 4, PR 6, 2026-11-28)
+- **What changed:** every black hole's accretion disk lay the same way: level, tilted 4 degrees about east, turning clockwise seen from above. Now each lies and turns its own way, from a hash of its middle's block (`blackhole/BlackHoleDisk.of`, SplitMix64), as the page's defaults have it:
+  - a yaw of 0 to 360 degrees about the vertical, seeded (`n1128q-bh4-tilt`);
+  - the spike's 4-degree tilt for every one, so from level flight a disk is seen almost edge-on, the Interstellar view (`n1128q-bh4-tilt`);
+  - a spin either way, seeded, so the brighter side lands differently on two black holes in sight (`n1128q-bh4-spin`).
+- `BlackHoleDisk` is common code with nothing of the client in it, so a later phase (an orbit's plane, the Helm) can tell the same plane with nothing sent or saved. No payload, save or datapack changed. The middles come from the region grid, so a change to the region config moves the black holes and so turns their disks.
+- **Drawn:** the full look (`BlackHoleLook`) draws on the black hole's own axes. The test black hole of `debug attractor` and the preview take theirs from their own middles. `/vrphoto blackhole here <radius> <yaw> <tilt> [<spin>]` forces one for shots, and its chat line says which way the disk lies. `/vrclient blackholes` ends each line with it ("disk yaw 90°, tilt 4°, turning clockwise from above"). Real black holes get the full look in PR 8; the far disc has no disk.
+- **Where:**
+  - `blackhole/BlackHoleDisk` (new, pure);
+  - `client/render/BlackHoleLook`, `BlackHoleShape` (`along`), `DebugBlackHole`, `BlackHoleReadout`, `BlackHoleFar`;
+  - `docs/debug-commands.md`.
+- **Tests:**
+  - `BlackHoleDiskTest`:
+    - one middle always gives the same disk, anywhere in its block;
+    - the axes are unit and square, and the normal is their cross;
+    - every disk has the spike's tilt and a yaw from 0 to 360;
+    - no yaw is the spike's plane, a turn the other way lies in the same plane, and a quarter yaw turns u to north;
+    - over 10,000 middles one to a region, all eight 45-degree yaw sectors come up, and between 45 and 55% turn clockwise;
+    - neighbouring regions' disks differ.
+  - `BlackHoleReadoutTest`: the line's end.
+- **Stacked on** `bh4-split` (Phase 4 PR 5).
+- **Decisions pending:** the tilt and the spin are the page's rows `n1128q-bh4-tilt` and `n1128q-bh4-spin`, built as recommended.
+- Not seen in a client yet: the plan's check, for the stretch's client batch. With `/vrphoto time freeze`, the previews `here 8 0 4 1`, `here 8 90 4 1` and `here 8 90 4 -1` should show the heading turn, then the bright side swap. Two real black holes from `debug blackhole list 60000` should read different yaws at `goto`. The new text is a debug command's and a debug read-out's.

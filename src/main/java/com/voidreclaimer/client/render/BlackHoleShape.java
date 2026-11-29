@@ -14,8 +14,8 @@ public final class BlackHoleShape {
     /** The disk's brightness at its hottest is this many times what {@link #brightness} gives. */
     static final float DISK_GAIN = 1.9f;
     /**
-     * The disk's axes, unit and square: u along x, v level but tilted up a little about x (so a viewer level with the hole still sees
-     * the disk's face), and its normal u x v.
+     * The spike's disk's axes, unit and square, as {@code BlackHoleDisk} gives them with no yaw: u along x, v level but tilted up a
+     * little about x (so a viewer level with the hole still sees the disk's face), and its normal u x v.
      */
     static final float TILT = (float) Math.toRadians(4);
     static final float V_Y = (float) Math.sin(TILT), V_Z = (float) Math.cos(TILT);
@@ -55,16 +55,20 @@ public final class BlackHoleShape {
         };
     }
 
-    /** The disk's u axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
-    public static float alongU(float cx, float cy, float cz) {
+    /** The unit axis {@code (ax, ay, az)} along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float along(float cx, float cy, float cz, float ax, float ay, float az) {
         float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-        return length < 1e-6f ? 0f : cx / length;
+        return length < 1e-6f ? 0f : (ax * cx + ay * cy + az * cz) / length;
     }
 
-    /** The disk's v axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    /** The spike's disk's u axis (east) along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float alongU(float cx, float cy, float cz) {
+        return along(cx, cy, cz, 1f, 0f, 0f);
+    }
+
+    /** The spike's disk's v axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
     public static float alongV(float cx, float cy, float cz) {
-        float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-        return length < 1e-6f ? 0f : (V_Y * cy + V_Z * cz) / length;
+        return along(cx, cy, cz, 0f, V_Y, V_Z);
     }
 
     /**

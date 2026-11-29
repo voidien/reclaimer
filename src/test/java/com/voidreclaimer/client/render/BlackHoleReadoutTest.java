@@ -64,4 +64,12 @@ class BlackHoleReadoutTest {
         assertEquals("1 black hole in sight", BlackHoleReadout.heading(1, true));
         assertEquals("3 black holes in sight, and none is drawn outside deep space", BlackHoleReadout.heading(3, false));
     }
+
+    @Test
+    void theLineEndsWithWhichWayTheDiskLiesAndTurns() {
+        assertEquals(", disk yaw 90\u00b0, tilt 4\u00b0, turning clockwise from above",
+                BlackHoleReadout.disk(new com.voidreclaimer.blackhole.BlackHoleDisk(90, 4, 1)));
+        assertEquals(", disk yaw 315\u00b0, tilt 12\u00b0, turning anticlockwise from above",
+                BlackHoleReadout.disk(new com.voidreclaimer.blackhole.BlackHoleDisk(-45, 12, -1)));
+    }
 }
