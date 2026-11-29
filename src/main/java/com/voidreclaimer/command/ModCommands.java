@@ -1458,7 +1458,7 @@ public final class ModCommands {
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), false))))
                         .then(Commands.literal("orbit").executes(ctx -> {
-                            com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
                         }))
                         .then(Commands.literal("sweep")
