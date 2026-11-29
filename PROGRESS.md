@@ -20852,6 +20852,43 @@ Test and docs only. `letgo-angle-sweep` (2c0893dd7) found a parked Shuttle resti
 - **Tests:** `UnreadNotSpentGameTests.anItemCarryingWhatItCantReadIsNeverSpentNorFired` (the Replicator's plan skips a carrying relay for a plain one and counts only the plain one as held, the Fabricator's `usable` refuses it, a launcher's payload slot refuses it and takes a plain one), `UnreadNotSpentGameTests.aLockerThatKeepsWhatItCantReadIsNeverSalvaged` (an empty locker is salvaged as before; one keeping a gone mod's item breaks whole, its item carrying both stacks, with no dust), and `CCSalvageTurtleGameTests.aTurtleNeverTakesApartALockerThatKeepsWhatItCantRead` (the dig says why; the locker, the fuel and the tank are unchanged).
 - Not seen in a client: the only new text is the Salvage Turtle's answer to a CC program.
 
+## close-1129c: docs only: the fold of the stretch's last three notes (2026-11-29)
+Docs only. After `close-1129b` folded the night stretch of 2026-11-28 to 29, three test-only PRs landed before the stretch ended; this folds their notes into `PROGRESS.md`:
+
+- **`ship-push-fast`** (L42): a ship nearly at the most push still pushes a body held in the world aside; L42 stays open with what the probes showed.
+- **`schematic-in-plot-test`** (L113): a schematic deployed in a ship's plot is neither in reach nor printed; L113 narrowed.
+- **`hold-refused-mech-test`** (L34): a Mech an addon won't let be held stays on its thrusters on a wall; L34 stays open and says it is tested now.
+
+`HANDOFF.md` needs no change: `close-1129b` brought it up to date, and these three PRs add tests only. The forge row `n1128c-forge-agent-user` is still open on the Running Decisions page (https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs).
+
+## hold-refused-mech-test: test only: a Mech an addon won't let be held stays on its thrusters on a wall (2026-11-29)
+The known-issues sweep (the owner, 2026-11-28), test only, decided alone (row `n1129c-da-hold-refused-mech-test`). Known issue L34 said that where an addon cancels `BodyHoldEvent.Enter`, a Mech resting on such a wall counts as disengaged but is not held, untested in the game.
+
+- **Test.** `HeldPlayerGameTests.aMechAnAddonWontLetBeHeldStaysOnItsThrustersOnAWall`, at (494_000, 230, 18_000) in batch `held_land` (it sets `gravity.holdBodies` as `anEngagedMechLandsOnAWallAndIsHeld` does): the scene of that test, an engaged Mech moved down onto a vessel's wall in its sideways field, with the test listener's `REFUSE_HOLD` tag. Landed, it counts as down from the air (`engagedNext` false); `Holds.decide` does not hold it; and it stays on its thrusters (`ThrusterFlight.isActive`), so it can fly off the wall.
+- L34 stays open, saying it is tested; whether it can go is yours.
+- Nothing the game does changed.
+
+Faults caught: 2 of 2: `Holds.decide` posting no `BodyHoldEvent.Enter` (the refused Mech was held on the wall); `ThrusterFlight.isActive` counting a body a field would hold on foot as out of zero-G, as `engagedNext` does (the Mech, not held, was off its thrusters: stuck on the wall).
+
+## schematic-in-plot-test: test only: a schematic deployed in a ship's plot is neither in reach nor printed (2026-11-29)
+The known-issues sweep (the owner, 2026-11-28), test only, decided alone (row `n1129c-da-schematic-in-plot-test`). Known issue L113 said the ships'-plot part of `SchematicPrint.inReach` and `use` was untested: printing onto a ship comes later (the owner's answers), so a schematic deployed in a plot is not printed, and no test had put one there.
+
+- **Test.** `SchematicPrintGameTests.aSchematicDeployedInAShipsPlotIsNotPrinted`, at (545_000, 230, 9_000): the 4 x 3 x 2 L schematic deployed in open space beside the body is in reach (`inReach`); moved to just above a 3 x 3 deck in its plot, with 7 iron to pay for it carried, a click does not go to it and a use finds no ghost (`use` gives `NO_GHOST`), twice: with the body sent beside it, and with the body's place set beside it in the plot itself (`setPosRaw`).
+- **Found: a body can't stand in a plot.** A test player teleported beside the schematic in the plot stood beside the deck in the world instead (a probe: sent to x 20,481,029, it stood at x 544,997), so in the game a schematic deployed in a plot is out of reach by distance before the plot check is read: the check is a second guard. The test's second step sets the place raw, as nothing in the game does, so the plot check alone decides it and its faults show.
+- L113 keeps its other two parts (the Swarm's one-block outline near an unfinished schematic, a printed lever used by a click).
+- Nothing the game does changed.
+
+Faults caught: 2 of 2 (after a first version caught 0 of 2, for the reason above): `inReach` without its plot check (the click went to the schematic in the plot); `use` without its plot check (it printed there, 2 of the 7 iron paid).
+
+## ship-push-fast: test only: a ship just under a tick's push still pushes a body held in the world aside (2026-11-29)
+The known-issues sweep (the owner, 2026-11-28), test only, decided alone (row `n1129c-da-ship-push-fast`). Known issue L42 said a ship moving into a body held in the world's frame was tested at 2 blocks a second only, and that faster than a tick's push (`BodyBoxes.MOST_PUSH`, 0.25 a tick, 5 blocks a second) it was not tested.
+
+- **Test.** `HeldWorldGameTests.aShipNearlyAtTheMostPushStillPushesABodyHeldInTheWorldAside`: the scene of `aShipThatMovesIntoABodyHeldInTheWorldPushesItAside` (a pig held on a stone wall's face in the world's frame, a one-block ship moving along the wall into it) with the ship at 4.5 blocks a second for 11 ticks, at (494_000, 230, 15_000) in batch `held_world_ship`. Both tests now share one helper, `shipMovesIntoTheHeldPig(helper, pos, speed, ticks)`; the 2 blocks a second test is unchanged.
+- **Measured, not kept.** Two probes of the same scene ran once: at 8 blocks a second the pig was pushed aside too; at 12 (0.6 a tick) the ship ended 0.47 of a block into the pig and the pig 0.24 into the wall it began on. With the push cut to 0.15 a tick (the second fault below) the 4.5 test did the same, the pig 0.38 into the wall. So a ship moving further in a tick than one push makes up can still go into a held body and push it into the world's blocks; what moves the pig into the wall is not found (`pushFromWorld` refuses a push deeper into the frame's own blocks). L42 says so now, and stays open.
+- Nothing the game does changed.
+
+Faults caught: 2 of 2: `Holds.worldNear` giving no ships for the world's frame (the ship went into the pig, which stayed where it began); `BodyBoxes.MOST_PUSH` 0.25 cut to 0.15 (the ship went into the pig, the pig into the wall). The second is one the 2 blocks a second test can't see: 0.1 a tick is under either cap.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
