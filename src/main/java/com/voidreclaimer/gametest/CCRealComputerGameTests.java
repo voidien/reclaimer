@@ -604,7 +604,7 @@ public final class CCRealComputerGameTests {
                 // The lines are longer than the test's 100-column window, so CC's print wraps them at a space: they are joined to read whole.
                 String said = String.join(" ", lines);
                 java.util.regex.Matcher orbit = java.util.regex.Pattern.compile(
-                        "Round the (small|medium|large) black hole: closest pass (\\d+) blocks \\((\\d+) (?:clear of|inside) the edge\\), farthest (\\d+), a lap in").matcher(said);
+                        "Round the (small|medium|large) black hole: closest pass (\\d+) blocks \\((\\d+) (?:clear of|inside) the (?:edge|inner band)\\), farthest (\\d+), a lap in").matcher(said);
                 helper.assertTrue(orbit.find(), "the keeper did not say the orbit a real Helm reads (a vessel at rest half a reach out): " + lines);
                 double closest = Double.parseDouble(orbit.group(2));
                 double farthest = Double.parseDouble(orbit.group(4));
@@ -624,7 +624,8 @@ public final class CCRealComputerGameTests {
      * the closest pass of its orbit. The ship is {@code AeronauticsGameTests.holdHull}'s, a found black hole's pull ten edge radii out, sent
      * sideways at the speed that gives a closest pass at the edge itself (vis-viva, from the hole's own strength), so the keeper finds it
      * near, waits for the far side, which it is on, and burns forward with the nose along the way it goes. The test reads what the keeper
-     * says: its first orbit's closest pass, and "Closest pass lifted from A to B blocks", with B past A and past one and a half edges.
+     * says: its first orbit's closest pass, and "Closest pass lifted from A to B blocks", with B past A and up to the burn's target, 0.6 edge radii
+     * outside the black hole's inner band.
      *
      * <p>A burn flies the Helm by game time while the computer runs on its own thread in real time, and the GameTest server ticks as fast as
      * it can, so the test holds each tick to a twentieth of a second ({@link #paceRealTime}) for as long as it waits, and it has a batch of
@@ -730,11 +731,14 @@ public final class CCRealComputerGameTests {
                         java.util.regex.Matcher first = java.util.regex.Pattern.compile("Round the (?:small|medium|large) black hole: closest pass (\\d+) blocks").matcher(said);
                         java.util.regex.Matcher lifted = java.util.regex.Pattern.compile("Closest pass lifted from (\\d+) to (\\d+) blocks in").matcher(said);
                         helper.assertTrue(first.find(), "the keeper did not say the orbit of a vessel sent sideways: " + lines);
-                        helper.assertTrue(Double.parseDouble(first.group(1)) < 1.5 * edge, "the closest pass was not near the edge (" + edge + "): " + lines);
+                        // Near is under 0.3 edge radii outside the black hole's inner band (the keeper reads it from getOrbit), the burn's target 0.6.
+                        double near = found.innerBand() + 0.3 * edge, target = found.innerBand() + 0.6 * edge;
+                        helper.assertTrue(Double.parseDouble(first.group(1)) < near, "the closest pass was not near the inner band (" + found.innerBand() + "): " + lines);
                         helper.assertTrue(lifted.find(), "the burn did not lift the closest pass: " + lines);
                         double from = Double.parseDouble(lifted.group(1));
                         double to = Double.parseDouble(lifted.group(2));
-                        helper.assertTrue(to > from && to >= 1.5 * edge, "the closest pass went from " + from + " to " + to + " blocks, past one and a half edges of " + edge + ": " + lines);
+                        helper.assertTrue(to > from && to >= target - 1, "the closest pass went from " + from + " to " + to + " blocks, not up to the burn's target of "
+                                + target + " (0.6 edge radii outside the inner band, " + found.innerBand() + "): " + lines);
                         helper.assertTrue(said.contains("The Helm is let go."), "the keeper did not let go of the Helm: " + lines);
                         helper.succeed();
                     });
