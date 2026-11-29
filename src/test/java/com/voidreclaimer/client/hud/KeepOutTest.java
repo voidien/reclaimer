@@ -312,4 +312,19 @@ class KeepOutTest {
             }
         }
     }
+
+    /**
+     * Known issue L188: in a crowded middle a label sent over its mark, with four labels stacked there, goes under it instead of five lines
+     * up; with one label in the way it steps a line up as before.
+     */
+    @Test
+    void aLabelInACrowdGoesTheNearerWayToItsMark() {
+        List<int[]> four = new java.util.ArrayList<>(List.of(new int[] {180, 138, 60}, new int[] {180, 128, 60}, new int[] {180, 118, 60},
+                new int[] {180, 108, 60}));
+        int[][] crowded = KeepOut.labels(List.of(new int[] {200, 150}), new int[] {40}, 427, 240, four, List.of(), 10, 9);
+        assertEquals(150 + KeepOut.LABEL_BELOW, crowded[0][1], "the label climbed past the crowd instead of going under its mark");
+        List<int[]> one = new java.util.ArrayList<>(List.of(new int[] {180, 138, 60}));
+        int[][] stacked = KeepOut.labels(List.of(new int[] {200, 150}), new int[] {40}, 427, 240, one, List.of(), 10, 9);
+        assertEquals(128, stacked[0][1], "one label in the way: a line up, the way it was sent");
+    }
 }
