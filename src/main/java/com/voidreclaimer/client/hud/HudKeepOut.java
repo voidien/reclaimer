@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
@@ -34,6 +35,8 @@ public final class HudKeepOut {
     static final int LABEL_LINE = 10;
     /** The marks' labels placed so far this frame, each {@code {x, y, width}}. */
     private static final List<int[]> LABELS = new ArrayList<>();
+    /** The marks drawn so far this frame, each {@code {x, y}} ({@link #apart}). */
+    private static final List<int[]> MARKS = new ArrayList<>();
 
     private HudKeepOut() {}
 
@@ -62,6 +65,25 @@ public final class HudKeepOut {
         return KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, false);
     }
 
+    /**
+     * {@code point}, a mark about to be drawn, moved out of the top pieces ({@link #clear}) and then along its row off the marks drawn
+     * before it this frame, whichever layer drew them ({@link #apart}).
+     */
+    static ScreenProjection.Point mark(ScreenProjection.Point point) {
+        return apart(clear(point));
+    }
+
+    /**
+     * {@code point}, a mark about to be drawn, moved along its row off the marks drawn before it this frame ({@link KeepOut#apart}), and
+     * taken for the rest of the frame: marks of several things in one direction each stay readable. The layers draw in the same order
+     * every frame, so a mark keeps its place.
+     */
+    static ScreenProjection.Point apart(ScreenProjection.Point point) {
+        int x = KeepOut.apart(point.x(), point.y(), MARKS, Minecraft.getInstance().getWindow().getGuiScaledWidth());
+        MARKS.add(new int[] {x, point.y()});
+        return x == point.x() ? point : new ScreenProjection.Point(x, point.y(), point.onScreen());
+    }
+
     /** {@code point}, a mark's centre, moved straight down out of the top pieces: a mark at the screen's top edge slides down past them. */
     static ScreenProjection.Point clear(ScreenProjection.Point point) {
         int y = KeepOut.below(point.x() - MARK, point.y() - MARK, 2 * MARK + 1, 2 * MARK + 1, rects(), 1) + MARK;
@@ -83,5 +105,6 @@ public final class HudKeepOut {
     @SubscribeEvent
     static void onFrame(RenderGuiEvent.Pre event) {
         LABELS.clear();
+        MARKS.clear();
     }
 }

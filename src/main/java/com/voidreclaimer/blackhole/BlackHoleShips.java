@@ -5,21 +5,27 @@ import com.voidreclaimer.api.event.ShipCrossedBlackHoleEvent;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.earth.ShipPortalTravel;
+import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
+import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -28,6 +34,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntitySectionStorage;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -96,6 +104,12 @@ public final class BlackHoleShips {
         LAST.putAll(seen);
     }
 
+    /**
+     * How far past a vessel's box, in blocks, an entity standing on it, riding on it or seated at it is looked for when the edge takes it:
+     * Sable tracks one that has stepped or jumped off for a while, and a body held in the frame is looked for apart from this.
+     */
+    static final double NEAR = 32.0;
+
     /** Removes {@code ship} for good, with its Backup Cores off their owners' lists and its crew, and all else aboard, taken with it. */
     private static void take(ServerLevel level, ServerSubLevelContainer container, ServerSubLevel ship, BlackHoles.Hole hole) {
         if (ship.isRemoved()) {
@@ -108,10 +122,24 @@ public final class BlackHoleShips {
             }
         }
         List<ServerPlayer> crew = crewOf(level, ship);
-        // Rare enough to look through the whole level. Its plot needs no sweep: Sable moves an entity put there out to the world at once,
-        // and a Create seat's entity is gone with the vessel by itself (both measured, black holes Phase 2 PR 7b).
+        // Those near the vessel, those in its plot (a Create seat's entity stands there, and what rides it with it) and those held in its
+        // frame wherever they are (a field aboard holds out past its hull), not the whole level.
+        Set<Entity> near = new LinkedHashSet<>(level.getEntities((Entity) null, box(ship.boundingBox()).inflate(NEAR), entity -> true));
+        // A plot's entity sections are not counted as accessible, so no box search reaches them: they are read chunk by chunk, as Sable
+        // reads them when it removes a vessel.
+        EntitySectionStorage<?> sections = ((EntitySectionManagerAccessor) ((ServerLevelEntitiesAccessor) level).void_reclaimer$entityManager())
+                .void_reclaimer$sectionStorage();
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            sections.getExistingSectionsInChunk(holder.getPos().toLong())
+                    .forEach(section -> section.getEntities().forEach(entity -> near.add((Entity) entity)));
+        }
+        near.addAll(Holds.held(level));
+        // What rides one of them goes with it, wherever it stands: a cow on a Create seat is not in the seat's plot section.
+        for (Entity entity : List.copyOf(near)) {
+            entity.getIndirectPassengers().forEach(near::add);
+        }
         List<Entity> others = new ArrayList<>();
-        for (Entity entity : level.getAllEntities()) {
+        for (Entity entity : near) {
             if (!(entity instanceof Player) && !entity.isRemoved() && aboard(level, entity, ship)) {
                 others.add(entity);
             }
@@ -164,6 +192,10 @@ public final class BlackHoleShips {
         }
         Hold hold = Holds.of(entity);
         return hold == null ? null : Holds.ship(level, hold.ship);
+    }
+
+    private static AABB box(BoundingBox3dc box) {
+        return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
     }
 
     /** Whether {@code entity} is aboard {@code ship}, as {@link #aboard} counts it. */
