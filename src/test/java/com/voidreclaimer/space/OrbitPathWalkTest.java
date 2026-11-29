@@ -27,9 +27,9 @@ class OrbitPathWalkTest {
             double r = EDGE * (1.5 + 13 * random.nextDouble());
             Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.3, random.nextGaussian()).normalize();
             Vec3 side = dir.cross(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian())).normalize();
-            double speed = Math.sqrt(GM / r) * (0.2 + 1.5 * random.nextDouble());
+            double speed = Math.sqrt(GM / r) * (0.2 + 2.2 * random.nextDouble());
             Vec3 velocity = side.scale(speed * random.nextDouble()).add(dir.scale(speed * (random.nextDouble() - 0.5)));
-            double seconds = 1 + 14 * random.nextDouble();
+            double seconds = 1 + 29 * random.nextDouble();
             OrbitMath.Flight start = new OrbitMath.Flight(CENTRE.add(dir.scale(r)), velocity);
             OrbitPath.Path path = OrbitPath.walk(HOLE, start, seconds, OrbitPath.Limits.NONE, 0);
             StepOracle.End oracle = StepOracle.run(HOLE, start, seconds, Double.POSITIVE_INFINITY);
