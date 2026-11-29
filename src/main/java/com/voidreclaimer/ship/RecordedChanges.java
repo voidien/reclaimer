@@ -17,8 +17,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * blocks. Create Aeronautics' disassembly (the block move under {@code SimAssemblyHelper.disassembleSubLevel}) turns the recording on
  * while it runs and leaves what it recorded there: docking a vessel with a Helm left the Helm's top, set to air at the old plot, to be
  * told with the next block anyone placed in the level (found 2026-11-28; it misled the far screens list, {@code far-screens-multi-place}).
- * A call of ours into it runs {@link #isolated}; and at the end of every server tick, what a level holds while no use is recording is
- * dropped, whoever left it, since no use will tell it.
+ * A call of ours into it runs {@link #isolated}; at the end of every server tick, what a level holds while no use is recording is
+ * dropped, whoever left it, since no use will tell it; and so it is as a use starts recording ({@link #beforeUse}), so a change left by
+ * code we do not call (another mod's block move) earlier in the same tick is not told with a Deployer's placing.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class RecordedChanges {
@@ -41,6 +42,18 @@ public final class RecordedChanges {
                     recorded.remove(recorded.size() - 1);
                 }
             }
+        }
+    }
+
+    /**
+     * As NeoForge starts an item use's recording ({@code CommonHooks.onPlaceItemIntoWorld}, through {@code mixin/RecordedAtUseStartMixin}):
+     * what the level holds while no use is recording is no part of this use. Inside another use (recording on) it stays, for that one.
+     */
+    public static void beforeUse(Level level) {
+        if (!level.captureBlockSnapshots && !level.capturedBlockSnapshots.isEmpty()) {
+            VoidReclaimer.LOGGER.debug("[ships] {} block changes left recorded with no item use in {}, first {}, dropped as a use starts",
+                    level.capturedBlockSnapshots.size(), level.dimension().location(), level.capturedBlockSnapshots.get(0).getPos());
+            level.capturedBlockSnapshots.clear();
         }
     }
 
