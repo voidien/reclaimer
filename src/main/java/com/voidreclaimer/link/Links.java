@@ -1031,9 +1031,14 @@ public final class Links {
         if (link.seat().isEmpty()) {
             return home;
         }
-        double perSecond = Config.LINK_SEAT_CHARGE.get() * StationMath.scaled(Config.LINK_STATION_CHARGE.get(), stationShare(player.server, link.from()));
+        double perSecond = seatChargePerSecond(player.server, link);
         long ticks = SeatCharge.ticks(link.since(), link.seatEnd(), player.server.overworld().getGameTime());
         return home.withEnergy(SeatCharge.after(home.energy(), ticks, perSecond));
+    }
+
+    /** The energy a second the seat {@code link} is made from gives its main body: the config's, faster at a station (debug/SeatLinkReadout reads it too). */
+    public static double seatChargePerSecond(MinecraftServer server, LinkState.Link link) {
+        return Config.LINK_SEAT_CHARGE.get() * StationMath.scaled(Config.LINK_STATION_CHARGE.get(), stationShare(server, link.from()));
     }
 
     /** How much of a station's seat perks a seat at {@code place} has, 0 to 1: all at a Station Core, a share at an Anchor, none away from one. */
