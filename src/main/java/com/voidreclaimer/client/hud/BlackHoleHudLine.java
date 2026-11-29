@@ -6,6 +6,10 @@ import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitReadout;
+import com.voidreclaimer.api.blackhole.VesselStanding;
+import java.util.Locale;
+import javax.annotation.Nullable;
 import java.util.List;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -59,6 +63,46 @@ public final class BlackHoleHudLine {
      */
     static double noReturn(double gm, double thrust, double edge, double reach) {
         return Math.max(edge, Math.min(reach, OrbitMath.noReturn(gm, thrust)));
+    }
+
+    /**
+     * What the pilot's black hole row says (bh5-pilot-hud-orbit): the key of its words (with {@code .short} for the narrow form), their
+     * arguments, and whether it warns, in red; else it is amber.
+     */
+    record PilotRow(String key, Object[] args, boolean warns) {}
+
+    /**
+     * The pilot's black hole row, in the reach of a black hole ({@code near}, {@link #state}: 1 in it, 2 at or inside the vessel's point of
+     * no return), from the vessel's standing as the server judged it ({@code orbit}, the Helm's readout; null before its first judged
+     * look): in orbit, its closest pass in edge radii and its lap; held by its Station Anchor, the distance {@code toEdge} to the edge, red
+     * when held inside the inner band;
+     * neither, with its closest pass in the inner band, where hull blocks break, falling, in red, with that pass (known issue L163's
+     * missing warning); else, as before, the distance to the edge, red at or inside the point of no return.
+     */
+    static PilotRow pilotRow(@Nullable OrbitReadout orbit, int near, String toEdge) {
+        if (orbit != null && orbit.standing() == VesselStanding.Standing.ORBIT) {
+            return new PilotRow("hud.void_reclaimer.pilot.black_hole_orbit", new Object[] {radii(orbit.periapsis()), lap(orbit.lap())}, false);
+        }
+        if (orbit != null && orbit.standing() == VesselStanding.Standing.HELD) {
+            // Held inside the inner band, its hull blocks break all the same: red.
+            return new PilotRow("hud.void_reclaimer.pilot.black_hole_held", new Object[] {toEdge}, !(orbit.depth() > orbit.innerBand()));
+        }
+        if (orbit != null && orbit.dips()) {
+            return new PilotRow("hud.void_reclaimer.pilot.black_hole_falling", new Object[] {radii(orbit.periapsis())}, true);
+        }
+        String key = near > 1 ? "hud.void_reclaimer.pilot.black_hole_close" : "hud.void_reclaimer.pilot.black_hole";
+        return new PilotRow(key, new Object[] {toEdge}, near > 1);
+    }
+
+    /** A distance in edge radii, as the row shows it: one decimal. */
+    static String radii(double r) {
+        return String.format(Locale.ROOT, "%.1f", r);
+    }
+
+    /** A lap as the row shows it: whole seconds under 100 s, else minutes to one decimal. */
+    static Component lap(double seconds) {
+        return seconds < 99.5 ? Component.translatable("hud.void_reclaimer.pilot.lap_seconds", Math.round(seconds))
+                : Component.translatable("hud.void_reclaimer.pilot.lap_minutes", String.format(Locale.ROOT, "%.1f", seconds / 60.0));
     }
 
     /**

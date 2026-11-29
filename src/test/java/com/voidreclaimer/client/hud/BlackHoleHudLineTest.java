@@ -1,8 +1,14 @@
 package com.voidreclaimer.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitReadout;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 /** A flying body's black hole row (black holes Phase 2): where its own point of no return is, and which row shows where. */
@@ -34,5 +40,64 @@ class BlackHoleHudLineTest {
     void nothingShowsOutOfTheReachOrWithNoBlackHoleNear() {
         assertEquals(0, BlackHoleHudLine.state(REACH + 0.1, EDGE, REACH, 3 * EDGE));
         assertEquals(0, BlackHoleHudLine.state(10, 0, REACH, 3 * EDGE), "none near has an edge of 0, whatever else it says");
+    }
+
+    /** A readout 5 r out round a medium black hole (inner band 2 r, reach 20 r). */
+    private static OrbitReadout standing(VesselStanding.Standing standing, double closest, double farthest, double lap, boolean bound) {
+        return new OrbitReadout(standing, 5.0, closest, farthest, lap, 2.0, 20.0, bound);
+    }
+
+    @Test
+    void inOrbitThePilotsRowSaysSoWithItsClosestPassAndLap() {
+        BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(standing(VesselStanding.Standing.ORBIT, 3.44, 5.0, 33.1, true), 2, "96");
+        assertEquals("hud.void_reclaimer.pilot.black_hole_orbit", row.key());
+        assertEquals("3.4", row.args()[0]);
+        TranslatableContents lap = (TranslatableContents) ((net.minecraft.network.chat.Component) row.args()[1]).getContents();
+        assertEquals("hud.void_reclaimer.pilot.lap_seconds", lap.getKey());
+        assertArrayEquals(new Object[] {33L}, lap.getArgs());
+        assertFalse(row.warns(), "an orbit is safe, even inside the vessel's point of no return: amber, not red");
+    }
+
+    @Test
+    void aLongLapIsInMinutes() {
+        TranslatableContents lap = (TranslatableContents) BlackHoleHudLine.lap(150.0).getContents();
+        assertEquals("hud.void_reclaimer.pilot.lap_minutes", lap.getKey());
+        assertArrayEquals(new Object[] {"2.5"}, lap.getArgs());
+        assertEquals("hud.void_reclaimer.pilot.lap_seconds", ((TranslatableContents) BlackHoleHudLine.lap(99.4).getContents()).getKey());
+    }
+
+    @Test
+    void heldByItsAnchorTheRowSaysSoWithTheEdge() {
+        // Held still, its closest pass would be 0 r were it let go: the row says held, not falling.
+        BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(standing(VesselStanding.Standing.HELD, 0.0, 8.0, 23.5, true), 1, "168");
+        assertEquals("hud.void_reclaimer.pilot.black_hole_held", row.key());
+        assertArrayEquals(new Object[] {"168"}, row.args());
+        assertFalse(row.warns());
+        OrbitReadout inside = new OrbitReadout(VesselStanding.Standing.HELD, 1.8, 0.0, 1.8, 3.0, 2.0, 20.0, true);
+        assertTrue(BlackHoleHudLine.pilotRow(inside, 2, "19").warns(), "held inside the inner band, its hull blocks break: red");
+    }
+
+    @Test
+    void neitherWithAClosestPassInTheInnerBandItIsFallingInRed() {
+        BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(standing(VesselStanding.Standing.NONE, 1.62, 5.0, 20.0, true), 1, "96");
+        assertEquals("hud.void_reclaimer.pilot.black_hole_falling", row.key());
+        assertArrayEquals(new Object[] {"1.6"}, row.args());
+        assertTrue(row.warns(), "a closest pass where hull blocks break warns, outside the point of no return too");
+        assertEquals("hud.void_reclaimer.pilot.black_hole_falling", BlackHoleHudLine.pilotRow(
+                standing(VesselStanding.Standing.NONE, 1.62, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, false), 1, "96").key(),
+                "a pass through the inner band on the way out breaks blocks as well");
+    }
+
+    @Test
+    void neitherAndClearOfTheInnerBandOrNotYetJudgedTheRowIsTheEdgeAsBefore() {
+        BlackHoleHudLine.PilotRow passing = BlackHoleHudLine.pilotRow(standing(VesselStanding.Standing.NONE, 4.0, Double.POSITIVE_INFINITY,
+                Double.POSITIVE_INFINITY, false), 1, "96");
+        assertEquals("hud.void_reclaimer.pilot.black_hole", passing.key());
+        assertArrayEquals(new Object[] {"96"}, passing.args());
+        assertFalse(passing.warns());
+        BlackHoleHudLine.PilotRow close = BlackHoleHudLine.pilotRow(null, 2, "40");
+        assertEquals("hud.void_reclaimer.pilot.black_hole_close", close.key());
+        assertTrue(close.warns(), "before its first judged look, at its point of no return it is red as before");
+        assertEquals("hud.void_reclaimer.pilot.black_hole", BlackHoleHudLine.pilotRow(null, 1, "340").key());
     }
 }
