@@ -5,6 +5,8 @@ import com.voidreclaimer.api.event.ShipCrossedBlackHoleEvent;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.earth.ShipPortalTravel;
+import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
+import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
@@ -31,9 +33,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -124,13 +125,13 @@ public final class BlackHoleShips {
         // Those near the vessel, those in its plot (a Create seat's entity stands there, and what rides it with it) and those held in its
         // frame wherever they are (a field aboard holds out past its hull), not the whole level.
         Set<Entity> near = new LinkedHashSet<>(level.getEntities((Entity) null, box(ship.boundingBox()).inflate(NEAR), entity -> true));
+        // A plot's entity sections are not counted as accessible, so no box search reaches them: they are read chunk by chunk, as Sable
+        // reads them when it removes a vessel.
+        EntitySectionStorage<?> sections = ((EntitySectionManagerAccessor) ((ServerLevelEntitiesAccessor) level).void_reclaimer$entityManager())
+                .void_reclaimer$sectionStorage();
         for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
-            LevelChunk chunk = holder.getChunk();
-            if (chunk != null) {
-                ChunkPos at = chunk.getPos();
-                near.addAll(level.getEntities((Entity) null, new AABB(at.getMinBlockX(), -Level.MAX_LEVEL_SIZE, at.getMinBlockZ(),
-                        at.getMaxBlockX() + 1, Level.MAX_LEVEL_SIZE, at.getMaxBlockZ() + 1), entity -> true));
-            }
+            sections.getExistingSectionsInChunk(holder.getPos().toLong())
+                    .forEach(section -> section.getEntities().forEach(entity -> near.add((Entity) entity)));
         }
         near.addAll(Holds.held(level));
         List<Entity> others = new ArrayList<>();
