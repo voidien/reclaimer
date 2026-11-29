@@ -135,6 +135,11 @@ public final class ShipResume {
         return of(level).remembered(ship);
     }
 
+    /** Whether {@code ship}'s remembered speeds in {@code level} are pinned, never evicted for room: a station's (n1129d-bh5-pin-speeds). */
+    public static boolean pinned(ServerLevel level, UUID ship) {
+        return of(level).isPinned(ship);
+    }
+
     /** How many ships have woken away from their rows in {@code level} since it was loaded, keeping Sable's 90% ({@link ShipSpeeds#missed}). */
     public static int wakesAway(ServerLevel level) {
         return of(level).misses();
