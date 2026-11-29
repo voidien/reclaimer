@@ -1,0 +1,9 @@
+## Black holes Phase 4 looked at in the client, and two read-out fixes it found (black holes Phase 4, 2026-11-28)
+- **What changed:** the stretch's client batch looked at Phase 4's PRs 3 to 11 and at `kept_unread`'s tooltip line, at the top of the Phase 4 stack. Each PR's note now has its `Client look:` line in place of its "Not seen in a client yet" line. Two debug fixes came of it:
+  - `/vrclient blackholes` never shows a share strictly between 0 and 1 as either end (`BlackHoleReadout.part`). It read "coming in 1.00" for a fade a hair short of done, and "the full look at 0.00" for a weight just begun; now those read 0.99 and 0.01.
+  - `/vrphoto blackhole many <count>` takes its spacing as optional, 3,000 blocks when left out, so `many 0` alone clears, as `docs/debug-commands.md` said it did. It failed as an incomplete command.
+- **Where:** `client/render/BlackHoleReadout`, `client/render/DebugBlackHole`; `docs/debug-commands.md`; the notes `bh4-depth`, `bh4-shape`, `bh4-split`, `bh4-disk-basis`, `bh4-cost`, `bh4-real-holes`, `bh4-appear`, `bh4-exposure`, `bh4-motes`, `bh4-readout`, `bh4-swirl-time` and `kept-unread-in-item` (`bh4-shared-types` keeps its line: its main-against-branch shots were not taken).
+- **Tests:** `BlackHoleReadoutTest`: a share a hair under 1 or just over 0 reads 0.99 or 0.01.
+- **Decided alone** (`n1128q-da-bh4-client-look`): the two debug fixes, and PR 12 (`bh4-hud-backdrop`) left unbuilt, as the body's black hole row stayed readable.
+- **Ideas:** the motes up close read as small hard squares, not soft points; a soft round mote (a few pixels of falloff in the quad's alpha) is a look for the owner (`n1128q-bh4-motes`).
+- Client look: this PR's own text is a debug read-out's and a debug command's, looked at in the same batch (the rounding before the fix, the incomplete `many 0`).

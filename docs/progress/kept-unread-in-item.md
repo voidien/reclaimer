@@ -17,4 +17,4 @@
 ## Decided alone (yours to undo)
 - (n1128p-da-kept-unread-tooltip) The kept item's tooltip reads "Keeps N stack(s) for a missing mod: set down, it holds them again", in gray, under the name: the Fabricator's goggles already say "kept for a missing mod".
 
-Not seen in a client yet: the tooltip line, to be looked at in the stretch's client batch.
+Client look: 2026-11-28, the stretch's client batch, at the top of the Phase 4 stack: a Station Core given `kept_unread` with one stack from `gone_mod` shows "Keeps 1 stack(s) for a missing mod: set down, it holds them again" under its description, whole on one line, in the creative inventory at GUI scale 2.

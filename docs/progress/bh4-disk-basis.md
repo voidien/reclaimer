@@ -20,4 +20,4 @@
   - `BlackHoleReadoutTest`: the line's end.
 - **Stacked on** `bh4-split` (Phase 4 PR 5).
 - **Decisions pending:** the tilt and the spin are the page's rows `n1128q-bh4-tilt` and `n1128q-bh4-spin`, built as recommended.
-- Not seen in a client yet: the plan's check, for the stretch's client batch. With `/vrphoto time freeze`, the previews `here 8 0 4 1`, `here 8 90 4 1` and `here 8 90 4 -1` should show the heading turn, then the bright side swap. Two real black holes from `debug blackhole list 60000` should read different yaws at `goto`. The new text is a debug command's and a debug read-out's.
+- Client look: 2026-11-28, the stretch's client batch: `here 8 0 4 1`, `here 8 90 4 1` and `here 8 90 4 -1` from pitch 30: the bright side moves as the heading turns, then swaps sides with the spin; the chat line names yaw, tilt and the way round each time. The new text is a debug command's and a debug read-out's.

@@ -36,7 +36,7 @@ import org.joml.Vector3dc;
  * <p>A seat aboard a ship holds the ship loaded while it is in use, and keeps the link's record of the main body's place current,
  * so the player wakes where the ship has got to and never at a position in the ship's own coordinates.
  */
-public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable {
+public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread {
     private static final String ID = "seat_id";
     private static final String ION_SHIELD = "ion_shield";
     private static final String KEPT_ION_SHIELDS = "kept_ion_shields";
@@ -62,6 +62,12 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         return ionShield.copy();
     }
 
+    /** Its one list: the ion shield it kept as saved because it can't read it. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(KEPT_ION_SHIELDS, entry -> entry, () -> keptShields, list -> keptShields = list));
+    }
+
     @Override
     public java.util.List<CompoundTag> keptIonShields() {
         return keptShields;
@@ -71,16 +77,14 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        com.voidreclaimer.registry.SavedStacks.carryUnread(components, java.util.Map.of(KEPT_ION_SHIELDS,
-                com.voidreclaimer.registry.SavedStacks.unreadable(keptShields, entry -> entry, level == null ? null : level.registryAccess())));
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     /** Set down from the item of a broken one, it keeps again the shields that one could not read (L134). */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        keptShields = com.voidreclaimer.registry.SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()),
-                KEPT_ION_SHIELDS, keptShields);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     @Override

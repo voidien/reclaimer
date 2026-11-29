@@ -14,4 +14,4 @@
   - `BlackHoleReadoutTest`: the weight's words.
 - **Stacked on** `bh4-cost` (Phase 4 PR 7).
 - **Decisions pending:** `n1128q-bh4-band`, `n1128q-bh4-cap`, `n1128q-bh4-sizes` and `n1128q-bh4-models`, built as recommended.
-- Not seen in a client yet: the plan's check, for the stretch's client batch. A medium black hole from `debug blackhole list`, with `debug still on` and time frozen, `/tp` along one line to 7,900 blocks (a fading speck), 3,000, 2,000 and 1,500 (the band; each against a neighbour 100 blocks off for no pop), 576 (`goto`) and 150, reading the read-out's pixels and weight at each; then a large one at 12,000. In Ruined Earth no real one is drawn and the preview still is. The new text is a debug read-out's.
+- Client look: 2026-11-28, the stretch's client batch: toward a medium black hole on one line, the read-out gave 1.6 px and "fading in 0.13" at 7,900 blocks, 4.1 px and "the full look at 0.00" at 3,000 (a weight just over 0, rounded; it reads 0.01 since `bh4-client-look`), 6.2 px at 0.30 at 2,000, 8.2 px at 0.79 at 1,500, 21.5 px and the full look at 576 and 82.8 px at 150, with no pop between shots. The new text is a debug read-out's.

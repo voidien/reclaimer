@@ -132,13 +132,23 @@ public final class BlackHoleShape {
      * steps of 8, more the bigger, the most from 400 pixels (the page's default, {@code n1128q-bh4-lod}); the least for 0 or NaN.
      */
     public static int fullSegments(double pixelRadius) {
+        return fullSegments(pixelRadius, 1.0);
+    }
+
+    /** As {@link #fullSegments(double)}, reaching no more than {@code most} (0 to 1) of the way from the least to the most: the quality option's. */
+    public static int fullSegments(double pixelRadius, double most) {
         int steps = (SEGMENTS - MIN_SEGMENTS) / 8;
-        return MIN_SEGMENTS + 8 * (int) Math.round(steps * detail(pixelRadius));
+        return MIN_SEGMENTS + 8 * (int) Math.round(steps * Math.min(detail(pixelRadius), Math.max(0, most)));
     }
 
     /** Bands out from a full look's disk's inner edge, from {@link #MIN_RINGS} to {@link #RINGS} by the same size. */
     public static int rings(double pixelRadius) {
-        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * detail(pixelRadius));
+        return rings(pixelRadius, 1.0);
+    }
+
+    /** As {@link #rings(double)}, reaching no more than {@code most} of the way: the quality option's. */
+    public static int rings(double pixelRadius, double most) {
+        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * Math.min(detail(pixelRadius), Math.max(0, most)));
     }
 
     /**
@@ -163,7 +173,10 @@ public final class BlackHoleShape {
 
     /** Shadow radii on screen, in pixels, over which a far disc cross-fades into the full look (the page's default, {@code n1128q-bh4-band}). */
     static final double LOOK_FROM_PIXELS = 4, LOOK_BY_PIXELS = 10;
-    /** How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}). */
+    /**
+     * How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}): at the
+     * quality option's {@link BlackHoleQuality#HIGH}; its other levels take fewer.
+     */
     static final int FULL_LOOKS = 4;
 
     /**
@@ -205,6 +218,36 @@ public final class BlackHoleShape {
             }
         }
         return picked;
+    }
+
+    /** The photon ring's inner edge, where the shadow ends, in shadow radii. */
+    static final float RING_INNER = 1.0f;
+    /** The glow's least exposure, with the disk across the whole screen (the page's default, {@code n1128q-bh4-exposure}). */
+    static final double EXPOSURE_FLOOR = 0.45;
+
+    /**
+     * What the full look's disk and bent image are dimmed to as its disk, {@code diskPixels} round, fills a screen {@code screenHeight}
+     * pixels tall: 1 while it spans under a fifth of the screen, down smoothly to {@link #EXPOSURE_FLOOR} as it spans all of it, and
+     * that floor beyond. The photon ring is not dimmed. 1 for 0 or NaN.
+     */
+    public static double exposure(double diskPixels, double screenHeight) {
+        if (!(diskPixels > 0) || !(screenHeight > 0)) {
+            return 1;
+        }
+        double span = 2 * diskPixels / screenHeight;
+        if (span <= 0.2) {
+            return 1;
+        }
+        if (span >= 1) {
+            return EXPOSURE_FLOOR;
+        }
+        double t = (span - 0.2) / 0.8;
+        return 1 - (1 - EXPOSURE_FLOOR) * t * t * (3 - 2 * t);
+    }
+
+    /** Whether a camera {@code distance} from the middle of a black hole whose shadow is {@code r} round is inside its photon ring. */
+    public static boolean insideRing(double distance, double r) {
+        return distance < r * RING_INNER;
     }
 
     /** The quads of one full look: the disk, the bent image, the shadow and the ring. */

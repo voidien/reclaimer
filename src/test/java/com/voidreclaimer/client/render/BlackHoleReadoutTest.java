@@ -78,8 +78,9 @@ class BlackHoleReadoutTest {
         assertEquals("Last frame: 12 drawn, 3 out of view, 2 draw calls, 840 quads, 85 \u00b5s", BlackHoleReadout.frame(12, 3, 2, 840, 85));
         assertEquals(", 24 segments", BlackHoleReadout.drawnAs(false, 24));
         assertEquals(", out of view: not drawn", BlackHoleReadout.drawnAs(true, 24));
-        assertEquals("Full look: 64 segments, 6 rings, 768 quads, 3 draw calls, 120 \u00b5s", BlackHoleReadout.look(false, 64, 6, 768, 120));
-        assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 768, 120));
+        assertEquals("Full look: 64 segments, 6 rings, 192 motes, 960 quads, 3 draw calls, 120 \u00b5s",
+                BlackHoleReadout.look(false, 64, 6, 192, 960, 120));
+        assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 192, 960, 120));
     }
 
     @Test
@@ -87,5 +88,15 @@ class BlackHoleReadoutTest {
         assertEquals("", BlackHoleReadout.weight(0));
         assertEquals(", the full look at 0.45", BlackHoleReadout.weight(0.45));
         assertEquals(", the full look", BlackHoleReadout.weight(1));
+    }
+
+    @Test
+    void theLineSaysHowFarAOneJustComeHasFadedIn() {
+        assertEquals("", BlackHoleReadout.coming(1));
+        assertEquals(", coming in 0.40", BlackHoleReadout.coming(0.4));
+        // A share between 0 and 1 never reads as either: a fade a hair short of done is not "1.00", a weight just begun not "0.00".
+        assertEquals(", coming in 0.99", BlackHoleReadout.coming(0.996));
+        assertEquals(", the full look at 0.01", BlackHoleReadout.weight(0.0008));
+        assertEquals(", the full look at 0.99", BlackHoleReadout.weight(0.997));
     }
 }

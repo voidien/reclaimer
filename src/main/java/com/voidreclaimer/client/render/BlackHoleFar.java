@@ -39,6 +39,14 @@ public final class BlackHoleFar {
     static final double MIN_PIXELS = 3.0;
     /** A mark held at the floor is dimmed with how far under it the true one is, to no less than this. */
     static final double DIMMEST = 0.35;
+    /** A black hole new to the list fades in over this many ticks (the page's default, {@code n1128q-bh4-appear}). */
+    static final double APPEARS_OVER = 10;
+    /**
+     * When each black hole in the list came into it, in the level's game ticks, or {@link Long#MIN_VALUE} for one that came at its
+     * sight's edge and so needs no fade of its own; and the frame's time on that clock. Main thread.
+     */
+    private static java.util.Map<Vec3, Long> appearing = java.util.Map.of();
+    private static double frameTicks;
     /** It fades in over the last tenth of its sight. */
     static final double FADES_OVER = 0.1;
 
@@ -65,6 +73,7 @@ public final class BlackHoleFar {
         com.voidreclaimer.client.ClientResets.registerSent("black holes in sight", () -> seen.size(), () -> came ? null : "no list yet",
                 () -> {
                     seen = List.of();
+                    appearing = java.util.Map.of();
                     came = false;
                     drawnFrom = null;
                     drawnFar = 0;
@@ -121,8 +130,36 @@ public final class BlackHoleFar {
 
     /** Installed as {@link BlackHoleSightPayload#clientHandler}. */
     public static void onSight(BlackHoleSightPayload payload) {
+        // A black hole new to the list fades in from now, unless it came at its sight's edge (FarSize.appear). On the main thread.
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = mc.player != null ? mc.player.getEyePosition() : null;
+        long now = mc.level != null ? mc.level.getGameTime() : 0;
+        java.util.Map<Vec3, Long> kept = new java.util.HashMap<>();
+        for (BlackHoleSightPayload.Seen hole : payload.holes()) {
+            Long since = appearing.get(hole.centre());
+            if (since == null) {
+                boolean edge = eye == null || FarSize.fade(hole.centre().distanceTo(eye), hole.sight(), FADES_OVER) < 1;
+                since = edge ? Long.MIN_VALUE : now;
+            }
+            kept.put(hole.centre(), since);
+        }
+        appearing = kept;
         seen = payload.holes();
         came = true;
+    }
+
+    /**
+     * How far a black hole has faded in, at its sight's edge ({@link FarSize#fade}) and since it came to the list
+     * ({@link FarSize#appear}): what its shadow's and its light's alpha are scaled by.
+     */
+    private static float shown(BlackHoleSightPayload.Seen hole, double distance) {
+        return (float) (FarSize.fade(distance, hole.sight(), FADES_OVER) * came(hole));
+    }
+
+    /** How far a black hole has faded in since it came to the list, as of the last frame: 1 for one that needs no fade of its own. */
+    private static double came(BlackHoleSightPayload.Seen hole) {
+        Long since = appearing.get(hole.centre());
+        return since == null || since == Long.MIN_VALUE ? 1 : FarSize.appear(frameTicks - since, APPEARS_OVER, 1);
     }
 
     /** The black holes the server last told of, for {@code /vrclient} and tests. */
@@ -167,7 +204,7 @@ public final class BlackHoleFar {
             double distance = c.distanceTo(from);
             lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), distance, far, pixelShare)
                     + (pixelShare > 0 ? BlackHoleReadout.drawnAs(culled.contains(hole), FarSize.segments(outerPixels(hole, distance, pixelShare))) : "")
-                    + BlackHoleReadout.weight(weights.getOrDefault(hole, 0.0))
+                    + BlackHoleReadout.weight(weights.getOrDefault(hole, 0.0)) + BlackHoleReadout.coming(came(hole))
                     + BlackHoleReadout.disk(BlackHoleDisk.of(c.x, c.y, c.z)) + (mock.contains(hole) ? ", a preview" : ""));
         }
         String look = DebugBlackHole.readout();
@@ -191,6 +228,7 @@ public final class BlackHoleFar {
         // One pixel's height as a share of the distance: the projection's y scale is 1 / tan(half the vertical field of view).
         double pixelShare = pixelShare(event);
         long start = System.nanoTime();
+        frameTicks = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
         List<BlackHoleSightPayload.Seen> holes = all();
         culled.clear();
         weights.clear();
@@ -241,7 +279,9 @@ public final class BlackHoleFar {
             y[i] = c.y;
             z[i] = c.z;
         }
-        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z, BlackHoleShape.FULL_LOOKS);
+        // The client options: none with the full look off, fewer at a lower quality (n1128q-bh4-config).
+        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z,
+                BlackHoleQuality.current().fullLooks(com.voidreclaimer.ClientConfig.BLACK_HOLE_FULL_LOOK.get()));
         float[] weight = new float[count];
         for (int i = 0; i < count; i++) {
             weight[i] = picked[i] ? (float) BlackHoleShape.lookWeight(pixels[i]) : 0f;
@@ -270,7 +310,7 @@ public final class BlackHoleFar {
             if (weight[i] > 0) {
                 BlackHoleSightPayload.Seen hole = order.get(i);
                 Vec3 toward = hole.centre().subtract(from);
-                float fade = (float) FarSize.fade(toward.length(), hole.sight(), FADES_OVER);
+                float fade = shown(hole, toward.length());
                 Vector3f c = new Vector3f((float) toward.x, (float) toward.y, (float) toward.z);
                 frameQuads += BlackHoleLook.draw(buffers, pose, c, (float) hole.edge(), BlackHoleDisk.of(hole.centre().x, hole.centre().y,
                         hole.centre().z), left, up, time, far, pixelShare, weight[i] * fade, fade);
@@ -286,7 +326,7 @@ public final class BlackHoleFar {
                              Matrix4f pose, Vector3f left, Vector3f up, float share) {
         Vec3 toward = hole.centre().subtract(from);
         double distance = toward.length();
-        float fade = (float) FarSize.fade(distance, hole.sight(), FADES_OVER);
+        float fade = shown(hole, distance);
         if (distance < 1e-3 || fade <= 0f) {
             return;
         }

@@ -63,6 +63,23 @@ public final class FarSize {
         return (int) Math.max(8, Math.min(48, fewest));
     }
 
+    /**
+     * How far a black hole new to the sight list has faded in, {@code ticks} after it came, over {@code over} ticks: from 0 to 1,
+     * smoothly. One that came already fading at its sight's edge ({@code fadeOnEntry} under 1, {@link #fade}) shows at once, as that
+     * fade brings it in; so it is never faded twice. The list comes at most once a second, so after a jump or a teleport a black hole
+     * would otherwise pop in at full strength (the page's default, {@code n1128q-bh4-appear}).
+     */
+    public static double appear(double ticks, double over, double fadeOnEntry) {
+        if (fadeOnEntry < 1 || ticks >= over) {
+            return 1;
+        }
+        if (!(ticks > 0)) {
+            return 0;
+        }
+        double t = ticks / over;
+        return t * t * (3 - 2 * t);
+    }
+
     /** From 1 to 0 over the last {@code over} share of {@code sight}: 1 well inside it, 0 at it and past it, and 0 for a sight of 0. */
     public static double fade(double distance, double sight, double over) {
         if (sight <= 0 || distance >= sight) {
