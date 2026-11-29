@@ -5,6 +5,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.jump.JumpCheck;
+import com.voidreclaimer.ship.jump.JumpClear;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
 import com.voidreclaimer.ship.jump.JumpPlaces;
 import com.voidreclaimer.ship.jump.JumpRefusal;
@@ -43,6 +44,36 @@ public final class JumpCheckGameTests {
     private static final BlockPos CHECK = new BlockPos(445_000, 230, 0);
 
     private JumpCheckGameTests() {}
+
+    /**
+     * {@code JumpClear.ticking} (black holes Phase 5, the orbit catch-up's wait for its landing): a forced chunk ticks its blocks, and so
+     * does the middle of a jump's far end, held by its ticket far from any player; the ticket's border chunk is loaded and does not, which
+     * only {@code shouldTickBlocksAt} tells apart, and neither does a box that reaches it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aChunkAJumpTicketHoldsIsLoadedButDoesNotTick(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos forced = new BlockPos(461_000, 230, 0);
+        Vec3 far = Vec3.atCenterOf(new BlockPos(461_000, 230, 3_000));
+        NaniteGameTests.inEntityTickingArea(helper, space, forced, 1, () -> {
+            helper.assertTrue(JumpClear.ticking(space, new AABB(forced).inflate(2.0)), "a forced chunk does not tick its blocks");
+            Jumps.holdFarEnd(space, far);
+            int reach = Config.JUMP_FAR_CHUNKS.get();
+            ChunkPos centre = new ChunkPos(BlockPos.containing(far));
+            ChunkPos border = new ChunkPos(centre.x + reach, centre.z);
+            AABB inCentre = new AABB(BlockPos.containing(far)).inflate(1.0);
+            AABB inBorder = new AABB(border.getMiddleBlockX(), 230, border.getMiddleBlockZ(), border.getMiddleBlockX() + 1, 231, border.getMiddleBlockZ() + 1);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(space.getChunkSource().getChunkNow(centre.x, centre.z) != null
+                            && space.getChunkSource().getChunkNow(border.x, border.z) != null, "the far end's chunks have not loaded"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(!JumpClear.ticking(space, inBorder), "the far end's border chunk, loaded only, reads as ticking");
+                        helper.assertTrue(JumpClear.ticking(space, inCentre), "the far end's middle, inside its ticket's reach, does not tick");
+                        helper.assertTrue(!JumpClear.ticking(space, inCentre.minmax(inBorder)), "a box from the far end's middle to its border reads as ticking");
+                        helper.succeed();
+                    });
+        });
+    }
 
     /** What a command said, and its result. */
     private record Said(int result, List<String> lines) {}

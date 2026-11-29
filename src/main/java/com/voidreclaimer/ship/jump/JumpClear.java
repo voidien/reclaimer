@@ -9,7 +9,9 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
@@ -69,7 +71,7 @@ public final class JumpClear {
      * Whether {@code box} lies in chunks loaded now (not only asked for: a chunk is never loaded here, so the server thread never waits),
      * inside the world's height, and touches no block and no vessel but {@code self}.
      */
-    static boolean clear(ServerLevel level, ServerSubLevel self, AABB box) {
+    public static boolean clear(ServerLevel level, ServerSubLevel self, AABB box) {
         int minX = (int) Math.floor(box.minX);
         int minY = (int) Math.floor(box.minY);
         int minZ = (int) Math.floor(box.minZ);
@@ -105,6 +107,22 @@ public final class JumpClear {
                             }
                         }
                     }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether every chunk under {@code box} ticks its blocks now ({@code shouldTickBlocksAt}), not only is loaded: a chunk at the border of
+     * a ticket's area (a jump's far end, a player's view) is loaded and does not tick, so a vessel landed there would not move on (black
+     * holes Phase 5, the orbit catch-up's wait for its landing).
+     */
+    public static boolean ticking(ServerLevel level, AABB box) {
+        for (int cx = SectionPos.blockToSectionCoord(Mth.floor(box.minX)); cx <= SectionPos.blockToSectionCoord(Mth.floor(box.maxX)); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(Mth.floor(box.minZ)); cz <= SectionPos.blockToSectionCoord(Mth.floor(box.maxZ)); cz++) {
+                if (!level.shouldTickBlocksAt(ChunkPos.asLong(cx, cz))) {
+                    return false;
                 }
             }
         }

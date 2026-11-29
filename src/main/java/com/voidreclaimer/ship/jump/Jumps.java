@@ -305,7 +305,7 @@ public final class Jumps {
         double distance = from.distanceTo(target);
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
-                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()), drives.size(), distance, range, holding(level, ship),
+                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()), drives.size(), distance, range, joined(level, ship),
                 inPull(level, from), inPull(level, target), stored, cost(ship, distance));
     }
 
@@ -451,18 +451,29 @@ public final class Jumps {
      * {@code box}: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
      */
     private static int jump(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 to) {
-        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
-        List<Vec3> before = riders.stream().map(Entity::position).toList();
-        Vec3 by = to.subtract(from);
-        GForceMeter.carried(level, box);
-        RigidBodyHandle handle = RigidBodyHandle.of(ship);
-        handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
-        for (int i = 0; i < riders.size(); i++) {
-            move(riders.get(i), before.get(i).add(by));
-        }
+        int carried = carryLoose(level, ship, box, to.subtract(from), () -> {
+            GForceMeter.carried(level, box);
+            RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
+        });
         flash(level, from);
         flash(level, to);
         holdFarEnd(level, to);
+        return carried;
+    }
+
+    /**
+     * Runs {@code move}, a deliberate move of {@code ship} by {@code by} (a jump's, or the orbit catch-up's, black holes Phase 5), and
+     * moves every loose thing inside its hull's {@code box} by the same, keeping its speed and the way it faces: what Sable does not carry
+     * ({@link #loose}). Each is moved from where it was before {@code move}, whether or not Sable took it some way already. How many loose
+     * things went with it.
+     */
+    public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Runnable move) {
+        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
+        List<Vec3> before = riders.stream().map(Entity::position).toList();
+        move.run();
+        for (int i = 0; i < riders.size(); i++) {
+            move(riders.get(i), before.get(i).add(by));
+        }
         return riders.size();
     }
 
@@ -514,9 +525,9 @@ public final class Jumps {
     /**
      * Whether {@code ship} is held, or holds something, by a joint a jump would stretch: a Mag Clamp aboard locked to something, a tug
      * aboard holding a rock or a Docking Clamp aboard keeping one; or a clamp or tug of another vessel (or the world) holding it, or a
-     * Docking Clamp keeping it.
+     * Docking Clamp keeping it. A jump refuses a vessel so joined, and the orbit catch-up leaves one where it woke (black holes Phase 5).
      */
-    private static boolean holding(ServerLevel level, ServerSubLevel ship) {
+    public static boolean joined(ServerLevel level, ServerSubLevel ship) {
         UUID id = ship.getUniqueId();
         if (MagClamps.isHeld(id) || TowedRocks.isTowed(id) || TowedRocks.isKept(id)) {
             return true;
