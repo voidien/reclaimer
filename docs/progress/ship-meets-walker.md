@@ -10,7 +10,7 @@ The owner's answer on row `n1128o-ship-meets-walker` (2026-11-28): "Push it asid
 
 - **Review** (the reviewer agent, as it changes held-body movement): the transform matches `BoxCollision.onShip`, and the 8-corner hull of the reach can only take in extra plot blocks, never miss one. Its first copy of that transform now calls `BoxCollision.onShip` instead, so a turned or scaled ship meets the body as it meets anyone else; a turned one-block ship would look the same under either turn, so the test keeps an unturned one. Three paths that still see only the world's blocks, and the cost of the Sable lookup, are a new known issue (`docs/known-issues/ship-meets-walker.md`): letting go is not lifted clear of a hull, the sneaking edge stop is off near a ship, and a moving deck does not carry the body. Not seen with a player: the client pushes by its own pose, so expect corrections while a moving ship touches a held player.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1: `Holds.worldNear` giving no ships for the world's frame (the ship went into the pig, which stayed where it began).
 
 Not seen in a client: the push is the hold's own sweep on each side; the test reads it on the server.
 
