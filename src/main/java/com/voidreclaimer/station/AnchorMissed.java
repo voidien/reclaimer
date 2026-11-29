@@ -23,9 +23,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What a Station Anchor's owner missed while away (the owner's answer to {@code n1118g-anchor-offline}): an Anchor whose reserve
- * ran low or ran out with its owner offline writes it here, and the owner is told at their next login, one toast for each Anchor
- * (the first {@link #SHOWN}; the rest in one line). It is the overworld's and saved with it, because an Anchor in an unloaded chunk
- * cannot be asked at login. An Anchor takes its line back when it is charged again, switched off or broken before the owner returns.
+ * ran low or ran out, or whose hold was losing to a black hole's pull, with its owner offline writes it here, and the owner is told at
+ * their next login, one toast for each Anchor (the first {@link #SHOWN}; the rest in one line), its worst first: ran out, then losing,
+ * then low. It is the overworld's and saved with it, because an Anchor in an unloaded chunk cannot be asked at login. An Anchor takes
+ * its line back when it is charged again (or holds again, for losing), switched off or broken before the owner returns.
  *
  * @param missed each owner's lines, one for each Anchor
  */
@@ -33,13 +34,27 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public record AnchorMissed(Map<UUID, List<Line>> missed) {
     public static final AnchorMissed EMPTY = new AnchorMissed(Map.of());
 
-    /** One Anchor's line: where it is, whose station it holds, whether it ran out (else only low) and how full it was last seen. */
-    public record Line(GlobalPos at, String station, boolean ranOut, int percent) {
+    /**
+     * One Anchor's line: where it is, whose station it holds, whether it ran out (else only low), how full it was last seen, and whether
+     * its hold was losing to a black hole's pull.
+     */
+    public record Line(GlobalPos at, String station, boolean ranOut, int percent, boolean losing) {
+        /** {@code losing}: its hold was losing to a black hole's pull (black holes Phase 5); missing from a line saved before, so false. */
         public static final Codec<Line> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 GlobalPos.CODEC.fieldOf("at").forGetter(Line::at),
                 Codec.STRING.fieldOf("station").forGetter(Line::station),
                 Codec.BOOL.fieldOf("ran_out").forGetter(Line::ranOut),
-                Codec.INT.fieldOf("percent").forGetter(Line::percent)).apply(instance, Line::new));
+                Codec.INT.fieldOf("percent").forGetter(Line::percent),
+                Codec.BOOL.optionalFieldOf("losing", false).forGetter(Line::losing)).apply(instance, Line::new));
+
+        public Line(GlobalPos at, String station, boolean ranOut, int percent) {
+            this(at, station, ranOut, percent, false);
+        }
+
+        /** How much a line says: ran out, then losing to a pull, then low. */
+        int rank() {
+            return ranOut ? 2 : losing ? 1 : 0;
+        }
     }
 
     /**
@@ -60,14 +75,14 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
     }
 
     /**
-     * This ledger with {@code line} for {@code owner}, in place of the owner's earlier line for the same Anchor, except that a low
-     * line never takes the place of one that ran out: the Anchor ran out, whatever it did after.
+     * This ledger with {@code line} for {@code owner}, in place of the owner's earlier line for the same Anchor, except that a line never
+     * takes the place of one that says more ({@link Line#rank}): the Anchor ran out, or lost to a pull, whatever it did after.
      */
     public AnchorMissed plus(UUID owner, Line line) {
         List<Line> lines = new ArrayList<>(missed.getOrDefault(owner, List.of()));
         for (int i = 0; i < lines.size(); i++) {
             if (lines.get(i).at().equals(line.at())) {
-                if (lines.get(i).ranOut() && !line.ranOut()) {
+                if (lines.get(i).rank() > line.rank()) {
                     return this;
                 }
                 lines.set(i, line);
@@ -138,6 +153,7 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
     static NoticePayload notice(Line line) {
         Component body = line.ranOut()
                 ? Component.translatable("toast.void_reclaimer.station_anchor.empty_away")
+                : line.losing() ? Component.translatable("toast.void_reclaimer.station_anchor.losing_away")
                 : Component.translatable("toast.void_reclaimer.station_anchor.low_away", line.percent());
         return new NoticePayload(Component.literal(line.station()), body, true);
     }
@@ -148,10 +164,10 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
                 Component.translatable("toast.void_reclaimer.station_anchor.more_away", count), true);
     }
 
-    /** The toasts an owner is shown for {@code lines}: the Anchors that ran out first, then the low ones, and a count of the rest. */
+    /** The toasts an owner is shown for {@code lines}: the Anchors that ran out first, then those losing to a pull, then the low ones, and a count of the rest. */
     static List<NoticePayload> notices(List<Line> lines) {
         List<Line> order = new ArrayList<>(lines);
-        order.sort((a, b) -> Boolean.compare(b.ranOut(), a.ranOut()));
+        order.sort((a, b) -> Integer.compare(b.rank(), a.rank()));
         List<NoticePayload> told = new ArrayList<>();
         for (int i = 0; i < Math.min(SHOWN, order.size()); i++) {
             told.add(notice(order.get(i)));

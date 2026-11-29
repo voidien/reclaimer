@@ -97,4 +97,34 @@ class AnchorMissedTest {
         String key = ((TranslatableContents) notice.body().getContents()).getKey();
         return key.substring(key.lastIndexOf('.') + 1);
     }
+
+    private static AnchorMissed.Line losing(int x) {
+        return new AnchorMissed.Line(GlobalPos.of(Level.OVERWORLD, new BlockPos(x, 64, 0)), "Outpost " + x, false, 3, true);
+    }
+
+    /** A hold losing to a black hole's pull says more than a low reserve and less than one that ran out (black holes Phase 5). */
+    @Test
+    void anAnchorLosingToAPullRanksBetweenLowAndRanOut() {
+        AnchorMissed lost = AnchorMissed.EMPTY.plus(OWNER, losing(1));
+        assertSame(lost, lost.plus(OWNER, line(1, false, 9)), "a low line took the place of one losing to a pull");
+        assertEquals(List.of(line(1, true, 0)), lost.plus(OWNER, line(1, true, 0)).of(OWNER), "running out did not take the place of losing");
+        AnchorMissed three = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, losing(2)).plus(OWNER, line(3, true, 0));
+        List<NoticePayload> told = AnchorMissed.notices(three.of(OWNER));
+        assertEquals(List.of("toast.void_reclaimer.station_anchor.empty_away", "toast.void_reclaimer.station_anchor.losing_away",
+                "toast.void_reclaimer.station_anchor.low_away"), told.stream().map(one -> ((TranslatableContents) one.body().getContents()).getKey()).toList(),
+                "the owner is not told ran out, then losing, then low");
+    }
+
+    /** A line saved before the losing flag reads as not losing, and one losing is saved and read back. */
+    @Test
+    void aLineSavedBeforeLosingReadsAsNotLosing() {
+        CompoundTag old = new CompoundTag();
+        old.put("at", GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 64, 0))).getOrThrow());
+        old.putString("station", "Outpost 1");
+        old.putBoolean("ran_out", false);
+        old.putInt("percent", 20);
+        assertEquals(line(1, false, 20), AnchorMissed.Line.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow());
+        Tag saved = AnchorMissed.Line.CODEC.encodeStart(NbtOps.INSTANCE, losing(2)).getOrThrow();
+        assertEquals(losing(2), AnchorMissed.Line.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+    }
 }

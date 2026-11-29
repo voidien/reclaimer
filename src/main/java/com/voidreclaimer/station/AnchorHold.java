@@ -55,6 +55,8 @@ public final class AnchorHold {
         final Map<UUID, dev.ryanhcode.sable.companion.math.Pose3d> places = new ConcurrentHashMap<>();
         /** The way back each station was sent last step, linear and turning: never paid for until the next step's stop, so taken off again if no stop comes. */
         final Map<UUID, Vector3d[]> sentBack = new ConcurrentHashMap<>();
+        /** The last tick each station's stop near a black hole was paid only in part: its Anchors are losing to the pull. */
+        final Map<UUID, Long> shortNear = new ConcurrentHashMap<>();
     }
 
     /** A station's last stop paid for, and every step's payment in the last second. */
@@ -180,6 +182,20 @@ public final class AnchorHold {
      */
     static boolean anchored(ServerSubLevel ship) {
         return StationAssembly.isStation(ship);
+    }
+
+    /**
+     * Whether {@code anchor} speaks for {@code ship}, for what is the station's and not one Anchor's (its hold losing to a black hole's
+     * pull): the first Anchor aboard that is switched on, in the order they pay, whatever its reserve, so the one that speaks does not
+     * change as a trickle of charge comes and goes.
+     */
+    static boolean speaksFor(ServerLevel level, ServerSubLevel ship, StationAnchorBlockEntity anchor) {
+        for (StationAnchorBlockEntity aboard : aboard(level, ship)) {
+            if (aboard.holdSwitch()) {
+                return aboard == anchor;
+            }
+        }
+        return false;
     }
 
     /**
@@ -309,6 +325,10 @@ public final class AnchorHold {
         if (distance == 0.0 || distance > hole.reach()) {
             return kept;
         }
+        if (kept.dot(toward) > 0.0) {
+            // Drifting in, not pushed outward or along by something else: this hold is losing to the pull.
+            loaded.shortNear.put(ship.getUniqueId(), level.getGameTime());
+        }
         toward.div(distance);
         Vector3d capped = AnchorRules.capFall(kept, toward, Config.ANCHOR_SHORT_FALL_SPEED.get());
         if (capped.dot(toward) < kept.dot(toward)) {
@@ -401,6 +421,23 @@ public final class AnchorHold {
         }
     }
 
+
+    /**
+     * Whether {@code ship}'s Anchors are losing to a black hole's pull: a stop of the last second (20 ticks), in a black hole's reach, was
+     * paid only in part, so the station drifts in (black holes Phase 5, bh5-anchor-losing-warning).
+     */
+    public static boolean losingToPull(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        Long at = loaded == null ? null : loaded.shortNear.get(ship.getUniqueId());
+        if (at == null) {
+            return false;
+        }
+        if (level.getGameTime() - at >= 20) {
+            loaded.shortNear.remove(ship.getUniqueId(), at);
+            return false;
+        }
+        return true;
+    }
 
     /**
      * What {@code ship}'s Anchors paid for stops over the last second (20 ticks), in Forge Energy: what holding it has cost beyond the

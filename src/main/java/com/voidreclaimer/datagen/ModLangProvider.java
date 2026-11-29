@@ -235,6 +235,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
         add("goggles.void_reclaimer.station_anchor.state.4", "Can't hold: not its station, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.hold_cost", "Holding against a pull: %1$s FE/t more");
+        add("goggles.void_reclaimer.station_anchor.losing", "Losing to a black hole's pull: drifting in");
         add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s of holding left. Feed it Forge Energy or the station drifts.");
         // The time left in the warning, said as the screen says it (AnchorRules.timeUnit).
         add("toast.void_reclaimer.station_anchor.seconds", "%1$s s");
@@ -243,8 +244,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
         add("toast.void_reclaimer.station_anchor.low_away", "Its reserve ran low while you were away, at %1$s%%. Feed it Forge Energy or the station drifts.");
         add("toast.void_reclaimer.station_anchor.empty_away", "Its reserve ran out while you were away. The station drifts until the Anchor has charge.");
+        add("toast.void_reclaimer.station_anchor.losing", "Losing to a %1$s black hole's pull: the station drifts in, %2$s b outside its inner band. Feed the Anchor more Forge Energy.");
+        add("toast.void_reclaimer.station_anchor.losing_inside", "Losing to a %1$s black hole's pull inside its inner band: the station drifts in. Feed the Anchor more Forge Energy.");
+        add("toast.void_reclaimer.station_anchor.losing_away", "It was losing to a black hole's pull while you were away: the station drifted in. Feed its Anchor more Forge Energy.");
         add("toast.void_reclaimer.station_anchor.more_title", "Station Anchors");
-        add("toast.void_reclaimer.station_anchor.more_away", "%1$s more Anchors ran low or out while you were away.");
+        add("toast.void_reclaimer.station_anchor.more_away", "%1$s more Anchors ran low or out, or were losing to a black hole's pull, while you were away.");
         add("screen.void_reclaimer.station_anchor.slots_paged", "%1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
