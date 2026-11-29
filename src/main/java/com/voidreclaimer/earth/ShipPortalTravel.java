@@ -137,6 +137,15 @@ public final class ShipPortalTravel {
      * when it is not at the plane or not moving through it.
      */
     static int approaching(ServerSubLevel ship, PortalShape.Rect rect) {
+        return approaching(ship, rect, 0.0);
+    }
+
+    /**
+     * {@link #approaching(ServerSubLevel, PortalShape.Rect)}, with the ship counted as at the plane from {@code more} blocks further off:
+     * the pane's own test of whether a crew member is left to its ship ({@link #leftToItsShip}) widens it by {@link #HELD_NEAR}, since a
+     * body standing out ahead of the hull (on its bow's face, or a big body at the edge) reaches the pane before the hull is in reach.
+     */
+    static int approaching(ServerSubLevel ship, PortalShape.Rect rect, double more) {
         BoundingBox3dc bounds = ship.boundingBox();
         if (bounds == null) {
             return 0;
@@ -150,7 +159,7 @@ public final class ShipPortalTravel {
         double shipNormalMin = acrossX ? bounds.minZ() : bounds.minX(), shipNormalMax = acrossX ? bounds.maxZ() : bounds.maxX();
         boolean overlaps = shipAcrossMax > acrossMin && shipAcrossMin < acrossMax
                 && bounds.maxY() > base.y && bounds.minY() < base.y + rect.height()
-                && shipNormalMax > planeAt - REACH && shipNormalMin < planeAt + REACH;
+                && shipNormalMax > planeAt - REACH - more && shipNormalMin < planeAt + REACH + more;
         if (!overlaps) {
             return 0;
         }
@@ -275,6 +284,7 @@ public final class ShipPortalTravel {
         Vector3d velocity = body == null ? new Vector3d() : body.getLinearVelocity(new Vector3d());
         Vector3d spin = body == null ? new Vector3d() : body.getAngularVelocity(new Vector3d());
         Quaterniond orientation = new Quaterniond(ship.logicalPose().orientation());
+        leaveTheTooBig(from, crew);
         List<Vec3> crewLocal = new ArrayList<>();
         List<BlockPos> crewHelm = new ArrayList<>();
         for (ServerPlayer player : crew) {
@@ -365,17 +375,101 @@ public final class ShipPortalTravel {
         };
     }
 
-    /** The players standing on or seated at {@code ship}. */
+    /**
+     * How far from a ship's blocks, in blocks, a body held in its frame still stands on it as crew: past a jump off the deck, far short of a
+     * Gravity Generator's field, which holds bodies in the ship's frame up to 64 blocks out (the review of 2026-11-29).
+     */
+    static final double HELD_NEAR = 2.0;
+
+    /**
+     * The players standing on, seated at or held on {@code ship}: Sable never tracks a held body (Mag Boots or a Gravity Generator's field,
+     * {@code space/hold}), so one held standing on the deck is crew by its hold, or the ship would cross and leave it behind (known issue
+     * crew-ahead-crosses-alone, seen in the test client on 2026-11-29); only one held within {@link #HELD_NEAR} of the ship's blocks, since a
+     * field holds bodies in the frame far off the hull, which a crossing would set down off the arrived hull, in the ground or the gate.
+     */
     public static List<ServerPlayer> crewOf(ServerLevel level, ServerSubLevel ship) {
         List<ServerPlayer> crew = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
             boolean seated = player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) == ship;
             boolean standing = Sable.HELPER.getTrackingOrVehicleSubLevel(player) == ship;
-            if (seated || standing) {
+            if (seated || standing || heldOn(player, ship)) {
                 crew.add(player);
             }
         }
         return crew;
+    }
+
+    /** Whether {@code entity} is held in {@code ship}'s frame within {@link #HELD_NEAR} of its blocks. */
+    static boolean heldOn(net.minecraft.world.entity.Entity entity, ServerSubLevel ship) {
+        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(entity);
+        if (hold == null || !ship.getUniqueId().equals(hold.ship)) {
+            return false;
+        }
+        BoundingBox3dc bounds = ship.boundingBox();
+        return bounds != null && entity.getBoundingBox().intersects(bounds.minX() - HELD_NEAR, bounds.minY() - HELD_NEAR, bounds.minZ() - HELD_NEAR,
+                bounds.maxX() + HELD_NEAR, bounds.maxY() + HELD_NEAR, bounds.maxZ() + HELD_NEAR);
+    }
+
+    /**
+     * Whether the pane at {@code pane} leaves {@code entity} to the vessel it is aboard rather than sending it on alone: a player that is
+     * crew of a ship ({@link #crewOf}: seated, standing or held on it) passing through this very portal now, as a crossing would take it
+     * (moving through the plane, its middle not past it, no cooldown; at the plane from {@link #HELD_NEAR} further off than a crossing counts
+     * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
+     * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
+     * goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one held to the world's blocks or floating
+     * free, a mob or an item.
+     */
+    public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof ServerPlayer player)) {
+            return false;
+        }
+        // Most bodies in a pane are on no ship: they are told so before the portal's frame is walked.
+        List<ServerSubLevel> ships = aboard(level, player);
+        if (ships.isEmpty()) {
+            return false;
+        }
+        Optional<PortalShape.Rect> rect = AtmosphericPortals.rectAround(level, pane);
+        if (rect.isEmpty()) {
+            return false;
+        }
+        long now = level.getGameTime();
+        for (ServerSubLevel ship : ships) {
+            if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now) && crewOf(level, ship).contains(player)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The ships {@code player} may be crew of: the one its seat's Helm is on, the one Sable tracks it on and the one whose frame holds it. */
+    private static List<ServerSubLevel> aboard(ServerLevel level, ServerPlayer player) {
+        List<ServerSubLevel> ships = new ArrayList<>(3);
+        if (player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) instanceof ServerSubLevel seated) {
+            ships.add(seated);
+        }
+        if (Sable.HELPER.getTrackingOrVehicleSubLevel(player) instanceof ServerSubLevel tracked && !ships.contains(tracked)) {
+            ships.add(tracked);
+        }
+        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+        if (hold != null && com.voidreclaimer.space.hold.Holds.ship(level, hold.ship) instanceof ServerSubLevel held && !ships.contains(held)) {
+            ships.add(held);
+        }
+        return ships;
+    }
+
+    /**
+     * Takes out of {@code crew} each body too big for the portal ({@link PortalTravel#staysInOrbit}: a Ship or Titan class stays in orbit),
+     * telling it so as the pane would: a Frigate parked on a hull that fits the gate stays behind, as it did before a held body counted as
+     * crew (the review of 2026-11-29).
+     */
+    public static void leaveTheTooBig(ServerLevel from, List<ServerPlayer> crew) {
+        crew.removeIf(player -> {
+            boolean stays = PortalTravel.staysInOrbit(from, player);
+            if (stays) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.portal.stays_in_orbit"), true);
+            }
+            return stays;
+        });
     }
 
     private static boolean coolingDown(ServerSubLevel ship, long now) {
