@@ -73,6 +73,11 @@ public final class BlackHoleReadout {
         return culled ? ", out of view: not drawn" : ", " + segments + " segments";
     }
 
+    /** After a black hole's detail: how much of the full look it shows, crossing over from the far disc; nothing for none. */
+    public static String weight(double weight) {
+        return weight <= 0 ? "" : weight >= 1 ? ", the full look" : ", the full look at " + hundredths(weight);
+    }
+
     /** The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail and cost. */
     public static String look(boolean culled, int segments, int rings, int quads, long micros) {
         return culled ? "Full look: out of view, not drawn"

@@ -161,6 +161,52 @@ public final class BlackHoleShape {
         return 0.12f + 0.88f * (lobes + (1f - tilt) * even);
     }
 
+    /** Shadow radii on screen, in pixels, over which a far disc cross-fades into the full look (the page's default, {@code n1128q-bh4-band}). */
+    static final double LOOK_FROM_PIXELS = 4, LOOK_BY_PIXELS = 10;
+    /** How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}). */
+    static final int FULL_LOOKS = 4;
+
+    /**
+     * How much of the full look a black hole whose shadow is {@code shadowPixels} round on screen shows, the far disc showing the rest:
+     * 0 at {@code low} and under, 1 at {@code high} and over, smoothly between (a smoothstep, so neither end has a kink); 0 for NaN.
+     */
+    public static double lookWeight(double shadowPixels, double low, double high) {
+        if (!(shadowPixels > low)) {
+            return 0;
+        }
+        if (shadowPixels >= high) {
+            return 1;
+        }
+        double t = (shadowPixels - low) / (high - low);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** {@link #lookWeight} over the page's band. */
+    public static double lookWeight(double shadowPixels) {
+        return lookWeight(shadowPixels, LOOK_FROM_PIXELS, LOOK_BY_PIXELS);
+    }
+
+    /**
+     * Which of the black holes in view may show the full look: the {@code cap} whose shadows are biggest on screen ({@code pixels}),
+     * ties going by their middles ({@code x}, {@code y}, {@code z}, smaller first), so the pick never flickers between two the same
+     * size. Those under the band's low end are never picked, as they would show none of it.
+     */
+    public static boolean[] pickFull(double[] pixels, double[] x, double[] y, double[] z, int cap) {
+        Integer[] order = new Integer[pixels.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, java.util.Comparator.<Integer>comparingDouble(i -> -pixels[i]).thenComparingDouble(i -> x[i])
+                .thenComparingDouble(i -> y[i]).thenComparingDouble(i -> z[i]));
+        boolean[] picked = new boolean[pixels.length];
+        for (int n = 0; n < Math.min(cap, order.length); n++) {
+            if (pixels[order[n]] > LOOK_FROM_PIXELS) {
+                picked[order[n]] = true;
+            }
+        }
+        return picked;
+    }
+
     /** The quads of one full look: the disk, the bent image, the shadow and the ring. */
     public static int quads(int segments, int rings, int arcRings) {
         return segments * (rings + arcRings + 2);

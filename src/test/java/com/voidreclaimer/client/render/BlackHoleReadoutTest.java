@@ -81,4 +81,11 @@ class BlackHoleReadoutTest {
         assertEquals("Full look: 64 segments, 6 rings, 768 quads, 3 draw calls, 120 \u00b5s", BlackHoleReadout.look(false, 64, 6, 768, 120));
         assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 768, 120));
     }
+
+    @Test
+    void theLineSaysHowMuchOfTheFullLookItShows() {
+        assertEquals("", BlackHoleReadout.weight(0));
+        assertEquals(", the full look at 0.45", BlackHoleReadout.weight(0.45));
+        assertEquals(", the full look", BlackHoleReadout.weight(1));
+    }
 }
