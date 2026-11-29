@@ -111,6 +111,10 @@ public final class BlackHoleWatch {
         List<ServerPlayer> players = event.getServer().getPlayerList().getPlayers();
         for (ServerPlayer player : players) {
             BlackHoleNearPayload now = watch(player.serverLevel(), player.position(), player);
+            // Its frame's ship held still by a Station Anchor: its client's flight is pulled as outside a ship (ShipFrame.fallsWith).
+            if (now.near()) {
+                now = now.withFrameHeld(com.voidreclaimer.flight.ShipFrame.heldStill(player.serverLevel(), com.voidreclaimer.flight.ShipFrame.ship(player)));
+            }
             if (!now.equals(TOLD.get(player.getUUID()))) {
                 TOLD.put(player.getUUID(), now);
                 PacketDistributor.sendToPlayer(player, now);

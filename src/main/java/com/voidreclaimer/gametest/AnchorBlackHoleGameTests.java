@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -116,6 +117,70 @@ public final class AnchorBlackHoleGameTests {
                 }
             });
         });
+    }
+
+    /**
+     * A body in a station an Anchor holds still feels the black hole's pull (black holes Phase 5, bh5-held-body-pull, the kept default of
+     * 2026-11-13): the ship does not fall, so a dampener holding the body to it left it hanging in a pull it should feel. 5 edge radii out,
+     * where the pull is more than the share of a body's thrust its dampener holds against, a body in the deck's frame stays by the deck
+     * while its Anchor is empty and the deck falls; once the Anchor holds the deck still, the body falls toward the black hole as a free
+     * body does, and the server tells its client that its frame is held.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_black_hole")
+    public static void aBodyInAHeldStationFeelsTheBlackHolesPull(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = hole(helper, space);
+        BlockPos pos = BlockPos.containing(hole.centre().add(0, 0, 5 * hole.edge()));
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerPlayer body = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+            List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told = TestPlayers.record(body,
+                    com.voidreclaimer.network.BlackHoleNearPayload.TYPE);
+            Runnable end = () -> {
+                TestPlayers.stopRecording(body);
+                TestPlayers.remove(body);
+                deck.remove(space);
+            };
+            body.setData(com.voidreclaimer.registry.ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(50f,
+                    body.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).capacity(), false));
+            HeldDecks.heldAt(space, deck, body, deck.local(0, 0, 0));
+            com.voidreclaimer.flight.ShipFrame.tick(body);
+            Vec3 pull = com.voidreclaimer.blackhole.BlackHoleGravity.perTick(body);
+            boolean fallsWhileFree = com.voidreclaimer.flight.ShipFrame.fallsWith(body);
+            Vec3 byDeck = drift(body);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            // Past the catch, and past the frame speed's window of the deck's fall.
+            helper.runAfterDelay(45, () -> {
+                try {
+                    com.voidreclaimer.flight.ShipFrame.tick(body);
+                    boolean fallsWhileHeld = com.voidreclaimer.flight.ShipFrame.fallsWith(body);
+                    Vec3 inHeld = drift(body);
+                    Vec3 toward = hole.centre().subtract(body.position()).normalize();
+                    boolean heldTold = told.stream().map(payload -> (com.voidreclaimer.network.BlackHoleNearPayload) payload)
+                            .reduce((first, second) -> second).map(com.voidreclaimer.network.BlackHoleNearPayload::frameHeld).orElse(false);
+                    String seen = String.format(Locale.ROOT, "the pull %.5f a tick; a second of steps from rest in the frame: %.5f a tick off the deck while it fell (falls with it: %s), "
+                            + "%.5f (%.5f toward the black hole) once held (falls with it: %s); the client told held: %s, of %d words", pull.length(), byDeck.length(),
+                            fallsWhileFree, inHeld.length(), inHeld.dot(toward), fallsWhileHeld, heldTold, told.size());
+                    VoidReclaimer.LOGGER.info("ANCHOR black hole body: {}", seen);
+                    helper.assertTrue(anchor.holds(), "the Anchor did not hold: " + seen);
+                    helper.assertTrue(fallsWhileFree && byDeck.length() < 2 * pull.length(), "a body in the falling deck did not stay by it: " + seen);
+                    helper.assertTrue(!fallsWhileHeld && inHeld.dot(toward) > 10 * pull.length(), "a body in the held deck did not fall toward the black hole: " + seen);
+                    helper.assertTrue(heldTold, "its client was not told its frame is held: " + seen);
+                    helper.succeed();
+                } finally {
+                    end.run();
+                }
+            });
+        });
+    }
+
+    /** A second of the body's own flight steps from rest in its frame, no input: how far from its frame's speed it then goes, a tick. */
+    private static Vec3 drift(ServerPlayer body) {
+        Vec3 frame = com.voidreclaimer.flight.ShipFrame.speed(body);
+        Vec3 velocity = frame;
+        for (int i = 0; i < 20; i++) {
+            velocity = com.voidreclaimer.flight.ThrusterFlight.step(body, velocity, com.voidreclaimer.flight.FlightInput.NONE);
+        }
+        return velocity.subtract(frame);
     }
 
     /**

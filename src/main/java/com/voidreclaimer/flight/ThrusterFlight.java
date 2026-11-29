@@ -281,9 +281,10 @@ public final class ThrusterFlight {
         double weight = weight(player);
         // A black hole's pull, which the dampener does not hold against (FlightPhysics.fall) unless it is weaker than a share of the body's
         // thrust (FlightPhysics.holdsAgainst). A ship in its reach falls by the same pull (BlackHolePull), so a body in that ship's frame
-        // falls with it: the dampener holds it to the ship, and the pull goes on after.
+        // falls with it: the dampener holds it to the ship, and the pull goes on after. A ship a Station Anchor holds still does not fall:
+        // a body in it is pulled as one outside a ship is (ShipFrame.fallsWith).
         Vec3 pull = BlackHoleGravity.perTick(player);
-        boolean framed = ShipFrame.ship(player) != null;
+        boolean framed = ShipFrame.fallsWith(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame),
                 thrust(player, input),

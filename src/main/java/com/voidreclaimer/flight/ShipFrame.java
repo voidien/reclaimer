@@ -61,6 +61,27 @@ public final class ShipFrame {
         return player.getData(ModAttachments.SHIP_FRAME).speed;
     }
 
+    /**
+     * Whether {@code player} falls with the ship whose frame it flies in (black holes Phase 5): a ship a black hole pulls falls by the same
+     * pull, so the dampener holds the body to it and the pull goes on after ({@code ThrusterFlight.step}). One a Station Anchor holds
+     * still does not fall, and a body in it feels the pull as a body outside a ship does (the kept default of 2026-11-13,
+     * {@code bh5-held-body-pull}). False with no frame. The server asks the Anchors ({@link #heldStill}); a client goes by the server's
+     * word, once a second ({@code BlackHoleNearPayload.frameHeld}).
+     */
+    public static boolean fallsWith(Player player) {
+        SubLevel ship = ship(player);
+        if (ship == null) {
+            return false;
+        }
+        return player.level().isClientSide() ? !com.voidreclaimer.blackhole.BlackHoleGravity.clientHole.get().frameHeld() : !heldStill(player.level(), ship);
+    }
+
+    /** Server: whether a Station Anchor holds {@code ship} still this tick ({@code AnchorHold.holdsNow}). */
+    public static boolean heldStill(Level level, @Nullable SubLevel ship) {
+        return level instanceof net.minecraft.server.level.ServerLevel server && ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel held
+                && com.voidreclaimer.station.AnchorHold.holdsNow(server, held);
+    }
+
     /** The ship the body flies relative to, or null. */
     @Nullable
     public static SubLevel ship(Player player) {

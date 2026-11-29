@@ -136,8 +136,8 @@ public final class ServerFlightHandler {
         boolean powered = Energy.canPowerSystems(player);
         double share = FlightPhysics.hoverShare(stats, ThrusterFlight.weight(player), dampener, powered);
         // Held against a black hole's weak pull, the thrusters spend its worth as they do a weight's; a body in a ship's frame falls with
-        // its ship and holds against nothing (ThrusterFlight.step).
-        if (ShipFrame.ship(player) == null) {
+        // its ship and holds against nothing (ThrusterFlight.step), unless a Station Anchor holds that ship still (ShipFrame.fallsWith).
+        if (!ShipFrame.fallsWith(player)) {
             share += FlightPhysics.heldShare(com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player), stats, powered, dampener,
                     Config.BLACK_HOLE_DAMPENER_HOLD.get());
         }
