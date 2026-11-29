@@ -10,6 +10,7 @@ import com.voidreclaimer.blueprint.ShipBlueprints;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -209,6 +211,71 @@ public final class SchematicPrintGameTests {
                 }
                 TestPlayers.remove(player);
             }
+        });
+    }
+
+    /**
+     * A schematic deployed in a ship's plot is not printed (printing onto a ship comes later, the owner's answers): from beside it there,
+     * the Swarm's click does not go to it ({@code SchematicPrint.inReach}) and a use finds no ghost ({@code SchematicPrint.use}), with
+     * iron to pay for it carried, though the same schematic deployed in open space beside the body is in reach. Known issue L113 said no
+     * test put a schematic in a plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSchematicDeployedInAShipsPlotIsNotPrinted(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(545_000, 230, 9_000);
+        BlockPos open = pos.offset(8, 0, -2);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 12, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos.offset(0, 0, 12), 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(10, () -> {
+                BlockPos inPlot = BlockPos.containing(deck.local(0.0, 1.0, 0.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, open.getX() - 2.5, open.getY(), open.getZ() + 1.0);
+                String owner = player.getGameProfile().getName();
+                Path path = ShipBlueprints.folder(owner).resolve("plotted_545000.nbt");
+                try {
+                    saveL(space, pos, path);
+                    ItemStack schematic = deployedAt(space, path.getFileName().toString(), owner, open);
+                    player.getInventory().clearContent();
+                    player.getInventory().setItem(9, schematic);
+                    player.getInventory().setItem(10, new ItemStack(Items.IRON_BLOCK, 7));
+                    helper.assertTrue(SchematicPrint.inReach(player), "the schematic deployed in open space beside the body was not in reach");
+
+                    // The same schematic deployed in the deck's plot, just above the deck. A body sent beside it there stands beside the
+                    // deck in the world instead (Sable puts an entity teleported into a plot at that place's world spot), so it is out of
+                    // reach as the game has it.
+                    helper.assertTrue(Ships.inPlots(space, inPlot), inPlot + ", above the deck in its plot, is not in a plot");
+                    schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, inPlot);
+                    SchematicInstances.clearHash(schematic); // as Create does when a schematic is moved
+                    player.teleportTo(inPlot.getX() - 2.5, inPlot.getY(), inPlot.getZ() + 1.0);
+                    String where = "the body at " + player.position() + ", the schematic at " + inPlot;
+                    helper.assertFalse(SchematicPrint.inReach(player), "a click beside the deck went to a schematic deployed in its plot: " + where);
+                    GhostPrint.Result used = SchematicPrint.use(player);
+                    helper.assertTrue(used == GhostPrint.Result.NO_GHOST, "a use beside the deck gave " + used + ", not NO_GHOST: " + where);
+                    // Its eyes set beside the schematic in the plot itself, as nothing in the game sets them, only the plot check is left
+                    // to refuse it.
+                    Vec3 back = player.position();
+                    player.setPosRaw(inPlot.getX() - 2.5, inPlot.getY(), inPlot.getZ() + 1.0);
+                    where = "the body at " + player.position() + ", the schematic at " + inPlot;
+                    boolean reached = SchematicPrint.inReach(player);
+                    GhostPrint.Result usedThere = SchematicPrint.use(player);
+                    int iron = count(player, Items.IRON_BLOCK);
+                    player.setPosRaw(back.x, back.y, back.z);
+                    helper.assertFalse(reached, "a click beside a schematic deployed in a ship's plot went to it: " + where);
+                    helper.assertTrue(usedThere == GhostPrint.Result.NO_GHOST, "a use beside a schematic deployed in a ship's plot gave " + usedThere
+                            + ", not NO_GHOST; " + iron + " of 7 iron left: " + where);
+                    helper.succeed();
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                } finally {
+                    deck.remove(space);
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (IOException e) {
+                        VoidReclaimer.LOGGER.warn("Couldn't delete the test schematic {}", path, e);
+                    }
+                    TestPlayers.remove(player);
+                }
+            });
         });
     }
 
