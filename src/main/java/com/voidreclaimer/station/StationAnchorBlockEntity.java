@@ -386,9 +386,30 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), the place it is
-     * put back to and how far off it the station is ({@link AnchorHold#placeLines}), how far the station has shifted since it took hold,
-     * and its chest.
+     * {@code debug anchor}'s line on the black hole whose pull its station is held against (black holes Phase 5): how hard it pulls at the
+     * station's middle, in blocks a second squared, how far out that is in edge radii and in which band ({@link
+     * com.voidreclaimer.space.OrbitRules#band}), what holding has cost a tick beyond the upkeep of late ({@link #holdCostPerTick}) against
+     * this Anchor's share of the upkeep, and how long its reserve lasts with that cost ({@link #secondsLeft}, what its warning says) and on the
+     * upkeep alone. One line saying none pulls it outside every black hole's reach.
+     */
+    private String pullLine(net.minecraft.server.level.ServerLevel server, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var middle = ship.logicalPose().position();
+        net.minecraft.world.phys.Vec3 at = new net.minecraft.world.phys.Vec3(middle.x(), middle.y(), middle.z());
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHolePull.nearest(server, at.x, at.z);
+        net.minecraft.world.phys.Vec3 pull = hole == null ? net.minecraft.world.phys.Vec3.ZERO : com.voidreclaimer.blackhole.BlackHolePull.change(hole, at, 1.0);
+        if (hole == null || pull.lengthSqr() == 0.0) {
+            return "Black hole: none pulls the station";
+        }
+        double distance = at.distanceTo(hole.centre());
+        var band = com.voidreclaimer.space.OrbitRules.band(distance, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach());
+        return AnchorRules.pullWords(hole.kindId().toString(), pull.length(), distance, hole.edge(), band.name().toLowerCase(java.util.Locale.ROOT), holdCostPerTick(),
+                energyPerTick(), secondsLeft(), AnchorRules.secondsLeft(stored, energyPerTick()));
+    }
+
+    /**
+     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), the black hole's
+     * pull and what holding against it costs ({@link #pullLine}), the place it is put back to and how far off it the station is
+     * ({@link AnchorHold#placeLines}), how far the station has shifted since it took hold, and its chest.
      */
     public java.util.List<String> debugLines() {
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -405,6 +426,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
                 energyCapacity(), reservePercent(), stationUpkeep(), energyPerTick(), holders));
         if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
             lines.addAll(AnchorHold.stopLines(server, ship));
+            lines.add(pullLine(server, ship));
             lines.addAll(AnchorHold.placeLines(server, ship));
             if (tookHoldAt != null) {
                 net.minecraft.world.phys.Vec3 shift = centre(ship).subtract(tookHoldAt);

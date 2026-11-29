@@ -158,9 +158,23 @@ public final class AnchorBlackHoleGameTests {
                                 };
                         String seen = String.format(Locale.ROOT, "%.1f r out: holding cost %.2f FE a tick beyond the upkeep %d (the screen says %d); told \"%s\" (%d s), the upkeep alone gives %d s",
                                 deck.world(deck.top()).distanceTo(hole.centre()) / hole.edge(), cost, anchor.energyPerTick(), screenCost, said, saidSeconds, upkeepOnly);
+                        // debug anchor's pull line, read the same tick: where the station is, its band, and both times.
+                        var middle = deck.ship().logicalPose().position();
+                        Vec3 at = new Vec3(middle.x(), middle.y(), middle.z());
+                        double out = at.distanceTo(hole.centre());
+                        String band = com.voidreclaimer.space.OrbitRules.band(out, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach()).name()
+                                .toLowerCase(Locale.ROOT);
+                        double pull = com.voidreclaimer.blackhole.BlackHolePull.change(hole, at, 1.0).length();
+                        String line = anchor.debugLines().stream().filter(one -> one.startsWith("Black hole")).findFirst().orElse("no black hole line");
+                        String place = String.format(Locale.ROOT, "pulls the station %.2f b/s\u00b2, %.1f blocks out (%.2f r, %s band)", pull, out, out / hole.edge(), band);
+                        String times = String.format(Locale.ROOT, "the reserve lasts %d s with that, %d s on the upkeep alone", anchor.secondsLeft(),
+                                AnchorRules.secondsLeft(anchor.energy().getEnergyStored(), anchor.energyPerTick()));
+                        seen += "; debug anchor: " + line;
                         VoidReclaimer.LOGGER.info("ANCHOR black hole time left: {}", seen);
                         helper.assertTrue(cost > 0.0 && screenCost > 0, "holding in the pull cost nothing: " + seen);
                         helper.assertTrue(saidSeconds >= 0 && saidSeconds < 0.8 * upkeepOnly, "the owner was told the upkeep's time, not the pull's: " + seen);
+                        helper.assertTrue(line.contains(place) && line.contains(times), "debug anchor does not say the pull, the band and both times (" + place
+                                + "; " + times + "): " + seen);
                         helper.succeed();
                     } finally {
                         TestPlayers.stopRecording(owner);

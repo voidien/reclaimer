@@ -99,4 +99,13 @@ class AnchorRulesTest {
         assertEquals(2, AnchorRules.inUnit(7_200));
         assertEquals(0, AnchorRules.inUnit(0));
     }
+
+    @Test
+    void debugAnchorsBlackHoleLineSaysThePullTheBandAndBothTimes() {
+        String line = AnchorRules.pullWords("void_reclaimer:medium", 3.256, 120.04, 24.0, "working", 12.71, 10, 52, 120);
+        assertEquals("Black hole void_reclaimer:medium pulls the station 3.26 b/s\u00b2, 120.0 blocks out (5.00 r, working band); holding costs 12.7 FE/t"
+                + " beyond the upkeep, against this Anchor's share of 10 FE/t; the reserve lasts 52 s with that, 120 s on the upkeep alone", line);
+        assertEquals(true, AnchorRules.pullWords("k", 1, 30, 10, "inner", 0, 0, -1, -1).endsWith("the reserve lasts for ever with that, for ever on the upkeep alone"),
+                "a reserve nothing drains lasts for ever");
+    }
 }
