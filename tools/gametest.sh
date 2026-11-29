@@ -113,8 +113,9 @@ if [ -n "$shuffle" ]; then
   case "$shuffle" in ''|*[!0-9-]*) echo "--shuffle wants a whole number or new, not $shuffle" >&2; exit 2 ;; esac
   args+=(-PgametestShuffle="$shuffle")
 fi
-# Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
-polls=450
+# Thirty minutes is far past a run at full speed: fifteen was, until the main suite's 1,875 tests took 16 minutes on the T14 under a ship's
+# verify (2026-11-29) and a healthy server was killed two tests from its summary. A held run is as long as its ticks: give it three hours.
+polls=900
 [ -n "$rate" ] && polls=5400
 # The server ends itself five minutes after that, with a thread dump, even when this script is gone by then (GameTestWatchdog).
 args+=(-PgametestMaxSeconds=$((polls * 2 + 300)))
