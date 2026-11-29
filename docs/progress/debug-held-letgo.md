@@ -1,0 +1,8 @@
+## `debug held letgo`: what letting a held body go would lift it by (2026-11-29, `debug-held-letgo`)
+The owner's answer of 2026-11-29, `n1128t-debug-hold-letgo`: "Build it". It was the reviewer's idea on `held-big-lift`: that PR's blocking finding (a big body's real box left in the deck) would have been one command away.
+- **What it says:** `debug held letgo [targets]` (`Holds.letGoLines`), read only. It gives each held body's frame up, its real box (a player's, whatever its scale), how many boxes of its own a parked big body has and how many of the ship's blocks are near. Then it gives the lift its real box alone would ask for, its own boxes alone and both, which is what a let-go goes by, each with the real gap on top. It moves nothing. A body not held, or one whose frame is not loaded, is told so.
+- **Same numbers as a let-go:** `Holds.liftClear`'s search is now `Holds.lift` (the boxes, the ship's blocks, the up, whether it is big), which the let-go and the readout both call. `Holds.letGo(entity)` is the lift a let-go would give now. The let-go itself moves a body exactly as before.
+- **Test:** `HeldLetGoReadoutGameTests.theLetGoReadoutSaysTheLiftALetGoGives` (623_000, batch `held_letgo_readout`): a pig on a deck turned 30° (its world-upright box in the deck). The readout's lift is the let-go's to the thousandth, its line says it, and reading it moved nothing.
+- **Faults (`tools/fault.py`):** `Holds.letGo` reading along twice its up: caught ("the readout's lift is not the let-go's: said 0.12 lift and a 0.1 gap, lifted 0.3400"). 1 of 1, on a green baseline: the readout said the let-go's 0.34 (a 0.24 lift and the 0.1 gap).
+- `docs/debug-commands.md` lists it beside `debug held`.
+- Decisions pending: none.
