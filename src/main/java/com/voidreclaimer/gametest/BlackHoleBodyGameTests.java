@@ -234,6 +234,67 @@ public final class BlackHoleBodyGameTests {
         });
     }
 
+    /**
+     * A body in the frame of a deck that falls into a black hole flies by the deck's speed now, not by what it averaged over the last
+     * second (L154, black holes Phase 5): the frame's speed is an average over 20 ticks ({@code ShipMotion.speedAt}), which three edge
+     * radii out ran 5 b/s behind a deck the pull sped up, so the body drifted toward the deck's far wall. The frame adds back what the
+     * pull added over half the window ({@code ShipFrame.fallLag}). Its own batch: the deck falls freely for over a second.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_frame_lag")
+    public static void aBodyInAFallingDecksFrameKeepsUpWithTheDeck(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        double out = 3 * hole.edge();
+        BlockPos at = BlockPos.containing(centre.add(-out, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {});
+            ServerPlayer framed = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+            HeldDecks.heldAt(space, deck, framed, deck.local(0, 0, 0));
+            helper.startSequence().thenExecuteFor(FRAME_LAG_TICKS, () -> ShipFrame.tick(framed)).thenExecute(() -> {
+                String facts;
+                boolean falls;
+                int window;
+                double off;
+                double plainOff;
+                double toward;
+                try {
+                    ShipFrame.tick(framed);
+                    falls = ShipFrame.fallsWith(framed);
+                    window = com.voidreclaimer.body.ShipMotion.window(space, deck.ship());
+                    double perSecond = FlightStats.TICKS_PER_SECOND;
+                    Vec3 frame = ShipFrame.speed(framed).scale(perSecond);
+                    Vec3 plain = com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), framed.position()).scale(perSecond);
+                    org.joml.Vector3d v = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d());
+                    Vec3 real = new Vec3(v.x, v.y, v.z);
+                    var middle = deck.ship().logicalPose().position();
+                    Vec3 pull = BlackHoleGravity.perTickAt(space, new Vec3(middle.x(), middle.y(), middle.z())).scale(perSecond);
+                    off = frame.distanceTo(real);
+                    plainOff = plain.distanceTo(real);
+                    toward = real.dot(centre.subtract(new Vec3(middle.x(), middle.y(), middle.z())).normalize());
+                    facts = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f, after %d ticks: the deck goes %s b/s (%.2f toward the middle),"
+                            + " the frame %s (%.3f off), the plain %d-tick average %s (%.3f off); the pull adds %s b/s a tick, so a lag of half the window"
+                            + " leaves %.3f and one of (window - 1) / 2 leaves %.3f", out, hole.kindId(), hole.edge(), FRAME_LAG_TICKS, real, toward, frame, off,
+                            window, plain, plainOff, pull, plain.add(pull.scale(window / 2.0)).distanceTo(real),
+                            plain.add(pull.scale((window - 1) / 2.0)).distanceTo(real));
+                } finally {
+                    deck.remove(space);
+                    TestPlayers.remove(framed);
+                }
+                VoidReclaimer.LOGGER.info("BLACK HOLE frame lag: {}", facts);
+                helper.assertTrue(falls, "the body's frame does not fall with the black hole's pull: " + facts);
+                helper.assertTrue(toward > 5.0, "the deck did not fall fast enough toward the black hole to tell a lag: " + facts);
+                helper.assertTrue(plainOff > 2.0, "the plain average did not lag the falling deck, so this test proves nothing: " + facts);
+                helper.assertTrue(off < 0.5, "the body's frame lags the falling deck: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** How many ticks the deck of {@link #aBodyInAFallingDecksFrameKeepsUpWithTheDeck} falls with its body framed: past the 20-tick window. */
+    private static final int FRAME_LAG_TICKS = 25;
+
     /** A way out of the black hole along which the places at these distances are all free of dust, or null. */
     @Nullable
     private static Vec3 clearWay(ServerLevel space, Vec3 centre, double... distances) {

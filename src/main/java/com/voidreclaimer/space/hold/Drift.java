@@ -41,7 +41,7 @@ public final class Drift {
             return;
         }
         var ship = Holds.isWorld(frame) ? null : Holds.ship(entity.level(), frame);
-        Vec3 frameSpeed = deck != null ? deck : ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+        Vec3 frameSpeed = deck != null ? deck : ship == null ? Vec3.ZERO : com.voidreclaimer.flight.ShipFrame.speedAt(entity.level(), ship, entity.position());
         entity.setDeltaMovement(frameSpeed.add(capped(entity.getDeltaMovement().subtract(frameSpeed))));
         DRIFTING.add(entity);
     }

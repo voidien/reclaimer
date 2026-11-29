@@ -226,7 +226,7 @@ public final class Holds {
      */
     private static Vec3 relativeSpeed(Entity entity, UUID frame, Pose3dc pose) {
         SubLevel ship = WORLD.equals(frame) ? null : ship(entity.level(), frame);
-        Vec3 shipSpeed = ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+        Vec3 shipSpeed = ship == null ? Vec3.ZERO : com.voidreclaimer.flight.ShipFrame.speedAt(entity.level(), ship, entity.position());
         Vec3 asked = com.voidreclaimer.flight.ThrusterFlight.askedSpeed(entity);
         return pose.transformNormalInverse((asked != null ? asked : entity.getDeltaMovement()).subtract(shipSpeed));
     }

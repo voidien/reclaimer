@@ -79,6 +79,24 @@ public final class BlackHoleGravity {
     }
 
     /**
+     * The change in speed, in blocks a tick, the black hole nearest {@code at} gives a vessel there in {@code level} over a tick (black
+     * holes Phase 5, L154): the server's nearest black hole ({@link BlackHolePull#nearest}), as a vessel is pulled; on a client, the one it
+     * was last told of, but not the debug command's made-up one, which pulls no vessel. None outside deep space.
+     */
+    public static Vec3 perTickAt(net.minecraft.world.level.Level level, Vec3 at) {
+        if (!ModDimensions.isDeepSpace(level)) {
+            return Vec3.ZERO;
+        }
+        if (level instanceof ServerLevel server) {
+            BlackHoles.Hole hole = BlackHolePull.nearest(server, at.x, at.z);
+            return hole == null ? Vec3.ZERO : perTick(hole.centre(), hole.edge(), hole.strength(), hole.reach(), at);
+        }
+        BlackHoleNearPayload hole = clientHole.get();
+        return hole.near() && !clientHoleMadeUp.getAsBoolean()
+                ? perTick(new Vec3(hole.x(), hole.y(), hole.z()), hole.edge(), hole.strength(), hole.reach(), at) : Vec3.ZERO;
+    }
+
+    /**
      * How fast a fall from far off would come by {@code entity} into the black hole that pulls it ({@link #perTick(Entity)}), blocks a tick:
      * the most its flight may fall past its top speed ({@code FlightPhysics.fallingTop}). None where nothing pulls it, and none for the
      * client's made-up black hole ({@link #clientHoleMadeUp}).

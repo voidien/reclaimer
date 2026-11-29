@@ -53,7 +53,41 @@ public final class ShipFrame {
             ship = null;
         }
         frame.ship = ship == null ? null : ship.getUniqueId();
-        frame.speed = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
+        frame.speed = ship == null ? Vec3.ZERO : speedAt(level, ship, player.position());
+    }
+
+    /**
+     * How fast the part of {@code ship} at {@code at}, a place in the world, goes, in blocks a tick, as a body in its frame goes by it:
+     * {@link ShipMotion#speedAt}, and for a ship that falls ({@link #fallsWith}) what that average lags the speed now ({@link #fallLag}).
+     * The frame's own speed, the speed a body let go of a hold in the ship keeps ({@code Drift.start}), and the speed a hold measures a
+     * body against ({@code Holds.relativeSpeed}), so the three agree (L154). On a client the word on whether a ship is held is the one
+     * for the local player's frame ({@code BlackHoleNearPayload.frameHeld}), and any other ship counts as falling.
+     */
+    public static Vec3 speedAt(Level level, SubLevel ship, Vec3 at) {
+        Vec3 speed = ShipMotion.speedAt(level, ship, at);
+        return falls(level, ship) ? speed.add(fallLag(level, ship)) : speed;
+    }
+
+    /**
+     * How far behind its speed now {@code ship}'s measured speed is while a black hole pulls it, in blocks a tick (L154): {@link ShipMotion}
+     * averages a ship's speed over a window, and a ship whose speed the pull adds to each tick went slower over that window than it goes
+     * now, so a body flying in its frame lagged it toward its far wall, by 5 b/s at three edge radii. The pull is the one the ship falls by,
+     * at its middle ({@code BlackHolePull.pull}). Only for a ship that falls ({@link #fallsWith}): one a Station Anchor holds still has no
+     * pull to lag.
+     */
+    static Vec3 fallLag(Level level, SubLevel ship) {
+        var middle = ship.logicalPose().position();
+        return lag(com.voidreclaimer.blackhole.BlackHoleGravity.perTickAt(level, new Vec3(middle.x(), middle.y(), middle.z())),
+                ShipMotion.window(level, ship));
+    }
+
+    /**
+     * How far an average over {@code window} ticks of a speed lags the speed now when a steady {@code pull} adds to it each tick, in blocks
+     * a tick: the speed of each tick is the one before it plus the pull, so the average is that of the window's ticks, LAG_FORMULA. Pure, for
+     * unit tests.
+     */
+    static Vec3 lag(Vec3 pull, int window) {
+        return pull.scale(window / 2.0);
     }
 
     /** How fast the ship is going where the body is, in blocks a tick: nothing without a ship. */
@@ -70,10 +104,12 @@ public final class ShipFrame {
      */
     public static boolean fallsWith(Player player) {
         SubLevel ship = ship(player);
-        if (ship == null) {
-            return false;
-        }
-        return player.level().isClientSide() ? !com.voidreclaimer.blackhole.BlackHoleGravity.clientHole.get().frameHeld() : !heldStill(player.level(), ship);
+        return ship != null && falls(player.level(), ship);
+    }
+
+    /** Whether {@code ship}, a body's frame, falls as a black hole pulls it: the side's word on it, as {@link #fallsWith} has it. */
+    private static boolean falls(Level level, SubLevel ship) {
+        return level.isClientSide() ? !com.voidreclaimer.blackhole.BlackHoleGravity.clientHole.get().frameHeld() : !heldStill(level, ship);
     }
 
     /** Server: whether a Station Anchor holds {@code ship} still this tick ({@code AnchorHold.holdsNow}). */

@@ -67,6 +67,18 @@ public final class ShipMotion {
     }
 
     /**
+     * Over how many ticks {@link #speedAt} measured {@code ship} as of this tick: up to {@link #LONG_TICKS}, fewer for a ship this side has
+     * only just come near, and 1 for one it has no history of (the last pose to this one). An average over a window lags a speed that changes,
+     * by half the window's change, which a ship a black hole pulls has ({@code ShipFrame}, L154).
+     */
+    public static int window(Level level, SubLevelAccess ship) {
+        ArrayDeque<Seen> seen = of(level).ships.get(ship.getUniqueId());
+        long tick = level.getGameTime();
+        Seen oldest = seen == null ? null : seen.stream().filter(one -> one.tick() >= tick - LONG_TICKS).findFirst().orElse(null);
+        return oldest == null ? 1 : (int) Math.max(1L, tick - oldest.tick());
+    }
+
+    /**
      * How {@code ship} is turning in the world, in radians a second, read from the poses this side has seen of it over the last
      * {@link #LONG_TICKS} ticks: zero for a ship with no history here (none of this side's bodies is near it). A client's only word of a
      * ship's spin; the server has Sable's own.
