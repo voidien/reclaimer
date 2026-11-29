@@ -18,6 +18,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Leash: clip on with right-click; you drift up to 16 blocks, then get pulled back gently. Client physics in `ThrusterFlight`.
   - Recall (hold G): within 256 blocks a 1 s hold starts a pull at 2× top speed for 3 energy/s, stopped by releasing G. Farther away, a 3 s hold teleports you for 25 energy with a 60 s cooldown. Same dimension only.
   - HUD: text only, "TETHER x/16m".
+  - Broken, an anchor frees everyone clipped to it and is forgotten as their recall point (`Tether.onAnchorRemoved`): the players online, and the bodies nobody is in, every loaded body host and every docked frame's own tether a player online keeps (`link/ClipsFreed`, 2026-11-29). A body in an unloaded chunk, or a saved copy of one, keeps its clip until it is worn near the anchor's place (`Tether.validate`) or a recall finds the anchor gone. Moving an anchor (a ship assembled around it, a disassembly or merge, a piston, a contraption) removes it as breaking does: every clip on it is freed, and none follows it to its new place.
   - Built into a ship, the anchor is where the ship has it (`Tether.anchorPoint` through `Ships.worldCentre`, on both sides), so the leash, the pull, the HUD and the recall teleport follow the ship; while that ship is unloaded there is no anchor point.
 - **Backup Core**:
   - Up to 3 per player, each with 0–3 charges. A charge costs Metallic 10 + Silicate 10, or sunlight refills it slowly (none under a ship's hull: `machine/Sunlight.at`).
