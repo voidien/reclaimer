@@ -38,6 +38,10 @@ before=$(main)
 expect "a skill the unit tests read needs the check" 3 tools/land.sh rules
 git checkout -q -b instructions origin/main; echo hi > CLAUDE.md; g add -A; g commit -qm instructions
 expect "CLAUDE.md needs the check" 3 tools/land.sh instructions
+git checkout -q -b issue origin/main; mkdir -p docs/known-issues; echo hi > docs/known-issues/L1.md; g add -A; g commit -qm issue
+expect "a known issue's file needs the check (the list is built from it)" 3 tools/land.sh issue
+git checkout -q -b listed origin/main; mkdir -p docs; echo hi > docs/known-issues.md; g add -A; g commit -qm listed
+expect "the built list needs the check" 3 tools/land.sh listed
 [ "$(main)" = "$before" ] || fail "a refused docs branch changed main"
 
 git checkout -q -b checked origin/main; echo three > more.txt; g add -A; g commit -qm checked; git push -q origin checked
