@@ -146,6 +146,43 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A hit station is put back where its Anchor holds it (the owner's answer of 2026-11-29, {@code n1128o-anchor-put-back}; known issue
+     * L94: it was stopped a physics step after the hit and stayed where that step left it): a hit and a spin, and within two seconds it is
+     * back at its place, turned back and still, the stops and the way back paid from the reserve.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back")
+    public static void aHitStationIsPutBackWhereItIsHeld(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(618_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                Vec3 place = deck.world(deck.top());
+                Quaterniond turn = new Quaterniond(deck.ship().logicalPose().orientation());
+                int before = anchor.storedEnergy();
+                push(deck, 4.0, 0.5);
+                helper.runAfterDelay(1, () -> {
+                    double knocked = deck.world(deck.top()).distanceTo(place);
+                    helper.runAfterDelay(40, () -> {
+                        double off = deck.world(deck.top()).distanceTo(place);
+                        double turned = Math.toDegrees(new Quaterniond(deck.ship().logicalPose().orientation()).difference(turn, new Quaterniond()).angle());
+                        int spent = before - anchor.storedEnergy();
+                        String facts = String.format(Locale.ROOT, "the hit moved it %.4f; 40 ticks on it is %.5f from its place, turned %.4f° off, speed %.6f, turning %.6f; spent %d FE",
+                                knocked, off, turned, speed(deck), turning(deck), spent);
+                        VoidReclaimer.LOGGER.info("ANCHOR put back: {}", facts);
+                        double still = speed(deck) + turning(deck);
+                        deck.remove(space);
+                        helper.assertTrue(knocked > 0.05, "the hit did not move the station, so this proves nothing: " + facts);
+                        helper.assertTrue(off < 0.02 && turned < 0.5, "the station was not put back where it is held: " + facts);
+                        helper.assertTrue(still == 0.0, "the station was not left still at its place: " + facts);
+                        helper.assertTrue(spent > 0, "putting it back was not paid for: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * An Anchor holds only a station (the owner's answers of 2026-11-12): charged and switched to hold aboard a ship built another
      * way, it reads "Can't hold: not its station", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
      * station, the same Anchor stops it, though another heart assembled it: a Station Core, or an Anchor no longer aboard.

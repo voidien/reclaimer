@@ -2766,6 +2766,8 @@
   "void_reclaimer.configuration.anchorMaxBlocks.tooltip": "Most blocks a Station Anchor, the small starter station core, will assemble into one station. Placeholder.\nDefault: 2000",
   "void_reclaimer.configuration.anchorOverDrain": "Anchor over drain",
   "void_reclaimer.configuration.anchorOverDrain.tooltip": "How much more a holding Station Anchor uses for a station over station.anchorMaxBlocks: the upkeep times one plus this times the share over (at twice the limit and 4, five times). Placeholder.\nDefault: 4.0",
+  "void_reclaimer.configuration.anchorPutBackSeconds": "Anchor put back seconds",
+  "void_reclaimer.configuration.anchorPutBackSeconds.tooltip": "About how long a Station Anchor takes to put its station back where it holds it after a hit, in seconds: each step it sends the station a share of the way left, paid for like a stop. 0 puts nothing back. Placeholder until play says.\nDefault: 1.0",
   "void_reclaimer.configuration.anchorReplicatorSpeed": "Anchor replicator speed",
   "void_reclaimer.configuration.anchorReplicatorSpeed.tooltip": "Replicator progress per tick near a Station Anchor (1 = no bonus; a fraction is spread over ticks). Placeholder.\nDefault: 1.5",
   "void_reclaimer.configuration.anchorSeatShare": "Anchor seat share",

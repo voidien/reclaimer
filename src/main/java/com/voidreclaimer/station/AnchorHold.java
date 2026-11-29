@@ -47,6 +47,11 @@ public final class AnchorHold {
         final Map<UUID, Double> owed = new ConcurrentHashMap<>();
         /** Each station's stops its Anchors paid for, for {@code debug anchor}: kept while the level is loaded, never saved. */
         final Map<UUID, Stops> stops = new ConcurrentHashMap<>();
+        /**
+         * Each held station's place, where its Anchors put it back to after a hit: kept while the level is loaded, never saved, so a
+         * station loaded again is held where it loaded (the owner's answer of 2026-11-29, {@code n1128o-anchor-put-back}).
+         */
+        final Map<UUID, Place> places = new ConcurrentHashMap<>();
     }
 
     /** A station's last stop paid for, and every step's payment in the last second. */
@@ -74,6 +79,18 @@ public final class AnchorHold {
             }
         }
     }
+
+    /** Where a held station is held: its centre of mass in the world, and how it is turned. */
+    private record Place(Vector3d middle, Quaterniond turn) {}
+
+    /** Nearer its place than this, blocks, a station is at it: no way back is set and it is let rest. */
+    static final double AT_PLACE = 1.0E-3;
+    /** Turned back nearer than this, radians, a station is at its place's turn. */
+    static final double AT_TURN = 1.0E-4;
+    /** The slowest a station is sent back, blocks a second: slower, the physics lets it sleep and it never gets there. */
+    static final double LEAST_BACK = 0.1;
+    /** The slowest a station is turned back, radians a second. */
+    static final double LEAST_TURN_BACK = 0.05;
 
     private static final Map<LevelAccessor, Loaded> LEVELS = new ConcurrentHashMap<>();
 
@@ -183,14 +200,15 @@ public final class AnchorHold {
         }
         Vector3d speed = handle.getLinearVelocity(new Vector3d());
         Vector3d turning = handle.getAngularVelocity(new Vector3d());
-        if (speed.lengthSquared() == 0.0 && turning.lengthSquared() == 0.0) {
+        Loaded loaded = LEVELS.get(level);
+        Vector3d[] back = wayBack(loaded, ship, anchors);
+        if (speed.lengthSquared() == 0.0 && turning.lengthSquared() == 0.0 && back == null) {
             return;
         }
         // Sable reports turning about the world's axes; the mass tracker's inertia is in the ship's own frame.
         Vector3d own = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(turning));
         Matrix3d inertia = new Matrix3d(ship.getMassTracker().getInverseInertiaTensor()).invert();
         double energy = AnchorRules.energy(ship.getMassTracker().getMass(), speed, own, inertia);
-        Loaded loaded = LEVELS.get(level);
         // Each step's cost is rounded down, and what the rounding dropped is carried to the next: a steady push is not held for nothing.
         double exact = AnchorRules.exactCost(energy, Config.ANCHOR_FE_PER_ENERGY.get()) + loaded.owed.getOrDefault(ship.getUniqueId(), 0.0);
         long cost = AnchorRules.whole(exact);
@@ -217,11 +235,63 @@ public final class AnchorHold {
         } else {
             loaded.owed.remove(ship.getUniqueId());
         }
+        if (left == 0.0 && back != null) {
+            // Stopped, and sent back toward its place: the next step's stop pays for that motion, as for any other. The keeper is told it
+            // was stopped on purpose, or it would give the station its old speeds back on top of the way back.
+            handle.addLinearAndAngularVelocity(speed.negate().add(back[0]), turning.negate().add(back[1]));
+            ShipKeeper.letRest(ship, true, true);
+            return;
+        }
         handle.addLinearAndAngularVelocity(speed.mul(left - 1.0), turning.mul(left - 1.0));
         if (left == 0.0) {
             // Stopped on purpose: the keeper would otherwise give a slow, steady station its speeds back.
             ShipKeeper.letRest(ship, true, true);
         }
+    }
+
+    /**
+     * The speed and the turning, in blocks and radians a second about the world's axes, that take {@code ship} back toward the place its
+     * Anchors hold it at, a share of the way left each step (all but about a hundredth of it in {@code station.anchorPutBackSeconds}),
+     * or null when it is at its place, no Anchor aboard holds it, or putting back is switched off. The place is where the station was when
+     * an Anchor first held it this time; one let go forgets it. A hit station was stopped a physics step after the hit and stayed where
+     * that step left it (known issue L94; the owner's answer of 2026-11-29, {@code n1128o-anchor-put-back}: put it back gently, paid like
+     * a stop).
+     */
+    private static Vector3d[] wayBack(Loaded loaded, ServerSubLevel ship, List<StationAnchorBlockEntity> anchors) {
+        UUID id = ship.getUniqueId();
+        if (anchors.stream().noneMatch(StationAnchorBlockEntity::holds)) {
+            loaded.places.remove(id);
+            return null;
+        }
+        net.minecraft.world.phys.Vec3 centre = ship.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.ZERO.add(
+                ship.getMassTracker().getCenterOfMass().x(), ship.getMassTracker().getCenterOfMass().y(), ship.getMassTracker().getCenterOfMass().z()));
+        Vector3d middle = new Vector3d(centre.x, centre.y, centre.z);
+        Quaterniond turn = new Quaterniond(Ships.orientation(ship));
+        Place place = loaded.places.computeIfAbsent(id, key -> new Place(new Vector3d(middle), new Quaterniond(turn)));
+        double seconds = Config.ANCHOR_PUT_BACK_SECONDS.get();
+        if (seconds <= 0.0) {
+            return null;
+        }
+        Vector3d offset = new Vector3d(place.middle()).sub(middle);
+        Quaterniond diff = new Quaterniond(place.turn()).mul(new Quaterniond(turn).conjugate());
+        if (diff.w < 0.0) {
+            diff.set(-diff.x, -diff.y, -diff.z, -diff.w);
+        }
+        double angle = 2.0 * Math.acos(Math.min(1.0, diff.w));
+        if (offset.length() < AT_PLACE && angle < AT_TURN) {
+            return null;
+        }
+        // A share of the way each step, so a hit is undone smoothly and nothing is overshot: a fifth of it a step for a second. Never
+        // slower than the physics lets a body sleep at (the last few thousandths were never closed, held at a speed that moved nothing),
+        // and never more than the way left in a step.
+        double rate = Math.min(20.0, 4.0 / seconds);
+        double distance = offset.length();
+        double linear = distance < AT_PLACE ? 0.0 : Math.min(Math.max(distance * rate, LEAST_BACK), distance * 20.0);
+        Vector3d axis = new Vector3d(diff.x, diff.y, diff.z);
+        double turnRate = angle < AT_TURN || axis.lengthSquared() < 1.0E-18 ? 0.0 : Math.min(Math.max(angle * rate, LEAST_TURN_BACK), angle * 20.0);
+        Vector3d move = linear == 0.0 ? new Vector3d() : offset.normalize().mul(linear);
+        Vector3d spin = turnRate == 0.0 ? new Vector3d() : axis.normalize().mul(turnRate);
+        return new Vector3d[] {move, spin};
     }
 
     /**
