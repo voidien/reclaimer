@@ -1,3 +1,0 @@
-## Away-work's chain file moves outside every checkout (2026-11-28)
-- The `away-work` skill now writes its one-chain-a-machine file at `~/.local/state/void-reclaimer/away.json` (`mkdir -p` first), outside every checkout, instead of `void-reclaimer-away.json` in the common git directory. The guard refused the primary checkout's `.git` on the first night ("in the primary checkout, where nothing is edited"), and the owner's answer to the row `n1128o-away-file-guard` (2026-11-28, ~21:25) was to move the file, not to loosen the guard: the guard keeps its refusal whole.
-- Nothing else reads the file: the solo mod only starts away-work and says so; the skill is the one place that writes it and reads it back.
