@@ -1,0 +1,12 @@
+## Black holes Phase 5: the LAN guests' ledger, its saved data (2026-11-29)
+- **What changed:** the first of the ledger's PRs (the owner's answer n1129k-wake-lan-guests, "Build the ledger now", and the stretch briefing: a player whose vessel a black hole takes while they are away is taken at their next login, as if aboard). This one is the saved data and its pure steps; nothing writes or reads it yet. Next: writing it at logout, then the taking at login, which closes L159.
+  - `blackhole/CrewAway`, a new attachment `void_reclaimer:crew_away` on the overworld, saved with it (as `cores_gone` is). Its default is empty, so an old save reads it as empty.
+  - Each player's line holds the vessel's level and Sable id, its name then, the game time of the logout, and, once a black hole takes the vessel, what took it: the black hole's middle, kind, edge, reach and the time. The numbers are kept whole, so a black hole or kind gone by the login still takes the player.
+  - Its pure steps: a new line replaces the old; `lost` marks the lines aboard a lost vessel and drops those of the crew taken with it; `removedOtherwise` drops only the unmarked lines of a vessel gone another way (a portal crossing, a disassembly); `keepAtLogout` keeps a marked line, and one still waiting for its vessel.
+  - One bad line costs only itself (`ModCodecs.eachEntryOnItsOwn`); a gone kind or level is kept as its id, and a bare kind id is ours (extensibility rule 9); later fields are optional with defaults.
+- **Tests:** `CrewAwayTest` (unit), 12 tests, 12 pass: the steps, a JSON and an NBT round trip, a gone kind and level kept as ids, a line without its later fields, one bad line, the defensive copy.
+- **Fault checks (`tools/fault.py`):** 5 of 5 caught: the lost mark left out of the codec (three tests); `lost` dropping no crew line (`aVesselLostMarksThoseAwayAndDropsTheCrewTakenWithIt`); `removedOtherwise` dropping marked lines too (`aVesselRemovedOtherwiseDropsOnlyTheLinesNotLost`); the logout rule dropping a lost line (`theLogoutRuleKeepsALostLineAndOneStillWaiting`); a second loss replacing the first (`aVesselIsLostOnceToWhatTookItFirst`).
+- **Design:** a read-only design workflow (three readers, a designer and a judge) planned the ledger in six PRs: this data, the writing at logout and stop, the take, a restart pair, a debug writer, and a line told at login.
+
+## Decisions pending (for the owner)
+- None for this PR. The open questions the design raised go on the Running page with the take's PR.

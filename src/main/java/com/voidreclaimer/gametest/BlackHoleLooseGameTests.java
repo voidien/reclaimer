@@ -51,7 +51,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A black hole's edge takes the loose things that cross it (black holes Phase 2, {@link BlackHoleLoose}), by the black hole nearest
  * spawn. The pull's batch, as the vessels' tests ({@link BlackHoleShipGameTests}), whose sides these keep clear of: all lie below the
- * middle, the things inside on -z, the spared one on +x +z, the skipping one's path along x between them.
+ * middle, the things inside on -z, the spared one on +x +z, the skipping one's path along x between them. Above the middle are the
+ * vessels' skipping, jumping and moved ones.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)

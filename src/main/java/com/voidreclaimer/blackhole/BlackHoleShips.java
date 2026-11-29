@@ -9,6 +9,7 @@ import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
 import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
@@ -102,6 +103,40 @@ public final class BlackHoleShips {
         }
         LAST.clear();
         LAST.putAll(seen);
+    }
+
+    /**
+     * Takes {@code ship} into {@code hole} now, as a live crossing of its edge does, for one that crossed it while it was away (black holes
+     * Phase 5, the orbit catch-up): an addon is asked first ({@link ShipCrossedBlackHoleEvent}), and one it spares is left as it is; a
+     * listener that throws counts as no answer, so one bad addon cannot stop the catch-up for every vessel after it. Server thread, outside
+     * any physics step ({@code ship/motion/CLAUDE.md}). Returns whether the vessel was taken.
+     */
+    public static boolean takeNow(ServerSubLevel ship, BlackHoles.Hole hole) {
+        if (ship.isRemoved() || !(ship.getLevel() instanceof ServerLevel level)) {
+            return false;
+        }
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            return false;
+        }
+        ShipCrossedBlackHoleEvent asked = ShipEvents.ask(new ShipCrossedBlackHoleEvent(level, ship.getUniqueId(), ship.getName(), hole.kindId(),
+                hole.centre(), hole.edge()), "the vessel is taken as if no addon had answered");
+        if (asked != null && asked.isCanceled()) {
+            return false;
+        }
+        take(level, container, ship, hole);
+        LAST.remove(ship.getUniqueId());
+        return ship.isRemoved();
+    }
+
+    /**
+     * {@code ship} was moved on purpose to {@code to} (its middle), by a catch-up or a jump: the edge's next look draws its path from there,
+     * not from where it was, so a move across a chord of the edge is not a crossing. Called in the tick of the move, after it shows in the
+     * vessel's {@code logicalPose} (a teleport does at once), and before the edge looks at {@code ServerTickEvent.Post} at HIGH: so during
+     * the level's tick or at HIGHEST. Called a tick early, the edge's look writes over it. Server thread.
+     */
+    public static void moved(UUID ship, Vec3 to) {
+        LAST.put(ship, to);
     }
 
     /**

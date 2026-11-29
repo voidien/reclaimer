@@ -149,6 +149,16 @@ public final class ShipCrash {
         hitTick = Long.MIN_VALUE;
     }
 
+    /**
+     * {@code ship}'s speed or place was set on purpose this tick (black holes Phase 5, the orbit catch-up, or a jump): the check forgets its
+     * last motion, so the change is not read as a hit, and reads it again from the next tick. Called in the tick the change shows in the
+     * body (a speed set through {@code ShipSpeed.set} does at once, measured by {@code aSpeedSetOnPurposeIsNotReadAsAHit}), before this
+     * check looks at {@code ServerTickEvent.Post} at the usual priority: so during the level's tick or at a higher priority. Server thread.
+     */
+    public static void forget(UUID ship) {
+        LAST.remove(ship);
+    }
+
     /** The last ticks the check looked at for {@code ship}, or null if it has looked at none since the game began. */
     @Nullable
     public static CrashTrace trace(ServerSubLevel ship) {
