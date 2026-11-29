@@ -57,6 +57,7 @@
     "PropulsionMultiblockDeadManMixin"
   ],
   "client": [
+    "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
     "DeathScreenAccessor",
