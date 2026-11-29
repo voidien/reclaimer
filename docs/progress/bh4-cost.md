@@ -1,0 +1,25 @@
+## Black holes cost only what shows: culling, detail by size and a stress source (black holes Phase 4, PR 7, 2026-11-28)
+- **What changed:**
+  - **Culling.** A far disc, or the full look of `/vrphoto blackhole here` and `debug attractor`, whose box (its middle where it is drawn, pulled in past two render distances, plus its reach: the glow for a disc, the disk's 6.5 shadow radii for the full look) is outside the frame's view is not drawn. The pull-in never moves two points further apart, so that box holds all of it.
+  - **Far discs** are drawn in 8 to 48 segments by their glow's size on screen: the fewest whose straight edges stray under half a pixel from the circle (`FarSize.segments`). A 3-pixel speck takes 8; it was 48 for every one.
+  - **The full look** takes 64 to 128 segments and 6 to 10 rings by its disk's size on screen, in steps of 8 segments, the most from 400 pixels and never under 64, as the swirl's 9 streaks a turn would alias (`BlackHoleShape.fullSegments`, `rings`). Its tables are built once for each detail.
+  - **A stress source:** `/vrphoto blackhole many <count> <spacing>` puts up to 2,000 small preview black holes on a lattice round you, on this client only, drawn and listed with the server's; `0`, `clear` and the reset take them away.
+  - **The read-out** (`/vrclient blackholes`) gives each black hole's segments or "out of view: not drawn", marks a preview, and adds the last frame's far discs (drawn, out of view, draw calls, quads, µs) and the full look's (segments, rings, quads, µs).
+- Both rules are the page's default for `n1128q-bh4-lod`. The full look's steps (64 at 100 pixels and under, 128 from 400) are mine: that row gave the range, not the steps.
+- **Where:**
+  - `client/render/FarSize` (`segments`), `BlackHoleShape` (`fullSegments`, `rings`, `diskBrightness` by detail);
+  - `client/render/BlackHoleFar` (culling, `stress`, the cost), `BlackHoleLook`, `DebugBlackHole`, `BlackHoleReadout`;
+  - `docs/debug-commands.md`.
+- **Tests:**
+  - `FarSizeTest`: a far disc's segments rise with its size, stay from 8 to 48, keep its edge within half a pixel below the cap, and no fewer would do; 8 at 0 pixels and NaN, 48 at 300 pixels.
+  - `BlackHoleShapeTest`: the full look's detail rises with its size, stays from 64 to 128 segments in steps of 8 and from 6 to 10 rings, is the most by 400 pixels and the least at 0, below 0 and NaN; and its brightness at low detail is taken at its own vertices.
+  - `BlackHoleReadoutTest`: the cost lines.
+- **Stacked on** `bh4-disk-basis` (Phase 4 PR 6).
+- **Decisions pending:** `n1128q-bh4-lod`, built as recommended.
+- Not seen in a client yet: the plan's check, for the stretch's client batch:
+  - `/vrphoto blackhole many 300 3000`, then `/vrclient blackholes`: 300 listed, those behind you out of view, 2 draw calls, and the µs;
+  - turning round (`quick.sh look 180 0`) flips which are out of view;
+  - a speck cropped against a lone black hole's on main looks the same;
+  - `here 1`, `here 8` and `here 60`: the quads rise, with no pop either side of a step;
+  - `clear`, then `/vrclient statics`: back to 0.
+- The new text is a debug command's and a debug read-out's.

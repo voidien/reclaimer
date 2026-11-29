@@ -32,11 +32,19 @@ public final class DebugBlackHole {
     @Nullable
     private static Vec3 centre;
     private static float radius;
+    /** Its last frame, for {@code /vrclient blackholes}: whether it was out of view, its detail and its cost. Render thread. */
+    private static boolean lastCulled;
+    private static int lastSegments, lastRings, lastQuads;
+    private static long lastMicros;
+    private static boolean drawnOnce;
     /** Its disk: from its middle ({@link BlackHoleDisk#of}), or the one a preview's command forced. */
     private static BlackHoleDisk disk = new BlackHoleDisk(0, BlackHoleDisk.TILT_DEGREES, 1);
 
     static {
-        com.voidreclaimer.client.ClientResets.register("test black hole", () -> centre == null ? 0 : 1, () -> centre = null);
+        com.voidreclaimer.client.ClientResets.register("test black hole", () -> centre == null ? 0 : 1, () -> {
+            centre = null;
+            drawnOnce = false;
+        });
     }
 
     private DebugBlackHole() {}
@@ -65,8 +73,22 @@ public final class DebugBlackHole {
                                         .then(Commands.argument("spin", IntegerArgumentType.integer(-1, 1))
                                                 .executes(c -> place(c, new BlackHoleDisk(FloatArgumentType.getFloat(c, "yaw"),
                                                         FloatArgumentType.getFloat(c, "tilt"), IntegerArgumentType.getInteger(c, "spin")))))))))
+                .then(Commands.literal("many").then(Commands.argument("count", IntegerArgumentType.integer(0, 2000))
+                        .then(Commands.argument("spacing", FloatArgumentType.floatArg(16f, 100_000f)).executes(c -> {
+                            Minecraft mc = Minecraft.getInstance();
+                            if (mc.player == null) {
+                                return 0;
+                            }
+                            int placed = BlackHoleFar.stress(mc.player.getEyePosition(), IntegerArgumentType.getInteger(c, "count"),
+                                    FloatArgumentType.getFloat(c, "spacing"));
+                            c.getSource().sendSuccess(() -> Component.literal(placed + " preview black holes on a lattice round you, "
+                                    + Math.round(FloatArgumentType.getFloat(c, "spacing")) + " blocks apart, on this client only"), false);
+                            return 1;
+                        }))))
                 .then(Commands.literal("clear").executes(c -> {
                     centre = null;
+                    drawnOnce = false;
+                    BlackHoleFar.stress(Vec3.ZERO, 0, 16);
                     return 1;
                 }))));
     }
@@ -104,9 +126,29 @@ public final class DebugBlackHole {
         if (distance < 1e-3) {
             return;
         }
+        long start = System.nanoTime();
+        float far = mc.gameRenderer.getDepthFar();
+        drawnOnce = true;
+        lastCulled = !BlackHoleFar.visible(event.getFrustum(), camera.getPosition(), toward, radius * BlackHoleLook.REACH, far);
+        if (lastCulled) {
+            return;
+        }
+        double pixelShare = BlackHoleFar.pixelShare(event);
         Vector3f c = new Vector3f((float) toward.x, (float) toward.y, (float) toward.z);
         double time = BlackHoleShape.seconds(mc.level.getGameTime(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        BlackHoleLook.draw(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose(), c, radius, disk,
-                new Vector3f(camera.getLeftVector()), new Vector3f(camera.getUpVector()), time, mc.gameRenderer.getDepthFar());
+        lastQuads = BlackHoleLook.draw(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose(), c, radius, disk,
+                new Vector3f(camera.getLeftVector()), new Vector3f(camera.getUpVector()), time, far, pixelShare);
+        lastSegments = BlackHoleLook.segments();
+        lastRings = BlackHoleLook.rings();
+        lastMicros = (System.nanoTime() - start) / 1000;
+    }
+
+    /** The full look's line of {@code /vrclient blackholes}, or none while nothing has been drawn with it. */
+    @Nullable
+    static String readout() {
+        if (centre == null || !drawnOnce) {
+            return null;
+        }
+        return BlackHoleReadout.look(lastCulled, lastSegments, lastRings, lastQuads, lastMicros);
     }
 }
