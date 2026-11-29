@@ -125,7 +125,8 @@ public final class ShipResume {
         Vector3d at = ship.logicalPose().position();
         ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z);
         if (ShipSpeeds.finite(speeds)) {
-            of(level).seen(ship.getUniqueId(), speeds);
+            // A station's row is pinned: never evicted for room, however long it is away (n1129d-bh5-pin-speeds).
+            of(level).seen(ship.getUniqueId(), speeds, com.voidreclaimer.station.StationAssembly.isStation(ship));
         }
     }
 
