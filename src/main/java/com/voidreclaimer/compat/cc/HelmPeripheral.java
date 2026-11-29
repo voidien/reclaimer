@@ -293,7 +293,7 @@ public final class HelmPeripheral implements GenericPeripheral {
             }
         }
         return pulling == null ? null : OrbitReadings.row(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(),
-                OrbitMath.elements(pulling.strength(), pulling.centre(), at, speed));
+                pulling.innerBand(), pulling.workingBand(), OrbitMath.elements(pulling.strength(), pulling.centre(), at, speed));
     }
 
     /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
