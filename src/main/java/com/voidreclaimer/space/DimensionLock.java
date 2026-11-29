@@ -1,5 +1,6 @@
 package com.voidreclaimer.space;
 
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.voidreclaimer.VoidReclaimer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -29,14 +30,22 @@ public final class DimensionLock {
         return player.isCreative() || player.isSpectator();
     }
 
-    /** Covers portals and cross-dimension /tp and /execute in ... run tp (both go through changeDimension). */
+    /** A cross-dimension {@code /tp} the lock refuses fails with this, the line a portal shows, instead of vanilla's "Teleported". */
+    public static final SimpleCommandExceptionType LOCKED = new SimpleCommandExceptionType(Component.translatable("message.void_reclaimer.dimension_locked"));
+
+    /** Whether the lock keeps {@code entity} out of {@code to}: a locked dimension, for anything but a player in creative or spectator. */
+    public static boolean refuses(Entity entity, ResourceKey<Level> to) {
+        return isLocked(to) && !(entity instanceof Player player && canBypass(player));
+    }
+
+    /**
+     * Covers portals and anything else that goes through changeDimension. A cross-dimension {@code /tp} or {@code /execute in ... run tp}
+     * is refused before it gets here, by {@code TeleportCommandLockMixin}, so the command fails instead of saying "Teleported".
+     */
     @SubscribeEvent
     static void onTravelToDimension(EntityTravelToDimensionEvent event) {
-        if (!isLocked(event.getDimension())) {
-            return;
-        }
         Entity entity = event.getEntity();
-        if (entity instanceof Player player && canBypass(player)) {
+        if (!refuses(entity, event.getDimension())) {
             return;
         }
         event.setCanceled(true);

@@ -138,7 +138,7 @@ public final class BoxCollision {
         }
         List<Vec3> normals = new ArrayList<>(byArms.normals());
         normals.addAll(byTrunk.normals());
-        return new BodyBoxes.Moved(byTrunk.move(), speed, normals);
+        return new BodyBoxes.Moved(byTrunk.move(), speed, normals, byArms.creased() || byTrunk.creased());
     }
 
     /** How deep {@code player}'s boxes are in the world's blocks where the server thinks it is. A body with no boxes is never in anything here. */
