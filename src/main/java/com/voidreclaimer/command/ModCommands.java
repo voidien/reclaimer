@@ -177,6 +177,13 @@ public final class ModCommands {
         return rows.size();
     }
 
+    /** The effects no mod can read that the player's bodies keep as saved (debug/UnreadEffectsReadout). Returns how many lines. */
+    private static int unreadEffects(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.UnreadEffectsReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Everything seen that keeps the tether anchor at {@code pos}, in the source's level, as its recall point (debug/TetherWho). Returns how many lines. */
     private static int tetherWho(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
         java.util.List<String> lines = com.voidreclaimer.debug.TetherWho.lines(source.getServer(), net.minecraft.core.GlobalPos.of(source.getLevel().dimension(), pos));
@@ -1371,6 +1378,9 @@ public final class ModCommands {
                         .then(Commands.literal("unreadable")
                                 .then(Commands.literal("hand")
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("effects")
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.block(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
