@@ -346,4 +346,48 @@ public final class DebugReadoutGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * {@code debug held} says when a held body's feet are in a ladder in its frame, and whether it climbs it (known issue L38): a pig held
+     * to the world's blocks with its up the world's climbs a ladder facing west, held with its up east the same ladder lies flat on a wall
+     * of its frame and it does not, and off the ladder the readout has no ladder line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "debug_held_ladder")
+    public static void debugHeldSaysWhetherABodyClimbsTheLadderAtItsFeet(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            space.setBlock(pos.east(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            space.setBlock(pos, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.WEST), 3);
+            net.minecraft.world.entity.Mob pig = EntityType.PIG.create(space);
+            pig.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+            pig.goalSelector.removeAllGoals(goal -> true);
+            space.addFreshEntity(pig);
+            helper.runAfterDelay(2, () -> {
+                String upright = ladderLine(pig, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, net.minecraft.core.Direction.UP);
+                String flat = ladderLine(pig, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, net.minecraft.core.Direction.EAST);
+                String off = ladderLine(pig, pos.getX() - 1.5, pos.getY(), pos.getZ() + 0.5, net.minecraft.core.Direction.UP);
+                VoidReclaimer.LOGGER.info("debug held ladder: {} / {} / {}", upright, flat, off);
+                pig.discard();
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                String at = "minecraft:ladder at " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + ", facing west: ";
+                helper.assertTrue(upright != null && upright.endsWith(at + "it climbs it"), "held upright on the ladder: " + upright);
+                helper.assertTrue(flat != null && flat.endsWith(at + "no climb: it lies flat on a floor or ceiling of its frame (up is east)"),
+                        "held with its up east on the ladder: " + flat);
+                helper.assertTrue(off == null, "off the ladder: " + off);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Holds {@code entity} to the world's blocks at {@code x y z} with its up {@code up}, and gives its readout's ladder line, or null. */
+    private static String ladderLine(Entity entity, double x, double y, double z, net.minecraft.core.Direction up) {
+        entity.moveTo(x, y, z, 0f, 0f);
+        com.voidreclaimer.space.hold.Holds.holdInWorld(entity, up, 0.08, com.voidreclaimer.space.hold.HoldRule.axis(up));
+        String line = com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream().filter(text -> text.startsWith("  on a ladder in its frame: "))
+                .findFirst().orElse(null);
+        com.voidreclaimer.space.hold.Holds.release(entity);
+        return line;
+    }
 }

@@ -46,6 +46,10 @@ public final class HoldReadout {
         if (Holds.isWorld(hold.ship)) {
             out.add(deck(entity, hold));
         }
+        String ladder = ladder(entity, hold);
+        if (ladder != null) {
+            out.add(ladder);
+        }
         if (hold.sweptUp != null && hold.sweptUp.distanceToSqr(hold.exactUp) > 1.0E-18) {
             out.add(String.format(Locale.ROOT, "  its box stands along %s, %.2f° from its exact up (still turning, or at the up its client turned to)", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
         }
@@ -82,6 +86,31 @@ public final class HoldReadout {
         SubLevel ship = Holds.ship(entity.level(), hold.deck);
         String name = ship == null ? hold.deck + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.deck.toString();
         return String.format(Locale.ROOT, "  rides the deck of %s: carried %s last tick (%.4f b/t)", name, vec(hold.deckCarry), hold.deckCarry.length());
+    }
+
+    /**
+     * The ladder a held body's feet are in, in its frame's coordinates, and whether it climbs it ({@link Holds#climbing}: one standing
+     * square to its frame's up; a spectator climbs none), or null off any ladder, so the readout stays as it was there. Vanilla's own
+     * check looks at the world block where the body is drawn, so its "on a ladder" says nothing of a ship's (known issue L38).
+     */
+    static String ladder(Entity entity, Hold hold) {
+        if (!(entity instanceof net.minecraft.world.entity.LivingEntity living)) {
+            return null;
+        }
+        // The block Holds.climbing reads: the one the feet are in, a hair up along the frame's up.
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(hold.feet.add(Holds.fieldUp(hold).scale(1.0E-3)));
+        net.minecraft.world.level.block.state.BlockState state = entity.level().getBlockState(at);
+        if (!state.isLadder(entity.level(), at, living)) {
+            return null;
+        }
+        net.minecraft.core.Direction facing = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : null;
+        String verdict = Holds.climbing(living, hold) ? "it climbs it"
+                : entity.isSpectator() ? "no climb: a spectator climbs nothing"
+                : "no climb: it lies flat on a floor or ceiling of its frame (up is " + hold.up.getName() + ")";
+        return String.format(Locale.ROOT, "  on a ladder in its frame: %s at %d %d %d, %s: %s",
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()), at.getX(), at.getY(), at.getZ(),
+                facing == null ? "no facing" : "facing " + facing.getName(), verdict);
     }
 
     /**
