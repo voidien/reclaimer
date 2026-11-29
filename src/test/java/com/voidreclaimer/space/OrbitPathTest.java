@@ -27,12 +27,12 @@ class OrbitPathTest {
         OrbitPath.Conic conic = atClosest(rp, e);
         double a = rp / (1 - e);
         relative(a * (1 + e), conic.ra(), "its farthest pass");
-        for (double r : new double[] {40, 41, 60, 100, 150, 199.9, 200}) {
-            double big = Math.acos((1 - r / a) / e);
+        for (double r : new double[] {40, 41, 60, 100, 150, 159.9, 160}) {
+            double big = Math.acos(Math.max(-1, Math.min(1, (1 - r / a) / e)));
             relative((big - e * Math.sin(big)) * Math.sqrt(a * a * a / GM), conic.sinceClosest(r), "out to " + r);
         }
         relative(conic.period() / 2, conic.sinceClosest(conic.ra()), "the farthest pass is half a lap on");
-        assertTrue(Double.isNaN(conic.sinceClosest(39)) && Double.isNaN(conic.sinceClosest(201)), "it is never inside its closest pass nor past its farthest");
+        assertTrue(Double.isNaN(conic.sinceClosest(39)) && Double.isNaN(conic.sinceClosest(161)), "it is never inside its closest pass nor past its farthest");
     }
 
     @Test
@@ -75,7 +75,7 @@ class OrbitPathTest {
 
     @Test
     void itIsWhereTheEventsSayWhenAdvancedThere() {
-        // From 100 b out, coming in, on an ellipse from 40 to 200 b.
+        // A second before its closest pass, on an ellipse from 40 to 160 b.
         double rp = 40, e = 0.6;
         Vec3 start = CENTRE.add(rp, 0, 0);
         Vec3 fast = new Vec3(0, 0, Math.sqrt(GM * (1 + e) / rp));
@@ -114,7 +114,9 @@ class OrbitPathTest {
         assertTrue(Double.isNaN(circle.firstAt(120, true)) && Double.isNaN(circle.nextClosest()), "a circle keeps its distance: no radial events");
     }
 
+    /** The oracle's acosh, its argument held at 1 or more: at the closest pass rounding can put it a hair under. */
     private static double acosh(double x) {
-        return Math.log(x + Math.sqrt(x * x - 1));
+        double at = Math.max(1, x);
+        return Math.log(at + Math.sqrt(at * at - 1));
     }
 }
