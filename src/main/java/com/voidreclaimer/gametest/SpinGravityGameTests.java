@@ -78,6 +78,45 @@ public final class SpinGravityGameTests {
     }
 
     /**
+     * The same deck and mast tilted 45 degrees, spun about its own up: an item beside the mast is thrown outward, and one off its axis
+     * three blocks under the deck, past its blocks but inside the square-to-the-world box Sable finds the ship by, is left alone
+     * (2026-11-28: it was thrown too).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTiltedSpinningShipLeavesWhatIsPastItsBlocksAlone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_000, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(45)), (level, top) -> {
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+                ItemEntity aboard = item(space, deck.world(deck.local(2.5, 2.5, 0.0)));
+                ItemEntity past = item(space, deck.world(deck.local(0.0, -3.0, 2.0)));
+                Vec3 aboardStart = aboard.position();
+                Vec3 pastStart = past.position();
+                helper.runAfterDelay(10, () -> {
+                    HeldDecks.setMoving(deck, 1.0, Vec3.ZERO);
+                    helper.runAfterDelay(30, () -> {
+                        Vec3 out = aboard.position().subtract(aboardStart);
+                        double thrown = out.subtract(up.scale(out.dot(up))).length();
+                        double pastMoved = past.position().distanceTo(pastStart);
+                        aboard.discard();
+                        past.discard();
+                        deck.remove(space);
+                        helper.assertTrue(thrown > 1.0, "the tilted spinning ship threw the item beside its mast by " + thrown);
+                        helper.assertTrue(pastMoved < 0.01, "an item past the tilted ship's blocks, inside the box square to the world, moved " + pastMoved);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * Part two: what a client goes by. On a deck spinning steadily, the spin read from the poses this side has seen
      * ({@code ShipMotion.spin}) is Sable's own, the point the pose turns on is the centre of mass, and so the pull worked out from
      * poses ({@code SpinFields.fromPoses}) is the server's. A ship nobody watched has no history and pulls nothing that way.
@@ -282,7 +321,12 @@ public final class SpinGravityGameTests {
         BlockPos pos = new BlockPos(336_000, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {
+                // A column, so the point aboard (3 out, half a block up) is inside the ship's blocks' bounds (SpinFields.within).
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
             helper.runAfterDelay(5, () -> {
                 Vec3 aboard = deck.world(deck.local(3.0, 0.5, 0.0));
                 Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
@@ -329,7 +373,12 @@ public final class SpinGravityGameTests {
         BlockPos pos = new BlockPos(339_200, 230, 6_200);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {
+                // A column, so the point aboard (3 out, half a block up) is inside the ship's blocks' bounds (SpinFields.within).
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
             helper.runAfterDelay(5, () -> {
                 Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
                 var player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
