@@ -2,6 +2,7 @@
 """Tests how tools/fault.py reads a unit run (from JUnit's XML, as Gradle's -q prints no test names; old files don't count), and that
 its fault never outlives it: a backup goes down first, a SIGTERM puts the code back and stops the run, and --restore mends a SIGKILL;
 and how it runs and reads a tool's own test (`tool CMD`), with the compiled Python dropped around each fault."""
+import io
 import os
 import sys
 import tempfile
@@ -13,6 +14,22 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fault  # noqa: E402
+
+# The functions tested print what they found, a SyntaxError they were made to meet among it, and fault.py reads a tool's run by the
+# last exception it names: so a fault check of this very test always "proved nothing". What they print is kept here, and shown only
+# when an assertion fails, ahead of its traceback, so the last exception a failing run names is the failure itself.
+REAL_OUT, REAL_ERR = sys.stdout, sys.stderr
+PRINTED = io.StringIO()
+sys.stdout = sys.stderr = PRINTED
+
+
+def show_then_fail(kind, value, traceback):
+    sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
+    REAL_ERR.write(PRINTED.getvalue())
+    sys.__excepthook__(kind, value, traceback)
+
+
+sys.excepthook = show_then_fail
 
 PASSED = '<testsuite><testcase classname="a.b.FineTest" name="works()"/></testsuite>'
 FAILED = ('<testsuite><testcase classname="a.b.BrokenTest" name="breaks()">'
@@ -319,4 +336,44 @@ with tempfile.TemporaryDirectory() as root:
     assert fault.baseline_datagen([sys.executable, '-B', str(gen)], generated=generated, saved=saved) == 3, 'a runData that fails proves nothing'
     assert tree() == before and not saved.exists()
 
+
+# A fault of a chain that is not caught, or proves nothing, runs again at once, and the second run is its verdict (known issue L211: a
+# fault missed in a chain was caught alone); the first run's whole output is kept to read, and dropped when it was caught.
+with tempfile.TemporaryDirectory() as root:
+    logs = pathlib.Path(root)
+
+    def runs(*codes):
+        calls = []
+
+        def run_one(target, edits, warm=False, keep=None):
+            calls.append(keep)
+            if keep:
+                keep.write_text(f'run {len(calls)}')
+            return codes[len(calls) - 1]
+        return run_one, calls
+
+    run_one, calls = runs(0)
+    assert fault.chained(1, ['main', 'a'], [], run_one=run_one, logs=logs) == 0 and len(calls) == 1, 'a caught fault runs once'
+    assert not (logs / 'fault-chain-1.log').exists(), "a caught fault's output is not kept"
+    run_one, calls = runs(1, 0)
+    assert fault.chained(2, ['main', 'a'], [], run_one=run_one, logs=logs) == 0, 'caught when run again'
+    assert calls == [logs / 'fault-chain-2.log', None], calls
+    assert (logs / 'fault-chain-2.log').read_text() == 'run 1', "the miss's own output is kept, not the second run's"
+    run_one, calls = runs(3, 3)
+    assert fault.chained(3, ['unit', 'B'], [], run_one=run_one, logs=logs) == 3 and len(calls) == 2, 'proved nothing twice'
+    run_one, calls = runs(1, 1)
+    assert fault.chained(4, ['main', 'a'], [], run_one=run_one, logs=logs) == 1 and len(calls) == 2, 'a real miss stays a miss'
+
+# A GameTest fault's whole output is written where `keep` says, as its chain run asks (the run itself stood in for).
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    code = root / 'Code.java'
+    code.write_text('a = 1;\n')
+    kept = root / 'fault-chain-1.log'
+    passed = '[x] All 1 required tests passed :)\nevery line of it\n'
+    assert fault.one(['main', 'aTest'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json', keep=kept,
+                     faulted=lambda run, changes, backup: (passed, 0)) == 1, 'a fault every test passed with is not caught'
+    assert kept.read_text() == passed, "the run's whole output is kept"
+
+sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')

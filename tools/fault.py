@@ -10,7 +10,10 @@ Several faults run back to back, each put back before the next goes in, with "--
     tools/fault.py "main aTest" A.java 'old' 'new' -- "unit *BTest" B.java 'old' 'new' -- "main cTest" C.java 'old' 'new'
 
 so one tools/heavy.sh holds the lock for them all. Every fault is checked against its file before the first one runs, each prints
-under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0.
+under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0. A fault of a chain
+that is not caught, or proves nothing, is run again at once (known issue L211: a fault missed in a chain was caught when run alone,
+cause not found), and the second run is its verdict; the first run's whole output is kept in build/fault-chain-N.log (N its number in
+the chain), and a line says when the two runs differ, so that log is the evidence to read.
 
 The first argument is what to run: "main FILTER" or "aero FILTER" for tools/gametest.sh, "restart main NAME" or "restart aero NAME" for
 tools/restart-test.sh, "unit FILTER" for ./gradlew test --tests, and "tool CMD [ARG...]" for a tool's own test, any command that
@@ -67,6 +70,8 @@ GENERATED_BACKUP = ROOT / ".fault-generated"
 # Datagen's own memory of what it wrote (git ignores it): runData makes it where a fresh checkout has none, so it is not a change.
 DATAGEN_CACHE = ".cache"
 TIMEOUT_SECONDS = 500
+# Where a chain keeps the whole output of a fault's first run when that fault is run again (known issue L211).
+CHAIN_LOGS = ROOT / "build"
 LINE = 200
 
 
@@ -408,7 +413,7 @@ def main():
     codes = []
     for number, (target, edits) in enumerate(faults, 1):
         print(f"== fault {number} of {len(faults)}: {' '.join(target)}, {', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
-        codes.append(one(target, edits, warm))
+        codes.append(chained(number, target, edits, warm))
     caught = codes.count(0)
     print(f"== {caught} of {len(faults)} faults caught" + ("." if caught == len(faults) else
           f"; not caught: {[i for i, code in enumerate(codes, 1) if code == 1]}, proved nothing: {[i for i, code in enumerate(codes, 1) if code == 3]}."))
@@ -462,7 +467,14 @@ def datagen_verdict(output, code, changed):
     return ("caught", [f"src/generated/{name}" for name in changed]) if changed else ("passed", [])
 
 
-def one_datagen(run, changes, backup, generated=GENERATED, saved=GENERATED_BACKUP):
+def keep_output(keep, output):
+    """Writes a run's whole output to `keep`, when given (a chain's first run of a fault, known issue L211)."""
+    if keep:
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_text(output or "")
+
+
+def one_datagen(run, changes, backup, generated=GENERATED, saved=GENERATED_BACKUP, keep=None):
     """One fault in code datagen reads, read from what `run` (runData) did to `generated`; the tree is put back after. Returns 0 caught,
     1 not caught, 3 proved nothing."""
     snapshot_generated(generated, saved)
@@ -471,6 +483,7 @@ def one_datagen(run, changes, backup, generated=GENERATED, saved=GENERATED_BACKU
         changed = generated_changes(saved, generated) if code == 0 else []
     finally:
         restore_generated(generated, saved)
+    keep_output(keep, output)
     verdict, lines = datagen_verdict(output, code, changed)
     if verdict == "nothing":
         return say(f"Proved nothing: {lines[0]}. The last lines were:\n" + "\n".join(lines[1:] or output.splitlines()[-6:]), 3)
@@ -482,9 +495,10 @@ def one_datagen(run, changes, backup, generated=GENERATED, saved=GENERATED_BACKU
     return say("NOT caught: runData wrote the same files with the fault in.", 1)
 
 
-def one_tool(run, changes, backup):
+def one_tool(run, changes, backup, keep=None):
     """One fault in a tool, read from its exit status and traceback (`tool_verdict`). Returns 0 caught, 1 not caught, 3 proved nothing."""
     output, code = run_faulted(run, changes, backup, env=tool_env(), clean=drop_pycache)
+    keep_output(keep, output)
     verdict, lines = tool_verdict(output, code)
     if verdict == "nothing":
         return say(f"Proved nothing: {lines[0]}. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
@@ -496,22 +510,24 @@ def one_tool(run, changes, backup):
     return say("NOT caught: the tool's test passed with the fault in.", 1)
 
 
-def one(target, edits, warm=False, backup=BACKUP):
-    """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing."""
+def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
+    """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing. `keep`, if given,
+    is a file to write the run's whole output to; `faulted` stands in for `run_faulted` in a test."""
     run = command(target, warm)
     changes = plan(edits)
     if target[0] == "tool":
-        return one_tool(run, changes, backup)
+        return one_tool(run, changes, backup, keep)
     if target[0] == "datagen":
-        return one_datagen(run, changes, backup)
+        return one_datagen(run, changes, backup, keep=keep)
     started = time.time()
     suite = warm_suite(target, warm)
     try:
-        output, code = run_faulted(run, changes, backup)
+        output, code = (faulted or run_faulted)(run, changes, backup)
     finally:
         # The files are back, but the running server still holds the fault until the good classes are swapped in again.
         if suite and subprocess.run(["tools/gametest-warm.sh", "swap", suite], cwd=ROOT, capture_output=True).returncode != 0:
             print(f"The warm {suite} server may still hold the fault: tools/gametest-warm.sh stop {suite}, then start.", file=sys.stderr, flush=True)
+    keep_output(keep, output)
     if suite and "cannot be swapped in" in output:
         return say("Proved nothing: this fault cannot be swapped into a running server. Run it without --warm.", 3)
     failures, passed, compiled, ran = read(output)
@@ -538,6 +554,27 @@ def one(target, edits, warm=False, backup=BACKUP):
         return say("Proved nothing: no test ran. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
     # A server that died on the fault ran its tests and never got to report them.
     return say("Proved nothing it can read: the run ended with no result. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+
+
+VERDICTS = {0: "caught", 1: "NOT caught", 3: "proved nothing"}
+
+
+def chained(number, target, edits, warm=False, run_one=None, logs=None):
+    """One fault of a chain: run once with its whole output kept, and once more if it was not caught or proved nothing (known issue
+    L211), the second run being its verdict. Returns that verdict's exit status."""
+    run_one = run_one or one
+    log = (logs or CHAIN_LOGS) / f"fault-chain-{number}.log"
+    first = run_one(target, edits, warm, keep=log)
+    if first == 0:
+        log.unlink(missing_ok=True)
+        return 0
+    print(f"== fault {number} again ({VERDICTS.get(first, first)} in the chain; a fault missed in a chain has been caught alone, known issue "
+          f"L211; the first run's output is in {log})", flush=True)
+    again = run_one(target, edits, warm)
+    if again != first:
+        print(f"== fault {number}: {VERDICTS.get(first, first)} in the chain, {VERDICTS.get(again, again)} run again: keep {log} for "
+              "known issue L211", flush=True)
+    return again
 
 
 def say(message, code):
