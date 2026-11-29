@@ -127,6 +127,97 @@ public final class OrbitMath {
                 lapSeconds(gm, a));
     }
 
+    /** Where something is and how fast it goes, in blocks and blocks a second about the world's axes. */
+    public record Flight(Vec3 at, Vec3 velocity) {}
+
+    /**
+     * Where something at {@code at} going {@code velocity} round a pull of strength {@code gm} with its middle at {@code centre} is
+     * {@code seconds} later, and how fast it goes then, by Kepler's laws (black holes Phase 5, the owner's answer
+     * {@code n1129d-bh5-catch-up}: an orbit that was unloaded catches up when it loads). Pure inverse-square, as {@link #pull} is
+     * inside its reach: the path of an orbit whose farthest pass leaves the reach is not this one ({@link #boundWithin}). Any orbit,
+     * ellipse, parabola or hyperbola, by the universal variable and Stumpff's functions (Curtis, "Orbital Mechanics for Engineering
+     * Students", algorithms 3.3 and 3.4), solved by Newton's method; a bound orbit goes round its whole laps first, so days away cost
+     * no more than a lap. Something at the middle, round no pull or with no time, stays as it is; a straight line through the middle
+     * (no angular momentum) is followed as the conic it is, up to the middle.
+     */
+    public static Flight advance(double gm, Vec3 centre, Vec3 at, Vec3 velocity, double seconds) {
+        Vec3 r0 = at.subtract(centre);
+        double distance = r0.length();
+        if (distance <= 0 || seconds == 0 || !Double.isFinite(seconds)) {
+            return new Flight(at, velocity);
+        }
+        if (gm <= 0) {
+            return new Flight(at.add(velocity.scale(seconds)), velocity);
+        }
+        double rootMu = Math.sqrt(gm);
+        double radial = r0.dot(velocity) / distance;
+        // The reciprocal of the semi-major axis: above 0 bound, 0 a parabola, below 0 a hyperbola.
+        double alpha = 2.0 / distance - velocity.lengthSqr() / gm;
+        double dt = seconds;
+        if (alpha > 1e-12) {
+            double period = 2 * Math.PI / Math.sqrt(gm * alpha * alpha * alpha);
+            dt = dt % period;
+        }
+        double chi = universalAnomaly(dt, distance, radial, alpha, rootMu);
+        double z = alpha * chi * chi;
+        double f = 1 - chi * chi / distance * stumpffC(z);
+        double g = dt - chi * chi * chi / rootMu * stumpffS(z);
+        Vec3 r = r0.scale(f).add(velocity.scale(g));
+        double after = r.length();
+        if (after <= 0) {
+            return new Flight(centre, velocity);
+        }
+        double fDot = rootMu / (after * distance) * (alpha * chi * chi * chi * stumpffS(z) - chi);
+        double gDot = 1 - chi * chi / after * stumpffC(z);
+        return new Flight(centre.add(r), r0.scale(fDot).add(velocity.scale(gDot)));
+    }
+
+    /** The universal anomaly after {@code dt} seconds, by Newton's method from Chobotov's first guess (Curtis, algorithm 3.3). */
+    private static double universalAnomaly(double dt, double r0, double radial, double alpha, double rootMu) {
+        double chi = rootMu * Math.abs(alpha) * dt;
+        if (Math.abs(alpha) < 1e-12) {
+            // A parabola: no first guess from the axis; a straight line's distance over the starting distance's root is close enough.
+            chi = rootMu * dt / r0;
+        }
+        for (int i = 0; i < 200; i++) {
+            double z = alpha * chi * chi;
+            double c = stumpffC(z);
+            double s = stumpffS(z);
+            double fn = r0 * radial / rootMu * chi * chi * c + (1 - alpha * r0) * chi * chi * chi * s + r0 * chi - rootMu * dt;
+            double dfn = r0 * radial / rootMu * chi * (1 - alpha * chi * chi * s) + (1 - alpha * r0) * chi * chi * c + r0;
+            double step = fn / dfn;
+            chi -= step;
+            if (Math.abs(step) < 1e-12 * Math.max(1.0, Math.abs(chi))) {
+                break;
+            }
+        }
+        return chi;
+    }
+
+    /** Stumpff's S: (sqrt z - sin sqrt z) / sqrt z cubed, and its hyperbolic and limiting forms. */
+    static double stumpffS(double z) {
+        if (z > 1e-8) {
+            double q = Math.sqrt(z);
+            return (q - Math.sin(q)) / (q * q * q);
+        }
+        if (z < -1e-8) {
+            double q = Math.sqrt(-z);
+            return (Math.sinh(q) - q) / (q * q * q);
+        }
+        return 1.0 / 6 - z / 120;
+    }
+
+    /** Stumpff's C: (1 - cos sqrt z) / z, and its hyperbolic and limiting forms. */
+    static double stumpffC(double z) {
+        if (z > 1e-8) {
+            return (1 - Math.cos(Math.sqrt(z))) / z;
+        }
+        if (z < -1e-8) {
+            return (Math.cosh(Math.sqrt(-z)) - 1) / -z;
+        }
+        return 0.5 - z / 24;
+    }
+
     /**
      * The change in speed, in blocks a second, a pull toward {@code centre} gives something at {@code at} over {@code seconds}: GM over
      * the distance squared, toward the centre; nothing within a hundredth of a block of it, nor beyond {@code reach}.
