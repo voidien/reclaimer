@@ -140,13 +140,20 @@ public final class TurnedSweep {
         if (swept.grounded() || !swept.hitAcross() || wanted.dot(up) >= 0.0) {
             return swept;
         }
-        Swept probe = swept(up, BodyBoxes.move(shifted(body, swept.move()), all, up.scale(-JAM_PROBE)));
+        // The jam is read as it was measured, before a slide back into a face met before went along their crease (BodyBoxes.move): the
+        // move and the try straight down both slide with no crease. With one, a box leaning between a slot's two walls slid on down the
+        // groove one wall makes with its own turned faces, so it never rested (HeldJamTest, crease-slide, 2026-11-28).
+        Swept flat = swept(up, BodyBoxes.move(body, all, wanted, false));
+        if (flat.grounded() || !flat.hitAcross()) {
+            return swept;
+        }
+        Swept probe = swept(up, BodyBoxes.move(shifted(body, flat.move()), all, up.scale(-JAM_PROBE), false));
         if (probe.grounded() || -probe.move().dot(up) > JAM_SHARE * JAM_PROBE) {
             return swept;
         }
-        Vec3 speed = swept.speed();
+        Vec3 speed = flat.speed();
         double falling = Math.min(0.0, speed.dot(up));
-        return new Swept(swept.move(), speed.subtract(up.scale(falling)), true, true, true, up);
+        return new Swept(flat.move(), speed.subtract(up.scale(falling)), true, true, true, up);
     }
 
     /** A step's gain across the up smaller than this is none: the plain move stands. */

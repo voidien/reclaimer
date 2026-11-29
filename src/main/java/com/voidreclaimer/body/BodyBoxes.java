@@ -279,6 +279,15 @@ public final class BodyBoxes {
 
     /** {@link #resolve}, and what the body keeps of its speed. */
     public static Moved move(List<Box> body, List<Box> blocks, Vec3 velocity) {
+        return move(body, blocks, velocity, true);
+    }
+
+    /**
+     * {@link #move}, where {@code creases} false slides as it did before a slide off one face back into another went along their crease:
+     * back and forth between the two until the slides run out. A held body's jam is read that way ({@code TurnedSweep}), as it was
+     * measured.
+     */
+    public static Moved move(List<Box> body, List<Box> blocks, Vec3 velocity, boolean creases) {
         double length = velocity.length();
         if (length <= STILL) {
             return new Moved(velocity, velocity);
@@ -311,7 +320,7 @@ public final class BodyBoxes {
                 left.fma(-left.dot(contact.axis()), contact.axis());
                 // Slid off this face back into the one met before (two faces of a wedge): what is left goes along the crease between them,
                 // where the groove still lets it, not back and forth until the slides run out (known issue, held-jam-stands, 2026-11-24).
-                if (before != null && left.x * before.x + left.y * before.y + left.z * before.z < -STILL) {
+                if (creases && before != null && left.x * before.x + left.y * before.y + left.z * before.z < -STILL) {
                     Vector3d crease = new Vector3d(before.x, before.y, before.z).cross(contact.axis());
                     if (crease.lengthSquared() > CREASE * CREASE) {
                         crease.normalize();
