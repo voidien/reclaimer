@@ -53,7 +53,9 @@ public final class TetherGameTests {
     /**
      * A broken anchor frees the bodies nobody is in that were clipped to it, as it frees the player: a loaded shell and a docked frame's
      * own tether, each with its recall point forgotten; a shell clipped to another anchor keeps its clip (the owner's answer of
-     * 2026-11-28, {@code n1128p-anchor-removed-offline}).
+     * 2026-11-28, {@code n1128p-anchor-removed-offline}). So are the saved copies the player's link holds, the main body's tag while
+     * linked and an outbox's body clipped here, only their tether rewritten; outboxes with no tether or clipped elsewhere are left
+     * (known issue {@code anchor-removed-saved-copies}).
      */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aBrokenAnchorFreesTheShellsAndFramesClippedToIt(GameTestHelper helper) {
@@ -81,9 +83,19 @@ public final class TetherGameTests {
                         elsewhere.withTeleportReadyAt(55L), java.util.List.of((net.minecraft.nbt.CompoundTag) new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 100).save()));
                 com.voidreclaimer.link.LinkState.Dock inner = new com.voidreclaimer.link.LinkState.Dock(java.util.UUID.randomUUID(), 2L, 10f, 4f,
                         clipped, java.util.List.of((net.minecraft.nbt.CompoundTag) new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 100).save()));
+                // And the saved copies of a body it holds: the main body's tag while linked and an outbox's body clipped here (each with
+                // something no mod can read beside, which must stay as saved), an outbox's body clipped elsewhere, and one with no tether.
+                com.voidreclaimer.link.LinkState.Place place = new com.voidreclaimer.link.LinkState.Place(space.dimension(), Vec3.atCenterOf(anchor), 0f, 0f);
+                net.minecraft.nbt.CompoundTag home = savedBody(clipped);
+                net.minecraft.nbt.CompoundTag boxedHere = savedBody(clipped);
+                net.minecraft.nbt.CompoundTag boxedElsewhere = savedBody(elsewhere);
+                com.voidreclaimer.link.LinkState.Outbox plain = new com.voidreclaimer.link.LinkState.Outbox(java.util.UUID.randomUUID(), 3L,
+                        new net.minecraft.nbt.CompoundTag(), place, false);
+                com.voidreclaimer.link.LinkState.Outbox boxHere = new com.voidreclaimer.link.LinkState.Outbox(java.util.UUID.randomUUID(), 6L, boxedHere, place, true);
+                com.voidreclaimer.link.LinkState.Outbox boxThere = new com.voidreclaimer.link.LinkState.Outbox(java.util.UUID.randomUUID(), 7L, boxedElsewhere, place, false);
                 com.voidreclaimer.link.LinkState before = com.voidreclaimer.link.Links.state(player)
-                        .withOutbox(new com.voidreclaimer.link.LinkState.Outbox(java.util.UUID.randomUUID(), 3L, new net.minecraft.nbt.CompoundTag(),
-                                new com.voidreclaimer.link.LinkState.Place(space.dimension(), Vec3.atCenterOf(anchor), 0f, 0f), false))
+                        .withLink(new com.voidreclaimer.link.LinkState.Link(java.util.UUID.randomUUID(), 4L, home, place))
+                        .withOutbox(plain).withOutbox(boxHere).withOutbox(boxThere)
                         .withDock(outer).withDock(inner);
                 player.setData(ModAttachments.LINK, before);
 
@@ -95,8 +107,19 @@ public final class TetherGameTests {
                 helper.assertTrue(after.docks().size() == 2 && after.docks().get(0).equals(outer), "the outer dock, clipped elsewhere, became " + after.docks());
                 helper.assertTrue(after.docks().get(1).equals(inner.withFrameTether(TetherData.NONE.withTeleportReadyAt(77L))),
                         "the docked frame clipped to it keeps " + after.docks().get(1));
-                helper.assertTrue(after.link().equals(before.link()) && after.outboxes().equals(before.outboxes()) && !before.shells().isEmpty()
-                        && after.shells().equals(before.shells()), "the rest of the link changed: " + before + " became " + after);
+                TetherData homeNow = savedTether(after.link().orElseThrow().home());
+                helper.assertTrue(TetherData.NONE.withTeleportReadyAt(77L).equals(homeNow), "the main body's saved tag keeps " + homeNow);
+                helper.assertTrue(after.link().orElseThrow().withHome(home).equals(before.link().orElseThrow())
+                        && java.util.Objects.equals(after.link().orElseThrow().home().get("items"), home.get("items")),
+                        "the main body's saved tag changed past its tether: " + after.link());
+                helper.assertTrue(after.outboxes().size() == 3 && after.outboxes().get(0).equals(plain) && after.outboxes().get(2).equals(boxThere),
+                        "an outbox not clipped here changed: " + after.outboxes());
+                TetherData boxNow = savedTether(after.outboxes().get(1).body());
+                helper.assertTrue(TetherData.NONE.withTeleportReadyAt(77L).equals(boxNow)
+                        && after.outboxes().get(1).withBody(boxedHere).equals(boxHere)
+                        && java.util.Objects.equals(after.outboxes().get(1).body().get("items"), boxedHere.get("items")),
+                        "the outbox clipped here keeps " + boxNow + " or changed past its tether: " + after.outboxes().get(1));
+                helper.assertTrue(!before.shells().isEmpty() && after.shells().equals(before.shells()), "the known shells changed: " + before + " became " + after);
                 helper.assertTrue(kept.getData(ModAttachments.TETHER).equals(elsewhere), "a shell clipped elsewhere lost its clip: " + kept.getData(ModAttachments.TETHER));
                 helper.succeed();
             } finally {
@@ -230,5 +253,25 @@ public final class TetherGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /** A saved body's tag as far as these tests go: its tether as {@code BodySnapshot.save} writes it, and an item of a gone mod's. */
+    private static net.minecraft.nbt.CompoundTag savedBody(TetherData tether) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("tether", TetherData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, tether).getOrThrow());
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        net.minecraft.nbt.CompoundTag gone = new net.minecraft.nbt.CompoundTag();
+        gone.putString("id", "gone_mod:part");
+        gone.putInt("count", 1);
+        items.add(gone);
+        tag.put("items", items);
+        tag.putFloat("health", 7f);
+        return tag;
+    }
+
+    /** The tether a saved body's tag keeps, or null if it keeps none it can read. */
+    private static TetherData savedTether(net.minecraft.nbt.CompoundTag body) {
+        net.minecraft.nbt.Tag tether = body.get("tether");
+        return tether == null ? null : TetherData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tether).result().orElse(null);
     }
 }

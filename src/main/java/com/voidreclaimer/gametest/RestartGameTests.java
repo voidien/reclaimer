@@ -154,8 +154,9 @@ public final class RestartGameTests {
     private static final BlockPos FREED_SPOT = new BlockPos(83_400, 80, 0);
 
     /**
-     * A broken anchor frees a loaded shell and a docked frame clipped to it; both are saved, the shell with its chunk and the dock with
-     * the player file, so a stop and start must bring them back freed (the owner's answer of 2026-11-28, {@code n1128p-anchor-removed-offline}).
+     * A broken anchor frees a loaded shell and a docked frame clipped to it, and the main body's saved tag while the player is linked; all
+     * are saved, the shell with its chunk and the dock and the home tag with the player file, so a stop and start must bring them back
+     * freed (the owner's answers of 2026-11-28, {@code n1128p-anchor-removed-offline}, and the known issue {@code anchor-removed-saved-copies}).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBrokenAnchorsFreedClipsOutliveARestartBeforeRestart(GameTestHelper helper) {
@@ -170,9 +171,16 @@ public final class RestartGameTests {
             BodyHost shell = BodyHost.spawnWithId(space, net.minecraft.world.phys.Vec3.atCenterOf(FREED_SPOT.south(4)), HostRole.SHELL,
                     Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), FREED_SHELL);
             shell.setData(ModAttachments.TETHER, clipped);
-            player.setData(ModAttachments.LINK, LinkState.NONE.withDock(new LinkState.Dock(FREED_SHELL, 1L, 10f, 0f, clipped, List.of())));
+            // The player's own body, clipped here too, waits as the link's saved copy (its home tag) while it flies a second shell.
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.setData(ModAttachments.TETHER, clipped);
+            BodyHost flown = BodyHost.spawn(space, player.position().add(0.0, 0.0, -4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            helper.assertTrue(Links.link(player, flown) == Links.Result.LINKED, "no link");
+            player.setData(ModAttachments.LINK, Links.state(player).withDock(new LinkState.Dock(FREED_SHELL, 1L, 10f, 0f, clipped, List.of())));
+            helper.assertTrue(homeTether(Links.state(player)) != null && homeTether(Links.state(player)).clipped(), "the home tag was not clipped to begin with");
             space.setBlock(FREED_SPOT, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.assertFalse(shell.getData(ModAttachments.TETHER).clipped(), "the shell was not freed");
+            helper.assertTrue(homeTether(Links.state(player)) != null && !homeTether(Links.state(player)).clipped(), "the home tag was not freed");
             helper.succeed();
         });
     }
@@ -193,8 +201,19 @@ public final class RestartGameTests {
                     helper.assertTrue(!shellTether.clipped() && shellTether.anchor().isEmpty(), "the shell came back clipped: " + shellTether);
                     helper.assertTrue(state.docks().size() == 1 && !state.docks().get(0).frameTether().clipped()
                             && state.docks().get(0).frameTether().anchor().isEmpty(), "the dock came back clipped: " + state.docks());
+                    helper.assertTrue(state.linked(), "the link did not come back");
+                    com.voidreclaimer.tether.TetherData home = homeTether(state);
+                    helper.assertTrue(home != null, "the home tag came back with no tether it can read: " + state.link().map(LinkState.Link::home));
+                    helper.assertTrue(!home.clipped() && home.anchor().isEmpty(), "the home tag came back clipped: " + home);
                     helper.succeed();
                 });
+    }
+
+    /** The tether the link's home tag keeps, as saved, or null with no link, no tether in it, or one it can't read. */
+    @javax.annotation.Nullable
+    private static com.voidreclaimer.tether.TetherData homeTether(LinkState state) {
+        return state.link().map(link -> link.home().get("tether")).flatMap(tag -> com.voidreclaimer.tether.TetherData.CODEC
+                .parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).result()).orElse(null);
     }
 
     private static final UUID UNREAD_EFFECT_PLAYER = new UUID(0x7E57L, 0xEFFEL);
