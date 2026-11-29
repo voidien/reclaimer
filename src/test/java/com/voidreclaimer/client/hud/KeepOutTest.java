@@ -267,4 +267,49 @@ class KeepOutTest {
             }
         }
     }
+
+    /** Three marks on one spot (known issue L186): the first stays, the next two stand beside it, one each side, none touching. */
+    @Test
+    void threeMarksOnOneSpotStandSideBySide() {
+        List<int[]> placed = new java.util.ArrayList<>();
+        int[] xs = new int[3];
+        for (int i = 0; i < 3; i++) {
+            xs[i] = KeepOut.apart(200, 100, placed, 427);
+            placed.add(new int[] {xs[i], 100});
+        }
+        assertArrayEquals(new int[] {200, 200 + KeepOut.MARK_APART, 200 - KeepOut.MARK_APART}, xs);
+    }
+
+    /** A mark that touches none stays where it is, and one at the screen's right edge goes left, not off the screen. */
+    @Test
+    void aFreeMarkStaysAndOneAtTheEdgeGoesInward() {
+        assertEquals(50, KeepOut.apart(50, 60, List.of(new int[] {50 + KeepOut.MARK_APART, 60}, new int[] {50, 60 + KeepOut.MARK_APART}), 427));
+        assertEquals(423 - KeepOut.MARK_APART, KeepOut.apart(423, 60, List.of(new int[] {423, 60}), 427));
+    }
+
+    /**
+     * Seeded, many crowded frames: every mark placed keeps {@code MARK_APART} from every mark before it in at least one axis, and stays on
+     * the screen, wherever the marks were and however many fall on one spot.
+     */
+    @Test
+    void crowdedMarksNeverTouchAndStayOnTheScreen() {
+        java.util.Random random = new java.util.Random(1128L);
+        for (int frame = 0; frame < 5_000; frame++) {
+            int width = 200 + random.nextInt(400);
+            List<int[]> placed = new java.util.ArrayList<>();
+            // Eight marks stretch over 137 px at most, so a row of 200 always has a free spot.
+            int count = 1 + random.nextInt(8);
+            for (int i = 0; i < count; i++) {
+                int x = KeepOut.DOT + random.nextInt(random.nextBoolean() ? 20 : width - 2 * KeepOut.DOT);
+                int y = 40 + random.nextInt(random.nextBoolean() ? 6 : 200);
+                int at = KeepOut.apart(x, y, placed, width);
+                assertTrue(at >= KeepOut.DOT && at <= width - KeepOut.DOT, "frame " + frame + ": mark " + i + " left the screen at " + at);
+                for (int[] mark : placed) {
+                    assertFalse(Math.abs(mark[0] - at) < KeepOut.MARK_APART && Math.abs(mark[1] - y) < KeepOut.MARK_APART,
+                            "frame " + frame + ": mark " + i + " at " + at + "," + y + " touches one at " + mark[0] + "," + mark[1]);
+                }
+                placed.add(new int[] {at, y});
+            }
+        }
+    }
 }

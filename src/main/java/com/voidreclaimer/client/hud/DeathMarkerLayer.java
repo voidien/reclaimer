@@ -61,7 +61,7 @@ public final class DeathMarkerLayer {
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(),
                     HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.DEATH.draw(graphics, point.x(), point.y(), COLOR);
             MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOR);
         }

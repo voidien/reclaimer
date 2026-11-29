@@ -66,6 +66,8 @@ public final class GravimeterLayer {
         if (markedAlready(read)) {
             label = Component.translatable("hud.void_reclaimer.gravimeter.kind", kindName(read.kind()));
         } else {
+            // A mark of its own keeps off the marks drawn before it; a label for the hole's mark stays by that mark.
+            point = HudKeepOut.apart(point);
             MarkerShape.BLACK_HOLE.draw(graphics, point.x(), point.y(), colour);
             label = Component.translatable("hud.void_reclaimer.gravimeter.mark", kindName(read.kind()), Math.round(read.centre().distanceTo(eyes)));
         }
