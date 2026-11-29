@@ -1472,7 +1472,14 @@ public final class ModCommands {
                         .then(Commands.literal("orbit").executes(ctx -> {
                             com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
-                        }))
+                        })
+                                .then(Commands.literal("catchup").then(Commands.argument("seconds", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 86_400))
+                                        .executes(ctx -> {
+                                            com.voidreclaimer.debug.OrbitReadout.catchUp(ctx.getSource().getLevel(), ctx.getSource().getPosition(),
+                                                    com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "seconds"))
+                                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return 1;
+                                        }))))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
                                 // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.
