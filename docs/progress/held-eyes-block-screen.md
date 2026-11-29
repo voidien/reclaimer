@@ -7,7 +7,7 @@ The known-issues sweep of 2026-11-28 (the owner's briefing: worst-first, one bra
 - **Test.** `HeldWorldGameTests.aPlayerWhoseEyesInItsFrameAreInABlockSeesThatBlock`: a Mech held face down on a ceiling one block thick, its world-upright eyes in the air above and its frame eyes in a stone hung below, sees that stone; let go, it is vanilla's. `aPlayerOnAWorldCeilingSeesTheRoomBelow` still holds by the same function.
 - The known issue (Held bodies; `docs/known-issues/L63.md`) is deleted. `docs/design/ships-and-stations.md`, Phase 2.5, says how the screen goes.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1, after green baselines. `Holds.eyeBlock` answering no block where the eyes in the frame are in one (`Optional.empty()`): the new test failed with "a body whose eyes in its frame are in the stone does not see it", and `aPlayerOnAWorldCeilingSeesTheRoomBelow` with "a body whose eyes are in the stone lost its screen".
 
 Client look: LOOK.
 
