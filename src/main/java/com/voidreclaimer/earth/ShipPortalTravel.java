@@ -64,8 +64,8 @@ public final class ShipPortalTravel {
     static final double CLEARANCE = 2.0;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
     /**
-     * Names of ships whose far-side assembly fails on purpose. For GameTests only: nothing else adds to it, and there is no other way
-     * to make the assembler refuse a ship that fits.
+     * Names of ships whose far-side assembly fails on purpose. For GameTests and the debug scene {@code portal_loose}
+     * ({@code debug/PortalScene}) only: nothing else adds to it, and there is no other way to make the assembler refuse a ship that fits.
      */
     public static final java.util.Set<String> UNASSEMBLED_FOR_TESTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
