@@ -1610,6 +1610,52 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A parked big body climbs no ladder in its frame, a shell's as a player's: it falls to its deck and rides. Since a held mob's move runs
+     * the climb (held-mob-climbs), a parked shell with its feet in a ladder's block would have had its fall capped there and been sent up
+     * the ladder pressed against anything. A Shuttle shell parked at a ladder reads "no climb" in {@code debug held}; the same shell held as
+     * a body of one box reads that it climbs it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_park_ladder")
+    public static void aParkedBodyClimbsNoLadder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 230, 6_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                level.setBlock(top.east(), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top, net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST), 3);
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(0.0, 0.0, 0.0));
+                var shell = com.voidreclaimer.link.BodyHost.spawn(space, at, com.voidreclaimer.link.HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                Hold parked = Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
+                boolean big = parked.big();
+                String whileParked = ladderLine(shell);
+                Holds.release(shell);
+                // Let go, it was lifted clear: back to the ladder's block, held as a body of one box.
+                shell.moveTo(at.x, at.y, at.z, 0f, 0f);
+                Hold walking = Holds.hold(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
+                boolean small = !walking.big();
+                String asOneBox = ladderLine(shell);
+                VoidReclaimer.LOGGER.info("HOLD parked ladder: parked (big {}) {} / one box (small {}) {}", big, whileParked, small, asOneBox);
+                Holds.release(shell);
+                shell.discard();
+                deck.remove(space);
+                helper.assertTrue(big && whileParked != null && whileParked.endsWith(": no climb: a parked big body climbs nothing"),
+                        "a parked Shuttle at a ladder: " + whileParked);
+                helper.assertTrue(small && asOneBox != null && asOneBox.endsWith(": it climbs it"), "the Shuttle held as one box: " + asOneBox);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** {@code debug held}'s ladder line for {@code entity}, or null. */
+    private static String ladderLine(net.minecraft.world.entity.Entity entity) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream().filter(line -> line.startsWith("  on a ladder in its frame: "))
+                .findFirst().orElse(null);
+    }
+
+    /**
      * A held player's ship frame is the ship it is held on (held bodies, plan step 2.9): Sable never tracks a held body, so without this a
      * body taking off from a moving deck would lose the deck's speed. Let go, it keeps the deck and the speed of the deck where it is.
      */
