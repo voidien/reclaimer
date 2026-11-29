@@ -171,21 +171,35 @@ public final class BlackHoleOrbitGameTests {
         });
     }
 
-    /** A deck left still 12 edge radii out (it falls) is counted in neither, even after {@code orbitEnterSeconds}. */
+    /** A deck left still 12 edge radii out (it falls) is counted in neither, at every tick, even after {@code orbitEnterSeconds}. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aStillDeckIsCountedInNeither(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
-        withFreeDeck(helper, new Vec3(-1, 0, 0), 12, new Vec3(0, 0, 1), 0.0, flight -> helper.runAfterDelay((enter + 3) * 20, () -> {
-            try {
-                Optional<VesselStanding> now = standing(space, flight.deck);
-                String seen = String.format(Locale.ROOT, "%s, falling at %.2f b/s", said(now), speed(flight.deck).length());
-                helper.assertTrue(now.isPresent() && now.get().standing() == VesselStanding.Standing.NONE, "a still deck is not counted in neither: " + seen);
-                helper.succeed();
-            } finally {
-                flight.end(space);
+        String[] wrong = new String[1];
+        HeldDecks.Deck[] still = new HeldDecks.Deck[1];
+        helper.onEachTick(() -> {
+            if (wrong[0] == null && still[0] != null && !still[0].ship().isRemoved()) {
+                Optional<VesselStanding> now = standing(space, still[0]);
+                if (now.isPresent() && now.get().standing() != VesselStanding.Standing.NONE) {
+                    wrong[0] = said(now) + " at tick " + space.getGameTime();
+                }
             }
-        }));
+        });
+        withFreeDeck(helper, new Vec3(-1, 0, 0), 12, new Vec3(0, 0, 1), 0.0, flight -> {
+            still[0] = flight.deck;
+            helper.runAfterDelay((enter + 3) * 20, () -> {
+                try {
+                    Optional<VesselStanding> now = standing(space, flight.deck);
+                    String seen = String.format(Locale.ROOT, "%s, falling at %.2f b/s", said(now), speed(flight.deck).length());
+                    helper.assertTrue(wrong[0] == null, "a still deck was counted " + wrong[0]);
+                    helper.assertTrue(now.isPresent() && now.get().standing() == VesselStanding.Standing.NONE, "a still deck is not counted in neither: " + seen);
+                    helper.succeed();
+                } finally {
+                    flight.end(space);
+                }
+            });
+        });
     }
 
     /**
