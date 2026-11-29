@@ -32,6 +32,10 @@ public final class HoldReadout {
             out.add(saved == null ? name + ": not held" + carried
                     : name + ": not held; its saved hold waits for ship " + saved.ship() + ", face " + saved.up().getName() + ", feet " + vec(saved.feet())
                             + (waited == null ? "" : waited(waited)) + carried);
+            if (saved == null && !entity.level().isClientSide()) {
+                // Why the hold rule doesn't take it, as its next pass would see it (debug-held-why-not).
+                out.add("  not taken: " + Holds.whyNot(entity));
+            }
             return out;
         }
         SubLevel ship = Holds.ship(entity.level(), hold.ship);

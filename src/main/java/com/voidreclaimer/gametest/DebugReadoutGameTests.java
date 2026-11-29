@@ -88,6 +88,24 @@ public final class DebugReadoutGameTests {
                 Entity free = EntityType.PIG.create(space);
                 free.moveTo(at.x + 30, at.y, at.z);
                 space.addFreshEntity(free);
+                // Why the rule takes or leaves each, read before any pass has run on them (debug-held-why-not): one just set down in the
+                // field, which the next pass takes, and one there that rides a boat, which none may take.
+                Entity coming = EntityType.PIG.create(space);
+                Vec3 there = deck.world(deck.local(-1.5, 0.5, -1.5));
+                coming.moveTo(there.x, there.y, there.z);
+                space.addFreshEntity(coming);
+                Entity boat = EntityType.BOAT.create(space);
+                boat.moveTo(there.x, there.y, there.z + 3.0);
+                space.addFreshEntity(boat);
+                Entity rider = EntityType.PIG.create(space);
+                rider.moveTo(there.x, there.y, there.z + 3.0);
+                space.addFreshEntity(rider);
+                rider.startRiding(boat, true);
+                String comingWhy = notTaken(coming);
+                String riderWhy = notTaken(rider);
+                coming.discard();
+                rider.discard();
+                boat.discard();
                 helper.runAfterDelay(40, () -> {
                     // What it means to do, set just before the read so no tick of its own changes it (n1119c-debug-held-wish).
                     net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) held;
@@ -119,7 +137,11 @@ public final class DebugReadoutGameTests {
                     helper.assertTrue(all.contains("wants: speed 0.250, forward 0.50, sideways -0.25, jumping yes"),
                             "debug held did not say what the held pig means to do: " + heldLines);
                     helper.assertTrue(parked.contains("parked: a big body, yaw 30.0 in its frame"), "debug held did not read a big body's parked yaw: " + parked);
-                    helper.assertTrue(freeLines.size() == 1 && freeLines.get(0).endsWith("not held"), "debug held did not say the free pig isn't held: " + freeLines);
+                    helper.assertTrue(freeLines.size() == 2 && freeLines.get(0).endsWith("not held") && freeLines.get(1).equals("  not taken: no field reaches it"),
+                            "debug held did not say the free pig isn't held, and why: " + freeLines);
+                    helper.assertTrue(comingWhy != null && comingWhy.startsWith("  not taken: a field takes it on the next pass: " + name + ", face up, pull "),
+                            "debug held did not say the field takes the pig set down in it: " + comingWhy);
+                    helper.assertTrue("  not taken: no field may take it: it rides something".equals(riderWhy), "debug held on the pig in a boat: " + riderWhy);
                     helper.succeed();
                 });
             });
@@ -163,7 +185,8 @@ public final class DebugReadoutGameTests {
                         "debug held did not say how long the pig has waited: " + own);
                 helper.assertTrue(forgot && !again && !kept, "debug held forget: forgot " + forgot + ", twice " + again + ", saved hold kept " + kept);
                 helper.assertTrue(after.stream().noneMatch(line -> line.contains(ship.toString())), "a forgotten pig is still listed: " + after);
-                helper.assertTrue(carried.size() == 1 && carried.get(0).contains("not held; carried by flag " + com.voidreclaimer.api.CarriedEntities.FLAG),
+                helper.assertTrue(carried.size() == 2 && carried.get(0).contains("not held; carried by flag " + com.voidreclaimer.api.CarriedEntities.FLAG)
+                        && carried.get(1).equals("  not taken: no field may take it: another mod carries it (flag " + com.voidreclaimer.api.CarriedEntities.FLAG + ")"),
                         "debug held did not name what carries the pig: " + carried);
                 helper.succeed();
             });
@@ -345,6 +368,11 @@ public final class DebugReadoutGameTests {
             helper.assertTrue(shapes.texts().stream().anyMatch(text -> text.colour() == com.voidreclaimer.debug.LogisticsOverlay.STOPPED), "no label");
             helper.succeed();
         });
+    }
+
+    /** {@code debug held}'s "not taken" line for {@code entity}, or null. */
+    private static String notTaken(Entity entity) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream().filter(line -> line.startsWith("  not taken: ")).findFirst().orElse(null);
     }
 
     /**

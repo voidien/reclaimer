@@ -714,6 +714,94 @@ public final class Holds {
     }
 
     /**
+     * Why {@code entity}, which nothing holds and no saved hold waits for, is not taken: {@link #decide}'s own steps asked in its order and
+     * read only, for {@code debug held}. Its first match: the config or the dimension, why no field may take it ({@link #eligible}'s
+     * rules, one by one), a field that would park a big body where it does not fit, or what takes it on the next pass (a field, its Mag
+     * Boots or a spinning ship's pull) where something would. No event is posted, so an addon that refuses {@code BodyHoldEvent.Enter} is
+     * not seen here (known issue L34). The server's own: the rule runs there.
+     */
+    static String whyNot(Entity entity) {
+        Level level = entity.level();
+        if (!com.voidreclaimer.Config.HOLD_BODIES.get()) {
+            return "config gravity.holdBodies is off, so a field only pulls";
+        }
+        if (!com.voidreclaimer.space.ModDimensions.isDeepSpace(level)) {
+            return "only deep space holds bodies";
+        }
+        boolean may = eligible(entity);
+        boolean big = may && hasBoxes(entity);
+        boolean booted = !big && bootsOn(entity);
+        if (!may && !booted) {
+            return "no field may take it: " + notEligible(entity);
+        }
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(entity));
+        HoldRule.Frame frame = may ? HoldRule.frameFor(big ? flat(pulls(level, fields, entity)) : pulls(level, fields, entity), null) : null;
+        if (frame != null && big && Double.isNaN(parkLift(entity, frame, fields))) {
+            return "a field would park it on face " + frame.up().getName() + " of " + frameName(level, frame.ship())
+                    + ", but it doesn't fit there whole (or its size never parks aboard): it flies with its thrusters off and feels the pull";
+        }
+        if (frame != null) {
+            return String.format(java.util.Locale.ROOT, "a field takes it on the next pass: %s, face %s, pull %.4f b/t²", frameName(level, frame.ship()),
+                    frame.up().getName(), frame.pull());
+        }
+        if (booted && bootsPull(entity, null, Double.NEGATIVE_INFINITY) != null) {
+            return "its Mag Boots take it on the next pass";
+        }
+        if (may && !big && HoldRule.frameFor(spinPulls(level, entity), null) != null) {
+            return "a spinning ship's pull takes it on the next pass";
+        }
+        if (!fields.isEmpty()) {
+            return fields.size() + (fields.size() == 1 ? " field reaches it" : " fields reach it") + (big ? " but none along a face, where a big body parks"
+                    : " but none pulls it to a ship's or the world's face");
+        }
+        return may ? "no field reaches it" + (booted ? ", and no magnetic block is under its Mag Boots" : "")
+                : "no field may take it (" + notEligible(entity) + "), and no magnetic block is under its Mag Boots";
+    }
+
+    /** The first of {@link #eligible}'s rules {@code entity} fails, said for {@link #whyNot}; "none" where it fails none. */
+    private static String notEligible(Entity entity) {
+        if (entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)) {
+            return "its kind is tagged #void_reclaimer:never_held";
+        }
+        if (!entity.isAlive()) {
+            return "it isn't alive";
+        }
+        if (entity.isPassenger()) {
+            return "it rides something";
+        }
+        if (entity.isInWater() || entity.isInLava()) {
+            return "it is in a fluid";
+        }
+        if (com.voidreclaimer.api.CarriedEntities.isCarried(entity)) {
+            return "another mod carries it (" + com.voidreclaimer.api.CarriedEntities.carriedBy(entity) + ")";
+        }
+        if (entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb) {
+            return "none";
+        }
+        if (entity instanceof com.voidreclaimer.link.BodyHost host && host.role() == com.voidreclaimer.link.HostRole.MIRROR) {
+            return "a body's mirror is never held";
+        }
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            return player.isSpectator() ? "a spectator" : player.getAbilities().flying ? "it flies as in creative" : player.isSleeping() ? "it sleeps"
+                    : walksInFrame(player) ? "none" : !com.voidreclaimer.body.Bodies.walks(player) ? "it has no legs, so it flies, and a flying body feels a field but isn't held"
+                    : "its thrusters are engaged, and a flying body feels a field but isn't held";
+        }
+        if (!(entity instanceof LivingEntity living)) {
+            return "only living things, items and XP orbs are held";
+        }
+        return living.isSleeping() ? "it sleeps" : "none";
+    }
+
+    /** A frame's name for {@link #whyNot}, as {@code debug held} names a hold's: the world's own, or the ship's name or id. */
+    private static String frameName(Level level, UUID frame) {
+        if (isWorld(frame)) {
+            return "the world's own frame";
+        }
+        SubLevel ship = ship(level, frame);
+        return ship != null && ship.getName() != null ? ship.getName() : frame.toString();
+    }
+
+    /**
      * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame whose fields pull it hardest
      * ({@link HoldRule}): a ship's, or the world's own for fields on world blocks (plan step 3.3). It moves it to another face of that
      * frame or to another frame when one pulls clearly harder, and lets it go when none reaches it. Behind config
