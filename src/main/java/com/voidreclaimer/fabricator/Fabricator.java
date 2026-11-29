@@ -422,7 +422,7 @@ public final class Fabricator {
         if (result != FabricatorRules.Result.QUEUED) {
             return result;
         }
-        Payment payment = plan(inventory, holder.value(), level);
+        Payment payment = plan(inventory, holder.value(), level, pay.usesStorage() ? stored.size() : 0);
         if (payment == null) {
             return FabricatorRules.Result.MISSING_ITEMS;
         }
@@ -460,7 +460,7 @@ public final class Fabricator {
                 Energy.isExempt(player), energy.lowPower(), energy.energy(), cost);
         PayPool pool = pool(player, fabricator);
         List<ItemStack> inventory = pool.stacks();
-        Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level) : null;
+        Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level, pool.storageSlots()) : null;
         if (result == FabricatorRules.Result.QUEUED && payment == null) {
             result = FabricatorRules.Result.MISSING_ITEMS;
         } else if (result == FabricatorRules.Result.QUEUED && (payment == CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()))) {
