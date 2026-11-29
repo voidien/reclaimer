@@ -486,6 +486,54 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * Who is held near enough to a turned ship to be its crew is measured in the ship's own frame (known issue
+     * held-crew-turned-ship-loose-box): round a 12-long hull turned 45° the ship's world box reaches far past its blocks at the corners, and a
+     * body a field holds in such a corner, some six blocks off the hull, is no crew; one held on the hull itself still is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_portal_turned")
+    public static void aBodyHeldInATurnedShipsCornerIsNoCrew(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(135_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            int x = origin.getX(), y = origin.getY(), z = origin.getZ();
+            command(server, space, origin, "fill " + (x - 6) + " " + y + " " + z + " " + (x + 5) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, origin, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, origin);
+                String name = "vr_test_" + origin.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                var middle = body.logicalPose().position();
+                RigidBodyHandle.of(body).teleport(new Vector3d(middle.x(), middle.y(), middle.z()), new org.joml.Quaterniond().rotateY(Math.toRadians(45)));
+                helper.runAfterDelay(3, () -> {
+                    var bounds = body.boundingBox();
+                    var now = body.logicalPose().position();
+                    // On the hull: a block above its middle. In the world box's corner: as far from the turned hull as that box allows.
+                    ServerPlayer onHull = TestPlayers.survivalInDeepSpace(helper, now.x(), now.y() + 0.5, now.z());
+                    ServerPlayer inCorner = TestPlayers.survivalInDeepSpace(helper, bounds.minX() + 0.4, now.y() + 0.5, bounds.minZ() + 0.4);
+                    com.voidreclaimer.space.hold.Holds.hold(onHull, body, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                    com.voidreclaimer.space.hold.Holds.hold(inCorner, body, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                    var crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body);
+                    String facts = "world box x " + bounds.minX() + ".." + bounds.maxX() + ", z " + bounds.minZ() + ".." + bounds.maxZ()
+                            + "; on the hull crew " + crew.contains(onHull) + ", in the corner crew " + crew.contains(inCorner)
+                            + " (its distance to the line of the hull " + Math.abs((inCorner.getX() - now.x()) + (inCorner.getZ() - now.z())) / Math.sqrt(2) + ")";
+                    for (ServerPlayer player : new ServerPlayer[] {onHull, inCorner}) {
+                        com.voidreclaimer.space.hold.Holds.release(player);
+                        TestPlayers.remove(player);
+                    }
+                    command(server, space, origin, "sable remove @e[name=" + name + ",limit=1]");
+                    helper.assertTrue(crew.contains(onHull), "a body held on the turned hull is no crew: " + facts);
+                    helper.assertTrue(!crew.contains(inCorner), "a body held in the turned ship's world-box corner, far off its blocks, is crew: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */
