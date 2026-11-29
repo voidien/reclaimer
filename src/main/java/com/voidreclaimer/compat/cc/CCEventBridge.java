@@ -44,6 +44,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import javax.annotation.Nullable;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -132,6 +134,10 @@ public final class CCEventBridge {
      * such as {@code "void_reclaimer:reached"}). A find with no finder, or by one aboard no vessel, is told to none.
      */
     public static final String BLACK_HOLE_FOUND = "vr_black_hole_found";
+    /** A vessel came into orbit round a black hole, as the server judges it: its kind, its middle, and the orbit's closest and farthest pass and lap. */
+    public static final String ORBIT_ENTERED = "vr_orbit_entered";
+    /** A vessel's orbit round a black hole ended: why (a {@code ShipLeftOrbitEvent.Reason} in lower case), then as {@link #ORBIT_ENTERED}. */
+    public static final String ORBIT_LEFT = "vr_orbit_left";
 
     /**
      * A Docking Clamp docked a ship. To a computer listening to the clamp: the ship's name, or an empty string for one never named. To a
@@ -388,6 +394,35 @@ public final class CCEventBridge {
             Crash crash = entry.getValue();
             toHelms(crash.level, entry.getKey(), SHIP_CRASH, crash.speed, crash.blocks, crash.worn);
         }
+    }
+
+    /**
+     * To the listening Helms of the vessel (black holes Phase 5): the black hole's kind and middle, then the orbit's closest pass, farthest
+     * pass and lap as the look that took it saw them. Told only, after the look has walked its vessels.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipEnteredOrbit(com.voidreclaimer.api.event.ShipEnteredOrbitEvent event) {
+        Vec3 centre = event.getCentre();
+        toHelms(event.getLevel(), event.getShip(), ORBIT_ENTERED, event.getKind().toString(), centre.x, centre.y, centre.z, event.getPeriapsis(),
+                finite(event.getApoapsis()), finite(event.getPeriod()));
+    }
+
+    /**
+     * To the listening Helms of the vessel: why its orbit ended ({@code "unbound"}, {@code "inner_band"}, {@code "leaves_reach"},
+     * {@code "held"}, {@code "crossed"} or {@code "removed"}), then as {@link #onShipEnteredOrbit}. An unload or a restart tells
+     * {@code "removed"}, and the orbit is told again once the vessel is back and judged in it.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipLeftOrbit(com.voidreclaimer.api.event.ShipLeftOrbitEvent event) {
+        Vec3 centre = event.getCentre();
+        toHelms(event.getLevel(), event.getShip(), ORBIT_LEFT, event.getReason().name().toLowerCase(java.util.Locale.ROOT), event.getKind().toString(),
+                centre.x, centre.y, centre.z, event.getPeriapsis(), finite(event.getApoapsis()), finite(event.getPeriod()));
+    }
+
+    /** {@code value}, or nothing (nil in Lua) when it is infinite: the farthest pass and lap of an orbit that is not bound. */
+    @Nullable
+    private static Double finite(double value) {
+        return Double.isFinite(value) ? value : null;
     }
 
     @SubscribeEvent
