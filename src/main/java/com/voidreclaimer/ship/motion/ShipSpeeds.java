@@ -1,8 +1,10 @@
 package com.voidreclaimer.ship.motion;
 
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -64,6 +66,47 @@ public final class ShipSpeeds {
     public static boolean samePlace(Speeds speeds, double x, double y, double z) {
         double dx = speeds.x() - x, dy = speeds.y() - y, dz = speeds.z() - z;
         return dx * dx + dy * dy + dz * dz <= SAME_PLACE * SAME_PLACE;
+    }
+
+    /** How many of the last ships to wake away from their rows are kept for a readout ({@link #recentMisses}). */
+    static final int RECENT_MISSES = 5;
+
+    /** A ship that woke {@code distance} blocks from where its speeds were taken. */
+    public record Miss(UUID ship, double distance) {}
+
+    /** Wakes away from their rows since this level was loaded: never saved. */
+    private int misses;
+    /** The last ships to wake away from their rows, the latest first, each once. */
+    private final ArrayDeque<Miss> recentMisses = new ArrayDeque<>();
+
+    /**
+     * A ship that came back further than {@link #SAME_PLACE} from where its speeds were taken: it keeps the speed Sable woke it with,
+     * about 90%, and nothing else said so (black holes Phase 5, known issue {@code ship-resume-wake-away}). Counted while the level is
+     * loaded, never saved; the last {@link #RECENT_MISSES} ships are kept, a ship that misses again moving to the front.
+     */
+    public void missed(UUID ship, double distance) {
+        misses++;
+        recentMisses.removeIf(miss -> miss.ship().equals(ship));
+        recentMisses.addFirst(new Miss(ship, distance));
+        while (recentMisses.size() > RECENT_MISSES) {
+            recentMisses.removeLast();
+        }
+    }
+
+    /** How many wakes away from their rows there have been since the level was loaded ({@link #missed}). */
+    public int misses() {
+        return misses;
+    }
+
+    /** The last ships to wake away from their rows, the latest first. */
+    public List<Miss> recentMisses() {
+        return List.copyOf(recentMisses);
+    }
+
+    /** How far {@code x, y, z} is from where {@code speeds} were taken, in blocks. */
+    public static double distance(Speeds speeds, double x, double y, double z) {
+        double dx = speeds.x() - x, dy = speeds.y() - y, dz = speeds.z() - z;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /** Remembers the speeds a ship there this step ended with. */
