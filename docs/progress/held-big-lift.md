@@ -7,9 +7,9 @@ Known issue L44, first part (the Omen handed L44 to the T14 in stretch 11-28b): 
 - **Reviewer (Opus, high, on b6ee7b9a9):** one blocking finding, acted on: a big body still has its world-upright box once let go, which vanilla's move and Sable's collision go by, and the first version lifted by its own boxes alone, so a Titan on a turned deck was let go with that box in the deck; now both are cleared (the Titan test). Also acted on: only a `BOXES` chassis takes the big path (an `EXTRA` walker's arm boxes stand upright in flight), and the blocks are gathered once (a turned Titan's lift is several steps). Left as they are: a datapack size class that parks with boxes but has rank 0 or 1 is not turned back to its parked heading (`BodyTurning.resume`), so its boxes fly by its view; the gap does not ask the world's blocks or other ships, as a small body's never did. The reviewer's ideas (a `debug hold letgo` readout, a sweep over deck angles for each parking body) are under "Ideas for the owner".
 - `docs/known-issues/L44.md` is narrowed to the eyes, the wall check and the boots pull, which follow in their own PRs. `space/hold/CLAUDE.md` names `letGoBoxes` for the boxes once let go.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - (n1128t-big-letgo-gap) **A parked big body is let go 0.1 off its deck even when nothing is in the way.** Taken as the safest default: the same real gap a small body gets after its lift, so a moving deck cannot reach the boxes on the next tick. The other choice is a gap only after a lift, which leaves a big body touching. Options: Keep the gap (recommended) / Gap only after a lift.
 
-### Ideas for the owner
+## Ideas for the owner
 - (n1128t-debug-hold-letgo) A read-only `debug hold letgo`: for the held body under you, the lift each box set would ask for (its real box, its own boxes, both) and the gap it would get. The reviewer's blocking finding would have been one command away. Later recommended.
 - (n1128t-letgo-angle-sweep) A GameTest sweep over deck angles (0°, 20°, 45°, 90°) for each built-in body that parks (Ship, Shuttle, Titan), asserting both box sets are clear once let go. Later recommended.
