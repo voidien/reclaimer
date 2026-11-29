@@ -2,6 +2,7 @@ package com.voidreclaimer.link;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.tether.TetherData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -295,13 +296,34 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      *                    could not be read
      * @param health      the docked body's own health, which it takes back on an undock: the two fly on the frame's
      * @param frameEnergy the frame's own charge, which it takes back on an undock: the two run on the docked core's
+     * @param frameTether  the frame's own tether, which it takes back on an undock: the two keep the docked body's (L76)
+     * @param frameEffects the frame's own effects, each as {@code MobEffectInstance.save} wrote it and held as a parked shell holds them,
+     *                     which it takes back on an undock: the two keep the docked body's (L76)
      */
-    public record Dock(UUID frame, long epoch, float health, float frameEnergy) {
+    public record Dock(UUID frame, long epoch, float health, float frameEnergy, TetherData frameTether, List<CompoundTag> frameEffects) {
+        public Dock {
+            frameEffects = frameEffects.stream().map(CompoundTag::copy).toList();
+        }
+
+        /** A dock from before the frame's tether and effects were kept, or one that keeps none. */
+        public Dock(UUID frame, long epoch, float health, float frameEnergy) {
+            this(frame, epoch, health, frameEnergy, TetherData.NONE, List.of());
+        }
+
+        @Override
+        public List<CompoundTag> frameEffects() {
+            return frameEffects.stream().map(CompoundTag::copy).toList();
+        }
+
         static final Codec<Dock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("frame").forGetter(Dock::frame),
                 Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(Dock::epoch),
                 Codec.FLOAT.optionalFieldOf("health", 0f).forGetter(Dock::health),
-                Codec.FLOAT.optionalFieldOf("frame_energy", 0f).forGetter(Dock::frameEnergy)
+                Codec.FLOAT.optionalFieldOf("frame_energy", 0f).forGetter(Dock::frameEnergy),
+                // Lenient: a tether that can't be read costs the tether, never the dock's health and charge.
+                TetherData.CODEC.lenientOptionalFieldOf("frame_tether", TetherData.NONE).forGetter(Dock::frameTether),
+                // Kept as saved, one by one, as a shell keeps them: an effect of a mod that has gone stays in the list.
+                CompoundTag.CODEC.listOf().lenientOptionalFieldOf("frame_effects", List.of()).forGetter(Dock::frameEffects)
         ).apply(instance, Dock::new));
     }
 

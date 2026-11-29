@@ -18,13 +18,17 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.network.SeparateBodyPayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -83,6 +87,10 @@ public final class DockingGameTests {
         CompoundTag tag = (CompoundTag) stack.save(player.registryAccess());
         tag.putByte("Slot", (byte) slot);
         return tag;
+    }
+
+    private static List<String> effectIds(List<CompoundTag> effects) {
+        return effects.stream().map(effect -> effect.getString("id")).toList();
     }
 
     /** How many of {@code item} {@code host} holds. */
@@ -152,6 +160,16 @@ public final class DockingGameTests {
             cargo.add(slotted(player, new ItemStack(Items.GOLD_INGOT, 3), open));
             mech.setItems(cargo);
             helper.assertTrue(row >= 0 && framePower > 0f, "the Mech is not on the list, or holds no charge");
+            // L76: each keeps its own tether and effects through the dock and the undock.
+            TetherData frameTether = TetherData.NONE.withClip(GlobalPos.of(level.dimension(), ROUND_TRIP.offset(40, 0, 0))).withTeleportReadyAt(5_000L);
+            mech.setData(ModAttachments.TETHER, frameTether);
+            ListTag frameEffects = new ListTag();
+            frameEffects.add(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2_400, 1).save());
+            mech.setEffects(frameEffects);
+            TetherData droneTether = TetherData.NONE.withClip(GlobalPos.of(level.dimension(), ROUND_TRIP.offset(-40, 0, 0))).withClipped(false);
+            player.setData(ModAttachments.TETHER, droneTether);
+            player.removeAllEffects();
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 2_400));
 
             Links.Result result = Docks.dock(player, mech);
             helper.assertTrue(result == Links.Result.DOCKED, "it did not dock: " + result);
@@ -164,6 +182,10 @@ public final class DockingGameTests {
             helper.assertTrue(state.docks().size() == 1 && state.docks().get(0).frame().equals(id) && close(state.docks().get(0).health(), droneHealth)
                     && close(state.docks().get(0).frameEnergy(), framePower), "the dock does not keep the Drone's health and the Mech's charge: " + state.docks());
             helper.assertTrue(close(player.getHealth(), frameHealth), "the two do not fly on the Mech's health: " + player.getHealth() + " for " + frameHealth);
+            helper.assertTrue(state.docks().get(0).frameTether().equals(frameTether) && effectIds(state.docks().get(0).frameEffects()).equals(List.of("minecraft:speed")),
+                    "the dock does not keep the Mech's tether and effects: " + state.docks().get(0).frameTether() + ", " + state.docks().get(0).frameEffects());
+            helper.assertTrue(player.getData(ModAttachments.TETHER).equals(droneTether) && player.hasEffect(MobEffects.NIGHT_VISION)
+                    && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "the two do not keep the Drone's own tether and effects: " + player.getData(ModAttachments.TETHER) + ", " + player.getActiveEffects());
             EnergyData docked = player.getData(ModAttachments.ENERGY);
             helper.assertTrue(close(docked.energy(), power) && close(docked.capacity(), charge.capacity()), "the two do not run on the Drone's charge: " + docked);
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && waiting(whole, Items.GOLD_INGOT) == 3, "the items did not join: " + whole.pending());
@@ -192,6 +214,14 @@ public final class DockingGameTests {
             BodyData after = Bodies.data(player);
             helper.assertTrue(after.equals(drone), "the player is not the Drone again");
             helper.assertTrue(holds(back, Items.GOLD_INGOT) == 3 && player.getInventory().countItem(Items.GOLD_INGOT) == 0, "the row the Drone lacks did not stay in the Mech");
+            // Put back 40 blocks from its anchor, past the leash: unclipped, keeping the anchor and the cooldown (the reviewer's finding).
+            helper.assertTrue(back.getData(ModAttachments.TETHER).equals(frameTether.withClipped(false)), "the Mech did not take back its tether, unclipped: " + back.getData(ModAttachments.TETHER));
+            // Within its leash, in its level, a frame comes back clipped still.
+            TetherData near = TetherData.NONE.withClip(GlobalPos.of(level.dimension(), BlockPos.containing(player.position()).offset(5, 0, 0)));
+            helper.assertTrue(Docks.leftClipped(near, player).equals(near), "a frame put back 5 blocks from its anchor came back unclipped: " + Docks.leftClipped(near, player));
+            helper.assertTrue(back.effects().equals(frameEffects), "the Mech did not take back its effects as they were: " + back.effects());
+            helper.assertTrue(player.getData(ModAttachments.TETHER).equals(droneTether) && player.hasEffect(MobEffects.NIGHT_VISION)
+                    && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "the Drone did not keep its own tether and effects: " + player.getData(ModAttachments.TETHER) + ", " + player.getActiveEffects());
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && player.getInventory().countItem(Items.IRON_INGOT) == 2, "the Drone lost its own rows");
             helper.assertTrue(close(player.getHealth(), droneHealth) && close(back.getHealth(), bothHealth),
                     "health: the Drone " + player.getHealth() + " for " + droneHealth + ", the Mech " + back.getHealth() + " for " + bothHealth);
@@ -457,6 +487,8 @@ public final class DockingGameTests {
     private static final UUID CRASH_FIRST = new UUID(0x7E57L, 0xD0C6L);
     private static final UUID CRASH_SECOND = new UUID(0x7E57L, 0xD0C7L);
     private static final BlockPos CRASH_SPOT = new BlockPos(401_000, 300, 0);
+    private static final TetherData CRASH_TETHER = TetherData.NONE.withClip(GlobalPos.of(com.voidreclaimer.space.ModDimensions.DEEP_SPACE, CRASH_SPOT.offset(30, 0, 0)))
+            .withTeleportReadyAt(7_000L);
 
     /**
      * Two Mechs on disk. The Drone docks into the first and leaves it with a row of gold, then docks into the second, which held emeralds,
@@ -480,6 +512,10 @@ public final class DockingGameTests {
             ListTag emeralds = new ListTag();
             emeralds.add(slotted(player, new ItemStack(Items.EMERALD, 5), open));
             second.setItems(emeralds);
+            second.setData(ModAttachments.TETHER, CRASH_TETHER);
+            ListTag effects = new ListTag();
+            effects.add(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2_400, 1).save());
+            second.setEffects(effects);
             first.setOldPosAndRot();
             second.setOldPosAndRot();
             player.server.saveEverything(true, true, true);
@@ -504,6 +540,8 @@ public final class DockingGameTests {
         helper.assertTrue(waiting(whole, Items.EMERALD) == 5 && waiting(whole, Items.GOLD_INGOT) == 0 && player.getInventory().countItem(Items.GOLD_INGOT) == 0,
                 "the player holds " + waiting(whole, Items.EMERALD) + " emeralds and " + (waiting(whole, Items.GOLD_INGOT) + player.getInventory().countItem(Items.GOLD_INGOT)) + " gold");
         helper.assertTrue(state.known(CRASH_SECOND).filter(LinkState.KnownShell::gone).isPresent(), "the second Mech's row does not say gone");
+        helper.assertTrue(state.docks().get(0).frameTether().equals(CRASH_TETHER) && effectIds(state.docks().get(0).frameEffects()).equals(List.of("minecraft:speed")),
+                "the dock did not keep the second Mech's tether and effects through the crash: " + state.docks().get(0).frameTether() + ", " + state.docks().get(0).frameEffects());
         NaniteGameTests.inEntityTickingArea(helper, CRASH_SPOT, 2, () -> helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(space.getEntity(CRASH_FIRST) instanceof BodyHost first && !first.isRemoved()
                         && Links.state(player).known(CRASH_FIRST).filter(known -> known.epoch() == first.epoch()).isPresent(), "the first Mech is not back at its row's link number"))
