@@ -247,11 +247,13 @@ public final class ShipPortalTravel {
             minY = Math.min(minY, rel.getY()); maxY = Math.max(maxY, rel.getY());
             minZ = Math.min(minZ, rel.getZ()); maxZ = Math.max(maxZ, rel.getZ());
         }
-        // Centre the hull across the gate, lift it so its lowest block clears the gate's floor row, and set it
-        // CLEARANCE blocks beyond the plane along the way it arrives.
+        // Centre the hull across the gate, lift it so its lowest block, and its crew's lowest feet, clear the gate's floor row, and set it
+        // CLEARANCE blocks beyond the plane along the way it arrives. A crew member hung under the hull is set down below it (its clear
+        // spot), so by the blocks alone it would land in the floor or the ground (known issue crew-under-hull-lands-in-ground).
+        int lowest = Math.min(minY, lowestFeet(from, ship, crew, centreBlock));
         double depth = arriving.getAxis() == Direction.Axis.Z ? maxZ - minZ + 1 : maxX - minX + 1;
         double along = CLEARANCE + depth / 2.0;
-        Vec3 centre = gateBase.add(arriving.getStepX() * along, 1.0 - minY, arriving.getStepZ() * along);
+        Vec3 centre = gateBase.add(arriving.getStepX() * along, 1.0 - lowest, arriving.getStepZ() * along);
         BlockPos origin = BlockPos.containing(centre);
         List<BlockPos> landing = new ArrayList<>(turned.size());
         for (BlockPos rel : turned) {
@@ -365,6 +367,22 @@ public final class ShipPortalTravel {
                 now2.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
             }
         }
+    }
+
+    /**
+     * The lowest feet of {@code crew} that will go across, in whole blocks from {@code ship}'s centre block (as its blocks' offsets are): each
+     * at the spot it is set down by ({@link com.voidreclaimer.space.hold.Holds#clearSpot}), those too big for the portal left out;
+     * {@link Integer#MAX_VALUE} for none.
+     */
+    static int lowestFeet(ServerLevel from, ServerSubLevel ship, List<ServerPlayer> crew, BlockPos centreBlock) {
+        int lowest = Integer.MAX_VALUE;
+        for (ServerPlayer player : crew) {
+            if (!PortalTravel.staysInOrbit(from, player)) {
+                Vec3 local = ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player));
+                lowest = Math.min(lowest, (int) Math.floor(local.y - centreBlock.getY()));
+            }
+        }
+        return lowest;
     }
 
     /** A ship-local offset turned like the blocks are. */
