@@ -486,6 +486,79 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A crew member hung under the hull of a ship the far side can't assemble lands clear of the ground (known issue
+     * crew-under-hull-lands-in-ground): set down below the hull by its clear spot, it would by the hull's own lowest block land a block or
+     * two into the gate's floor, so the far side places the hull by its crew's lowest feet as well.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_under")
+    public static void aCrewMemberHungUnderTheHullLandsClearOfTheGround(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(136_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        clearLooseHull(earth);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            // A deck of three stones along the way it goes, two blocks above the opening's floor so a body hangs under it inside the opening.
+            BlockPos ship = origin.east(WIDTH / 2).above(2).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                // Moved up so its bow's face is half a block short of the pane's middle: it crosses within a tick or two.
+                var start = body.logicalPose().position();
+                RigidBodyHandle.of(body).teleport(new Vector3d(start.x(), start.y(), start.z() + 2.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
+                helper.runAfterDelay(3, () -> {
+                    double zNow = z + 2.5;
+                    // Its feet on the deck's underside, its up the world's down.
+                    ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y, zNow + 0.5);
+                    com.voidreclaimer.space.hold.Holds.hold(player, body, net.minecraft.core.Direction.DOWN, HeldDecks.PULL);
+                    Vec3 spot = com.voidreclaimer.space.hold.Holds.clearSpot(player);
+                    helper.assertTrue(com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body).contains(player), "the body hung under the deck is not crew");
+                    // Ground under where the hull lands beyond Earth's gate, its top the gate's floor row, as ruined Earth has: by the
+                    // hull's lowest block alone, the body hung under it would be set down in it.
+                    BlockPos base = BlockPos.containing(com.voidreclaimer.earth.PortalTravel.ensureGate(earth, WIDTH, HEIGHT).centerBottom());
+                    java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+                    for (BlockPos at : BlockPos.betweenClosed(base.offset(-7, -2, 1), base.offset(7, 0, 9))) {
+                        was.put(at.immutable(), earth.getBlockState(at));
+                        earth.setBlock(at, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                    }
+                    com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
+                    RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1), new Vector3d());
+                    helper.runAfterDelay(CROSS_TICKS, () -> {
+                        com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(name);
+                        ServerPlayer now = server.getPlayerList().getPlayer(player.getUUID());
+                        boolean onEarth = now != null && now.level() == earth;
+                        boolean clear = onEarth && earth.noCollision(now.getBoundingBox());
+                        int[] loose = clearLooseHull(earth);
+                        // The ground put back as it was.
+                        was.forEach((at, state) -> earth.setBlock(at, state, 2));
+                        String report = "its clear spot " + spot + ", on Earth " + onEarth + " at " + (now == null ? "nowhere" : now.position())
+                                + ", its box clear of blocks " + clear + " (the ground's top at y " + (base.getY() + 1) + "); the loose hull's stones " + loose[0];
+                        TestPlayers.remove(player);
+                        ServerSubLevel left = StationGameTests.shipNamed(space, name);
+                        if (left != null) {
+                            command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                        }
+                        helper.assertTrue(spot.y <= y - 1.8 + 1e-6, "the body hung under the deck is not set down below it: " + report);
+                        helper.assertTrue(onEarth, "the body hung under the deck stayed behind: " + report);
+                        helper.assertTrue(clear, "the body hung under the deck landed in the ground or the hull: " + report);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */
