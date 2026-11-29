@@ -7,6 +7,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -58,6 +59,8 @@ public final class HeldFalling {
 
     private static final class Held {
         final Set<Long> blocks = new LinkedHashSet<>();
+        /** Blocks let loose and put back that fall by no {@link FallingBlock} tick (scaffolding, a Potato Cannon's block), with the block. */
+        final Map<Long, Block> loose = new LinkedHashMap<>();
         boolean sweep;
     }
 
@@ -79,23 +82,40 @@ public final class HeldFalling {
         }
     }
 
+    /**
+     * {@link #onEntityJoinLevel} put {@code block} back at {@code pos} and cleared its tick: noted, so a field that lights over it later
+     * gives the tick back and the block decides again whether it falls (scaffolding with nothing under it does), as a held sand does.
+     */
+    static void holdLoose(ServerLevel level, BlockPos pos, Block block) {
+        Held held = LEVELS.computeIfAbsent(level, key -> new Held());
+        long key = pos.asLong();
+        held.loose.remove(key);
+        held.loose.put(key, block);
+        if (held.loose.size() > MOST) {
+            Iterator<Long> eldest = held.loose.keySet().iterator();
+            eldest.next();
+            eldest.remove();
+        }
+    }
+
     /** A generator in {@code level} changed: go through what is held on the level's next tick. */
     static void fieldsChanged(Level level) {
         Held held = level instanceof ServerLevel ? LEVELS.get(level) : null;
-        if (held != null && !held.blocks.isEmpty()) {
+        if (held != null && (!held.blocks.isEmpty() || !held.loose.isEmpty())) {
             held.sweep = true;
         }
     }
 
-    /** Whether the block at {@code pos} is one held and noted here. */
+    /** Whether the block at {@code pos} is one held and noted here: a falling block whose tick was cancelled, or one let loose and put back. */
     public static boolean holds(Level level, BlockPos pos) {
         Held held = LEVELS.get(level);
-        return held != null && held.blocks.contains(pos.asLong());
+        return held != null && (held.blocks.contains(pos.asLong()) || held.loose.containsKey(pos.asLong()));
     }
 
     /**
      * Goes through the held blocks of {@code level} now: one that is no longer a falling block or a roofless stalactite, or has fallen, is forgotten; one whose spot
-     * is not zero-G any more gets its tick back and is forgotten; the rest stay held. A block in a chunk that is not loaded waits.
+     * is not zero-G any more gets its tick back and is forgotten; the rest stay held. A block let loose and put back is forgotten once
+     * another block is in its place, and gets its tick back as a falling block does. A block in a chunk that is not loaded waits.
      *
      * @return how many blocks were given their tick back
      */
@@ -118,6 +138,21 @@ public final class HeldFalling {
             } else if (!ZeroGravity.isZeroG(level, pos)) {
                 level.scheduleTick(pos, state.getBlock(), DELAY);
                 each.remove();
+                ticked++;
+            }
+        }
+        Iterator<Map.Entry<Long, Block>> loose = held.loose.entrySet().iterator();
+        while (loose.hasNext()) {
+            Map.Entry<Long, Block> entry = loose.next();
+            BlockPos pos = BlockPos.of(entry.getKey());
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            if (!level.getBlockState(pos).is(entry.getValue())) {
+                loose.remove();
+            } else if (!ZeroGravity.isZeroG(level, pos)) {
+                level.scheduleTick(pos, entry.getValue(), DELAY);
+                loose.remove();
                 ticked++;
             }
         }
@@ -150,8 +185,8 @@ public final class HeldFalling {
      * A falling block let loose some other way than by a {@link FallingBlock}'s own tick (scaffolding with nothing to stand on, a block from
      * Create's Potato Cannon, a mod's own falling block) would drift off in zero-G as an entity and drop as an item after 30 seconds: it is
      * put back where it starts, as the block it carries, as {@code FallingBlockMixin} holds a falling block (2026-11-28). A block that
-     * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it waits for the next change
-     * beside it. One read from disk is left as it was.
+     * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it is noted ({@link #holdLoose}):
+     * a field that lights over it gives the tick back. One read from disk is left as it was.
      */
     @SubscribeEvent
     static void onEntityJoinLevel(EntityJoinLevelEvent event) {
@@ -180,6 +215,7 @@ public final class HeldFalling {
         }
         if (!(state.getBlock() instanceof FallingBlock)) {
             level.getBlockTicks().clearArea(new BoundingBox(pos));
+            holdLoose(level, pos, state.getBlock());
         }
     }
 
