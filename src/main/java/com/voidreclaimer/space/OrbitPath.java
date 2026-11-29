@@ -19,6 +19,8 @@ public final class OrbitPath {
      */
     static final double CIRCLE = 1e-6;
     private static final int BISECTIONS = 200;
+    /** How near either end of [rp, ra], as a share of the orbit's size, a distance counts as that end. */
+    static final double ENDS = 1e-12;
 
     /**
      * An orbit's shape and where on it something is now, from its closest pass (periapsis), in the universal form: the distance
@@ -59,8 +61,18 @@ public final class OrbitPath {
          * ellipse it is at most half a lap, D(ra). By bisection on the universal anomaly, which r grows with on the way out.
          */
         public double sinceClosest(double r) {
-            if (!(r >= rp) || !(r <= ra())) {
+            double ra = ra();
+            // Within a hair of either end is that end: rounding puts a computed closest pass a hair off the true one, and at the farthest
+            // the distance is flat, so bisection on it would miss the time by a hundred millionth.
+            double slack = ENDS * Math.max(1.0, Double.isFinite(ra) ? ra : rp);
+            if (!(r >= rp - slack) || !(r <= ra + slack)) {
                 return Double.NaN;
+            }
+            if (r <= rp + slack) {
+                return 0;
+            }
+            if (alpha > 0 && r >= ra - slack) {
+                return period / 2;
             }
             double lo = 0;
             // On an ellipse the farthest pass is at chi = pi / sqrt(alpha); otherwise widen until it is past r.
