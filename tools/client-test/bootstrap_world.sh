@@ -19,6 +19,5 @@ xt click 638 236; sleep 0.3        # world name
 xt chord ctrl+a; xt type vrtest; sleep 0.3
 xt click 638 292; sleep 0.4        # game mode: Survival -> Hardcore
 xt click 638 292; sleep 0.6        #            Hardcore -> Creative (turns Allow Commands on)
-xt click 480 567; sleep 10         # "Create New World"
-xt click 478 415                   # "Yes" to the experimental-settings warning
+xt click 480 567                   # "Create New World" (no experimental-settings warning since experimental-warning, 2026-11-28)
 echo "world creation started; wait for 'joined the game' in the client log"
