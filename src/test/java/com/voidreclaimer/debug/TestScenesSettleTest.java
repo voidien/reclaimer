@@ -14,13 +14,15 @@ class TestScenesSettleTest {
         assertEquals("Frames ", TestScenes.replacedShipsPrefix(TestScenes.Scene.FRAMES));
         assertEquals("Orbit Test ", TestScenes.replacedShipsPrefix(TestScenes.Scene.ORBIT));
         assertEquals("Boots ", TestScenes.replacedShipsPrefix(TestScenes.Scene.BOOTS));
+        assertEquals("Portal ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PORTAL));
+        assertEquals("Portal ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PORTAL_LOOSE));
     }
 
     @Test
     void theOtherScenesWaitForTheirOwnShipsOrHaveNoneToTake() {
         for (TestScenes.Scene other : TestScenes.Scene.values()) {
             switch (other) {
-                case HEAVY, FRAMES, ORBIT, BOOTS -> { }
+                case HEAVY, FRAMES, ORBIT, BOOTS, PORTAL, PORTAL_LOOSE -> { }
                 default -> assertNull(TestScenes.replacedShipsPrefix(other), other + " waits for its own ships or has none to take: the ring builds after its own settle, the ship scene leaves its old ships");
             }
         }

@@ -637,6 +637,67 @@ public final class TestScenesGameTests {
     }
 
     /**
+     * The portal scenes (known issue L227): built twice, {@code portal_loose} has one ship, named for the far side to leave loose, at its
+     * place north of a lit portal, still while there is time to be held to its deck and then drifting south into it at the scene's speed;
+     * {@code portal} built after it takes that ship away and leaves one that crosses whole. Both ships are taken away long before they reach
+     * the portal.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_portal")
+    public static void thePortalScenesDriftAShipAtALitPortal(GameTestHelper helper) {
+        BlockPos loose = TestScenes.origin(TestScenes.Scene.PORTAL_LOOSE);
+        BlockPos whole = TestScenes.origin(TestScenes.Scene.PORTAL);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, loose, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, whole, 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.PORTAL_LOOSE, null);
+            // Built again as the command does: the old ship goes, and the new one is built once the settle is over.
+            helper.runAfterDelay(5, () -> {
+                TestScenes.removeOldShips(space, TestScenes.Scene.PORTAL_LOOSE, loose);
+                helper.runAfterDelay(TestScenes.SETTLE_TICKS, () -> rebuiltPortal(helper, space, loose));
+            });
+        }));
+    }
+
+    private static void rebuiltPortal(GameTestHelper helper, ServerLevel space, BlockPos loose) {
+        TestScenes.build(space, TestScenes.Scene.PORTAL_LOOSE, null);
+        helper.runAfterDelay(20, () -> {
+            var still = com.voidreclaimer.debug.PortalScene.ships(space);
+            double waiting = still.size() == 1 ? dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(still.get(0)).getLinearVelocity(new org.joml.Vector3d()).length() : -1;
+            helper.runAfterDelay(com.voidreclaimer.debug.PortalScene.START_TICKS, () -> portalDrifts(helper, space, loose, waiting));
+        });
+    }
+
+    private static void portalDrifts(GameTestHelper helper, ServerLevel space, BlockPos loose, double waiting) {
+        var ships = com.voidreclaimer.debug.PortalScene.ships(space);
+        var ship = ships.size() == 1 ? ships.get(0) : null;
+        org.joml.Vector3d velocity = ship == null ? new org.joml.Vector3d()
+                : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+        net.minecraft.world.phys.Vec3 at = ship == null ? net.minecraft.world.phys.Vec3.ZERO
+                : new net.minecraft.world.phys.Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z());
+        net.minecraft.world.phys.Vec3 start = net.minecraft.world.phys.Vec3.atCenterOf(com.voidreclaimer.debug.PortalScene.deckMiddle(loose));
+        boolean lit = com.voidreclaimer.earth.AtmosphericPortals.rectAround(space, loose.offset(com.voidreclaimer.debug.PortalScene.WIDTH / 2, 1, 0))
+                .filter(rect -> rect.width() == com.voidreclaimer.debug.PortalScene.WIDTH && rect.height() == com.voidreclaimer.debug.PortalScene.HEIGHT).isPresent();
+        boolean marked = ship != null && com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.contains(ship.getName());
+        String looseFacts = ships.size() + " ships, " + (ship == null ? "none" : ship.getName() + " at " + at + " from " + start + ", moving " + velocity) + ", lit " + lit + ", marked " + marked;
+        TestScenes.build(space, TestScenes.Scene.PORTAL, null);
+        var after = com.voidreclaimer.debug.PortalScene.ships(space);
+        String wholeName = after.size() == 1 ? after.get(0).getName() : after.size() + " ships";
+        boolean wholeMarked = after.size() == 1 && com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.contains(after.get(0).getName());
+        var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+        com.voidreclaimer.debug.PortalScene.ships(space).forEach(s -> container.removeSubLevel(s, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
+        com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(com.voidreclaimer.debug.PortalScene.LOOSE_NAME);
+        helper.assertTrue(ship != null && com.voidreclaimer.debug.PortalScene.LOOSE_NAME.equals(ship.getName()), "the loose scene built twice: " + looseFacts);
+        helper.assertTrue(lit, "the loose scene's portal is not lit: " + looseFacts);
+        helper.assertTrue(marked, "the loose scene's ship is not left loose on the far side: " + looseFacts);
+        helper.assertTrue(waiting == 0.0, "the loose scene's ship does not wait at its start to be boarded: " + waiting + " b/s a second after it was built");
+        helper.assertTrue(Math.abs(velocity.z - com.voidreclaimer.debug.PortalScene.SPEED) < 0.05 && Math.abs(velocity.x) < 0.05 && Math.abs(velocity.y) < 0.05,
+                "the loose scene's ship does not drift south into the portal: " + looseFacts);
+        helper.assertTrue(Math.abs(at.x - start.x) < 1.5 && at.z > start.z - 0.5 && at.z < start.z + 3, "the loose scene's ship is not where it starts: " + looseFacts);
+        helper.assertTrue(com.voidreclaimer.debug.PortalScene.WHOLE_NAME.equals(wholeName) && !wholeMarked,
+                "the whole scene built after it should leave one ship that crosses whole, not " + wholeName + " (marked " + wholeMarked + ")");
+        helper.succeed();
+    }
+
+    /**
      * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
      * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
      * trails that view by several degrees.

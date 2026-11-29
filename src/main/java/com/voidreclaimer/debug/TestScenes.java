@@ -87,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -126,6 +126,8 @@ public final class TestScenes {
             case DOCK -> dock(space, origin, owner);
             case RING -> RingScene.build(space, origin);
             case BIGRING -> RingScene.build(space, origin, RingScene.Size.BIG);
+            case PORTAL -> PortalScene.build(space, origin, false);
+            case PORTAL_LOOSE -> PortalScene.build(space, origin, true);
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {
@@ -150,6 +152,7 @@ public final class TestScenes {
             case FRAMES -> FrameScenes.PREFIX;
             case ORBIT -> OrbitScene.PREFIX;
             case BOOTS -> BootsScene.PREFIX;
+            case PORTAL, PORTAL_LOOSE -> PortalScene.PREFIX;
             default -> null;
         };
     }
@@ -170,6 +173,7 @@ public final class TestScenes {
             case FRAMES -> FrameScenes.remove(space, origin);
             case ORBIT -> OrbitScene.removeAll(space);
             case BOOTS -> BootsScene.remove(space, origin);
+            case PORTAL, PORTAL_LOOSE -> PortalScene.remove(space);
             default -> { }
         }
         return old;
