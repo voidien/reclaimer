@@ -9,4 +9,4 @@
   - `BlackHoleReadoutTest`: the words.
 - **Stacked on** `bh4-real-holes` (Phase 4 PR 8).
 - **Decisions pending:** `n1128q-bh4-appear`, built as recommended.
-- Not seen in a client yet, for the stretch's client batch: `debug blackhole goto` to a black hole 3,000 blocks off, then `/vrclient blackholes` at once ("coming in") and a second later (gone), and shots a few frames apart. The new text is a debug read-out's.
+- Client look: 2026-11-28, the stretch's client batch: straight after `debug blackhole goto` to a medium black hole 11,218 blocks off, the read-out said "coming in 1.00": the fade was just short of done (a share over 0.995, rounded), so the fade runs; the half-second between commands is most of its 10 ticks. Such a share reads 0.99 since `bh4-client-look`. The new text is a debug read-out's.
