@@ -299,6 +299,48 @@ public final class BlackHoleOrbitGameTests {
     }
 
     /**
+     * A deck in orbit that is removed is told once that it left, as removed, at the next look (its watch let go of, not judged): the
+     * promise of one left for each entered holds for a vessel that is gone. Its own batch: it flies where the events test does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_removed")
+    public static void aDeckInOrbitThatIsRemovedIsToldItLeftRemoved(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
+        String name = "vr_test_orbit_removed";
+        TestEventListeners.ORBIT_EVENTS.remove(name);
+        withFreeDeck(helper, new Vec3(1, 0, 0), 5, new Vec3(0, 0, 1), 1.0, flight -> {
+            flight.deck.ship().setName(name);
+            boolean[] once = new boolean[2];
+            helper.runAfterDelay((enter + 2) * 20 + 10, () -> {
+                if (once[0]) {
+                    return;
+                }
+                once[0] = true;
+                java.util.List<String> told = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                flight.end(space);
+                if (!told.equals(java.util.List.of("entered"))) {
+                    helper.fail("in orbit, the deck was told " + told + ", not once that it entered");
+                    return;
+                }
+                helper.runAfterDelay(45, () -> {
+                    if (once[1]) {
+                        return;
+                    }
+                    once[1] = true;
+                    try {
+                        java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                        helper.assertTrue(now.equals(java.util.List.of("entered", "left REMOVED")), "removed in orbit, the deck was told " + now
+                                + ", not once in and once out removed");
+                        helper.succeed();
+                    } finally {
+                        TestEventListeners.ORBIT_EVENTS.remove(name);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
      * Slows {@code deck} along its way only, from wherever it is, onto the far pass of an ellipse whose closest pass is {@code peri} blocks
      * from the black hole's middle.
      */

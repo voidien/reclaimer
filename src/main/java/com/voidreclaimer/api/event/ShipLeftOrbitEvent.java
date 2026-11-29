@@ -11,7 +11,10 @@ import net.neoforged.bus.api.Event;
  * A vessel in orbit round a black hole left it, on the game bus and the server side: the server's standing for it
  * ({@link com.voidreclaimer.api.blackhole.VesselStanding}) is no longer in orbit (black holes Phase 5). Told only: it cannot be cancelled.
  * Fired once for each {@link ShipEnteredOrbitEvent}, with why ({@link #getReason}). The orbit's numbers are those of the look that let it
- * go; for {@link Reason#REMOVED} and {@link Reason#CROSSED}, those of the last look that saw it. The vessel is named by Sable's id for it.
+ * go; for {@link Reason#REMOVED} and {@link Reason#CROSSED}, and for {@link Reason#LEAVES_REACH} told as it left the reach or came into
+ * another black hole's pull, those of the last look that saw it, round the black hole it orbited (its edge as that look saw it). The
+ * vessel is named by Sable's id for it. While this is told, {@link com.voidreclaimer.api.blackhole.VesselStanding} no longer says it is in
+ * orbit round that black hole.
  */
 public final class ShipLeftOrbitEvent extends Event {
     /**

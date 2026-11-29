@@ -14,7 +14,10 @@ import net.neoforged.bus.api.Event;
  * Told only: it cannot be cancelled, and the standing is the server's whatever a handler does. The orbit's numbers are those of the look
  * that counted it in. The vessel is named by Sable's id for it, so no Sable type is needed. Each one is followed by a
  * {@link ShipLeftOrbitEvent} when the standing leaves orbit, the vessel is removed or unloaded, or the server's black holes are switched
- * off; never on a server's stop.
+ * off. Not on a server's stop: a vessel still in orbit then is told of no leaving, and is told it entered again about
+ * {@code orbitEnterSeconds} after the next start, as it is after an unload; count a vessel's first orbit, not how often it entered. The
+ * pairing is the bus's: a handler that throws stops the handlers after it from hearing that one event. Both events are told after the look
+ * that made them has walked its vessels, so a handler may remove or make a vessel.
  */
 public final class ShipEnteredOrbitEvent extends Event {
     private final ServerLevel level;

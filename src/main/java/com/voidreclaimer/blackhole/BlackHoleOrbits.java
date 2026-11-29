@@ -15,10 +15,12 @@ import com.voidreclaimer.station.AnchorHold;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -57,7 +59,8 @@ public final class BlackHoleOrbits {
 
     /** One vessel's watch round one black hole, and what its last look saw. */
     private static final class Watched {
-        final BlackHoles.Hole hole;
+        /** The black hole as its last look saw it (its edge grows with its mass); the watch is round the one at its spot. */
+        BlackHoles.Hole hole;
         final OrbitWatch watch;
         VesselStanding last;
         long seenAt;
@@ -77,6 +80,11 @@ public final class BlackHoleOrbits {
 
     /** Vessels a black hole's edge took since the last look ({@link ShipCrossedBlackHoleEvent} not called off), so one gone left as crossed. */
     private static final Set<UUID> CROSSED = new HashSet<>();
+    /**
+     * Events made while a look walks Sable's list of vessels and the watches, told once it has walked them ({@link #tell}): a listener
+     * that removes or makes a vessel, or lets go of a watch, changes neither under it. Server thread only.
+     */
+    private static final List<Runnable> TOLD = new ArrayList<>();
 
     private BlackHoleOrbits() {}
 
@@ -93,6 +101,7 @@ public final class BlackHoleOrbits {
         Watched one = watched == null ? null : watched.remove(ship);
         if (one != null) {
             letGo(level, ship, one, ShipLeftOrbitEvent.Reason.REMOVED);
+            tell();
         }
     }
 
@@ -139,6 +148,7 @@ public final class BlackHoleOrbits {
                 watched.forEach((id, one) -> letGo(level, id, one, ShipLeftOrbitEvent.Reason.REMOVED));
             }
             CROSSED.clear();
+            tell();
             return;
         }
         for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
@@ -161,14 +171,17 @@ public final class BlackHoleOrbits {
 
     /** One look at every loaded vessel of {@code level}: each one in a black hole's reach is judged and its watch fed. */
     static void look(ServerLevel level, long tick) {
-        Map<UUID, Watched> watched = WATCHED.computeIfAbsent(level, l -> new HashMap<>());
-        Map<UUID, long[]> present = PRESENT.computeIfAbsent(level, l -> new HashMap<>());
         if (!Config.BLACK_HOLES.get()) {
-            watched.forEach((id, one) -> letGo(level, id, one, ShipLeftOrbitEvent.Reason.REMOVED));
-            watched.clear();
+            Map<UUID, Watched> gone = WATCHED.remove(level);
+            if (gone != null) {
+                gone.forEach((id, one) -> letGo(level, id, one, ShipLeftOrbitEvent.Reason.REMOVED));
+            }
             CROSSED.clear();
+            tell();
             return;
         }
+        Map<UUID, Watched> watched = WATCHED.computeIfAbsent(level, l -> new HashMap<>());
+        Map<UUID, long[]> present = PRESENT.computeIfAbsent(level, l -> new HashMap<>());
         int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
         int leave = Config.BLACK_HOLE_ORBIT_LEAVE_SECONDS.get();
         for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
@@ -208,6 +221,7 @@ public final class BlackHoleOrbits {
                 one = new Watched(hole, new OrbitWatch(enter, leave));
                 watched.put(ship.getUniqueId(), one);
             }
+            one.hole = hole;
             Vector3d v = handle.getLinearVelocity(new Vector3d());
             OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), at, new Vec3(v.x, v.y, v.z));
             OrbitRules.Verdict verdict = OrbitRules.judge(orbit, hole.innerBand(), hole.reach());
@@ -227,11 +241,12 @@ public final class BlackHoleOrbits {
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
                 if (change.to() == OrbitWatch.State.ORBIT) {
-                    ShipEvents.ask(new ShipEnteredOrbitEvent(level, ship.getUniqueId(), one.name, hole.kindId(), hole.centre(), hole.edge(), orbit.periapsis(),
-                            orbit.apoapsis(), orbit.period(), orbit.eccentricity()), "it is in orbit all the same");
+                    ShipEnteredOrbitEvent entered = new ShipEnteredOrbitEvent(level, ship.getUniqueId(), one.name, hole.kindId(), hole.centre(), hole.edge(),
+                            orbit.periapsis(), orbit.apoapsis(), orbit.period(), orbit.eccentricity());
+                    TOLD.add(() -> ShipEvents.ask(entered, "it is in orbit all the same"));
                 } else if (change.from() == OrbitWatch.State.ORBIT) {
                     post(level, ship.getUniqueId(), one, change.to() == OrbitWatch.State.HELD ? ShipLeftOrbitEvent.Reason.HELD
-                            : why(orbit, verdict, hole));
+                            : OrbitRules.leftReason(orbit.periapsis(), hole.edge(), verdict));
                 }
             }
         }
@@ -245,23 +260,19 @@ public final class BlackHoleOrbits {
             }
         }
         CROSSED.clear();
+        tell();
     }
 
-    /** Why a vessel judged out of orbit left it: under the edge or in the inner band, not bound, or past the reach. */
-    private static ShipLeftOrbitEvent.Reason why(OrbitMath.Elements orbit, OrbitRules.Verdict verdict, BlackHoles.Hole hole) {
-        if (orbit.periapsis() < hole.edge()) {
-            return ShipLeftOrbitEvent.Reason.INNER_BAND;
+    /** Tells the events {@link #TOLD} holds, in the order they were made, and any a listener makes while they are told. */
+    private static void tell() {
+        while (!TOLD.isEmpty()) {
+            List<Runnable> now = new ArrayList<>(TOLD);
+            TOLD.clear();
+            now.forEach(Runnable::run);
         }
-        if (!verdict.bound()) {
-            return ShipLeftOrbitEvent.Reason.UNBOUND;
-        }
-        if (verdict.dipsInner()) {
-            return ShipLeftOrbitEvent.Reason.INNER_BAND;
-        }
-        return ShipLeftOrbitEvent.Reason.LEAVES_REACH;
     }
 
-    /** A watch let go of: if it stood in orbit, it is told as left for {@code reason}. */
+    /** A watch let go of: if it stood in orbit, it is told as left for {@code reason} (at the next {@link #tell}). */
     private static void letGo(ServerLevel level, UUID ship, Watched one, ShipLeftOrbitEvent.Reason reason) {
         if (one.watch.state() == OrbitWatch.State.ORBIT) {
             post(level, ship, one, reason);
@@ -271,9 +282,9 @@ public final class BlackHoleOrbits {
     private static void post(ServerLevel level, UUID ship, Watched one, ShipLeftOrbitEvent.Reason reason) {
         OrbitMath.Elements orbit = one.orbit;
         BlackHoles.Hole hole = one.hole;
-        ShipEvents.ask(new ShipLeftOrbitEvent(level, ship, one.name, hole.kindId(), hole.centre(), hole.edge(), orbit == null ? Double.NaN : orbit.periapsis(),
-                orbit == null ? Double.NaN : orbit.apoapsis(), orbit == null ? Double.NaN : orbit.period(), orbit == null ? Double.NaN : orbit.eccentricity(), reason),
-                "it has left its orbit all the same");
+        ShipLeftOrbitEvent left = new ShipLeftOrbitEvent(level, ship, one.name, hole.kindId(), hole.centre(), hole.edge(), orbit == null ? Double.NaN : orbit.periapsis(),
+                orbit == null ? Double.NaN : orbit.apoapsis(), orbit == null ? Double.NaN : orbit.period(), orbit == null ? Double.NaN : orbit.eccentricity(), reason);
+        TOLD.add(() -> ShipEvents.ask(left, "it has left its orbit all the same"));
     }
 
     private static VesselStanding.Standing standing(OrbitWatch.State state) {
@@ -290,5 +301,6 @@ public final class BlackHoleOrbits {
         WATCHED.clear();
         CROSSED.clear();
         PRESENT.clear();
+        TOLD.clear();
     }
 }
