@@ -99,9 +99,7 @@ public final class OrbitReadout {
                         orbit.apoapsis(), orbit.apoapsis() / edge, orbit.period())
                 : String.format(Locale.ROOT, "closest pass %.1f (%.2f r), not bound: it leaves", orbit.periapsis(), orbit.periapsis() / edge);
         String standing = verdict.orbits() ? "in orbit" : !verdict.bound() ? "not in orbit: not bound" : "not in orbit: dips into the inner band";
-        String remembered = ShipResume.remembered(level, ship.getUniqueId())
-                .map(s -> String.format(Locale.ROOT, "%.2f b/s", Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz())))
-                .orElse("none");
+        String remembered = com.voidreclaimer.ship.motion.ShipSpeeds.comesBackWith(ShipResume.remembered(level, ship.getUniqueId()), level.getGameTime());
         // The server's standing ({@code BlackHoleOrbits}, once a second with a few seconds' patience), beside this look's verdict.
         String counted = VesselStanding.of(level, ship.getUniqueId())
                 .map(s -> switch (s.standing()) {
@@ -145,9 +143,7 @@ public final class OrbitReadout {
             double speed = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
             double a = OrbitMath.semiMajorAxis(gm, one.distance(), speed);
             String lap = Double.isInfinite(a) ? "not bound: it leaves" : String.format(Locale.ROOT, "a lap of %.1f s, %.1f blocks out on average", OrbitMath.lapSeconds(gm, a), a);
-            String remembered = ShipResume.remembered(level, ship.getUniqueId())
-                    .map(s -> String.format(Locale.ROOT, "%.2f b/s", Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz())))
-                    .orElse("none");
+            String remembered = com.voidreclaimer.ship.motion.ShipSpeeds.comesBackWith(ShipResume.remembered(level, ship.getUniqueId()), level.getGameTime());
             lines.add(String.format(Locale.ROOT, "%s: %.1f blocks out, %.2f b/s (a circle here %.2f), %s; comes back with %s",
                     ship.getName() == null ? "a vessel" : ship.getName(), one.distance(), speed, OrbitMath.circularSpeed(gm, one.distance()), lap, remembered));
         }
