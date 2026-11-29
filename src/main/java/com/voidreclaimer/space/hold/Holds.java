@@ -1792,8 +1792,9 @@ public final class Holds {
 
     /**
      * The blocks of every ship whose box meets {@code reach}, a box in the world's coordinates, as boxes in the world's coordinates: each
-     * turned by its ship's turn and placed by its pose, as that side has it. A ship's blocks are in its plot, far from where it flies, so
-     * the world's own blocks in {@code reach} are none of them.
+     * turned by its ship's turn and placed by its pose, as that side has it ({@link com.voidreclaimer.body.BoxCollision#onShip(Pose3dc,
+     * AABB)}, as a body that isn't held meets them). A ship's blocks are in its plot, far from where it flies, so the world's own blocks
+     * in {@code reach} are none of them. They are still: a world-held body on a deck does not ride it (a known issue).
      */
     static List<BodyBoxes.Box> shipParts(Level level, AABB reach) {
         List<BodyBoxes.Box> out = List.of();
@@ -1817,12 +1818,8 @@ public final class Holds {
             if (out.isEmpty()) {
                 out = new ArrayList<>();
             }
-            Quaterniond turn = new Quaterniond(pose.orientation());
-            org.joml.Vector3dc scale = pose.scale();
             for (AABB part : parts) {
-                Vec3 middle = pose.transformPosition(part.getCenter());
-                out.add(new BodyBoxes.Box("", new org.joml.Vector3d(middle.x, middle.y, middle.z), new org.joml.Vector3d(part.getXsize() * scale.x() / 2.0,
-                        part.getYsize() * scale.y() / 2.0, part.getZsize() * scale.z() / 2.0), turn));
+                out.add(com.voidreclaimer.body.BoxCollision.onShip(pose, part));
             }
         }
         return out;
