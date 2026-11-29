@@ -108,4 +108,21 @@ class AnchorRulesTest {
         assertEquals(true, AnchorRules.pullWords("k", 1, 30, 10, "inner", 0, 0, -1, -1).endsWith("the reserve lasts for ever with that, for ever on the upkeep alone"),
                 "a reserve nothing drains lasts for ever");
     }
+
+    @Test
+    void aShortStopsFallTowardABlackHoleIsCappedAndTheRestKept() {
+        Vector3d toward = new Vector3d(-1, 0, 0);
+        // Falling in at 4 b/s and sliding sideways at 2: the fall is cut to the cap, the slide kept.
+        Vector3d capped = AnchorRules.capFall(new Vector3d(-4, 0, 2), toward, 1.0);
+        assertEquals(-1.0, capped.x, 1e-12, "the fall toward the black hole is not cut to the cap");
+        assertEquals(2.0, capped.z, 1e-12, "the slide across was changed");
+        // Slower than the cap, or moving away: as it was.
+        assertEquals(new Vector3d(-0.5, 0, 2), AnchorRules.capFall(new Vector3d(-0.5, 0, 2), toward, 1.0));
+        assertEquals(new Vector3d(3, 1, 0), AnchorRules.capFall(new Vector3d(3, 1, 0), toward, 1.0));
+        // A cap of 0 stops the fall and nothing else; the speed handed in is not changed.
+        Vector3d kept = new Vector3d(-2, 0, -2);
+        Vector3d stopped = AnchorRules.capFall(kept, new Vector3d(-1, 0, -1).normalize(), 0.0);
+        assertEquals(0.0, stopped.length(), 1e-12, "a cap of 0 left a fall");
+        assertEquals(new Vector3d(-2, 0, -2), kept, "the speed handed in was changed");
+    }
 }

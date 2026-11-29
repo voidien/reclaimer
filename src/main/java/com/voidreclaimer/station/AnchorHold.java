@@ -277,16 +277,44 @@ public final class AnchorHold {
         // Paid in part, or at its place: what is left of the way back last sent is not the station's own speed and goes in full.
         Vector3d[] last = loaded.sentBack.remove(ship.getUniqueId());
         if (last != null && left > 0.0) {
-            Vector3d keptSpeed = new Vector3d(speed).sub(last[0]).mul(left);
+            Vector3d keptSpeed = shortFall(level, loaded, ship, new Vector3d(speed).sub(last[0]).mul(left));
             Vector3d keptTurning = new Vector3d(turning).sub(last[1]).mul(left);
             handle.addLinearAndAngularVelocity(keptSpeed.sub(speed), keptTurning.sub(turning));
             return;
         }
-        handle.addLinearAndAngularVelocity(speed.mul(left - 1.0), turning.mul(left - 1.0));
-        if (left == 0.0) {
-            // Stopped on purpose: the keeper would otherwise give a slow, steady station its speeds back.
-            ShipKeeper.letRest(ship, true, true);
+        if (left > 0.0) {
+            // Paid in part: it keeps a share of its speed, but falls toward a black hole no faster than a slow drift.
+            Vector3d keptSpeed = shortFall(level, loaded, ship, new Vector3d(speed).mul(left));
+            handle.addLinearAndAngularVelocity(keptSpeed.sub(speed), turning.mul(left - 1.0));
+            return;
         }
+        handle.addLinearAndAngularVelocity(speed.mul(left - 1.0), turning.mul(left - 1.0));
+        // Stopped on purpose: the keeper would otherwise give a slow, steady station its speeds back.
+        ShipKeeper.letRest(ship, true, true);
+    }
+
+    /**
+     * {@code kept}, the speed a stop paid in part leaves {@code ship}, with its fall toward the black hole whose pull reaches it, if one
+     * does, cut to {@code station.anchorShortFallSpeed} ({@link AnchorRules#capFall}). A station whose fall it cut takes its place where it
+     * is now: charged again, it is held there, not put back to where its Anchor began to run short.
+     */
+    private static Vector3d shortFall(ServerLevel level, Loaded loaded, ServerSubLevel ship, Vector3d kept) {
+        Vector3d middle = ship.logicalPose().position();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHolePull.nearest(level, middle.x, middle.z);
+        if (hole == null) {
+            return kept;
+        }
+        Vector3d toward = new Vector3d(hole.centre().x - middle.x, hole.centre().y - middle.y, hole.centre().z - middle.z);
+        double distance = toward.length();
+        if (distance == 0.0 || distance > hole.reach()) {
+            return kept;
+        }
+        toward.div(distance);
+        Vector3d capped = AnchorRules.capFall(kept, toward, Config.ANCHOR_SHORT_FALL_SPEED.get());
+        if (capped.dot(toward) < kept.dot(toward)) {
+            loaded.places.put(ship.getUniqueId(), new dev.ryanhcode.sable.companion.math.Pose3d(ship.logicalPose()));
+        }
+        return capped;
     }
 
     /**

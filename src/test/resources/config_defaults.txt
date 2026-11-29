@@ -427,6 +427,7 @@ station.anchorOverDrain=4.0
 station.anchorPutBackSeconds=1.0
 station.anchorReplicatorSpeed=1.5
 station.anchorSeatShare=0.25
+station.anchorShortFallSpeed=1.0
 station.coreChestBlocksPerSlot=16
 station.coreChestMaxSlots=512
 station.coreChestSlots=16
