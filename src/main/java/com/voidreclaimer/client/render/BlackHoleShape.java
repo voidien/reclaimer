@@ -6,10 +6,15 @@ package com.voidreclaimer.client.render;
  * is so neighbouring pieces meet without a seam; and how many quads the full look costs.
  */
 public final class BlackHoleShape {
-    /** Pieces round the hole, for the disk, its bent image, the shadow and the ring. */
+    /**
+     * Pieces round the hole, for the disk, its bent image, the shadow and the ring, at the most detail; never fewer than
+     * {@link #MIN_SEGMENTS}, as the swirl's 9 streaks a turn would alias and each step would change the pattern.
+     */
     static final int SEGMENTS = 128;
-    /** Bands from the disk's inner edge to its outer one, and in the bent image of its far side. */
+    static final int MIN_SEGMENTS = 64;
+    /** Bands from the disk's inner edge to its outer one at the most detail, and at the least; and in the bent image of its far side. */
     static final int RINGS = 10;
+    static final int MIN_RINGS = 6;
     static final int ARC_RINGS = 4;
     /** The disk's brightness at its hottest is this many times what {@link #brightness} gives. */
     static final float DISK_GAIN = 1.9f;
@@ -102,19 +107,38 @@ public final class BlackHoleShape {
     }
 
     /**
-     * Fills {@code into} with the disk's brightness at every vertex: entry {@code k * (RINGS + 1) + j} is at angle
-     * {@code 2 pi k / SEGMENTS} and {@code j / RINGS} of the way out. Taken at each vertex's own angle, not a piece's middle, so two
-     * neighbouring pieces share their edge's brightness and the disk shows no spokes. {@code into} holds
-     * {@code (SEGMENTS + 1) * (RINGS + 1)}.
+     * Fills {@code into} with the disk's brightness at every vertex, for {@code segments} pieces round and {@code rings} bands out:
+     * entry {@code k * (rings + 1) + j} is at angle {@code 2 pi k / segments} and {@code j / rings} of the way out. Taken at each vertex's
+     * own angle, not a piece's middle, so two neighbouring pieces share their edge's brightness and the disk shows no spokes.
+     * {@code into} holds at least {@code (segments + 1) * (rings + 1)}.
      */
-    public static void diskBrightness(float[] into, double seconds, float uView, float vView) {
-        for (int k = 0; k <= SEGMENTS; k++) {
-            float angle = (float) (2 * Math.PI * k / SEGMENTS);
+    public static void diskBrightness(float[] into, int segments, int rings, double seconds, float uView, float vView) {
+        for (int k = 0; k <= segments; k++) {
+            float angle = (float) (2 * Math.PI * k / segments);
             float toward = approach(angle, uView, vView);
-            for (int j = 0; j <= RINGS; j++) {
-                into[k * (RINGS + 1) + j] = DISK_GAIN * brightness(angle, (float) j / RINGS, seconds, toward);
+            for (int j = 0; j <= rings; j++) {
+                into[k * (rings + 1) + j] = DISK_GAIN * brightness(angle, (float) j / rings, seconds, toward);
             }
         }
+    }
+
+    /** How much of the detail between the least and the most a full look gets: none to 100 pixels of disk radius on screen, all from 400. */
+    private static double detail(double pixelRadius) {
+        return pixelRadius > 100 ? Math.min(1, (pixelRadius - 100) / 300) : 0;
+    }
+
+    /**
+     * Pieces round a full look whose disk is {@code pixelRadius} round on screen: from {@link #MIN_SEGMENTS} to {@link #SEGMENTS} in
+     * steps of 8, more the bigger, the most from 400 pixels (the page's default, {@code n1128q-bh4-lod}); the least for 0 or NaN.
+     */
+    public static int fullSegments(double pixelRadius) {
+        int steps = (SEGMENTS - MIN_SEGMENTS) / 8;
+        return MIN_SEGMENTS + 8 * (int) Math.round(steps * detail(pixelRadius));
+    }
+
+    /** Bands out from a full look's disk's inner edge, from {@link #MIN_RINGS} to {@link #RINGS} by the same size. */
+    public static int rings(double pixelRadius) {
+        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * detail(pixelRadius));
     }
 
     /**
@@ -142,7 +166,7 @@ public final class BlackHoleShape {
         return segments * (rings + arcRings + 2);
     }
 
-    /** The quads of one full look as drawn. */
+    /** The quads of one full look at the most detail. */
     public static int quads() {
         return quads(SEGMENTS, RINGS, ARC_RINGS);
     }

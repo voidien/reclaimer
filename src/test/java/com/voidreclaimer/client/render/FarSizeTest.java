@@ -85,4 +85,27 @@ class FarSizeTest {
         assertTrue(k < 1, "not pulled in");
         assertEquals(FarSize.depth(Math.sqrt(x * x + y * y + z * z), FAR), Math.sqrt(x * x + y * y + z * z) * k, 1e-9);
     }
+
+    @Test
+    void aFarDiscsSegmentsKeepItsEdgeWithinHalfAPixelFromEightToFortyEight() {
+        int last = 0;
+        for (double pixels = 0; pixels <= 3000; pixels += 0.5) {
+            int n = FarSize.segments(pixels);
+            assertTrue(n >= last, "at " + pixels + " px");
+            assertTrue(n >= 8 && n <= 48, n + " at " + pixels + " px");
+            if (n < 48) {
+                assertTrue(pixels * (1 - Math.cos(Math.PI / n)) <= 0.5 + 1e-9, n + " strays at " + pixels + " px");
+            }
+            if (n > 8) {
+                // And no fewer would do.
+                assertTrue(pixels * (1 - Math.cos(Math.PI / (n - 1))) > 0.5, (n - 1) + " would do at " + pixels + " px");
+            }
+            last = n;
+        }
+        // The floor's 3-pixel speck, and a big disc close in.
+        assertEquals(8, FarSize.segments(3));
+        assertEquals(48, FarSize.segments(300));
+        assertEquals(8, FarSize.segments(0));
+        assertEquals(8, FarSize.segments(Double.NaN));
+    }
 }

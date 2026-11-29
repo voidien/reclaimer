@@ -46,6 +46,23 @@ public final class FarSize {
         return distance <= 1e-6 ? 1.0 : depth(distance, far) / distance;
     }
 
+    /**
+     * Segments round a far disc {@code pixelRadius} round on screen: the fewest from 8 to 48 whose straight pieces stray under half a
+     * pixel from the circle (the sagitta, R (1 - cos(pi / n))), or 48 when none does; 8 for 0 or NaN (the page's default,
+     * {@code n1128q-bh4-lod}).
+     */
+    public static int segments(double pixelRadius) {
+        if (!(pixelRadius > 0)) {
+            return 8;
+        }
+        double cos = 1 - 0.5 / pixelRadius;
+        if (cos <= -1) {
+            return 8;
+        }
+        double fewest = Math.ceil(Math.PI / Math.acos(cos) - 1e-9);
+        return (int) Math.max(8, Math.min(48, fewest));
+    }
+
     /** From 1 to 0 over the last {@code over} share of {@code sight}: 1 well inside it, 0 at it and past it, and 0 for a sight of 0. */
     public static double fade(double distance, double sight, double over) {
         if (sight <= 0 || distance >= sight) {

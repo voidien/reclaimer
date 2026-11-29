@@ -62,6 +62,23 @@ public final class BlackHoleReadout {
         return out.toString();
     }
 
+    /** The second line: what the last frame in deep space drew of the far discs, what it left out of view, and what that cost. */
+    public static String frame(int drawn, int culled, int drawCalls, int quads, long micros) {
+        return "Last frame: " + drawn + " drawn, " + culled + " out of view, " + drawCalls + " draw calls, " + quads + " quads, " + micros
+                + " \u00b5s";
+    }
+
+    /** After a black hole's size: out of view, so not drawn, or the segments its far disc is drawn in. */
+    public static String drawnAs(boolean culled, int segments) {
+        return culled ? ", out of view: not drawn" : ", " + segments + " segments";
+    }
+
+    /** The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail and cost. */
+    public static String look(boolean culled, int segments, int rings, int quads, long micros) {
+        return culled ? "Full look: out of view, not drawn"
+                : "Full look: " + segments + " segments, " + rings + " rings, " + quads + " quads, 3 draw calls, " + micros + " \u00b5s";
+    }
+
     /**
      * The end of a black hole's line: which way its disk lies ({@link BlackHoleDisk}), its yaw from east toward north, its tilt and
      * which way it turns seen from above.

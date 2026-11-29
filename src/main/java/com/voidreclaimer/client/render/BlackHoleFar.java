@@ -39,7 +39,6 @@ public final class BlackHoleFar {
     static final double DIMMEST = 0.35;
     /** It fades in over the last tenth of its sight. */
     static final double FADES_OVER = 0.1;
-    private static final int SEGMENTS = 48;
 
     private static volatile List<BlackHoleSightPayload.Seen> seen = List.of();
     /** Whether a list has come from the server since joining, for {@code /vrclient statics}. */
@@ -50,6 +49,12 @@ public final class BlackHoleFar {
     private static volatile double drawnPixelShare;
     /** The far plane of the frame being drawn, for {@link FarSize#squeeze}. Render thread only. */
     private static float frameFar = Float.MAX_VALUE;
+    /** Preview black holes on this client only ({@code /vrphoto blackhole many}), drawn and listed with the server's: nothing sent or saved. */
+    private static volatile List<BlackHoleSightPayload.Seen> previews = List.of();
+    /** The last frame's cost, for {@code /vrclient blackholes}: drawn and culled, quads, draw calls and microseconds. Render thread. */
+    private static final java.util.Set<BlackHoleSightPayload.Seen> culled = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static int frameDrawn, frameQuads, frameCalls;
+    private static long frameMicros;
 
     static {
         // The server sends this list on joining deep space, so a count straight after joining is no leak (ClientResets.registerSent).
@@ -61,6 +66,51 @@ public final class BlackHoleFar {
                     drawnFar = 0;
                     drawnPixelShare = 0;
                 });
+        com.voidreclaimer.client.ClientResets.register("preview black holes", () -> previews.size(), () -> previews = List.of());
+    }
+
+    /**
+     * Puts {@code count} preview black holes on this client only, on a cube lattice {@code spacing} blocks apart round {@code middle},
+     * leaving out the lattice point at the middle (a stress source for the look's cost, black holes Phase 4 PR 7); 0 clears them. Each
+     * is a small one, 8 blocks round, seen from any distance.
+     */
+    public static int stress(Vec3 middle, int count, double spacing) {
+        List<BlackHoleSightPayload.Seen> lattice = new java.util.ArrayList<>();
+        int side = (int) Math.ceil(Math.cbrt(count + 1));
+        double half = (side - 1) / 2.0;
+        for (int i = 0; i < side && lattice.size() < count; i++) {
+            for (int j = 0; j < side && lattice.size() < count; j++) {
+                for (int k = 0; k < side && lattice.size() < count; k++) {
+                    Vec3 at = middle.add((i - half) * spacing, (j - half) * spacing, (k - half) * spacing);
+                    if (at.distanceToSqr(middle) > 1) {
+                        lattice.add(new BlackHoleSightPayload.Seen(at, 8, 1.0e7));
+                    }
+                }
+            }
+        }
+        previews = List.copyOf(lattice);
+        return lattice.size();
+    }
+
+    /** One pixel's height on screen as a share of the distance: the projection's y scale is 1 / tan(half the vertical field of view). */
+    static double pixelShare(RenderLevelStageEvent event) {
+        return 2.0 / (event.getProjectionMatrix().m11() * Math.max(1, Minecraft.getInstance().getWindow().getHeight()));
+    }
+
+    /**
+     * Whether something reaching {@code reach} round its middle, {@code toward} from the camera at {@code from}, shows in the frame's
+     * view: its box where it is drawn, pulled in as {@link FarSize#squeeze} pulls it (which never moves two points further apart, so
+     * the box round the drawn middle holds it all).
+     */
+    static boolean visible(net.minecraft.client.renderer.culling.Frustum frustum, Vec3 from, Vec3 toward, double reach, float far) {
+        Vec3 drawn = from.add(toward.scale(FarSize.squeeze(toward.length(), far)));
+        return frustum.isVisible(new net.minecraft.world.phys.AABB(drawn.x - reach, drawn.y - reach, drawn.z - reach,
+                drawn.x + reach, drawn.y + reach, drawn.z + reach));
+    }
+
+    /** The far disc's glow's radius on screen, in pixels, as drawn: the true size or the floor's. */
+    private static double outerPixels(BlackHoleSightPayload.Seen hole, double distance, double pixelShare) {
+        return pixelShare > 0 ? FarSize.share(hole.edge() * GLOW_OUTER, distance, pixelShare, MIN_PIXELS) / pixelShare : 0;
     }
 
     private BlackHoleFar() {}
@@ -80,22 +130,44 @@ public final class BlackHoleFar {
      * The lines of {@code /vrclient blackholes}: the heading, then one for each black hole in the last list, nearest first, as the last
      * frame drew it ({@link BlackHoleReadout}).
      */
+    /** The server's black holes and this client's previews, together. */
+    private static List<BlackHoleSightPayload.Seen> all() {
+        List<BlackHoleSightPayload.Seen> server = seen, mine = previews;
+        if (mine.isEmpty()) {
+            return server;
+        }
+        List<BlackHoleSightPayload.Seen> both = new java.util.ArrayList<>(server);
+        both.addAll(mine);
+        return both;
+    }
+
     public static List<String> readout() {
         Minecraft mc = Minecraft.getInstance();
         boolean deepSpace = mc.level != null && mc.level.dimension().equals(ModDimensions.DEEP_SPACE);
-        List<BlackHoleSightPayload.Seen> holes = seen;
+        List<BlackHoleSightPayload.Seen> holes = all();
+        java.util.Set<BlackHoleSightPayload.Seen> mock = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        mock.addAll(previews);
         Vec3 from = drawnFrom != null ? drawnFrom : mc.player != null ? mc.player.getEyePosition() : Vec3.ZERO;
         double far = deepSpace ? drawnFar : 0;
         double pixelShare = deepSpace ? drawnPixelShare : 0;
         List<String> lines = new java.util.ArrayList<>();
         lines.add(BlackHoleReadout.heading(holes.size(), deepSpace));
+        if (deepSpace && pixelShare > 0) {
+            lines.add(BlackHoleReadout.frame(frameDrawn, culled.size(), frameCalls, frameQuads, frameMicros));
+        }
         List<BlackHoleSightPayload.Seen> nearest = new java.util.ArrayList<>(holes);
         nearest.sort(java.util.Comparator.comparingDouble(hole -> hole.centre().distanceToSqr(from)));
         for (int i = 0; i < nearest.size(); i++) {
             BlackHoleSightPayload.Seen hole = nearest.get(i);
             Vec3 c = hole.centre();
-            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), far, pixelShare)
-                    + BlackHoleReadout.disk(BlackHoleDisk.of(c.x, c.y, c.z)));
+            double distance = c.distanceTo(from);
+            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), distance, far, pixelShare)
+                    + (pixelShare > 0 ? BlackHoleReadout.drawnAs(culled.contains(hole), FarSize.segments(outerPixels(hole, distance, pixelShare))) : "")
+                    + BlackHoleReadout.disk(BlackHoleDisk.of(c.x, c.y, c.z)) + (mock.contains(hole) ? ", a preview" : ""));
+        }
+        String look = DebugBlackHole.readout();
+        if (look != null) {
+            lines.add(look);
         }
         return lines;
     }
@@ -103,7 +175,6 @@ public final class BlackHoleFar {
     /** Last of all, so everything else in the stage is drawn for the depth test to see. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
-        List<BlackHoleSightPayload.Seen> holes = seen;
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
                 || !mc.level.dimension().equals(ModDimensions.DEEP_SPACE)) {
@@ -113,12 +184,34 @@ public final class BlackHoleFar {
         Vec3 from = camera.getPosition();
         float far = mc.gameRenderer.getDepthFar();
         // One pixel's height as a share of the distance: the projection's y scale is 1 / tan(half the vertical field of view).
-        double pixelShare = 2.0 / (event.getProjectionMatrix().m11() * Math.max(1, mc.getWindow().getHeight()));
+        double pixelShare = pixelShare(event);
+        long start = System.nanoTime();
+        List<BlackHoleSightPayload.Seen> holes = all();
+        culled.clear();
+        frameDrawn = 0;
+        frameQuads = 0;
+        frameCalls = 0;
         drawnFrom = from;
         drawnFar = far;
         frameFar = far;
         drawnPixelShare = pixelShare;
-        if (holes.isEmpty()) {
+        // Only those in view and in sight, far to near.
+        List<BlackHoleSightPayload.Seen> order = new java.util.ArrayList<>(holes.size());
+        for (BlackHoleSightPayload.Seen hole : holes) {
+            Vec3 toward = hole.centre().subtract(from);
+            double distance = toward.length();
+            if (distance < 1e-3 || FarSize.fade(distance, hole.sight(), FADES_OVER) <= 0) {
+                continue;
+            }
+            double reach = outerPixels(hole, distance, pixelShare) * pixelShare * distance;
+            if (!visible(event.getFrustum(), from, toward, reach, far)) {
+                culled.add(hole);
+                continue;
+            }
+            order.add(hole);
+        }
+        if (order.isEmpty()) {
+            frameMicros = (System.nanoTime() - start) / 1000;
             return;
         }
         Vector3f left = new Vector3f(camera.getLeftVector());
@@ -127,7 +220,6 @@ public final class BlackHoleFar {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // Far to near, every shadow, then every glow: two draw calls in all, however many are in sight. Nothing writes depth, so the
         // order paints them; a farther speck's glow over a nearer one's shadow is a few pixels at most.
-        List<BlackHoleSightPayload.Seen> order = new java.util.ArrayList<>(holes);
         order.sort(java.util.Comparator.comparingDouble(hole -> -hole.centre().distanceToSqr(from)));
         VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
         for (BlackHoleSightPayload.Seen hole : order) {
@@ -139,6 +231,9 @@ public final class BlackHoleFar {
             draw(glow, false, hole, from, pixelShare, pose, left, up);
         }
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
+        frameDrawn = order.size();
+        frameCalls = 2;
+        frameMicros = (System.nanoTime() - start) / 1000;
     }
 
     /** One black hole's black disc ({@code shadow}) or its ring and glow, where and how big it is drawn; nothing past its sight. */
@@ -154,21 +249,24 @@ public final class BlackHoleFar {
         double outer = hole.edge() * GLOW_OUTER;
         // In edge radii as drawn: the true edge, or the floor's share of it.
         float unit = (float) (FarSize.share(outer, distance, pixelShare, MIN_PIXELS) * distance / GLOW_OUTER);
+        int n = FarSize.segments(outerPixels(hole, distance, pixelShare));
         if (shadow) {
-            ring(out, pose, c, left, up, 0f, unit, 0f, 0f, 0f, fade, 0f, 0f, 0f, fade);
+            ring(out, n, pose, c, left, up, 0f, unit, 0f, 0f, 0f, fade, 0f, 0f, 0f, fade);
+            frameQuads += n;
             return;
         }
         float bright = fade * (float) FarSize.dimming(outer, distance, pixelShare, MIN_PIXELS, DIMMEST);
-        ring(out, pose, c, left, up, unit, unit * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.95f * bright, 1.0f, 0.78f, 0.5f, 0.8f * bright);
-        ring(out, pose, c, left, up, unit * RING_OUTER, unit * GLOW_OUTER, 1.0f, 0.62f, 0.3f, 0.55f * bright, 0.55f, 0.16f, 0.04f, 0f);
+        ring(out, n, pose, c, left, up, unit, unit * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.95f * bright, 1.0f, 0.78f, 0.5f, 0.8f * bright);
+        ring(out, n, pose, c, left, up, unit * RING_OUTER, unit * GLOW_OUTER, 1.0f, 0.62f, 0.3f, 0.55f * bright, 0.55f, 0.16f, 0.04f, 0f);
+        frameQuads += 2 * n;
     }
 
-    /** A flat ring facing the camera (a disc, from 0), its colour going from the inner one to the outer. */
-    private static void ring(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f left, Vector3f up, float inner, float outer,
+    /** A flat ring facing the camera (a disc, from 0) in {@code n} pieces, its colour going from the inner one to the outer. */
+    private static void ring(VertexConsumer out, int n, Matrix4f pose, Vector3f c, Vector3f left, Vector3f up, float inner, float outer,
                              float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1) {
-        for (int i = 0; i < SEGMENTS; i++) {
-            float from = Mth.TWO_PI * i / SEGMENTS;
-            float to = Mth.TWO_PI * (i + 1) / SEGMENTS;
+        for (int i = 0; i < n; i++) {
+            float from = Mth.TWO_PI * i / n;
+            float to = Mth.TWO_PI * (i + 1) / n;
             vertex(out, pose, c, left, up, from, inner, r0, g0, b0, a0);
             vertex(out, pose, c, left, up, from, outer, r1, g1, b1, a1);
             vertex(out, pose, c, left, up, to, outer, r1, g1, b1, a1);

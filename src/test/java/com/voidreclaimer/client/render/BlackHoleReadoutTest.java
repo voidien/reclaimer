@@ -72,4 +72,13 @@ class BlackHoleReadoutTest {
         assertEquals(", disk yaw 315\u00b0, tilt 12\u00b0, turning anticlockwise from above",
                 BlackHoleReadout.disk(new com.voidreclaimer.blackhole.BlackHoleDisk(-45, 12, -1)));
     }
+
+    @Test
+    void theCostLinesSayWhatWasDrawnAndWhatWasLeftOut() {
+        assertEquals("Last frame: 12 drawn, 3 out of view, 2 draw calls, 840 quads, 85 \u00b5s", BlackHoleReadout.frame(12, 3, 2, 840, 85));
+        assertEquals(", 24 segments", BlackHoleReadout.drawnAs(false, 24));
+        assertEquals(", out of view: not drawn", BlackHoleReadout.drawnAs(true, 24));
+        assertEquals("Full look: 64 segments, 6 rings, 768 quads, 3 draw calls, 120 \u00b5s", BlackHoleReadout.look(false, 64, 6, 768, 120));
+        assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 768, 120));
+    }
 }

@@ -88,7 +88,7 @@ class BlackHoleShapeTest {
         float[] glow = new float[(BlackHoleShape.SEGMENTS + 1) * (BlackHoleShape.RINGS + 1)];
         double seconds = 777.25;
         float uView = 0.6f, vView = -0.48f;
-        BlackHoleShape.diskBrightness(glow, seconds, uView, vView);
+        BlackHoleShape.diskBrightness(glow, BlackHoleShape.SEGMENTS, BlackHoleShape.RINGS, seconds, uView, vView);
         for (int k = 0; k <= BlackHoleShape.SEGMENTS; k++) {
             float angle = (float) (2 * Math.PI * k / BlackHoleShape.SEGMENTS);
             for (int j = 0; j <= BlackHoleShape.RINGS; j++) {
@@ -175,5 +175,33 @@ class BlackHoleShapeTest {
             assertEquals(0.12 + 0.88 * 3 / 8.0, mean, 1e-4, "the ring's mean at " + length);
             last = now;
         }
+    }
+
+    @Test
+    void theFullLooksDetailRisesWithItsSizeOnScreenAndNeverDropsUnderSixtyFour() {
+        int lastSegments = 0, lastRings = 0;
+        for (double pixels = 0; pixels <= 2000; pixels += 2.5) {
+            int segments = BlackHoleShape.fullSegments(pixels), rings = BlackHoleShape.rings(pixels);
+            assertTrue(segments >= lastSegments && rings >= lastRings, "at " + pixels + " px");
+            assertTrue(segments >= 64 && segments <= 128 && segments % 8 == 0, segments + " at " + pixels + " px");
+            assertTrue(rings >= 6 && rings <= 10, rings + " at " + pixels + " px");
+            lastSegments = segments;
+            lastRings = rings;
+        }
+        assertEquals(128, BlackHoleShape.fullSegments(400));
+        assertEquals(10, BlackHoleShape.rings(400));
+        assertEquals(64, BlackHoleShape.fullSegments(0));
+        assertEquals(64, BlackHoleShape.fullSegments(Double.NaN));
+        assertEquals(6, BlackHoleShape.rings(Double.NaN));
+        assertEquals(64, BlackHoleShape.fullSegments(-5));
+    }
+
+    @Test
+    void theDisksBrightnessAtLowDetailIsTakenAtItsOwnVertices() {
+        float[] glow = new float[(64 + 1) * (6 + 1)];
+        BlackHoleShape.diskBrightness(glow, 64, 6, 12.5, 0.3f, 0.7f);
+        float angle = (float) (2 * Math.PI * 5 / 64);
+        assertEquals(BlackHoleShape.DISK_GAIN * BlackHoleShape.brightness(angle, 2 / 6f, 12.5, BlackHoleShape.approach(angle, 0.3f, 0.7f)),
+                glow[5 * 7 + 2], 1e-5f);
     }
 }
