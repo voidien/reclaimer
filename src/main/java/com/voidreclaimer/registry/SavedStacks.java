@@ -3,7 +3,6 @@ package com.voidreclaimer.registry;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -151,20 +150,38 @@ public final class SavedStacks {
     }
 
     /**
-     * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) the lists of what it kept and can't
-     * read, each under the key it is saved by (L134). Lists that hold nothing set nothing.
+     * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) what each of its lists kept and
+     * can't read now, under the list's key (L134), on top of what its {@code own} components carry already: a block set down with what it
+     * could not take (a Blueprint Printer that held a schematic already) passes that on with the rest, every key of it, its own lists' after
+     * what it keeps. Only a block that left the item's component untaken has one in {@code own}: one that takes it ({@link #keepCarried})
+     * keeps only its own lists' keys, and any other the item carried is gone (a known issue, {@code kept-unread-other-keys}). Lists that
+     * hold nothing set nothing.
      */
-    public static void carryUnread(DataComponentMap.Builder components, Map<String, List<CompoundTag>> lists) {
-        CompoundTag carried = new CompoundTag();
-        lists.forEach((key, entries) -> {
+    public static void carryUnread(DataComponentMap.Builder components, KeepsUnread block, DataComponentMap own,
+            @Nullable HolderLookup.Provider registries) {
+        CustomData already = own.get(ModDataComponents.KEPT_UNREAD.get());
+        CompoundTag carried = already == null ? new CompoundTag() : already.copyTag();
+        for (KeepsUnread.KeptList list : block.keptLists()) {
+            List<CompoundTag> entries = takeUnread(already, list.key(), unreadable(list.kept().get(), list.stackOf(), registries));
             if (!entries.isEmpty()) {
-                ListTag list = new ListTag();
-                entries.forEach(entry -> list.add(entry.copy()));
-                carried.put(key, list);
+                ListTag tag = new ListTag();
+                entries.forEach(entry -> tag.add(entry.copy()));
+                carried.put(list.key(), tag);
             }
-        });
+        }
         if (!carried.isEmpty()) {
             components.set(ModDataComponents.KEPT_UNREAD.get(), CustomData.of(carried));
+        }
+    }
+
+    /**
+     * Set down from the item of a broken block ({@code BlockEntity.applyImplicitComponents}, with the item's
+     * {@link ModDataComponents#KEPT_UNREAD} as {@code carried}): each of its lists keeps again what the item carried under the list's key,
+     * after what it keeps already ({@link #takeUnread}).
+     */
+    public static void keepCarried(@Nullable CustomData carried, KeepsUnread block) {
+        for (KeepsUnread.KeptList list : block.keptLists()) {
+            list.keep().accept(takeUnread(carried, list.key(), list.kept().get()));
         }
     }
 
