@@ -1,7 +1,11 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.blackhole.BlackHolePull;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.ship.motion.ShipResume;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitRules;
+import com.voidreclaimer.station.AnchorHold;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -16,11 +20,75 @@ import org.joml.Vector3d;
 /**
  * {@code debug orbit}: every loaded vessel within the level's test black hole's reach ({@link DebugAttractor}), nearest first, with
  * how far out it is, how fast it goes, the lap its speed gives there (vis-viva, so an ellipse's too) against a circle's speed there,
- * and the speed it would come back with after an unload ({@code ship/motion/ShipResume}).
+ * and the speed it would come back with after an unload ({@code ship/motion/ShipResume}). Then, from where it is run, the real black
+ * hole nearest (black holes Phase 5, found or not, as its pull is): every loaded vessel in its reach with its band, its closest and
+ * farthest pass, its lap, the verdict of {@link OrbitRules} (in orbit, dipping into the inner band, or not bound), the margin of its
+ * closest pass outside the inner band, whether its far pass leaves the pull's reach, whether its Station Anchor holds it, and the speed
+ * it would come back with. Read only.
  */
 public final class OrbitReadout {
     private OrbitReadout() {}
 
+    /** The test black hole's lines, then the real black hole nearest {@code from}'s. */
+    public static List<String> lines(ServerLevel level, Vec3 from) {
+        List<String> lines = lines(level);
+        lines.addAll(real(level, from));
+        return lines;
+    }
+
+    /** The real black hole nearest {@code from} and every loaded vessel in its reach, nearest first. */
+    public static List<String> real(ServerLevel level, Vec3 from) {
+        List<String> lines = new ArrayList<>();
+        BlackHoles.Hole hole = BlackHolePull.nearest(level, from.x, from.z);
+        if (hole == null) {
+            lines.add("No real black hole near here");
+            return lines;
+        }
+        Vec3 c = hole.centre();
+        double edge = hole.edge();
+        record Seen(ServerSubLevel ship, Vec3 at, double distance) {}
+        List<Seen> seen = new ArrayList<>();
+        for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (sub instanceof ServerSubLevel ship && !ship.isRemoved()) {
+                Vector3d at = ship.logicalPose().position();
+                Vec3 there = new Vec3(at.x, at.y, at.z);
+                double distance = c.distanceTo(there);
+                if (distance <= hole.reach()) {
+                    seen.add(new Seen(ship, there, distance));
+                }
+            }
+        }
+        seen.sort(Comparator.comparingDouble(Seen::distance));
+        lines.add(String.format(Locale.ROOT, "Black hole %s at %.0f %.0f %.0f, %.0f blocks from here: edge %.1f, inner band %.0f, working band %.0f, reach %.0f; %d loaded vessels in its reach",
+                hole.kindId(), c.x, c.y, c.z, c.distanceTo(from), edge, hole.innerBand(), hole.workingBand(), hole.reach(), seen.size()));
+        for (Seen one : seen) {
+            lines.add(vessel(level, hole, one.ship(), one.at(), one.distance()));
+        }
+        return lines;
+    }
+
+    private static String vessel(ServerLevel level, BlackHoles.Hole hole, ServerSubLevel ship, Vec3 at, double distance) {
+        Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+        Vec3 velocity = new Vec3(v.x, v.y, v.z);
+        double edge = hole.edge();
+        OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), at, velocity);
+        OrbitRules.Verdict verdict = OrbitRules.judge(orbit, hole.innerBand(), hole.reach());
+        OrbitRules.Band band = OrbitRules.band(distance, edge, hole.innerBand(), hole.workingBand(), hole.reach());
+        String passes = verdict.bound()
+                ? String.format(Locale.ROOT, "closest pass %.1f (%.2f r), farthest %.1f (%.2f r), a lap of %.1f s", orbit.periapsis(), orbit.periapsis() / edge,
+                        orbit.apoapsis(), orbit.apoapsis() / edge, orbit.period())
+                : String.format(Locale.ROOT, "closest pass %.1f (%.2f r), not bound: it leaves", orbit.periapsis(), orbit.periapsis() / edge);
+        String standing = verdict.orbits() ? "in orbit" : !verdict.bound() ? "not in orbit: not bound" : "not in orbit: dips into the inner band";
+        String remembered = ShipResume.remembered(level, ship.getUniqueId())
+                .map(s -> String.format(Locale.ROOT, "%.2f b/s", Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz())))
+                .orElse("none");
+        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; comes back with %s",
+                ship.getName() == null ? "a vessel" : ship.getName(), distance, distance / edge, band.name().toLowerCase(Locale.ROOT), orbit.speed(), passes,
+                standing, verdict.periapsisMargin(), verdict.leavesReach() && verdict.bound() ? ", its far pass leaves the reach" : "",
+                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", remembered);
+    }
+
+    /** The test black hole's lines. */
     public static List<String> lines(ServerLevel level) {
         DebugAttractor.Attractor attractor = DebugAttractor.of(level);
         List<String> lines = new ArrayList<>();
