@@ -33,6 +33,8 @@ public final class BodyBoxes {
     private static final int SLIDES = 8;
     /** A move or a speed along an axis below this is no move. */
     private static final double STILL = 1.0E-12;
+    /** Two faces nearer parallel than this (the length of the cross of their normals) make no crease to slide along. */
+    private static final double CREASE = 1.0E-6;
     /** The furthest a turn can push a body in a tick, in blocks: more than this and the server's speed check could see it. */
     public static final double MOST_PUSH = 0.25;
     private static final Vec3 FAR_AWAY = new Vec3(0.0, 1.0E6, 0.0);
@@ -301,11 +303,22 @@ public final class BodyBoxes {
                 left.fma(-contact.time(), step);
                 // The axis is the one the move closed: its way out of what it met is against the step.
                 double into = step.dot(contact.axis());
+                Vec3 before = normals.isEmpty() ? null : normals.get(normals.size() - 1);
                 if (Math.abs(into) > STILL) {
                     double out = -Math.signum(into) / contact.axis().length();
                     normals.add(new Vec3(contact.axis().x * out, contact.axis().y * out, contact.axis().z * out));
                 }
                 left.fma(-left.dot(contact.axis()), contact.axis());
+                // Slid off this face back into the one met before (two faces of a wedge): what is left goes along the crease between them,
+                // where the groove still lets it, not back and forth until the slides run out (known issue, held-jam-stands, 2026-11-24).
+                if (before != null && left.x * before.x + left.y * before.y + left.z * before.z < -STILL) {
+                    Vector3d crease = new Vector3d(before.x, before.y, before.z).cross(contact.axis());
+                    if (crease.lengthSquared() > CREASE * CREASE) {
+                        crease.normalize();
+                        double along = left.dot(crease);
+                        left.set(crease).mul(along);
+                    }
+                }
                 // It keeps what it hit's own speed along the contact: stopped against a moving hull is going as fast as the hull.
                 kept.fma(contact.speed().dot(contact.axis()) - kept.dot(contact.axis()), contact.axis());
                 slides++;

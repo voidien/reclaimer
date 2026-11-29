@@ -137,16 +137,15 @@ class RoughRockWalkTest {
     }
 
     /**
-     * A ratchet, not yet the goal of none: with the jam rule 2 of 10 walks at 0.08 and 1 of 10 at 0.016 still end stopped off the
-     * ground (6 and 3 without it, measured 2026-11-24). The ones left are in docs/known-issues.md, "Held bodies"; a fix that lowers a
-     * count lowers its number here.
+     * None: no walk ends stopped off the ground since a slide off one face of a wedge back into the other goes along their crease
+     * (crease-slide, 2026-11-28; it was 2 of 10 at 0.08 and 1 of 10 at 0.016 with the jam rule, 6 and 3 without it, measured 2026-11-24).
      */
     @Test
     void fewWalksEndStuckInTheAir() {
         Walks strong = walk(0.08, 3.0);
         Walks weak = walk(0.016, 3.0);
-        assertTrue(strong.stuck() <= 2, "walks that stopped off the ground for two seconds, pull 0.08: " + strong);
-        assertTrue(weak.stuck() <= 1, "walks that stopped off the ground for two seconds, pull 0.016: " + weak);
+        assertTrue(strong.stuck() == 0, "walks that stopped off the ground for two seconds, pull 0.08: " + strong);
+        assertTrue(weak.stuck() == 0, "walks that stopped off the ground for two seconds, pull 0.016: " + weak);
         assertTrue(strong.grounded() > strong.ticks() / 2, "on a strong pull the body walks the rock most of the time: " + strong);
         assertTrue(weak.grounded() > weak.ticks() / 3, "on a rock's own pull it stands a good third of the time: " + weak);
     }
