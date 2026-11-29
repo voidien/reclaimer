@@ -379,7 +379,8 @@ public final class DebugScreens {
             {StationAnchorMenu.CAPACITY_LOW, StationAnchorMenu.low(ANCHOR_CAPACITY)}, {StationAnchorMenu.CAPACITY_HIGH, StationAnchorMenu.high(ANCHOR_CAPACITY)},
             {StationAnchorMenu.UPKEEP, ANCHOR_UPKEEP}, {StationAnchorMenu.STATE, AnchorRules.HOLDING},
             {StationAnchorMenu.MAX_LOW, StationAnchorMenu.low(ANCHOR_MAX_BLOCKS)}, {StationAnchorMenu.MAX_HIGH, StationAnchorMenu.high(ANCHOR_MAX_BLOCKS)},
-            {StationAnchorMenu.SWITCH, 1}, {StationAnchorMenu.LOW_SHARE, StationAnchorMenu.thousandths(0.25)}};
+            {StationAnchorMenu.SWITCH, 1}, {StationAnchorMenu.LOW_SHARE, StationAnchorMenu.thousandths(0.25)},
+            {StationAnchorMenu.HOLD_COST, 0}};
 
     /** {@code numbers} with the data slot {@code slot} given {@code value}: a look that changes one number leaves the rest of the picture as it is. */
     static int[][] with(int[][] numbers, int slot, int value) {
