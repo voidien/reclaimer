@@ -136,6 +136,55 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * As {@link #anEngagedMechLandsOnAWallAndIsHeld}, with an addon refusing the hold ({@code BodyHoldEvent.Enter} cancelled for a body
+     * tagged {@link TestEventListeners#REFUSE_HOLD}): the Mech landed on the wall counts as down from the air, but it is not held, and it
+     * stays on its thrusters ({@code ThrusterFlight.isActive}, left alone on purpose, held bodies 2.9c), so nothing is stuck: it can fly off
+     * the wall. Known issue L34 said this was untested.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_land")
+    public static void aMechAnAddonWontLetBeHeldStaysOnItsThrustersOnAWall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 230, 18_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(1.5, 2.5, 1.5));
+                try {
+                    player.addTag(TestEventListeners.REFUSE_HOLD);
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withEngaged(true));
+                    Vec3 down = ThrusterFlight.down(player);
+                    helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(player) && down.lengthSqr() > 0.5,
+                            "the wall's field does not pull the Mech sideways: " + down);
+
+                    // Down onto the wall, its face toward the pull 0.05 above it.
+                    var box = player.getBoundingBox();
+                    Vec3 face = box.getCenter().add(down.scale(com.voidreclaimer.flight.Landers.reachToward(box, down)));
+                    double gap = deck.ship().logicalPose().transformPositionInverse(face).y - deck.top().y;
+                    helper.assertTrue(gap > 0.5 && gap < 3.0, "the Mech is not over the wall: " + gap + " to it");
+                    Vec3 at = player.position().add(down.scale(gap - 0.05));
+                    player.setPos(at.x, at.y, at.z);
+                    helper.assertTrue(!ThrusterFlight.engagedNext(player, false), "a Mech landed on the wall stays engaged");
+
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                    Holds.decide(player);
+                    helper.assertFalse(Holds.isHeld(player), "a Mech an addon refuses was held on the wall");
+                    helper.assertTrue(ThrusterFlight.isActive(player), "a Mech an addon refuses, landed on the wall and not held, is off its thrusters");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    player.removeTag(TestEventListeners.REFUSE_HOLD);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /**
      * The owner's report of 2026-11-09, the tour's gravity deck: a Mech standing still on a deck turned 30 degrees, held by its generator's
      * field with its thrusters not engaged, stays where it stands, as on a floor.
      */
