@@ -65,29 +65,63 @@ public final class HeldHandoffGameTests {
     /** A pig standing on a spinning deck at 30° is let go: it is lifted clear of the deck and goes on at the speed it had, not kicked. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_lift")
     public static void aStandingBodyLetGoIsLiftedClearNotKicked(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(312_600, 230, 3_000);
+        letGoOnASpinningDeck(helper, new BlockPos(312_600, 230, 3_000), 0.15);
+    }
+
+    /** The same on a deck turning twice as fast, 0.3 radians a second (L55: it was kicked 0.05 blocks a tick off its speed). */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_lift")
+    public static void aStandingBodyLetGoOffAFasterDeckIsNotKicked(GameTestHelper helper) {
+        letGoOnASpinningDeck(helper, new BlockPos(312_700, 230, 3_000), 0.3);
+    }
+
+    /** Ticks a let-go body is watched for a kick. */
+    private static final int WATCHED = 10;
+    /** The most a let-go body's step may change from one tick to the next: a pig's own wandering changes it by up to about 0.014 here, L55's kick was 0.05. */
+    private static final double STEP_CHANGE = 0.03;
+
+    private static void letGoOnASpinningDeck(GameTestHelper helper, BlockPos pos, double spin) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {});
             helper.runAfterDelay(5, () -> {
                 Entity pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(2, 0.5, 0));
                 helper.runAfterDelay(20, () -> {
-                    HeldDecks.setMoving(deck, 0.15, new Vec3(0.5, 0, 0));
+                    HeldDecks.setMoving(deck, spin, new Vec3(0.5, 0, 0));
                     helper.runAfterDelay(20, () -> {
                         Vec3 speed = Holds.of(pig).worldSpeed();
                         Vec3 before = pig.position();
                         Holds.release(pig);
                         double lifted = pig.position().distanceTo(before);
-                        Vec3 at = pig.position();
-                        helper.runAfterDelay(1, () -> {
-                            Vec3 went = pig.position().subtract(at);
+                        Vec3[] last = {pig.position()};
+                        Vec3[] first = {Vec3.ZERO};
+                        Vec3[] before2 = {Vec3.ZERO};
+                        double[] worst = {0};
+                        int[] seen = {0};
+                        // Ten ticks after letting go: the first step as fast as the deck carried it, and each after it close to the one before.
+                        // Drag and a pig's own wandering change it a little each tick; a kick, or the turning deck meeting it again, jumps.
+                        // The first call is this same tick, before the pig has moved.
+                        tick(helper, 0, WATCHED + 1, () -> {
+                            Vec3 step = pig.position().subtract(last[0]);
+                            last[0] = pig.position();
+                            if (seen[0]++ == 0) {
+                                return;
+                            }
+                            if (seen[0] == 2) {
+                                first[0] = step;
+                            } else {
+                                worst[0] = Math.max(worst[0], step.subtract(before2[0]).length());
+                            }
+                            before2[0] = step;
+                        }, () -> {
+                            Vec3 went = first[0];
                             // Up and standing say whether the deck met it again: in the one order this failed in, it went on as fast sideways and was stepped up 0.084.
-                            String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off (%.4f of it up, standing %s)", lifted, speed.length(), went.length(),
-                                    went.subtract(speed).length(), went.y - speed.y, pig.onGround());
+                            String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off (%.4f of it up, standing %s), worst change of a step over %d ticks %.4f",
+                                    lifted, speed.length(), went.length(), went.subtract(speed).length(), went.y - speed.y, pig.onGround(), WATCHED, worst[0]);
                             VoidReclaimer.LOGGER.info("HOLD lift: {}", facts);
                             // The first 0.02 step that clears is 0.24 here and leaves the box 0.015 from the deck: Holds.LIFT_GAP (0.1) goes on top.
                             helper.assertTrue(lifted >= 0.3 && lifted <= 0.5, "it was not lifted clear with a gap to the deck, or lifted too far: " + facts);
                             helper.assertTrue(went.subtract(speed).length() <= 0.02, "it was kicked on letting go: " + facts);
+                            helper.assertTrue(worst[0] <= STEP_CHANGE, "it was kicked after letting go, or met the deck again: " + facts);
                             pig.discard();
                             deck.remove(space);
                             helper.succeed();
