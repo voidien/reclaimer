@@ -680,7 +680,25 @@ public final class HeldWorldGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_ship")
     public static void aShipThatMovesIntoABodyHeldInTheWorldPushesItAside(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(334_300, 230, 3_300);
+        shipMovesIntoTheHeldPig(helper, new BlockPos(334_300, 230, 3_300), 2.0, 25);
+    }
+
+    /**
+     * As {@link #aShipThatMovesIntoABodyHeldInTheWorldPushesItAside}, with the ship at 4.5 blocks a second, just under the most a hold
+     * pushes a body in a tick ({@code BodyBoxes.MOST_PUSH}, 0.25 a tick, 5 a second): it still pushes the pig aside and does not go
+     * into it (known issue L42 was tested at 2 blocks a second only).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_ship")
+    public static void aShipNearlyAtTheMostPushStillPushesABodyHeldInTheWorldAside(GameTestHelper helper) {
+        shipMovesIntoTheHeldPig(helper, new BlockPos(494_000, 230, 15_000), 4.5, 11);
+    }
+
+    /**
+     * The ship of {@link #aShipThatMovesIntoABodyHeldInTheWorldPushesItAside}, built two blocks short of a pig held to a wall of world
+     * blocks, moves along the wall at {@code speed} blocks a second for {@code ticks} ticks: it must not go into the pig and must push it
+     * aside.
+     */
+    private static void shipMovesIntoTheHeldPig(GameTestHelper helper, BlockPos pos, double speed, int ticks) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             wall(space, pos);
@@ -695,16 +713,16 @@ public final class HeldWorldGameTests {
                 Entity pig = pigOffTheWall(space, pos, 0.0);
                 Vec3 start = pig.position();
                 helper.runAfterDelay(5, () -> {
-                    HeldDecks.setMoving(ship, 0.0, new Vec3(0.0, 0.0, 2.0));
-                    helper.runAfterDelay(25, () -> {
+                    HeldDecks.setMoving(ship, 0.0, new Vec3(0.0, 0.0, speed));
+                    helper.runAfterDelay(ticks, () -> {
                         Hold hold = Holds.of(pig);
                         Vec3 block = ship.world(ship.local(0.0, -0.5, 0.0));
                         AABB hull = new AABB(block, block).inflate(0.5);
                         AABB box = pig.getBoundingBox();
                         double in = box.intersects(hull) ? Math.min(Math.min(box.maxX, hull.maxX) - Math.max(box.minX, hull.minX),
                                 Math.min(box.maxZ, hull.maxZ) - Math.max(box.minZ, hull.minZ)) : 0.0;
-                        String facts = String.format(Locale.ROOT, "held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it", hold != null,
-                                pig.position(), start, box, hull, in);
+                        String facts = String.format(Locale.ROOT, "at %.1f b/s: held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it",
+                                speed, hold != null, pig.position(), start, box, hull, in);
                         Holds.release(pig);
                         pig.discard();
                         ship.remove(space);
