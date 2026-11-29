@@ -8,7 +8,7 @@ The known-issues sweep (the owner, 2026-11-28: worst for a player first, one bra
 - Known issues: L17 is narrowed to one loaded from disk, one whose spot is taken, and the note kept in memory only.
 - **Test.** `GravityGameTests.aLooseScaffoldingFallsWhenAGeneratorLightsUnderIt` (batch `gravity_holding_off`, at 294_200 80 0): scaffolding placed in deep space with nothing under it is put back and noted; a plane generator lit under it, the scaffolding falls three blocks onto the floor and is no longer noted.
 
-Faults caught: FAULTS.
+Faults caught: 2 of 2, after green baselines (the new test and `aBlockLetLooseByAnyMeansStaysInZeroG`). The put-back block not noted: "the scaffolding put back was not noted". The sweep giving no tick back: "the scaffolding did not fall once the field lit: Block{minecraft:air} on the floor, Block{minecraft:scaffolding} where it was".
 
 Not seen in a client: no text changed; the fall is read in the GameTest.
 
