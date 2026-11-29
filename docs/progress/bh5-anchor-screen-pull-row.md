@@ -3,7 +3,7 @@
 - **Decided alone (screen layout and wording):** the compact line in place of a new row, and its words "%s+%s FE/t, %s". Row `n1129f-da-anchor-screen-use-pulled`.
 - **Tests:** `StationAnchorScreenTest.theUseLineCountsWhatHoldingAgainstAPullCostsInTheTimeLeft` (20,000 FE at a share of 10 and 13 more for stops lasts 43 s, not 100; no stops gives the old line; free; stops alone drain a free upkeep; no line while switched off). The server's side of the number is PR 5's GameTest (the screen's slot says 13 at 4.9 r). `StationAnchorScreenTest` passes 4 of 4 and `StationAnchorStateTextTest` 1 of 1 (2026-11-29).
 - **Fault checks (`tools/fault.py`):** 2 of 2 caught, both in `StationAnchorScreen.use`, each failing `StationAnchorScreenTest.theUseLineCountsWhatHoldingAgainstAPullCostsInTheTimeLeft` (unit).
-- Client look (2026-11-29, the test client, an anchored and charged 5 x 5 station 4.96 r from a medium black hole): the screen's state row read "Holding   10+13 FE/t, 3 min left" with 85,455 of 100,000 FE (85,455 FE at 23 FE/t is 186 s), in the row's room beside the state, nothing cut off.
+- Client look: (2026-11-29, the test client, an anchored and charged 5 x 5 station 4.96 r from a medium black hole) the screen's state row read "Holding   10+13 FE/t, 3 min left" with 85,455 of 100,000 FE (85,455 FE at 23 FE/t is 186 s), in the row's room beside the state, nothing cut off.
 
 ## Decisions pending (for the owner)
 - None.
