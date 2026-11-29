@@ -53,6 +53,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private boolean toldLow;
     private boolean toldEmpty;
     /**
+     * Its owner was told its hold is losing to a black hole's pull (this Anchor speaks for its station); ready again once a second passes with no
+     * stop near it paid in part as the station drifts in. Not saved, as what it is told of is not: after a load it may be told once more.
+     */
+    private boolean toldLosing;
+    /**
      * Whether the reserve held any charge at the last warning look. Not saved: only a reserve seen to fall to nothing has run out, so a
      * new Anchor, or one loaded empty, does not say so.
      */
@@ -61,6 +66,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private int seenState;
     private int seenPercent;
     private int seenHoldCost;
+    private boolean seenLosing;
     /** What its own goggles lines came to when last sent ({@link #addMachineLines}), checked once a second. */
     private int shownOwn;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
@@ -250,6 +256,18 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
                 : (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.ceil(holdCostPerTick())));
     }
 
+    /** Whether its hold is losing to a black hole's pull ({@link AnchorHold#losingToPull}): on the server as it is, on a client as it was told. */
+    public boolean losingShown() {
+        if (level != null && level.isClientSide()) {
+            return seenLosing;
+        }
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !hold) {
+            return false;
+        }
+        var ship = station();
+        return ship != null && AnchorHold.losingToPull(server, ship);
+    }
+
     /** The goggles' and Jade's line for what holding costs beyond the upkeep (black holes Phase 5), or null when it costs nothing more. */
     @javax.annotation.Nullable
     static Component holdCostLine(int cost) {
@@ -265,7 +283,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * Warns its owner with a toast ({@link com.voidreclaimer.network.NoticePayload}; the owner's answer of 2026-11-12: not in chat), once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
      * it lasts, and when it runs out and the station drifts. Both are ready again once the reserve is back above that share, or
      * the Anchor is switched off or set down. A share of 0 warns of neither. Running out is a reserve seen to fall to nothing: an Anchor
-     * that never had charge, as one just assembled, is drifting but has not run out, and says nothing.
+     * that never had charge, as one just assembled, is drifting but has not run out, and says nothing. A third warning, once, from the
+     * first Anchor aboard that is switched on ({@link AnchorHold#speaksFor}): its hold is losing to a black hole's pull (a stop within its reach paid only in part as the station
+     * drifted in, in the last second), with the black hole's kind and how far the station is outside its inner band; ready again a
+     * second after the last such stop, and not silenced by a share of 0.
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
         boolean assembled = station() != null;
@@ -275,9 +296,15 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         boolean low = assembled && hold && stored > 0 && AnchorRules.low(stored, energyCapacity(), Config.ANCHOR_LOW_RESERVE.get());
         boolean wasLow = toldLow;
         boolean wasEmpty = toldEmpty;
+        // Losing to a black hole's pull is the station's, not this Anchor's: only the first one aboard that is switched on says so.
+        var ship = assembled && hold ? station() : null;
+        Component losingLine = ship != null && AnchorHold.speaksFor(server, ship, this) && AnchorHold.losingToPull(server, ship)
+                ? losingLine(server, ship) : null;
+        boolean losing = losingLine != null;
         if (!assembled || !hold || Config.ANCHOR_LOW_RESERVE.get() <= 0.0 || (!low && !empty)) {
-            // Off, or back above the line: ready to warn again, and an owner who was away and has not come back need not hear of it.
-            if ((toldLow || toldEmpty) && owner != null) {
+            // Off, or back above the line: ready to warn again, and an owner who was away and has not come back need not hear of it
+            // (unless it is still losing to a pull: that keeps its line).
+            if ((toldLow || toldEmpty) && !losing && owner != null) {
                 AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
             }
             toldLow = false;
@@ -294,9 +321,39 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             toldLow = true;
             toldEmpty |= ranOut;
         }
-        if (wasLow != toldLow || wasEmpty != toldEmpty) {
+        boolean wasLosing = toldLosing;
+        if (!losing) {
+            // Held again, off or set down: ready to warn again, and an away owner's line goes unless it ran low or out meanwhile.
+            if (toldLosing && !toldLow && !toldEmpty && owner != null) {
+                AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
+            }
+            toldLosing = false;
+        } else if (!toldLosing) {
+            // Losing to a black hole's pull: a stop of the last second near it was paid only in part as the station drifted in.
+            toldLosing = true;
+            tellOwner(server, losingLine, false, true);
+        }
+        if (wasLow != toldLow || wasEmpty != toldEmpty || wasLosing != toldLosing) {
             setChanged();
         }
+    }
+
+    /**
+     * The toast for a hold losing to a black hole's pull: the black hole's kind, and how far the station is outside its inner band; null
+     * when no black hole is near it after all (it jumped away within the second), so there is nothing to say.
+     */
+    @org.jetbrains.annotations.Nullable
+    private static Component losingLine(net.minecraft.server.level.ServerLevel server, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var middle = ship.logicalPose().position();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHolePull.nearest(server, middle.x(), middle.z());
+        if (hole == null) {
+            return null;
+        }
+        Component kind = Component.translatableWithFallback("black_hole_kind." + hole.kindId().getNamespace() + "." + hole.kindId().getPath(),
+                hole.kindId().getPath());
+        long outside = Math.round(new net.minecraft.world.phys.Vec3(middle.x(), middle.y(), middle.z()).distanceTo(hole.centre()) - hole.innerBand());
+        return outside > 0 ? Component.translatable("toast.void_reclaimer.station_anchor.losing", kind, outside)
+                : Component.translatable("toast.void_reclaimer.station_anchor.losing_inside", kind);
     }
 
     /**
@@ -304,6 +361,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * answer to {@code n1118g-anchor-offline}). {@code ranOut}: the line is the reserve running out, not running low.
      */
     private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line, boolean ranOut) {
+        tellOwner(server, line, ranOut, false);
+    }
+
+    /** {@code losing}: the line is its hold losing to a black hole's pull. */
+    private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line, boolean ranOut, boolean losing) {
         if (owner == null) {
             return;
         }
@@ -312,7 +374,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.NoticePayload(getDisplayName(), line, true));
         } else {
             AnchorMissed.write(server.getServer(), owner,
-                    new AnchorMissed.Line(GlobalPos.of(server.dimension(), worldPosition), stationName(), ranOut, ranOut ? 0 : reservePercent()));
+                    new AnchorMissed.Line(GlobalPos.of(server.dimension(), worldPosition), stationName(), ranOut, ranOut ? 0 : reservePercent(), losing));
         }
     }
 
@@ -533,6 +595,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (cost != null) {
             lines.add(cost);
         }
+        if (losingShown()) {
+            lines.add(Component.translatable("goggles.void_reclaimer.station_anchor.losing"));
+        }
     }
 
     /** The client gets what the goggles show. */
@@ -542,6 +607,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         tag.putInt("anchor_state", state());
         tag.putInt("anchor_percent", reservePercent());
         tag.putInt("anchor_hold_cost", holdCostShown());
+        tag.putBoolean("anchor_losing", losingShown());
         return tag;
     }
 
@@ -609,6 +675,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             seenState = tag.getInt("anchor_state");
             seenPercent = tag.getInt("anchor_percent");
             seenHoldCost = tag.getInt("anchor_hold_cost");
+            seenLosing = tag.getBoolean("anchor_losing");
         }
         goggles.load(tag);
     }

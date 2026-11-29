@@ -24,10 +24,11 @@ class LedgerDebugTest {
     }
 
     @Test
-    void theMadeUpAnchorsAreOfBothKindsEachInItsOwnPlaceInTheGivenWorld() {
+    void theMadeUpAnchorsAreOfEveryKindEachInItsOwnPlaceInTheGivenWorld() {
         List<AnchorMissed.Line> lines = LedgerDebug.madeUp(Level.NETHER);
         assertEquals(2, lines.stream().filter(AnchorMissed.Line::ranOut).count(), "two ran out");
-        assertEquals(2, lines.stream().filter(line -> !line.ranOut()).count(), "two ran low");
+        assertEquals(2, lines.stream().filter(line -> !line.ranOut() && !line.losing()).count(), "two ran low");
+        assertEquals(1, lines.stream().filter(line -> !line.ranOut() && line.losing()).count(), "one was losing to a black hole's pull");
         assertTrue(lines.stream().filter(line -> !line.ranOut()).allMatch(line -> line.percent() > 0 && line.percent() < 100), "a low one has a charge left");
         assertTrue(lines.stream().filter(AnchorMissed.Line::ranOut).allMatch(line -> line.percent() == 0), "one that ran out has none");
         assertEquals(lines.size(), new HashSet<>(lines.stream().map(AnchorMissed.Line::at).toList()).size(), "no two share a place, or the ledger would merge them");
@@ -51,7 +52,7 @@ class LedgerDebugTest {
         List<AnchorMissed.Line> made = LedgerDebug.madeUp(Level.OVERWORLD);
         assertEquals("1 toast for the first Anchors", LedgerDebug.told(made.subList(0, 1)));
         assertEquals("3 toasts for the first Anchors", LedgerDebug.told(made.subList(0, 3)));
-        assertEquals("3 toasts for the first Anchors and one for the other 1", LedgerDebug.told(made));
+        assertEquals("3 toasts for the first Anchors and one for the other 2", LedgerDebug.told(made));
     }
 
     @Test
@@ -59,6 +60,7 @@ class LedgerDebugTest {
         List<AnchorMissed.Line> made = LedgerDebug.madeUp(Level.OVERWORLD);
         assertEquals("Debug Anchor A: ran out", LedgerDebug.describe(made.get(0)));
         assertEquals("Debug Anchor B: ran low, at 12%", LedgerDebug.describe(made.get(1)));
+        assertEquals("Debug Anchor E: losing to a black hole's pull, at 18%", LedgerDebug.describe(made.get(4)));
     }
 
     @Test

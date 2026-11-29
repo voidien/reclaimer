@@ -32,7 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class LedgerDebug {
     /** How many made-up Anchors {@code anchor_missed} writes: more than {@link AnchorMissed#SHOWN}, so the count of the rest is seen too. */
-    public static final int MADE_UP = 4;
+    public static final int MADE_UP = 5;
     /** The made-up Anchors stand this far below any world, where no block is. */
     private static final int BELOW = -4096;
 
@@ -62,19 +62,24 @@ public final class LedgerDebug {
                                         .executes(ctx -> coresGoneClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))));
     }
 
-    /** The made-up Anchors {@code anchor_missed} writes, in the world of {@code level}: A and C ran out, B and D ran low (12% and 30%). */
+    /**
+     * The made-up Anchors {@code anchor_missed} writes, in the world of {@code level}: A and C ran out, B and D ran low (12% and 30%), and
+     * E's hold was losing to a black hole's pull (at 18%).
+     */
     public static List<AnchorMissed.Line> madeUp(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level) {
         List<AnchorMissed.Line> lines = new ArrayList<>();
-        for (int i = 0; i < MADE_UP; i++) {
+        for (int i = 0; i < MADE_UP - 1; i++) {
             boolean ranOut = i % 2 == 0;
             lines.add(new AnchorMissed.Line(GlobalPos.of(level, new BlockPos(0, BELOW, i)), "Debug Anchor " + (char) ('A' + i), ranOut, ranOut ? 0 : i == 1 ? 12 : 30));
         }
+        lines.add(new AnchorMissed.Line(GlobalPos.of(level, new BlockPos(0, BELOW, MADE_UP - 1)), "Debug Anchor " + (char) ('A' + MADE_UP - 1), false, 18, true));
         return lines;
     }
 
     /** One Anchor line in plain words: its station, and what happened to it. */
     public static String describe(AnchorMissed.Line line) {
-        return line.station() + (line.ranOut() ? ": ran out" : ": ran low, at " + line.percent() + "%");
+        return line.station() + (line.ranOut() ? ": ran out" : line.losing() ? ": losing to a black hole's pull, at " + line.percent() + "%"
+                : ": ran low, at " + line.percent() + "%");
     }
 
     /** One place in plain words: its world, and its block. */
