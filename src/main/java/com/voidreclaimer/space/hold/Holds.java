@@ -481,20 +481,75 @@ public final class Holds {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
         List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP));
-        boolean big = boxes.size() > 1;
+        Lift found = lift(boxes, blocks, up, boxes.size() > 1);
+        if (found.clear() && found.lift() + found.gap() > 0.0) {
+            Vec3 at = entity.position().add(up.scale(found.lift() + found.gap()));
+            entity.setPos(at.x, at.y, at.z);
+        }
+    }
+
+    /** How far a let-go lifts a body along its frame's up ({@link #lift}): to clear the ship's blocks, the gap on top, and whether it cleared them. */
+    public record Lift(double lift, double gap, boolean clear) {}
+
+    /**
+     * The lift {@link #liftClear} gives {@code boxes} among {@code blocks}, along {@code up}, a step at a time up to {@link #MOST_LIFT}, and
+     * the real gap on top where there is room: given after a lift, and to a big body ({@code big}) even with none. Not clear within
+     * {@link #MOST_LIFT}: none at all, as before.
+     */
+    static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big) {
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
             if (!meets(moved(boxes, up.scale(lift)), blocks)) {
-                if (lift > 0.0 || big) {
-                    // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
-                    double gap = meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? 0.0 : LIFT_GAP;
-                    if (lift + gap > 0.0) {
-                        Vec3 at = entity.position().add(up.scale(lift + gap));
-                        entity.setPos(at.x, at.y, at.z);
-                    }
-                }
-                return;
+                // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
+                double gap = (lift > 0.0 || big) && !meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? LIFT_GAP : 0.0;
+                return new Lift(lift, gap, true);
             }
         }
+        return new Lift(0.0, 0.0, false);
+    }
+
+    /** The lift letting {@code entity} go now would give it, by every box it will have ({@link #letGoBoxes}); null when not held. Read only. */
+    @Nullable
+    public static Lift letGo(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
+        List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
+        return lift(boxes, shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP)), up, boxes.size() > 1);
+    }
+
+    /**
+     * For {@code debug held letgo}, read only: what letting {@code entity} go now would do. The lift its real box alone would ask for, its
+     * own boxes alone (a parked big body's), and both, which is what a let-go goes by, each with the gap it would get; moves nothing.
+     */
+    public static List<String> letGoLines(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        String name = entity.getName().getString();
+        if (pose == null) {
+            return List.of(name + ": not held, or its frame is not loaded: a let-go lifts nothing");
+        }
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
+        List<com.voidreclaimer.body.BodyBoxes.Box> all = letGoBoxes(entity, hold);
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, all, up.scale(MOST_LIFT + LIFT_GAP));
+        boolean big = all.size() > 1;
+        List<String> lines = new ArrayList<>();
+        lines.add(String.format(java.util.Locale.ROOT, "%s, let go now: up (%.3f, %.3f, %.3f), its real box %.2f by %.2f%s, %d of the ship's blocks near",
+                name, up.x, up.y, up.z, entity.getBbWidth(), entity.getBbHeight(), big ? " and " + (all.size() - 1) + " boxes of its own" : "", blocks.size()));
+        lines.add(liftLine("its real box", lift(all.subList(all.size() - 1, all.size()), blocks, up, false)));
+        if (big) {
+            lines.add(liftLine("its own boxes", lift(all.subList(0, all.size() - 1), blocks, up, true)));
+            lines.add(liftLine("both, as a let-go goes", lift(all, blocks, up, true)));
+        }
+        return lines;
+    }
+
+    private static String liftLine(String which, Lift lift) {
+        return lift.clear()
+                ? String.format(java.util.Locale.ROOT, "  %s: lift %.3f, gap %.3f, so %.3f along up", which, lift.lift(), lift.gap(), lift.lift() + lift.gap())
+                : String.format(java.util.Locale.ROOT, "  %s: not clear within %.2f, so not lifted", which, MOST_LIFT);
     }
 
     /**
