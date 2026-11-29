@@ -344,6 +344,59 @@ public final class MagClampGameTests {
     }
 
     /**
+     * The same pair the other way round: a clamp facing a ship whose own clamp holds this clamp's ship is not pulling it either
+     * ({@code heldAboard} asked of the other ship too). Measured 2026-11-29 before the rule: the clamp pulled against the other ship's
+     * lock and paid 200 FE in its first 20 ticks, and would have gone on paying until the stall rule stopped it 100 ticks in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_clamp")
+    public static void aClampLeavesAShipWhoseOwnClampHoldsItsShipAlone(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(40, 0, 60);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            // This ship: a bar of three along z with a clamp facing east at one end and an iron block at the other.
+            for (int z = 0; z <= 2; z++) {
+                space.setBlock(pos.offset(0, 0, z), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            space.setBlock(pos.offset(1, 0, 2), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(pos.offset(1, 0, 0), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST), 2);
+            ServerSubLevel ship = assemble(space, pos);
+            helper.assertTrue(ship != null, "this clamp's ship was not made");
+            MagClampBlockEntity mine = clampOf(space, ship);
+            // The other ship: a bar one empty cell past this clamp's face, with its own clamp facing west against the iron block.
+            for (int z = 0; z <= 2; z++) {
+                space.setBlock(pos.offset(3, 0, z), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            space.setBlock(pos.offset(2, 0, 2), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.WEST), 2);
+            ServerSubLevel other = assemble(space, pos.offset(3, 0, 0));
+            helper.assertTrue(other != null && other != ship, "the other ship was not made");
+            MagClampBlockEntity theirs = clampOf(space, other);
+            helper.assertTrue(mine != null && theirs != null, "a clamp is missing: this ship's " + mine + ", the other's " + theirs);
+            theirs.setComputerOn(true);
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(theirs.isLocked() && theirs.jointHolds() && ship.getUniqueId().equals(theirs.held()),
+                        "the other ship's clamp should hold this ship: " + theirs.status());
+                int full = mine.energyCapacity();
+                mine.energy().receiveEnergy(full, false);
+                mine.setComputerOn(true);
+                helper.runAfterDelay(20, () -> {
+                    String said = mine.status() + ", pulling " + mine.isPulling() + ", energy " + mine.storedEnergy() + " of " + full;
+                    helper.assertTrue(mine.status() == Status.NOTHING_THERE && !mine.isPulling() && !mine.isLocked(),
+                            "this clamp did not leave alone a ship that holds its own: " + said);
+                    helper.assertTrue(mine.storedEnergy() == full, "this clamp paid for a pull on a ship that holds its own: " + said);
+                    helper.assertTrue(theirs.isLocked() && theirs.jointHolds(), "the other ship's clamp let go: " + theirs.status());
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A clamp pulling a ship that rock between them holds still stalls once the ships have come no nearer in twenty looks, and pays no
      * more after it. The pull's own push reads as a closing speed of about 0.025 blocks a second against the rock, over the old speed
      * limit of 0.01, so a clamp that read the speed paid about 10 FE a tick for as long as it was on (measured 2026-11-23); it reads the
