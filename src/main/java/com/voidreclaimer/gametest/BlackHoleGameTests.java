@@ -184,6 +184,7 @@ public final class BlackHoleGameTests {
                     String at = lines.stream().filter(line -> line.startsWith("vr_test_orbit_still:")).findFirst().orElse(null);
                     String round = lines.stream().filter(line -> line.startsWith("vr_test_orbit_circle:")).findFirst().orElse(null);
                     helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("Black hole " + hole.kindId() + " at ")), "no black hole line:\n" + all);
+                    helper.assertTrue(lines.get(lines.size() - 1).startsWith("Wakes away from their rows since this level loaded: "), "no line for wakes away from their rows:\n" + all);
                     helper.assertTrue(at != null && at.contains("not in orbit: dips into the inner band") && at.contains("(5.0") && at.contains("working band"),
                             "the deck at rest:\n" + all);
                     helper.assertTrue(round != null && round.contains("; in orbit, margin ") && round.contains("working band") && !round.contains("leaves the reach"),

@@ -95,6 +95,11 @@ public final class ShipResume {
         ShipSpeeds.Speeds speeds = back.get();
         Vector3d at = ship.logicalPose().position();
         if (!ShipSpeeds.samePlace(speeds, at.x, at.y, at.z)) {
+            // It keeps Sable's 90%: counted for debug orbit, and said once in the log, so a station that sinks can be traced.
+            double off = ShipSpeeds.distance(speeds, at.x, at.y, at.z);
+            of(level).missed(ship.getUniqueId(), off);
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Ship {} woke {} blocks from where its speeds were taken, so it keeps the speed Sable woke it with",
+                    ship.getUniqueId(), String.format(java.util.Locale.ROOT, "%.2f", off));
             return;
         }
         Vec3 wantLinear = new Vec3(speeds.vx(), speeds.vy(), speeds.vz());
@@ -127,6 +132,16 @@ public final class ShipResume {
     /** The speeds remembered for {@code ship} in {@code level}, which it would come back with, for a readout ({@code debug orbit}). */
     public static java.util.Optional<ShipSpeeds.Speeds> remembered(ServerLevel level, UUID ship) {
         return of(level).remembered(ship);
+    }
+
+    /** How many ships have woken away from their rows in {@code level} since it was loaded, keeping Sable's 90% ({@link ShipSpeeds#missed}). */
+    public static int wakesAway(ServerLevel level) {
+        return of(level).misses();
+    }
+
+    /** The last ships to wake away from their rows in {@code level}, the latest first. */
+    public static java.util.List<ShipSpeeds.Miss> lastWakesAway(ServerLevel level) {
+        return of(level).recentMisses();
     }
 
     /** How many ships the level remembers speeds for, loaded or not. */

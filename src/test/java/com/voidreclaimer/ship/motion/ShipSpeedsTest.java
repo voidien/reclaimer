@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -113,6 +114,33 @@ class ShipSpeedsTest {
         assertTrue(speeds.arrived(ship).isEmpty(), "a removed ship was given speeds back");
         assertTrue(speeds.arrived(other).isPresent(), "forgetting one ship dropped another");
         assertEquals(1, ShipSpeeds.load(speeds.save()).size(), "a removed ship's speeds were saved");
+    }
+
+    @Test
+    void wakesAwayAreCountedAndTheLastFewKept() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        assertEquals(0, speeds.misses());
+        assertTrue(speeds.recentMisses().isEmpty());
+        UUID first = new UUID(7, 1);
+        speeds.missed(first, 2.0);
+        assertEquals(1, speeds.misses(), "a wake away was not counted once");
+        assertEquals(List.of(new ShipSpeeds.Miss(first, 2.0)), speeds.recentMisses());
+        for (int i = 2; i <= ShipSpeeds.RECENT_MISSES + 1; i++) {
+            speeds.missed(new UUID(7, i), i);
+        }
+        assertEquals(ShipSpeeds.RECENT_MISSES + 1, speeds.misses());
+        assertEquals(ShipSpeeds.RECENT_MISSES, speeds.recentMisses().size(), "more than the last few were kept");
+        assertEquals(new UUID(7, ShipSpeeds.RECENT_MISSES + 1), speeds.recentMisses().get(0).ship(), "the latest is not first");
+        assertFalse(speeds.recentMisses().stream().anyMatch(miss -> miss.ship().equals(first)), "the oldest was kept past the last few");
+        // One that misses again moves to the front, and is kept once.
+        UUID again = new UUID(7, 3);
+        speeds.missed(again, 9.0);
+        assertEquals(new ShipSpeeds.Miss(again, 9.0), speeds.recentMisses().get(0));
+        assertEquals(1, speeds.recentMisses().stream().filter(miss -> miss.ship().equals(again)).count(), "a ship that missed twice is listed twice");
+        assertEquals(ShipSpeeds.RECENT_MISSES + 2, speeds.misses());
+        // Never saved.
+        assertEquals(0, ShipSpeeds.load(speeds.save()).misses(), "the count was saved");
+        assertEquals(2.0, ShipSpeeds.distance(ORBIT, 100, 202, 300), 1e-9);
     }
 
     @Test

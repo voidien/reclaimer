@@ -33,7 +33,26 @@ public final class OrbitReadout {
     public static List<String> lines(ServerLevel level, Vec3 from) {
         List<String> lines = lines(level);
         lines.addAll(real(level, from));
+        lines.add(wakesAway(level));
         return lines;
+    }
+
+    /**
+     * How many ships woke away from their rows since the level was loaded, so kept Sable's 90% ({@code ShipResume}), and the last few,
+     * each with how far it woke from where its speeds were taken.
+     */
+    public static String wakesAway(ServerLevel level) {
+        int count = ShipResume.wakesAway(level);
+        if (count == 0) {
+            return "Wakes away from their rows since this level loaded: none";
+        }
+        List<String> last = new ArrayList<>();
+        for (var miss : ShipResume.lastWakesAway(level)) {
+            var ship = SubLevelContainer.getContainer(level).getSubLevel(miss.ship());
+            String name = ship != null && ship.getName() != null ? ship.getName() : miss.ship().toString().substring(0, 8);
+            last.add(String.format(Locale.ROOT, "%s %.2f blocks off", name, miss.distance()));
+        }
+        return String.format(Locale.ROOT, "Wakes away from their rows since this level loaded: %d, each keeping Sable's 90%%; the last: %s", count, String.join(", ", last));
     }
 
     /** The real black hole nearest {@code from} and every loaded vessel in its reach, nearest first. */
