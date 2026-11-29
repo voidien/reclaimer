@@ -101,6 +101,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, Optional.empty(), 0L);
         }
 
+        /** This link with the main body's tag {@code value}, the rest as it is. */
+        public Link withHome(CompoundTag value) {
+            return new Link(shell, epoch, value, from, seat, since, shielded, seatEnd, drone, aboard);
+        }
+
         public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat) {
             this(shell, epoch, home, from, seat, 0L);
         }
@@ -189,6 +194,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
 
         public Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made) {
             this(shell, epoch, body, at, saved, made, Optional.empty());
+        }
+
+        /** This outbox with the shell's body tag {@code value}, the rest as it is. */
+        public Outbox withBody(CompoundTag value) {
+            return new Outbox(shell, epoch, value, at, saved, made, drone);
         }
 
         static final Codec<Outbox> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -395,6 +405,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         List<Dock> all = new ArrayList<>(docks);
         all.add(value);
         return new LinkState(link, outboxes, shells, all);
+    }
+
+    /** With {@code value} as the outboxes, in that order, the rest as it is. */
+    public LinkState withOutboxes(List<Outbox> value) {
+        return new LinkState(link, List.copyOf(value), shells, docks);
     }
 
     /** With {@code value} as the docks, outermost first, the rest as it is. */
