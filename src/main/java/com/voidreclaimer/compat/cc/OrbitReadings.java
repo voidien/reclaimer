@@ -20,12 +20,15 @@ public final class OrbitReadings {
      * {@code kind}, {@code edge} and {@code reach}, as {@code getBlackHoles()} gives them, and the orbit's {@code distance} (from the
      * middle, here to the vessel), {@code speed}, {@code radialSpeed}, {@code circularSpeed}, {@code escapeSpeed}, {@code bound},
      * {@code eccentricity} and {@code periapsis}. An orbit that is not bound has no {@code semiMajorAxis}, {@code apoapsis} or
-     * {@code period}: they are infinite, which Lua is better off told as nothing. Then Phase 5's reading of it ({@link OrbitRules}): the
+     * {@code period}: they are infinite, which Lua is better off told as nothing. Since black holes Phase 5 (n1129d-bh5-reach) {@code bound}
+     * also asks that the farthest pass lie within the reach, and {@code escapeSpeed} is the speed that, straight out, just reaches it; an
+     * orbit that would come round were the pull everywhere but goes past the reach is not bound and keeps those three, so a script sees how
+     * far past. Then Phase 5's reading of it ({@link OrbitRules}): the
      * {@code band} the vessel is in ({@code "inside"}, {@code "inner"}, {@code "working"}, {@code "outer"} or {@code "beyond"}), the
      * black hole's {@code innerBand} and {@code workingBand}, how far the closest pass lies outside the inner band ({@code periapsisMargin},
      * under 0 inside it) and whether the orbit {@code staysInReach} (bound, its farthest pass within the reach); the three distances in
-     * blocks and again in edge radii ({@code innerBandR}, {@code workingBandR}, {@code periapsisMarginR}). {@code bound} keeps its
-     * meaning: slower than escape speed, wherever the farthest pass lies.
+     * blocks and again in edge radii ({@code innerBandR}, {@code workingBandR}, {@code periapsisMarginR}). {@code staysInReach} and
+     * {@code bound} say the same since the reach counts in both.
      */
     public static Map<String, Object> row(String kind, Vec3 centre, double edge, double reach, double innerBand, double workingBand,
             OrbitMath.Elements orbit) {
@@ -40,8 +43,11 @@ public final class OrbitReadings {
         out.put("speed", orbit.speed());
         out.put("radialSpeed", orbit.radialSpeed());
         out.put("circularSpeed", orbit.circularSpeed());
-        out.put("escapeSpeed", orbit.escapeSpeed());
-        out.put("bound", orbit.bound());
+        // The reach cuts both off (the owner's answer n1129d-bh5-reach): nothing pulls past it. The pull's strength is the circle's speed
+        // squared times the distance (v^2 = GM / r).
+        double gm = orbit.circularSpeed() * orbit.circularSpeed() * orbit.distance();
+        out.put("escapeSpeed", OrbitMath.escapeSpeed(gm, orbit.distance(), reach));
+        out.put("bound", OrbitMath.boundWithin(orbit, reach));
         out.put("eccentricity", orbit.eccentricity());
         out.put("periapsis", orbit.periapsis());
         if (orbit.bound()) {

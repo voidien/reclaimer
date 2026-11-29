@@ -213,4 +213,31 @@ class OrbitMathTest {
         assertEquals(Double.POSITIVE_INFINITY, still.period());
         assertFalse(Double.isNaN(still.semiMajorAxis()) || Double.isNaN(still.eccentricity()) || Double.isNaN(still.periapsis()));
     }
+
+    /** The reach cuts the pull off (n1129d-bh5-reach): round an edge of 24, a reach of 480. */
+    @Test
+    void theEscapeSpeedCountsTheReachAndIsNoughtAtItsRim() {
+        double edge = 24, gm = OrbitMath.strength(edge), reach = 20 * edge;
+        assertEquals(0.0, OrbitMath.escapeSpeed(gm, reach, reach), "at the reach nothing pulls: no speed is needed to leave");
+        assertEquals(0.0, OrbitMath.escapeSpeed(gm, reach + 10, reach));
+        assertEquals(0.0, OrbitMath.escapeSpeed(gm, 0, reach), "at the middle there is no orbit");
+        double r = 3 * edge;
+        assertEquals(Math.sqrt(2 * gm * (1 / r - 1 / reach)), OrbitMath.escapeSpeed(gm, r, reach), 1e-12);
+        assertTrue(OrbitMath.escapeSpeed(gm, r, reach) < OrbitMath.circularSpeed(gm, r) * Math.sqrt(2), "less than with the pull everywhere");
+    }
+
+    @Test
+    void anOrbitIsBoundWithinTheReachOnlyWhenItsFarthestPassIsInsideIt() {
+        double edge = 24, gm = OrbitMath.strength(edge), reach = 20 * edge;
+        // At its closest pass, 3 r out, of an ellipse out to 25 r: bound were the pull everywhere, but past the reach.
+        double rp = 3 * edge, ra = 25 * edge;
+        OrbitMath.Elements far = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(rp, 0, 0), new Vec3(0, 0, Math.sqrt(gm * (2 / rp - 2 / (rp + ra)))));
+        assertTrue(far.bound(), "slower than escape speed with the pull everywhere");
+        assertFalse(OrbitMath.boundWithin(far, reach), "its farthest pass, 25 r, is past the reach of 20 r");
+        // A circle at 0.8 of the reach goes faster than the straight-out escape speed there, and never leaves: the farthest pass decides.
+        double d = 0.8 * reach;
+        OrbitMath.Elements circle = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(d, 0, 0), new Vec3(0, 0, OrbitMath.circularSpeed(gm, d)));
+        assertTrue(OrbitMath.boundWithin(circle, reach), "a circle inside the reach stays");
+        assertTrue(circle.speed() > OrbitMath.escapeSpeed(gm, d, reach), "sideways, faster than the speed that would reach the rim going straight out");
+    }
 }
