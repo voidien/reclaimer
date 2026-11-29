@@ -179,6 +179,13 @@ public final class ModCommands {
     }
 
     /** The effects no mod can read that the player's bodies keep as saved (debug/UnreadEffectsReadout). Returns how many lines. */
+    /** The ids in the loaded data that name nothing, the start-up check run again now (debug/DatapackReadout). Returns how many. */
+    private static int datapack(CommandSourceStack source) {
+        java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(source.getServer());
+        com.voidreclaimer.debug.DatapackReadout.lines(problems).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return problems.size();
+    }
+
     private static int unreadEffects(CommandSourceStack source, ServerPlayer player) {
         java.util.List<String> lines = com.voidreclaimer.debug.UnreadEffectsReadout.lines(player);
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1376,6 +1383,8 @@ public final class ModCommands {
                                                 .executes(ctx -> com.voidreclaimer.debug.BlocksReadout.command(ctx.getSource(),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "from"),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "to"))))))
+                        .then(Commands.literal("datapack")
+                                .executes(ctx -> datapack(ctx.getSource())))
                         .then(Commands.literal("unreadable")
                                 .then(Commands.literal("hand")
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
