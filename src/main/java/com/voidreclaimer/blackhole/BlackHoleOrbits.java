@@ -51,6 +51,8 @@ public final class BlackHoleOrbits {
         final OrbitWatch watch;
         VesselStanding last;
         long seenAt;
+        /** Its body could not be read at the last look: the next one takes it as just arrived. */
+        boolean unread;
 
         Watched(long hole, OrbitWatch watch) {
             this.hole = hole;
@@ -88,7 +90,8 @@ public final class BlackHoleOrbits {
     static void onServerTick(ServerTickEvent.Post event) {
         long tick = event.getServer().getTickCount();
         ServerLevel space = event.getServer().getLevel(ModDimensions.DEEP_SPACE);
-        // While the tick is frozen (/tick freeze) nothing moves, so nothing is judged: the first tick after counts as an arrival.
+        // While the tick is frozen (/tick freeze) nothing moves, so nothing is judged: the first tick after counts as an arrival, so a tick
+        // stepped from a freeze (/tick step) is one too, and nothing is judged while stepping.
         if (space == null || !space.tickRateManager().runsNormally()) {
             return;
         }
@@ -102,15 +105,20 @@ public final class BlackHoleOrbits {
     static void present(ServerLevel level, long tick) {
         Map<UUID, long[]> present = PRESENT.computeIfAbsent(level, l -> new HashMap<>());
         if (!Config.BLACK_HOLES.get()) {
+            // Switched off: no standing is said from this tick, not only from the next look.
             present.clear();
+            WATCHED.remove(level);
             return;
         }
         for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
             if (!(sub instanceof ServerSubLevel ship) || ship.isRemoved()) {
                 continue;
             }
-            long[] seen = present.computeIfAbsent(ship.getUniqueId(), id -> new long[] {tick, tick});
-            if (seen[0] != tick - 1 && seen[0] != tick) {
+            long[] seen = present.get(ship.getUniqueId());
+            if (seen == null) {
+                seen = new long[] {tick, tick};
+                present.put(ship.getUniqueId(), seen);
+            } else if (seen[0] != tick - 1 && seen[0] != tick) {
                 seen[1] = tick;
             }
             seen[0] = tick;
@@ -141,15 +149,20 @@ public final class BlackHoleOrbits {
                 watched.remove(ship.getUniqueId());
                 continue;
             }
+            Watched one = watched.get(ship.getUniqueId());
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
             if (handle == null || !handle.isValid()) {
-                // No body to read (Sable is still setting it up, or letting it go): not seen, so forgotten below, and an arrival when it is back.
+                // No body to read (Sable is still setting it up, or letting it go): its standing is kept, nothing is judged, and the next
+                // look takes it as just arrived.
+                if (one != null) {
+                    one.seenAt = tick;
+                    one.unread = true;
+                }
                 continue;
             }
-            Watched one = watched.get(ship.getUniqueId());
             long[] seen = present.get(ship.getUniqueId());
             boolean arrived = one == null || one.hole != hole.spot().key() || one.seenAt != tick - EVERY_TICKS
-                    || seen == null || seen[1] > one.seenAt;
+                    || seen == null || seen[1] > one.seenAt || one.unread;
             if (one == null || one.hole != hole.spot().key()) {
                 one = new Watched(hole.spot().key(), new OrbitWatch(enter, leave));
                 watched.put(ship.getUniqueId(), one);
@@ -163,6 +176,7 @@ public final class BlackHoleOrbits {
             OrbitWatch.Sample sample = new OrbitWatch.Sample(verdict.orbits() && !verdict.leavesReach(), orbit.periapsis() < hole.edge(), held, arrived);
             OrbitWatch.Change change = one.watch.feed(sample);
             one.seenAt = tick;
+            one.unread = false;
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
                 one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge());
