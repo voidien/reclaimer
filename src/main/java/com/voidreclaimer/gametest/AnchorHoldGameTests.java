@@ -174,9 +174,101 @@ public final class AnchorHoldGameTests {
                         helper.assertTrue(knocked > 0.05, "the hit did not move the station, so this proves nothing: " + facts);
                         helper.assertTrue(off < 0.02 && turned < 0.5, "the station was not put back where it is held: " + facts);
                         helper.assertTrue(still == 0.0, "the station was not left still at its place: " + facts);
-                        helper.assertTrue(spent > 0, "putting it back was not paid for: " + facts);
+                        // The stop of the hit alone, and the upkeep of those ticks: the way back is paid on top, as the next steps' stops.
+                        helper.assertTrue(spent > stopCost(deck, 4.0), "the hit's stop was not paid for: " + facts);
                         helper.succeed();
                     });
+                });
+            });
+        });
+    }
+
+    /**
+     * A held station moved on purpose, far off its place in one go (a jump, a teleport), is held where it is now, not dragged back (the
+     * reviewer of {@code anchor-put-back}, 2026-11-29: a jumped station was sent back toward where it jumped from).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_moved")
+    public static void aStationMovedOnPurposeIsHeldWhereItIsNow(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(619_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                Vector3d to = new Vector3d(deck.ship().logicalPose().position()).add(0.0, 0.0, 30.0);
+                RigidBodyHandle.of(deck.ship()).teleport(to, new Quaterniond(deck.ship().logicalPose().orientation()));
+                helper.runAfterDelay(2, () -> {
+                    Vec3 there = deck.world(deck.top());
+                    helper.runAfterDelay(40, () -> {
+                        double off = deck.world(deck.top()).distanceTo(there);
+                        String facts = String.format(Locale.ROOT, "40 ticks after the teleport it is %.5f from where it landed, speed %.6f", off, speed(deck));
+                        VoidReclaimer.LOGGER.info("ANCHOR moved on purpose: {}", facts);
+                        double still = speed(deck) + turning(deck);
+                        deck.remove(space);
+                        helper.assertTrue(off < 0.02 && still == 0.0, "a station moved on purpose was dragged back: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A station let go while it is being put back is left still, not drifting on at the way back's speed, which no stop would pay for
+     * (the reviewer of {@code anchor-put-back}, 2026-11-29).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_let_go")
+    public static void aStationLetGoMidPutBackIsLeftStill(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(620_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                push(deck, 4.0, 0.0);
+                helper.runAfterDelay(3, () -> {
+                    anchor.setHoldSwitch(false);
+                    helper.runAfterDelay(2, () -> {
+                        Vec3 from = deck.world(deck.top());
+                        helper.runAfterDelay(20, () -> {
+                            double drifted = deck.world(deck.top()).distanceTo(from);
+                            String facts = String.format(Locale.ROOT, "let go mid put-back: drifted %.5f in 20 ticks, speed %.6f", drifted, speed(deck));
+                            VoidReclaimer.LOGGER.info("ANCHOR let go mid put-back: {}", facts);
+                            deck.remove(space);
+                            helper.assertTrue(drifted < 0.01, "a station let go mid put-back drifted on: " + facts);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A block built on a held station moves its centre of mass, not the station: the place is its pose when first held, so no block of it
+     * slides (the reviewer of {@code anchor-put-back}, 2026-11-29: a docked ship or a block placed slid the whole station).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_built")
+    public static void aBlockBuiltOnAHeldStationDoesNotSlideIt(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(621_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                Vec3 before = deck.world(deck.top());
+                Vec3 corner = deck.local(2.0, 0.5, 2.0);
+                for (int up = 0; up < 4; up++) {
+                    space.setBlock(BlockPos.containing(corner.x, corner.y + up, corner.z), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                double[] at40 = new double[2];
+                helper.runAfterDelay(1, () -> at40[0] = deck.world(deck.top()).distanceTo(before));
+                helper.runAfterDelay(40, () -> at40[1] = deck.world(deck.top()).distanceTo(before));
+                helper.runAfterDelay(80, () -> {
+                    double slid = deck.world(deck.top()).distanceTo(before);
+                    String facts = String.format(Locale.ROOT, "four blocks built on a corner: the station was %.5f off a tick after, %.5f at 40 ticks, %.5f at 80, speed %.6f, mass %.1f",
+                            at40[0], at40[1], slid, speed(deck), deck.ship().getMassTracker().getMass());
+                    VoidReclaimer.LOGGER.info("ANCHOR built on: {}", facts);
+                    double still = speed(deck) + turning(deck);
+                    deck.remove(space);
+                    // Sable's own sum of the new mass leaves it about two hundredths off, within AnchorHold.AT_PLACE (0.03), and the Anchor leaves that be;
+                    // a place kept by the centre of mass slid it by the shift of that centre, about four tenths here.
+                    helper.assertTrue(slid < 0.035 && still == 0.0, "a block built on a held station slid it: " + facts);
+                    helper.succeed();
                 });
             });
         });
