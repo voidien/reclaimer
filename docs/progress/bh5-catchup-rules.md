@@ -15,8 +15,8 @@
   - dust freezing it on the far arc and on a tail, but not past an edge crossing nor with drag off;
   - dust asked exactly 32 times over one lap at most.
   
-  RESULTS_LINE
-- **Fault checks (`tools/fault.py`):** FAULTS_LINE
+  `ShipCatchUpRulesTest` 5 of 5, `ExtensionPointsListedTest` 5 of 5.
+- **Fault checks (`tools/fault.py`):** 4 of 4 caught, each by a readable failure: the Anchor's flag inverted (a held station went, every other stayed as held); dust looked for past the fate (the dust after a crossing froze it); the seconds left in ticks (600 for 30); the cap read as no catch-up (ten days away gave none).
 
 ## Decisions pending (for the owner)
 - None: every rule here is one of the owner's answers. The LAN guests' ledger (n1129k-wake-lan-guests, "Build the ledger now") is its own saved-data PR, next.
