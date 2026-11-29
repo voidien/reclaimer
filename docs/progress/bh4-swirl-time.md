@@ -1,0 +1,12 @@
+## The black hole disk's swirl no longer freezes in an old world (black holes Phase 4, 2026-11-28)
+- **What changed:** the look's accretion disk (`/vrphoto blackhole here`, the test black hole of `debug attractor`) swirls by the world's game time.
+  - **Before:** it used `Mth.sin` in floats. That table's index stops at the largest int once the phase passes about 206,000, so after about six hours of world time the inner streaks froze, and the outer ones soon after. A float time also stepped as the world aged.
+  - **Now:** the swirl is worked out in double precision with `Math.sin`, from a double time. Found by the Phase 4 plan's survey of the spike.
+- **Where:**
+  - `client/render/BlackHoleShape` (new, pure: `seconds`, `swirl`), the home of the look's pure shape as Phase 4 goes on;
+  - `client/render/BlackHoleLook`.
+- **Tests:** `BlackHoleShapeTest` checks three things:
+  - the swirl moves at a place over a second, in a new world and after 1, 7, 100 and 10,000 hours;
+  - it stays between 0.44 and 1;
+  - the seconds keep a tick's fraction in an old world.
+- Not seen in a client yet: the look in a world over six hours old, for the stretch's client batch. No text a player reads changed.
