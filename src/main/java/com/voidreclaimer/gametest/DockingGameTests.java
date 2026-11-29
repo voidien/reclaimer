@@ -216,6 +216,9 @@ public final class DockingGameTests {
             helper.assertTrue(holds(back, Items.GOLD_INGOT) == 3 && player.getInventory().countItem(Items.GOLD_INGOT) == 0, "the row the Drone lacks did not stay in the Mech");
             // Put back 40 blocks from its anchor, past the leash: unclipped, keeping the anchor and the cooldown (the reviewer's finding).
             helper.assertTrue(back.getData(ModAttachments.TETHER).equals(frameTether.withClipped(false)), "the Mech did not take back its tether, unclipped: " + back.getData(ModAttachments.TETHER));
+            // Within its leash, in its level, a frame comes back clipped still.
+            TetherData near = TetherData.NONE.withClip(GlobalPos.of(level.dimension(), BlockPos.containing(player.position()).offset(5, 0, 0)));
+            helper.assertTrue(Docks.leftClipped(near, player).equals(near), "a frame put back 5 blocks from its anchor came back unclipped: " + Docks.leftClipped(near, player));
             helper.assertTrue(back.effects().equals(frameEffects), "the Mech did not take back its effects as they were: " + back.effects());
             helper.assertTrue(player.getData(ModAttachments.TETHER).equals(droneTether) && player.hasEffect(MobEffects.NIGHT_VISION)
                     && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "the Drone did not keep its own tether and effects: " + player.getData(ModAttachments.TETHER) + ", " + player.getActiveEffects());

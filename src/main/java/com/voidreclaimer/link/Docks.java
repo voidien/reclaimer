@@ -299,9 +299,9 @@ public final class Docks {
      * The frame's tether as it is put back where the two stand: clipped still only within its leash of the anchor, in the anchor's level.
      * Nothing held it on the way there, and a leash met from beyond its length stops the frame leaving and pulls it back across the
      * distance. It keeps the anchor to recall to, and the recall's cooldown. An anchor built into a ship is far off in the ship's plot,
-     * so a frame clipped to one comes back unclipped.
+     * so a frame clipped to one comes back unclipped. Public for its GameTest.
      */
-    static TetherData leftClipped(TetherData tether, ServerPlayer player) {
+    public static TetherData leftClipped(TetherData tether, ServerPlayer player) {
         if (!tether.clipped() || tether.anchor().isEmpty()) {
             return tether;
         }
