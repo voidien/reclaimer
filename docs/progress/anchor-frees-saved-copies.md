@@ -10,7 +10,6 @@
 
 ## Ideas for the owner
 - **n1129c-linkstate-init-cycle:** a test that touches `LinkState.Place` before `LinkState` gets an `ExceptionInInitializerError`, since `Place.CODEC` uses `LinkState.DIMENSION` while `LinkState`'s own statics build a `Place`. `Place.CODEC` could use `Level.RESOURCE_KEY_CODEC` directly, and the cycle goes. Small, and it saves the next test writer a puzzle.
-- **n1129c-tether-who-would-free:** a "would free" column in `debug tether who`, marking each line `ClipsFreed` would free if the anchor broke now, so a check of a broken anchor needs no break.
 - **n1129c-left-clipped-on-wear:** `Docks.leftClipped`'s rule (a docked frame's tether left clipped at the undock) is not applied in `BodySnapshot.applyTo` when a saved copy is worn again: should a body worn again from a saved copy keep a clip it left with? A gameplay rule, so yours.
 
 ## Decisions pending (for the owner)
