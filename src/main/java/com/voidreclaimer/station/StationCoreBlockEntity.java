@@ -208,6 +208,10 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         if (custom != null) {
             stationName = custom.getString().strip();
         }
+        // Set down from the item of a broken core, it keeps again what that core could not read (L134).
+        var carried = input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
+        keptPlain = SavedStacks.takeUnread(carried, SavedStacks.ITEMS, keptPlain);
+        keptMore = SavedStacks.takeUnread(carried, MORE_ITEMS, keptMore);
     }
 
     /** Breaking the core keeps the station's name on the item. */
@@ -223,6 +227,10 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         if (!stationName.isBlank()) {
             components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(stationName));
         }
+        // What it kept and can't read goes with its item, whole (L134); what can be read drops as its slots do.
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
+        SavedStacks.carryUnread(components, java.util.Map.of(SavedStacks.ITEMS, SavedStacks.unreadable(keptPlain, entry -> entry, registries),
+                MORE_ITEMS, SavedStacks.unreadable(keptMore, entry -> entry.getCompound("item"), registries)));
     }
 
     @Override
@@ -238,12 +246,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         keptMore = java.util.List.of();
     }
 
-    /** As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest is lost with it, and logged. */
+    /**
+     * As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest stays until the block's item takes
+     * it ({@link #collectImplicitComponents}, L134), and is logged.
+     */
     void dropKept(net.minecraft.world.level.Level level) {
-        SavedStacks.dropKept(level, worldPosition, keptPlain, entry -> entry, "A Station Core");
-        SavedStacks.dropKept(level, worldPosition, keptMore, entry -> entry.getCompound("item"), "A Station Core");
-        keptPlain = java.util.List.of();
-        keptMore = java.util.List.of();
+        keptPlain = SavedStacks.dropKept(level, worldPosition, keptPlain, entry -> entry, "A Station Core");
+        keptMore = SavedStacks.dropKept(level, worldPosition, keptMore, entry -> entry.getCompound("item"), "A Station Core");
     }
 
     /** A copy of the slots a plain container's save can hold. */

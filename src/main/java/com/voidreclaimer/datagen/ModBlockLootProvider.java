@@ -42,7 +42,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RCS_THRUSTER.get());
         dropSelf(ModBlocks.GYROSCOPE.get());
         dropSelf(ModBlocks.HELM.get());
-        dropSelf(ModBlocks.STATION_CORE.get());
+        dropSelfCarryingUnread(ModBlocks.STATION_CORE.get());
         dropSelf(ModBlocks.STATION_ANCHOR.get());
         dropSelf(ModBlocks.DOCKING_CLAMP.get());
         dropSelf(ModBlocks.MAG_CLAMP.get());
@@ -96,7 +96,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_SEAT.get());
         dropSelf(ModBlocks.RELIC_CASING.get());
         dropSelf(ModBlocks.RELIC_ARRAY.get());
-        dropSelf(ModBlocks.RELIC_LOCKER.get());
+        dropSelfCarryingUnread(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
         dropSelf(ModBlocks.VESSEL_SENSOR.get());
@@ -197,6 +197,16 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             pool.when(also);
         }
         return applyExplosionCondition(block, pool);
+    }
+
+    /** Drops itself, carrying what the block kept and could not read (the {@code kept_unread} component, L134). */
+    private void dropSelfCarryingUnread(Block block) {
+        add(block, self -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(self,
+                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(self)
+                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
+                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()))))));
     }
 
     /** {@code block} at stage {@code one} or {@code other}. */

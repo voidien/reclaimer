@@ -9,6 +9,7 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.link.IonShieldable;
 import com.voidreclaimer.railgun.RailgunEnd;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -190,7 +191,7 @@ public class KeptItemsGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenLockerDropsWhatItKeptThatCanBeRead(GameTestHelper helper) {
-        brokenFull(helper, new BlockPos(416_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 18, registries -> {
+        brokenFull(helper, new BlockPos(416_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 18, 1, registries -> {
             ListTag items = sticks(registries, 18);
             items.add(slotted(new ItemStack(Items.DIAMOND).save(registries), 0));
             items.add(slotted(gone("gone_mod:part"), 1));
@@ -203,9 +204,11 @@ public class KeptItemsGameTests {
     /** The same for a Station Core, whose slots past 256 are saved apart: a stack kept there drops too. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBrokenStationCoreDropsWhatItKeptThatCanBeRead(GameTestHelper helper) {
-        brokenFull(helper, new BlockPos(419_000, 80, 0), ModBlocks.STATION_CORE.get().defaultBlockState(), 512, registries -> {
+        brokenFull(helper, new BlockPos(419_000, 80, 0), ModBlocks.STATION_CORE.get().defaultBlockState(), 512, 2, registries -> {
             CompoundTag full = new CompoundTag();
-            full.put("Items", sticks(registries, 256));
+            ListTag plain = sticks(registries, 256);
+            plain.add(slotted(gone("gone_mod:near"), 5));
+            full.put("Items", plain);
             ListTag more = new ListTag();
             for (int slot = 256; slot < 512; slot++) {
                 more.add(moreEntry(slot, new ItemStack(Items.STICK).save(registries)));
@@ -218,10 +221,12 @@ public class KeptItemsGameTests {
     }
 
     /**
-     * A block saved full keeps a stack it had no room for; broken, it drops that one with the rest and loses only what can't be read. Emptied
-     * first, as Sable empties a block it has copied into a ship, it drops nothing it kept: the copy has it.
+     * A block saved full keeps a stack it had no room for; broken, it drops that one with the rest, and its own item carries the {@code unread}
+     * stacks it can't read (L134). Emptied first, as Sable empties a block it has copied into a ship, it drops nothing it kept and its item
+     * carries nothing: the copy has it.
      */
-    private static void brokenFull(GameTestHelper helper, BlockPos pos, BlockState state, int slots, Function<HolderLookup.Provider, CompoundTag> saved) {
+    private static void brokenFull(GameTestHelper helper, BlockPos pos, BlockState state, int slots, int unread,
+                                   Function<HolderLookup.Provider, CompoundTag> saved) {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HolderLookup.Provider registries = level.registryAccess();
@@ -241,6 +246,10 @@ public class KeptItemsGameTests {
                 int diamonds = count(dropped, Items.DIAMOND);
                 helper.assertTrue(emptied ? sticks == 0 && diamonds == 0 : sticks == slots && diamonds == 1,
                         (emptied ? "emptied first, " : "") + "the broken block dropped " + sticks + " sticks and " + diamonds + " diamonds");
+                List<ItemStack> own = dropped.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack -> stack.is(state.getBlock().asItem())).toList();
+                int carried = own.stream().mapToInt(SavedStacks::carriedUnread).sum();
+                helper.assertTrue(own.size() == 1 && carried == (emptied ? 0 : unread),
+                        (emptied ? "emptied first, " : "") + "the broken block's own item (" + own.size() + ") carries " + carried + " of " + unread + " it can't read");
                 dropped.forEach(net.minecraft.world.entity.Entity::discard);
             }
             helper.succeed();
@@ -309,6 +318,107 @@ public class KeptItemsGameTests {
             helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && count(dropped, Items.IRON_INGOT) == 0,
                     "the broken seat dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * L134: a Station Core broken by a player (its contents drop before its loot is rolled) leaves an item that carries the stacks it could
+     * not read, near and far slots both; set down from that item, a core keeps them again; broken by the world (its loot first), its item
+     * carries them again, once each.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStationCoreItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(452_000, 80, 0), ModBlocks.STATION_CORE.get().defaultBlockState(), registries -> {
+            CompoundTag tag = plainSaved(registries);
+            ListTag more = new ListTag();
+            more.add(moreEntry(300, gone("gone_mod:far")));
+            more.add(moreEntry(301, new ItemStack(Items.APPLE).save(registries)));
+            tag.put("more_items", more);
+            return tag;
+        }, List.of("gone_mod:part", "minecraft:iron_pickaxe", "gone_mod:far"));
+    }
+
+    /** The same for a Relic Locker. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRelicLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(453_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), KeptItemsGameTests::plainSaved,
+                List.of("gone_mod:part", "minecraft:iron_pickaxe"));
+    }
+
+    private static void carriedAndSetDown(GameTestHelper helper, BlockPos pos, BlockState state, Function<HolderLookup.Provider, CompoundTag> saved,
+                                          List<String> unread) {
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, state, 3);
+            level.getBlockEntity(pos).loadCustomOnly(saved.apply(registries), registries);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+            player.getInventory().clearContent();
+            helper.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "the player did not break the block");
+            ItemStack item = own(helper, level, pos, state, unread, "broken by a player");
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            TestPlayers.remove(player);
+
+            net.minecraft.world.phys.BlockHitResult at = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                    net.minecraft.core.Direction.UP, pos, false);
+            helper.assertTrue(((net.minecraft.world.item.BlockItem) item.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(level, null,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, item.copy(), at)).consumesAction() && level.getBlockState(pos).is(state.getBlock()), "the item was not set down");
+            CompoundTag kept = level.getBlockEntity(pos).saveCustomOnly(registries);
+            List<String> held = new ArrayList<>(ids(kept.getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+            held.addAll(ids(kept.getList("more_items", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+            helper.assertTrue(held.equals(unread), "set down, the block keeps " + held + ", not " + unread);
+
+            level.destroyBlock(pos, true);
+            own(helper, level, pos, state, unread, "broken again by the world");
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** The broken block's one item, which must carry {@code unread} (by id, once each) and nothing else of what it kept. */
+    private static ItemStack own(GameTestHelper helper, ServerLevel level, BlockPos pos, BlockState state, List<String> unread, String how) {
+        List<ItemStack> own = dropped(level, pos).stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack -> stack.is(state.getBlock().asItem())).toList();
+        helper.assertTrue(own.size() == 1, how + ", the block dropped " + own.size() + " of its own items");
+        var carried = own.get(0).get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
+        CompoundTag tag = carried == null ? new CompoundTag() : carried.copyTag();
+        List<String> ids = new ArrayList<>(ids(tag.getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+        ids.addAll(ids(tag.getList("more_items", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+        helper.assertTrue(ids.equals(unread) && SavedStacks.carriedUnread(own.get(0)) == unread.size(), how + ", its item carries " + tag + ", not " + unread);
+        return own.get(0);
+    }
+
+    /**
+     * L134, the review: a print (the Swarm's refill, a nanite schematic print) places a block without the paying item's components, so an
+     * item that carries what its block could not read is never paid as a plain one: with a plain one also there, the plain one pays;
+     * with only the carrying one, nothing does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPrintNeverPaysWithAnItemThatCarriesWhatItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(454_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ItemStack carrying = new ItemStack(ModBlocks.STATION_CORE.get());
+            CompoundTag part = new CompoundTag();
+            part.putString("id", "gone_mod:part");
+            part.putByte("Slot", (byte) 3);
+            ListTag items = new ListTag();
+            items.add(part);
+            CompoundTag carried = new CompoundTag();
+            carried.put("Items", items);
+            carrying.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+            var needs = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(ModBlocks.STATION_CORE.get().defaultBlockState(), null);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, carrying);
+            player.getInventory().setItem(1, new ItemStack(ModBlocks.STATION_CORE.get()));
+            List<com.voidreclaimer.nanite.SchematicPrint.Paid> paid = com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, false);
+            helper.assertTrue(paid != null && paid.size() == 1 && !SavedStacks.carriesUnread(paid.get(0).stack()), "the print paid with " + paid);
+            helper.assertTrue(SavedStacks.carriedUnread(player.getInventory().getItem(0)) == 1 && player.getInventory().getItem(1).isEmpty(),
+                    "the print did not take the plain core and leave the carrying one: " + player.getInventory().getItem(0) + ", " + player.getInventory().getItem(1));
+            helper.assertTrue(com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, true) == null, "with only the carrying core, a print still found one to pay with");
+            TestPlayers.remove(player);
             helper.succeed();
         });
     }

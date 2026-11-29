@@ -102,6 +102,14 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<net.minecraft.world.item.component.CustomData>> HELPER_CARGO = COMPONENTS.registerComponentType(
             "helper_cargo", builder -> builder.persistent(net.minecraft.world.item.component.CustomData.CODEC)
                     .networkSynchronized(net.minecraft.world.item.component.CustomData.STREAM_CODEC));
+    /**
+     * What a broken block kept as saved and could not read (items of a mod that has gone, L134), carried whole by the block's own item, each
+     * list under the key the block saves it by: set down again, the block keeps them again, and they read again once their mod is back.
+     * Absent means none. Written and read by {@link SavedStacks#carryUnread} and {@link SavedStacks#takeUnread}.
+     */
+    public static final Supplier<DataComponentType<net.minecraft.world.item.component.CustomData>> KEPT_UNREAD = COMPONENTS.registerComponentType(
+            "kept_unread", builder -> builder.persistent(net.minecraft.world.item.component.CustomData.CODEC)
+                    .networkSynchronized(net.minecraft.world.item.component.CustomData.STREAM_CODEC));
     public static final Supplier<DataComponentType<ModuleStats>> MODULE = COMPONENTS.registerComponentType("module",
             builder -> builder.persistent(ModuleStats.CODEC).networkSynchronized(ModuleStats.STREAM_CODEC));
 

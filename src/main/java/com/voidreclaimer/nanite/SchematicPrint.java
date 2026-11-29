@@ -9,6 +9,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.BlueprintPrintEvent;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
+import com.voidreclaimer.registry.SavedStacks;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
@@ -342,11 +343,12 @@ public final class SchematicPrint {
     @Nullable
     private static ItemStack source(ServerPlayer player, ItemRequirement.StackRequirement one) {
         int count = one.usage == ItemRequirement.ItemUseType.DAMAGE ? 1 : one.stack.getCount();
-        if (one.matches(player.getOffhandItem()) && player.getOffhandItem().getCount() >= count) {
+        // Create's match is by item alone; an item that carries what its block could not read is never paid as a plain one (L134).
+        if (one.matches(player.getOffhandItem()) && player.getOffhandItem().getCount() >= count && !SavedStacks.carriesUnread(player.getOffhandItem())) {
             return player.getOffhandItem();
         }
         for (ItemStack stack : player.getInventory().items) {
-            if (one.matches(stack) && stack.getCount() >= count) {
+            if (one.matches(stack) && stack.getCount() >= count && !SavedStacks.carriesUnread(stack)) {
                 return stack;
             }
         }
