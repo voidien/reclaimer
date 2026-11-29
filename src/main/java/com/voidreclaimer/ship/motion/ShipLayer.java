@@ -36,6 +36,15 @@ public final class ShipLayer {
         return steps == null ? 0 : (int) steps[0];
     }
 
+    /**
+     * The game tick of {@code level}'s last physics step, the one {@link ShipResume#remember} stamped its rows with; {@link Long#MIN_VALUE}
+     * before one has been counted. For tests and readouts, whichever phase of the tick Sable steps in.
+     */
+    public static long lastStepTick(net.minecraft.world.level.Level level) {
+        long[] steps = STEPS.get(level);
+        return steps == null ? Long.MIN_VALUE : steps[1];
+    }
+
     /** Which of this tick's physics steps in {@code level} comes next, from 0: they are counted after each step, so this is read before one. */
     static int stepInTick(ServerLevel level) {
         long[] steps = STEPS.get(level);

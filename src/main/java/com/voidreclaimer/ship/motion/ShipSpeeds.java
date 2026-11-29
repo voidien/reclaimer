@@ -22,8 +22,9 @@ import net.minecraft.nbt.Tag;
  * those speeds would point it wrong. A ship removed for good is forgotten ({@link #forget}). Kept by when each ship was last seen: past
  * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). A
  * pinned ship's row (a station's, seen as one) is kept apart and never goes for room, so a station left unloaded long, in a world of many
- * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins too, so the speeds also
- * outlast a restart: after a load every ship counts as come back.
+ * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins and time stamps too
+ * (the game tick a row was true at, for the catch-up, n1129d-bh5-catch-up; a row saved without one, or with one of another tag kind, has
+ * none and never catches up), so the speeds also outlast a restart: after a load every ship counts as come back.
  */
 public final class ShipSpeeds {
     /** How many ships it remembers; a level with more loaded at once still keeps them all, as they are seen every step. */
@@ -32,11 +33,39 @@ public final class ShipSpeeds {
     /** How far, in blocks, a ship may come back from where its speeds were taken and still get them. */
     static final double SAME_PLACE = 0.5;
 
+    /** A row's {@link Speeds#tick} when it has no time stamp: saved before stamps were, so it never catches up. In memory only, never saved. */
+    public static final long NO_STAMP = Long.MIN_VALUE;
+
     /**
-     * Speeds in the world's axes, linear in blocks a second, then angular in radians a second, and where the ship was when they were
-     * taken (its pose's position).
+     * Speeds in the world's axes, linear in blocks a second, then angular in radians a second, where the ship was when they were taken
+     * (its pose's position), and the game tick at which they were true ({@code tick}, the level's game time; {@link #NO_STAMP} for a row
+     * saved before stamps were). The stamp is for an orbit that was unloaded to catch up when it loads (black holes Phase 5, the owner's
+     * answer {@code n1129d-bh5-catch-up}: "a time stamp in the saved rows").
      */
-    public record Speeds(double vx, double vy, double vz, double wx, double wy, double wz, double x, double y, double z) {}
+    public record Speeds(double vx, double vy, double vz, double wx, double wy, double wz, double x, double y, double z, long tick) {
+        /** A row with no time stamp. */
+        public Speeds(double vx, double vy, double vz, double wx, double wy, double wz, double x, double y, double z) {
+            this(vx, vy, vz, wx, wy, wz, x, y, z, NO_STAMP);
+        }
+
+        /** Whether it has a time stamp. Ask this, or {@link #awayTicks}, before any arithmetic on {@link #tick}: {@link #NO_STAMP} overflows. */
+        public boolean stamped() {
+            return tick != NO_STAMP;
+        }
+    }
+
+    /**
+     * How many whole ticks {@code row} was away by game tick {@code now}, not counting the tick about to run: -1 for a row with no time
+     * stamp (it never catches up), 0 for one seen last tick or later. A pure count, for the catch-up. It counts right only from before
+     * the step of tick {@code now} ({@code ShipResume.arrive} at the step's start); a ship that comes back after the step (its body was
+     * not ready before it) has had tick {@code now}'s step already, and is one tick less behind.
+     */
+    public static long awayTicks(Speeds row, long now) {
+        if (!row.stamped()) {
+            return -1;
+        }
+        return Math.max(0, now - row.tick() - 1);
+    }
 
     /** By when each was last seen, oldest first (access order). */
     private final LinkedHashMap<UUID, Speeds> speeds = new LinkedHashMap<>(16, 0.75f, true) {
@@ -183,6 +212,10 @@ public final class ShipSpeeds {
             tag.putDouble("x", s.x());
             tag.putDouble("y", s.y());
             tag.putDouble("z", s.z());
+            if (s.stamped()) {
+                // Only a stamped row: one with none stays unstamped, never saved as tick 0 (which would mean the world's whole age away).
+                tag.putLong("tick", s.tick());
+            }
             if (pinned.containsKey(entry.getKey())) {
                 tag.putBoolean("pinned", true);
             }
@@ -193,7 +226,10 @@ public final class ShipSpeeds {
         return root;
     }
 
-    /** Read back, oldest seen first as saved, pins kept (a row saved before pins were is not pinned). A row it can't read is skipped; nothing else depends on it. */
+    /**
+     * Read back, oldest seen first as saved, pins kept (a row saved before pins were is not pinned), and time stamps (a row saved before
+     * them, or with any other kind of tag there, has {@link #NO_STAMP}). A row it can't read is skipped; nothing else depends on it.
+     */
     public static ShipSpeeds load(CompoundTag root) {
         ShipSpeeds loaded = new ShipSpeeds();
         ListTag list = root.getList("ships", Tag.TAG_COMPOUND);
@@ -206,7 +242,7 @@ public final class ShipSpeeds {
                 continue;
             }
             Speeds s = new Speeds(tag.getDouble("vx"), tag.getDouble("vy"), tag.getDouble("vz"), tag.getDouble("wx"), tag.getDouble("wy"), tag.getDouble("wz"),
-                    tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"));
+                    tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"), tag.contains("tick", Tag.TAG_LONG) ? tag.getLong("tick") : NO_STAMP);
             if (finite(s)) {
                 loaded.seen(tag.getUUID("ship"), s, tag.getBoolean("pinned"));
             }

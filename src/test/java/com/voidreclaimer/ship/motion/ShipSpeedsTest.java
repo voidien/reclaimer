@@ -213,6 +213,47 @@ class ShipSpeedsTest {
     }
 
     @Test
+    void aTimeStampIsSavedAndARowSavedWithoutOneHasNoneNotTickZero() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID stamped = UUID.randomUUID();
+        UUID plain = UUID.randomUUID();
+        ShipSpeeds.Speeds at = new ShipSpeeds.Speeds(1, 2, 3, 0, 0, 0.1, 100, 64, -200, 123_456L);
+        speeds.seen(stamped, at);
+        speeds.seen(plain, ORBIT);
+        net.minecraft.nbt.CompoundTag saved = speeds.save();
+        ShipSpeeds loaded = ShipSpeeds.load(saved);
+        assertEquals(at, loaded.remembered(stamped).orElseThrow(), "the stamp did not come back");
+        assertEquals(ShipSpeeds.NO_STAMP, loaded.remembered(plain).orElseThrow().tick(), "a row with no stamp came back with one");
+        for (net.minecraft.nbt.Tag row : saved.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.nbt.CompoundTag one = (net.minecraft.nbt.CompoundTag) row;
+            assertEquals(one.getUUID("ship").equals(stamped), one.contains("tick"), "only a stamped row saves a stamp, never a 0 for none");
+        }
+        // A save from before stamps, and one with a stamp of the wrong kind: no stamp, so no catch-up, not the world's whole age.
+        net.minecraft.nbt.CompoundTag old = speeds.save();
+        for (net.minecraft.nbt.Tag row : old.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            ((net.minecraft.nbt.CompoundTag) row).remove("tick");
+        }
+        assertEquals(ShipSpeeds.NO_STAMP, ShipSpeeds.load(old).remembered(stamped).orElseThrow().tick(), "a row saved before stamps has one");
+        net.minecraft.nbt.CompoundTag odd = speeds.save();
+        for (net.minecraft.nbt.Tag row : odd.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            ((net.minecraft.nbt.CompoundTag) row).putString("tick", "soon");
+        }
+        assertEquals(ShipSpeeds.NO_STAMP, ShipSpeeds.load(odd).remembered(stamped).orElseThrow().tick(), "a stamp that is not a number was read");
+    }
+
+    @Test
+    void timeAwayCountsWholeTicksBeforeTheOneAboutToRunAndNoneWithoutAStamp() {
+        ShipSpeeds.Speeds row = new ShipSpeeds.Speeds(0, 0, 0, 0, 0, 0, 0, 0, 0, 1_000L);
+        assertEquals(0, ShipSpeeds.awayTicks(row, 1_001L), "seen last tick: not away");
+        assertEquals(0, ShipSpeeds.awayTicks(row, 1_000L), "seen this tick: not away");
+        assertEquals(0, ShipSpeeds.awayTicks(row, 990L), "a clock behind the stamp counts as none away, not as negative");
+        assertEquals(199, ShipSpeeds.awayTicks(row, 1_200L), "away from tick 1,001 to 1,199, then 1,200 runs");
+        assertEquals(-1, ShipSpeeds.awayTicks(ORBIT, 1_200L), "no stamp: never away");
+        assertEquals(-1, ShipSpeeds.awayTicks(new ShipSpeeds.Speeds(0, 0, 0, 0, 0, 0, 0, 0, 0, ShipSpeeds.NO_STAMP), Long.MAX_VALUE),
+                "no stamp is checked before any subtraction");
+    }
+
+    @Test
     void aRowSeenUnpinnedCanGoForRoomAgain() {
         ShipSpeeds speeds = new ShipSpeeds();
         UUID station = UUID.randomUUID();
