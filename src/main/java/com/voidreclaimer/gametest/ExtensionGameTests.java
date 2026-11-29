@@ -354,6 +354,52 @@ public final class ExtensionGameTests {
     }
 
     /**
+     * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
+     * command itself, it counts the test pack's two dangling ids, says each as the check does, and returns the count.
+     */
+    @GameTest(template = "empty")
+    public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        java.util.List<String> said = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource sink = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                said.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        int count;
+        try {
+            count = server.getCommands().getDispatcher().execute("void_reclaimer debug datapack",
+                    server.createCommandSourceStack().withSource(sink).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
+        }
+        java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("2 ids in the loaded data name nothing (the recipes and"
+                + " loot tables as of the last /reload, the other data as the world loaded):"));
+        problems.forEach(problem -> meant.add("  " + problem));
+        helper.assertTrue(problems.size() == 2, "the check found " + problems.size() + " ids, not the test pack's two");
+        helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
+        helper.assertTrue(count == 2, "debug datapack returned " + count + ", not 2");
+        helper.succeed();
+    }
+
+    /**
      * A crash asks addons about each block through {@code ShipCrashEvent}. A handler that throws costs only itself: the block
      * breaks as if no addon had answered, and nothing reaches the tick that worked out the crash. One that cancels still keeps
      * its block.
