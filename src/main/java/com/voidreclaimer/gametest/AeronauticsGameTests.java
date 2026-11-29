@@ -2388,6 +2388,28 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * A roll alone, about the ship's own length, is stopped by the RCS lock with no key held, by the roll jets (known issue L82: a scene
+     * ship kept rolling at the Helm with the lock on after hitting other ships, its jets at full throttle). With nothing else touching
+     * the ship, the lock's ask is against the roll and its jets have the authority to end it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theRcsLockStopsARollSpin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_625, 200, 3_000);
+        holdShip(helper, pos, true, (player, ship) -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                .addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(0, 0, 1.0)), log -> {
+            double spin = angularSpeed(log);
+            VoidReclaimer.LOGGER.info("ROLL lock: spin {} after {} ticks", spin, HOLD_TICKS);
+            if (Double.isNaN(spin)) {
+                helper.fail("lost the ship: " + log);
+            } else if (spin > STOPPED_SPIN) {
+                helper.fail("the RCS lock did not stop a roll: spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * A slow pitch on the holds ship is its jets' to stop, also while the dampener slows it. Its two engines push a hair off its middle,
      * and they used to answer the turn hold as if they were jets: one opened against the other, which the dampener had open, and the ship
      * drifted on between them at 0.19 blocks a second for good.
