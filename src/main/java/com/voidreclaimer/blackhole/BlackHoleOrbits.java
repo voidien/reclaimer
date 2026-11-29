@@ -3,6 +3,10 @@ package com.voidreclaimer.blackhole;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blackhole.VesselStanding;
+import com.voidreclaimer.api.event.ShipCrossedBlackHoleEvent;
+import com.voidreclaimer.api.event.ShipEnteredOrbitEvent;
+import com.voidreclaimer.api.event.ShipLeftOrbitEvent;
+import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.space.OrbitRules;
@@ -12,12 +16,16 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -34,7 +42,9 @@ import org.joml.Vector3d;
  * means bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). A vessel the last look did not see (just loaded, or come into reach) is not judged
  * on its first look, as its speed may not be its own yet (Sable gives a ship found in a tick 90% of it, and an Anchor's first tick after a
  * load can misread), and nothing is said of it until it has been judged once. Kept in memory only, by Sable's id: a vessel unloaded, or out of every reach, is forgotten, and judged again from its
- * live speed when it is back (n1129d-bh5-save-state). {@link VesselStanding} is the read side.
+ * live speed when it is back (n1129d-bh5-save-state). {@link VesselStanding} is the read side. Coming into orbit and leaving it are told
+ * ({@link ShipEnteredOrbitEvent}, {@link ShipLeftOrbitEvent}, n1129d-bh5-orbit-check-event): one left for each entered, when the standing
+ * leaves orbit or the vessel is forgotten while in it, never on a server's stop.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleOrbits {
@@ -44,16 +54,24 @@ public final class BlackHoleOrbits {
 
     /** One vessel's watch round one black hole, and what its last look saw. */
     private static final class Watched {
-        final long hole;
+        final BlackHoles.Hole hole;
         final OrbitWatch watch;
         VesselStanding last;
         long seenAt;
+        /** What its last look saw, for the events: its name and orbit. */
+        @Nullable
+        String name;
+        @Nullable
+        OrbitMath.Elements orbit;
 
-        Watched(long hole, OrbitWatch watch) {
+        Watched(BlackHoles.Hole hole, OrbitWatch watch) {
             this.hole = hole;
             this.watch = watch;
         }
     }
+
+    /** Vessels a black hole's edge took since the last look ({@link ShipCrossedBlackHoleEvent} not called off), so one gone left as crossed. */
+    private static final Set<UUID> CROSSED = new HashSet<>();
 
     private BlackHoleOrbits() {}
 
@@ -67,8 +85,17 @@ public final class BlackHoleOrbits {
     /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
     public static void forget(ServerLevel level, UUID ship) {
         Map<UUID, Watched> watched = WATCHED.get(level);
-        if (watched != null) {
-            watched.remove(ship);
+        Watched one = watched == null ? null : watched.remove(ship);
+        if (one != null) {
+            letGo(level, ship, one, ShipLeftOrbitEvent.Reason.REMOVED);
+        }
+    }
+
+    /** Told after every other handler: an edge not called off takes the vessel, so one in orbit that is gone at the next look crossed. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipCrossed(ShipCrossedBlackHoleEvent event) {
+        if (!event.isCanceled()) {
+            CROSSED.add(event.getShip());
         }
     }
 
@@ -88,7 +115,9 @@ public final class BlackHoleOrbits {
     static void look(ServerLevel level, long tick) {
         Map<UUID, Watched> watched = WATCHED.computeIfAbsent(level, l -> new HashMap<>());
         if (!Config.BLACK_HOLES.get()) {
+            watched.forEach((id, one) -> letGo(level, id, one, ShipLeftOrbitEvent.Reason.REMOVED));
             watched.clear();
+            CROSSED.clear();
             return;
         }
         int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
@@ -101,13 +130,21 @@ public final class BlackHoleOrbits {
             Vec3 at = new Vec3(middle.x, middle.y, middle.z);
             BlackHoles.Hole hole = BlackHolePull.nearest(level, at.x, at.z);
             if (hole == null || at.distanceTo(hole.centre()) > hole.reach()) {
-                watched.remove(ship.getUniqueId());
+                Watched gone = watched.remove(ship.getUniqueId());
+                if (gone != null) {
+                    letGo(level, ship.getUniqueId(), gone, ShipLeftOrbitEvent.Reason.LEAVES_REACH);
+                }
                 continue;
             }
             Watched one = watched.get(ship.getUniqueId());
-            boolean arrived = one == null || one.hole != hole.spot().key() || one.seenAt != tick - EVERY_TICKS;
-            if (one == null || one.hole != hole.spot().key()) {
-                one = new Watched(hole.spot().key(), new OrbitWatch(enter, leave));
+            boolean other = one != null && one.hole.spot().key() != hole.spot().key();
+            boolean arrived = one == null || other || one.seenAt != tick - EVERY_TICKS;
+            if (other) {
+                // Come into another black hole's pull: its orbit round the last one is over.
+                letGo(level, ship.getUniqueId(), one, ShipLeftOrbitEvent.Reason.LEAVES_REACH);
+            }
+            if (one == null || other) {
+                one = new Watched(hole, new OrbitWatch(enter, leave));
                 watched.put(ship.getUniqueId(), one);
             }
             Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
@@ -119,20 +156,68 @@ public final class BlackHoleOrbits {
             OrbitWatch.Sample sample = new OrbitWatch.Sample(verdict.orbits() && !verdict.leavesReach(), orbit.periapsis() < hole.edge(), held, arrived);
             OrbitWatch.Change change = one.watch.feed(sample);
             one.seenAt = tick;
+            one.name = ship.getName();
+            one.orbit = orbit;
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
                 one.last = new VesselStanding(VesselStanding.Standing.valueOf(one.watch.state().name()), hole.kindId(), orbit.distance() / hole.edge());
             }
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
+                if (change.to() == OrbitWatch.State.ORBIT) {
+                    ShipEvents.ask(new ShipEnteredOrbitEvent(level, ship.getUniqueId(), one.name, hole.kindId(), hole.centre(), hole.edge(), orbit.periapsis(),
+                            orbit.apoapsis(), orbit.period(), orbit.eccentricity()), "it is in orbit all the same");
+                } else if (change.from() == OrbitWatch.State.ORBIT) {
+                    post(level, ship.getUniqueId(), one, change.to() == OrbitWatch.State.HELD ? ShipLeftOrbitEvent.Reason.HELD
+                            : why(orbit, verdict, hole));
+                }
             }
         }
         // Unloaded or removed since the last look: forgotten, and judged again when it is back.
-        watched.values().removeIf(one -> one.seenAt != tick);
+        var it = watched.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            if (entry.getValue().seenAt != tick) {
+                it.remove();
+                letGo(level, entry.getKey(), entry.getValue(), CROSSED.contains(entry.getKey()) ? ShipLeftOrbitEvent.Reason.CROSSED : ShipLeftOrbitEvent.Reason.REMOVED);
+            }
+        }
+        CROSSED.clear();
+    }
+
+    /** Why a vessel judged out of orbit left it: under the edge or in the inner band, not bound, or past the reach. */
+    private static ShipLeftOrbitEvent.Reason why(OrbitMath.Elements orbit, OrbitRules.Verdict verdict, BlackHoles.Hole hole) {
+        if (orbit.periapsis() < hole.edge()) {
+            return ShipLeftOrbitEvent.Reason.INNER_BAND;
+        }
+        if (!verdict.bound()) {
+            return ShipLeftOrbitEvent.Reason.UNBOUND;
+        }
+        if (verdict.dipsInner()) {
+            return ShipLeftOrbitEvent.Reason.INNER_BAND;
+        }
+        return ShipLeftOrbitEvent.Reason.LEAVES_REACH;
+    }
+
+    /** A watch let go of: if it stood in orbit, it is told as left for {@code reason}. */
+    private static void letGo(ServerLevel level, UUID ship, Watched one, ShipLeftOrbitEvent.Reason reason) {
+        if (one.watch.state() == OrbitWatch.State.ORBIT) {
+            post(level, ship, one, reason);
+        }
+    }
+
+    private static void post(ServerLevel level, UUID ship, Watched one, ShipLeftOrbitEvent.Reason reason) {
+        OrbitMath.Elements orbit = one.orbit;
+        BlackHoles.Hole hole = one.hole;
+        ShipEvents.ask(new ShipLeftOrbitEvent(level, ship, one.name, hole.kindId(), hole.centre(), hole.edge(), orbit == null ? Double.NaN : orbit.periapsis(),
+                orbit == null ? Double.NaN : orbit.apoapsis(), orbit == null ? Double.NaN : orbit.period(), orbit == null ? Double.NaN : orbit.eccentricity(), reason),
+                "it has left its orbit all the same");
     }
 
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
+        // A stop tells nothing: the orbits are not over, only not watched.
         WATCHED.clear();
+        CROSSED.clear();
     }
 }

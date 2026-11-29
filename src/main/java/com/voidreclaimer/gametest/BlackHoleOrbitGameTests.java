@@ -238,6 +238,42 @@ public final class BlackHoleOrbitGameTests {
         }));
     }
 
+    /**
+     * A deck in orbit is told it came in once (ShipEnteredOrbitEvent); sped up to half again a circle's speed, too fast to come round, it is
+     * told once that it left, not bound (ShipLeftOrbitEvent), after {@code orbitLeaveSeconds}. Its own batch: it flies where the others do.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_events")
+    public static void aDeckInOrbitIsToldOnceInAndOnceOutUnbound(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
+        int leave = Config.BLACK_HOLE_ORBIT_LEAVE_SECONDS.get();
+        String name = "vr_test_orbit_events";
+        TestEventListeners.ORBIT_EVENTS.remove(name);
+        withFreeDeck(helper, new Vec3(1, 0, 0), 5, new Vec3(0, 0, 1), 1.0, flight -> {
+            flight.deck.ship().setName(name);
+            helper.runAfterDelay((enter + 2) * 20 + 10, () -> {
+                java.util.List<String> told = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                if (!told.equals(java.util.List.of("entered"))) {
+                    flight.end(space);
+                    helper.fail("in orbit, the deck was told " + told + ", not once that it entered; it is " + said(standing(space, flight.deck)));
+                    return;
+                }
+                setSpeed(flight.deck, speed(flight.deck).scale(1.5));
+                helper.runAfterDelay((leave + 2) * 20, () -> {
+                    try {
+                        java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                        helper.assertTrue(now.equals(java.util.List.of("entered", "left UNBOUND")),
+                                "too fast to come round, the deck was told " + now + ", not once in and once out unbound; it is " + said(standing(space, flight.deck)));
+                        helper.succeed();
+                    } finally {
+                        flight.end(space);
+                        TestEventListeners.ORBIT_EVENTS.remove(name);
+                    }
+                });
+            });
+        });
+    }
+
     /** A station its charged Anchor holds 8 edge radii out is counted held (n1129d-bh5-who-counts). */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aStationItsAnchorHoldsIsCountedHeld(GameTestHelper helper) {
