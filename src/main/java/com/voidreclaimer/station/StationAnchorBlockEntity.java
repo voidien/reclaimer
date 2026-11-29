@@ -366,8 +366,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), how far the
-     * station has shifted since it took hold, and its chest.
+     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), the place it is
+     * put back to and how far off it the station is ({@link AnchorHold#placeLines}), how far the station has shifted since it took hold,
+     * and its chest.
      */
     public java.util.List<String> debugLines() {
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -384,6 +385,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
                 energyCapacity(), reservePercent(), stationUpkeep(), energyPerTick(), holders));
         if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
             lines.addAll(AnchorHold.stopLines(server, ship));
+            lines.addAll(AnchorHold.placeLines(server, ship));
             if (tookHoldAt != null) {
                 net.minecraft.world.phys.Vec3 shift = centre(ship).subtract(tookHoldAt);
                 lines.add(String.format(java.util.Locale.ROOT, "Shifted %.3f blocks since it took hold (%.3f, %.3f, %.3f)", shift.length(), shift.x, shift.y, shift.z));
