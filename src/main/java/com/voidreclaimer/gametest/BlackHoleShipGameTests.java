@@ -39,6 +39,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -58,7 +59,7 @@ import org.joml.Vector3dc;
  * A black hole's edge takes a vessel that crosses it, blocks and all (black holes Phase 2, {@link BlackHoleShips}), by the black hole
  * nearest spawn. The pull's batch, so the mass test never changes the black hole's edge under these; each test's vessel lies on its own
  * side of the middle, apart from the pull test's and from one another: the falling one on -x, the crewed beam on -z, the spared one on +x, the skipping and
- * jumping ones above.
+ * jumping ones above, and the one moved on purpose above them on +z; those {@code takeNow} is given lie three edges out on -x and +z.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -451,6 +452,166 @@ public final class BlackHoleShipGameTests {
                         helper.assertTrue(centre(ship).distanceTo(hole.centre()) > r + 1.0, "the vessel did not land outside the edge: "
                                 + centre(ship).distanceTo(hole.centre()) + " blocks from the middle");
                         // Done with: the edge may take it, and its word of it is no test's.
+                        SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * The orbit catch-up's hook (black holes Phase 5): {@code BlackHoleShips.takeNow} takes a vessel far outside the edge as a live crossing
+     * takes one. The event is posted, the vessel is gone, a body and a pig held aboard are taken as things that crossed, the diamonds in a
+     * chest aboard fall nowhere, and the Backup Core aboard is off its owner's list. Three edges and 20 blocks out on -x, past the falling
+     * one; at once, in the tick the vessel is made, so the pull plays no part.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void takeNowTakesAVesselAsACrossingDoes(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(-(3 * hole.edge() + 20), 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, 0, 0, 0);
+            platform(space, at);
+            space.setBlock(at.above(), Blocks.CHEST.defaultBlockState(), 3);
+            ((ChestBlockEntity) space.getBlockEntity(at.above())).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            space.setBlock(at.above().east(), ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            BackupCoreBlockEntity placed = (BackupCoreBlockEntity) space.getBlockEntity(at.above().east());
+            CompoundTag tag = placed.saveWithoutMetadata(space.registryAccess());
+            tag.putUUID("owner", owner.getUUID());
+            tag.putString("name", "Take now test");
+            placed.loadWithComponents(tag, space.registryAccess());
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_edge_taken_now");
+            BlockPos chest = null;
+            BackupCoreBlockEntity core = null;
+            for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof ChestBlockEntity box && box.getItem(0).is(Items.DIAMOND)) {
+                    chest = pos.immutable();
+                } else if (space.getBlockEntity(pos) instanceof BackupCoreBlockEntity found) {
+                    core = found;
+                }
+            }
+            helper.assertTrue(chest != null && core != null, "the chest with its diamonds or the Backup Core is not aboard");
+            GlobalPos corePos = GlobalPos.of(space.dimension(), core.getBlockPos());
+            owner.setData(ModAttachments.BACKUP_CORES, BackupCores.list(owner).with(new BackupCoreList.Entry(corePos, core.name(), core.charges(), Optional.of(core.id()))));
+            helper.assertTrue(BackupCores.isListed(space, core), "the core aboard is not on its owner's list");
+            Vec3 standing = Vec3.atBottomCenterOf(at.above().north());
+            ServerPlayer held = TestPlayers.survivalInDeepSpace(helper, standing.x, standing.y, standing.z);
+            // Vanilla leaves a player invulnerable until the client says it has changed dimension, and a test player never says so.
+            held.hasChangedDimension();
+            held.addTag(TestEventListeners.CREW_CHECK);
+            Holds.hold(held, ship, Direction.UP, HeldDecks.PULL);
+            Vec3 grazing = Vec3.atBottomCenterOf(at.above().south());
+            Pig pig = EntityType.PIG.create(space);
+            pig.moveTo(grazing.x, grazing.y, grazing.z, 0, 0);
+            pig.addTag(TestEventListeners.CREW_CHECK);
+            space.addFreshEntity(pig);
+            Holds.hold(pig, ship, Direction.UP, HeldDecks.PULL);
+            Vec3 where = centre(ship);
+            BlockPos chestAt = chest;
+            try {
+                helper.assertTrue(BlackHoleShips.takeNow(ship, hole), "takeNow did not take the vessel");
+                helper.assertTrue(ship.isRemoved(), "the vessel takeNow took is still there");
+                helper.assertTrue(TestEventListeners.SHIPS_AT_EDGE.remove("vr_test_edge_taken_now"), "no event told of the vessel takeNow took");
+                DamageSource last = held.getLastDamageSource();
+                helper.assertTrue(held.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
+                        "the body held aboard was not taken with the vessel: " + (last == null ? "no damage" : last.getMsgId()));
+                helper.assertTrue(TestEventListeners.GONE.remove(held.getUUID()), "no event said the held body's main body is gone");
+                helper.assertTrue(!Holds.isHeld(held) && held.getTags().contains(TestEventListeners.CREW_FREE), "the body was still held when it was taken");
+                DamageSource pigLast = pig.getLastDamageSource();
+                helper.assertTrue(pig.isDeadOrDying() && pigLast != null && pigLast.is(ModDamageTypes.BLACK_HOLE),
+                        "the pig held aboard was not taken with the vessel: " + (pigLast == null ? "no damage" : pigLast.getMsgId()));
+                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, new AABB(where, where).inflate(32.0)).isEmpty(), "items fell where the vessel was");
+                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, new AABB(chestAt).inflate(16.0)).isEmpty(), "items fell in the vessel's plot");
+                BackupCoreList list = BackupCores.list(owner);
+                helper.assertTrue(list.get(corePos).isEmpty() && list.waiting().stream().noneMatch(entry -> entry.pos().equals(corePos)),
+                        "the core takeNow took is still on its owner's list: " + list);
+            } finally {
+                held.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(held);
+                TestPlayers.remove(owner);
+                // A failed take must not leave its vessel to fall in along -x, through the falling one's spot.
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                if (!pig.isRemoved()) {
+                    pig.discard();
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * {@code BlackHoleShips.takeNow} asks addons first: one that cancels the crossing keeps the vessel, and the body held aboard stays held
+     * and whole. Three edges and 20 blocks out on +z, past the vessel whose owner was away.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void takeNowLeavesAVesselAnAddonSpares(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(0, 0, 3 * hole.edge() + 20));
+        String name = TestEventListeners.SPARED_SHIP + "_now";
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            ServerSubLevel ship = assemble(helper, space, at, name);
+            Vec3 standing = Vec3.atBottomCenterOf(at.above());
+            ServerPlayer held = TestPlayers.survivalInDeepSpace(helper, standing.x, standing.y, standing.z);
+            held.hasChangedDimension();
+            held.addTag(TestEventListeners.CREW_CHECK);
+            Holds.hold(held, ship, Direction.UP, HeldDecks.PULL);
+            try {
+                helper.assertTrue(!BlackHoleShips.takeNow(ship, hole), "takeNow took a vessel an addon spared");
+                helper.assertTrue(TestEventListeners.SHIPS_AT_EDGE.remove(name), "no event asked of the vessel takeNow was given");
+                helper.assertTrue(!ship.isRemoved(), "the vessel an addon spared is gone");
+                helper.assertTrue(!held.isDeadOrDying() && Holds.isHeld(held), "the body held aboard the spared vessel was taken or let go");
+            } finally {
+                TestPlayers.remove(held);
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A vessel moved on purpose ({@code BlackHoleShips.moved}, as the orbit catch-up and a jump do) across a chord of the edge in one
+     * tick is not taken: the edge draws its next path from where it was put. The skipping one's chord, moved the same 30 blocks, is the
+     * control. Above the middle like it, seven blocks off it on +z, its chord dipping inside the edge as far; below the middle is the loose
+     * things' ({@code BlackHoleLooseGameTests}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void aVesselMovedOnPurposeAcrossTheEdgeIsNotTaken(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        double half = 15.0;
+        double aside = 7.0;
+        double height = Math.sqrt((r + 2.5) * (r + 2.5) - half * half - aside * aside);
+        helper.assertTrue(!Double.isNaN(height) && Math.hypot(height, aside) < r - 1.0,
+                "the black hole is too small or too big for a 30-block chord seven blocks aside to pass inside its edge");
+        Vec3 from = hole.centre().add(-half, height, aside);
+        Vec3 to = hole.centre().add(half, height, aside);
+        BlockPos at = BlockPos.containing(from);
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(hole.centre().add(0, height, aside)), 3, () -> {
+            platform(space, at);
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_edge_moved");
+            helper.assertTrue(centre(ship).distanceTo(hole.centre()) > r + 2.0 && to.distanceTo(hole.centre()) > r + 2.0, "the chord's ends are not outside the edge");
+            helper.startSequence()
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        helper.assertTrue(!ship.isRemoved(), "a vessel outside the edge was taken");
+                        Vec3 shift = to.subtract(from);
+                        Vector3dc now = ship.logicalPose().position();
+                        RigidBodyHandle.of(ship).teleport(new Vector3d(now.x() + shift.x, now.y() + shift.y, now.z() + shift.z),
+                                new Quaterniond(ship.logicalPose().orientation()));
+                        BlackHoleShips.moved(ship.getUniqueId(), centre(ship));
+                    })
+                    .thenExecuteAfter(2, () -> {
+                        helper.assertTrue(!ship.isRemoved() && !TestEventListeners.SHIPS_AT_EDGE.contains("vr_test_edge_moved"),
+                                "a vessel moved on purpose across a chord of the edge was taken");
+                        helper.assertTrue(centre(ship).distanceTo(hole.centre()) > r + 1.0, "the vessel did not land outside the edge: "
+                                + centre(ship).distanceTo(hole.centre()) + " blocks from the middle");
                         SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
                         helper.succeed();
                     });

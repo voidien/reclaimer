@@ -2,12 +2,14 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleTides;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
@@ -43,6 +45,7 @@ public final class BlackHoleTidesGameTests {
     private static final String OUTSIDE = "vr_test_tear_outside";
     private static final String SOFT = "vr_test_tear_soft";
     private static final String HARD = "vr_test_tear_hard";
+    private static final String POSED = "vr_test_tear_posed";
     /** How many blocks long each of the hardness test's two beams is. */
     private static final int LONG = 6;
 
@@ -208,6 +211,56 @@ public final class BlackHoleTidesGameTests {
                         }
                         helper.succeed();
                     });
+        });
+    }
+
+    /**
+     * The orbit catch-up's split of a look (black holes Phase 5): {@code BlackHoleTides.line} at a pose the vessel is not in, its middle
+     * between the edge and the band's outer side on +x, lines up the beam's -x blocks first, the nearest the black hole there, though at
+     * its own place the beam has none in the band; and {@code spend} with no drops breaks the two nearest that 2.5 tears pay for and leaves
+     * no item anywhere (the owner's answer n1129k-wake-loot: what the catch-up tears off is lost to the black hole). The beam itself lies
+     * far out on the -x -z diagonal, where no live look comes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "black_hole_pull")
+    public static void aLookAtAnotherPoseTearsWhereThatPoseWouldAndCanDropNothing(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        double band = hole.innerBand();
+        BlockPos base = diagonal(hole, 3 * band + 20, -1, -1);
+        NaniteGameTests.inEntityTickingArea(helper, space, base, 3, () -> {
+            for (int x = -3; x <= 3; x++) {
+                space.setBlock(base.offset(x, 0, 0), plate(HullGrade.LIGHT_ALLOY), 2);
+            }
+            ServerSubLevel ship = assemble(helper, space, base, POSED);
+            try {
+                helper.assertTrue(BlackHoleTides.line(space, ship, hole, ship.logicalPose()).isEmpty(), "the beam far out has blocks in the band");
+                Pose3d pose = new Pose3d(ship.logicalPose());
+                pose.position().set(hole.centre().x + (r + band) / 2.0, hole.centre().y, hole.centre().z);
+                List<BlackHoleTides.InBand> line = BlackHoleTides.line(space, ship, hole, pose);
+                helper.assertTrue(line.size() >= 3, "only " + line.size() + " of the beam's blocks are in the band at the pose");
+                List<BlockPos> order = new ArrayList<>(StationAssembly.blocksOf(space, ship));
+                order.sort(Comparator.comparingDouble(pos -> pose.transformPosition(Vec3.atCenterOf(pos)).x));
+                for (int i = 0; i < line.size(); i++) {
+                    helper.assertTrue(line.get(i).pos().equals(order.get(i)), "the line's block " + i + " is " + line.get(i).pos()
+                            + ", not the beam's " + i + "th from its -x end, " + order.get(i));
+                }
+                Vec3 nearWorld = world(ship, line.get(0).pos());
+                Vec3 nearPlot = Vec3.atCenterOf(line.get(0).pos());
+                double left = BlackHoleTides.spend(space, ship, hole, line, 0.0, Config.BLACK_HOLE_TEAR_HARDNESS.get(), 0.25, 2.5, false);
+                Item plate = plate(HullGrade.LIGHT_ALLOY).getBlock().asItem();
+                helper.assertTrue(space.getBlockState(line.get(0).pos()).isAir() && space.getBlockState(line.get(1).pos()).isAir(),
+                        "the two nearest blocks at the pose were not torn off");
+                for (int i = 2; i < line.size(); i++) {
+                    helper.assertTrue(!space.getBlockState(line.get(i).pos()).isAir(), "block " + i + " in line was torn off before the nearer ones paid");
+                }
+                helper.assertTrue(Math.abs(left - 0.5) < 1e-9, "spend left " + left + " owed, not 0.5");
+                helper.assertTrue(drops(space, nearWorld, nearPlot, plate).isEmpty(), "a tear with no drops dropped the torn blocks");
+            } finally {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                TestEventListeners.SHIPS_TORN.remove(POSED);
+            }
+            helper.succeed();
         });
     }
 

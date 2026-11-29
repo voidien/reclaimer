@@ -11,6 +11,7 @@ import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,7 +54,7 @@ public final class BlackHoleTides {
     private static final Map<UUID, Double> OWED = new HashMap<>();
 
     /** One of a vessel's blocks in the band, in its plot, and how far its middle is from the black hole's. */
-    private record InBand(BlockPos pos, double distance) {}
+    public record InBand(BlockPos pos, double distance) {}
 
     private BlackHoleTides() {}
 
@@ -97,48 +98,74 @@ public final class BlackHoleTides {
      * Breaks what {@code hole}'s band owes {@code ship} over {@code seconds}, at {@code perSecond} tears a second at the edge, on top of
      * the {@code owed} carried from the last look: the nearest the black hole first, each costing its hardness over {@code hardness}
      * tears and at least one ({@link TideMath#spend}), past any an addon keeps, which cost none. Returns what is still owed: under the
-     * cost of the block that holds, or under one tear.
+     * cost of the block that holds, or under one tear. The live look: its line where the vessel is now, and what it breaks dropped.
      */
     static double tear(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, double perSecond, double hardness, double seconds,
             double owed) {
+        return spend(level, ship, hole, line(level, ship, hole, ship.logicalPose()), perSecond, hardness, seconds, owed, true);
+    }
+
+    /**
+     * {@code ship}'s blocks inside {@code hole}'s inner band were it posed at {@code pose} (where it is now, for the live look; where the
+     * orbit catch-up has it, for a vessel that was away), nearest the black hole first, each with its place in the plot and its middle's
+     * distance from the black hole's. Only those the band can break.
+     */
+    public static List<InBand> line(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, Pose3dc pose) {
         Vec3 centre = hole.centre();
         double band = hole.innerBand();
         List<InBand> inBand = new ArrayList<>();
         // Every block, not only those with a block entity (Ships.blocksOf).
         for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-            double distance = ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceTo(centre);
+            double distance = pose.transformPosition(Vec3.atCenterOf(pos)).distanceTo(centre);
             if (distance < band && breakable(level, pos)) {
                 inBand.add(new InBand(pos.immutable(), distance));
             }
         }
+        inBand.sort(Comparator.comparingDouble(InBand::distance));
+        return inBand;
+    }
+
+    /**
+     * Breaks what {@code hole}'s band owes {@code ship}'s blocks in {@code inBand} ({@link #line}) over {@code seconds}, as
+     * {@link #tear} tells, each through {@link #tearOne}. Returns what is still owed.
+     */
+    public static double spend(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, List<InBand> inBand, double perSecond, double hardness,
+            double seconds, double owed, boolean drop) {
         if (inBand.isEmpty()) {
             return 0.0;
         }
-        inBand.sort(Comparator.comparingDouble(InBand::distance));
-        owed += perSecond * OrbitMath.depth(inBand.get(0).distance(), hole.edge(), band) * seconds;
+        owed += perSecond * OrbitMath.depth(inBand.get(0).distance(), hole.edge(), hole.innerBand()) * seconds;
         TideMath.Spent spent = TideMath.spend(owed, Math.min(inBand.size(), MOST_ASKED), i -> {
             BlockPos pos = inBand.get(i).pos();
             return TideMath.cost(level.getBlockState(pos).getDestroySpeed(level, pos), hardness);
-        }, i -> {
-            InBand block = inBand.get(i);
-            // Breaking one block can take another with it (a torch on it): that one is gone already, and costs nothing.
-            if (!breakable(level, block.pos())) {
-                return false;
-            }
-            ShipTornByBlackHoleEvent asked = ShipEvents.ask(new ShipTornByBlackHoleEvent(level, ship.getUniqueId(), ship.getName(), block.pos(),
-                    hole.kindId(), centre, hole.edge(), OrbitMath.depth(block.distance(), hole.edge(), band)), "the block breaks as if no addon had answered");
-            if (asked != null && asked.isCanceled()) {
-                return false;
-            }
-            // Torn off aboard, it leaves its ghost, as a crash's break does (block wear PR 6a).
-            com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, block.pos(), true, null);
-            return true;
-        }, MOST, ship::isRemoved);
+        }, i -> tearOne(level, ship, hole, inBand.get(i), drop), MOST, ship::isRemoved);
         if (spent.broken() > 0) {
             VoidReclaimer.LOGGER.debug("A black hole's inner band broke {} blocks of the vessel {} ({}), {} blocks from its middle", spent.broken(),
                     ship.getName(), ship.getUniqueId(), Math.round(inBand.get(0).distance()));
         }
         return spent.owed();
+    }
+
+    /**
+     * Tears {@code block} off {@code ship}, unless it is gone already or an addon keeps it ({@link ShipTornByBlackHoleEvent}): it leaves
+     * its ghost, as a crash's break does. With {@code drop} false the block itself drops nothing, but what it held still spills (a chest's
+     * contents, as its removal empties it) and what stood on it pops off as items, as any broken block's do: the orbit catch-up, whose torn
+     * loot is lost to the black hole (n1129k-wake-loot), must see to those itself. Returns whether it was torn off.
+     */
+    public static boolean tearOne(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, InBand block, boolean drop) {
+        // Breaking one block can take another with it (a torch on it): that one is gone already, and costs nothing.
+        if (!breakable(level, block.pos())) {
+            return false;
+        }
+        ShipTornByBlackHoleEvent asked = ShipEvents.ask(new ShipTornByBlackHoleEvent(level, ship.getUniqueId(), ship.getName(), block.pos(),
+                hole.kindId(), hole.centre(), hole.edge(), OrbitMath.depth(block.distance(), hole.edge(), hole.innerBand())),
+                "the block breaks as if no addon had answered");
+        if (asked != null && asked.isCanceled()) {
+            return false;
+        }
+        // Torn off aboard, it leaves its ghost, as a crash's break does (block wear PR 6a).
+        com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, block.pos(), drop, null);
+        return true;
     }
 
     /** Whether the band can break the block at {@code pos}: what a crash could, with no limit on how hard. */

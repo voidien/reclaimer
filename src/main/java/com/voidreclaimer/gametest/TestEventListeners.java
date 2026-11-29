@@ -659,7 +659,7 @@ public final class TestEventListeners {
     }
 
     /**
-     * A black hole's edge leaves the test vessel of this name alone (ShipCrossedBlackHoleEvent cancelled); the name of each test vessel
+     * A black hole's edge leaves the test vessels whose names start with this alone (ShipCrossedBlackHoleEvent cancelled); the name of each test vessel
      * it is told of (those starting {@code vr_test_edge}) goes in {@link #SHIPS_AT_EDGE}.
      */
     public static final String SPARED_SHIP = "vr_test_edge_spared";
@@ -669,7 +669,7 @@ public final class TestEventListeners {
     static void onShipCrossedBlackHole(com.voidreclaimer.api.event.ShipCrossedBlackHoleEvent event) {
         if (event.getName() != null && event.getName().startsWith("vr_test_edge")) {
             SHIPS_AT_EDGE.add(event.getName());
-            if (SPARED_SHIP.equals(event.getName())) {
+            if (event.getName().startsWith(SPARED_SHIP)) {
                 event.setCanceled(true);
             }
         }
