@@ -3,7 +3,7 @@
 - **Tests:** `tools/test_ci_due.py` 41 of 41, two new:
   - `test_a_key_a_hand_written_save_writes_or_reads_is_saved_data`: a `putLong` line and a `TAG_LONG` line are due soon;
   - `test_a_key_a_payload_writes_is_not_saved_data`.
-- **Fault check:** by hand, the new words taken out of `SAVED`: the new test fails (FAULT_LINE).
+- **Fault check:** by hand, the new words taken out of `SAVED`: the new test fails ("not due: 4 of 10 game-code merges, no saved-data" for the putLong line).
 
 ## Decisions pending (for the owner)
 - None.
