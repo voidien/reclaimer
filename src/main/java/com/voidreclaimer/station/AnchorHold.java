@@ -84,17 +84,18 @@ public final class AnchorHold {
     }
 
     /**
-     * Nearer its place than this, blocks, a station is at it: no way back is set and it is let rest. Not finer: a block built on a held
-     * station leaves it about two hundredths off by Sable's own sum of its new mass, which the way back never closes (it crept on at the
-     * slowest speed for seconds, paying a stop each step).
+     * Nearer its place than this, blocks, a station is at it: no way back is set and it is let rest. Further out the float grid Sable keeps
+     * a ship's place on is coarser, and a station resting off its place by less than a step of it is at its place too
+     * ({@link com.voidreclaimer.ship.motion.ShipKinematics#roundingStep}): 0.0625 a step at 620,000 blocks out, where a block built on a held
+     * station left it two hundredths off for good and a finer tolerance chased that for ever, paying a stop each step.
      */
-    static final double AT_PLACE = 0.03;
+    static final double AT_PLACE = 0.005;
     /** Turned back nearer than this, radians, a station is at its place's turn. */
     static final double AT_TURN = 1.0E-4;
-    /** The slowest a station is sent back, blocks a second: slower, the physics lets it sleep and it never gets there. */
-    static final double LEAST_BACK = 0.1;
-    /** The slowest a station is turned back, radians a second. */
-    static final double LEAST_TURN_BACK = 0.05;
+    /** The slowest a station is sent back, blocks a second: slower, the physics lets it sleep short of its place (ShipKeeper.SLOW_LINEAR). */
+    static final double LEAST_BACK = 0.25;
+    /** The slowest a station is turned back, radians a second (ShipKeeper.SLOW_ANGULAR). */
+    static final double LEAST_TURN_BACK = 0.25;
     /** The fastest a station is sent back, blocks a second: gently, and never at a speed its reserve could not stop. */
     static final double MOST_BACK = 2.0;
     /** The fastest a station is turned back, radians a second. */
@@ -208,7 +209,7 @@ public final class AnchorHold {
     public static void hold(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
         List<StationAnchorBlockEntity> anchors = aboard(level, ship);
         Loaded loaded = LEVELS.get(level);
-        if (anchors.isEmpty() || ship.getMassTracker() == null || ship.getMassTracker().getCenterOfMass() == null) {
+        if (anchors.isEmpty() || ship.getMassTracker() == null) {
             // Its Anchors are gone: the place goes with them, and the way back last sent, which no stop will pay for now, is taken off.
             if (loaded != null) {
                 letGoOfPlace(loaded, ship, handle);
@@ -221,8 +222,11 @@ public final class AnchorHold {
         }
         Vector3d speed = handle.getLinearVelocity(new Vector3d());
         Vector3d turning = handle.getAngularVelocity(new Vector3d());
-        Vector3d[] back = holding ? wayBack(loaded, ship) : null;
+        // A station whose centre of mass Sable has not worked out yet is stopped as before, and only not put back.
+        Vector3d[] back = holding && ship.getMassTracker().getCenterOfMass() != null ? wayBack(loaded, ship) : null;
         if (speed.lengthSquared() == 0.0 && turning.lengthSquared() == 0.0 && back == null) {
+            // At rest with nothing to send: a way back sent before is no longer on it (it arrived, or the physics stopped it).
+            loaded.sentBack.remove(ship.getUniqueId());
             return;
         }
         // Sable reports turning about the world's axes; the mass tracker's inertia is in the ship's own frame.
@@ -316,16 +320,17 @@ public final class AnchorHold {
         Vector3d axis = new Vector3d(diff.x, diff.y, diff.z);
         double angle = 2.0 * Math.atan2(axis.length(), diff.w);
         double distance = offset.length();
+        double near = Math.max(AT_PLACE, com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(middle));
         if (distance > PLACE_LOST || angle > TURN_LOST) {
             loaded.places.put(id, new dev.ryanhcode.sable.companion.math.Pose3d(now));
             return null;
         }
-        if (distance < AT_PLACE && angle < AT_TURN) {
+        if (distance < near && angle < AT_TURN) {
             return null;
         }
-        // A share of the way each step, so a hit is undone smoothly and nothing is overshot: a fifth of it a step for a second.
+        // A share of the way each step, so a hit is undone smoothly and nothing is overshot: a fifth of it a tick for a second.
         double rate = Math.min(20.0, 4.0 / seconds);
-        double linear = distance < AT_PLACE ? 0.0 : Math.min(Math.min(Math.max(distance * rate, LEAST_BACK), MOST_BACK), distance * 20.0);
+        double linear = distance < near ? 0.0 : Math.min(Math.min(Math.max(distance * rate, LEAST_BACK), MOST_BACK), distance * 20.0);
         double turnRate = angle < AT_TURN || axis.lengthSquared() < 1.0E-18 ? 0.0
                 : Math.min(Math.min(Math.max(angle * rate, LEAST_TURN_BACK), MOST_TURN_BACK), angle * 20.0);
         Vector3d move = linear == 0.0 ? new Vector3d() : offset.normalize().mul(linear);

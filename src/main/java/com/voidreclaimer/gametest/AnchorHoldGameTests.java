@@ -152,7 +152,7 @@ public final class AnchorHoldGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back")
     public static void aHitStationIsPutBackWhereItIsHeld(GameTestHelper helper) {
-        withAnchoredDeck(helper, new BlockPos(618_000, 230, 0), (deck, anchor) -> {
+        withAnchoredDeck(helper, new BlockPos(6_100, 230, 0), (deck, anchor) -> {
             ServerLevel space = space(helper);
             anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
             helper.runAfterDelay(5, () -> {
@@ -172,7 +172,8 @@ public final class AnchorHoldGameTests {
                         double still = speed(deck) + turning(deck);
                         deck.remove(space);
                         helper.assertTrue(knocked > 0.05, "the hit did not move the station, so this proves nothing: " + facts);
-                        helper.assertTrue(off < 0.02 && turned < 0.5, "the station was not put back where it is held: " + facts);
+                        // Near the origin Sable's float grid is fine (half a thousandth a step): the Anchor stops within AnchorHold.AT_PLACE, 0.005.
+                        helper.assertTrue(off < 0.006 && turned < 0.5, "the station was not put back where it is held: " + facts);
                         helper.assertTrue(still == 0.0, "the station was not left still at its place: " + facts);
                         // The stop of the hit alone, and the upkeep of those ticks: the way back is paid on top, as the next steps' stops.
                         helper.assertTrue(spent > stopCost(deck, 4.0), "the hit's stop was not paid for: " + facts);
@@ -189,7 +190,7 @@ public final class AnchorHoldGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_moved")
     public static void aStationMovedOnPurposeIsHeldWhereItIsNow(GameTestHelper helper) {
-        withAnchoredDeck(helper, new BlockPos(619_000, 230, 0), (deck, anchor) -> {
+        withAnchoredDeck(helper, new BlockPos(6_300, 230, 0), (deck, anchor) -> {
             ServerLevel space = space(helper);
             anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
             helper.runAfterDelay(5, () -> {
@@ -203,7 +204,7 @@ public final class AnchorHoldGameTests {
                         VoidReclaimer.LOGGER.info("ANCHOR moved on purpose: {}", facts);
                         double still = speed(deck) + turning(deck);
                         deck.remove(space);
-                        helper.assertTrue(off < 0.02 && still == 0.0, "a station moved on purpose was dragged back: " + facts);
+                        helper.assertTrue(off < 0.006 && still == 0.0, "a station moved on purpose was dragged back: " + facts);
                         helper.succeed();
                     });
                 });
@@ -217,7 +218,7 @@ public final class AnchorHoldGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_let_go")
     public static void aStationLetGoMidPutBackIsLeftStill(GameTestHelper helper) {
-        withAnchoredDeck(helper, new BlockPos(620_000, 230, 0), (deck, anchor) -> {
+        withAnchoredDeck(helper, new BlockPos(6_500, 230, 0), (deck, anchor) -> {
             ServerLevel space = space(helper);
             anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
             helper.runAfterDelay(5, () -> {
@@ -230,8 +231,9 @@ public final class AnchorHoldGameTests {
                             double drifted = deck.world(deck.top()).distanceTo(from);
                             String facts = String.format(Locale.ROOT, "let go mid put-back: drifted %.5f in 20 ticks, speed %.6f", drifted, speed(deck));
                             VoidReclaimer.LOGGER.info("ANCHOR let go mid put-back: {}", facts);
+                            double still = speed(deck) + turning(deck);
                             deck.remove(space);
-                            helper.assertTrue(drifted < 0.01, "a station let go mid put-back drifted on: " + facts);
+                            helper.assertTrue(drifted < 0.006 && still == 0.0, "a station let go mid put-back drifted on: " + facts);
                             helper.succeed();
                         });
                     });
@@ -246,7 +248,7 @@ public final class AnchorHoldGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_put_back_built")
     public static void aBlockBuiltOnAHeldStationDoesNotSlideIt(GameTestHelper helper) {
-        withAnchoredDeck(helper, new BlockPos(621_000, 230, 0), (deck, anchor) -> {
+        withAnchoredDeck(helper, new BlockPos(6_700, 230, 0), (deck, anchor) -> {
             ServerLevel space = space(helper);
             anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
             helper.runAfterDelay(5, () -> {
@@ -265,9 +267,8 @@ public final class AnchorHoldGameTests {
                     VoidReclaimer.LOGGER.info("ANCHOR built on: {}", facts);
                     double still = speed(deck) + turning(deck);
                     deck.remove(space);
-                    // Sable's own sum of the new mass leaves it about two hundredths off, within AnchorHold.AT_PLACE (0.03), and the Anchor leaves that be;
-                    // a place kept by the centre of mass slid it by the shift of that centre, about four tenths here.
-                    helper.assertTrue(slid < 0.035 && still == 0.0, "a block built on a held station slid it: " + facts);
+                    // A place kept by the centre of mass slid it by the shift of that centre, about four tenths here.
+                    helper.assertTrue(slid < 0.006 && still == 0.0, "a block built on a held station slid it: " + facts);
                     helper.succeed();
                 });
             });
