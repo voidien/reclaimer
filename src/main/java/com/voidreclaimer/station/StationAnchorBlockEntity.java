@@ -60,6 +60,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
     private int seenState;
     private int seenPercent;
+    private int seenHoldCost;
+    /** What its own goggles lines came to when last sent ({@link #addMachineLines}), checked once a second. */
+    private int shownOwn;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
     /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
     public static final int CHEST_LIMIT = 128;
@@ -238,6 +241,21 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return level != null && level.isClientSide() ? seenPercent : AnchorRules.percent(stored, energyCapacity());
     }
 
+    /**
+     * What holding its station has cost a tick beyond the upkeep of late, as its screen shows it (whole FE, rounded up, {@link
+     * StationAnchorMenu#HOLD_COST}): on the server as it is, on a client as it was told.
+     */
+    public int holdCostShown() {
+        return level != null && level.isClientSide() ? seenHoldCost
+                : (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.ceil(holdCostPerTick())));
+    }
+
+    /** The goggles' and Jade's line for what holding costs beyond the upkeep (black holes Phase 5), or null when it costs nothing more. */
+    @javax.annotation.Nullable
+    static Component holdCostLine(int cost) {
+        return cost > 0 ? Component.translatable("goggles.void_reclaimer.station_anchor.hold_cost", cost) : null;
+    }
+
     /** One line for the goggles and Jade: what it is doing and how full its reserve is. */
     static Component stateLine(int state, int percent) {
         return Component.translatable("goggles.void_reclaimer.station_anchor.state." + state, percent);
@@ -357,6 +375,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         anchor.goggles.tick(anchor);
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return;
+        }
+        if (server.getGameTime() % 20 == 0) {
+            // The station's lines are checked by its goggles; its own (the state, the reserve, the cost of holding) are checked here.
+            int own = com.voidreclaimer.machine.MachineGoggles.shown(anchor::ownLines);
+            if (own != anchor.shownOwn) {
+                anchor.shownOwn = own;
+                server.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
         }
         if (anchor.stored > anchor.energyCapacity()) {
             // The buffer was made smaller in the config since this was saved.
@@ -497,7 +523,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public void addMachineLines(java.util.List<Component> lines) {
         goggles.lines(this, lines);
+        ownLines(lines);
+    }
+
+    /** Its own lines, after the station's: what it is doing, and what holding costs beyond the upkeep near a black hole or under a push. */
+    private void ownLines(java.util.List<Component> lines) {
         lines.add(stateLine(state(), reservePercent()));
+        Component cost = holdCostLine(holdCostShown());
+        if (cost != null) {
+            lines.add(cost);
+        }
     }
 
     /** The client gets what the goggles show. */
@@ -506,6 +541,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         CompoundTag tag = goggles.updateTag(this);
         tag.putInt("anchor_state", state());
         tag.putInt("anchor_percent", reservePercent());
+        tag.putInt("anchor_hold_cost", holdCostShown());
         return tag;
     }
 
@@ -572,6 +608,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (tag.contains("anchor_state")) {
             seenState = tag.getInt("anchor_state");
             seenPercent = tag.getInt("anchor_percent");
+            seenHoldCost = tag.getInt("anchor_hold_cost");
         }
         goggles.load(tag);
     }

@@ -146,6 +146,33 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * Out of every black hole's reach and with nothing pushing it, a charged Anchor's hold costs nothing beyond its upkeep, and its goggles
+     * and Jade lines say only what it is doing (black holes Phase 5, {@code bh5-anchor-goggles-line}): the hold-cost line is for a pull.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "anchor_goggles")
+    public static void anAnchorWithNothingToHoldAgainstShowsNoHoldCost(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_200, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            // Past the second in which it caught the deck that drifted while its reserve was empty.
+            helper.runAfterDelay(30, () -> {
+                List<net.minecraft.network.chat.Component> goggles = new java.util.ArrayList<>();
+                anchor.addMachineLines(goggles);
+                int sent = anchor.getUpdateTag(space.registryAccess()).getInt("anchor_hold_cost");
+                String facts = String.format(Locale.ROOT, "holds %s, cost %.3f FE/t beyond the upkeep, shown %d, sent %d: %s", anchor.holds(), anchor.holdCostPerTick(),
+                        anchor.holdCostShown(), sent, goggles.stream().map(net.minecraft.network.chat.Component::getString).toList());
+                deck.remove(space);
+                VoidReclaimer.LOGGER.info("ANCHOR goggles, nothing to hold against: {}", facts);
+                helper.assertTrue(anchor.holds(), "a charged Anchor does not hold: " + facts);
+                helper.assertTrue(anchor.holdCostShown() == 0 && sent == 0, "holding with nothing to hold against cost something: " + facts);
+                helper.assertTrue(goggles.stream().noneMatch(one -> one.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                        && said.getKey().equals("goggles.void_reclaimer.station_anchor.hold_cost")), "the goggles show a hold cost with nothing to hold against: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A hit station is put back where its Anchor holds it (the owner's answer of 2026-11-29, {@code n1128o-anchor-put-back}; known issue
      * L94: it was stopped a physics step after the hit and stayed where that step left it): a hit and a spin, and within two seconds it is
      * back at its place, turned back and still, the stops and the way back paid from the reserve.

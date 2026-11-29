@@ -170,9 +170,21 @@ public final class AnchorBlackHoleGameTests {
                         String times = String.format(Locale.ROOT, "the reserve lasts %d s with that, %d s on the upkeep alone", anchor.secondsLeft(),
                                 AnchorRules.secondsLeft(anchor.energy().getEnergyStored(), anchor.energyPerTick()));
                         seen += "; debug anchor: " + line;
+                        // The goggles' and Jade's line, and the update tag that takes it to a client.
+                        List<net.minecraft.network.chat.Component> goggles = new ArrayList<>();
+                        anchor.addMachineLines(goggles);
+                        int shownCost = anchor.holdCostShown();
+                        int sentCost = anchor.getUpdateTag(space.registryAccess()).getInt("anchor_hold_cost");
+                        boolean costLine = goggles.stream().anyMatch(one -> one.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                                && words.getKey().equals("goggles.void_reclaimer.station_anchor.hold_cost") && words.getArgs().length == 1
+                                && Integer.valueOf(shownCost).equals(words.getArgs()[0]));
+                        seen += String.format(Locale.ROOT, "; the goggles say a hold cost of %d (sent %d): %s", shownCost, sentCost,
+                                goggles.stream().map(net.minecraft.network.chat.Component::getString).toList());
                         VoidReclaimer.LOGGER.info("ANCHOR black hole time left: {}", seen);
                         helper.assertTrue(cost > 0.0 && screenCost > 0, "holding in the pull cost nothing: " + seen);
                         helper.assertTrue(saidSeconds >= 0 && saidSeconds < 0.8 * upkeepOnly, "the owner was told the upkeep's time, not the pull's: " + seen);
+                        helper.assertTrue(costLine && shownCost == (int) Math.ceil(anchor.holdCostPerTick()) && sentCost == shownCost,
+                                "the goggles do not say what holding against the pull costs: " + seen);
                         helper.assertTrue(line.contains(place) && line.contains(times), "debug anchor does not say the pull, the band and both times (" + place
                                 + "; " + times + "): " + seen);
                         helper.succeed();
