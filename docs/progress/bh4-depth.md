@@ -1,0 +1,17 @@
+## Black holes kept past the chunks by depth compression, and nothing of them writes depth (black holes Phase 4, PR 3, 2026-11-28)
+- **What changed:** a far black hole (`BlackHoleFar`) and the full look (`DebugBlackHole`, `BlackHoleLook`) used to be drawn nearer, at 0.8 or 0.75 of the render distance, with a shadow that wrote depth. That painted them black or glowing over the blocks between there and the render distance. Now:
+  - each is drawn where it is, at its true size;
+  - each point past two render distances is pulled in along its own line toward the far plane, never past 0.95 of it (`FarSize.depth`, `squeeze`). So it keeps its pixel, a big disk is never cut by the far plane, and the world within two render distances meets it at its true depth.
+  - no layer of a black hole writes depth (`BlackHoleRenderTypes.SHADOW`). Each is drawn in the painter's order (far pieces, shadow, near pieces), its handler last in the stage (`EventPriority.LOWEST`), and far discs far to near.
+  - `/vrclient blackholes` says "at its true depth" or "drawn in at 725 b, past the chunks".
+- **Known issue:** a black hole behind glass or water is hidden there under Fast and Fancy graphics, as it already was (`docs/known-issues/bh4-depth.md`).
+- **Where:**
+  - `client/render/FarSize`, `BlackHoleRenderTypes`, `BlackHoleFar`, `BlackHoleLook`, `DebugBlackHole`, `BlackHoleReadout`;
+  - `docs/design/ui.md`, `docs/debug-commands.md`.
+- **Decisions pending, decided alone** (Running page): `n1128q-da-bh4-depth-method`, `n1128q-da-bh4-no-depth-write`, `n1128q-da-bh4-glass`, `n1128q-da-bh4-many-order`.
+- **Tests:**
+  - `FarSizeTest`: within two render distances a point is drawn where it is; past that, farther the farther, never past 0.95 of the far plane; the same slope where the pull-in starts; a pulled point keeps its direction.
+  - `BlackHoleReadoutTest`: the true depth, and drawn in.
+- **Stacked on** `bh4-shared-types` (itself on `bh4-readout` and `bh4-swirl-time`).
+- Client look: 2026-11-28, the stretch's client batch: 2,000 blocks from a medium black hole (drawn in at 726 b, past the chunks), an 11 by 17 stone wall 120 blocks out across the line hid its glow, and only the HUD's mark stayed over the wall.
+- **Idea:** `client/render/RelicBeaconRenderer` draws wreck beacons nearer at 0.8 of the render distance the same way, and may paint over blocks the same way (`n1128q-beacon-depth`, for the page).

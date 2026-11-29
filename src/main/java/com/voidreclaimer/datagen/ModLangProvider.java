@@ -780,6 +780,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
+        // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.
+        add("hud.void_reclaimer.pilot.leave_parked", "%s: LEAVE SEAT, PARKING HOLD ON");
+        add("hud.void_reclaimer.pilot.leave_parked.short", "%s: EXIT, PARKED");
         // The vessel's blocks near the load that wears them (n1118c-hud-ship-g): the load, then the limit, in g.
         add("hud.void_reclaimer.pilot.hull_load", "HULL LOAD %s OF %s g");
         add("hud.void_reclaimer.pilot.hull_load.short", "HULL %s g");
@@ -813,6 +816,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
         add("hud.void_reclaimer.pilot.at_cap", "%s b/s AT CAP");
         add("hud.void_reclaimer.pilot.at_cap.short", "%s CAP");
+        // L88: matched with another vessel's speed, the speed row names it.
+        add("hud.void_reclaimer.pilot.matched", "%s b/s, MATCHED: %s");
+        add("hud.void_reclaimer.pilot.matched.short", "%s b/s MATCHED");
         add("hud.void_reclaimer.pilot.far_out", "FAR OUT: COARSE MOTION");
         add("hud.void_reclaimer.pilot.far_out.short", "FAR OUT");
         add("hud.void_reclaimer.pilot.too_far_out", "TOO FAR OUT: MOTION IN STEPS");

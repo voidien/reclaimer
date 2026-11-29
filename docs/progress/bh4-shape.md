@@ -1,0 +1,18 @@
+## The black hole disk without spokes, and the full look drawn with no garbage (black holes Phase 4, PR 4, 2026-11-28)
+- **What changed:** the full look (`/vrphoto blackhole here`, the test black hole of `debug attractor`):
+  - **No spokes.** The disk's and the bent image's brightness was taken at the middle of each of the 128 pieces round the hole, so two neighbours met with a step at their shared edge, seen from above as flat wedges (`docs/images/black-hole-spike-above.png`). Each vertex now takes its own angle's brightness, so neighbours share their edge's.
+  - **No garbage.** A look made about 20,000 `Vector3f` and `float[]` objects a frame. Now the disk's brightness at every vertex goes into one kept array a frame, and the angles and the colour of each band are tables built once. The look is drawn from plain floats.
+  - The rest of the look is as it was (the swirl in double precision came in `bh4-swirl-time`).
+- **Where:**
+  - `client/render/BlackHoleShape`, pure: `heat`, `approach`, `nearSide`, `brightness`, `diskBrightness`, `arcWeight`, `quads`, and the look's piece counts;
+  - `client/render/BlackHoleLook`.
+- **Tests:** `BlackHoleShapeTest`, six new:
+  - the disk is hotter inward in every channel;
+  - the side turning toward the viewer is brighter, and the disk fades outward;
+  - its brightness is taken at each vertex's own angle, and the last edge round meets the first;
+  - the near half is the one on the viewer's side;
+  - the bent image is brightest along the disk's normal;
+  - the full look stays within 2,300 quads (it is 2,048).
+- **Stacked on** `bh4-depth` (Phase 4 PR 3).
+- Client look: 2026-11-28, the stretch's client batch, at the top of the Phase 4 stack, so with PRs 5 to 11: `/vrphoto blackhole here 8` with time frozen, orbited at pitch 60 and 89: no straight spokes. The swirl shows as about a dozen soft curved arms, stronger than the spike's wisps in `docs/images/black-hole-spike-above.png`. Seen level, the 4-degree disk is a thin line with the shadow's halo, where the spike's level shot showed a broad band (that shot's camera was above the disk's plane). No text a player reads changed.
+- **Decisions pending:** None.

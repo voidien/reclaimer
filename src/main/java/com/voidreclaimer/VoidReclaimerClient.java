@@ -87,7 +87,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.NoticePayload.clientHandler = com.voidreclaimer.client.screen.NoticeToast::onNotice;
         com.voidreclaimer.network.ObjectivesPayload.clientHandler = com.voidreclaimer.client.screen.ClientObjectives::set;
         com.voidreclaimer.network.HintPayload.clientHandler = com.voidreclaimer.client.hud.HintCardLayer::onHint;
-        com.voidreclaimer.network.DebugAttractorPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleLook::onAttractor;
+        com.voidreclaimer.network.DebugAttractorPayload.clientHandler = com.voidreclaimer.client.render.DebugBlackHole::onAttractor;
         com.voidreclaimer.network.DebugLookPayload.clientHandler = com.voidreclaimer.client.camera.DebugLookClient::onLook;
         com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;

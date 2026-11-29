@@ -1,250 +1,295 @@
 package com.voidreclaimer.client.render;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.network.DebugAttractorPayload;
-import javax.annotation.Nullable;
-import net.minecraft.client.Camera;
+import com.voidreclaimer.blackhole.BlackHoleDisk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Black hole spike (b), the owner's order of 2026-11-08: the look, like the black hole in Interstellar, from plain quads with no
- * shaders (Iris is unsupported) and nothing mixed into chunk rendering (Sodium). A preview placed on this client only, by
- * {@code /vrphoto blackhole here <radius>}: a black shadow, a flat accretion disk round it whose near half crosses in front and far
- * half hides behind, the bent image of the disk's far side as arcs over and under the shadow, and a thin bright ring at its edge. The
- * side of the disk turning toward the viewer is brighter. Drawn far off at its real size on screen, as wreck beacons are.
+ * The full black hole look (black hole spike b, the owner's order of 2026-11-08; black holes Phase 4), like the black hole in Interstellar,
+ * from plain quads with no shaders (Iris is unsupported) and nothing mixed into chunk rendering (Sodium): a black shadow, a flat accretion
+ * disk round it whose near half crosses in front and far half hides behind, the bent image of the disk's far side as arcs over and under
+ * the shadow, and a thin bright ring at its edge. The side of the disk turning toward the viewer is brighter. Stateless: what draws a
+ * black hole ({@link DebugBlackHole}) says where and how big.
  */
-@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BlackHoleLook {
     /** The disk, in shadow radii: from just outside the bent arcs out to its faint edge. */
     private static final float DISK_INNER = 1.12f;
     private static final float DISK_OUTER = 6.5f;
+    /** How far the look reaches from its middle, in shadow radii: the disk's outer edge, for culling. */
+    static final float REACH = DISK_OUTER;
     /** The bent image of the far side, hugging the shadow. */
     private static final float ARC_INNER = 1.05f;
     private static final float ARC_OUTER = 2.3f;
     /** The thin ring of light that went round the hole. */
-    private static final float RING_INNER = 1.0f;
+    private static final float RING_INNER = BlackHoleShape.RING_INNER;
     private static final float RING_OUTER = 1.05f;
-    private static final int SEGMENTS = 128;
-    private static final int RINGS = 10;
-    /** The disk's tilt from the hole's level plane, so a viewer level with the hole still sees its face a little. */
-    private static final float TILT = (float) Math.toRadians(4);
-    private static final double SHOWN_AT_SHARE = 0.75;
-
-    @Nullable
-    private static Vec3 centre;
-    private static float radius;
+    private static final int ARC_RINGS = BlackHoleShape.ARC_RINGS;
+    /** Round the hole at each piece's edge, and the disk's colour by band (red, green and blue in turn), for each detail: built once. */
+    private static final float[][] COS_BY = new float[BlackHoleShape.SEGMENTS + 1][], SIN_BY = new float[BlackHoleShape.SEGMENTS + 1][];
+    private static final float[][] HEAT_BY = new float[BlackHoleShape.RINGS + 1][];
+    /** The bent image's colour by band: the hot inner part of the disk's scale. */
+    private static final float[] ARC_HEAT = new float[(ARC_RINGS + 1) * 3];
+    private static final float[] SHADOW = {0f, 0f, 0f}, RING = {1.0f, 0.86f, 0.62f};
 
     static {
-        com.voidreclaimer.client.ClientResets.register("test black hole", () -> centre == null ? 0 : 1, () -> centre = null);
+        for (int j = 0; j <= ARC_RINGS; j++) {
+            for (int ch = 0; ch < 3; ch++) {
+                ARC_HEAT[j * 3 + ch] = BlackHoleShape.heat(0.4f * j / ARC_RINGS, ch);
+            }
+        }
     }
+
+    /**
+     * What one frame works with, kept between frames so a look makes no garbage: the disk's brightness at each vertex, the frame's far
+     * plane for {@link FarSize#squeeze}, and this black hole's detail, its tables and its disk axes ({@link BlackHoleDisk}). Render
+     * thread only.
+     */
+    private static final float[] GLOW = new float[(BlackHoleShape.SEGMENTS + 1) * (BlackHoleShape.RINGS + 1)];
+    private static float far = Float.MAX_VALUE;
+    private static int segments = BlackHoleShape.SEGMENTS, rings = BlackHoleShape.RINGS;
+    private static float[] cos, sin, heat;
+    private static float ux, uy, uz, vx, vy, vz;
+    /** This look's motes ({@link InfallMotes}): how many, whose, at what time, how big, and a scratch point and colour. Render thread. */
+    private static int motes;
+    private static long moteSeed;
+    private static double moteTime;
+    private static float moteHalf;
+    private static double motePixelShare;
+    private static final double[] MOTE = new double[4];
+    private static final float[] MOTE_COLOUR = new float[3];
+    private static float nx, ny, nz;
+    /** What every alpha drawn is scaled by: the look's strength for its light, 1 for its shadow. */
+    private static float scale = 1f;
 
     private BlackHoleLook() {}
 
-    /** The server's test black hole ({@code debug/DebugAttractor}) for this level, or none: drawn here, edge radius as the shadow's. */
-    public static void onAttractor(DebugAttractorPayload payload) {
-        Minecraft.getInstance().execute(() -> {
-            if (payload.on()) {
-                radius = payload.edge();
-                centre = new Vec3(payload.x(), payload.y(), payload.z());
-            } else {
-                centre = null;
-            }
-        });
+    /**
+     * Draws one black hole: its middle {@code c} from the camera and its shadow's radius {@code r}, the camera's {@code left} and
+     * {@code up}, at {@code time} seconds of game time, each point past two render distances pulled in toward {@code far}, the far plane
+     * ({@link FarSize#depth}). Its detail goes by its disk's size on screen, {@code pixelShare} being one pixel's height as a share of
+     * the distance ({@link BlackHoleShape#fullSegments}, {@link BlackHoleShape#rings}). Nothing of it writes depth: far pieces, then the
+     * shadow, then the near pieces. Its own batches end here. Gives the quads drawn.
+     */
+    static int draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, BlackHoleDisk disk, Vector3f left, Vector3f up,
+                    double time, float far, double pixelShare) {
+        return draw(buffers, pose, c, r, disk, left, up, time, far, pixelShare, 1f, 1f);
     }
 
-    @SubscribeEvent
-    static void onRegisterCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("vrphoto").then(Commands.literal("blackhole")
-                .then(Commands.literal("here").then(Commands.argument("radius", FloatArgumentType.floatArg(0.5f, 200f)).executes(c -> {
-                    Minecraft mc = Minecraft.getInstance();
-                    if (mc.player == null) {
-                        return 0;
-                    }
-                    radius = FloatArgumentType.getFloat(c, "radius");
-                    Vec3 look = mc.player.getLookAngle();
-                    centre = mc.player.getEyePosition().add(look.scale(radius * 12));
-                    c.getSource().sendSuccess(() -> Component.literal("A preview black hole, its shadow " + radius + " blocks round, " + Math.round(radius * 12) + " blocks ahead"), false);
-                    return 1;
-                })))
-                .then(Commands.literal("clear").executes(c -> {
-                    centre = null;
-                    return 1;
-                }))));
-    }
+    /**
+     * As {@link #draw(MultiBufferSource.BufferSource, Matrix4f, Vector3f, float, BlackHoleDisk, Vector3f, Vector3f, double, float, double)},
+     * its light at {@code strength} (0 to 1, the far disc's cross-fade into this look) and its shadow at {@code shadowAlpha} (a sight's
+     * fade), so the shadow is one and the same whichever look draws it.
+     */
+    static int draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, BlackHoleDisk disk, Vector3f left, Vector3f up,
+                    double time, float far, double pixelShare, float strength, float shadowAlpha) {
+        BlackHoleLook.far = far;
+        double pixels = pixelShare > 0 ? r * DISK_OUTER / Math.max(1e-6, c.length()) / pixelShare : 0;
+        BlackHoleQuality quality = BlackHoleQuality.current();
+        detail(BlackHoleShape.fullSegments(pixels, quality.detail()), BlackHoleShape.rings(pixels, quality.detail()));
+        ux = (float) disk.ux();
+        uy = (float) disk.uy();
+        uz = (float) disk.uz();
+        vx = (float) disk.vx();
+        vy = (float) disk.vy();
+        vz = (float) disk.vz();
+        float uView = BlackHoleShape.along(c.x, c.y, c.z, ux, uy, uz), vView = BlackHoleShape.along(c.x, c.y, c.z, vx, vy, vz);
+        // The disk's normal, less its part along the line of sight: on screen it points to where the bent arcs are brightest (over and
+        // under the shadow), and its length is how far the disk is from face-on.
+        float length = c.length();
+        float viewX = length < 1e-6f ? 0f : c.x / length, viewY = length < 1e-6f ? 0f : c.y / length, viewZ = length < 1e-6f ? 1f : c.z / length;
+        nx = (float) disk.nx();
+        ny = (float) disk.ny();
+        nz = (float) disk.nz();
+        float normalView = nx * viewX + ny * viewY + nz * viewZ;
+        float snX = nx - normalView * viewX, snY = ny - normalView * viewY, snZ = nz - normalView * viewZ;
+        float leftNormal = snX * left.x + snY * left.y + snZ * left.z, upNormal = snX * up.x + snY * up.y + snZ * up.z;
+        BlackHoleShape.diskBrightness(GLOW, segments, rings, time, uView, vView);
 
-    @SubscribeEvent
-    static void onRenderStage(RenderLevelStageEvent event) {
-        Vec3 at = centre;
-        Minecraft mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || at == null || mc.level == null) {
-            return;
+        float light = Mth.clamp(strength, 0f, 1f);
+        // Matter spiralling in, at the full look only and once a mote is big enough to see; as many as the Particles option allows, less
+        // at a lower quality.
+        motes = light >= 0.999f && InfallMotes.shows(pixels / DISK_OUTER)
+                ? quality.motes(InfallMotes.count(Minecraft.getInstance().options.particles().get().getId())) : 0;
+        moteSeed = Double.doubleToLongBits(disk.yaw()) * 31 + disk.spin();
+        moteTime = time;
+        moteHalf = (float) (InfallMotes.SIZE * r / 2);
+        motePixelShare = pixelShare;
+        // The disk and the bent image dim as the disk fills the screen, so the glow never washes the view (and the HUD) to white.
+        float exposed = light * (float) BlackHoleShape.exposure(pixels, Minecraft.getInstance().getWindow().getHeight());
+        if (BlackHoleShape.insideRing(length, r)) {
+            // From inside the photon ring (only a creative or spectating camera gets there), the disk alone: a camera-facing shadow
+            // round a point the camera is inside of is no shape at all.
+            scale = exposed;
+            VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+            disk(glow, pose, c, r, uView, vView, false);
+            disk(glow, pose, c, r, uView, vView, true);
+            motes(glow, pose, c, r, left, up, uView, vView, false);
+            motes(glow, pose, c, r, left, up, uView, vView, true);
+            buffers.endBatch(BlackHoleRenderTypes.GLOW);
+            scale = 1f;
+            return segments * rings + motes;
         }
-        Camera camera = event.getCamera();
-        Vec3 toward = at.subtract(camera.getPosition());
-        double distance = toward.length();
-        if (distance < 1e-3) {
-            return;
-        }
-        // Far off, drawn nearer at the same size on screen, inside the render distance.
-        double farthest = mc.options.getEffectiveRenderDistance() * 16.0 * SHOWN_AT_SHARE;
-        double scale = distance > farthest ? farthest / distance : 1.0;
-        Vector3f c = new Vector3f((float) (toward.x * scale), (float) (toward.y * scale), (float) (toward.z * scale));
-        float r = (float) (radius * scale);
-        double time = BlackHoleShape.seconds(mc.level.getGameTime(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
-
-        Vector3f view = new Vector3f(c).normalize();
-        Vector3f left = new Vector3f(camera.getLeftVector());
-        Vector3f up = new Vector3f(camera.getUpVector());
-        // The disk's plane: level, tilted a little about x.
-        Vector3f diskU = new Vector3f(1, 0, 0);
-        Vector3f diskV = new Vector3f(0, Mth.sin(TILT), Mth.cos(TILT));
-        Vector3f normal = new Vector3f(diskU).cross(diskV).normalize();
-        // On screen, the disk's normal points to where the bent arcs are brightest (over and under the shadow).
-        Vector3f screenNormal = new Vector3f(normal).sub(new Vector3f(view).mul(normal.dot(view)));
-        if (screenNormal.lengthSquared() < 1e-6f) {
-            screenNormal.set(up);
-        }
-        screenNormal.normalize();
-
-        PoseStack poses = event.getPoseStack();
-        Matrix4f pose = poses.last().pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-
         // Behind everything: the bent image of the far side, then the disk's far half.
-        VertexConsumer glow = buffers.getBuffer(Glow.TYPE);
-        arcs(glow, pose, c, r, left, up, screenNormal, time);
-        disk(glow, pose, c, r, diskU, diskV, view, time, false);
-        buffers.endBatch(Glow.TYPE);
+        scale = exposed;
+        VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+        arcs(glow, pose, c, r, left, up, leftNormal, upNormal);
+        disk(glow, pose, c, r, uView, vView, false);
+        motes(glow, pose, c, r, left, up, uView, vView, false);
+        buffers.endBatch(BlackHoleRenderTypes.GLOW);
         // The shadow, which hides the far half.
-        VertexConsumer dark = buffers.getBuffer(RenderType.debugQuads());
-        billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, 0f, 0f, 0f, 1f);
-        buffers.endBatch(RenderType.debugQuads());
-        // In front of it: the photon ring and the disk's near half.
-        glow = buffers.getBuffer(Glow.TYPE);
-        billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.9f);
-        disk(glow, pose, c, r, diskU, diskV, view, time, true);
-        buffers.endBatch(Glow.TYPE);
+        scale = 1f;
+        VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
+        billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, SHADOW, shadowAlpha);
+        buffers.endBatch(BlackHoleRenderTypes.SHADOW);
+        // In front of it: the photon ring, never dimmed, and the disk's near half.
+        glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+        scale = light;
+        billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, RING, 0.9f);
+        scale = exposed;
+        disk(glow, pose, c, r, uView, vView, true);
+        motes(glow, pose, c, r, left, up, uView, vView, true);
+        buffers.endBatch(BlackHoleRenderTypes.GLOW);
+        scale = 1f;
+        return BlackHoleShape.quads(segments, rings, ARC_RINGS) + motes;
     }
 
-    /** The disk's colour by radius: white-gold at its hot inner edge to a dim red at its outer edge. */
-    private static float[] heat(float share) {
-        float t = Mth.clamp(share, 0f, 1f);
-        return new float[] {Mth.lerp(t, 1.0f, 0.55f), Mth.lerp(t, 0.82f, 0.16f), Mth.lerp(t, 0.55f, 0.04f)};
+    /** The pieces round and bands out of the look drawn last. */
+    static int segments() {
+        return segments;
     }
 
-    /** How bright a piece of the disk at {@code angle} and {@code share} of the way out is: streaks that swirl inward, and the approaching side brighter. */
-    private static float brightness(float angle, float share, double time, float approach) {
-        float swirl = BlackHoleShape.swirl(angle, share, time);
-        float fade = (1f - share) * (1f - share) * 0.85f + 0.15f * (1f - share);
-        float doppler = 0.55f + 0.45f * approach;
-        return swirl * fade * doppler;
+    static int rings() {
+        return rings;
     }
 
-    /** One half of the disk: the far half ({@code near} false) or the near one, by which side of the hole's centre each piece lies. */
-    private static void disk(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f u, Vector3f v, Vector3f view, double time, boolean near) {
-        Vector3f spin = new Vector3f(u).cross(v).normalize();
-        for (int i = 0; i < SEGMENTS; i++) {
-            float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS, mid = (a0 + a1) / 2;
-            Vector3f middle = point(new Vector3f(), u, v, mid, 1f);
-            boolean isNear = middle.dot(view) < 0;
-            if (isNear != near) {
+    /** Takes up {@code n} pieces round and {@code m} bands out, building their tables the first time. */
+    private static void detail(int n, int m) {
+        segments = n;
+        rings = m;
+        if (COS_BY[n] == null) {
+            float[] c = new float[n + 1], s = new float[n + 1];
+            for (int k = 0; k <= n; k++) {
+                double angle = 2 * Math.PI * k / n;
+                c[k] = (float) Math.cos(angle);
+                s[k] = (float) Math.sin(angle);
+            }
+            COS_BY[n] = c;
+            SIN_BY[n] = s;
+        }
+        if (HEAT_BY[m] == null) {
+            float[] h = new float[(m + 1) * 3];
+            for (int j = 0; j <= m; j++) {
+                for (int ch = 0; ch < 3; ch++) {
+                    h[j * 3 + ch] = BlackHoleShape.heat((float) j / m, ch);
+                }
+            }
+            HEAT_BY[m] = h;
+        }
+        cos = COS_BY[n];
+        sin = SIN_BY[n];
+        heat = HEAT_BY[m];
+    }
+
+    /** One half of the disk: the far half ({@code near} false) or the near one, by which side of the hole's middle each piece lies. */
+    private static void disk(VertexConsumer out, Matrix4f pose, Vector3f c, float r, float uView, float vView, boolean near) {
+        for (int i = 0; i < segments; i++) {
+            float mid = (float) (Math.PI * (2 * i + 1) / segments);
+            if (BlackHoleShape.nearSide(mid, uView, vView) != near) {
                 continue;
             }
-            // Moving with the disk's spin, toward the viewer or away.
-            Vector3f motion = new Vector3f(spin).cross(middle).normalize();
-            float approach = -motion.dot(view);
-            for (int j = 0; j < RINGS; j++) {
-                float s0 = (float) j / RINGS, s1 = (float) (j + 1) / RINGS;
-                float r0 = r * Mth.lerp(s0, DISK_INNER, DISK_OUTER), r1 = r * Mth.lerp(s1, DISK_INNER, DISK_OUTER);
-                float b0 = 1.9f * brightness(mid, s0, time, approach), b1 = 1.9f * brightness(mid, s1, time, approach);
-                float[] h0 = heat(s0), h1 = heat(s1);
-                vertex(out, pose, c, point(new Vector3f(), u, v, a0, r0), h0, b0);
-                vertex(out, pose, c, point(new Vector3f(), u, v, a0, r1), h1, b1);
-                vertex(out, pose, c, point(new Vector3f(), u, v, a1, r1), h1, b1);
-                vertex(out, pose, c, point(new Vector3f(), u, v, a1, r0), h0, b0);
+            for (int j = 0; j < rings; j++) {
+                float r0 = r * Mth.lerp((float) j / rings, DISK_INNER, DISK_OUTER), r1 = r * Mth.lerp((float) (j + 1) / rings, DISK_INNER, DISK_OUTER);
+                diskVertex(out, pose, c, i, r0, j);
+                diskVertex(out, pose, c, i, r1, j + 1);
+                diskVertex(out, pose, c, i + 1, r1, j + 1);
+                diskVertex(out, pose, c, i + 1, r0, j);
             }
         }
+    }
+
+    /** The motes on one side of the hole's middle (as {@link #disk} splits its halves), each a small square facing the camera. */
+    private static void motes(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, float uView, float vView,
+                              boolean near) {
+        for (int i = 0; i < motes; i++) {
+            InfallMotes.at(moteSeed, i, moteTime, MOTE);
+            float angle = (float) MOTE[1];
+            if (MOTE[3] <= 0 || BlackHoleShape.nearSide(angle, uView, vView) != near) {
+                continue;
+            }
+            float a = (float) (Math.cos(angle) * MOTE[0] * r), b = (float) (Math.sin(angle) * MOTE[0] * r), h = (float) (MOTE[2] * r);
+            float x = c.x + ux * a + vx * b + nx * h, y = c.y + uy * a + vy * b + ny * h, z = c.z + uz * a + vz * b + nz * h;
+            // By its own size on screen: one nearing the camera fades out rather than filling the view.
+            double across = motePixelShare > 0 ? 2 * moteHalf / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)) / motePixelShare : 0;
+            float alpha = (float) (MOTE[3] * InfallMotes.nearFade(across));
+            if (alpha <= 0) {
+                continue;
+            }
+            for (int ch = 0; ch < 3; ch++) {
+                MOTE_COLOUR[ch] = InfallMotes.colour(MOTE[0], ch);
+            }
+            float lx = left.x * moteHalf, ly = left.y * moteHalf, lz = left.z * moteHalf;
+            float px = up.x * moteHalf, py = up.y * moteHalf, pz = up.z * moteHalf;
+            vertex(out, pose, x - lx - px, y - ly - py, z - lz - pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x + lx - px, y + ly - py, z + lz - pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x + lx + px, y + ly + py, z + lz + pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x - lx + px, y - ly + py, z - lz + pz, MOTE_COLOUR, 0, alpha);
+        }
+    }
+
+    /** The motes of the look drawn last: 0 when it showed none. */
+    static int motes() {
+        return motes;
+    }
+
+    /** The disk at the edge {@code k} round and band edge {@code j} out, {@code radius} from the middle. */
+    private static void diskVertex(VertexConsumer out, Matrix4f pose, Vector3f c, int k, float radius, int j) {
+        float a = cos[k] * radius, b = sin[k] * radius;
+        float x = ux * a + vx * b, y = uy * a + vy * b, z = uz * a + vz * b;
+        vertex(out, pose, c.x + x, c.y + y, c.z + z, heat, j, GLOW[k * (rings + 1) + j]);
     }
 
     /** The bent image of the disk's far side: a ring facing the camera, brightest along the disk's normal as seen on screen. */
-    private static void arcs(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, Vector3f screenNormal, double time) {
-        for (int i = 0; i < SEGMENTS; i++) {
-            float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS, mid = (a0 + a1) / 2;
-            Vector3f dir = new Vector3f(left).mul(Mth.cos(mid)).add(new Vector3f(up).mul(Mth.sin(mid)));
-            float over = Math.abs(dir.dot(screenNormal));
-            float weight = 0.12f + 0.88f * over * over * over * over;
-            for (int j = 0; j < 4; j++) {
-                float s0 = j / 4f, s1 = (j + 1) / 4f;
+    private static void arcs(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, float leftNormal, float upNormal) {
+        for (int i = 0; i < segments; i++) {
+            float weight0 = BlackHoleShape.arcWeight((float) (2 * Math.PI * i / segments), leftNormal, upNormal);
+            float weight1 = BlackHoleShape.arcWeight((float) (2 * Math.PI * (i + 1) / segments), leftNormal, upNormal);
+            for (int j = 0; j < ARC_RINGS; j++) {
+                float s0 = (float) j / ARC_RINGS, s1 = (float) (j + 1) / ARC_RINGS;
                 float rr0 = r * Mth.lerp(s0, ARC_INNER, ARC_OUTER), rr1 = r * Mth.lerp(s1, ARC_INNER, ARC_OUTER);
-                float edge0 = (1f - s0) * (1f - s0), edge1 = (1f - s1) * (1f - s1);
-                float b0 = weight * edge0 * 1.5f, b1 = weight * edge1 * 1.5f;
-                float[] h0 = heat(s0 * 0.4f), h1 = heat(s1 * 0.4f);
-                vertex(out, pose, c, screenPoint(left, up, a0, rr0), h0, b0);
-                vertex(out, pose, c, screenPoint(left, up, a0, rr1), h1, b1);
-                vertex(out, pose, c, screenPoint(left, up, a1, rr1), h1, b1);
-                vertex(out, pose, c, screenPoint(left, up, a1, rr0), h0, b0);
+                float edge0 = (1f - s0) * (1f - s0) * 1.5f, edge1 = (1f - s1) * (1f - s1) * 1.5f;
+                screenVertex(out, pose, c, left, up, i, rr0, ARC_HEAT, j, weight0 * edge0);
+                screenVertex(out, pose, c, left, up, i, rr1, ARC_HEAT, j + 1, weight0 * edge1);
+                screenVertex(out, pose, c, left, up, i + 1, rr1, ARC_HEAT, j + 1, weight1 * edge1);
+                screenVertex(out, pose, c, left, up, i + 1, rr0, ARC_HEAT, j, weight1 * edge0);
             }
         }
     }
 
     /** A flat ring (or a disc, from 0) facing the camera, in one colour. */
     private static void billboardRing(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f left, Vector3f up, float inner, float outer,
-                                      float red, float green, float blue, float alpha) {
-        float[] colour = {red, green, blue};
-        for (int i = 0; i < SEGMENTS; i++) {
-            float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS;
-            vertex(out, pose, c, screenPoint(left, up, a0, inner), colour, alpha);
-            vertex(out, pose, c, screenPoint(left, up, a0, outer), colour, alpha);
-            vertex(out, pose, c, screenPoint(left, up, a1, outer), colour, alpha);
-            vertex(out, pose, c, screenPoint(left, up, a1, inner), colour, alpha);
+                                      float[] colour, float alpha) {
+        for (int i = 0; i < segments; i++) {
+            screenVertex(out, pose, c, left, up, i, inner, colour, 0, alpha);
+            screenVertex(out, pose, c, left, up, i, outer, colour, 0, alpha);
+            screenVertex(out, pose, c, left, up, i + 1, outer, colour, 0, alpha);
+            screenVertex(out, pose, c, left, up, i + 1, inner, colour, 0, alpha);
         }
     }
 
-    private static Vector3f point(Vector3f into, Vector3f u, Vector3f v, float angle, float distance) {
-        return into.set(u).mul(Mth.cos(angle) * distance).add(new Vector3f(v).mul(Mth.sin(angle) * distance));
+    /** A point facing the camera, at the edge {@code k} round and {@code distance} from the middle, coloured by entry {@code band} of {@code colours}. */
+    private static void screenVertex(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f left, Vector3f up, int k, float distance,
+                                     float[] colours, int band, float alpha) {
+        float a = cos[k] * distance, b = sin[k] * distance;
+        vertex(out, pose, c.x + left.x * a + up.x * b, c.y + left.y * a + up.y * b, c.z + left.z * a + up.z * b, colours, band, alpha);
     }
 
-    private static Vector3f screenPoint(Vector3f left, Vector3f up, float angle, float distance) {
-        return new Vector3f(left).mul(Mth.cos(angle) * distance).add(new Vector3f(up).mul(Mth.sin(angle) * distance));
-    }
-
-    private static void vertex(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f offset, float[] colour, float alpha) {
-        out.addVertex(pose, c.x + offset.x, c.y + offset.y, c.z + offset.z).setColor(colour[0], colour[1], colour[2], Mth.clamp(alpha, 0f, 1f));
-    }
-
-    /**
-     * Light that adds up, as glowing gas does: vanilla's own states (its lightning's blend), no texture, both faces, drawn over the world
-     * by depth. The far disc and ring ({@link BlackHoleFar}) draw with it too.
-     */
-    static final class Glow extends RenderType {
-        static final RenderType TYPE = create("void_reclaimer_black_hole_glow", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
-                com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 1536, false, true, CompositeState.builder()
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
-                        .setCullState(NO_CULL)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .createCompositeState(false));
-
-        private Glow(String name, com.mojang.blaze3d.vertex.VertexFormat format, com.mojang.blaze3d.vertex.VertexFormat.Mode mode, int size,
-                     boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
-            super(name, format, mode, size, crumbling, sort, setup, clear);
-        }
+    private static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, float[] colours, int band, float alpha) {
+        float k = (float) FarSize.squeeze(Math.sqrt(x * x + y * y + z * z), far);
+        out.addVertex(pose, x * k, y * k, z * k)
+                .setColor(colours[band * 3], colours[band * 3 + 1], colours[band * 3 + 2], Mth.clamp(alpha, 0f, 1f) * scale);
     }
 }

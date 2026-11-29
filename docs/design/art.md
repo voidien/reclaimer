@@ -13,3 +13,5 @@
 Before the drop:
 Programmer art for now: simple placeholder textures and models, and vanilla sounds as stand-ins behind our own sound events. Every placeholder is listed in `PROGRESS.md` so real assets can replace it without code changes.
 
+
+**Drawn in code, not art:** black holes (`client/render/BlackHoleFar`, `BlackHoleLook`, black holes Phase 4, 2026-11-28) are plain quads built in code each frame: the far disc, the full look's shadow, accretion disk, bent arcs and photon ring. No textures, models or particles, so nothing there is a placeholder (the page's default `n1128q-bh4-models`).
