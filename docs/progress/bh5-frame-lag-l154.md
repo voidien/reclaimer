@@ -1,10 +1,17 @@
-## Black holes Phase 5, PR 13: a body in a ship a black hole pulls no longer lags its frame (L154) (2026-11-29)
+## Black holes Phase 5, PR 13 (PARKED, not merged): a body in a ship a black hole pulls no longer lags its frame (L154) (2026-11-29)
 - **What changed (a bug fix, known issue L154):** a ship's speed where a body is (`ShipMotion.speedAt`) is an average over the last 20 ticks, steadied against a client's jumpy poses; a ship a black hole pulls goes faster each tick, so that average ran behind it, by about 5 b/s at three edge radii, and a body flying in its frame drifted toward its far wall. `ShipFrame.speedAt(level, ship, at)` adds what the average lags by for a ship that falls (`ShipFrame.fallsWith`'s word, not one a Station Anchor holds still): the pull at the ship's middle a tick (`BlackHoleGravity.perTickAt`, the server's nearest black hole, as `BlackHolePull` pulls the ship; on a client the one it was told of, not the debug command's made-up one) times LAG over the window it averaged (`ShipMotion.window`, up to 20 ticks). The frame's speed (`ShipFrame.tick`), the speed a body let go of a hold keeps (`Drift.start`) and the speed a hold measures a body against (`Holds.relativeSpeed`) all read it, so the three agree. The pose history stays as it was; estimating the speed change from it was tried on paper and rejected: a client's poses jump by a server tick's travel, about ±9 b/s of noise.
-- **Tests:** `ShipFrameTest.UNIT` . GameTest `BlackHoleBodyGameTests.aBodyInAFallingDecksFrameKeepsUpWithTheDeck` (batch `black_hole_frame_lag`): a 5 x 5 deck falls freely from three edge radii with a body held on it, its frame ticked each tick for 25 ticks; the frame's speed is then within 0.5 b/s of the deck's real velocity (Sable's), where the plain average is over 2 b/s off. RESULTS
-- **Fault checks (`tools/fault.py`):** FAULTS
-- **Review:** REVIEW
-- Not seen in a client: CLIENT
-- Removes `docs/known-issues/L154.md`.
+- **Tests:** no unit test for `lag` or `window` yet. GameTest `BlackHoleBodyGameTests.aBodyInAFallingDecksFrameKeepsUpWithTheDeck` (batch `black_hole_frame_lag`): a 5 x 5 deck falls freely from three edge radii with a body held on it, its frame ticked each tick for 25 ticks; the frame's speed is then within 0.5 b/s of the deck's real velocity (Sable's), where the plain average is over 2 b/s off. Never run: the branch was parked on its review first.
+- **Fault checks (`tools/fault.py`):** none run (parked).
+- **Review (the reviewer agent, 2026-11-29): not clean, so the branch is parked at this commit; a fix did not fit the stretch.** Its findings, so they are not tried again:
+  1. **The "falls" rule is wrong.** "Falls with its frame" as "no Anchor of its own holds it" is false for a ship docked or clamped to a held station, parked, held by thrusters or at the speed limit; the lag term then adds about 6 b/s at 3 r, 2.2 at 5 r and 0.5 at 10 r toward the hole. Fix: decide "falls" on the server from measured motion (`ShipHistory`'s speed change against the pull), later from Phase 5's standing, and send that bit. That changes the payload again: a question for the owner, row `n1129f-bh5-falls-rule` (measured motion recommended).
+  2. **A steady pull times W/2 overshoots in a fall straight in:** +12.8 b/s at a small black hole (edge 8), +1.4 at medium, +0.6 at large. Use the sum over the history: lag = (1/W)·Σ_{m=1}^{W−1} m·pull(pose_{t−W+m}), which for a steady pull is g(W−1)/2.
+  3. **(W−1)/2, not W/2.** The GameTest compares against Sable's velocity, which already holds this tick's impulse, so it would favour W/2 wrongly. Compare frame + pull with the deck's displacement over the next tick, or step a body with `ThrusterFlight.step` and measure its drift in deck coordinates.
+  4. **The client bit is applied to every ship** and checked only every 20 ticks. Send the frame ship's UUID with it, check each tick and send on a change.
+  5. `BoxCollision.java:437` (a 5-tick average) and `Holds.java:2202` (the sink probe) still read the plain average.
+  6. No unit tests for `lag`/`window`, and the client branch of `falls` is untested: split it into a pure `falls(client, toldHeld, heldStill)`.
+  Checked clean: the codec, no client class in common code, no saved data, no NaN.
+- Not seen in a client: parked before any client look; the lag is a feel in flight, for a client check once the review is clean.
+- Removes `docs/known-issues/L154.md` on this branch only; L154 stays open on main.
 
 ## Decisions pending (for the owner)
-- None.
+- How a ship "falls with its frame" is decided (finding 1): measured motion on the server (recommended), an Anchor only, or talk first. Row `n1129f-bh5-falls-rule` on the Running page.

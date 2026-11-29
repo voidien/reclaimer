@@ -83,7 +83,7 @@ public final class ShipFrame {
 
     /**
      * How far an average over {@code window} ticks of a speed lags the speed now when a steady {@code pull} adds to it each tick, in blocks
-     * a tick: the speed of each tick is the one before it plus the pull, so the average is that of the window's ticks, LAG_FORMULA. Pure, for
+     * a tick: the speed of each tick is the one before it plus the pull, so the average is that of the window's ticks, pull times window/2 (the review asks for (window-1)/2 and a sum over the history). Pure, for
      * unit tests.
      */
     static Vec3 lag(Vec3 pull, int window) {
