@@ -383,10 +383,14 @@ class HudSlotsTest {
         int rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.actionBarRows(centreY, ceiling);
         int lastY = centreY - HudSlots.ACTION_BAR_TEXT_UP;
         if (pilot == 2 && ActionBarClearance.meetsDocking(centreY, height)) {
-            // Vanilla's place is under the docking block's last rows: the line goes over the crosshair, between the screen's edges.
-            room = HudSlots.actionBarRoom(width, ActionBarClearance.MARGIN, width - ActionBarClearance.MARGIN);
-            rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;
+            // Vanilla's place is under the docking block's last rows: the line goes over the crosshair, between what stands beside it there.
             lastY = ActionBarClearance.overCentreLastY(height);
+            int overBottom = lastY + TEXT_HEIGHT + HudSlots.ACTION_BAR_PAD;
+            int overLeft = HudSlots.attitudeTop(height, true) < overBottom
+                    ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), TILT_ROW) : Integer.MIN_VALUE / 2;
+            int overRight = tops[tops.length - 1] < overBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+            room = ActionBarClearance.overCentreRoom(width, overLeft, overRight);
+            rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;
             rects.add(new Rect("crosshair", width / 2 - 7, height / 2 - 7, 15, 15));
         }
         int rowWidth = Math.min(ACTION_BAR_LINE, room);

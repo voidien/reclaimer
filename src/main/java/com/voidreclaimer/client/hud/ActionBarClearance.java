@@ -49,7 +49,11 @@ public final class ActionBarClearance {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int centreY = HudSlots.actionBarCentreY(height, gui.leftHeight, gui.rightHeight);
-        int bottom = HudSlots.actionBarBottom(centreY);
+        // On a short screen vanilla's place is under the docking block's last rows: the line goes over the crosshair instead.
+        boolean docking = DockingLayer.shows(mc);
+        boolean over = docking && meetsDocking(centreY, height);
+        int lastY = over ? overCentreLastY(height) : centreY - HudSlots.ACTION_BAR_TEXT_UP;
+        int bottom = over ? lastY + TEXT + HudSlots.ACTION_BAR_PAD : HudSlots.actionBarBottom(centreY);
         int clearLeft = Integer.MIN_VALUE / 2;
         LocalPlayer player = mc.player;
         boolean piloting = player != null && ClientPilotController.isPiloting(player);
@@ -60,18 +64,19 @@ public final class ActionBarClearance {
         }
         // The stack right of the hotbar, drawn earlier this frame or the last.
         int clearRight = RightOfHotbarLayer.top() < bottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
-        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
         Font font = mc.font;
-        boolean docking = DockingLayer.shows(mc);
-        if (docking && meetsDocking(centreY, height)) {
-            // On a short screen vanilla's place is under the docking block's last rows: the line goes over the crosshair instead, its
-            // last row's backdrop as far above the middle as the block's first row is below it, between the screen's edges.
+        if (over) {
+            // Drawn by us, short or long, its last row's backdrop as far over the middle as the block's first row is under it, between
+            // what stands beside it at that height (a tall stack right of the hotbar) or else the screen's edges, rows going up.
+            int room = overCentreRoom(width, clearLeft, clearRight);
+            if (room <= 0) {
+                return;
+            }
             event.setCanceled(true);
-            int wide = HudSlots.actionBarRoom(width, MARGIN, width - MARGIN);
-            draw(graphics, font, message, wide, HudSlots.ACTION_BAR_ROWS, width / 2, overCentreLastY(height), bar,
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            draw(graphics, font, message, room, HudSlots.ACTION_BAR_ROWS, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
             return;
         }
+        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
         if (font.width(message) <= room || room <= 0) {
             return;
         }
@@ -79,8 +84,12 @@ public final class ActionBarClearance {
         // The wrapped rows rise no higher than the docking block's bottom while it shows under the crosshair.
         int ceiling = docking ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int most = HudSlots.actionBarRows(centreY, ceiling);
-        draw(graphics, font, message, room, most, width / 2, centreY - HudSlots.ACTION_BAR_TEXT_UP, bar,
-                event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        draw(graphics, font, message, room, most, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** The room over the crosshair: between {@code clearLeft} and {@code clearRight}, and {@link #MARGIN} in from the screen's edges. */
+    static int overCentreRoom(int width, int clearLeft, int clearRight) {
+        return HudSlots.actionBarRoom(width, Math.max(clearLeft, MARGIN), Math.min(clearRight, width - MARGIN));
     }
 
     /** How far the line keeps from the screen's sides over the crosshair. */
