@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.blackhole.BlackHoleDisk;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -24,7 +25,7 @@ public final class BlackHoleLook {
     private static final float ARC_INNER = 1.05f;
     private static final float ARC_OUTER = 2.3f;
     /** The thin ring of light that went round the hole. */
-    private static final float RING_INNER = 1.0f;
+    private static final float RING_INNER = BlackHoleShape.RING_INNER;
     private static final float RING_OUTER = 1.05f;
     private static final int ARC_RINGS = BlackHoleShape.ARC_RINGS;
     /** Round the hole at each piece's edge, and the disk's colour by band (red, green and blue in turn), for each detail: built once. */
@@ -96,24 +97,39 @@ public final class BlackHoleLook {
         float leftNormal = snX * left.x + snY * left.y + snZ * left.z, upNormal = snX * up.x + snY * up.y + snZ * up.z;
         BlackHoleShape.diskBrightness(GLOW, segments, rings, time, uView, vView);
 
+        float light = Mth.clamp(strength, 0f, 1f);
+        // The disk and the bent image dim as the disk fills the screen, so the glow never washes the view (and the HUD) to white.
+        float exposed = light * (float) BlackHoleShape.exposure(pixels, Minecraft.getInstance().getWindow().getHeight());
+        if (BlackHoleShape.insideRing(length, r)) {
+            // From inside the photon ring (only a creative or spectating camera gets there), the disk alone: a camera-facing shadow
+            // round a point the camera is inside of is no shape at all.
+            scale = exposed;
+            VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+            disk(glow, pose, c, r, uView, vView, false);
+            disk(glow, pose, c, r, uView, vView, true);
+            buffers.endBatch(BlackHoleRenderTypes.GLOW);
+            scale = 1f;
+            return segments * rings;
+        }
         // Behind everything: the bent image of the far side, then the disk's far half.
-        scale = Mth.clamp(strength, 0f, 1f);
+        scale = exposed;
         VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
         arcs(glow, pose, c, r, left, up, leftNormal, upNormal);
         disk(glow, pose, c, r, uView, vView, false);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
         // The shadow, which hides the far half.
-        float light = scale;
         scale = 1f;
         VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
         billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, SHADOW, shadowAlpha);
         buffers.endBatch(BlackHoleRenderTypes.SHADOW);
-        scale = light;
-        // In front of it: the photon ring and the disk's near half.
+        // In front of it: the photon ring, never dimmed, and the disk's near half.
         glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
+        scale = light;
         billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, RING, 0.9f);
+        scale = exposed;
         disk(glow, pose, c, r, uView, vView, true);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
+        scale = 1f;
         return BlackHoleShape.quads(segments, rings, ARC_RINGS);
     }
 
