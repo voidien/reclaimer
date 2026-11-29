@@ -62,15 +62,46 @@ public final class ActionBarClearance {
         int clearRight = RightOfHotbarLayer.top() < bottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
         int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
         Font font = mc.font;
+        boolean docking = DockingLayer.shows(mc);
+        if (docking && meetsDocking(centreY, height)) {
+            // On a short screen vanilla's place is under the docking block's last rows: the line goes over the crosshair instead, its
+            // last row's backdrop as far above the middle as the block's first row is below it, between the screen's edges.
+            event.setCanceled(true);
+            int wide = HudSlots.actionBarRoom(width, MARGIN, width - MARGIN);
+            draw(graphics, font, message, wide, HudSlots.ACTION_BAR_ROWS, width / 2, overCentreLastY(height), bar,
+                    event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            return;
+        }
         if (font.width(message) <= room || room <= 0) {
             return;
         }
         event.setCanceled(true);
         // The wrapped rows rise no higher than the docking block's bottom while it shows under the crosshair.
-        int ceiling = DockingLayer.shows(mc) ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
+        int ceiling = docking ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int most = HudSlots.actionBarRows(centreY, ceiling);
         draw(graphics, font, message, room, most, width / 2, centreY - HudSlots.ACTION_BAR_TEXT_UP, bar,
                 event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** How far the line keeps from the screen's sides over the crosshair. */
+    static final int MARGIN = 4;
+    /** The height of a row's text, vanilla font's line less its gap. */
+    static final int TEXT = 9;
+
+    /**
+     * Whether the line's one row in vanilla's place, centred on {@code centreY}, meets docking mode's block on a screen {@code height}
+     * GUI px tall: under 272 px it does, and on taller ones over a tall stack over the hotbar (known issue L190 until 2026-11-28).
+     */
+    static boolean meetsDocking(int centreY, int height) {
+        return centreY - HudSlots.ACTION_BAR_TEXT_UP - HudSlots.ACTION_BAR_PAD < DockingLayer.bottom(height);
+    }
+
+    /**
+     * The line's last row's text over the crosshair, where it goes while it would meet the docking block: its backdrop ends
+     * {@link DockingLayer#BELOW_CENTRE} px over the screen's middle, as the block starts that far under it, and wrapped rows go up.
+     */
+    static int overCentreLastY(int height) {
+        return height / 2 - DockingLayer.BELOW_CENTRE - HudSlots.ACTION_BAR_PAD - TEXT;
     }
 
     /**
