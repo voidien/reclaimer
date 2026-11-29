@@ -52,6 +52,8 @@ public final class BlackHoleLook {
     private static int segments = BlackHoleShape.SEGMENTS, rings = BlackHoleShape.RINGS;
     private static float[] cos, sin, heat;
     private static float ux, uy, uz, vx, vy, vz;
+    /** What every alpha drawn is scaled by: the look's strength for its light, 1 for its shadow. */
+    private static float scale = 1f;
 
     private BlackHoleLook() {}
 
@@ -64,6 +66,16 @@ public final class BlackHoleLook {
      */
     static int draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, BlackHoleDisk disk, Vector3f left, Vector3f up,
                     double time, float far, double pixelShare) {
+        return draw(buffers, pose, c, r, disk, left, up, time, far, pixelShare, 1f, 1f);
+    }
+
+    /**
+     * As {@link #draw(MultiBufferSource.BufferSource, Matrix4f, Vector3f, float, BlackHoleDisk, Vector3f, Vector3f, double, float, double)},
+     * its light at {@code strength} (0 to 1, the far disc's cross-fade into this look) and its shadow at {@code shadowAlpha} (a sight's
+     * fade), so the shadow is one and the same whichever look draws it.
+     */
+    static int draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, BlackHoleDisk disk, Vector3f left, Vector3f up,
+                    double time, float far, double pixelShare, float strength, float shadowAlpha) {
         BlackHoleLook.far = far;
         double pixels = pixelShare > 0 ? r * DISK_OUTER / Math.max(1e-6, c.length()) / pixelShare : 0;
         detail(BlackHoleShape.fullSegments(pixels), BlackHoleShape.rings(pixels));
@@ -85,14 +97,18 @@ public final class BlackHoleLook {
         BlackHoleShape.diskBrightness(GLOW, segments, rings, time, uView, vView);
 
         // Behind everything: the bent image of the far side, then the disk's far half.
+        scale = Mth.clamp(strength, 0f, 1f);
         VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
         arcs(glow, pose, c, r, left, up, leftNormal, upNormal);
         disk(glow, pose, c, r, uView, vView, false);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
         // The shadow, which hides the far half.
+        float light = scale;
+        scale = 1f;
         VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
-        billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, SHADOW, 1f);
+        billboardRing(dark, pose, c, left, up, 0f, r * RING_INNER, SHADOW, shadowAlpha);
         buffers.endBatch(BlackHoleRenderTypes.SHADOW);
+        scale = light;
         // In front of it: the photon ring and the disk's near half.
         glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
         billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, RING, 0.9f);
@@ -200,6 +216,6 @@ public final class BlackHoleLook {
     private static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, float[] colours, int band, float alpha) {
         float k = (float) FarSize.squeeze(Math.sqrt(x * x + y * y + z * z), far);
         out.addVertex(pose, x * k, y * k, z * k)
-                .setColor(colours[band * 3], colours[band * 3 + 1], colours[band * 3 + 2], Mth.clamp(alpha, 0f, 1f));
+                .setColor(colours[band * 3], colours[band * 3 + 1], colours[band * 3 + 2], Mth.clamp(alpha, 0f, 1f) * scale);
     }
 }

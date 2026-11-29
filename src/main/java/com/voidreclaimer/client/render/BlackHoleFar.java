@@ -26,7 +26,9 @@ import org.joml.Vector3f;
  * Drawn at its true size on screen but never under a few pixels ({@link FarSize}), so a far small one is a faint speck; fading in over the
  * last tenth of its sight. Where it is: each point past two render distances is pulled in along its own line toward the far plane
  * ({@link FarSize#depth}, black holes Phase 4), so it keeps its pixel and the world in front of it hides it. Plain quads after the
- * particles, so chunk rendering is untouched (Sodium) and no shader is needed (Iris is unsupported); nothing of it writes depth.
+ * particles, so chunk rendering is untouched (Sodium) and no shader is needed (Iris is unsupported); nothing of it writes depth. The one
+ * renderer of real black holes: the few biggest on screen cross-fade into the full look ({@link BlackHoleLook}) as their shadow grows
+ * from 4 to 10 pixels round (black holes Phase 4 PR 8), each on its own disk plane ({@code BlackHoleDisk}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BlackHoleFar {
@@ -54,6 +56,8 @@ public final class BlackHoleFar {
     /** The last frame's cost, for {@code /vrclient blackholes}: drawn and culled, quads, draw calls and microseconds. Render thread. */
     private static final java.util.Set<BlackHoleSightPayload.Seen> culled = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static int frameDrawn, frameQuads, frameCalls;
+    /** The last frame's share of the full look for each black hole showing some (black holes Phase 4 PR 8). Render thread. */
+    private static final java.util.Map<BlackHoleSightPayload.Seen, Double> weights = new java.util.IdentityHashMap<>();
     private static long frameMicros;
 
     static {
@@ -163,6 +167,7 @@ public final class BlackHoleFar {
             double distance = c.distanceTo(from);
             lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), distance, far, pixelShare)
                     + (pixelShare > 0 ? BlackHoleReadout.drawnAs(culled.contains(hole), FarSize.segments(outerPixels(hole, distance, pixelShare))) : "")
+                    + BlackHoleReadout.weight(weights.getOrDefault(hole, 0.0))
                     + BlackHoleReadout.disk(BlackHoleDisk.of(c.x, c.y, c.z)) + (mock.contains(hole) ? ", a preview" : ""));
         }
         String look = DebugBlackHole.readout();
@@ -188,6 +193,7 @@ public final class BlackHoleFar {
         long start = System.nanoTime();
         List<BlackHoleSightPayload.Seen> holes = all();
         culled.clear();
+        weights.clear();
         frameDrawn = 0;
         frameQuads = 0;
         frameCalls = 0;
@@ -204,6 +210,10 @@ public final class BlackHoleFar {
                 continue;
             }
             double reach = outerPixels(hole, distance, pixelShare) * pixelShare * distance;
+            if (pixelShare > 0 && hole.edge() / distance / pixelShare > BlackHoleShape.LOOK_FROM_PIXELS) {
+                // Big enough for the full look, whose disk reaches further than the far disc's glow.
+                reach = Math.max(reach, hole.edge() * BlackHoleLook.REACH);
+            }
             if (!visible(event.getFrustum(), from, toward, reach, far)) {
                 culled.add(hole);
                 continue;
@@ -221,24 +231,59 @@ public final class BlackHoleFar {
         // Far to near, every shadow, then every glow: two draw calls in all, however many are in sight. Nothing writes depth, so the
         // order paints them; a farther speck's glow over a nearer one's shadow is a few pixels at most.
         order.sort(java.util.Comparator.comparingDouble(hole -> -hole.centre().distanceToSqr(from)));
+        // The biggest few on screen cross-fade into the full look by their shadow's size (black holes Phase 4 PR 8).
+        int count = order.size();
+        double[] pixels = new double[count], x = new double[count], y = new double[count], z = new double[count];
+        for (int i = 0; i < count; i++) {
+            Vec3 c = order.get(i).centre();
+            pixels[i] = order.get(i).edge() / c.distanceTo(from) / pixelShare;
+            x[i] = c.x;
+            y[i] = c.y;
+            z[i] = c.z;
+        }
+        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z, BlackHoleShape.FULL_LOOKS);
+        float[] weight = new float[count];
+        for (int i = 0; i < count; i++) {
+            weight[i] = picked[i] ? (float) BlackHoleShape.lookWeight(pixels[i]) : 0f;
+            if (weight[i] > 0) {
+                weights.put(order.get(i), (double) weight[i]);
+            }
+        }
         VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
-        for (BlackHoleSightPayload.Seen hole : order) {
-            draw(dark, true, hole, from, pixelShare, pose, left, up);
+        for (int i = 0; i < count; i++) {
+            // A full look draws its own shadow, between its far half and its near one: the same size and alpha, so never two.
+            if (weight[i] <= 0) {
+                draw(dark, true, order.get(i), from, pixelShare, pose, left, up, 1f);
+            }
         }
         buffers.endBatch(BlackHoleRenderTypes.SHADOW);
         VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
-        for (BlackHoleSightPayload.Seen hole : order) {
-            draw(glow, false, hole, from, pixelShare, pose, left, up);
+        for (int i = 0; i < count; i++) {
+            if (weight[i] < 1) {
+                draw(glow, false, order.get(i), from, pixelShare, pose, left, up, 1f - weight[i]);
+            }
         }
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
-        frameDrawn = order.size();
         frameCalls = 2;
+        double time = BlackHoleShape.seconds(mc.level.getGameTime(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        for (int i = 0; i < count; i++) {
+            if (weight[i] > 0) {
+                BlackHoleSightPayload.Seen hole = order.get(i);
+                Vec3 toward = hole.centre().subtract(from);
+                float fade = (float) FarSize.fade(toward.length(), hole.sight(), FADES_OVER);
+                Vector3f c = new Vector3f((float) toward.x, (float) toward.y, (float) toward.z);
+                frameQuads += BlackHoleLook.draw(buffers, pose, c, (float) hole.edge(), BlackHoleDisk.of(hole.centre().x, hole.centre().y,
+                        hole.centre().z), left, up, time, far, pixelShare, weight[i] * fade, fade);
+                frameCalls += 3;
+            }
+        }
+        frameDrawn = count;
         frameMicros = (System.nanoTime() - start) / 1000;
     }
 
     /** One black hole's black disc ({@code shadow}) or its ring and glow, where and how big it is drawn; nothing past its sight. */
     private static void draw(VertexConsumer out, boolean shadow, BlackHoleSightPayload.Seen hole, Vec3 from, double pixelShare,
-                             Matrix4f pose, Vector3f left, Vector3f up) {
+                             Matrix4f pose, Vector3f left, Vector3f up, float share) {
         Vec3 toward = hole.centre().subtract(from);
         double distance = toward.length();
         float fade = (float) FarSize.fade(distance, hole.sight(), FADES_OVER);
@@ -255,7 +300,7 @@ public final class BlackHoleFar {
             frameQuads += n;
             return;
         }
-        float bright = fade * (float) FarSize.dimming(outer, distance, pixelShare, MIN_PIXELS, DIMMEST);
+        float bright = share * fade * (float) FarSize.dimming(outer, distance, pixelShare, MIN_PIXELS, DIMMEST);
         ring(out, n, pose, c, left, up, unit, unit * RING_OUTER, 1.0f, 0.86f, 0.62f, 0.95f * bright, 1.0f, 0.78f, 0.5f, 0.8f * bright);
         ring(out, n, pose, c, left, up, unit * RING_OUTER, unit * GLOW_OUTER, 1.0f, 0.62f, 0.3f, 0.55f * bright, 0.55f, 0.16f, 0.04f, 0f);
         frameQuads += 2 * n;

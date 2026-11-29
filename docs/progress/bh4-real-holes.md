@@ -1,0 +1,17 @@
+## The full look reaches the real black holes (black holes Phase 4, PR 8, 2026-11-28)
+- **What changed:** a real black hole in deep space was only ever a far disc (a black disc in a warm ring and glow). Now `BlackHoleFar`, the one renderer of real black holes, cross-fades the biggest on screen into the full look:
+  - **The band** (`BlackHoleShape.lookWeight`): as a black hole's shadow grows from 4 to 10 pixels round on screen (a medium one at about 4,600 to 1,850 blocks at 1080p), the full look's light rises from 0 to all of it by a smoothstep, and the far disc's ring and glow fall by the same. That is the page's default `n1128q-bh4-band`.
+  - **One shadow:** a black hole showing any of the full look draws its shadow there, between the disk's far half and its near one, at its sight's fade as the far disc's is, so the shadow never doubles or greys.
+  - **The cap** (`BlackHoleShape.pickFull`): the 4 biggest on screen get it, ties going by their middles so the pick never flickers; the rest stay far discs. That is the page's default `n1128q-bh4-cap`.
+  - Each on its own disk plane (`BlackHoleDisk`, PR 6) and at the detail of its size (PR 7). Out of the frame's view, by the disk's reach once it is big enough, it is not drawn.
+  - Deep space only, as before. The test black hole of `debug attractor` and `/vrphoto blackhole here` keep the full look at any size and anywhere.
+  - `/vrclient blackholes` says how much of the full look each shows ("the full look at 0.45").
+- **Where:**
+  - `client/render/BlackHoleFar`, `BlackHoleLook` (a strength and a shadow alpha), `BlackHoleShape` (`lookWeight`, `pickFull`), `BlackHoleReadout`;
+  - `docs/design/ui.md`, `plans.md`, `art.md`.
+- **Tests:**
+  - `BlackHoleShapeTest`: the weight is 0 at 4 pixels and under, 1 at 10 and over, 0.5 at 7, smooth and rising, and 0 for NaN, the far disc showing the rest. The pick takes the biggest, both of a tie with room, the first by its middle without room whichever way they are listed, and none under the band.
+  - `BlackHoleReadoutTest`: the weight's words.
+- **Stacked on** `bh4-cost` (Phase 4 PR 7).
+- **Decisions pending:** `n1128q-bh4-band`, `n1128q-bh4-cap`, `n1128q-bh4-sizes` and `n1128q-bh4-models`, built as recommended.
+- Not seen in a client yet: the plan's check, for the stretch's client batch. A medium black hole from `debug blackhole list`, with `debug still on` and time frozen, `/tp` along one line to 7,900 blocks (a fading speck), 3,000, 2,000 and 1,500 (the band; each against a neighbour 100 blocks off for no pop), 576 (`goto`) and 150, reading the read-out's pixels and weight at each; then a large one at 12,000. In Ruined Earth no real one is drawn and the preview still is. The new text is a debug read-out's.

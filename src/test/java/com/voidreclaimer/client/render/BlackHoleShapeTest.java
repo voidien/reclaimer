@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -203,5 +204,40 @@ class BlackHoleShapeTest {
         float angle = (float) (2 * Math.PI * 5 / 64);
         assertEquals(BlackHoleShape.DISK_GAIN * BlackHoleShape.brightness(angle, 2 / 6f, 12.5, BlackHoleShape.approach(angle, 0.3f, 0.7f)),
                 glow[5 * 7 + 2], 1e-5f);
+    }
+
+    @Test
+    void theFullLookFadesInOverItsBandSmoothlyAndTheFarDiscFadesOut() {
+        assertEquals(0, BlackHoleShape.lookWeight(0));
+        assertEquals(0, BlackHoleShape.lookWeight(4));
+        assertEquals(1, BlackHoleShape.lookWeight(10));
+        assertEquals(1, BlackHoleShape.lookWeight(500));
+        assertEquals(0, BlackHoleShape.lookWeight(Double.NaN));
+        assertEquals(0.5, BlackHoleShape.lookWeight(7), 1e-12);
+        double last = 0;
+        for (double pixels = 0; pixels <= 14; pixels += 0.01) {
+            double w = BlackHoleShape.lookWeight(pixels);
+            assertTrue(w >= last && w - last < 0.004, "at " + pixels + " px: " + last + " to " + w);
+            // The far disc shows the rest: the two always make one.
+            assertEquals(1, w + (1 - w), 1e-12);
+            last = w;
+        }
+        // The band's ends are where it says.
+        assertTrue(BlackHoleShape.lookWeight(4.2) > 0 && BlackHoleShape.lookWeight(9.8) < 1);
+    }
+
+    @Test
+    void theFullLookGoesToTheBiggestOnScreenAndTiesNeverFlicker() {
+        double[] pixels = {3, 12, 6, 30, 12, 9, 2};
+        double[] x = {0, 50, 0, 0, 10, 0, 0}, y = new double[7], z = new double[7];
+        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z, 4);
+        // 30, then the two at 12 (both), then 9; not the one at 6, nor any under the band.
+        assertArrayEquals(new boolean[] {false, true, false, true, true, true, false}, picked);
+        // With room for only two, of the two at 12 the one whose middle comes first takes it, whichever way they are listed.
+        assertArrayEquals(new boolean[] {false, false, false, true, true, false, false}, BlackHoleShape.pickFull(pixels, x, y, z, 2));
+        double[] swapped = {3, 12, 6, 30, 12, 9, 2}, xs = {0, 10, 0, 0, 50, 0, 0};
+        assertArrayEquals(new boolean[] {false, true, false, true, false, false, false}, BlackHoleShape.pickFull(swapped, xs, y, z, 2));
+        // None under the band, however few there are.
+        assertArrayEquals(new boolean[] {false, false}, BlackHoleShape.pickFull(new double[] {4, 1}, new double[2], new double[2], new double[2], 4));
     }
 }
