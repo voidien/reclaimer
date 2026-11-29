@@ -36,6 +36,9 @@ public final class DebugMarkers {
             new Spot(MarkerShape.ROCK, "", -14, 8, false, 0),
             new Spot(MarkerShape.ROCK, "", 105, 30, true, 0),
             new Spot(MarkerShape.ORE, "", 24, 10, false, 31),
+            // Three things in one direction (an ore in a rock, a wreck and a relic behind it): their marks stand side by side (L186).
+            new Spot(MarkerShape.WRECK, "wreck", 24, 10, false, 44),
+            new Spot(MarkerShape.RELIC, "small", 24, 10, false, 57),
             new Spot(MarkerShape.DUST_CLOUD, "strong", -4, -14, false, 0),
             new Spot(MarkerShape.DUST_CLOUD, "faint", 0, 70, true, 0),
             new Spot(MarkerShape.STATION, "", -30, -4, false, 212),
@@ -133,7 +136,7 @@ public final class DebugMarkers {
             Look look = look(spot);
             ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), HudFov.current(),
                     width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             if (spot.shape() == MarkerShape.ROCK) {
                 spot.shape().drawOutlined(graphics, point.x(), point.y(), look.colour(), MarkerShape.OUTLINE);
             } else {
