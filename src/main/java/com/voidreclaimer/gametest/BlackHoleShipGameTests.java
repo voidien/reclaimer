@@ -277,7 +277,7 @@ public final class BlackHoleShipGameTests {
                             DamageSource seatedLast = seated.getLastDamageSource();
                             helper.assertTrue(seated.isDeadOrDying() && seatedLast != null && seatedLast.is(ModDamageTypes.BLACK_HOLE),
                                     "the cow on the seat was not taken with the vessel: " + (seatedLast == null ? "no damage" : seatedLast.getMsgId())
-                                    + ", at " + seated.position() + "; " + seatOf);
+                                    + ", at " + seated.position() + "; " + seatOf + "; the seat removed " + cushion.isRemoved());
                             helper.assertTrue(seated.getVehicle() == null && seated.getTags().contains(TestEventListeners.CREW_FREE), "the cow was still seated when the edge took it");
                             helper.assertTrue(cushion.isRemoved(), "the seat's entity outlived the vessel, at " + cushion.position());
                             DamageSource strayLast = stray.getLastDamageSource();

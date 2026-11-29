@@ -134,6 +134,10 @@ public final class BlackHoleShips {
                     .forEach(section -> section.getEntities().forEach(entity -> near.add((Entity) entity)));
         }
         near.addAll(Holds.held(level));
+        // What rides one of them goes with it, wherever it stands: a cow on a Create seat is not in the seat's plot section.
+        for (Entity entity : List.copyOf(near)) {
+            entity.getIndirectPassengers().forEach(near::add);
+        }
         List<Entity> others = new ArrayList<>();
         for (Entity entity : near) {
             if (!(entity instanceof Player) && !entity.isRemoved() && aboard(level, entity, ship)) {
