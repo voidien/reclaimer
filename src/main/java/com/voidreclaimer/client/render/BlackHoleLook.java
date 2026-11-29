@@ -79,7 +79,7 @@ public final class BlackHoleLook {
                     radius = FloatArgumentType.getFloat(c, "radius");
                     Vec3 look = mc.player.getLookAngle();
                     centre = mc.player.getEyePosition().add(look.scale(radius * 12));
-                    c.getSource().sendSuccess(() -> Component.literal("A preview black hole " + radius + " across the shadow, " + Math.round(radius * 12) + " blocks ahead"), false);
+                    c.getSource().sendSuccess(() -> Component.literal("A preview black hole, its shadow " + radius + " blocks round, " + Math.round(radius * 12) + " blocks ahead"), false);
                     return 1;
                 })))
                 .then(Commands.literal("clear").executes(c -> {
