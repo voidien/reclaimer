@@ -7,7 +7,7 @@ The known-issues sweep (the owner, 2026-11-28), L190. On a screen under 272 GUI 
 - Known issues: L190 deleted.
 - **Tests.** `HudSlotsTest.theActionBarGoesOverTheCrosshairWhereItWouldMeetTheDockingBlock`: at 320 x 240 the line meets the block, its new place ends as far over the middle as the block starts under it, clear of the crosshair, three rows on the screen, and at 360 tall it stays in vanilla's place. The layout sweep places the line where the code does, adds the crosshair, and no longer lets the line's one row meet the block; its first run caught the line over the crosshair running into a tall stack right of the hotbar, so what stands beside the line is measured at its new height too.
 
-Faults caught: FAULTS.
+Faults caught: 3 of 3 (`tools/fault.py`, `HudSlotsTest`): `meetsDocking` always false (the new test, and the sweep: "docking block overlaps action bar's one row at 320x240"); the line placed a text height lower (`+ TEXT`: 126 not 108, and the sweep: it meets the crosshair); and the room over the crosshair between the screen's edges only (the sweep: "right of the hotbar 12 overlaps action bar's one row at 320x240").
 
 Client look: LOOK.
 
