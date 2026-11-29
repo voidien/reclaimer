@@ -482,8 +482,8 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                 int slot = held.slot();
                 ItemStack there = handler.getStackInSlot(slot);
                 int want = reserved(takes, handler, slot) + count;
-                // Never an item that carries what its block could not read: the print places the block without its components (L134).
-                if (!there.isEmpty() && one.matches(there) && !SavedStacks.carriesUnread(there) && there.getCount() >= want
+                // Never an item that carries what a placed block would lose: the print places the block without its components (L134).
+                if (!there.isEmpty() && SavedStacks.pays(one, there) && there.getCount() >= want
                         && handler.extractItem(slot, want, true).getCount() >= want) {
                     found = new Take(handler, slot, count, damage);
                     break;
