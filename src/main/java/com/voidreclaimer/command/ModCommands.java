@@ -388,6 +388,14 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
+    private static int heldLetGo(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
+        for (net.minecraft.world.entity.Entity entity : targets) {
+            com.voidreclaimer.space.hold.Holds.letGoLines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
+        return targets.size();
+    }
+
     /** {@code debug helm at <pos>}: the same for a Helm named by where it stands, so one a computer flies, with nobody in its chair, can be read. */
     private static int helmAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
         if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
@@ -1214,6 +1222,10 @@ public final class ModCommands {
                                                 }))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.literal("letgo")
+                                        .executes(ctx -> heldLetGo(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .executes(ctx -> heldLetGo(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
                                 .then(Commands.literal("waiting")
                                         .executes(ctx -> {
                                             com.voidreclaimer.space.hold.HoldReadout.waiting(ctx.getSource().getLevel())
