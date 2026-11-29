@@ -381,6 +381,27 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * A crafting job spends what a tag takes in the tag's own order, as our own recipes do (pay-order, 2026-11-23; fab-craft-tag-order,
+     * 2026-11-28): with two oak and two birch planks carried, a recipe whose tag lists birch first takes a birch plank, and one whose tag
+     * lists oak first an oak plank. Vanilla's recipe book alone picks by item number, the same plank for both.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCraftingJobSpendsATagInItsOwnOrder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_900, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2), new ItemStack(Items.BIRCH_PLANKS, 2)), (level, fabricator, player) -> {
+            Result birchFirst = queue(helper, player, fabricator, testRecipe("birch_then_oak"));
+            helper.assertTrue(birchFirst == Result.QUEUED && carried(player, Items.OAK_PLANKS) == 2 && carried(player, Items.BIRCH_PLANKS) == 1,
+                    "a tag of birch, then oak: " + birchFirst + ", left " + carried(player, Items.OAK_PLANKS) + " oak, "
+                            + carried(player, Items.BIRCH_PLANKS) + " birch (want 2 and 1)");
+            Result oakFirst = queue(helper, player, fabricator, testRecipe("oak_then_birch"));
+            helper.assertTrue(oakFirst == Result.QUEUED && carried(player, Items.OAK_PLANKS) == 1 && carried(player, Items.BIRCH_PLANKS) == 1,
+                    "a tag of oak, then birch: " + oakFirst + ", left " + carried(player, Items.OAK_PLANKS) + " oak, "
+                            + carried(player, Items.BIRCH_PLANKS) + " birch (want 1 and 1)");
+            done(helper, level, pos, player);
+        });
+    }
+
     /** A job whose item can't be read back (from a mod that has gone) gives back what it took, into the output, when it's done. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anUnreadableJobGivesBackWhatItTook(GameTestHelper helper) {
