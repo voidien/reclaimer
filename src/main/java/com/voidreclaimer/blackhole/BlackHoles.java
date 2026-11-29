@@ -68,6 +68,11 @@ public final class BlackHoles {
             return kind.innerBand() * edge();
         }
 
+        /** How far out its working band reaches, where a Matter Extractor works, in blocks. */
+        public double workingBand() {
+            return kind.workingBand() * edge();
+        }
+
         /** How far out it pulls, in blocks. */
         public double reach() {
             return kind.reach() * edge();
