@@ -279,7 +279,8 @@ public final class BlackHoleLooseGameTests {
      * body is the player's), an item another mod carries ({@link CarriedEntities#FLAG}) and a railgun's Cargo Crate (named by the
      * {@code black_hole_ignores} tag). An item beside them that nothing carries is taken, so they lie inside a working edge. They lie
      * below the middle on -x +z, clear of the other tests' sides. The fifth case, one
-     * in a ship's plot, has no test: a plot lies where Sable puts it, never by a black hole a test can choose.
+     * in a ship's plot, is {@link #anEntityInAShipsPlotIsLeftAloneByTheEdge}: a plot lies where Sable puts it, never by a black hole a
+     * test can choose, so it asks the rule itself.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
     public static void whatTheEdgeLeavesAloneIsNotTaken(GameTestHelper helper) {
@@ -336,6 +337,36 @@ public final class BlackHoleLooseGameTests {
     private static Vec3 centre(ServerSubLevel ship) {
         var at = ship.logicalPose().position();
         return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    /**
+     * The edge leaves alone an entity in a ship's plot, where its place is in the ship's own coordinates, not where the world has it (known
+     * issue L162: no test, as a plot lies where Sable puts it, never by a black hole a test can choose). Asked of the rule itself: an item
+     * judged at a deck's spot in its plot is left alone, and the same item judged where it lies in the open is not. It lies well clear of
+     * the deck, so only its place differs: nothing else of it (its type, a rider, a carrier, a vessel it is aboard) spares it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "black_hole_plot")
+    public static void anEntityInAShipsPlotIsLeftAloneByTheEdge(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 230, 9_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ItemEntity item = new ItemEntity(space, pos.getX() + 12.5, pos.getY() + 1.0, pos.getZ() + 12.5, new ItemStack(Items.COAL), 0, 0, 0);
+                space.addFreshEntity(item);
+                boolean plot = BlackHoleLoose.leftAlone(space, item, deck.top());
+                boolean open = BlackHoleLoose.leftAlone(space, item, item.position());
+                boolean found = com.voidreclaimer.ship.Ships.shipAt(space, BlockPos.containing(deck.top())) == deck.ship();
+                VoidReclaimer.LOGGER.info("edge plot: judged in the plot at {} left alone {}, in the open at {} left alone {}, plot's ship found {}",
+                        deck.top(), plot, item.position(), open, found);
+                item.discard();
+                deck.remove(space);
+                helper.assertTrue(found, "the deck's spot is not in its plot: " + deck.top());
+                helper.assertTrue(plot, "the edge would take an item judged in a ship's plot, at " + deck.top());
+                helper.assertTrue(!open, "the edge would leave alone an item in the open, at " + item.position());
+                helper.succeed();
+            });
+        });
     }
 
     private static BlackHoles.Hole hole(GameTestHelper helper) {
