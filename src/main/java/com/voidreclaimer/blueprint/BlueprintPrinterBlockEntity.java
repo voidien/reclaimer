@@ -275,8 +275,11 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         if (kept instanceof CompoundTag entry) {
-            SavedStacks.carryUnread(components, java.util.Map.of(SCHEMATIC,
-                    SavedStacks.unreadable(List.of(entry), saved -> saved, level == null ? null : level.registryAccess())));
+            // A printer set down already holding or keeping one left its item's carried schematic unread, among its components: it goes
+            // on with this one, not under it.
+            List<CompoundTag> carry = SavedStacks.takeUnread(components().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SCHEMATIC,
+                    SavedStacks.unreadable(List.of(entry), saved -> saved, level == null ? null : level.registryAccess()));
+            SavedStacks.carryUnread(components, java.util.Map.of(SCHEMATIC, carry));
         }
     }
 
@@ -288,6 +291,10 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
             List<CompoundTag> carried = SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SCHEMATIC, List.of());
             if (!carried.isEmpty()) {
                 kept = carried.get(0).copy();
+                if (carried.size() > 1) {
+                    com.voidreclaimer.VoidReclaimer.LOGGER.warn("A Blueprint Printer at {} was set down from an item carrying {} schematics it can't read: it keeps the first, and the rest are lost",
+                            worldPosition.toShortString(), carried.size());
+                }
             }
         }
     }
@@ -475,7 +482,9 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                 int slot = held.slot();
                 ItemStack there = handler.getStackInSlot(slot);
                 int want = reserved(takes, handler, slot) + count;
-                if (!there.isEmpty() && one.matches(there) && there.getCount() >= want && handler.extractItem(slot, want, true).getCount() >= want) {
+                // Never an item that carries what its block could not read: the print places the block without its components (L134).
+                if (!there.isEmpty() && one.matches(there) && !SavedStacks.carriesUnread(there) && there.getCount() >= want
+                        && handler.extractItem(slot, want, true).getCount() >= want) {
                     found = new Take(handler, slot, count, damage);
                     break;
                 }
@@ -486,6 +495,19 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
             takes.add(found);
         }
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * What a print of {@code needs} would take from {@code handlers}: a copy of each stack as it would be taken, without taking it; null
+     * when it can't all be paid. For tests.
+     */
+    @Nullable
+    public static List<ItemStack> wouldTake(List<IItemHandler> handlers, ItemRequirement needs) {
+        List<Take> takes = new ArrayList<>();
+        if (!reserve(held(handlers), needs, takes).isEmpty()) {
+            return null;
+        }
+        return takes.stream().map(take -> take.handler().getStackInSlot(take.slot()).copyWithCount(take.count())).toList();
     }
 
     private static int reserved(List<Take> takes, IItemHandler handler, int slot) {

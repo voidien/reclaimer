@@ -288,12 +288,14 @@ public class KeptItemsGameTests {
             List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
             helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && count(dropped, Items.IRON_INGOT) == 0,
                     "the broken relay dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            // The one it can read drops and is not carried too (the review): its item carries only the one it can't.
+            own(helper, level, pos, ModBlocks.RELAY.get().defaultBlockState(), List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, "broken by the world");
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
     }
 
-    /** An Uplink Seat breaks as a Link Relay does (both drop through {@code IonShields.withUpgrade}): a kept shield that can be read drops, one that can't is lost. */
+    /** An Uplink Seat breaks as a Link Relay does (both drop through {@code IonShields.withUpgrade}): a kept shield that can be read drops, one that can't goes with its item. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenUplinkSeatDropsAKeptShieldThatCanBeRead(GameTestHelper helper) {
         BlockPos pos = new BlockPos(448_000, 80, 0);
@@ -317,6 +319,7 @@ public class KeptItemsGameTests {
             List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
             helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && count(dropped, Items.IRON_INGOT) == 0,
                     "the broken seat dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            own(helper, level, pos, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, "broken by the world");
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
@@ -471,6 +474,63 @@ public class KeptItemsGameTests {
                     "the print did not take the plain core and leave the carrying one: " + player.getInventory().getItem(0) + ", " + player.getInventory().getItem(1));
             helper.assertTrue(com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, true) == null, "with only the carrying core, a print still found one to pay with");
             TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * L134, part 2's review: a Blueprint Printer pays for a block from the storage beside it, and places it without the paying item's
+     * components, so it never takes an item that carries what its block could not read: with a plain one also there, the plain one pays;
+     * with only the carrying one, nothing does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPrinterNeverPaysWithAnItemThatCarriesWhatItCantRead(GameTestHelper helper) {
+        ItemStack carrying = new ItemStack(ModBlocks.RELAY.get());
+        ListTag shields = new ListTag();
+        shields.add(goneComponent("minecraft:iron_ingot"));
+        CompoundTag carried = new CompoundTag();
+        carried.put("kept_ion_shields", shields);
+        carrying.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+        var needs = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(ModBlocks.RELAY.get().defaultBlockState(), null);
+        net.neoforged.neoforge.items.ItemStackHandler storage = new net.neoforged.neoforge.items.ItemStackHandler(2);
+        storage.setStackInSlot(0, carrying);
+        storage.setStackInSlot(1, new ItemStack(ModBlocks.RELAY.get()));
+        List<ItemStack> takes = BlueprintPrinterBlockEntity.wouldTake(List.of(storage), needs);
+        helper.assertTrue(takes != null && takes.size() == 1 && takes.get(0).is(ModBlocks.RELAY.get().asItem()) && !SavedStacks.carriesUnread(takes.get(0)),
+                "the printer would pay with " + takes);
+        storage.setStackInSlot(1, ItemStack.EMPTY);
+        helper.assertTrue(BlueprintPrinterBlockEntity.wouldTake(List.of(storage), needs) == null, "with only the carrying relay, the printer still found one to pay with");
+        helper.succeed();
+    }
+
+    /**
+     * L134, part 2's review: a printer set down already keeping a schematic it can't read takes none from its item, which keeps its own
+     * carried one among the block's components; broken, its item carries both, the item's first, not only the printer's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPrinterKeepingASchematicCarriesItsItemsOneOnToo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(458_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3);
+            BlueprintPrinterBlockEntity printer = (BlueprintPrinterBlockEntity) level.getBlockEntity(pos);
+            CompoundTag tag = new CompoundTag();
+            tag.put("schematic", goneComponent("create:schematic"));
+            printer.loadCustomOnly(tag, registries);
+            ItemStack item = new ItemStack(ModBlocks.BLUEPRINT_PRINTER.get());
+            ListTag one = new ListTag();
+            one.add(goneComponent("create:schematic_and_quill"));
+            CompoundTag carried = new CompoundTag();
+            carried.put("schematic", one);
+            item.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+            printer.applyComponentsFromItemStack(item);
+            var carries = printer.collectComponents().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
+            List<String> ids = carries == null ? List.of() : ids(carries.copyTag().getList("schematic", Tag.TAG_COMPOUND), entry -> entry);
+            helper.assertTrue(ids.equals(List.of("create:schematic", "create:schematic_and_quill")), "the printer's item would carry " + ids);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
     }
