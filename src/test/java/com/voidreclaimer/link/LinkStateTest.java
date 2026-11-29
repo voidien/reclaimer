@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.tether.TetherData;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -110,6 +114,44 @@ class LinkStateTest {
         assertFalse(new LinkState.KnownShell(SHELL, 3L, PLACE, true, false).withRelays(true).relays(), "a wreck passes nothing on");
         assertFalse(scout.destroyed().relays(), "a shell that is gone passes nothing on");
         assertFalse(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false, Optional.of(PLACE), true).relays(), "an entry made without it has none");
+    }
+
+    /**
+     * L76: a dock keeps the frame's own tether and effects through a save, one of a mod that has gone among them, as saved; a dock saved
+     * before they were kept reads as keeping none, and a tether that can't be read costs the tether alone.
+     */
+    @Test
+    void aDockKeepsTheFramesTetherAndEffectsThroughASaveAndADockFromBeforeHasNone() {
+        TetherData tether = TetherData.NONE.withClip(GlobalPos.of(Level.END, new BlockPos(4, 70, -9))).withTeleportReadyAt(1_234L);
+        CompoundTag speed = new CompoundTag();
+        speed.putString("id", "minecraft:speed");
+        speed.putInt("duration", 600);
+        CompoundTag gone = new CompoundTag();
+        gone.putString("id", "gone_mod:glow");
+        gone.putInt("duration", 40);
+        LinkState.Dock dock = new LinkState.Dock(SHELL, 3L, 12f, 40f, tether, List.of(speed, gone));
+        speed.putInt("duration", 1);
+        assertEquals(600, dock.frameEffects().get(0).getInt("duration"), "the dock holds its own copy of the effects");
+        dock.frameEffects().get(0).putInt("duration", 2);
+        assertEquals(600, dock.frameEffects().get(0).getInt("duration"), "the dock hands out a copy of the effects");
+
+        LinkState.Dock read = throughASave(LinkState.NONE.withDock(dock)).docks().get(0);
+        assertEquals(dock, read);
+        assertEquals(tether, read.frameTether());
+        assertEquals(List.of("minecraft:speed", "gone_mod:glow"), read.frameEffects().stream().map(effect -> effect.getString("id")).toList());
+
+        CompoundTag old = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withDock(dock)).getOrThrow();
+        old.getList("docks", Tag.TAG_COMPOUND).getCompound(0).remove("frame_tether");
+        old.getList("docks", Tag.TAG_COMPOUND).getCompound(0).remove("frame_effects");
+        LinkState.Dock before = LinkState.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().docks().get(0);
+        assertEquals(new LinkState.Dock(SHELL, 3L, 12f, 40f), before, "a dock from before keeps no tether and no effects, and the rest as it was");
+
+        CompoundTag bad = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withDock(dock)).getOrThrow();
+        bad.getList("docks", Tag.TAG_COMPOUND).getCompound(0).putString("frame_tether", "not a tether");
+        LinkState.Dock lenient = LinkState.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow().docks().get(0);
+        assertEquals(TetherData.NONE, lenient.frameTether());
+        assertEquals(40f, lenient.frameEnergy(), "a tether that can't be read costs the tether alone");
+        assertEquals(2, lenient.frameEffects().size(), "a tether that can't be read costs the tether alone");
     }
 
     @Test
