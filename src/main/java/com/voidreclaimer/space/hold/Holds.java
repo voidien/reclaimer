@@ -2109,30 +2109,21 @@ public final class Holds {
      * the deck in the air is carried by the speed it kept ({@link Hold#inherited}) instead, among the world's blocks and the ships': what a
      * wall stops of it is gone. Called at the start of a held body's tick, on the side that moves it: a player's and a mob it rides is
      * carried by its own client's copy of the deck's pose (known issue {@code held-rides-deck}). {@code own} false is a client's copy of a
-     * body the server moves ({@link #placeOnClient}): it rides the deck, and its speed is left as the server last gave it.
+     * body the server moves ({@link #placeOnClient}): it rides the deck, and its speed is left as the server last gave it. The rules for the
+     * carry and the speeds are {@link DeckRide}'s, pure; this finds the deck and sweeps the boxes.
      */
     private static void rideDeck(Entity entity, Hold hold, boolean own) {
-        boolean riding = hold.deck != null && hold.grounded && isWorld(hold.ship);
-        boolean arrived = hold.deckArrived;
-        hold.deckArrived = false;
-        Vec3 carry = Vec3.ZERO;
+        boolean world = isWorld(hold.ship);
+        boolean riding = DeckRide.riding(hold, world);
+        Vec3 deckMoved = null;
         if (riding) {
             SubLevel ship = ship(entity.level(), hold.deck);
             if (ship != null && !ship.isRemoved()) {
-                carry = ship.logicalPose().transformPosition(hold.deckPose.transformPositionInverse(hold.feet)).subtract(hold.feet);
+                deckMoved = DeckRide.deckMoved(hold.deckPose, ship.logicalPose(), hold.feet);
             }
-        } else if (own && isWorld(hold.ship)) {
-            carry = hold.inherited;
         }
-        if (!Double.isFinite(carry.lengthSqr()) || carry.length() > mostCarry(entity)) {
-            carry = Vec3.ZERO;
-        }
-        if (riding && arrived && own) {
-            hold.velocity = hold.velocity.subtract(carry);
-        }
-        hold.deckCarry = Vec3.ZERO;
+        Vec3 carry = DeckRide.carry(hold, world, deckMoved, own, mostCarry(entity));
         if (carry.lengthSqr() == 0.0) {
-            hold.inherited = Vec3.ZERO;
             return;
         }
         List<BodyBoxes.Box> big = bigBody(entity, hold);
@@ -2142,24 +2133,12 @@ public final class Holds {
         TurnedSweep.Swept carried = TurnedSweep.sweep(up, body, parts(entity.level(), reach), riding ? List.of() : shipParts(entity.level(), reach), carry,
                 0.0, null, false);
         hold.feet = hold.feet.add(carried.move());
-        // The carry kept as speed on leaving the deck is what the world's blocks let it move: one a world wall stopped is none.
-        if (riding) {
-            hold.deckCarry = carried.move();
-        } else {
-            hold.inherited = carried.move();
-        }
+        DeckRide.carried(hold, riding, carried.move());
     }
 
-    /**
-     * The longest carry a deck gives: twice what a ship at the speed limit flies in a tick (a spinning hull's rim goes faster than its
-     * middle), or {@link #MOST_MOVE} if that is more. A player's is {@link #MOST_MOVE}, the most of a claim the server takes. Further is a
-     * ship that jumped.
-     */
+    /** The longest carry a deck gives {@code entity} ({@link DeckRide#most}): further is a ship that jumped. */
     private static double mostCarry(Entity entity) {
-        if (entity instanceof net.minecraft.world.entity.player.Player) {
-            return MOST_MOVE;
-        }
-        return Math.max(MOST_MOVE, 2.0 * com.voidreclaimer.Config.SHIP_SPEED_LIMIT.get() / 20.0);
+        return DeckRide.most(entity instanceof net.minecraft.world.entity.player.Player, com.voidreclaimer.Config.SHIP_SPEED_LIMIT.get(), MOST_MOVE);
     }
 
     /**
@@ -2168,35 +2147,11 @@ public final class Holds {
      * as a body jumping off a moving deck does. One that came onto a deck, from the air, the world's floor or another deck, has its speed
      * in the world as its own, the deck's next carry to be taken off it. One that landed on the world's floor from the air has the speed it
      * kept as its own, for the floor's friction to stop; one that stepped off a deck straight onto the world's floor keeps none.
-     * {@code own} false only notes the deck ({@link #rideDeck}).
+     * {@code own} false only notes the deck ({@link #rideDeck}). The rules are {@link DeckRide#note}'s; this finds the deck.
      */
     private static void noteDeck(Entity entity, Hold hold, boolean own) {
         SubLevel under = hold.grounded && isWorld(hold.ship) ? deckUnder(entity, hold) : null;
-        UUID now = under == null ? null : under.getUniqueId();
-        if (own) {
-            if (!hold.grounded) {
-                if (hold.deck != null) {
-                    hold.inherited = hold.deckCarry;
-                }
-            } else if (now != null && !now.equals(hold.deck)) {
-                hold.velocity = hold.velocity.add(hold.inherited).add(hold.deckCarry);
-                hold.inherited = Vec3.ZERO;
-                hold.deckArrived = true;
-            } else if (now == null) {
-                if (hold.deck == null) {
-                    hold.velocity = hold.velocity.add(hold.inherited);
-                }
-                hold.inherited = Vec3.ZERO;
-            }
-        }
-        hold.deck = now;
-        if (under == null) {
-            hold.deckPose = null;
-        } else if (hold.deckPose == null) {
-            hold.deckPose = new dev.ryanhcode.sable.companion.math.Pose3d(under.logicalPose());
-        } else {
-            hold.deckPose.set(under.logicalPose());
-        }
+        DeckRide.note(hold, under == null ? null : under.getUniqueId(), under == null ? null : under.logicalPose(), own);
     }
 
     /**
