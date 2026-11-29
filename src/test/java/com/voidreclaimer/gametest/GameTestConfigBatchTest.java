@@ -21,7 +21,9 @@ import org.junit.jupiter.api.Test;
  * comes and goes with what happens to share the batch. A test in a batch of its own can set what it likes. This reads the source: a {@code @GameTest}
  * method that calls {@code Config.X.set(...)}, or calls a helper of its class that does, must name a {@code batch}. A restart test (a name ending
  * {@code BeforeRestart} or {@code AfterRestart}) runs alone on a world of its own and a bench (a name ending {@code Bench}) runs only when a term names it
- * ({@code GameTestFilter}), so neither needs one. Tests that set the same values may share a batch. A net, not a proof: config set through another class's
+ * ({@code GameTestFilter}), so neither needs one. Tests that set the same values may share a batch, but only
+ * when none puts a value back while another still needs it: each starts once its own chunks are ready, so one that tidies up at its tick 200
+ * can end before another's tick 200 in some orders (HelperCollectGameTests, the full CI on 81b903ee8). A net, not a proof: config set through another class's
  * helper, or through a name, is not seen.
  */
 class GameTestConfigBatchTest {
