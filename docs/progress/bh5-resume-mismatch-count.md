@@ -1,5 +1,4 @@
-# bh5-resume-mismatch-count: a ship that wakes away from its row is counted (black holes Phase 5, PR 12)
-
+## Black holes Phase 5, PR 12: a ship that wakes away from its row is counted (2026-11-29)
 Black holes Phase 5 (`docs/design/plans.md`, "Phase 5 plan"), a no-answer PR: a tuning and tracing aid, nothing new saved.
 
 - `ship/motion/ShipSpeeds`: `missed(ship, distance)` counts a ship that came back further than `SAME_PLACE` (0.5 blocks) from where its speeds were taken, and keeps the last `RECENT_MISSES` (5) ships, the latest first and each once; `misses()`, `recentMisses()`, and `distance(speeds, x, y, z)`. The count lives while the level is loaded and is never saved (`save()` is unchanged).
@@ -7,8 +6,6 @@ Black holes Phase 5 (`docs/design/plans.md`, "Phase 5 plan"), a no-answer PR: a 
 - `debug orbit` (`debug/OrbitReadout.wakesAway`): a last line, "Wakes away from their rows since this level loaded: none", or the count and the last five ships (by name, or the start of the id) with how far off each woke.
 - Known issues: `ship-resume-wake-away` (the silent 90% at such a wake, now traced but not fixed) and `ship-resume-row-cap` (a long-unloaded station's row evicted by the 4,096-row cap, and then waking at 90% with no trace). `docs/known-issues.md` rebuilt.
 - `docs/debug-commands.md`: the `debug orbit` row.
-
-## Tests
 
 - Unit: `ShipSpeedsTest.wakesAwayAreCountedAndTheLastFewKept` (counted once a wake; the last five kept, latest first; a ship that misses again moves to the front and is listed once; not saved; the distance).
 - GameTest: `BlackHoleGameTests.debugOrbitReadsTheRealBlackHoleNearest` now also asserts the wake-away line is `debug orbit`'s last.
