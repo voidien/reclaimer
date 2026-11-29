@@ -286,6 +286,7 @@ An addon compiles against the api jar alone, so whatever the api package names o
 ## Fixed sets (enums by design)
 
 An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.
+- `BlackHoleQuality` (`client/render`; LOW, MEDIUM, HIGH): the client option `blackHoles.quality`, three levels of the black hole look's detail by design (the owner's answer of 2026-11-28, `n1128q-bh4-config`); not data: a datapack sets no client's drawing.
 - `BodyBoxes.Kind` (`body`): how a body meets the world (its vanilla box alone, its vanilla box with extra boxes beside it, or its boxes alone), worked out from a chassis's socket `boxes` and `walks`, never saved. Each is a rule of collision, not content (Colossus PR 3a).
 - `HostRole` (`link`): what a `BodyHost` is for (shell, wreck, mirror). Each is a rule of remote control, not content; an unknown saved role reads as a shell, so a body is never lost.
 - `ShellOrder` (`link`): what a shell nobody is in does (hold, follow, come back). Each is a rule of remote control, not content; an unknown saved order reads as a hold.

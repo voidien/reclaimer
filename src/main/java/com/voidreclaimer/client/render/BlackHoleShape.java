@@ -132,13 +132,23 @@ public final class BlackHoleShape {
      * steps of 8, more the bigger, the most from 400 pixels (the page's default, {@code n1128q-bh4-lod}); the least for 0 or NaN.
      */
     public static int fullSegments(double pixelRadius) {
+        return fullSegments(pixelRadius, 1.0);
+    }
+
+    /** As {@link #fullSegments(double)}, reaching no more than {@code most} (0 to 1) of the way from the least to the most: the quality option's. */
+    public static int fullSegments(double pixelRadius, double most) {
         int steps = (SEGMENTS - MIN_SEGMENTS) / 8;
-        return MIN_SEGMENTS + 8 * (int) Math.round(steps * detail(pixelRadius));
+        return MIN_SEGMENTS + 8 * (int) Math.round(steps * Math.min(detail(pixelRadius), Math.max(0, most)));
     }
 
     /** Bands out from a full look's disk's inner edge, from {@link #MIN_RINGS} to {@link #RINGS} by the same size. */
     public static int rings(double pixelRadius) {
-        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * detail(pixelRadius));
+        return rings(pixelRadius, 1.0);
+    }
+
+    /** As {@link #rings(double)}, reaching no more than {@code most} of the way: the quality option's. */
+    public static int rings(double pixelRadius, double most) {
+        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * Math.min(detail(pixelRadius), Math.max(0, most)));
     }
 
     /**
@@ -163,7 +173,10 @@ public final class BlackHoleShape {
 
     /** Shadow radii on screen, in pixels, over which a far disc cross-fades into the full look (the page's default, {@code n1128q-bh4-band}). */
     static final double LOOK_FROM_PIXELS = 4, LOOK_BY_PIXELS = 10;
-    /** How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}). */
+    /**
+     * How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}): at the
+     * quality option's {@link BlackHoleQuality#HIGH}; its other levels take fewer.
+     */
     static final int FULL_LOOKS = 4;
 
     /**
