@@ -22,8 +22,12 @@ public final class ShipTickets {
     /** Called when the mod is constructed, before any world loads: this class creating its ticket type is the point. */
     public static void init() {}
 
-    /** Holds {@code ship} for {@code holder}, a stable id of whatever needs it. True if it was not held by them already. */
+    /**
+     * Holds {@code ship} for {@code holder}, a stable id of whatever needs it. True if it was not held by them already. A ship that had a
+     * ticket keeps its remembered speeds pinned for good, so it wakes at its own speed once the ticket is gone (n1129h-pin-ticketed).
+     */
     public static boolean hold(ServerLevel level, ServerSubLevel ship, UUID holder) {
+        com.voidreclaimer.ship.motion.ShipResume.keepPinned(level, ship.getUniqueId());
         return container(level).addForceLoadTicket(ship, HOLD, holder);
     }
 

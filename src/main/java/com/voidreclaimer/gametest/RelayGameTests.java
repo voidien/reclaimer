@@ -389,6 +389,7 @@ public final class RelayGameTests {
         dev.ryanhcode.sable.sublevel.ServerSubLevel[] ship = new dev.ryanhcode.sable.sublevel.ServerSubLevel[1];
         UUID[] id = new UUID[1];
         UUID moved = new UUID(177_900L, 1L);
+        UUID[] gone = new UUID[1];
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             command(server, space, pos, "fill " + (pos.getX() - 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() - 1) + " " + (pos.getX() + 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() + 1) + " minecraft:iron_block");
@@ -400,16 +401,22 @@ public final class RelayGameTests {
                     .thenExecute(() -> {
                         aboard[0] = (RelayBlockEntity) space.getBlockEntity(row(space, id[0]).orElseThrow().block());
                         helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a dark Relay held its ship");
+                        helper.assertTrue(!com.voidreclaimer.ship.motion.ShipResume.pinned(space, shipOf(space, id[0]).getUniqueId()),
+                                "a ship that never had a ticket has its speeds pinned");
                         aboard[0].energy().receiveEnergy(600, false);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(row(space, id[0]).filter(RelayList.Entry::lit).isPresent(), "the Relay did not light up"))
                     .thenExecuteAfter(22, () -> {
                         var held = shipOf(space, id[0]);
                         helper.assertTrue(com.voidreclaimer.ship.ShipTickets.release(space, held, id[0]), "a lit Relay does not hold its ship");
+                        helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.pinned(space, held.getUniqueId()),
+                                "a ship its lit Relay holds does not have its speeds pinned (n1129h-pin-ticketed)");
                         com.voidreclaimer.ship.ShipTickets.hold(space, held, id[0]);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(!aboard[0].isLit(), "the Relay never ran out"))
-                    .thenExecuteAfter(22, () -> helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a Relay that went dark still holds its ship"))
+                    .thenExecuteAfter(22, () -> helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.pinned(space, shipOf(space, id[0]).getUniqueId()),
+                            "a ship whose Relay went dark lost its pin, so it can be evicted and wake at 90% of its speed"))
+                    .thenExecute(() -> helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a Relay that went dark still holds its ship"))
                     .thenExecute(() -> {
                         // Alight again, then broken: the ticket has to go with it.
                         aboard[0].energy().receiveEnergy(2000, false);
@@ -429,7 +436,13 @@ public final class RelayGameTests {
                         helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, ship[0], moved), "a relay that left a ship still holds it");
                         space.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(space).without(moved));
                         nameShip(server, space, pos);
+                        gone[0] = ship[0].getUniqueId();
                         removeShip(server, space, pos);
+                    })
+                    // A ship removed for good leaves its pin with its row, kept or not (n1129h-pin-ticketed).
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(!com.voidreclaimer.ship.motion.ShipResume.pinned(space, gone[0])
+                                && com.voidreclaimer.ship.motion.ShipResume.remembered(space, gone[0]).isEmpty(), "a ship removed for good kept its pinned row");
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                     })
                     .thenSucceed();
