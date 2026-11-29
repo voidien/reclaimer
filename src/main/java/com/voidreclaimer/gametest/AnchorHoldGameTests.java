@@ -161,10 +161,12 @@ public final class AnchorHoldGameTests {
                 int sent = anchor.getUpdateTag(space.registryAccess()).getInt("anchor_hold_cost");
                 String facts = String.format(Locale.ROOT, "holds %s, cost %.3f FE/t beyond the upkeep, shown %d, sent %d: %s", anchor.holds(), anchor.holdCostPerTick(),
                         anchor.holdCostShown(), sent, goggles.stream().map(net.minecraft.network.chat.Component::getString).toList());
+                boolean holds = anchor.holds();
+                int shown = anchor.holdCostShown();
                 deck.remove(space);
                 VoidReclaimer.LOGGER.info("ANCHOR goggles, nothing to hold against: {}", facts);
-                helper.assertTrue(anchor.holds(), "a charged Anchor does not hold: " + facts);
-                helper.assertTrue(anchor.holdCostShown() == 0 && sent == 0, "holding with nothing to hold against cost something: " + facts);
+                helper.assertTrue(holds, "a charged Anchor does not hold: " + facts);
+                helper.assertTrue(shown == 0 && sent == 0, "holding with nothing to hold against cost something: " + facts);
                 helper.assertTrue(goggles.stream().noneMatch(one -> one.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
                         && said.getKey().equals("goggles.void_reclaimer.station_anchor.hold_cost")), "the goggles show a hold cost with nothing to hold against: " + facts);
                 helper.succeed();
