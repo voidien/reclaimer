@@ -7,7 +7,7 @@ The known-issues sweep (the owner, 2026-11-28: worst for a player first, one bra
 - Known issues: L138 is deleted.
 - **Test.** `FabricatorGameTests.aCraftingJobSpendsATagInItsOwnOrder` (at 275_900 80 0), with two GameTest-pack tags of oak and birch planks in either order and a crafting recipe for each: carrying two of each, the birch-first recipe takes a birch plank and the oak-first one an oak plank (the recipe book alone takes the same plank for both).
 
-Faults caught: FAULTS.
+Faults caught: 2 of 2 (`tools/fault.py`): the tag's own order dropped from the sort of payers (`aCraftingJobSpendsATagInItsOwnOrder`: a tag of birch, then oak, left 1 oak and 2 birch, not 2 and 1), and every choice counted payable with the fallback finding nothing (`aTagNeverTakesWhatAnotherIngredientNeeds`: the picker recipe read MISSING_ITEMS).
 
 Not seen in a client: no text changed; what a job takes is read in the GameTest.
 
