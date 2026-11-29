@@ -45,7 +45,8 @@ import org.slf4j.Logger;
  * <p>A dock is {@link Links}'s join, and for the same reason: the frame's row on the list says gone in the same write that puts its body
  * and items on the player, and the player file is saved first, so a copy of the frame a crash leaves on disk gives way. Its items join the
  * body's, among the waiting items, and its own charge and the docked body's own health wait in the list ({@link LinkState.Dock}): the two
- * run on the docked core and fly on the frame's health. What else a parked frame holds (an effect on it, a tether's state) is not kept.
+ * run on the docked core and fly on the frame's health. The frame's own tether and effects wait there too, and go back to it (L76); a
+ * frame put back beyond its leash from its anchor comes back unclipped ({@link #leftClipped}).
  *
  * <p>An undock is the split: the frame goes into the outbox before it is put back in the world, under its own id, list row and picker
  * number at a newer link number, so any older copy on disk stays a stale one. It takes the inventory rows the docked body does not open, and
@@ -246,7 +247,7 @@ public final class Docks {
         ListTag frameEffects = new ListTag();
         dock.ifPresent(kept -> frameEffects.addAll(kept.frameEffects()));
         BodySnapshot frame = new BodySnapshot(frameBody, new EnergyData(frameEnergy, frameStats.energyCapacity(), frameEnergy <= 0f),
-                dock.map(LinkState.Dock::frameTether).orElse(TetherData.NONE), left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), frameEffects);
+                dock.map(LinkState.Dock::frameTether).map(tether -> leftClipped(tether, player)).orElse(TetherData.NONE), left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), frameEffects);
         CompoundTag tag = Links.saved(frame, player);
         if (tag == null) {
             return false;
@@ -292,6 +293,22 @@ public final class Docks {
         Links.saveNow(player.server);
         Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
         return true;
+    }
+
+    /**
+     * The frame's tether as it is put back where the two stand: clipped still only within its leash of the anchor, in the anchor's level.
+     * Nothing held it on the way there, and a leash met from beyond its length stops the frame leaving and pulls it back across the
+     * distance. It keeps the anchor to recall to, and the recall's cooldown. An anchor built into a ship is far off in the ship's plot,
+     * so a frame clipped to one comes back unclipped.
+     */
+    static TetherData leftClipped(TetherData tether, ServerPlayer player) {
+        if (!tether.clipped() || tether.anchor().isEmpty()) {
+            return tether;
+        }
+        net.minecraft.core.GlobalPos anchor = tether.anchor().get();
+        boolean near = anchor.dimension() == player.level().dimension()
+                && Vec3.atCenterOf(anchor.pos()).distanceTo(player.position()) <= com.voidreclaimer.Config.TETHER_LENGTH.get();
+        return near ? tether : tether.withClipped(false);
     }
 
     /**

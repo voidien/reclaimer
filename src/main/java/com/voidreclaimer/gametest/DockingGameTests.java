@@ -89,11 +89,11 @@ public final class DockingGameTests {
         return tag;
     }
 
-    /** How many of {@code item} {@code host} holds. */
     private static List<String> effectIds(List<CompoundTag> effects) {
         return effects.stream().map(effect -> effect.getString("id")).toList();
     }
 
+    /** How many of {@code item} {@code host} holds. */
     private static int holds(BodyHost host, Item item) {
         int count = 0;
         for (int i = 0; i < host.items().size(); i++) {
@@ -214,7 +214,8 @@ public final class DockingGameTests {
             BodyData after = Bodies.data(player);
             helper.assertTrue(after.equals(drone), "the player is not the Drone again");
             helper.assertTrue(holds(back, Items.GOLD_INGOT) == 3 && player.getInventory().countItem(Items.GOLD_INGOT) == 0, "the row the Drone lacks did not stay in the Mech");
-            helper.assertTrue(back.getData(ModAttachments.TETHER).equals(frameTether), "the Mech did not take back its tether: " + back.getData(ModAttachments.TETHER));
+            // Put back 40 blocks from its anchor, past the leash: unclipped, keeping the anchor and the cooldown (the reviewer's finding).
+            helper.assertTrue(back.getData(ModAttachments.TETHER).equals(frameTether.withClipped(false)), "the Mech did not take back its tether, unclipped: " + back.getData(ModAttachments.TETHER));
             helper.assertTrue(back.effects().equals(frameEffects), "the Mech did not take back its effects as they were: " + back.effects());
             helper.assertTrue(player.getData(ModAttachments.TETHER).equals(droneTether) && player.hasEffect(MobEffects.NIGHT_VISION)
                     && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "the Drone did not keep its own tether and effects: " + player.getData(ModAttachments.TETHER) + ", " + player.getActiveEffects());
