@@ -15,8 +15,12 @@
   - a kept block costs nothing and the next is broken;
   - a replay run a look at a time breaks the same blocks in the same order as one run.
   
-  RESULTS_LINE
-- **Fault checks (`tools/fault.py`):** FAULTS_LINE
+  `TideReplayTest` 7 of 7.
+- **Fault checks (`tools/fault.py`):** 4 of 4 caught, each by a readable failure:
+  - the owed carried from one span to the next (the hard block broke within 100 passes);
+  - the owed kept across a look with no block in the band (the side block broke within 20 laps);
+  - no cap on a look (125 broken, not 64);
+  - the depth taken at the vessel's middle, not its nearest block (the side block never owed a tear).
 
 ## Decisions pending (for the owner)
 - None for this piece: the breaks a tick (`n1129k-wake-tide-rate`) and the loot (`n1129k-wake-tide-loot`) are the executor's.
