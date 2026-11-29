@@ -2,6 +2,60 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-11-28: 51 answers from before 11-21
+
+- `n1120z-shipg-api` An API hook to reset a vessel's G reading: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120z-jump-spool-commas` Commas in the spool line's numbers: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120y-jump-fleet-spots` Formation spots for vessels that jump together: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120x-jump-landed-off` Say how far off the place a jump landed: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120p-jump-shuttle-body` Can a big body jump?: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120o-jump-mark-event` An event when a jump mark is made: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120m-jump-mark-vessel` Keep which vessel a jump mark was made aboard: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120z-lightning-trunk` Lightning on a big body's trunk hits the core: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120z-jump-factor` A jump number in the size class: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1120e-cull-margin-datum` If the culling box is widened, keep how far in data: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120g-dock-word` Another word for docking a body: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120k-dock-mass-budget` A docked Drone makes every Mech read Too heavy: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1120e-hud-state-word` quick.sh hud warns when the state is in the wrong place: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1120e-pseudo-locale` A stretched test language for the 40% room rule: **Build it** Built by the T14 (pseudo-locale, aeeac96bb): `quick.sh pseudo on` before starting the test client, `pseudo off` to put it back. Not yet seen in a client.
+- `n1120z-flight-tick-helper` A test helper for one client flight tick: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120z-spots-far-shells` The test-spot clash check reads far shells too: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120f-dock-readout` A readout of a docked body: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120z-roll-readout` A readout of the body's roll: **Build it** Built (roll-readout, e3097f8d4). Its small choices are the row n1123b-roll-readout-choices.
+- `n1120z-walker-overlay` A walker line in the box overlay: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1120w-debug-jumpcheck` A dry run of a jump: **Build it** Built by the T14 (debug-jumpcheck, 7a5433207): `debug jumpcheck`, a dry run that prints every rule's fact; a default was taken (row `t1122c-jumpcheck-choices`).
+- `n1120n-debug-jumpmark-at` Debug jump marks at any point, and clearing them: **Build it** Built by the T14 (debug-jumpmark-at, 58a914a38): `debug jumpmarkat` and `debug jumpplaces <player> clear`; a default was taken (row `t1122c-jumpmarkat-choices`).
+- `n1120z-debug-walk` A debug walk line for a body's step and pace: **Build it** Built (debug-walk, 8c3d8057d). Its small choices are the row n1123b-debug-walk-choices.
+- `n1120z-hull-load-slot` Where the Helm's hull load warning goes (n1118c): **Keep: the hull row takes the top line, the body meter the next (recommended)** Kept as built.
+- `t1120d-far-tree-panel-line` Far Fabricator: should the tree panel say why a job is refused too? (n1117i-far-body-pay-line): **Build it: one small client PR (recommended)** Built: the far Fabricator's tree panel gives the far-pay line too (far-tree-line, 4f7635db1).
+- `n1120v-jump-spool-loader` A spool loads the far end for nothing: **Wait: no new spool for a spool's length after a cancel (recommended)** Built: after a cancelled spool the drives settle for a spool's length, `JumpRefusal.RESTING` (jump-spool-wait, 298b93e10).
+- `n1120j-jump-place-tag` How an addon adds a jump place: **Event: an addon adds a place by an event (recommended)** Built: `JumpPlacesEvent`, an addon lists its own jump places (jump-place-event, 14f6babf0).
+- `t1120a-no-yield-held` Found scripts: the "never waits" script (n1119o-cc-no-yield): **Keep: not built until you say (recommended)** Overtaken: your stretch briefing of 2026-11-21 said "Build it", so the T14 built it as stoke, the fifth broken found script (ship log 2, "The Furnaces"): a loop that never waits, which CC stops with "Too long without yielding", mended by one line (cc-no-yield, c3a0a1006).
+- `n1120z-pace-fov` Colossus: should its faster walk widen the view?: **Keep: the pace does not widen the view (recommended)** Kept as built.
+- `t1120a-colossus-titan-margin` Colossus: how far ahead the Titan's storage stays: **Keep: the Titan stays 1.5 times ahead (recommended)** Kept as built.
+- `t1120b-colossus-prices` Colossus: what each piece costs in the Replicator: **Keep: these placeholder prices (recommended)** Kept as built.
+- `t1120a-colossus-reach` Colossus: how far a full body reaches: **Keep: torso +6, a full body reaches 11.5 (recommended)** Kept as built.
+- `t1120a-colossus-pieces` Colossus: the five pieces' other numbers: **Keep: these numbers (recommended)** Kept as built.
+- `t1120a-colossus-masses` Colossus: does "mass about 8" mean the whole body or its heavy pieces?: **Keep: 8 is the whole body, with its modules (recommended)** Kept as built.
+- `t1120c-mag-event-values` Mag Clamp: what the two CC events carry (n1117d-clamp-cc-event): **Keep: the vessel's id in both events, and the reason first in let-go (recommended)** Kept as built.
+- `t1120d-turn-chain-runout` Turn stops: what a chain of them should promise (n1117a-turn-chain-fuzz, not built): **Keep: no fuzz yet, until a chain's promise is chosen (recommended)** Kept as built.
+- `t1120d-shipg-window` G-force: how long a debug speed jump is left out of a ship's reading (n1119l-shipg-reset): **Keep: 3 ticks (recommended)** Kept as built.
+- `n1120h-dock-click-tools` A right-click on your parked frame with a tool active: **Keep: the frame takes the click except for the Repair Arm (recommended)** Kept as built.
+- `n1120d-escape-throw` How hard the escape pod throws the docked body out: **Keep: five blocks a second (recommended)** Kept as built.
+- `n1120c-escape-issued-parts` What the escape pod's wreck keeps: **Keep: the wreck keeps every part, issued parts too (recommended)** Kept as built.
+- `n1120e-dock-tier-cap` Parts fitted to a frame while a body is docked in it: **Keep: parts on a frame stay within its own core (recommended)** Kept as built.
+- `n1120b-dock-numbers` How near and how slow to dock: **Nearer and slower (2 blocks, 1 a second)** Built: a body docks from 2 blocks off, box to box, at 1 block a second at most against the frame; a world saved before keeps 3 and 2, and the log says so as it loads (dock-numbers, be3ca526d).
+- `n1120a-dock-chains` Docking chains: a Drone in a Mech in a Frigate: **Keep: one body in one frame for now (recommended)** Kept as built.
+- `n1120z-jump-key` The Helm's jump list key: **Grave key at the Helm (recommended)** Kept as built.
+- `n1120u-jump-computer-places` Whose places a computer jumps to: **Keep: the drive's owner's places (recommended)** Kept as built.
+- `n1120t-jump-spool-not-saved` A spooling jump at a restart: **Keep: not saved, start again (recommended)** Kept as built.
+- `n1120s-jump-riders` What comes along on a jump: **Keep: inside the hull's box (recommended)** Kept as built.
+- `n1120r-jump-spool-numbers` The jump's spool times: **Keep: 10 s spool, 10 s more for the far end (recommended)** Kept as built.
+- `n1120q-jump-clear-search` How far round a crowded target the jump looks for room: **Keep: about 56 blocks, config can raise it (recommended)** Kept as built.
+- `n1120l-jump-drive-price` The Jump Drive's price and mass: **Keep: these numbers until a jump is tried (recommended)** Kept as built.
+- `n1120i-jump-numbers` The jump drive's numbers: **Keep: these numbers until a jump is tried (recommended)** Kept as built.
+- `t1120e-body-cull-box` Big bodies: should an arm past the body's box still be drawn at the edge of the screen? (n1119m-arm-culling): **Keep: leave it as it is; widen the box only if you see the pop in play (recommended)** Kept as built.
+
 ## Moved 2026-11-27: 40 answers from before 11-20
 
 - `n1116z-scout-relay-chain` Balance: parked scouts as a free relay chain: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
