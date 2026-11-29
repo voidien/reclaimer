@@ -19,7 +19,10 @@ import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.network.PickShellPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.StationMath;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,12 +33,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /** The Uplink Seat: a link that remembers where it came from. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -446,6 +452,69 @@ public final class UplinkSeatGameTests {
                         .thenExecute(() -> {
                             host.discard();
                             finish(helper, player, level, seat);
+                        });
+            });
+        });
+    }
+
+    /**
+     * A seat on a ship that turns turns the main body linked from it with the ship: after a quarter turn of the deck (and 20 blocks), the
+     * link's place is at the seat's spot on the deck and its facing a quarter turned, and waking puts the player there facing so (the known
+     * issue "Uplink Seat on a ship: the body carried with the seat keeps only its spot, not its facing", fixed 2026-11-28).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSeatOnAShipThatTurnsTurnsTheBodyLinkedFromIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(153_300, 300, 2_000);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(),
+                    (level, top) -> level.setBlock(top.offset(1, 0, 1), ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                UplinkSeatBlockEntity seat = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof UplinkSeatBlockEntity found) {
+                        seat = found;
+                    }
+                }
+                helper.assertTrue(seat != null, "no Uplink Seat aboard the deck");
+                Vec3 standing = deck.world(deck.local(-1.5, 0.2, -1.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, standing.x, standing.y, standing.z);
+                player.setYRot(30f);
+                player.setYHeadRot(30f);
+                UUID id = shell(player).getUUID();
+                seat.connect(player, id);
+                float[] leftYaw = new float[1];
+                Vec3[] left = new Vec3[1];
+                float turned = Mth.wrapDegrees(30f - 90f);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "the seat aboard made no link"))
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            LinkState.Place from = Links.state(player).link().orElseThrow().from();
+                            leftYaw[0] = from.yaw();
+                            left[0] = from.position();
+                            helper.assertTrue(Math.abs(Mth.wrapDegrees(leftYaw[0] - 30f)) < 1f, "the body was left facing " + leftYaw[0] + ", not 30");
+                        })
+                        // The game's yaw grows clockwise seen from above; the deck turns a quarter counter-clockwise.
+                        .thenExecute(() -> RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()).add(20.0, 0.0, 0.0),
+                                new Quaterniond().rotateY(Math.PI / 2)))
+                        .thenWaitUntil(() -> {
+                            LinkState.Place from = Links.state(player).link().orElseThrow().from();
+                            helper.assertTrue(from.position().distanceTo(left[0]) > 15.0, "the body stayed at " + from.position() + " though the deck moved");
+                            helper.assertTrue(Math.abs(Mth.wrapDegrees(from.yaw() - turned)) < 1f,
+                                    "the body left facing " + leftYaw[0] + " faces " + from.yaw() + " after the deck's quarter turn, not " + turned);
+                        })
+                        .thenExecute(() -> {
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
+                            helper.assertTrue(Math.abs(Mth.wrapDegrees(player.getYRot() - turned)) < 1f,
+                                    "it woke facing " + player.getYRot() + ", not " + turned + " as the turned deck has it");
+                            Entity shell = space.getEntity(id);
+                            if (shell != null) {
+                                shell.discard();
+                            }
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                            helper.succeed();
                         });
             });
         });
