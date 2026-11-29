@@ -159,9 +159,50 @@ ship() {
             exit 1
         fi
     fi
+    # docs/known-issues.md is built from docs/known-issues/, a file per issue (tools/known_issues.py; owner, 2026-11-28), and a merge
+    # that stops on it is settled by building it again, which would drop a hand edit of the list: so a branch whose list is not what
+    # its files make stops here, before the merge.
+    local issues=docs/known-issues.md
+    if [ -f tools/known_issues.py ]; then
+        local split
+        split=$(git merge-base origin/main HEAD)
+        if ! python3 tools/known_issues.py --check 2>/dev/null; then
+            if git diff --quiet "$split" HEAD -- "$issues"; then
+                # The branch changed only the files: build the list for it.
+                python3 tools/known_issues.py || { echo "The commit was made; nothing was merged or pushed." >&2; exit 1; }
+                git add "$issues"
+                commit "Build docs/known-issues.md from docs/known-issues/" || exit 1
+            else
+                python3 tools/known_issues.py --check
+                echo "Put the change in docs/known-issues/ (a file per issue; a fix deletes the issue's file), run python3 tools/known_issues.py" >&2
+                echo "and ship again. The commit was made; nothing was merged or pushed." >&2
+                exit 1
+            fi
+        fi
+        # Main's copy is dropped at the merge for one built from the merged files, which is right only while main's list is what main's
+        # own files make. A main from before the split that has changed its list since, or a hand edit that reached main, would be lost.
+        local main_built=1 tmp
+        if git cat-file -e origin/main:tools/known_issues.py 2>/dev/null; then
+            tmp=$(mktemp -d)
+            if git archive origin/main tools/known_issues.py docs/known-issues docs/known-issues.md | tar -x -C "$tmp" 2>/dev/null; then
+                python3 "$tmp/tools/known_issues.py" --check 2>/dev/null || main_built=0
+            else
+                main_built=0
+            fi
+            rm -rf "$tmp"
+        elif ! git diff --quiet "$split" origin/main -- "$issues"; then
+            main_built=0
+        fi
+        if [ "$main_built" = 0 ]; then
+            echo "main's docs/known-issues.md is not what main's docs/known-issues/ makes (or main changed it before the split reached it)," >&2
+            echo "so merging would lose that change: merge main by hand, move its change into the issue's file, run python3" >&2
+            echo "tools/known_issues.py and ship again. The commit was made; nothing was merged or pushed." >&2
+            exit 1
+        fi
+    fi
     if ! git -c user.name=voidien -c user.email="$me" merge -q --no-edit origin/main >/dev/null 2>&1; then
         local lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json recipes=docs/recipes.md others
-        others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes")
+        others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes" -e "$issues")
         if [ -n "$others" ]; then
             echo "These need a person to merge:" >&2
             echo "$others" >&2
@@ -175,9 +216,19 @@ ship() {
         if git diff --name-only --diff-filter=U | grep -qxF "$recipes"; then
             git checkout --ours "$recipes" 2>/dev/null
         fi
+        if git diff --name-only --diff-filter=U | grep -qxF "$issues"; then
+            git checkout --ours "$issues" 2>/dev/null
+        fi
         python3 tools/progression.py >/dev/null
         git add -A
         commit "Merge main" || exit 1
+    fi
+    # The list is built again from the merged files: where the merge stopped on it, this branch's copy was kept above, and a merge git
+    # made alone places each side's lines by their text, not by the build's order.
+    if [ -f tools/known_issues.py ] && ! python3 tools/known_issues.py --check 2>/dev/null; then
+        python3 tools/known_issues.py || { echo "tools/known_issues.py failed after merging main. Nothing was pushed." >&2; exit 1; }
+        git add "$issues"
+        commit "Build docs/known-issues.md again after merging main" || exit 1
     fi
     if [ "$before" != "$(git hash-object tools/ship.sh)" ]; then
         echo "main has a newer tools/ship.sh: running that one" >&2

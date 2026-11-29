@@ -33,9 +33,10 @@ if [ -f tools/ci_due.py ]; then
     tree=$(printf '%s\n' "$recount" | sed -n 1p)
     counted=$(printf '%s\n' "$recount" | sed -n 2p)
 fi
-# Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt).
+# Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt), nor the known issues: the list is
+# built from their files, and tools/verify.sh is what fails a hand edit of it (owner, 2026-11-28).
 rules=$(cat tools/rule-files.txt 2>/dev/null || echo '^$')
-if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules" || true)" ] \
+if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules|^docs/known-issues" || true)" ] \
         && ! tools/verified.sh "$head"; then
     echo "$branch has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
     exit 3
