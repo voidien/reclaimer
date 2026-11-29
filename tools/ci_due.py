@@ -54,7 +54,11 @@ RESTART_NAME = re.compile(r"\w(Before|After)Restart\b")
 WORKFLOW = ".github/workflows/build.yml"
 WORKFLOW_LINE = re.compile(r"restart-test\.sh|^\s*- [a-z][A-Za-z0-9]*\s*$")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
-SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf)\b")
+# A key a hand-written save writes or reads (tag.putLong, Tag.TAG_LONG) counts too: on 2026-11-29 two saved keys went in with no
+# type name on their lines (ShipSpeeds' tick and kept), and nothing said a full run was due soon.
+SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf"
+                   r"|putLong|putInt|putBoolean|putDouble|putFloat|putString|putUUID|putByte|putShort|putIntArray|putLongArray|getLong|getUUID|hasUUID"
+                   r"|TAG_LONG|TAG_INT|TAG_COMPOUND|TAG_LIST|TAG_STRING|TAG_DOUBLE|TAG_BYTE)\b")
 # Debug commands (debug/) use NBT only to fill a placed block or read a screen, network payloads (network/) only to carry a tag
 # that is never saved, and client code (client/) only to read what the server sent: none of them keeps it, so only the words
 # that store something count there (the owner's idea n1117j-ci-due-payload: a payload's CompoundTag made it "due now").
