@@ -90,7 +90,7 @@ public final class HoldReadout {
 
     /**
      * The ladder a held body's feet are in, in its frame's coordinates, and whether it climbs it ({@link Holds#climbing}: one standing
-     * square to its frame's up; a spectator climbs none), or null off any ladder, so the readout stays as it was there. Vanilla's own
+     * square to its frame's up; a spectator and a parked big body climb none), or null off any ladder, so the readout stays as it was there. Vanilla's own
      * check looks at the world block where the body is drawn, so its "on a ladder" says nothing of a ship's (known issue L38).
      */
     static String ladder(Entity entity, Hold hold) {
@@ -107,6 +107,7 @@ public final class HoldReadout {
                 ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : null;
         String verdict = Holds.climbing(living, hold) ? "it climbs it"
                 : entity.isSpectator() ? "no climb: a spectator climbs nothing"
+                : hold.big() ? "no climb: a parked big body climbs nothing"
                 : "no climb: it lies flat on a floor or ceiling of its frame (up is " + hold.up.getName() + ")";
         return String.format(Locale.ROOT, "  on a ladder in its frame: %s at %d %d %d, %s: %s",
                 net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()), at.getX(), at.getY(), at.getZ(),
