@@ -16,12 +16,13 @@
 --        orbit-keeper 10          look every 10 seconds
 --        orbit-keeper burn        also burn to lift the closest pass when it is near the edge
 --
--- "Near" is under one and a half edge radii from the middle, and a burn lifts the closest pass to one and six tenths.
+-- "Near" is under three tenths of an edge radius outside the black hole's inner band, where a passing hull's blocks break
+-- (the Helm tells how far out that band reaches), and a burn lifts the closest pass to six tenths outside it.
 -- A burn flies the Helm: a pilot who sits down takes it back, and Ctrl+T lets go of it. The parking hold stops an
 -- orbit, because it holds the vessel still while nobody sits: turn it off first, with helm.setParked(false).
 
-local NEAR = 1.5       -- a closest pass under this many edge radii is near the edge
-local TARGET = 1.6     -- a burn lifts it to this many: a little past NEAR, so it does not flicker on the line
+local NEAR = 0.3       -- a closest pass under this many edge radii outside the inner band is near it
+local TARGET = 0.6     -- a burn lifts it to this many outside the band: a little past NEAR, so it does not flicker on the line
 local STEP = 0.5       -- seconds between looks while this flies the Helm
 local MOST_BURN = 90   -- seconds of burning before it gives up
 local MOST_WAIT = 600  -- seconds in all, waiting for the far side of the lap included, before it gives up
@@ -71,9 +72,29 @@ local function kindName(id)
   return (name:gsub("_", " "))
 end
 
+-- how far out the inner band reaches, in blocks: where a passing hull's blocks break
+local function band(o)
+  return o.innerBand or o.edge * 2
+end
+
+-- the closest pass a keeper wants to stay over, and the one a burn lifts to, in blocks from the middle
+local function nearLine(o)
+  return band(o) + NEAR * o.edge
+end
+
+local function targetLine(o)
+  return band(o) + TARGET * o.edge
+end
+
 local function describe(o)
-  local gap = o.periapsis - o.edge
-  local clear = gap >= 0 and (blocks(gap) .. " clear of the edge") or (blocks(-gap) .. " inside the edge")
+  local clear
+  if o.periapsis >= band(o) then
+    clear = blocks(o.periapsis - band(o)) .. " clear of the inner band"
+  elseif o.periapsis >= o.edge then
+    clear = blocks(band(o) - o.periapsis) .. " inside the inner band"
+  else
+    clear = blocks(o.edge - o.periapsis) .. " inside the edge"
+  end
   local name = kindName(o.kind)
   if o.bound then
     return ("Round the %s black hole: closest pass %s blocks (%s), farthest %s, a lap in %s."):format(
@@ -120,7 +141,7 @@ local function burnLoop()
     if not helm.hasControl() then return "it lost the Helm (a pilot sat down, or a clamp took the vessel)", now, burned end
     now = helm.getOrbit()
     if not now then return "the vessel left the pull", nil, burned end
-    if now.periapsis >= now.edge * TARGET then return nil, now, burned end
+    if now.periapsis >= targetLine(now) then return nil, now, burned end
     if burned >= MOST_BURN then return "the closest pass was still low after " .. howLong(burned) .. " of burning", now, burned end
     if waited >= MOST_WAIT then return "the far side of the lap did not come in " .. howLong(waited), now, burned end
     local v = helm.getVelocity()
@@ -146,7 +167,7 @@ local function lift(o)
   pcall(helm.clearInput)
   if not ok then error(why, 0) end
   if why then
-    print(("The burn stopped: %s. The closest pass is %s blocks. It will not burn again until the closest pass has been clear of the edge."):format(
+    print(("The burn stopped: %s. The closest pass is %s blocks. It will not burn again until the closest pass has been clear of the inner band."):format(
       why, blocks(now and now.periapsis or began)))
   else
     print(("Closest pass lifted from %s to %s blocks in %s of burning. The Helm is let go."):format(
@@ -173,15 +194,17 @@ while true do
       lastLine = line
     end
     -- only a closest pass still to come is a danger: an orbit that is leaving has passed its own
-    local near = (o.bound or o.radialSpeed < 0) and o.periapsis < o.edge * NEAR
+    local near = (o.bound or o.radialSpeed < 0) and o.periapsis < nearLine(o)
     if near and not warned then
-      if o.periapsis > o.edge then
-        print(("Careful: the closest pass is only %s blocks beyond the edge, and the edge keeps what crosses it."):format(blocks(o.periapsis - o.edge)))
+      if o.periapsis > band(o) then
+        print(("Careful: the closest pass is only %s blocks outside the inner band, where a passing hull's blocks break."):format(blocks(o.periapsis - band(o))))
+      elseif o.periapsis > o.edge then
+        print(("Careful: the closest pass dips %s blocks into the inner band: every lap breaks hull blocks."):format(blocks(band(o) - o.periapsis)))
       else
         print("Careful: the closest pass is inside the edge, and the edge keeps what crosses it.")
       end
     elseif warned and not near then
-      print("The closest pass is clear of the edge again.")
+      print("The closest pass is clear of the inner band again.")
     end
     warned = near
     if not near then tried, refused = false, nil end
