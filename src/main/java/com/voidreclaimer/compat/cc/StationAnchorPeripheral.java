@@ -70,6 +70,24 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return anchor.energyPerTick();
     }
 
+    /**
+     * Forge Energy holding its station has cost each tick beyond {@link #getEnergyUse} over the last second: the stops its Anchors paid for
+     * (a hit, a black hole's pull, a steady push), not rounded; 0 while nothing pushes it or it holds no station (black holes Phase 5).
+     */
+    @LuaFunction(mainThread = true)
+    public final double getHoldCost(StationAnchorBlockEntity anchor) {
+        return anchor.holdCostPerTick();
+    }
+
+    /**
+     * Whole seconds its reserve lasts at its upkeep and what holding has cost of late, as its low-reserve warning counts them; -1 while
+     * nothing drains it (black holes Phase 5).
+     */
+    @LuaFunction(mainThread = true)
+    public final int getTimeLeft(StationAnchorBlockEntity anchor) {
+        return anchor.secondsLeft();
+    }
+
     /** The switch: true holds the station still while there is charge, false lets it drift. */
     @LuaFunction(mainThread = true)
     public final boolean getHold(StationAnchorBlockEntity anchor) {
