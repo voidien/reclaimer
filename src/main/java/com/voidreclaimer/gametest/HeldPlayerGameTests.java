@@ -1552,6 +1552,64 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held mob climbs a ladder in its frame as a held player does and as vanilla's mobs do (known issue L38: it stood at the ladder's
+     * foot, as only a player's walk ran the climb): a pig walking into the pillar rises up the ladder on it, and stopped it slides down
+     * no faster than vanilla's cap, back to the wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_mob_ladder")
+    public static void aHeldMobClimbsALadderInItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(492_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                // A pillar six high just +x of the middle, and a ladder up its -x face, as for the player.
+                for (int k = 0; k < 6; k++) {
+                    level.setBlock(top.offset(1, k, 0), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(top.above(k), net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.world.entity.Mob pig = net.minecraft.world.entity.EntityType.PIG.create(space);
+                pig.goalSelector.removeAllGoals(goal -> true);
+                // Beside the ladder, not in its block as the player starts: a pig is 0.9 wide, so standing at the block's middle its box
+                // would be inside the ladder's slab (the block's east 3/16) and stop at the next ladder up. It walks in as a vanilla mob does.
+                HeldDecks.heldAt(space, deck, pig, deck.local(-0.6, 0.0, 0.0));
+                double[] above = new double[70];
+                helper.runAfterDelay(10, () -> {
+                    Holds.walk(pig, new Vec3(0.1, 0.0, 0.0));
+                    tick(helper, 0, 70, at -> {
+                        if (at == 25) {
+                            Holds.walk(pig, Vec3.ZERO);
+                        }
+                        above[at] = deck.above(pig);
+                    }, () -> {
+                        Hold hold = Holds.of(pig);
+                        double pace = (above[20] - above[10]) / 10.0;
+                        double fastest = 0.0;
+                        for (int i = 27; i < 70; i++) {
+                            fastest = Math.max(fastest, above[i - 1] - above[i]);
+                        }
+                        String facts = String.format(Locale.ROOT, "climbed %.4f a tick to %.3f, then slid at most %.4f a tick, at %.4f, standing %s",
+                                pace, above[24], fastest, above[69], hold != null && hold.grounded);
+                        VoidReclaimer.LOGGER.info("HOLD mob ladder: {}", facts);
+                        if (hold != null) {
+                            Holds.release(pig);
+                        }
+                        pig.discard();
+                        deck.remove(space);
+                        // Vanilla's climb, 0.2 up after each move less the pull: about 0.12 a tick (a held mob has no air drag).
+                        helper.assertTrue(pace > 0.09 && pace < 0.15 && above[24] > 1.5, "the pig did not climb the ladder: " + facts);
+                        helper.assertTrue(fastest > 0.1 && fastest <= HeldWalk.CLIMB_CAP + 1.0E-6, "not vanilla's slide: " + facts);
+                        helper.assertTrue(hold != null && hold.grounded && Math.abs(above[69]) <= 0.01, "the pig did not slide to the wall: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A held player's ship frame is the ship it is held on (held bodies, plan step 2.9): Sable never tracks a held body, so without this a
      * body taking off from a moving deck would lose the deck's speed. Let go, it keeps the deck and the speed of the deck where it is.
      */

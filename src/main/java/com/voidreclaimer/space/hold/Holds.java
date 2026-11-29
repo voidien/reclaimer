@@ -1494,8 +1494,19 @@ public final class Holds {
         }
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
+        // On a ladder in its frame a mob climbs as a walking player does (climbSweep) and as vanilla's mobs do: its speed capped going in,
+        // its fall forgotten, and up the ladder after the move when it walks into something (known issue L38: it stood at the ladder's foot).
+        Vec3 climbUp = fieldUp(hold);
+        boolean climbing = climbing(entity, hold);
+        if (climbing) {
+            hold.localFall = 0.0;
+            velocity = HeldWalk.climb(velocity, climbUp, false);
+        }
         hold.sweptDown = Math.max(0.0, -velocity.dot(fieldUp(hold)));
         hold.velocity = sweep(entity, hold, velocity, entity.maxUpStep(), true);
+        if (entity.horizontalCollision && climbing(entity, hold)) {
+            hold.velocity = HeldWalk.climbUp(hold.velocity, climbUp);
+        }
         Vec3 moved = hold.feet.subtract(feetBefore);
         fallAndStep(entity, hold, moved, stoodBefore);
         noteDeck(entity, hold, true);
