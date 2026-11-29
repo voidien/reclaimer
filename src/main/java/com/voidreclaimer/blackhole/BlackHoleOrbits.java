@@ -70,6 +70,9 @@ public final class BlackHoleOrbits {
         String name;
         @Nullable
         OrbitMath.Elements orbit;
+        /** What a seated pilot is told, from the last judged look, with {@link #last}. */
+        @Nullable
+        OrbitReadout readout;
         /** Its body could not be read at the last look: the next one takes it as just arrived. */
         boolean unread;
 
@@ -98,13 +101,14 @@ public final class BlackHoleOrbits {
 
     /**
      * What a seated pilot is told of {@code ship}'s standing in {@code level} ({@link OrbitReadout}): the standing as last judged, with the
-     * closest and farthest pass and the lap from the same look; null while {@link #standing} is empty.
+     * closest and farthest pass and the lap from that same judged look (not from a look that only noted it, after an unload or an unread
+     * body, whose speed is not to be trusted); null while {@link #standing} is empty.
      */
     @Nullable
     public static OrbitReadout readout(ServerLevel level, UUID ship) {
         Map<UUID, Watched> watched = WATCHED.get(level);
         Watched one = watched == null ? null : watched.get(ship);
-        return one == null || one.last == null ? null : OrbitReadout.of(one.last.standing(), one.hole.edge(), one.hole.innerBand(), one.orbit);
+        return one == null || one.last == null ? null : one.readout;
     }
 
     /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
@@ -249,6 +253,7 @@ public final class BlackHoleOrbits {
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
                 one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge());
+                one.readout = OrbitReadout.of(one.last.standing(), hole.edge(), hole.innerBand(), hole.reach(), orbit);
             }
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
