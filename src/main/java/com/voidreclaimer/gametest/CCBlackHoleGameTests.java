@@ -272,7 +272,7 @@ public final class CCBlackHoleGameTests {
                         "something standing still does not fall straight in: " + orbit);
                 helper.assertTrue(near(orbit, "period", OrbitMath.lapSeconds(gm, distance / 2), 1e-6)
                         && near(orbit, "circularSpeed", OrbitMath.circularSpeed(gm, distance), 1e-9)
-                        && near(orbit, "escapeSpeed", OrbitMath.circularSpeed(gm, distance) * Math.sqrt(2), 1e-9),
+                        && near(orbit, "escapeSpeed", OrbitMath.escapeSpeed(gm, distance, hole.reach()), 1e-9),
                         "the pull's own numbers read " + orbit);
                 helper.succeed();
             } finally {
@@ -306,6 +306,52 @@ public final class CCBlackHoleGameTests {
                 BlackHoles.forget(space, hole.spot());
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             }
+        });
+    }
+
+    /**
+     * The Helm tells where the server says its vessel stands (CC {@code getOrbit().standing}, black holes Phase 5): a vessel still half a
+     * found black hole's reach out reads no standing before the server has judged it (its first look only notes a new vessel), then
+     * {@code "none"}, falling straight in being no orbit, in the words the server's own standing uses ({@code VesselStanding}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_orbit_standing")
+    public static void aHelmReadsItsVesselsStandingOnceTheServerHasJudgedIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 39);
+        helper.assertTrue(hole != null, "no black hole 39 regions east of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(-hole.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, hole.spot());
+            helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            BlockPos helmPos = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmPos = block.immutable();
+                }
+            }
+            helper.assertTrue(helmPos != null, "no Helm aboard");
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(helmPos);
+            helper.runAfterDelay(2, () -> {
+                Map<String, Object> first = new HelmPeripheral().getOrbit(helm);
+                helper.runAfterDelay(60, () -> {
+                    try {
+                        Map<String, Object> judged = new HelmPeripheral().getOrbit(helm);
+                        var standing = com.voidreclaimer.api.blackhole.VesselStanding.of(space, deck.ship().getUniqueId());
+                        String seen = "first " + (first == null ? "nil" : first.get("standing")) + ", then " + (judged == null ? "nil" : judged.get("standing"))
+                                + "; the server's standing " + standing;
+                        helper.assertTrue(first != null && !first.containsKey("standing"), "a vessel the server has not judged yet reads a standing: " + seen);
+                        helper.assertTrue(judged != null && "none".equals(judged.get("standing")) && standing.isPresent()
+                                && standing.get().standing() == com.voidreclaimer.api.blackhole.VesselStanding.Standing.NONE,
+                                "a vessel falling straight in should read the server's standing, none: " + seen);
+                        helper.succeed();
+                    } finally {
+                        deck.remove(space);
+                        BlackHoles.forget(space, hole.spot());
+                    }
+                });
+            });
         });
     }
 
@@ -371,6 +417,10 @@ public final class CCBlackHoleGameTests {
                             && near(orbit, "periapsisMarginR", (closest - hole.innerBand()) / hole.edge(), 1e-9) && (Double) orbit.get("periapsisMargin") > 0,
                             "a nearly round orbit half the reach out should pass well outside the inner band: " + orbit);
                     helper.assertTrue(Boolean.TRUE.equals(orbit.get("staysInReach")), "a nearly round orbit half the reach out stays in reach: " + orbit);
+                    // The reach cuts the pull off (n1129d-bh5-reach): the escape speed is the one that reaches it going straight out, and the
+                    // circle, faster than that sideways, is still bound.
+                    helper.assertTrue(near(orbit, "escapeSpeed", OrbitMath.escapeSpeed(hole.strength(), distanceNow, hole.reach()), 1e-6)
+                            && Boolean.TRUE.equals(orbit.get("bound")), "the escape speed or bound does not count the reach of " + hole.reach() + ": " + orbit);
                     helper.succeed();
                 } finally {
                     deck.remove(space);
