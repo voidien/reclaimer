@@ -216,7 +216,7 @@ case "$failed_steps" in *gametests*)
         echo "        the same order:   tools/gametest.sh --chunk-saves --lane N/$lanes --shuffle $seed main   (N: the lane that failed)"
         echo "        the fixed order:  tools/gametest.sh --chunk-saves --lane N/$lanes main"
     fi
-    echo "        failing only shuffled, it is an order-dependence bug: a line in docs/known-issues.md with the seed and that command" ;;
+    echo "        failing only shuffled, it is an order-dependence bug: a known issue (a file in docs/known-issues/) with the seed and that command" ;;
 esac
 echo "done in $((SECONDS - start))s: main at $(git rev-parse --short "$commit") is $verdict"
 exit $failed
