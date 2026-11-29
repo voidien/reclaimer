@@ -8,7 +8,6 @@ import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -20,8 +19,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * The dim blink of a far wreck: a small amber point in the wreck's real direction, kept inside the render distance and a steady size on screen.
- * Drawn after particles as plain translucent quads, like the space specks, so chunk rendering is untouched.
+ * The dim blink of a far wreck: a small amber point in the wreck's real direction, a steady size on screen. Where it is: each point past
+ * two render distances is pulled in along its own line toward the far plane ({@link FarSize#depth}, as a far black hole is), so it keeps
+ * its pixel and the world in front of it hides it (it was drawn at 0.8 of the render distance, in front of whatever stood further off,
+ * until {@code n1128q-beacon-depth}). Drawn last after the particles as plain translucent quads that write no depth, so chunk rendering is
+ * untouched.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class RelicBeaconRenderer {
@@ -39,7 +41,6 @@ public final class RelicBeaconRenderer {
     /** Nearer than this the wreck can speak for itself. */
     private static final double HIDDEN_WITHIN = 40.0;
     private static final double FADES_IN_OVER = 40.0;
-    private static final double SHOWN_AT_SHARE = 0.8;
 
     private static volatile List<BlockPos> beacons = List.of();
 
@@ -54,7 +55,8 @@ public final class RelicBeaconRenderer {
         beacons = payload.beacons();
     }
 
-    @SubscribeEvent
+    /** Last of all, so everything else in the stage is drawn for the depth test to see. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
         List<BlockPos> lit = beacons;
         Minecraft mc = Minecraft.getInstance();
@@ -63,26 +65,24 @@ public final class RelicBeaconRenderer {
         }
         Camera camera = event.getCamera();
         Vec3 from = camera.getPosition();
-        double farthest = mc.options.getEffectiveRenderDistance() * 16.0 * SHOWN_AT_SHARE;
+        float far = mc.gameRenderer.getDepthFar();
         float time = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vector3f left = new Vector3f(camera.getLeftVector());
         Vector3f up = new Vector3f(camera.getUpVector());
         PoseStack poses = event.getPoseStack();
         Matrix4f pose = poses.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer consumer = buffers.getBuffer(RenderType.debugQuads());
+        VertexConsumer consumer = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
         for (BlockPos beacon : lit) {
             Vec3 toward = Vec3.atCenterOf(beacon).subtract(from);
             double distance = toward.length();
             float alpha = blink(time, beacon) * (float) Mth.clamp((distance - HIDDEN_WITHIN) / FADES_IN_OVER, 0.0, 1.0);
             if (alpha > 0f) {
-                double shown = Math.min(distance, farthest);
-                Vec3 at = toward.scale(shown / distance);
-                dot(consumer, pose, at, left, up, (float) shown * GLOW_SIZE, alpha * GLOW_ALPHA);
-                dot(consumer, pose, at, left, up, (float) shown * CORE_SIZE, alpha * CORE_ALPHA);
+                dot(consumer, pose, toward, left, up, (float) distance * GLOW_SIZE, alpha * GLOW_ALPHA, far);
+                dot(consumer, pose, toward, left, up, (float) distance * CORE_SIZE, alpha * CORE_ALPHA, far);
             }
         }
-        buffers.endBatch(RenderType.debugQuads());
+        buffers.endBatch(BlackHoleRenderTypes.SHADOW);
     }
 
     /** From 0 to 1 and back over a blink, in the wreck's own time. */
@@ -91,13 +91,26 @@ public final class RelicBeaconRenderer {
         return into < BLINK_TICKS ? Mth.sin(into / BLINK_TICKS * Mth.PI) : 0f;
     }
 
-    private static void dot(VertexConsumer consumer, Matrix4f pose, Vec3 at, Vector3f left, Vector3f up, float size, float alpha) {
-        float x = (float) at.x, y = (float) at.y, z = (float) at.z;
-        float lx = left.x * size, ly = left.y * size, lz = left.z * size;
-        float ux = up.x * size, uy = up.y * size, uz = up.z * size;
-        consumer.addVertex(pose, x - lx - ux, y - ly - uy, z - lz - uz).setColor(RED, GREEN, BLUE, alpha);
-        consumer.addVertex(pose, x - lx + ux, y - ly + uy, z - lz + uz).setColor(RED, GREEN, BLUE, alpha);
-        consumer.addVertex(pose, x + lx + ux, y + ly + uy, z + lz + uz).setColor(RED, GREEN, BLUE, alpha);
-        consumer.addVertex(pose, x + lx - ux, y + ly - uy, z + lz - uz).setColor(RED, GREEN, BLUE, alpha);
+    /** A square {@code size} from its middle {@code at} (from the camera) to each side, each corner drawn where {@link #drawn} puts it. */
+    private static void dot(VertexConsumer consumer, Matrix4f pose, Vec3 at, Vector3f left, Vector3f up, float size, float alpha, float far) {
+        double lx = left.x * size, ly = left.y * size, lz = left.z * size;
+        double ux = up.x * size, uy = up.y * size, uz = up.z * size;
+        corner(consumer, pose, drawn(at.x - lx - ux, at.y - ly - uy, at.z - lz - uz, far), alpha);
+        corner(consumer, pose, drawn(at.x - lx + ux, at.y - ly + uy, at.z - lz + uz, far), alpha);
+        corner(consumer, pose, drawn(at.x + lx + ux, at.y + ly + uy, at.z + lz + uz, far), alpha);
+        corner(consumer, pose, drawn(at.x + lx - ux, at.y + ly - uy, at.z + lz - uz, far), alpha);
+    }
+
+    private static void corner(VertexConsumer consumer, Matrix4f pose, Vec3 at, float alpha) {
+        consumer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(RED, GREEN, BLUE, alpha);
+    }
+
+    /**
+     * Where a point {@code x, y, z} from the camera is drawn: where it is, or past two render distances pulled in along its own line
+     * ({@link FarSize#squeeze}), so it keeps its pixel and stays inside the far plane {@code far}.
+     */
+    static Vec3 drawn(double x, double y, double z, float far) {
+        double k = FarSize.squeeze(Math.sqrt(x * x + y * y + z * z), far);
+        return new Vec3(x * k, y * k, z * k);
     }
 }

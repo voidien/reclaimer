@@ -33,6 +33,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue BACKGROUND_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
     public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
+    public static final ModConfigSpec.BooleanValue BLACK_HOLE_FULL_LOOK;
+    public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.render.BlackHoleQuality> BLACK_HOLE_QUALITY;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -134,6 +136,16 @@ public final class ClientConfig {
         BODY_MIN_LIGHT = BUILDER
                 .comment("Lowest light level (0-15) a body is drawn with, so the dark textures read in deep space. 0 uses only the world light.")
                 .defineInRange("minLight", 8, 0, 15);
+        BUILDER.pop();
+
+        // The owner's answer of 2026-11-28 (n1128q-bh4-config): an on/off for the full look and quality levels.
+        BUILDER.comment("How black holes are drawn.").push("blackHoles");
+        BLACK_HOLE_FULL_LOOK = BUILDER.comment("Draw the black holes biggest on screen with their full look: the accretion disk, its bent image and "
+                        + "the matter falling in. Off, every black hole is a dark disc in a glowing ring at any distance.")
+                .define("fullLook", true);
+        BLACK_HOLE_QUALITY = BUILDER.comment("How much of the full look is drawn: HIGH up to four black holes at once with all their detail and "
+                        + "infalling matter, MEDIUM two with half the detail and half the matter, LOW one with the least detail and none.")
+                .defineEnum("quality", com.voidreclaimer.client.render.BlackHoleQuality.HIGH);
         BUILDER.pop();
 
         BUILDER.push("sound");

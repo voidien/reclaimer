@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Each black hole's own disk plane: the same for one middle, square axes, the spike's tilt, and yaws and spins of every kind. */
+/** Each black hole's own disk plane: the same for one middle, square axes, a tilt of 2 to 20 degrees, and yaws and spins of every kind. */
 class BlackHoleDiskTest {
     private static double dot(double ax, double ay, double az, double bx, double by, double bz) {
         return ax * bx + ay * by + az * bz;
@@ -17,10 +17,12 @@ class BlackHoleDiskTest {
         BlackHoleDisk a = BlackHoleDisk.of(123_456L, 150L, -98_765L), b = BlackHoleDisk.of(123_456L, 150L, -98_765L);
         assertEquals(a.yaw(), b.yaw());
         assertEquals(a.spin(), b.spin());
+        assertEquals(a.tilt(), b.tilt());
         // A middle anywhere inside the same block is that block's.
         BlackHoleDisk c = BlackHoleDisk.of(123_456.9, 150.2, -98_764.5);
         assertEquals(a.yaw(), c.yaw());
         assertEquals(a.spin(), c.spin());
+        assertEquals(a.tilt(), c.tilt());
     }
 
     @Test
@@ -36,16 +38,26 @@ class BlackHoleDiskTest {
         }
     }
 
+    /** The owner's answer of 2026-11-28 ({@code n1128q-bh4-tilt}): each disk's own tilt, seeded, from 2 to 20 degrees. */
     @Test
-    void everyDiskHasTheSpikesTiltAndAYawInRange() {
+    void everyDiskTiltsTwoToTwentyDegreesAndHasAYawInRange() {
+        double least = 90, most = 0;
+        int low = 0, high = 0;
         for (int i = 0; i < 500; i++) {
             BlackHoleDisk d = BlackHoleDisk.of(i * 40_009L, 64L + i % 100, -i * 40_013L);
-            assertEquals(BlackHoleDisk.TILT_DEGREES, d.tilt());
+            assertTrue(d.tilt() >= 2 && d.tilt() <= 20, "tilt " + d.tilt());
             assertTrue(d.yaw() >= 0 && d.yaw() < 360, "yaw " + d.yaw());
             // The disk's face tips up by the tilt: v rises out of the level by sin(tilt), whichever way it turns.
-            assertEquals(Math.sin(Math.toRadians(BlackHoleDisk.TILT_DEGREES)), Math.abs(d.vy()), 1e-12);
+            assertEquals(Math.sin(Math.toRadians(d.tilt())), Math.abs(d.vy()), 1e-12);
             assertEquals(0, d.uy(), 0);
+            least = Math.min(least, d.tilt());
+            most = Math.max(most, d.tilt());
+            low += d.tilt() < 11 ? 1 : 0;
+            high += d.tilt() >= 11 ? 1 : 0;
         }
+        // Spread over the whole range, not bunched at one end.
+        assertTrue(least < 3 && most > 19, "tilts from " + least + " to " + most);
+        assertTrue(low > 180 && high > 180, low + " under 11 degrees and " + high + " over");
         assertEquals(90, new BlackHoleDisk(10, 130, 1).tilt());
         assertEquals(0, new BlackHoleDisk(10, -5, 1).tilt());
         assertEquals(350, new BlackHoleDisk(-10, 4, 1).yaw(), 1e-9);
