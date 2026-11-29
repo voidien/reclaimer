@@ -108,8 +108,12 @@ public final class HeldLetGoSweepGameTests {
         sweep(helper, new BlockPos(x, 230, 3_400), BuiltinBodies.SHIP, degrees, 20, 12, new BlockPos(0, 0, -12), 40, new Vec3(-6.0, 1.0, -6.0));
     }
 
+    /**
+     * The field's Gravity Generator, a full block on the deck, stands further off than for the Frigate: at (0, 0, −12) a parked Shuttle's
+     * nacelle came to rest on it, and it stood with its body 0.55 over the deck (shuttle-parks-on-generator, 2026-11-29).
+     */
     private static void shuttle(GameTestHelper helper, int x, double degrees) {
-        sweep(helper, new BlockPos(x, 230, 3_400), BuiltinBodies.SHUTTLE, degrees, 20, 12, new BlockPos(0, 0, -12), 40, new Vec3(-6.0, 1.0, -6.0));
+        sweep(helper, new BlockPos(x, 230, 3_400), BuiltinBodies.SHUTTLE, degrees, 20, 12, new BlockPos(0, 0, -18), 40, new Vec3(-6.0, 1.0, -6.0));
     }
 
     /** A Titan stands 22 blocks along its up: a deck turned toward a wall swings it that far out, so more is cleared round it. */
