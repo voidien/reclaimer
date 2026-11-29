@@ -32,7 +32,8 @@ p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as
 lines up to the next bullet or blank line; a bare label line takes everything up to the next blank line. A note with no entry
 keeps the paragraph where it was, said on stderr.
 
-A note's known issues each also get a line in docs/known-issues.md ending with the note's slug, its file name less ".md" (rule 6).
+A note's known issues each also get a line in docs/known-issues.md ending with the note's slug, its file name less ".md" (rule 6):
+a file docs/known-issues/<slug>.md that tools/known_issues.py builds the list from.
 The fold and --check count a note's known issues (the bullets under a "## Known issues" heading, or a bold "**Known issue:**"
 label's text or bullets, less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
 slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-feeds).
@@ -289,7 +290,8 @@ def unread(note, text):
     if named >= len(issues):
         return None
     return (f"progress_fold: {note.name} lists {len(issues)} known issue(s), and docs/known-issues.md has {named} line(s) naming "
-            f"\"{slug}\": each known issue also gets a line there, in its area, ending with ({slug}, its date). First: "
+            f"\"{slug}\": each known issue also gets a file docs/known-issues/{slug}.md ({slug}-2.md for a second), its area line, a blank "
+            f"line and the issue ending with ({slug}, its date), then python3 tools/known_issues.py. First: "
             f"{issues[0][:80]}")
 
 
