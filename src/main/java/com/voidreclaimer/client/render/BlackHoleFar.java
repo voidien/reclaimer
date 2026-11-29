@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleDisk;
 import com.voidreclaimer.network.BlackHoleSightPayload;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.List;
@@ -93,7 +94,8 @@ public final class BlackHoleFar {
         for (int i = 0; i < nearest.size(); i++) {
             BlackHoleSightPayload.Seen hole = nearest.get(i);
             Vec3 c = hole.centre();
-            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), far, pixelShare));
+            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), far, pixelShare)
+                    + BlackHoleReadout.disk(BlackHoleDisk.of(c.x, c.y, c.z)));
         }
         return lines;
     }

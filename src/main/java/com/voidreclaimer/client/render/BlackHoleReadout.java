@@ -1,11 +1,12 @@
 package com.voidreclaimer.client.render;
 
+import com.voidreclaimer.blackhole.BlackHoleDisk;
 import java.util.Locale;
 
 /**
  * The lines of {@code /vrclient blackholes} (black holes Phase 4, a read-only debug aid): for each black hole the server last told of,
- * where it is, how far, whether {@link BlackHoleFar} draws it at its true depth or pulled in past the chunks, how big its shadow is on screen and how bright
- * it is drawn, by the camera and screen of the last frame, so a client check is a read and not a guess from pixels. Pure, so it is
+ * where it is, how far, whether {@link BlackHoleFar} draws it at its true depth or pulled in past the chunks, how big its shadow is on screen,
+ * how bright it is drawn and which way its disk lies, by the camera and screen of the last frame, so a client check is a read and not a guess from pixels. Pure, so it is
  * unit-tested.
  */
 public final class BlackHoleReadout {
@@ -59,6 +60,15 @@ public final class BlackHoleReadout {
             out.append(", brightness ").append(hundredths(bright));
         }
         return out.toString();
+    }
+
+    /**
+     * The end of a black hole's line: which way its disk lies ({@link BlackHoleDisk}), its yaw from east toward north, its tilt and
+     * which way it turns seen from above.
+     */
+    public static String disk(BlackHoleDisk disk) {
+        return ", disk yaw " + whole(disk.yaw()) + "\u00b0, tilt " + whole(disk.tilt()) + "\u00b0, turning "
+                + (disk.spin() == 1 ? "clockwise" : "anticlockwise") + " from above";
     }
 
     private static String whole(double value) {

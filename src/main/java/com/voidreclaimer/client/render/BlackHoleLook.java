@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.blackhole.BlackHoleDisk;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -26,8 +27,6 @@ public final class BlackHoleLook {
     private static final int SEGMENTS = BlackHoleShape.SEGMENTS;
     private static final int RINGS = BlackHoleShape.RINGS;
     private static final int ARC_RINGS = BlackHoleShape.ARC_RINGS;
-    /** The disk's axes ({@link BlackHoleShape#TILT}): u along x, v level but tilted a little about x. */
-    private static final float V_Y = BlackHoleShape.V_Y, V_Z = BlackHoleShape.V_Z;
     /** Round the hole, at each piece's edge: built once. */
     private static final float[] COS = new float[SEGMENTS + 1], SIN = new float[SEGMENTS + 1];
     /** Colour by band, red, green and blue in turn: the disk's, and the bent image's (the hot inner part of the same scale). */
@@ -58,6 +57,8 @@ public final class BlackHoleLook {
      */
     private static final float[] GLOW = new float[(SEGMENTS + 1) * (RINGS + 1)];
     private static float far = Float.MAX_VALUE;
+    /** This black hole's disk axes ({@link BlackHoleDisk}), for the frame being drawn. Render thread only. */
+    private static float ux, uy, uz, vx, vy, vz;
 
     private BlackHoleLook() {}
 
@@ -66,15 +67,23 @@ public final class BlackHoleLook {
      * {@code up}, at {@code time} seconds of game time, each point past two render distances pulled in toward {@code far}, the far plane
      * ({@link FarSize#depth}). Nothing of it writes depth: far pieces, then the shadow, then the near pieces. Its own batches end here.
      */
-    static void draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, double time, float far) {
+    static void draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, BlackHoleDisk disk, Vector3f left, Vector3f up,
+                     double time, float far) {
         BlackHoleLook.far = far;
-        float uView = BlackHoleShape.alongU(c.x, c.y, c.z), vView = BlackHoleShape.alongV(c.x, c.y, c.z);
+        ux = (float) disk.ux();
+        uy = (float) disk.uy();
+        uz = (float) disk.uz();
+        vx = (float) disk.vx();
+        vy = (float) disk.vy();
+        vz = (float) disk.vz();
+        float uView = BlackHoleShape.along(c.x, c.y, c.z, ux, uy, uz), vView = BlackHoleShape.along(c.x, c.y, c.z, vx, vy, vz);
         // The disk's normal, less its part along the line of sight: on screen it points to where the bent arcs are brightest (over and
         // under the shadow), and its length is how far the disk is from face-on.
         float length = c.length();
         float viewX = length < 1e-6f ? 0f : c.x / length, viewY = length < 1e-6f ? 0f : c.y / length, viewZ = length < 1e-6f ? 1f : c.z / length;
-        float normalView = BlackHoleShape.NORMAL_Y * viewY + BlackHoleShape.NORMAL_Z * viewZ;
-        float snX = -normalView * viewX, snY = BlackHoleShape.NORMAL_Y - normalView * viewY, snZ = BlackHoleShape.NORMAL_Z - normalView * viewZ;
+        float nx = (float) disk.nx(), ny = (float) disk.ny(), nz = (float) disk.nz();
+        float normalView = nx * viewX + ny * viewY + nz * viewZ;
+        float snX = nx - normalView * viewX, snY = ny - normalView * viewY, snZ = nz - normalView * viewZ;
         float leftNormal = snX * left.x + snY * left.y + snZ * left.z, upNormal = snX * up.x + snY * up.y + snZ * up.z;
         BlackHoleShape.diskBrightness(GLOW, time, uView, vView);
 
@@ -113,7 +122,8 @@ public final class BlackHoleLook {
 
     /** The disk at the edge {@code k} round and band edge {@code j} out, {@code radius} from the middle. */
     private static void diskVertex(VertexConsumer out, Matrix4f pose, Vector3f c, int k, float radius, int j) {
-        float x = COS[k] * radius, y = SIN[k] * V_Y * radius, z = SIN[k] * V_Z * radius;
+        float a = COS[k] * radius, b = SIN[k] * radius;
+        float x = ux * a + vx * b, y = uy * a + vy * b, z = uz * a + vz * b;
         vertex(out, pose, c.x + x, c.y + y, c.z + z, DISK_HEAT, j, GLOW[k * (RINGS + 1) + j]);
     }
 
