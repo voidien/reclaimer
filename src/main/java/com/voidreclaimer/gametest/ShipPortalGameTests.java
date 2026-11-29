@@ -251,6 +251,73 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A body held in a ship's frame (Mag Boots, a Gravity Generator) is aboard it, though Sable never tracks a held body: it is the ship's
+     * crew, so a crossing takes it along, and a lit pane it stands in leaves it to its ship rather than sending it alone to the far side
+     * of Earth, 500 blocks from where its ship comes out (known issue crew-ahead-crosses-alone, found in the test client on 2026-11-29).
+     * A body held to the world's own blocks is aboard nothing: it is no crew and still goes through the pane by itself, and so does one
+     * floating free.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_crew")
+    public static void aBodyHeldAboardIsItsShipsCrewAndThePaneLeavesItToTheShip(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(122_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=south]");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                // On the deck's bow corner, held to it: the spot a body reaches the pane from before its ship's middle does.
+                Vec3 bow = Vec3.atBottomCenterOf(ship.offset(1, 1, 1));
+                ServerPlayer aboard = TestPlayers.survivalInDeepSpace(helper, bow.x, bow.y, bow.z);
+                com.voidreclaimer.space.hold.Holds.hold(aboard, body, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                ServerPlayer grounded = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 3.5, origin.getY() + 1, origin.getZ() + 0.5);
+                com.voidreclaimer.space.hold.Holds.holdInWorld(grounded, net.minecraft.core.Direction.UP, HeldDecks.PULL,
+                        com.voidreclaimer.space.hold.HoldRule.axis(net.minecraft.core.Direction.UP));
+                ServerPlayer free = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 5.5, origin.getY() + 1, origin.getZ() + 0.5);
+                var crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body);
+                boolean[] aboardOf = {com.voidreclaimer.earth.ShipPortalTravel.aboardAVessel(aboard), com.voidreclaimer.earth.ShipPortalTravel.aboardAVessel(grounded),
+                        com.voidreclaimer.earth.ShipPortalTravel.aboardAVessel(free)};
+                // Each body stood in the pane: the portal's own test of whether it sets a body on its way.
+                BlockPos pane = origin.east(1).above(1);
+                var paneState = space.getBlockState(pane);
+                boolean lit = paneState.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
+                for (ServerPlayer player : new ServerPlayer[] {aboard, grounded, free}) {
+                    player.portalProcess = null;
+                    paneState.entityInside(space, pane, player);
+                }
+                boolean[] sent = {aboard.portalProcess != null, grounded.portalProcess != null, free.portalProcess != null};
+                String facts = "crew " + crew.stream().map(p -> p == aboard ? "aboard" : p == grounded ? "grounded" : p == free ? "free" : "other").toList()
+                        + ", aboard a vessel " + java.util.Arrays.toString(aboardOf) + ", set on its way by the pane " + java.util.Arrays.toString(sent)
+                        + " (held aboard, held to the world, free), pane lit " + lit;
+                for (ServerPlayer player : new ServerPlayer[] {aboard, grounded, free}) {
+                    player.portalProcess = null;
+                    com.voidreclaimer.space.hold.Holds.release(player);
+                    TestPlayers.remove(player);
+                }
+                command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                helper.assertTrue(lit, "no pane to stand in: " + facts);
+                helper.assertTrue(crew.contains(aboard), "a body held in the ship's frame is not its crew, so a crossing would leave it behind: " + facts);
+                helper.assertTrue(!crew.contains(grounded) && !crew.contains(free), "a body not aboard is counted as crew: " + facts);
+                helper.assertTrue(aboardOf[0] && !aboardOf[1] && !aboardOf[2], "aboard a vessel should be the held one only: " + facts);
+                helper.assertTrue(!sent[0], "the pane sent a body held aboard its ship on alone: " + facts);
+                helper.assertTrue(sent[1] && sent[2], "the pane no longer sends a body held to the world, or one free: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */

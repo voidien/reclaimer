@@ -365,17 +365,34 @@ public final class ShipPortalTravel {
         };
     }
 
-    /** The players standing on or seated at {@code ship}. */
+    /**
+     * The players standing on, seated at or held in the frame of {@code ship}: Sable never tracks a held body (a Mag Boot or a Gravity
+     * Generator's hold, {@code space/hold}), so one standing held on the deck is crew by its hold, or the ship would cross and leave it
+     * behind (known issue crew-ahead-crosses-alone, seen in the test client on 2026-11-29).
+     */
     public static List<ServerPlayer> crewOf(ServerLevel level, ServerSubLevel ship) {
         List<ServerPlayer> crew = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
             boolean seated = player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) == ship;
             boolean standing = Sable.HELPER.getTrackingOrVehicleSubLevel(player) == ship;
-            if (seated || standing) {
+            com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+            boolean held = hold != null && ship.getUniqueId().equals(hold.ship);
+            if (seated || standing || held) {
                 crew.add(player);
             }
         }
         return crew;
+    }
+
+    /**
+     * Whether a player in an Atmospheric Portal's pane is aboard a vessel, seated, standing or held in its frame
+     * ({@link com.voidreclaimer.blackhole.BlackHoleShips#vesselOf}): such a one goes where the vessel goes, taken across as its crew when the
+     * vessel crosses, and never through the pane on its own. One standing ahead of its ship's middle reaches the pane before the ship
+     * crosses, and used to be sent alone to the far side of Earth (known issue crew-ahead-crosses-alone). A body held to the world's own
+     * blocks is aboard nothing, and crosses by itself.
+     */
+    public static boolean aboardAVessel(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player && com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(entity) != null;
     }
 
     private static boolean coolingDown(ServerSubLevel ship, long now) {
