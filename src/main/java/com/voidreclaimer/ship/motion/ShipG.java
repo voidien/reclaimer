@@ -30,8 +30,8 @@ import org.joml.Vector3d;
  * load follows the reading as a body's does ({@link GForce#load}, config {@code gforce.riseSeconds} and {@code fallSeconds}), so a crash's
  * one tick barely moves it and a long hard turn does. Kept while the ship is loaded, never saved: {@code debug gforce ship} shows it, and
  * a ship's peak is logged when it goes (at debug level, {@code [shipg]}), which is how normal flight, docking and the autopilot were
- * measured. A speed or spin given on purpose ({@link #reset}: the debug commands and scenes, which set one in a tick) is not read as a
- * push: a ship given 20 blocks a second from rest would read 12 g for a tick.
+ * measured. A speed or spin given on purpose ({@link #reset}: the debug commands and scenes, and deliberate moves, which set one in a
+ * tick) is not read as a push: a ship given 20 blocks a second from rest would read 12 g for a tick.
  */
 public final class ShipG {
     /** One g in blocks a second squared: {@link GForce#G} is in blocks a tick squared. */
@@ -106,9 +106,9 @@ public final class ShipG {
     }
 
     /**
-     * {@code ship} was just given a speed or spin on purpose (a debug command or scene): its change of speed over the next few ticks is not
-     * a push on its blocks, so its reading stays 0 for them and its load runs down as it does with no push. A real hit in those ticks is
-     * not read either: this is for the debug tools only.
+     * {@code ship} was just given a speed or spin, or a place, on purpose (a debug command or scene, or a deliberate move such as the orbit
+     * catch-up's or a jump's): its change of speed over the next few ticks is not a push on its blocks, so its reading stays 0 for them and
+     * its load runs down as it does with no push. A real hit in those ticks is not read either: this is for deliberate moves only.
      */
     public static synchronized void reset(ServerSubLevel ship) {
         if (ship.getLevel() instanceof ServerLevel level) {
