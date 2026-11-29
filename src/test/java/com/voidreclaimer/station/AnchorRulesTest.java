@@ -99,4 +99,30 @@ class AnchorRulesTest {
         assertEquals(2, AnchorRules.inUnit(7_200));
         assertEquals(0, AnchorRules.inUnit(0));
     }
+
+    @Test
+    void debugAnchorsBlackHoleLineSaysThePullTheBandAndBothTimes() {
+        String line = AnchorRules.pullWords("void_reclaimer:medium", 3.256, 120.04, 24.0, "working", 12.71, 10, 52, 120);
+        assertEquals("Black hole void_reclaimer:medium pulls the station 3.26 b/s\u00b2, 120.0 blocks out (5.00 r, working band); holding costs 12.7 FE/t"
+                + " beyond the upkeep, against this Anchor's share of 10 FE/t; the reserve lasts 52 s with that, 120 s on the upkeep alone", line);
+        assertEquals(true, AnchorRules.pullWords("k", 1, 30, 10, "inner", 0, 0, -1, -1).endsWith("the reserve lasts for ever with that, for ever on the upkeep alone"),
+                "a reserve nothing drains lasts for ever");
+    }
+
+    @Test
+    void aShortStopsFallTowardABlackHoleIsCappedAndTheRestKept() {
+        Vector3d toward = new Vector3d(-1, 0, 0);
+        // Falling in at 4 b/s and sliding sideways at 2: the fall is cut to the cap, the slide kept.
+        Vector3d capped = AnchorRules.capFall(new Vector3d(-4, 0, 2), toward, 1.0);
+        assertEquals(-1.0, capped.x, 1e-12, "the fall toward the black hole is not cut to the cap");
+        assertEquals(2.0, capped.z, 1e-12, "the slide across was changed");
+        // Slower than the cap, or moving away: as it was.
+        assertEquals(new Vector3d(-0.5, 0, 2), AnchorRules.capFall(new Vector3d(-0.5, 0, 2), toward, 1.0));
+        assertEquals(new Vector3d(3, 1, 0), AnchorRules.capFall(new Vector3d(3, 1, 0), toward, 1.0));
+        // A cap of 0 stops the fall and nothing else; the speed handed in is not changed.
+        Vector3d kept = new Vector3d(-2, 0, -2);
+        Vector3d stopped = AnchorRules.capFall(kept, new Vector3d(-1, 0, -1).normalize(), 0.0);
+        assertEquals(0.0, stopped.length(), 1e-12, "a cap of 0 left a fall");
+        assertEquals(new Vector3d(-2, 0, -2), kept, "the speed handed in was changed");
+    }
 }

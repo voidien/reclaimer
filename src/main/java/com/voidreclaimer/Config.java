@@ -150,6 +150,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ANCHOR_OVER_DRAIN;
     public static final ModConfigSpec.DoubleValue ANCHOR_FE_PER_ENERGY;
     public static final ModConfigSpec.DoubleValue ANCHOR_PUT_BACK_SECONDS;
+    public static final ModConfigSpec.DoubleValue ANCHOR_SHORT_FALL_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_LOW_RESERVE;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
@@ -359,6 +360,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_DAMPENER_HOLD;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_BODY_WEAR;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_ROCK_TEARS;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_ORBIT_ENTER_SECONDS;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_ORBIT_LEAVE_SECONDS;
     public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
     public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
     public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
@@ -774,6 +777,8 @@ public final class Config {
                 .defineInRange("anchorFePerEnergy", 10.0, 0.0, 1_000_000.0);
         ANCHOR_PUT_BACK_SECONDS = BUILDER.comment("About how long a Station Anchor takes to put its station back where it holds it after a hit, in seconds: each step it sends the station a share of the way left, paid for like a stop. 0 puts nothing back. Placeholder until play says.")
                 .defineInRange("anchorPutBackSeconds", 1.0, 0.0, 60.0);
+        ANCHOR_SHORT_FALL_SPEED = BUILDER.comment("The fastest a station falls toward a black hole whose pull reaches it while its Station Anchor holds but cannot pay a whole stop, in blocks a second: while any charge comes in, the hold brakes the rest of the fall (the owner's answer n1129d-bh5-anchor-empty). An Anchor with no charge at all holds nothing. Placeholder.")
+                .defineInRange("anchorShortFallSpeed", 1.0, 0.0, 1_000.0);
         ANCHOR_LOW_RESERVE = BUILDER.comment("The share of its reserve below which a holding Station Anchor warns its owner with a toast, once each time it falls that low; its screen's reserve bar turns amber there too. 0 never warns. Placeholder.")
                 .defineInRange("anchorLowReserve", 0.25, 0.0, 1.0);
         ANCHOR_CHEST_SLOTS = BUILDER.comment("Slots in a Station Anchor's chest before its station has grown (the owner's answer of 2026-11-06: it starts small, 1 to 5). Placeholder.")
@@ -1200,6 +1205,10 @@ public final class Config {
         BLACK_HOLE_DAMPENER_HOLD = BUILDER.comment("A body whose inertial dampener is on is held against a black hole's pull weaker than this share of its thrust, its thrusters spending the pull's worth to cancel it; a stronger pull draws it in, dampener or not. 0 holds against none.").defineInRange("dampenerHoldShare", 0.25, 0.0, 1.0);
         BLACK_HOLE_BODY_WEAR = BUILDER.comment("How much a black hole's inner band wears every section and module of a body in it a second at its edge, as a share of a new part's condition: less the shallower the body lies, none at the band's outer side. It can wear a part right out, but thruster modules and the last section that can still move the body keep 1%. 0 wears none.").defineInRange("bodyWearPerSecond", 0.05, 0.0, 1.0);
         BLACK_HOLE_ROCK_TEARS = BUILDER.comment("The chance a second that a block of the world's own rock (#void_reclaimer:torn_by_black_holes, asteroid rock) in a black hole's inner band breaks at its edge, to nothing: less the shallower it lies and the harder it is (tearHardness), none at the band's outer side. Looked at only in loaded chunks while a body is within the black hole's reach, and at most 16,384 places a second in one band, so a large black hole's rock wears slower. 0 breaks none.").defineInRange("rockTearChance", 0.05, 0.0, 1.0);
+        BLACK_HOLE_ORBIT_ENTER_SECONDS = BUILDER.comment("A vessel round a black hole counts as in orbit once it has been judged in orbit this many seconds in a row (black holes Phase 5).")
+                .defineInRange("orbitEnterSeconds", 5, 1, 600);
+        BLACK_HOLE_ORBIT_LEAVE_SECONDS = BUILDER.comment("A vessel in orbit round a black hole stops counting as in orbit once it has been judged out of orbit this many seconds in a row; a closest pass under the edge stops it at once.")
+                .defineInRange("orbitLeaveSeconds", 3, 1, 600);
         GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);

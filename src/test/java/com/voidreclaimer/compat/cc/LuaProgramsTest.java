@@ -1826,7 +1826,7 @@ class LuaProgramsTest {
             __fuel = 100
             __orbit = { kind = "void_reclaimer:small", x = 0, y = 0, z = 0, edge = 100, reach = 400, distance = 300, speed = 4,
               radialSpeed = 0, circularSpeed = 4, escapeSpeed = 5.7, bound = true, eccentricity = 0.2, periapsis = 240,
-              semiMajorAxis = 300, apoapsis = 360, period = 72 }
+              semiMajorAxis = 300, apoapsis = 360, period = 72, innerBand = 200, innerBandR = 2 }
             __velocity = { surge = 4, sway = 0, heave = 0, speed = 4 }
             local function note(name)
               return function(...)
@@ -1857,7 +1857,7 @@ class LuaProgramsTest {
             """;
 
     private static final String KEEPER_FIRST = "Watching the orbit every 5 seconds. Hold Ctrl+T to stop.";
-    private static final String KEEPER_ORBIT = "Round the small black hole: closest pass 240 blocks (140 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.";
+    private static final String KEEPER_ORBIT = "Round the small black hole: closest pass 240 blocks (40 clear of the inner band), farthest 360, a lap in 1 minute 12 seconds.";
 
     private static LuaRun.Result orbitKeeper(String setup, String... args) throws IOException {
         return LuaRun.run(PERIPHERALS + ORBIT_KEEPER + setup, "orbit-keeper.lua", Files.readString(ROOT.resolve(ORBIT_KEEPER_FILE)), args);
@@ -1876,22 +1876,33 @@ class LuaProgramsTest {
         assertEquals(List.of(
                 KEEPER_FIRST,
                 KEEPER_ORBIT,
-                "Round the small black hole: closest pass 260 blocks (160 clear of the edge), farthest 340, a lap in 1 minute 5 seconds."), result.out());
+                "Round the small black hole: closest pass 260 blocks (60 clear of the inner band), farthest 340, a lap in 1 minute 5 seconds."), result.out());
     }
 
     @Test
-    void orbitKeeperWarnsOnceWhenTheClosestPassComesNearTheEdgeAndSaysWhenItIsClearAgain() throws IOException {
+    void orbitKeeperWarnsOnceWhenTheClosestPassComesNearTheInnerBandAndSaysWhenItIsClearAgain() throws IOException {
+        // Near is under 0.3 edge radii outside the inner band: 230 blocks here, the band at 200 and the edge at 100.
         LuaRun.Result result = orbitKeeper("""
-                __orbit.periapsis = 140
-                __steps = { function() end, function() __orbit.periapsis = 200 end }
+                __orbit.periapsis = 215
+                __steps = { function() end, function() __orbit.periapsis = 250 end }
                 """);
         assertTrue(ctrlT(result), result.error());
         assertEquals(List.of(
                 KEEPER_FIRST,
-                "Round the small black hole: closest pass 140 blocks (40 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
-                "Careful: the closest pass is only 40 blocks beyond the edge, and the edge keeps what crosses it.",
-                "Round the small black hole: closest pass 200 blocks (100 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
-                "The closest pass is clear of the edge again."), result.out());
+                "Round the small black hole: closest pass 215 blocks (15 clear of the inner band), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass is only 15 blocks outside the inner band, where a passing hull's blocks break.",
+                "Round the small black hole: closest pass 250 blocks (50 clear of the inner band), farthest 360, a lap in 1 minute 12 seconds.",
+                "The closest pass is clear of the inner band again."), result.out());
+        LuaRun.Result dips = orbitKeeper("__orbit.periapsis = 140");
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                "Round the small black hole: closest pass 140 blocks (60 inside the inner band), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass dips 60 blocks into the inner band: every lap breaks hull blocks."), dips.out(), "a closest pass in the band itself");
+        LuaRun.Result edge = orbitKeeper("__orbit.periapsis = 60");
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                "Round the small black hole: closest pass 60 blocks (40 inside the edge), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass is inside the edge, and the edge keeps what crosses it."), edge.out(), "a closest pass inside the edge");
     }
 
     @Test
@@ -1901,8 +1912,8 @@ class LuaProgramsTest {
         assertTrue(ctrlT(falling), falling.error());
         assertEquals(List.of(
                 KEEPER_FIRST,
-                "Falling past the small black hole, not bound: closest pass 120 blocks (20 clear of the edge).",
-                "Careful: the closest pass is only 20 blocks beyond the edge, and the edge keeps what crosses it."), falling.out());
+                "Falling past the small black hole, not bound: closest pass 120 blocks (80 inside the inner band).",
+                "Careful: the closest pass dips 80 blocks into the inner band: every lap breaks hull blocks."), falling.out());
         assertEquals(List.of(
                 KEEPER_FIRST,
                 "Leaving the small black hole: not bound, flying out at 6.1 blocks a second against an escape speed of 5.2."),
@@ -1928,16 +1939,16 @@ class LuaProgramsTest {
                 __steps = {
                   function() __velocity.surge = 3.9; __orbit.distance = 200 end, -- the nose on it now, but the near side
                   function() __orbit.distance = 295 end,                         -- both: it burns
-                  function() __orbit.periapsis = 155 end,                        -- past near (150 blocks), short of the target (160)
-                  function() __orbit.periapsis = 165 end,                        -- clear
+                  function() __orbit.periapsis = 245 end,                        -- past near (230 blocks), short of the target (260)
+                  function() __orbit.periapsis = 265 end,                        -- clear
                   function() end,
                 }
                 """, "burn");
         assertTrue(ctrlT(result), result.error());
         assertEquals(List.of(
                 KEEPER_FIRST + " It will burn to lift the closest pass.",
-                "Round the small black hole: closest pass 120 blocks (20 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
-                "Careful: the closest pass is only 20 blocks beyond the edge, and the edge keeps what crosses it.",
+                "Round the small black hole: closest pass 120 blocks (80 inside the inner band), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass dips 80 blocks into the inner band: every lap breaks hull blocks.",
                 "helm: setDampener false",                                       // the check takes the Helm, so that it counts its thrusters
                 "helm: setDampener false",
                 "helm: faceVelocity",
@@ -1951,9 +1962,9 @@ class LuaProgramsTest {
                 "helm: faceVelocity",
                 "helm: clearAutopilot",
                 "helm: clearInput",
-                "Closest pass lifted from 120 to 165 blocks in 1 second of burning. The Helm is let go.",
-                "Round the small black hole: closest pass 165 blocks (65 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
-                "The closest pass is clear of the edge again."), result.out());
+                "Closest pass lifted from 120 to 265 blocks in 1 second of burning. The Helm is let go.",
+                "Round the small black hole: closest pass 265 blocks (65 clear of the inner band), farthest 360, a lap in 1 minute 12 seconds.",
+                "The closest pass is clear of the inner band again."), result.out());
     }
 
     @Test
@@ -1979,7 +1990,7 @@ class LuaProgramsTest {
         assertEquals(2, out.stream().filter("helm: setDampener false"::equals).count(), "one burn, not one a round (the check's take of the Helm and the burn's)");
         assertEquals(180, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "90 seconds of burning, half a second at a time");
         assertTrue(out.contains("The burn stopped: the closest pass was still low after 1 minute 30 seconds of burning. The closest pass is 120 blocks."
-                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+                + " It will not burn again until the closest pass has been clear of the inner band."), "it says why it stopped");
     }
 
     @Test
@@ -2028,7 +2039,7 @@ class LuaProgramsTest {
         List<String> out = result.out();
         assertEquals(1, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "it pushed once, before the Helm was taken back");
         assertTrue(out.contains("The burn stopped: it lost the Helm (a pilot sat down, or a clamp took the vessel). The closest pass is 120 blocks."
-                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+                + " It will not burn again until the closest pass has been clear of the inner band."), "it says why it stopped");
         assertTrue(out.contains("helm: clearInput"), "it still lets go");
     }
 
@@ -2044,7 +2055,7 @@ class LuaProgramsTest {
         assertEquals(0, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "it never pushed on the near side");
         assertEquals(1200, out.stream().filter("helm: setInput 0 0 0 0 0 0"::equals).count(), "ten minutes, half a second at a time");
         assertTrue(out.contains("The burn stopped: the far side of the lap did not come in 10 minutes 0 seconds. The closest pass is 120 blocks."
-                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+                + " It will not burn again until the closest pass has been clear of the inner band."), "it says why it stopped");
     }
 
     /**
