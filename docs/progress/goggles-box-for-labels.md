@@ -10,6 +10,3 @@ The known-issues sweep (the owner, 2026-11-28), L187. The marks' labels kept out
 Faults caught: 4 of 4 (`tools/fault.py`, `GogglesClaimTest`): the last line's width taken for the widest (`width = widths[i]`); the last line's height taken for all of them (`height = heights[i]`); no frame (`FRAME = 0`); and no height at all (`y + FRAME` as the bottom: both tests, the label no longer lying on the readout even unclaimed).
 
 Client look: Engineer's Goggles on, inside a hollow box of Dust Tanks (a Solar Panel is a half block, so a level view passes over it), the crosshair on one (`debug look`), Jade's box at the top and every fake mark on the HUD (`/vrphoto markers true`), at GUI 320 x 240, 427 x 240 and 640 x 360. Create's readout ("Dust Tank", "Empty", drawn smaller by `GogglesFit`) hangs right of the crosshair and no label lies on it: at 320 x 240 "Small wreck 57 b", sent down by Jade's box, went on past the readout to just under it, and at 427 x 240 "Iron Ore 31 b", "Wreck 380" and "Small wreck 1450 b" stand above, beside and under it.
-
-### Decisions pending (for the owner)
-- None.
