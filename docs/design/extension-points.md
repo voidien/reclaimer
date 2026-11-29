@@ -281,7 +281,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 
 An addon compiles against the api jar alone, so whatever the api package names outside itself, an addon can't use there. `ApiReachesTest` (unit) keeps that list to the classes below and fails when one is added or goes. None is in a signature any more, so none stops an addon compiling against the api jar: `BodyData` and `DustData`, which were, have an api type in front (`api.body.BodyParts`, `api.dust.DustView`), `OnlineSystems.Kind` moved into the api as `api.body.SystemKind` (2026-11-13), and `BodyStats`, with its `FlightStats`, moved in as `api.body.BodyStats` (2026-11-14). These only appear in method bodies or as a constant, which compiles fine.
 <!-- api-reaches -->
-`blockwear.BlockWear`, `ship.motion.ShipHistory`, `space.GravityFields`, `station.MassPull`, `link.FarMenus`, `registry.ModCodecs`, `registry.ModRegistries`, `VoidReclaimer`
+`blackhole.BlackHoleOrbits`, `blockwear.BlockWear`, `ship.motion.ShipHistory`, `space.GravityFields`, `station.MassPull`, `link.FarMenus`, `registry.ModCodecs`, `registry.ModRegistries`, `VoidReclaimer`
 <!-- /api-reaches -->
 
 ## Fixed sets (enums by design)

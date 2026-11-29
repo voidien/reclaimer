@@ -31,9 +31,10 @@ import org.joml.Vector3d;
  * waits {@code orbitEnterSeconds} in orbit to count it in and {@code orbitLeaveSeconds} out to count it out, or lets it go at once when its
  * closest pass dips under the edge; a station its Anchor holds, every stop of the last second paid in full, is held at once (only a
  * Station Anchor's hold counts, the owner's answers n1129d-bh5-who-counts, n1129d-bh5-parking-hold and n1129d-bh5-held-partial). In orbit
- * means bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). A vessel the last look did not see (just loaded, or come into reach) is not judged
- * on its first look, as its speed may not be its own yet (Sable gives a ship found in a tick 90% of it, and an Anchor's first tick after a
- * load can misread), and nothing is said of it until it has been judged once. Kept in memory only, by Sable's id: a vessel unloaded, or out of every reach, is forgotten, and judged again from its
+ * means bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). A vessel that arrived since
+ * the last look (new to its watch, round another black hole, or loaded again: every tick notes which vessels are loaded, so an unload and a
+ * load between two looks counts too) is not judged on that look, as its speed may not be its own yet (Sable gives a ship found in a tick 90%
+ * of it, and an Anchor's first tick after a load can misread), and nothing new is said of it until it has been judged once. Kept in memory only, by Sable's id: a vessel unloaded, or out of every reach, is forgotten, and judged again from its
  * live speed when it is back (n1129d-bh5-save-state). {@link VesselStanding} is the read side.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -41,6 +42,8 @@ public final class BlackHoleOrbits {
     private static final int EVERY_TICKS = 20;
     /** Each level's watched vessels, by Sable's id. Server thread only. */
     private static final Map<ServerLevel, Map<UUID, Watched>> WATCHED = new WeakHashMap<>();
+    /** Each level's loaded vessels, by Sable's id: the last tick each was seen loaded, and the tick it was loaded (again). Server thread only. */
+    private static final Map<ServerLevel, Map<UUID, long[]>> PRESENT = new WeakHashMap<>();
 
     /** One vessel's watch round one black hole, and what its last look saw. */
     private static final class Watched {
@@ -72,21 +75,55 @@ public final class BlackHoleOrbits {
         }
     }
 
+    /** As if {@code ship} had been unloaded and loaded again since the last tick: the next look takes it as just arrived. For GameTests. */
+    public static void missedATick(ServerLevel level, UUID ship) {
+        Map<UUID, long[]> present = PRESENT.get(level);
+        long[] seen = present == null ? null : present.get(ship);
+        if (seen != null) {
+            seen[0] = Long.MIN_VALUE;
+        }
+    }
+
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         long tick = event.getServer().getTickCount();
-        if (tick % EVERY_TICKS != 0) {
+        ServerLevel space = event.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        // While the tick is frozen (/tick freeze) nothing moves, so nothing is judged: the first tick after counts as an arrival.
+        if (space == null || !space.tickRateManager().runsNormally()) {
             return;
         }
-        ServerLevel space = event.getServer().getLevel(ModDimensions.DEEP_SPACE);
-        if (space != null) {
+        present(space, tick);
+        if (tick % EVERY_TICKS == 0) {
             look(space, tick);
+        }
+    }
+
+    /** Notes every vessel loaded in {@code level} this tick, and the tick each was loaded (again) when the last tick did not see it. */
+    static void present(ServerLevel level, long tick) {
+        Map<UUID, long[]> present = PRESENT.computeIfAbsent(level, l -> new HashMap<>());
+        if (!Config.BLACK_HOLES.get()) {
+            present.clear();
+            return;
+        }
+        for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (!(sub instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            long[] seen = present.computeIfAbsent(ship.getUniqueId(), id -> new long[] {tick, tick});
+            if (seen[0] != tick - 1 && seen[0] != tick) {
+                seen[1] = tick;
+            }
+            seen[0] = tick;
+        }
+        if (tick % EVERY_TICKS == 0) {
+            present.values().removeIf(seen -> seen[0] != tick);
         }
     }
 
     /** One look at every loaded vessel of {@code level}: each one in a black hole's reach is judged and its watch fed. */
     static void look(ServerLevel level, long tick) {
         Map<UUID, Watched> watched = WATCHED.computeIfAbsent(level, l -> new HashMap<>());
+        Map<UUID, long[]> present = PRESENT.computeIfAbsent(level, l -> new HashMap<>());
         if (!Config.BLACK_HOLES.get()) {
             watched.clear();
             return;
@@ -104,13 +141,20 @@ public final class BlackHoleOrbits {
                 watched.remove(ship.getUniqueId());
                 continue;
             }
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            if (handle == null || !handle.isValid()) {
+                // No body to read (Sable is still setting it up, or letting it go): not seen, so forgotten below, and an arrival when it is back.
+                continue;
+            }
             Watched one = watched.get(ship.getUniqueId());
-            boolean arrived = one == null || one.hole != hole.spot().key() || one.seenAt != tick - EVERY_TICKS;
+            long[] seen = present.get(ship.getUniqueId());
+            boolean arrived = one == null || one.hole != hole.spot().key() || one.seenAt != tick - EVERY_TICKS
+                    || seen == null || seen[1] > one.seenAt;
             if (one == null || one.hole != hole.spot().key()) {
                 one = new Watched(hole.spot().key(), new OrbitWatch(enter, leave));
                 watched.put(ship.getUniqueId(), one);
             }
-            Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+            Vector3d v = handle.getLinearVelocity(new Vector3d());
             OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), at, new Vec3(v.x, v.y, v.z));
             OrbitRules.Verdict verdict = OrbitRules.judge(orbit, hole.innerBand(), hole.reach());
             // In orbit: bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). Held: its
@@ -121,7 +165,7 @@ public final class BlackHoleOrbits {
             one.seenAt = tick;
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
-                one.last = new VesselStanding(VesselStanding.Standing.valueOf(one.watch.state().name()), hole.kindId(), orbit.distance() / hole.edge());
+                one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge());
             }
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
@@ -131,8 +175,17 @@ public final class BlackHoleOrbits {
         watched.values().removeIf(one -> one.seenAt != tick);
     }
 
+    private static VesselStanding.Standing standing(OrbitWatch.State state) {
+        return switch (state) {
+            case NONE -> VesselStanding.Standing.NONE;
+            case ORBIT -> VesselStanding.Standing.ORBIT;
+            case HELD -> VesselStanding.Standing.HELD;
+        };
+    }
+
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         WATCHED.clear();
+        PRESENT.clear();
     }
 }
