@@ -6,7 +6,7 @@ The known-issues sweep (the owner, 2026-11-28), L127 (found in the review of abo
 - Known issues: L127 deleted.
 - **Test.** `UplinkSeatGameTests.aSeatOnAShipThatTurnsTurnsTheBodyLinkedFromIt`: a seat on a deck, a player linked from it facing 30, the deck moved 20 blocks and turned a quarter: the link's place moved and its facing is -60, and the player wakes facing -60.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1 (`tools/fault.py`): the link carried with the seat's old facing (the fix taken out), and the test went red: "the body left facing 30.0 faces 30.0 after the deck's quarter turn, not -60.0".
 
 Not seen in a client: no text changed; the facing is read in the GameTest.
 
