@@ -101,11 +101,18 @@ public final class BodyBoxes {
      * @param speed what it keeps: all it wanted, less the part going into what it hit. A hit a little way ahead takes the whole of that
      *              part, not just what was left of the tick, so one crash is one loss of speed
      * @param normals the way out of each thing the move met, unit long, in the order it met them: empty when nothing stopped it
+     * @param creased whether a slide off one face back into the one met before went along their crease: without one, the same move with
+     *                creases off goes the same way
      */
-    public record Moved(Vec3 move, Vec3 speed, List<Vec3> normals) {
+    public record Moved(Vec3 move, Vec3 speed, List<Vec3> normals, boolean creased) {
         /** A move that met nothing. */
         public Moved(Vec3 move, Vec3 speed) {
-            this(move, speed, List.of());
+            this(move, speed, List.of(), false);
+        }
+
+        /** A move that took no crease. */
+        public Moved(Vec3 move, Vec3 speed, List<Vec3> normals) {
+            this(move, speed, normals, false);
         }
 
         /**
@@ -297,6 +304,9 @@ public final class BodyBoxes {
         Vector3d moved = new Vector3d();
         Vector3d kept = new Vector3d(velocity.x, velocity.y, velocity.z);
         List<Vec3> normals = new ArrayList<>(2);
+        // The speed of the thing the last normal came from, so a crease keeps both faces' own speeds.
+        Vector3dc beforeSpeed = null;
+        boolean creased = false;
         int slides = 0;
         while (slides < SLIDES && left.length() > STILL) {
             Vector3d step = new Vector3d(left);
@@ -313,28 +323,47 @@ public final class BodyBoxes {
                 // The axis is the one the move closed: its way out of what it met is against the step.
                 double into = step.dot(contact.axis());
                 Vec3 before = normals.isEmpty() ? null : normals.get(normals.size() - 1);
+                Vector3dc beforeHit = beforeSpeed;
                 if (Math.abs(into) > STILL) {
                     double out = -Math.signum(into) / contact.axis().length();
                     normals.add(new Vec3(contact.axis().x * out, contact.axis().y * out, contact.axis().z * out));
+                    beforeSpeed = contact.speed();
                 }
                 left.fma(-left.dot(contact.axis()), contact.axis());
                 // Slid off this face back into the one met before (two faces of a wedge): what is left goes along the crease between them,
                 // where the groove still lets it, not back and forth until the slides run out (known issue, held-jam-stands, 2026-11-24).
+                boolean alongCrease = false;
                 if (creases && before != null && left.x * before.x + left.y * before.y + left.z * before.z < -STILL) {
                     Vector3d crease = new Vector3d(before.x, before.y, before.z).cross(contact.axis());
                     if (crease.lengthSquared() > CREASE * CREASE) {
                         crease.normalize();
                         double along = left.dot(crease);
                         left.set(crease).mul(along);
+                        alongCrease = true;
+                        creased = true;
+                        // What it keeps goes along the crease too, with each face's own speed out of it: kept off this face alone, it went
+                        // back into the face met before (reviewer, crease-slide, 2026-11-28).
+                        Vector3d a = new Vector3d(contact.axis()).normalize();
+                        Vector3d b = new Vector3d(before.x, before.y, before.z);
+                        double c = a.dot(b);
+                        double apart = 1.0 - c * c;
+                        double ofA = contact.speed().dot(a);
+                        double ofB = beforeHit == null ? 0.0 : beforeHit.dot(b);
+                        double alongCreaseKept = kept.dot(crease);
+                        kept.set(crease).mul(alongCreaseKept)
+                                .fma((ofA - ofB * c) / apart, a)
+                                .fma((ofB - ofA * c) / apart, b);
                     }
                 }
-                // It keeps what it hit's own speed along the contact: stopped against a moving hull is going as fast as the hull.
-                kept.fma(contact.speed().dot(contact.axis()) - kept.dot(contact.axis()), contact.axis());
+                if (!alongCrease) {
+                    // It keeps what it hit's own speed along the contact: stopped against a moving hull is going as fast as the hull.
+                    kept.fma(contact.speed().dot(contact.axis()) - kept.dot(contact.axis()), contact.axis());
+                }
                 slides++;
             }
         }
         return slides == 0 ? new Moved(velocity, velocity)
-                : new Moved(new Vec3(moved.x, moved.y, moved.z), new Vec3(kept.x, kept.y, kept.z), List.copyOf(normals));
+                : new Moved(new Vec3(moved.x, moved.y, moved.z), new Vec3(kept.x, kept.y, kept.z), List.copyOf(normals), creased);
     }
 
     /**

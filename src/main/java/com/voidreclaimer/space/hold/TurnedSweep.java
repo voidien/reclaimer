@@ -142,8 +142,9 @@ public final class TurnedSweep {
         }
         // The jam is read as it was measured, before a slide back into a face met before went along their crease (BodyBoxes.move): the
         // move and the try straight down both slide with no crease. With one, a box leaning between a slot's two walls slid on down the
-        // groove one wall makes with its own turned faces, so it never rested (HeldJamTest, crease-slide, 2026-11-28).
-        Swept flat = swept(up, BodyBoxes.move(body, all, wanted, false));
+        // groove one wall makes with its own turned faces, so it never rested (HeldJamTest, crease-slide, 2026-11-28). A move that took no
+        // crease went as it would have with none, so it is not made again.
+        Swept flat = moved.creased() ? swept(up, BodyBoxes.move(body, all, wanted, false)) : swept;
         if (flat.grounded() || !flat.hitAcross()) {
             return swept;
         }
