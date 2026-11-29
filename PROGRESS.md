@@ -519,6 +519,9 @@ From the agents' reads; none built.
 - `t1128a-far-reach-api`: a default method on `api.link.FarScreenHost` naming the extra places a far screen reads, overridden by the Fabricator, so an addon's machine that reads remote storage could declare its reach too (an API addition; the same review). Later recommended.
 - (n1128f-debug-held-ships-near) **`debug held` says how many ship blocks a world-frame hold meets** ("ships near: N parts"), so a body passing through a hull can be told from no ship found. From the review.
 - (n1128f-scene-ship-against-rock) **A `scene` that docks a ship against a rock with a world field**, to replay the three open paths of this change in a client. From the review.
+- (n1128o-debug-plot-entities) **`debug plot entities [ship]`, a read-only list of what stands in a vessel's plot** (each entity, its type, its plot and world place and what it rides): a box search does not reach a plot's entities, as this fix found only by a red GameTest, so a check in a running game (a Create seat's rider, a mob Sable keeps in a plot) would show it at once. Read-only, so under the standing yes, but it reads the level's entity sections through the new accessors.
+- `t1128a-spire-claims-debug`: a read-only `debug spire claims`, listing each sector's claim, its holder, whether the holder's chunk is loaded and whether the holder bears the claim out (the reviewer of `spire-claim-crash`, 2026-11-28). Later recommended.
+- `t1128a-saves-util`: move `Links.saveLevelDataNow` to a neutral util with the warning that `getDataStorage().save()` only queues the write, and a check that flags a bare `save()` in main code (the same review). Later recommended.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -735,6 +738,7 @@ Known issues: what code we do not call leaves recorded (another mod's disassembl
 
 Known issues: what the guard still does not read, and the text it refuses that bash does not run, are one line in `docs/known-issues.md` and each an entry with its reason in `tests/hidden.ts`.
 - (n1128f-world-hold-on-deck) A body held in the world's frame that stands on a moving ship's deck stays where it is while the deck slides away. Default taken: it does not ride it (as built); asked: ride it by the deck's speed in the world's frame, or go over to that ship's frame. On the Running page.
+- None. The wording is decided alone under the trial: row `n1128o-da-no-wind-line` on the Running page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -20106,6 +20110,134 @@ A follow-up to `zero-g-falling-entity` (81b903ee8), from the owner's ask of 2026
 - **Docs.** `docs/design/world-and-dust.md` (the zero-G sentence). `CLAUDE.md`, the owner's standing rules: reading other mods' code is fine, Sable's included (class and method names, javap, a published sources jar), never copying it and never editing their files; a read the classifier blocks stops and becomes a page row.
 
 Faults caught: 2 of 2: `HeldFalling.onEntityJoinLevel` taking the entity's own block instead of `spot` (the block went back into the world, stone where the hull is), and `spot`'s bounds without the block more on each side (the same, as the deck one block deep loses its layer from its bounds).
+
+## action-bar-off-docking: the action bar's line keeps off the docking block on a short screen (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L190. On a screen under 272 GUI px tall (320 x 240 at its smallest), vanilla's action bar line, 68 px over the bottom, stood over the last two rows of docking mode's block under the crosshair (the alignment and the verdict), and `HudSlotsTest` allowed that one meeting. The block cannot rise: its first row is 4 px clear of the crosshair.
+
+- **`ActionBarClearance`:** while the docking block shows and vanilla's place would meet it (`meetsDocking`), the line, short or long, is drawn by us over the crosshair instead: its last row's backdrop ends 12 px over the middle, as the block starts 12 px under it (`overCentreLastY`), up to three rows going up, between what stands beside it at that height (at 320 x 240 a tall stack right of the hotbar reaches it) or else the screen's edges less 4 px (`overCentreRoom`). Elsewhere it is drawn as before.
+- `docs/design/ui.md`, "HUD slots": the new place.
+- Known issues: L190 deleted.
+- **Tests.** `HudSlotsTest.theActionBarGoesOverTheCrosshairWhereItWouldMeetTheDockingBlock`: at 320 x 240 the line meets the block, its new place ends as far over the middle as the block starts under it, clear of the crosshair, three rows on the screen, and at 360 tall it stays in vanilla's place. The layout sweep places the line where the code does, adds the crosshair, and no longer lets the line's one row meet the block; its first run caught the line over the crosshair running into a tall stack right of the hotbar, so what stands beside the line is measured at its new height too.
+
+Faults caught: 3 of 3 (`tools/fault.py`, `HudSlotsTest`): `meetsDocking` always false (the new test, and the sweep: "docking block overlaps action bar's one row at 320x240"); the line placed a text height lower (`+ TEXT`: 126 not 108, and the sweep: it meets the crosshair); and the room over the crosshair between the screen's edges only (the sweep: "right of the hotbar 12 overlaps action bar's one row at 320x240").
+
+Client look: `scene dock`, its computer shut down, seated at the Helm (`debug sit`), docking mode's block showing ("READY: TOUCH THE CLAMP"), and `/title @s actionbar` lines short and long. At 320 x 240 and 427 x 240 the line stands over the crosshair and all five rows of the block are clear: at 427 x 240 the short line wraps into two rows beside the stack right of the hotbar, and a line too long for three rows is cut on one, as before; at 320 x 240 that run's tall chat ran behind it (the chat may cross the middle).
+
+Decided alone (screen layout, the trial to 2026-12-04): row `n1128o-da-action-bar-over-crosshair` on the Running page.
+
+## bh-take-near-ship: a black hole taking a vessel looks for what is aboard near it, not through the whole level (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L156. When the edge took a vessel, `BlackHoleShips.take` looked through every entity in the level (`level.getAllEntities()`) for those aboard it: rare, but a level with many mobs, items or drones paid for all of them at once.
+
+- **`BlackHoleShips.take`.** It looks only at the entities whose boxes meet the vessel's world box grown by `NEAR` (32 blocks), at those in the vessel's own plot chunks (a Create seat's entity stands there, in plot coordinates, and a mob riding it with it: the first try left the plot out and the test's seated cow stayed behind; a box search over the plot's chunks did not find it either, since a plot's entity sections are not counted as accessible, so they are read chunk by chunk from the level's section storage, as Sable reads them when it removes a vessel, through two new accessors, `ServerLevelEntitiesAccessor` and `EntitySectionManagerAccessor`; that read finds the seat's entity, but the cow riding it stands outside the plot's sections, so whatever rides an entity found is taken with it, `getIndirectPassengers`), and at every body held in a frame in the level (`Holds.held`), since a field aboard holds a body out past its hull. Each still goes through the same `aboard` test (seated at its Helm, standing on it or riding on it by Sable's tracking, or held in its frame), so who goes with the vessel is unchanged for all but one: a mob or item Sable still tracks to the vessel more than 32 blocks off it, which went with it before and now stays (Sable keeps tracking one that stepped or jumped off for a while; 32 blocks is well past a jump).
+- Known issues: L156 deleted.
+- **Test.** `BlackHoleShipGameTests.theCrewGoWithTheVesselTheEdgeTakes` (its cow on a Create seat now found through the plot) gets a third cow, held in the vessel's frame 40 blocks off its side on a block of the world's (its chunk forced for the test): taken with the vessel like the others.
+
+Faults caught: 3 of 3 (`tools/fault.py`, one run): the riders of those found left out (the seated cow stays: "the cow on the seat was not taken with the vessel"); the plot's sections not read (the same); and the held bodies left out ("the cow held aboard was not taken with the vessel"). Not pinned by a fault: the box search near the hull, kept for what stands on a deck in the vessel's own field, as the whole-level loop found it; no test stands a mob there.
+
+Not seen in a client: no text changed; who is taken is read in the GameTest.
+
+## The Codex warns that Crushing Wheels crush a body (2026-11-28, `crushing-wheels-codex`)
+Known-issues sweep, Machines and materials. Nothing of ours said that turning Crushing Wheels kill a body that drifts into their gap: in the replay of 2026-11-27 a Mech went from 20 health to dead within seconds ("was processed by Crushing Wheels", Create's own harm; known issue from `replay-1127`).
+- **Fix (wording, decided alone):** the Codex's Machines page gains a sentence: "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair." (`ModLangProvider`, `codex.void_reclaimer.machines.text`; the generated `en_us.json` regenerated.) Logged as the decided-alone row `n1128z-da-crushing-wheels-codex` (Keep / Undo it). Making a body proof against the wheels would be a gameplay rule, so it is not done here.
+- **Test:** `CrushingWheelBodyGameTests.turningCrushingWheelsHurtABodyThatDriftsIntoTheirGap` holds the rule the line states: two Crushing Wheels a block apart, turned opposite ways each tick, and a body drifted into the controller between them (the block's own `entityInside`, as a move through it would) loses health; it passed in 27 ticks.
+- **Faults (`tools/fault.py`):** every damage made harmless to a body (`BodyHarm`'s tag check dropped, so a body took nothing): caught ("took no harm in 300 ticks"). 1 of 1.
+- Not seen in a client: the Codex page; it goes in the night's batch client look.
+- `docs/known-issues/L149.md` (the issue, under "Machines and materials") is deleted, and the list rebuilt (`tools/known_issues.py`).
+- Rides along (docs only): `docs/known-issues/L181.md`, the issue of a Spire's claim lost to a crash, now says why the forced save tried for it was withdrawn (the reviewer's read of `spire-claim-crash`, 2026-11-28) and names the row `t1128a-spire-claims-own-file`.
+- Decisions pending: none.
+
+## fab-craft-tag-order: a Fabricator crafting job spends a tag in the tag's own order (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue), L138. Since `pay-order` (2026-11-23) our own recipes spend an input a tag can pay in the tag's order (a Circuit takes our Plate before a brass sheet), storage before the body's pockets. A vanilla or Create crafting recipe run as a Fabricator job still took whatever vanilla's recipe book picked, which goes by item number: a recipe taking `#void_reclaimer:components/plate` could spend a brass sheet with a Plate beside it.
+
+- **`Fabricator.plan` (crafting recipes).** Vanilla's recipe book still says whether the recipe can be paid. Each ingredient then takes its slot by `byTagOrder` (new): the storage's slots before the body's, the ingredient's own list (a tag's order) inside each part, slot order within one item, and the first of those that leaves the rest of the recipe payable (asked of the recipe book over what is left), so a tag never takes the one item another ingredient needs (`aTagNeverTakesWhatAnotherIngredientNeeds` still holds). Where no choice leaves the rest payable, which only a different count could give, the recipe book's own pick is taken as before. `StorageCrafting.craft` passes the storage's slot count.
+- `RecipeInputs.rank` is public, so both spend by the same rank.
+- Known issues: L138 is deleted.
+- **Test.** `FabricatorGameTests.aCraftingJobSpendsATagInItsOwnOrder` (at 275_900 80 0), with two GameTest-pack tags of oak and birch planks in either order and a crafting recipe for each: carrying two of each, the birch-first recipe takes a birch plank and the oak-first one an oak plank (the recipe book alone takes the same plank for both).
+
+Faults caught: 2 of 2 (`tools/fault.py`): the tag's own order dropped from the sort of payers (`aCraftingJobSpendsATagInItsOwnOrder`: a tag of birch, then oak, left 1 oak and 2 birch, not 2 and 1), and every choice counted payable with the fallback finding nothing (`aTagNeverTakesWhatAnotherIngredientNeeds`: the picker recipe read MISSING_ITEMS).
+
+Not seen in a client: no text changed; what a job takes is read in the GameTest.
+
+## goggles-box-for-labels: the marks' labels keep off Create's goggles readout (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L187. The marks' labels kept out of every claimed box (`HudKeepOut`: the top pieces and Jade's box), and nothing claimed Create's goggles readout, so at small GUIs a label pushed under Jade's box, or a mark's label beside the crosshair ("WRECK 97269 b"), could sit on it. `GogglesFit` only shrinks the readout.
+
+- **`client/hud/GogglesClaim`:** while the `create:goggle_info` layer draws (its `RenderGuiLayerEvent.Pre`, last of all, so a layer something hid never counts, to its `Post`), NeoForge's `RenderTooltipEvent.Color` gives the box: Create's drawer (`RemovedGuiUtils.drawHoveringText`, read with javap) fires it once the box is placed, with the text's corner and the lines as drawn, so the claim is the widest line and every line's height with Create's frame round them (`box`, 4 px), a labels-only claim (`HudKeepOut.claimForLabels("goggles", ...)`) in the layer's pose, the one `GogglesFit` scales. A label goes off the readout and its mark stays on its target, as under Jade's box. Every other tooltip is left alone. Nothing of Create's is changed.
+- `docs/design/ui.md`, "HUD slots": the readout's claim.
+- Known issues: L187 deleted.
+- **Tests.** `GogglesClaimTest`: the box round a name and two lines, and the frame alone with no lines; at GUI 320 x 240 a wreck's mark just under and right of the crosshair sends its label onto the readout with nothing claimed, and off it with the readout claimed.
+
+Faults caught: 4 of 4 (`tools/fault.py`, `GogglesClaimTest`): the last line's width taken for the widest (`width = widths[i]`); the last line's height taken for all of them (`height = heights[i]`); no frame (`FRAME = 0`); and no height at all (`y + FRAME` as the bottom: both tests, the label no longer lying on the readout even unclaimed).
+
+Client look: Engineer's Goggles on, inside a hollow box of Dust Tanks (a Solar Panel is a half block, so a level view passes over it), the crosshair on one (`debug look`), Jade's box at the top and every fake mark on the HUD (`/vrphoto markers true`), at GUI 320 x 240, 427 x 240 and 640 x 360. Create's readout ("Dust Tank", "Empty", drawn smaller by `GogglesFit`) hangs right of the crosshair and no label lies on it: at 320 x 240 "Small wreck 57 b", sent down by Jade's box, went on past the readout to just under it, and at 427 x 240 "Iron Ore 31 b", "Wreck 380" and "Small wreck 1450 b" stand above, beside and under it.
+
+## labels-near-marks: a label in a crowd goes the nearer way to its mark (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L188; stacked on marks-fan-out. In a crowded middle the placer stepped a label one line at a time the way it was sent, with no limit, so a label could stand far from its mark (GATE four lines up at 427 x 240) while the other side of the mark was free.
+
+- **`KeepOut.labels`**: each label is placed both ways, over and under its mark (`label`, which keeps it clear of every label, dot and top piece either way), and goes the other way when that leaves it two lines nearer its starting place at least. A one-line step is ordinary stacking and keeps the way it was sent, so two marks close together still send their labels the same way.
+- `docs/design/ui.md`, the HUD's keep-out boxes: the rule.
+- Known issues: L188 deleted.
+- **Test.** `KeepOutTest.aLabelInACrowdGoesTheNearerWayToItsMark`: four labels stacked over a mark send its label under it, at its mark; one label in the way still steps it a line up. The seeded checks that no label of a frame touches a mark, a label or a piece run over the new placer unchanged.
+
+Faults caught: 1 of 1. `KeepOut.labels` never taking the other way (`if (false)`) fails `aLabelInACrowdGoesTheNearerWayToItsMark` ("the label climbed past the crowd instead of going under its mark", 98 not 155).
+
+Client look: `hud-labels-near.png` over eight screen sizes, beside `hud-marks-fan.png` from `marks-fan-out`: "Small wreck 57 b" now stands just above the three marks at (24, 10) where the crowd below would have pushed it two lines down; no two labels overlap. At 427x240 it goes below, under "Wreck 44 b".
+
+## marks-fan-out: marks on one spot stand side by side (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L186. Three or more marks on one spot (an ore in a rock, a wreck and a relic behind it, or several things pinned to one stretch of the screen's edge) drew their shapes on top of each other, and only their labels stepped apart.
+
+- **`KeepOut.apart`** (pure): a mark that touches one drawn before it this frame (within `MARK_APART`, a mark's 7 px and two clear, across and up and down) goes to the free spot nearest it along its row, right before left at a tie, kept on the screen; one with no free spot in its row stays. The nearest free spot is always a step from a mark or at the screen's edge, so only those are tried.
+- **`HudKeepOut.mark`**: the top pieces' clear, then `apart` against every mark drawn this frame, whichever layer drew it; the list is emptied each frame, and the layers draw in the same order every frame, so a mark keeps its place. Every layer that marks a thing uses it (wrecks, stations, relics, ores, rocks, the death mark, dust echoes, black holes, the way home, `debug markers`). Prograde and a docking target keep their true place (flight instruments); a Gravimeter's label for a hole already marked stays by that mark.
+- **`debug markers`** (`/vrphoto markers`): three fake marks on one spot (an ore, a wreck and a relic) to show it.
+- Known issues: L186 deleted.
+- **Tests.** `KeepOutTest`: three marks on one spot stand at 200, 209 and 191; a free mark stays and one at the screen's right edge goes inward; and a seeded property test, 5,000 crowded frames of up to eight marks on screens 200 to 600 wide, where no mark touches one before it or leaves the screen.
+
+Faults caught: 1 of 1. `KeepOut.apart` keeping every mark where it lands (`if (true) return x;`) fails all three `KeepOutTest` tests (a mark 9 px off, a touching pair in frame 2, the second mark at 200 not 209).
+
+Client look: `hud-marks-fan.png` over eight screen sizes; the wreck, ore and small relic marks at (24, 10) stand side by side above their labels at every scale, none on top of another.
+
+## no-wind-says-why: a wind turbine in deep space says there is no wind there (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L23. Since `no-wind-in-space` (2026-11-27) a wind turbine of Create: Advanced Electricity finds no wind in deep space and stands still, but nothing said why: used with an empty hand it showed the addon's own line, "Wind turbine: wind 0 % · 0 FE/t".
+
+- **`mixin/WindTurbineSaysNoWindMixin` (new, in `void_reclaimer.compat.mixins.json`).** At the head of the addon's `WindTurbineBlock.use` (which its `useItemOn` reaches): on the server, in a level with no wind for turbines (`StormInSpace.wind`), with an empty hand and a turbine's block entity there, it shows "Wind turbine: there is no wind in deep space, so it stands still here" on the action bar, in the addon's own colour, and the use is done. Anywhere else, or holding something, the addon's code runs as before.
+- Lang: `message.void_reclaimer.wind_turbine.no_wind`. Design doc: `world-and-dust.md`'s wind line. Known issues: L23 deleted.
+- **Test.** `SpaceGameTests.aTurbineInDeepSpaceSaysThereIsNoWind`: a turbine in deep space and one on ruined Earth, each used with an empty hand by a test player there; the first tells ours, the second the addon's own `wind.` line.
+
+Faults caught: 2 of 2 (`tools/fault.py`): the wind check dropped from the mixin (the turbine on ruined Earth then told its user our line, not the addon's), and the addon's own answer left in (`cir.setReturnValue` gone: the turbine in deep space told its user both lines).
+
+Client look: in the test client a small wind turbine set under the body's feet in deep space and used with an empty hand shows "Wind turbine: there is no wind in deep space, so it stands still here" on the action bar, whole and on one row; the same use in the overworld shows the addon's own line, "Wind turbine: wind 97 % · 24 W". (Two earlier looks missed: an absolute spot in deep space was not loaded, and the world was then saved in the overworld.)
+
+## orbit-before-roll: the orbit camera turns the view before any roll is worked out (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L36. `OrbitCamera` and `HeldCamera` both listened to `ViewportEvent.ComputeCameraAngles` at the default priority, where the bus keeps no order a mod can count on, and `HeldCamera` works the view's roll out from the event's yaw and pitch: run first, it rolled for the view before the orbit turned it, so a body held in a tilted frame and orbited saw a roll meant for another view. `ShipCamera` (a pilot's roll) had the same dependence.
+
+- **`OrbitCamera.onCameraAngles`** now runs at `EventPriority.HIGH`: its offsets are in the angles before `HeldCamera`, `ShipCamera` (both normal) and `FlightCamera` (low) read them. The other listeners only add to the roll or pitch (`CameraSway`), set the roll outright in photo mode (`PhotoMode`, which the others skip), or settle the roll last (`CameraSettle`, lowest), so the orbit going first changes nothing for them.
+- `docs/design/body.md`, "Orbit camera": the order.
+- Known issues: L36 deleted.
+- **Test.** `CameraOrderTest` reads the listeners' priorities: the orbit's comes before each that works out a roll.
+
+Faults caught: 1 of 1. `OrbitCamera.onCameraAngles` back at NORMAL priority fails `CameraOrderTest` ("OrbitCamera (NORMAL) does not run before HeldCamera (NORMAL)").
+
+Not seen in a client: no text changed; the order is read by the unit test. An orbit while held on a tilted deck, with the view's roll on, would show it.
+
+## recorded-at-use-start: a placing tells only its own blocks after a change left recorded earlier in the tick (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L205. A block change left in NeoForge's record of an item use's changes (`Level.capturedBlockSnapshots`) by code we do not call (another mod's block move outside a use) was dropped only at the tick's end (`ship/RecordedChanges`, `dock-recorded-changes`), so a placing later in the same tick, a Deployer's say, still told it as one of its own blocks, in a multi-block place event.
+
+- **`RecordedChanges.beforeUse`**, called by the new `mixin/RecordedAtUseStartMixin` at the head of NeoForge's `CommonHooks.onPlaceItemIntoWorld` (where an item use turns the recording on): what the level holds while no use is recording is dropped there too. Inside another use (recording on) it stays, for that use, as before.
+- `void_reclaimer.mixins.json`: the mixin.
+- Known issues: L205 deleted.
+- **Test.** `RecordedChangesGameTests.aPlacingTellsOnlyItsOwnBlockAfterAChangeLeftRecordedThatTick`: a change left recorded with no use under way, then a test player places stone in the same tick; the placing tells only the stone's block (`TestEventListeners.TELL_PLACED`, a new tag that records what a player's placings tell).
+
+Faults caught: 1 of 1 (`tools/fault.py`): the mixin's call to `beforeUse` taken out, the placing told the stale block with its own ("the placing told [179545, 80, 0, 179540, 80, 0], not only its own block").
+
+Not seen in a client: nothing a player sees changes; the place event is read by the GameTest.
+
+## roll-lock-test: a test that the RCS lock stops a roll alone (2026-11-28)
+The known-issues sweep (the owner, 2026-11-28), L82: a scene ship kept rolling at the Helm with the RCS lock on and no roll key held, its RCS at full throttle, after hitting other ships, and the code did not show why. No test spun a ship about its length with the lock on; the holds tests spin it about the vertical.
+
+- **Tests.** `AeronauticsGameTests.theRcsLockStopsARollSpin`: the holds ship (`holdShip`: a stone keel, a Helm, an ion engine each way and RCS jets for the drift, the yaw and the roll), its pilot seated with no key held and the dampener and the lock on, is spun at 1 radian a second about its length; 160 ticks later its spin is under `STOPPED_SPIN`. Measured: 0.0.
+- Known issues: L82 stays open, with what the test rules out: for a free roll, neither a sign in the lock nor too little authority; the contact with the other ships is what is left.
+- Nothing in the game changes.
+
+Faults caught: 1 of 1 (`tools/fault.py`, aero suite): the Helm asking no roll hold with the lock on (`settings.rcsLock()` passed as false to `AimController.Request`): the ship rolled on at 1.00 radian a second.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
