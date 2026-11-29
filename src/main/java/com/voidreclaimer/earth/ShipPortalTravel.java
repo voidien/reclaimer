@@ -137,6 +137,15 @@ public final class ShipPortalTravel {
      * when it is not at the plane or not moving through it.
      */
     static int approaching(ServerSubLevel ship, PortalShape.Rect rect) {
+        return approaching(ship, rect, 0.0);
+    }
+
+    /**
+     * {@link #approaching(ServerSubLevel, PortalShape.Rect)}, with the ship counted as at the plane from {@code more} blocks further off:
+     * the pane's own test of whether a crew member is left to its ship ({@link #leftToItsShip}) widens it by {@link #HELD_NEAR}, since a
+     * body standing out ahead of the hull (on its bow's face, or a big body at the edge) reaches the pane before the hull is in reach.
+     */
+    static int approaching(ServerSubLevel ship, PortalShape.Rect rect, double more) {
         BoundingBox3dc bounds = ship.boundingBox();
         if (bounds == null) {
             return 0;
@@ -150,7 +159,7 @@ public final class ShipPortalTravel {
         double shipNormalMin = acrossX ? bounds.minZ() : bounds.minX(), shipNormalMax = acrossX ? bounds.maxZ() : bounds.maxX();
         boolean overlaps = shipAcrossMax > acrossMin && shipAcrossMin < acrossMax
                 && bounds.maxY() > base.y && bounds.minY() < base.y + rect.height()
-                && shipNormalMax > planeAt - REACH && shipNormalMin < planeAt + REACH;
+                && shipNormalMax > planeAt - REACH - more && shipNormalMin < planeAt + REACH + more;
         if (!overlaps) {
             return 0;
         }
@@ -404,13 +413,19 @@ public final class ShipPortalTravel {
     /**
      * Whether the pane at {@code pane} leaves {@code entity} to the vessel it is aboard rather than sending it on alone: a player that is
      * crew of a ship ({@link #crewOf}: seated, standing or held on it) passing through this very portal now, as a crossing would take it
-     * (moving through the plane, its middle not past it, no cooldown). One standing ahead of its ship's middle reaches the pane before the
-     * ship crosses, and was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue
-     * crew-ahead-crosses-alone). Anyone else goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one
-     * held to the world's blocks or floating free, a mob or an item.
+     * (moving through the plane, its middle not past it, no cooldown; at the plane from {@link #HELD_NEAR} further off than a crossing counts
+     * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
+     * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
+     * goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one held to the world's blocks or floating
+     * free, a mob or an item.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
         if (!(entity instanceof ServerPlayer player)) {
+            return false;
+        }
+        // Most bodies in a pane are on no ship: they are told so before the portal's frame is walked.
+        List<ServerSubLevel> ships = aboard(level, player);
+        if (ships.isEmpty()) {
             return false;
         }
         Optional<PortalShape.Rect> rect = AtmosphericPortals.rectAround(level, pane);
@@ -418,8 +433,8 @@ public final class ShipPortalTravel {
             return false;
         }
         long now = level.getGameTime();
-        for (ServerSubLevel ship : aboard(level, player)) {
-            if (approaching(ship, rect.get()) != 0 && !coolingDown(ship, now) && crewOf(level, ship).contains(player)) {
+        for (ServerSubLevel ship : ships) {
+            if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now) && crewOf(level, ship).contains(player)) {
                 return true;
             }
         }

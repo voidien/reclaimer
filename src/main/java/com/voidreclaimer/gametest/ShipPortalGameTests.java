@@ -286,6 +286,60 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /**
+     * A crew member standing out ahead of its ship's bow (on the bow's face in Mag Boots, or a big body at the edge) reaches the pane while
+     * the hull is still two blocks off the plane, out of a crossing's own reach: the pane still leaves it to the ship moving in (the review
+     * of 2026-11-29, the pane's window {@code HELD_NEAR} wider than the crossing's).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_crew")
+    public static void aCrewMemberOutAheadOfTheBowIsKeptForItsShip(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(123_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                // Its bow's face two blocks short of the pane's middle: a crossing does not count it at the plane yet.
+                var start = body.logicalPose().position();
+                RigidBodyHandle.of(body).teleport(new Vector3d(start.x(), start.y(), start.z() + 1.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
+                helper.runAfterDelay(3, () -> {
+                    // Level with the deck, out ahead of the bow's face (now 1.5 short of the pane's block) with its box's front at the pane.
+                    ServerPlayer outAhead = TestPlayers.survivalInDeepSpace(helper, ship.getX() + 0.5, ship.getY(), origin.getZ() - 0.3);
+                    com.voidreclaimer.space.hold.Holds.hold(outAhead, body, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                    RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
+                    BlockPos pane = origin.east(WIDTH / 2).above(1);
+                    var paneState = space.getBlockState(pane);
+                    boolean lit = paneState.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
+                    boolean crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body).contains(outAhead);
+                    outAhead.portalProcess = null;
+                    paneState.entityInside(space, pane, outAhead);
+                    boolean sent = outAhead.portalProcess != null;
+                    var bounds = body.boundingBox();
+                    String facts = "pane lit " + lit + ", crew " + crew + ", sent " + sent + ", the hull's bow face at z " + (bounds == null ? "?" : bounds.maxZ())
+                            + ", the pane's middle at z " + (origin.getZ() + 0.5);
+                    outAhead.portalProcess = null;
+                    com.voidreclaimer.space.hold.Holds.release(outAhead);
+                    TestPlayers.remove(outAhead);
+                    command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                    helper.assertTrue(lit && crew, "no pane, or the body ahead of the bow is no crew: " + facts);
+                    helper.assertTrue(!sent, "the pane sent a crew member out ahead of its ship's bow on alone, the hull two blocks off: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static void crewAtThePane(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos origin, BlockPos ship, String name,
             ServerSubLevel body) {
         net.minecraft.core.Direction up = net.minecraft.core.Direction.UP;
