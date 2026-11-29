@@ -147,6 +147,23 @@ public final class Hold {
     Vec3 lastWorld;
     long placedTick = Long.MIN_VALUE;
     Vec3 worldSpeed = Vec3.ZERO;
+    /**
+     * The ship whose deck a body held in the world's frame stood on after its last move, and that ship's pose then, or null: at its next
+     * tick it is carried as the deck moved under its feet since ({@code Holds.rideDeck}; the owner's answer of 2026-11-28,
+     * {@code n1128f-world-hold-on-deck}). Not saved: a body loaded on a moving deck rides it from its second tick.
+     */
+    UUID deck;
+    dev.ryanhcode.sable.companion.math.Pose3d deckPose;
+    /** How far its deck carried it in its last tick, in blocks: a body that leaves the deck into the air keeps it ({@link #inherited}). */
+    Vec3 deckCarry = Vec3.ZERO;
+    /**
+     * The deck's speed a body held in the world's frame kept on leaving it into the air, in blocks a tick: carried on each tick apart from
+     * its own speed, so neither friction nor the air's drag takes it, until it lands (on a deck it is the deck's again; on the world's
+     * floor it is its own, for friction to stop) or a world wall stops it ({@code Holds.rideDeck}).
+     */
+    Vec3 inherited = Vec3.ZERO;
+    /** It came onto a deck in its last tick: at its next, the deck's carry is taken off its speed, which from then on is over the deck. */
+    boolean deckArrived;
     /** A held player's moving still to spend, in blocks, and the tick it was last topped up (Holds.acceptMove). */
     double banked = Holds.MOST_BANKED;
     long bankedTick;

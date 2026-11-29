@@ -719,4 +719,230 @@ public final class HeldWorldGameTests {
             });
         });
     }
+
+    /**
+     * A body held to the world's blocks that stands on a moving ship's deck rides it by the deck's speed (the owner's answer of
+     * 2026-11-28, {@code n1128f-world-hold-on-deck}): a pig held in the world's frame with up as its up, a block off the middle of a deck
+     * that drifts at over 2 blocks a second, rises and turns, then starts fast, keeps its spot on the deck within 0.05 and stands on it;
+     * before, the deck slid away under it.
+     * Hopping off, it keeps the deck's speed in the air, as a body jumping off a moving deck does, and back down it is where it left
+     * the deck, within 0.1: it slides on no further when it lands (the reviewer's finding).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyHeldToTheWorldRidesAMovingDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(340_000, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
+                Entity pig = EntityType.PIG.create(space);
+                pig.moveTo(world.x, world.y, world.z, 0f, 0f);
+                ((Mob) pig).goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Holds.holdInWorld(pig, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                Runnable tidy = () -> {
+                    Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                };
+                helper.runAfterDelay(5, () -> {
+                    Vec3 onDeck = deck.ship().logicalPose().transformPositionInverse(pig.position());
+                    Vec3 deckFrom = deck.world(deck.local(0.0, 0.0, 0.0));
+                    // Rising as it drifts and turns, then a fast start: carried by the deck's pose, the pig slips by no step of it.
+                    HeldDecks.setMoving(deck, 0.3, new Vec3(2.0, 0.5, 1.0));
+                    helper.runAfterDelay(15, () -> {
+                        if (!onItsSpot(helper, deck, pig, onDeck, deckFrom, 1.0, 0.05, "rising", tidy)) {
+                            return;
+                        }
+                        HeldDecks.setMoving(deck, 0.3, new Vec3(6.0, 0.0, -3.0));
+                        helper.runAfterDelay(15, () -> {
+                            if (!onItsSpot(helper, deck, pig, onDeck, deckFrom, 2.5, 0.05, "after a fast start", tidy)) {
+                                return;
+                            }
+                            // A hop: up off the deck, with nothing of the deck's speed of its own. The deck goes about 0.4 blocks a tick
+                            // there (over 8 blocks a second, and its turn): one that didn't keep it lands blocks behind its spot.
+                            Holds.of(pig).velocity = new Vec3(0.0, 0.3, 0.0);
+                            helper.runAfterDelay(3, () -> {
+                                Hold air = Holds.of(pig);
+                                if (air == null || air.grounded) {
+                                    tidy.run();
+                                    helper.fail("the pig did not leave the deck: held " + (air != null) + ", grounded " + (air != null && air.grounded));
+                                    return;
+                                }
+                                whenLanded(helper, () -> Holds.of(pig), () -> {}, 40, tidy, () -> helper.runAfterDelay(10, () -> {
+                                    if (onItsSpot(helper, deck, pig, onDeck, deckFrom, 5.0, 0.1, "after a hop", tidy)) {
+                                        tidy.run();
+                                        helper.succeed();
+                                    }
+                                }));
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The reviewer's finding on a player: a test player held to the world's blocks, walked by the server as its client would walk it
+     * ({@code Holds.travel}), rides a deck flying at over 6 blocks a second within 0.05 of its spot, and hopping off and back down it is
+     * where it left the deck, within 0.1: the air's drag on its walk takes none of the deck's speed it kept (before, it fell back by
+     * blocks), and it slides on no further when it lands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayerHeldToTheWorldHopsOnAMovingDeckAndLandsOnItsSpot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(473_000, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                Runnable tidy = () -> {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                // A player's move is its client's; here the server runs it each tick, as a client would.
+                Runnable walk = () -> {
+                    player.doTick();
+                    Holds.travel(player);
+                };
+                eachTick(helper, walk, 5, () -> {
+                    Vec3 onDeck = deck.ship().logicalPose().transformPositionInverse(player.position());
+                    Vec3 deckFrom = deck.world(deck.local(0.0, 0.0, 0.0));
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(6.0, 0.0, -3.0));
+                    eachTick(helper, walk, 15, () -> {
+                        if (!onItsSpot(helper, deck, player, onDeck, deckFrom, 1.5, 0.05, "riding", tidy)) {
+                            return;
+                        }
+                        Holds.of(player).velocity = new Vec3(0.0, 0.3, 0.0);
+                        eachTick(helper, walk, 3, () -> {
+                            Hold air = Holds.of(player);
+                            if (air == null || air.grounded) {
+                                tidy.run();
+                                helper.fail("the player did not leave the deck: held " + (air != null) + ", grounded " + (air != null && air.grounded));
+                                return;
+                            }
+                            whenLanded(helper, () -> Holds.of(player), walk, 40, tidy, () -> eachTick(helper, walk, 10, () -> {
+                                if (onItsSpot(helper, deck, player, onDeck, deckFrom, 4.0, 0.1, "after a hop", tidy)) {
+                                    tidy.run();
+                                    helper.succeed();
+                                }
+                            }));
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The reviewer's finding on a sinking deck: a player's client rides its own copy of the deck, which lags the server's, so on a sinking
+     * deck it claims feet a little above the server's deck, all the way down. A test player held to the world's blocks on a deck sinking at
+     * 3 blocks a second claims, each tick, feet 0.3 above the server's deck at its spot (as a client a few ticks behind does), for 70 ticks,
+     * 10.5 blocks; then the deck stops and it claims feet on the deck. It is not hurt: its fall is counted over the deck, not as the
+     * 10.5 blocks it went down (before, about 7 points of fall damage at the bottom).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayerRidingASinkingDeckIsNotHurtAtTheBottom(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(479_000, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                Vec3 spot = deck.ship().logicalPose().transformPositionInverse(world);
+                Runnable tidy = () -> {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                double[] gap = {0.3};
+                // Its client's claim: the feet over the deck's spot, by the gap; the server sees ships through the player's own watch.
+                Runnable claim = () -> {
+                    player.doTick();
+                    com.voidreclaimer.body.ShipMotion.watch(player);
+                    Hold hold = Holds.of(player);
+                    if (hold != null) {
+                        Vec3 feet = deck.ship().logicalPose().transformPosition(spot).add(0.0, gap[0], 0.0);
+                        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, feet, Vec3.ZERO));
+                    }
+                };
+                HeldDecks.setMoving(deck, 0.0, new Vec3(0.0, -3.0, 0.0));
+                eachTick(helper, claim, 70, () -> {
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(0.0, 3.0, 0.0));
+                    gap[0] = 0.0;
+                    eachTick(helper, claim, 10, () -> {
+                        Hold hold = Holds.of(player);
+                        double sunk = world.y - deck.world(deck.local(1.0, 0.0, 0.0)).y;
+                        String facts = String.format(Locale.ROOT, "held %s, standing %s, the deck sank %.2f, health %.1f of %.1f", hold != null,
+                                hold != null && hold.grounded, sunk, player.getHealth(), player.getMaxHealth());
+                        tidy.run();
+                        helper.assertTrue(hold != null && hold.grounded, "the player is not standing on the deck: " + facts);
+                        helper.assertTrue(sunk > 8.0, "the deck did not sink: " + facts);
+                        helper.assertTrue(player.getHealth() >= player.getMaxHealth(), "riding the deck down hurt the player at the bottom: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** {@code tick} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
+    private static void eachTick(GameTestHelper helper, Runnable tick, int ticks, Runnable done) {
+        if (ticks <= 0) {
+            done.run();
+            return;
+        }
+        helper.runAfterDelay(1, () -> {
+            tick.run();
+            eachTick(helper, tick, ticks - 1, done);
+        });
+    }
+
+    /**
+     * {@code done} once the hold stands again, {@code tick} running once a tick until then; after {@code ticks} ticks of not, tidies up
+     * and fails the test.
+     */
+    private static void whenLanded(GameTestHelper helper, java.util.function.Supplier<Hold> hold, Runnable tick, int ticks, Runnable tidy, Runnable done) {
+        Hold now = hold.get();
+        if (now != null && now.grounded) {
+            done.run();
+        } else if (ticks <= 0) {
+            tidy.run();
+            helper.fail("it did not land: held " + (now != null));
+        } else {
+            helper.runAfterDelay(1, () -> {
+                tick.run();
+                whenLanded(helper, hold, tick, ticks - 1, tidy, done);
+            });
+        }
+    }
+
+    /**
+     * Whether {@code body} is held in the world's frame, stands on the deck and is within {@code within} of its spot on it, the deck having
+     * flown at least {@code least} blocks; if not, tidies up and fails the test.
+     */
+    private static boolean onItsSpot(GameTestHelper helper, HeldDecks.Deck deck, Entity body, Vec3 onDeck, Vec3 deckFrom, double least, double within,
+            String when, Runnable tidy) {
+        Hold hold = Holds.of(body);
+        Vec3 now = deck.ship().logicalPose().transformPositionInverse(body.position());
+        double flown = deck.world(deck.local(0.0, 0.0, 0.0)).distanceTo(deckFrom);
+        String facts = String.format(Locale.ROOT, "%s: held %s, grounded %s, the deck flew %.2f, the body on the deck at %s (began %s), %.3f off its spot",
+                when, hold != null && Holds.isWorld(hold.ship), hold != null && hold.grounded, flown, now, onDeck, now.distanceTo(onDeck));
+        if (hold != null && Holds.isWorld(hold.ship) && hold.grounded && flown >= least && now.distanceTo(onDeck) <= within) {
+            return true;
+        }
+        tidy.run();
+        helper.fail(hold == null || !Holds.isWorld(hold.ship) ? "it is not held in the world's frame: " + facts
+                : flown < least ? "the deck did not fly: " + facts : "it is not on its spot on the deck: " + facts);
+        return false;
+    }
 }
