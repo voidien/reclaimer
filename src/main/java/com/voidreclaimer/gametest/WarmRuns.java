@@ -59,6 +59,7 @@ public final class WarmRuns {
     static final List<String> SESSION_STATE = List.of(
             "com.voidreclaimer.asteroid.Fracture",
             "com.voidreclaimer.asteroid.TowedRocks",
+            "com.voidreclaimer.blackhole.BlackHoleOrbits",
             "com.voidreclaimer.blackhole.BlackHoleShips",
             "com.voidreclaimer.blackhole.BlackHoleTides",
             "com.voidreclaimer.blockwear.ShipGWear",

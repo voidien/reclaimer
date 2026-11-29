@@ -199,6 +199,38 @@ public final class AnchorBlackHoleGameTests {
     }
 
     /**
+     * A computer reads an Anchor's cost of holding and its time left (CC {@code getHoldCost} and {@code getTimeLeft}, the T14's half of
+     * black holes Phase 5's step 5): a charged Anchor held 5 edge radii out reads what the Anchor itself counts, the pull's cost above
+     * nought and a time left well under what its upkeep alone would give.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_black_hole_cc")
+    public static void aComputerReadsAnAnchorsHoldCostAndTimeLeftInAPull(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = hole(helper, space);
+        BlockPos pos = BlockPos.containing(hole.centre().add(0, 0, -5 * hole.edge()));
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            // Past the second in which it caught its falling deck: the cost of late is the pull's alone.
+            helper.runAfterDelay(30, () -> {
+                try {
+                    var computer = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
+                    double cost = computer.getHoldCost(anchor);
+                    int left = computer.getTimeLeft(anchor);
+                    int upkeepOnly = AnchorRules.secondsLeft(anchor.storedEnergy(), anchor.energyPerTick());
+                    String seen = String.format(Locale.ROOT, "getHoldCost %.3f (the Anchor %.3f), getTimeLeft %d (the Anchor %d), the upkeep %d alone gives %d s",
+                            cost, anchor.holdCostPerTick(), left, anchor.secondsLeft(), anchor.energyPerTick(), upkeepOnly);
+                    helper.assertTrue(cost == anchor.holdCostPerTick() && left == anchor.secondsLeft(), "a computer reads other numbers than the Anchor's: " + seen);
+                    helper.assertTrue(cost > 0.0, "a computer reads no cost of holding in the pull: " + seen);
+                    helper.assertTrue(left >= 0 && left < 0.8 * upkeepOnly, "a computer reads the upkeep's time, not the pull's: " + seen);
+                    helper.succeed();
+                } finally {
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /**
      * The price of holding a station in a black hole's pull, for the price rows (black holes Phase 5): an Anchor-held deck at 3, 5, 10 and
      * 20 edge radii of the black hole nearest spawn, each held for 2 seconds on a full reserve. Logs each deck's mass, the pull there, what
      * the stops cost a second beyond the upkeep, and the physics steps a tick. Measures, checks nothing: {@code tools/gametest.sh main

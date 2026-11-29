@@ -62,6 +62,8 @@ public final class AnchorHold {
         long lastTick = Long.MIN_VALUE;
         long lastCost;
         long lastPaid;
+        /** The last step whose stop was paid only in part: its Anchors ran short. */
+        long shortTick = Long.MIN_VALUE;
         final java.util.ArrayDeque<long[]> recent = new java.util.ArrayDeque<>();
 
         void note(long tick, long cost, long paid) {
@@ -69,6 +71,9 @@ public final class AnchorHold {
                 lastTick = tick;
                 lastCost = cost;
                 lastPaid = paid;
+                if (paid < cost) {
+                    shortTick = tick;
+                }
             }
             if (paid > 0) {
                 recent.addLast(new long[] {tick, paid});
@@ -385,6 +390,17 @@ public final class AnchorHold {
             paid += step[1];
         }
         return paid;
+    }
+
+    /**
+     * Whether every stop {@code ship}'s Anchors made over the last second (20 ticks) was paid in full: false once one ran short, until a
+     * second has gone by since. True for a ship no Anchor has stopped. A station counts as held round a black hole only while this holds
+     * (the owner's answer n1129d-bh5-held-partial).
+     */
+    public static boolean paidInFull(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        Stops stops = loaded == null ? null : loaded.stops.get(ship.getUniqueId());
+        return stops == null || stops.shortTick == Long.MIN_VALUE || stops.shortTick <= level.getGameTime() - 20;
     }
 
     /**
