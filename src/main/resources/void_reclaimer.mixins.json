@@ -68,7 +68,8 @@
     "RenderClassesFirstMixin",
     "SchematicClickMixin",
     "SchematicLoadMixin",
-    "ScreenRebuildInvoker"
+    "ScreenRebuildInvoker",
+    "WorldCreationWarningMixin"
   ],
   "injectors": {
     "defaultRequire": 1
