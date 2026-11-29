@@ -43,6 +43,9 @@ public final class HoldReadout {
                 hold.localFall, hold.airSince < 0L ? "" : String.format(Locale.ROOT, " over %d ticks in the air", entity.level().getGameTime() - hold.airSince + 1L)));
         out.add("  standing " + (hold.grounded ? "yes" : "no") + (hold.ground == null ? "" : String.format(Locale.ROOT, ", pressed onto a face %s (%.2f° off its up)",
                 vec(hold.ground), degrees(hold.ground, hold.exactUp))));
+        if (Holds.isWorld(hold.ship)) {
+            out.add(deck(entity, hold));
+        }
         if (hold.sweptUp != null && hold.sweptUp.distanceToSqr(hold.exactUp) > 1.0E-18) {
             out.add(String.format(Locale.ROOT, "  its box stands along %s, %.2f° from its exact up (still turning, or at the up its client turned to)", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
         }
@@ -60,6 +63,25 @@ public final class HoldReadout {
         out.add(hold.big() ? String.format(Locale.ROOT, "  parked: a big body, yaw %.1f in its frame, fixed when taken", hold.yaw)
                 : "  walks: a body of one box, not parked");
         return out;
+    }
+
+    /**
+     * The ship's deck a body held to the world's blocks stood on after its last move, which it rides ({@code held-rides-deck}), and how
+     * far that deck carried it last tick: the carry the world's blocks let through. Off a deck in the air, the deck's speed it kept
+     * ({@code Hold.inherited}), carried apart from its own until it lands. On a client the deck is the client's own copy of the ship; a
+     * player's server notes no deck while its client moves it (that client rides its own copy), so the server's line says so.
+     */
+    static String deck(Entity entity, Hold hold) {
+        if (hold.deck == null) {
+            if (hold.inherited.lengthSqr() > 0.0) {
+                return String.format(Locale.ROOT, "  off a deck, keeping its speed %s (%.4f b/t)", vec(hold.inherited), hold.inherited.length());
+            }
+            return entity instanceof net.minecraft.world.entity.player.Player && !entity.level().isClientSide()
+                    ? "  on no ship's deck the server notes (a player's client rides its own)" : "  on no ship's deck";
+        }
+        SubLevel ship = Holds.ship(entity.level(), hold.deck);
+        String name = ship == null ? hold.deck + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.deck.toString();
+        return String.format(Locale.ROOT, "  rides the deck of %s: carried %s last tick (%.4f b/t)", name, vec(hold.deckCarry), hold.deckCarry.length());
     }
 
     /**
