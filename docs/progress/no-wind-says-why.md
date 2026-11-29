@@ -8,7 +8,7 @@ The known-issues sweep (the owner, 2026-11-28), L23. Since `no-wind-in-space` (2
 
 Faults caught: 2 of 2 (`tools/fault.py`): the wind check dropped from the mixin (the turbine on ruined Earth then told its user our line, not the addon's), and the addon's own answer left in (`cir.setReturnValue` gone: the turbine in deep space told its user both lines).
 
-Not seen in a client: two looks (`w35-look.sh`, `w35-look2.sh`) did not reach the line. In deep space the teleport to the turbine's spot was refused ("that position is not loaded"), and in the overworld the shot shows the turbine placed but no use reached it before the shot. The line is the GameTest's: `aTurbineInDeepSpaceSaysThereIsNoWind` reads it from the test player's action bar. A look with a turbine placed in front of a player already in deep space is owed in the next client batch.
+Client look: in the test client a small wind turbine set under the body's feet in deep space and used with an empty hand shows "Wind turbine: there is no wind in deep space, so it stands still here" on the action bar, whole and on one row; the same use in the overworld shows the addon's own line, "Wind turbine: wind 97 % · 24 W". (Two earlier looks missed: an absolute spot in deep space was not loaded, and the world was then saved in the overworld.)
 
 ## Decisions pending (for the owner)
 - None. The wording is decided alone under the trial: row `n1128o-da-no-wind-line` on the Running page.
