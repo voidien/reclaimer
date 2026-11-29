@@ -453,6 +453,14 @@ public final class ShipPortalGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 1.0, y + 1.1, z + 0.5);
         com.voidreclaimer.space.hold.Holds.hold(player, body, net.minecraft.core.Direction.EAST, HeldDecks.PULL);
         Vec3 spot = com.voidreclaimer.space.hold.Holds.clearSpot(player);
+        // One hung under the deck, its up the world's down: its upright box is a whole body's height in the deck and the wall, more than
+        // a let-go lifts; its clear spot is under the deck by that height (it is taken away before the crossing).
+        ServerPlayer under = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y, z + 0.5);
+        com.voidreclaimer.space.hold.Holds.hold(under, body, net.minecraft.core.Direction.DOWN, HeldDecks.PULL);
+        Vec3 underSpot = com.voidreclaimer.space.hold.Holds.clearSpot(under);
+        com.voidreclaimer.space.hold.Holds.release(under);
+        TestPlayers.remove(under);
+        helper.assertTrue(underSpot.y <= y - 1.8 + 1e-6, "the body hung under the deck is not set down clear below it: " + underSpot + " (the deck's underside at y " + y + ")");
         helper.assertTrue(com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body).contains(player), "the body held on the wall is not crew");
         com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
         RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1), new Vector3d());

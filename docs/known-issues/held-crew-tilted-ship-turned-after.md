@@ -1,0 +1,3 @@
+area: Earth (`earth/`, `terraform/`)
+
+A ship that crosses the Atmospheric Portal whole while pitched or rolled is assembled on the far side grid-aligned and given its exact turn two ticks later, about its middle (`ShipPortalTravel.cross`, the `SETTLE_TICKS` task), but its crew was set down by the grid-aligned hull and let go by the teleport, so that turn is not carried to them: a crew member held on the stern wall of a ship rolled 20° can have the hull turn back into it or away from it. Holding the crew again in the arrived ship's frame would fix it. Not seen in a game. (held-crew-clear-spot's review, 2026-11-29)

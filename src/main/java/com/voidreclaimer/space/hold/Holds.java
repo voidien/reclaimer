@@ -487,7 +487,7 @@ public final class Holds {
      * touching a deck that could move into it on the next tick. The ship's blocks are gathered once, over the whole of the lift.
      */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
-        Vec3 at = lifted(entity, hold, pose);
+        Vec3 at = lifted(entity, hold, pose, MOST_LIFT);
         if (at != null) {
             entity.setPos(at.x, at.y, at.z);
         }
@@ -496,7 +496,8 @@ public final class Holds {
     /**
      * Where {@code entity}, held in a ship's frame, would stand once let go ({@link #liftClear}): lifted along its frame's up until the
      * boxes it will have meet none of the ship's blocks, with the gap on top; where it stands now when it needs no lift, cannot be cleared
-     * within {@link #MOST_LIFT}, is held in no frame or the world's, or its ship is not here. Read only: a portal crossing sets its held crew
+     * within its body's height and the gap (more than {@link #MOST_LIFT}, so one held on a hull's underside clears it too), is held in no
+     * frame or the world's, or its ship is not here. Read only: a portal crossing sets its held crew
      * down by it ({@code earth/ShipPortalTravel}), so one held on a wall or a deck's underside lands with its upright box clear of the
      * arrived hull (known issue held-crew-off-the-deck-crosses-into-the-hull).
      */
@@ -506,17 +507,19 @@ public final class Holds {
             return entity.position();
         }
         Pose3dc pose = pose(entity.level(), hold.ship);
-        Vec3 at = pose == null ? null : lifted(entity, hold, pose);
+        // Its own bound, not a let-go's: a body held on a hull's underside has its upright box a whole body's height in the hull, more than
+        // MOST_LIFT, and a place to set it down by moves nothing (the review of held-crew-clear-spot).
+        Vec3 at = pose == null ? null : lifted(entity, hold, pose, Math.max(MOST_LIFT, entity.getBbHeight() + LIFT_GAP));
         return at == null ? entity.position() : at;
     }
 
-    /** The place {@link #liftClear} lifts {@code entity} to, or null when it does not move it. */
+    /** The place {@link #liftClear} lifts {@code entity} to, lifting up to {@code most}, or null when it does not move it. */
     @Nullable
-    private static Vec3 lifted(Entity entity, Hold hold, Pose3dc pose) {
+    private static Vec3 lifted(Entity entity, Hold hold, Pose3dc pose, double most) {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
-        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP));
-        Lift found = lift(boxes, blocks, up, boxes.size() > 1);
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(most + LIFT_GAP));
+        Lift found = lift(boxes, blocks, up, boxes.size() > 1, most);
         return found.clear() && found.lift() + found.gap() > 0.0 ? entity.position().add(up.scale(found.lift() + found.gap())) : null;
     }
 
@@ -529,7 +532,12 @@ public final class Holds {
      * {@link #MOST_LIFT}: none at all, as before.
      */
     static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big) {
-        for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
+        return lift(boxes, blocks, up, big, MOST_LIFT);
+    }
+
+    /** {@link #lift(List, List, Vec3, boolean)}, a step at a time up to {@code most} rather than {@link #MOST_LIFT}. */
+    static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big, double most) {
+        for (double lift = 0.0; lift <= most; lift += LIFT_STEP) {
             if (!meets(moved(boxes, up.scale(lift)), blocks)) {
                 // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
                 double gap = (lift > 0.0 || big) && !meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? LIFT_GAP : 0.0;
