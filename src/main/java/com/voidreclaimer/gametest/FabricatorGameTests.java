@@ -388,7 +388,7 @@ public class FabricatorGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCraftingJobSpendsATagInItsOwnOrder(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_900, 80, 0);
+        BlockPos pos = new BlockPos(277_700, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2), new ItemStack(Items.BIRCH_PLANKS, 2)), (level, fabricator, player) -> {
             Result birchFirst = queue(helper, player, fabricator, testRecipe("birch_then_oak"));
             helper.assertTrue(birchFirst == Result.QUEUED && carried(player, Items.OAK_PLANKS) == 2 && carried(player, Items.BIRCH_PLANKS) == 1,
