@@ -219,6 +219,24 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn("may touch saved data (Order.java: fieldOf)", line)
 
+    def test_a_key_a_hand_written_save_writes_or_reads_is_saved_data(self):
+        # As ShipSpeeds' tick and kept went in on 2026-11-29: no type name on the changed lines.
+        self.write(JAVA + "ship/motion/Rows.java", "class Rows { void save(T tag, R s) { tag.putLong(\"tick\", s.tick()); } }\n")
+        self.commit("a saved key")
+        line, _ = self.run_tool("--bump")
+        self.assertIn("may touch saved data (Rows.java: putLong)", line)
+        self.settle()
+        self.write(JAVA + "ship/motion/Load.java", "class Load { long t(T tag) { return tag.contains(\"tick\", Tag.TAG_LONG) ? 1 : 0; } }\n")
+        self.commit("a read key")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (Load.java: TAG_LONG)", line)
+
+    def test_a_key_a_payload_writes_is_not_saved_data(self):
+        self.write(JAVA + "network/SyncPayload.java", "class SyncPayload { void w(T tag) { tag.putBoolean(\"lit\", true); } }\n")
+        self.commit("payload")
+        line, _ = self.run_tool()
+        self.assertIn("not due", line)
+
     def test_a_codec_field_in_a_gametest_is_not_saved_data(self):
         self.write(JAVA + "gametest/JobGameTests.java", "class JobGameTests { Object c = Codec.INT.fieldOf(\"id\"); }\n")
         self.commit("test")
