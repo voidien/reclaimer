@@ -1,6 +1,0 @@
-## A parked Shuttle does not hover: it stood on the test's Gravity Generator (2026-11-29, `shuttle-parks-on-generator`)
-Test and docs only. `letgo-angle-sweep` (2c0893dd7) found a parked Shuttle resting with its own boxes 0.55 above the deck at every angle and filed it as a known issue (`shuttle-parks-hovering`). It was the test's own setup, not the game.
-- **The probe** (a throwaway GameTest, not merged): the parked Shuttle stood with its feet 1.0125 over the deck, standing and held, with its body box 0.55 over the deck. Both nacelles were at exactly 1.00, the height of a full block, and the let-go readout (`debug held letgo`) found one of the ship's blocks near: the field's Gravity Generator, which the test lays on the deck at (0, 0, −12) from its middle. A nacelle had come to rest on it. With the generator at (0, 0, −18), the same Shuttle rests on its body box at 0.00 over the deck, with no ship block near.
-- **Changed:** `HeldLetGoSweepGameTests` lays the Shuttle cases' generator at (0, 0, −18). All four Shuttle cases now park on the deck itself: own boxes 0.0000 held, 0.1000 let go, real box clear (0.4625 / 0.3599 / 0.2504 / 0.1625 held at 0°, 20°, 45° and 90°, 0.1 more let go).
-- `docs/known-issues/shuttle-parks-hovering.md` is deleted (it was no issue) and the list rebuilt.
-- Decisions pending: none.
