@@ -139,7 +139,7 @@ public final class SavedStacks {
             }
         }
         if (!unread.isEmpty()) {
-            LOGGER.warn("{} at {} broke with {} stack(s) it kept as saved that can't be read (a missing mod?): its own item carries them, if it drops",
+            LOGGER.warn("{} at {} broke with {} stack(s) it kept as saved that can't be read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, salvage, an explosion that destroys the item), they are lost",
                     what, pos.toShortString(), unread.size());
         }
         return List.copyOf(unread);
@@ -170,8 +170,8 @@ public final class SavedStacks {
 
     /**
      * {@code kept} with what an item {@code carried} under {@code key} added (its {@link ModDataComponents#KEPT_UNREAD}, read in
-     * {@code BlockEntity.applyImplicitComponents} as the block is set down): the entries not in it already, since a creative pick carries
-     * them in the block's saved data too.
+     * {@code BlockEntity.applyImplicitComponents} as the block is set down): the entries not in it already, as for an item given its
+     * block's saved data too, by a command or an addon.
      */
     public static List<CompoundTag> takeUnread(@Nullable CustomData carried, String key, List<CompoundTag> kept) {
         if (carried == null) {
@@ -179,11 +179,19 @@ public final class SavedStacks {
         }
         List<CompoundTag> all = new ArrayList<>(kept);
         for (CompoundTag entry : entries(carried.copyTag().getList(key, Tag.TAG_COMPOUND))) {
-            if (!all.contains(entry)) {
+            if (!kept.contains(entry)) {
                 all.add(entry);
             }
         }
         return List.copyOf(all);
+    }
+
+    /**
+     * Whether {@code stack} carries stacks its block kept and could not read: such an item is never used up as a plain one of its kind, by
+     * a print that places the block without the item's components ({@code nanite/SchematicPrint}), or what it carries would be lost.
+     */
+    public static boolean carriesUnread(ItemStack stack) {
+        return stack.has(ModDataComponents.KEPT_UNREAD.get());
     }
 
     /** How many stacks {@code stack} carries that its block kept and could not read: none for an item that carries none. */
@@ -192,7 +200,9 @@ public final class SavedStacks {
         if (carried == null) {
             return 0;
         }
-        CompoundTag tag = carried.copyTag();
+        // Read, not copied: a tooltip asks every frame, and what a gone mod's stacks hold can be large.
+        @SuppressWarnings("deprecation")
+        CompoundTag tag = carried.getUnsafe();
         return tag.getAllKeys().stream().mapToInt(key -> tag.getList(key, Tag.TAG_COMPOUND).size()).sum();
     }
 

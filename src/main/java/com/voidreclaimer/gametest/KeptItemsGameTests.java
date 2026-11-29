@@ -322,7 +322,6 @@ public class KeptItemsGameTests {
         });
     }
 
-    /** A railgun taken out of the world sends what it kept, as saved, with the rest of its crate; launching sends only what it can read. */
     /**
      * L134: a Station Core broken by a player (its contents drop before its loot is rolled) leaves an item that carries the stacks it could
      * not read, near and far slots both; set down from that item, a core keeps them again; broken by the world (its loot first), its item
@@ -391,6 +390,40 @@ public class KeptItemsGameTests {
         return own.get(0);
     }
 
+    /**
+     * L134, the review: a print (the Swarm's refill, a nanite schematic print) places a block without the paying item's components, so an
+     * item that carries what its block could not read is never paid as a plain one: with a plain one also there, the plain one pays;
+     * with only the carrying one, nothing does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPrintNeverPaysWithAnItemThatCarriesWhatItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(454_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ItemStack carrying = new ItemStack(ModBlocks.STATION_CORE.get());
+            CompoundTag part = new CompoundTag();
+            part.putString("id", "gone_mod:part");
+            part.putByte("Slot", (byte) 3);
+            ListTag items = new ListTag();
+            items.add(part);
+            CompoundTag carried = new CompoundTag();
+            carried.put("Items", items);
+            carrying.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+            var needs = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(ModBlocks.STATION_CORE.get().defaultBlockState(), null);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, carrying);
+            player.getInventory().setItem(1, new ItemStack(ModBlocks.STATION_CORE.get()));
+            List<com.voidreclaimer.nanite.SchematicPrint.Paid> paid = com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, false);
+            helper.assertTrue(paid != null && paid.size() == 1 && !SavedStacks.carriesUnread(paid.get(0).stack()), "the print paid with " + paid);
+            helper.assertTrue(SavedStacks.carriedUnread(player.getInventory().getItem(0)) == 1 && player.getInventory().getItem(1).isEmpty(),
+                    "the print did not take the plain core and leave the carrying one: " + player.getInventory().getItem(0) + ", " + player.getInventory().getItem(1));
+            helper.assertTrue(com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, true) == null, "with only the carrying core, a print still found one to pay with");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A railgun taken out of the world sends what it kept, as saved, with the rest of its crate; launching sends only what it can read. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenRailgunSendsWhatItKeptInItsCrate(GameTestHelper helper) {
         BlockPos pos = new BlockPos(418_000, 80, 0);
