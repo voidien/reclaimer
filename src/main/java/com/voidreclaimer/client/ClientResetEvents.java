@@ -1,6 +1,7 @@
 package com.voidreclaimer.client;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.render.BlackHoleFar;
 import java.util.List;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,8 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * Empties {@link ClientResets} when the player leaves a world, and answers {@code /vrclient statics}, whose count (and result) leaves out
- * the lists the server sends, so a count straight after joining a world is a leak from the last one.
+ * the lists the server sends, so a count straight after joining a world is a leak from the last one, and {@code /vrclient blackholes},
+ * the black holes in sight as the last frame drew them ({@link BlackHoleFar#readout}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientResetEvents {
@@ -35,6 +37,13 @@ public final class ClientResetEvents {
                 c.getSource().sendSuccess(() -> Component.literal("  " + line), false);
             }
             return ClientResets.held();
+        })).then(Commands.literal("blackholes").executes(c -> {
+            List<String> lines = BlackHoleFar.readout();
+            for (int i = 0; i < lines.size(); i++) {
+                String line = (i == 0 ? "" : "  ") + lines.get(i);
+                c.getSource().sendSuccess(() -> Component.literal(line), false);
+            }
+            return lines.size() - 1;
         })));
     }
 }
