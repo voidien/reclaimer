@@ -31,20 +31,34 @@ import org.joml.Vector3f;
 public final class BlackHoleFar {
     /** The ring, in edge radii: a thin bright line at the edge, then a glow fading out to {@link #GLOW_OUTER}. */
     private static final float RING_OUTER = 1.08f;
-    private static final float GLOW_OUTER = 3.0f;
+    static final float GLOW_OUTER = 3.0f;
     /** The whole picture, glow and all, is never under this many pixels round. */
-    private static final double MIN_PIXELS = 3.0;
+    static final double MIN_PIXELS = 3.0;
     /** A mark held at the floor is dimmed with how far under it the true one is, to no less than this. */
-    private static final double DIMMEST = 0.35;
+    static final double DIMMEST = 0.35;
     /** It fades in over the last tenth of its sight. */
-    private static final double FADES_OVER = 0.1;
+    static final double FADES_OVER = 0.1;
     private static final double SHOWN_AT_SHARE = 0.8;
     private static final int SEGMENTS = 48;
 
     private static volatile List<BlackHoleSightPayload.Seen> seen = List.of();
+    /** Whether a list has come from the server since joining, for {@code /vrclient statics}. */
+    private static volatile boolean came;
+    /** The last frame drawn in deep space, for {@code /vrclient blackholes}: the camera, how far out one is drawn at most, one pixel. */
+    private static volatile Vec3 drawnFrom;
+    private static volatile double drawnFarthest;
+    private static volatile double drawnPixelShare;
 
     static {
-        com.voidreclaimer.client.ClientResets.register("black holes in sight", () -> seen.size(), () -> seen = List.of());
+        // The server sends this list on joining deep space, so a count straight after joining is no leak (ClientResets.registerSent).
+        com.voidreclaimer.client.ClientResets.registerSent("black holes in sight", () -> seen.size(), () -> came ? null : "no list yet",
+                () -> {
+                    seen = List.of();
+                    came = false;
+                    drawnFrom = null;
+                    drawnFarthest = 0;
+                    drawnPixelShare = 0;
+                });
     }
 
     private BlackHoleFar() {}
@@ -52,6 +66,7 @@ public final class BlackHoleFar {
     /** Installed as {@link BlackHoleSightPayload#clientHandler}. */
     public static void onSight(BlackHoleSightPayload payload) {
         seen = payload.holes();
+        came = true;
     }
 
     /** The black holes the server last told of, for {@code /vrclient} and tests. */
@@ -59,11 +74,34 @@ public final class BlackHoleFar {
         return seen;
     }
 
+    /**
+     * The lines of {@code /vrclient blackholes}: the heading, then one for each black hole in the last list, nearest first, as the last
+     * frame drew it ({@link BlackHoleReadout}).
+     */
+    public static List<String> readout() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean deepSpace = mc.level != null && mc.level.dimension().equals(ModDimensions.DEEP_SPACE);
+        List<BlackHoleSightPayload.Seen> holes = seen;
+        Vec3 from = drawnFrom != null ? drawnFrom : mc.player != null ? mc.player.getEyePosition() : Vec3.ZERO;
+        double farthest = deepSpace ? drawnFarthest : 0;
+        double pixelShare = deepSpace ? drawnPixelShare : 0;
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add(BlackHoleReadout.heading(holes.size(), deepSpace));
+        List<BlackHoleSightPayload.Seen> nearest = new java.util.ArrayList<>(holes);
+        nearest.sort(java.util.Comparator.comparingDouble(hole -> hole.centre().distanceToSqr(from)));
+        for (int i = 0; i < nearest.size(); i++) {
+            BlackHoleSightPayload.Seen hole = nearest.get(i);
+            Vec3 c = hole.centre();
+            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), farthest, pixelShare));
+        }
+        return lines;
+    }
+
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
         List<BlackHoleSightPayload.Seen> holes = seen;
         Minecraft mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || holes.isEmpty() || mc.level == null
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
                 || !mc.level.dimension().equals(ModDimensions.DEEP_SPACE)) {
             return;
         }
@@ -72,6 +110,12 @@ public final class BlackHoleFar {
         double farthest = mc.options.getEffectiveRenderDistance() * 16.0 * SHOWN_AT_SHARE;
         // One pixel's height as a share of the distance: the projection's y scale is 1 / tan(half the vertical field of view).
         double pixelShare = 2.0 / (event.getProjectionMatrix().m11() * Math.max(1, mc.getWindow().getHeight()));
+        drawnFrom = from;
+        drawnFarthest = farthest;
+        drawnPixelShare = pixelShare;
+        if (holes.isEmpty()) {
+            return;
+        }
         Vector3f left = new Vector3f(camera.getLeftVector());
         Vector3f up = new Vector3f(camera.getUpVector());
         PoseStack poses = event.getPoseStack();

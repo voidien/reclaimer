@@ -22,6 +22,19 @@ public final class CraftTurn {
         return degreesPerTick * ticks;
     }
 
+    /**
+     * The body's turn rate left for the mouse while the roll keys turn the view {@code rollPerTick} degrees a tick (the owner's answer of
+     * 2026-11-28, n1128o-roll-and-mouse-lead): the two share the body's rate as the sides of a right triangle share its long side, so a
+     * roll at the body's whole rate leaves the mouse nothing and half of it leaves the mouse 87%, and together the view never outruns
+     * the body. The whole rate with the keys up.
+     */
+    public static double mouseRate(double degreesPerTick, double rollPerTick) {
+        if (rollPerTick <= 0.0 || Double.isInfinite(degreesPerTick)) {
+            return degreesPerTick;
+        }
+        return Math.sqrt(Math.max(0.0, degreesPerTick * degreesPerTick - rollPerTick * rollPerTick));
+    }
+
     /** How much of a mouse turn of {@code yaw} and {@code pitch} degrees fits in {@code allowed} degrees, 0 to 1. */
     public static double scale(double yaw, double pitch, double allowed) {
         double asked = Math.hypot(yaw, pitch);
