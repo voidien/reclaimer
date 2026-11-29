@@ -548,6 +548,45 @@ public class KeptItemsGameTests {
     }
 
     /**
+     * The owner's answers of 2026-11-28 ({@code n1128q-print-keeps-components}, {@code n1128q-pays-as-plain}): a print places a block
+     * without the paying item's components, so an item that carries contents is never paid as a plain one: an Electrolyzer holding its
+     * tanks in a nanite print (the Swarm's refill pays the same way), and a Dust Tank holding its dust at the Blueprint Printer. With a plain
+     * one also there, the plain one pays; with only the full one, nothing does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPrintNeverPaysWithAnItemThatCarriesItsContents(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(475_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ItemStack full = new ItemStack(ModBlocks.ELECTROLYZER.get());
+            full.set(com.voidreclaimer.registry.ModDataComponents.TANKS.get(), List.of(
+                    new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000)));
+            var needs = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(ModBlocks.ELECTROLYZER.get().defaultBlockState(), null);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, full);
+            player.getInventory().setItem(1, new ItemStack(ModBlocks.ELECTROLYZER.get()));
+            List<com.voidreclaimer.nanite.SchematicPrint.Paid> paid = com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, false);
+            helper.assertTrue(paid != null && paid.size() == 1 && SavedStacks.paysAsPlain(paid.get(0).stack()), "the print paid with " + paid);
+            helper.assertTrue(player.getInventory().getItem(0).has(com.voidreclaimer.registry.ModDataComponents.TANKS.get()) && player.getInventory().getItem(1).isEmpty(),
+                    "the print did not take the plain Electrolyzer and leave the full one: " + player.getInventory().getItem(0) + ", " + player.getInventory().getItem(1));
+            helper.assertTrue(com.voidreclaimer.nanite.SchematicPrint.pay(player, needs, true) == null, "with only the full Electrolyzer, a print still found one to pay with");
+            TestPlayers.remove(player);
+
+            ItemStack dusty = new ItemStack(ModBlocks.DUST_TANK.get());
+            dusty.set(com.voidreclaimer.registry.ModDataComponents.HELD_DUST.get(), com.voidreclaimer.dust.DustData.of(40, 0, 0, 0));
+            var tank = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(ModBlocks.DUST_TANK.get().defaultBlockState(), null);
+            net.neoforged.neoforge.items.ItemStackHandler storage = new net.neoforged.neoforge.items.ItemStackHandler(2);
+            storage.setStackInSlot(0, dusty);
+            storage.setStackInSlot(1, new ItemStack(ModBlocks.DUST_TANK.get()));
+            List<ItemStack> takes = BlueprintPrinterBlockEntity.wouldTake(List.of(storage), tank);
+            helper.assertTrue(takes != null && takes.size() == 1 && SavedStacks.paysAsPlain(takes.get(0)), "the printer would pay with " + takes);
+            storage.setStackInSlot(1, ItemStack.EMPTY);
+            helper.assertTrue(BlueprintPrinterBlockEntity.wouldTake(List.of(storage), tank) == null, "with only the dusty tank, the printer still found one to pay with");
+            helper.succeed();
+        });
+    }
+
+    /**
      * L134, part 2's review: a printer set down already keeping a schematic it can't read takes none from its item, which keeps its own
      * carried one among the block's components; broken, its item carries both, the item's first, not only the printer's, and a key the
      * printer has no list for stays on it as the item carried it (the kept-unread-helper review).
