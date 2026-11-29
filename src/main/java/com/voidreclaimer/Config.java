@@ -150,6 +150,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ANCHOR_OVER_DRAIN;
     public static final ModConfigSpec.DoubleValue ANCHOR_FE_PER_ENERGY;
     public static final ModConfigSpec.DoubleValue ANCHOR_PUT_BACK_SECONDS;
+    public static final ModConfigSpec.DoubleValue ANCHOR_SHORT_FALL_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_LOW_RESERVE;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
@@ -774,6 +775,8 @@ public final class Config {
                 .defineInRange("anchorFePerEnergy", 10.0, 0.0, 1_000_000.0);
         ANCHOR_PUT_BACK_SECONDS = BUILDER.comment("About how long a Station Anchor takes to put its station back where it holds it after a hit, in seconds: each step it sends the station a share of the way left, paid for like a stop. 0 puts nothing back. Placeholder until play says.")
                 .defineInRange("anchorPutBackSeconds", 1.0, 0.0, 60.0);
+        ANCHOR_SHORT_FALL_SPEED = BUILDER.comment("The fastest a station falls toward a black hole whose pull reaches it while its Station Anchor holds but cannot pay a whole stop, in blocks a second: while any charge comes in, the hold brakes the rest of the fall (the owner's answer n1129d-bh5-anchor-empty). An Anchor with no charge at all holds nothing. Placeholder.")
+                .defineInRange("anchorShortFallSpeed", 1.0, 0.0, 1_000.0);
         ANCHOR_LOW_RESERVE = BUILDER.comment("The share of its reserve below which a holding Station Anchor warns its owner with a toast, once each time it falls that low; its screen's reserve bar turns amber there too. 0 never warns. Placeholder.")
                 .defineInRange("anchorLowReserve", 0.25, 0.0, 1.0);
         ANCHOR_CHEST_SLOTS = BUILDER.comment("Slots in a Station Anchor's chest before its station has grown (the owner's answer of 2026-11-06: it starts small, 1 to 5). Placeholder.")

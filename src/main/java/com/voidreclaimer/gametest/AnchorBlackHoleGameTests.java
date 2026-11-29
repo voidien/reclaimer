@@ -7,6 +7,7 @@ import com.voidreclaimer.network.NoticePayload;
 import com.voidreclaimer.ship.motion.ShipLayer;
 import com.voidreclaimer.station.AnchorHold;
 import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAnchorMenu;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.ArrayList;
@@ -119,6 +120,101 @@ public final class AnchorBlackHoleGameTests {
                 } finally {
                     deck.remove(space);
                 }
+            });
+        });
+    }
+
+    /**
+     * An Anchor that holds but cannot pay a whole stop (its empty reserve fed one FE more than its upkeep each tick, after the level's tick)
+     * lets its station drift toward a black hole 5 edge radii away no faster than {@code station.anchorShortFallSpeed} for ten seconds, and
+     * holds it still again once it is charged (the owner's answer n1129d-bh5-anchor-empty).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_black_hole")
+    public static void anAnchorThatCannotPayLetsItsStationDriftInSlowlyAndHoldsItAgainWhenCharged(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = hole(helper, space);
+        double cap = Config.ANCHOR_SHORT_FALL_SPEED.get();
+        BlockPos pos = BlockPos.containing(hole.centre().add(new Vec3(1, 0, 1).normalize().scale(5 * hole.edge())));
+        StationAnchorBlockEntity[] feeding = new StationAnchorBlockEntity[1];
+        HeldDecks.Deck[] fed = new HeldDecks.Deck[1];
+        double[] fastest = {0};
+        // Fed ticks, seconds in which its Anchor paid something at the stops, and seconds looked at.
+        int[] ticks = {0, 0, 0};
+        helper.onEachTick(() -> {
+            if (feeding[0] == null || fed[0] == null || fed[0].ship().isRemoved()) {
+                return;
+            }
+            feeding[0].energy().receiveEnergy(feeding[0].stationUpkeep() + 1, false);
+            ticks[0]++;
+            // Read at the stops, not here: this tick's feed always leaves charge, but a physics step may have seen none.
+            if (ticks[0] % 20 == 0) {
+                ticks[2]++;
+                if (AnchorHold.paidForStops(space, fed[0].ship()) > 0) {
+                    ticks[1]++;
+                }
+            }
+            // Its first fed ticks take off the fall it had before.
+            if (ticks[0] > 5) {
+                Vec3 at = fed[0].world(fed[0].top());
+                fastest[0] = Math.max(fastest[0], speed(fed[0]).dot(hole.centre().subtract(at).normalize()));
+            }
+        });
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            Vec3 from = deck.world(deck.top());
+            fed[0] = deck;
+            feeding[0] = anchor;
+            boolean[] once = new boolean[2];
+            // Scheduled from inside a scheduled step, a step can be run twice (the gametest skill, "Writing GameTests"): once is enough.
+            helper.runAfterDelay(200, () -> {
+                if (once[0]) {
+                    return;
+                }
+                once[0] = true;
+                if (deck.ship().isRemoved()) {
+                    // Fallen into the hole within the 10 s: nothing capped its fall.
+                    feeding[0] = null;
+                    helper.fail(String.format(Locale.ROOT, "an Anchor that cannot pay let its station fall into the black hole within 10 s (fastest seen %.3f b/s, cap %.2f)",
+                            fastest[0], cap));
+                    return;
+                }
+                double closer = from.distanceTo(hole.centre()) - deck.world(deck.top()).distanceTo(hole.centre());
+                String drift = String.format(Locale.ROOT, "%.1f r out: %.2f blocks closer in 10 s, falling at most %.3f b/s (cap %.2f), paid for stops in %d of %d seconds",
+                        deck.world(deck.top()).distanceTo(hole.centre()) / hole.edge(), closer, fastest[0], cap, ticks[1], ticks[2]);
+                feeding[0] = null;
+                anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+                Vec3 charged = deck.world(deck.top());
+                helper.runAfterDelay(20, () -> {
+                    if (once[1]) {
+                        return;
+                    }
+                    once[1] = true;
+                    Vec3 settled = deck.world(deck.top());
+                    helper.runAfterDelay(20, () -> {
+                        try {
+                            double moved = deck.world(deck.top()).distanceTo(settled);
+                            double put = deck.world(deck.top()).distanceTo(charged);
+                            String seen = drift + String.format(Locale.ROOT, "; charged, it moved %.4f blocks in its second second, %.4f from where it was charged, at %.4f b/s",
+                                    moved, put, speed(deck).length());
+                            VoidReclaimer.LOGGER.info("ANCHOR black hole short: {}", seen);
+                            helper.assertTrue(ticks[2] >= 9 && ticks[1] == ticks[2], "the fed Anchor paid nothing at the stops in some seconds: " + seen);
+                            helper.assertTrue(closer > 0.5, "its stops were paid in full, so nothing drifted: " + seen);
+                            // The cap is set at the stop; the next step's pull adds up to a tick of it before the speed is read here.
+                            double d = deck.world(deck.top()).distanceTo(hole.centre());
+                            double aTick = hole.strength() / (d * d) / 20.0;
+                            helper.assertTrue(fastest[0] <= cap + 1.5 * aTick + 0.02, "an Anchor that cannot pay let its station fall faster than the cap and a tick's pull ("
+                                    + String.format(Locale.ROOT, "%.3f", aTick) + " b/s): " + seen);
+                            helper.assertTrue(closer / 10.0 <= cap + 0.1, "an Anchor that cannot pay let its station drift in faster than the cap on average: " + seen);
+                            helper.assertTrue(anchor.holds() && moved < 0.05, "charged again, it does not hold its station still: " + seen);
+                            helper.assertTrue(put < 0.25, "charged again, it was put back toward where its Anchor began to run short, not held where it is: " + seen);
+                            helper.succeed();
+                        } finally {
+                            // A station that fell out of its loaded chunks is gone already: removing it again would hide the failure.
+                            if (!deck.ship().isRemoved()) {
+                                deck.remove(space);
+                            }
+                        }
+                    });
+                });
             });
         });
     }
