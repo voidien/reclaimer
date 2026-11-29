@@ -12,15 +12,21 @@
   - 150 seeded starts end as the oracle's: the same fate, LOST within 2 ms of its crossing, and the others within half a block. Each fate is met more than 5 times.
   - Falling from rest 5 r out is lost at the free-fall time, and on before it.
   - An ellipse dipping inside the edge is lost only at its pass.
-  - An exact graze is lost.
+  - An exact graze is lost: the edge is set at the closest pass as worked out, and the start half a second before it, so rounding cannot decide it.
   - An unbound orbit leaves at the reach and goes straight.
   - A circle stays where Kepler puts it.
   - A tail aimed at another reach, or past the top, stops at its surface.
   - An inclined orbit rising past the top stops on its conic, at the oracle's time.
   - Two laps give two spans, a start at the closest pass gives half a span, and a hull's inset widens them.
   
-  RESULTS_LINE
-- **Fault checks (`tools/fault.py`):** FAULTS_LINE
+  `OrbitPathWalkTest` 9 of 9, `OrbitPathTest` 6 of 6, `ExtensionPointsListedTest` 5 of 5. The fuzz first met no LEFT fate (its starts were too slow to leave); its speeds now reach 2.2 times a circle's and its times 30 s.
+- **Fault checks (`tools/fault.py`):** 6 of 6 caught, each by a readable failure:
+  - `advance` asked past the exit (the fuzz's end, and "it left at the reach");
+  - a graze not counted as a crossing (caught once the graze test was made exact);
+  - other reaches ignored on the tail;
+  - the tail at the start's speed, not the exit's;
+  - the hull's inset ignored;
+  - a lap skipped between spans.
 
 ## Decisions pending (for the owner)
 - None for this piece: a CLIPPED path stops at the limit, as the recommended default of `n1129k-wake-clipped`; the wake reads its other answers.
