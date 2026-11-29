@@ -205,7 +205,7 @@ public final class CCBlackHoleGameTests {
                         "something standing still does not fall straight in: " + orbit);
                 helper.assertTrue(near(orbit, "period", OrbitMath.lapSeconds(gm, distance / 2), 1e-6)
                         && near(orbit, "circularSpeed", OrbitMath.circularSpeed(gm, distance), 1e-9)
-                        && near(orbit, "escapeSpeed", OrbitMath.circularSpeed(gm, distance) * Math.sqrt(2), 1e-9),
+                        && near(orbit, "escapeSpeed", OrbitMath.escapeSpeed(gm, distance, hole.reach()), 1e-9),
                         "the pull's own numbers read " + orbit);
                 helper.succeed();
             } finally {
