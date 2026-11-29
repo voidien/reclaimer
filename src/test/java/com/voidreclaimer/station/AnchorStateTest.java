@@ -68,6 +68,20 @@ class AnchorStateTest {
     }
 
     @Test
+    void theTimeLeftCountsWhatHoldingHasCostBeyondTheUpkeep() {
+        // A black hole's pull costing 990 FE a tick on top of an upkeep of 10: 100,000 FE lasts 5 seconds, not the upkeep's 500.
+        assertEquals(5, AnchorRules.secondsLeft(100_000, 10, 990.0));
+        assertEquals(500, AnchorRules.secondsLeft(100_000, 10, 0.0));
+        // Stops alone drain a reserve whose upkeep is nothing; a fraction of a unit a tick counts.
+        assertEquals(1000, AnchorRules.secondsLeft(10_000, 0, 0.5));
+        assertEquals(-1, AnchorRules.secondsLeft(100_000, 0, 0.0));
+        // A cost that came out below nothing is no gain.
+        assertEquals(500, AnchorRules.secondsLeft(100_000, 10, -50.0));
+        assertEquals(0, AnchorRules.secondsLeft(-5, 10, 990.0));
+        assertEquals(Integer.MAX_VALUE, AnchorRules.secondsLeft(Integer.MAX_VALUE, 0, 1.0e-9));
+    }
+
+    @Test
     void aMenusNumberSurvivesItsTwoSixteenBitHalves() {
         for (int value : new int[] {0, 1, 32_767, 32_768, 65_535, 65_536, 100_000, 1_000_000, Integer.MAX_VALUE}) {
             assertEquals(value, StationAnchorMenu.join(StationAnchorMenu.low(value), StationAnchorMenu.high(value)), "value " + value);

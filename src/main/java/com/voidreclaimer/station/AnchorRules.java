@@ -82,7 +82,20 @@ public final class AnchorRules {
 
     /** Whole seconds a reserve lasts at {@code perTick}; -1 when nothing drains it. */
     public static int secondsLeft(int stored, int perTick) {
-        return perTick <= 0 ? -1 : Math.max(0, stored) / perTick / 20;
+        return secondsLeft(stored, perTick, 0.0);
+    }
+
+    /**
+     * Whole seconds a reserve lasts at its {@code upkeep} a tick and what holding its station has cost a tick of late ({@code stopsPerTick},
+     * the stops paid over the last second: a black hole's pull, a steady push); -1 when nothing drains it. Near a black hole the stops
+     * can be most of it, and the upkeep alone promised hours where there were seconds (black holes Phase 5).
+     */
+    public static int secondsLeft(int stored, int upkeep, double stopsPerTick) {
+        double drain = Math.max(0, upkeep) + Math.max(0.0, stopsPerTick);
+        if (!(drain > 0.0)) {
+            return -1;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, Math.floor(Math.max(0, stored) / drain / 20.0));
     }
 
     /**

@@ -268,7 +268,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             if (ranOut && !toldEmpty) {
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"), true);
             } else if (low && !toldLow) {
-                int left = Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()));
+                int left = Math.max(0, secondsLeft());
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
                         Component.translatable("toast.void_reclaimer.station_anchor." + AnchorRules.timeUnit(left), AnchorRules.inUnit(left))), false);
             }
@@ -308,6 +308,26 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** Forge Energy holding its station costs each tick, for the station as it is now: one upkeep, however many Anchors hold it. */
     public int stationUpkeep() {
         return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
+    }
+
+    /**
+     * What holding its station has cost a tick beyond the upkeep over the last second, in Forge Energy: the stops its Anchors paid for
+     * ({@link AnchorHold#paidForStops}), a black hole's pull or a steady push; 0 when it holds no station.
+     */
+    public double holdCostPerTick() {
+        var ship = station();
+        if (ship == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return 0.0;
+        }
+        return AnchorHold.paidForStops(server, ship) / 20.0;
+    }
+
+    /**
+     * Whole seconds its reserve lasts at its upkeep and what holding has cost of late ({@link AnchorRules#secondsLeft(int, int, double)}),
+     * as its low-reserve warning says it; -1 when nothing drains it.
+     */
+    public int secondsLeft() {
+        return AnchorRules.secondsLeft(stored, energyPerTick(), holdCostPerTick());
     }
 
     /**
