@@ -731,6 +731,7 @@
   "goggles.void_reclaimer.station.not_its_station": "Not its station: %s blocks",
   "goggles.void_reclaimer.station.preview": "%s + %s: preview",
   "goggles.void_reclaimer.station.replicator": "Replicator %s× within %s blocks",
+  "goggles.void_reclaimer.station_anchor.hold_cost": "Holding against a pull: %1$s FE/t more",
   "goggles.void_reclaimer.station_anchor.state.0": "Reserve %1$s%%",
   "goggles.void_reclaimer.station_anchor.state.1": "Holding, reserve %1$s%%",
   "goggles.void_reclaimer.station_anchor.state.2": "Hold off, reserve %1$s%%",

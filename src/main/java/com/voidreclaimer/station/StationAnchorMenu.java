@@ -77,7 +77,7 @@ public class StationAnchorMenu extends PagedChestMenu {
             case MAX_HIGH -> high(anchor.maxBlocks());
             case SWITCH -> anchor.holdSwitch() ? 1 : 0;
             case LOW_SHARE -> thousandths(Config.ANCHOR_LOW_RESERVE.get());
-            case HOLD_COST -> (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.ceil(anchor.holdCostPerTick())));
+            case HOLD_COST -> anchor.holdCostShown();
             default -> 0;
         };
     }
