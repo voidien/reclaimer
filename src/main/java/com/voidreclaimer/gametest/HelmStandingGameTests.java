@@ -2,10 +2,12 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.OrbitReadout;
 import com.voidreclaimer.space.OrbitRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -19,6 +21,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -32,7 +35,9 @@ public final class HelmStandingGameTests {
 
     /**
      * A station its charged Anchor holds 8 edge radii out from the black hole nearest spawn: its Helm's goggles say it is held, how many
-     * blocks out it is and in which band, on the server, and the update tag a client reads them from carries the same.
+     * blocks out it is and in which band, on the server, and the update tag a client reads them from carries the same. A pilot seated at
+     * it is sent the same standing in the Helm's readout, with the farthest pass where it is and the inner band's side
+     * (bh5-orbit-readout-sync).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "helm_standing")
     public static void aHeldStationsHelmSaysItIsHeldAndHowFarOut(GameTestHelper helper) {
@@ -63,6 +68,13 @@ public final class HelmStandingGameTests {
                 StationAssembly.mark(deck.ship(), anchor);
                 anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
                 HelmBlockEntity seated = helm;
+                Vec3 chair = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+                ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, chair.x, chair.y + 1, chair.z);
+                if (!helm.seat(pilot)) {
+                    deck.remove(space);
+                    helper.fail("the pilot could not sit at the Helm at " + helm.getBlockPos() + " (player at " + pilot.position() + ")");
+                    return;
+                }
                 boolean[] once = new boolean[1];
                 // Past orbitEnterSeconds of looks: the station has been judged, and held, for a while.
                 helper.runAfterDelay(70, () -> {
@@ -89,6 +101,14 @@ public final class HelmStandingGameTests {
                         helper.assertTrue(said, "the Helm of a held station does not say it is held, how far out and in which band: " + seen);
                         helper.assertTrue(told.getString("standing").equals("held") && Math.abs(told.getInt("hole_distance") - out) <= 1.0
                                 && told.getString("band").equals(band), "the update tag does not carry the standing a client shows: " + seen);
+                        OrbitReadout orbit = seated.readout().orbit();
+                        String flown = orbit == null ? "no orbit readout" : String.format(Locale.ROOT, "%s, closest %.2f r, farthest %.2f r, lap %.1f s,"
+                                + " inner band %.2f r, bound %s", orbit.standing(), orbit.periapsis(), orbit.apoapsis(), orbit.lap(), orbit.innerBand(), orbit.bound());
+                        VoidReclaimer.LOGGER.info("HELM readout orbit: {} ({})", flown, seen);
+                        // Held still, it would fall straight in were it let go: its farthest pass is where it is.
+                        helper.assertTrue(orbit != null && orbit.standing() == VesselStanding.Standing.HELD && Math.abs(orbit.apoapsis() - out / hole.edge()) <= 0.2
+                                && Math.abs(orbit.innerBand() - hole.innerBand() / hole.edge()) < 1e-3,
+                                "the seated pilot is not sent the held station's standing and passes: " + flown + " (" + seen + ")");
                         helper.succeed();
                     } finally {
                         deck.remove(space);

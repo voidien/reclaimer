@@ -9,6 +9,7 @@ import com.voidreclaimer.api.event.ShipLeftOrbitEvent;
 import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitReadout;
 import com.voidreclaimer.space.OrbitRules;
 import com.voidreclaimer.space.OrbitWatch;
 import com.voidreclaimer.station.AnchorHold;
@@ -93,6 +94,17 @@ public final class BlackHoleOrbits {
         Map<UUID, Watched> watched = WATCHED.get(level);
         Watched one = watched == null ? null : watched.get(ship);
         return one == null ? Optional.empty() : Optional.ofNullable(one.last);
+    }
+
+    /**
+     * What a seated pilot is told of {@code ship}'s standing in {@code level} ({@link OrbitReadout}): the standing as last judged, with the
+     * closest and farthest pass and the lap from the same look; null while {@link #standing} is empty.
+     */
+    @Nullable
+    public static OrbitReadout readout(ServerLevel level, UUID ship) {
+        Map<UUID, Watched> watched = WATCHED.get(level);
+        Watched one = watched == null ? null : watched.get(ship);
+        return one == null || one.last == null ? null : OrbitReadout.of(one.last.standing(), one.hole.edge(), one.hole.innerBand(), one.orbit);
     }
 
     /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
