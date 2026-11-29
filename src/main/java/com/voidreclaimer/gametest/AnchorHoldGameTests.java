@@ -185,6 +185,37 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * {@code debug anchor} reads the place a held station is put back to (n1128t-debug-anchor-place): at rest it is at its place with no
+     * step back; a tick after a hit it is off it, by more than the hit's first tick moved it a little, with a step back toward it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "anchor_put_back_readout")
+    public static void debugAnchorReadsTheKeptPlaceAndTheStepBack(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_900, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                List<String> still = anchor.debugLines();
+                push(deck, 4.0, 0.5);
+                helper.runAfterDelay(1, () -> {
+                    List<String> hit = anchor.debugLines();
+                    deck.remove(space);
+                    helper.assertTrue(offIt(still) >= 0.0 && still.contains("  at its place: no step back"), "at rest, debug anchor says " + still);
+                    double off = offIt(hit);
+                    helper.assertTrue(off > 0.05 && off < 8.0, "a tick after the hit, debug anchor says it is off its place by " + off + ": " + hit);
+                    helper.assertTrue(hit.stream().anyMatch(line -> line.startsWith("  the step back: ")), "a tick after the hit, debug anchor gives no step back: " + hit);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** How far off its kept place {@code debug anchor}'s lines say the station is, in blocks, or -1 if they give no kept place. */
+    private static double offIt(List<String> lines) {
+        java.util.regex.Pattern off = java.util.regex.Pattern.compile("^Kept place: its centre of mass at .*; off it ([0-9.]+) blocks and ");
+        return lines.stream().map(off::matcher).filter(java.util.regex.Matcher::find).mapToDouble(m -> Double.parseDouble(m.group(1))).findFirst().orElse(-1.0);
+    }
+
+    /**
      * A held station moved on purpose, far off its place in one go (a jump, a teleport), is held where it is now, not dragged back (the
      * reviewer of {@code anchor-put-back}, 2026-11-29: a jumped station was sent back toward where it jumped from).
      */

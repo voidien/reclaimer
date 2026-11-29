@@ -44,6 +44,7 @@ public final class HeldBigLetGoGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aParkedFrigateLetGoIsLiftedClearByItsOwnBoxes(GameTestHelper helper) {
         letGo(helper, new BlockPos(616_000, 230, 3_400), BuiltinBodies.SHIP, 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, new Vec3(-6.0, 1.0, -6.0), (facts, numbers) -> {
+            helper.assertTrue(Math.abs(numbers[0]) <= 0.01, "the parked body did not rest on its lowest box: " + facts);
             helper.assertTrue(numbers[2] >= 0.09 && numbers[2] <= 0.12 && numbers[3] <= 0.12, "it was not let go a real gap clear of the deck by its own boxes: " + facts);
         });
     }
@@ -56,6 +57,7 @@ public final class HeldBigLetGoGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aParkedTitanLetGoHasItsUprightBoxClearOfTheDeck(GameTestHelper helper) {
         letGo(helper, new BlockPos(617_000, 230, 3_800), BuiltinBodies.TITAN, 30, 14, new BlockPos(7, 0, -2), 56, new Vec3(0.0, 1.0, 0.0), (facts, numbers) -> {
+            helper.assertTrue(Math.abs(numbers[0]) <= 0.01, "the parked body did not rest on its lowest box: " + facts);
             helper.assertTrue(numbers[4] < -0.05, "the Titan's upright box was not in the deck while parked, so this proves nothing: " + facts);
             helper.assertTrue(numbers[5] >= -1.0E-3 && numbers[2] >= 0.09, "it was let go with a box in the deck: " + facts);
         });
@@ -68,10 +70,16 @@ public final class HeldBigLetGoGameTests {
      */
     private static void letGo(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> size,
                               int half, int clear, BlockPos generator, int field, Vec3 spot, java.util.function.BiConsumer<String, double[]> check) {
+        letGo(helper, pos, size, 20.0, half, clear, generator, field, spot, check);
+    }
+
+    /** The same on a deck turned {@code degrees} about the world's x (the let-go sweep, {@code HeldLetGoSweepGameTests}). */
+    static void letGo(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> size, double degrees,
+                      int half, int clear, BlockPos generator, int field, Vec3 spot, java.util.function.BiConsumer<String, double[]> check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         Config.HOLD_BODIES.set(true);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, half, clear, new Quaterniond().rotateX(Math.toRadians(20)),
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, half, clear, new Quaterniond().rotateX(Math.toRadians(degrees)),
                     (level, top) -> HeldDecks.generatorOn(level, top, generator, field));
             helper.runAfterDelay(5, () -> {
                 Vec3 at = deck.world(deck.local(spot.x, spot.y, spot.z));
@@ -108,7 +116,6 @@ public final class HeldBigLetGoGameTests {
                         String facts = String.format(Locale.ROOT, "%s: its own boxes %.4f off the deck held, %.4f let go; its upright box %.4f held, "
                                 + "%.4f let go; lifted %.4f; %d boxes", size.location().getPath(), held, let, heldUpright, letUpright, lifted, free.size());
                         VoidReclaimer.LOGGER.info("HOLD big let go: {}", facts);
-                        helper.assertTrue(Math.abs(held) <= 0.01, "the parked body did not rest on its lowest box: " + facts);
                         helper.assertTrue(free.size() > 1, "the body has one box, so this proves nothing: " + facts);
                         check.accept(facts, new double[] {held, free.size(), let, lifted, heldUpright, letUpright});
                         helper.succeed();
