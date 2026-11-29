@@ -316,12 +316,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * wears them), and {@code hullLimit} what they hold before they wear (config {@code blockWear.gLimit}, 0 while G-force wear is off):
      * the pilot's hull row warns from 70% of it (n1118c-hud-ship-g). {@code matched} is the name of the vessel the Helm matches speed
      * with ("" for one with none), null while it matches none; {@code parked} whether its parking hold is on (L88: the pilot's speed row
-     * and leave row say so).
+     * and leave row say so). {@code orbit} is the vessel's standing round the black hole whose pull reaches it, with its closest and
+     * farthest pass and lap ({@link com.voidreclaimer.space.OrbitReadout}, from the server's once-a-second look), null while it has none
+     * (beyond every pull, and for a second or two after it loads or comes in reach; bh5-orbit-readout-sync).
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
                           String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration, double hullLoad, double hullLimit,
-                          @Nullable String matched, boolean parked) {
+                          @Nullable String matched, boolean parked, @Nullable com.voidreclaimer.space.OrbitReadout orbit) {
         public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
                 null, 0.0, 0.0, 0.0, 0.0);
 
@@ -331,6 +333,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                        double speedCap, double acceleration, double hullLoad, double hullLimit) {
             this(onShip, thrusters, move, turn, fuel, fuelCapacity, energy, energyCapacity, velocity, spin, attitude, vessel, docked, dockedTo, approach,
                     speedCap, acceleration, hullLoad, hullLimit, null, false);
+        }
+
+        /** A readout with no standing round a black hole. */
+        public Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity, int energy, int energyCapacity,
+                       double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked, String dockedTo, @Nullable DockingApproach approach,
+                       double speedCap, double acceleration, double hullLoad, double hullLimit, @Nullable String matched, boolean parked) {
+            this(onShip, thrusters, move, turn, fuel, fuelCapacity, energy, energyCapacity, velocity, spin, attitude, vessel, docked, dockedTo, approach,
+                    speedCap, acceleration, hullLoad, hullLimit, matched, parked, null);
         }
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
@@ -371,6 +381,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 ByteBufCodecs.STRING_UTF8.encode(buf, r.matched);
             }
             buf.writeBoolean(r.parked);
+            buf.writeBoolean(r.orbit != null);
+            if (r.orbit != null) {
+                com.voidreclaimer.space.OrbitReadout.STREAM_CODEC.encode(buf, r.orbit);
+            }
         }
 
         private static Readout read(ByteBuf buf) {
@@ -378,7 +392,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
                     buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readBoolean() ? ByteBufCodecs.STRING_UTF8.decode(buf) : null, buf.readBoolean());
+                    buf.readBoolean() ? ByteBufCodecs.STRING_UTF8.decode(buf) : null, buf.readBoolean(),
+                    buf.readBoolean() ? com.voidreclaimer.space.OrbitReadout.STREAM_CODEC.decode(buf) : null);
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -1369,7 +1384,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
                 docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get(), acceleration(ThrustAllocator.strongestPush(model, frame),
                 ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()), hullLoad(server, ship), hullLimit(), matchedName(server),
-                parked);
+                parked, com.voidreclaimer.blackhole.BlackHoleOrbits.readout(server, ship.getUniqueId()));
     }
 
     /**
