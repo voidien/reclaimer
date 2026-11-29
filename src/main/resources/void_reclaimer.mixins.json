@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "FallingBlockMixin",
+    "TeleportCommandLockMixin",
     "PointedDripstoneMixin",
     "HorseFallMixin",
     "EarthWeatherMixin",
@@ -56,6 +57,7 @@
     "PropulsionMultiblockDeadManMixin"
   ],
   "client": [
+    "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
     "DeathScreenAccessor",
@@ -67,7 +69,8 @@
     "RenderClassesFirstMixin",
     "SchematicClickMixin",
     "SchematicLoadMixin",
-    "ScreenRebuildInvoker"
+    "ScreenRebuildInvoker",
+    "WorldCreationWarningMixin"
   ],
   "injectors": {
     "defaultRequire": 1

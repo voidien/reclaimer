@@ -508,7 +508,7 @@ public final class HeldWorldGameTests {
     /**
      * Vanilla's in-a-block screen (the block's texture over the whole view) looks for its block at a player's world-upright eyes. A Mech
      * standing face down on a ceiling of world blocks, held in the world's frame, has those in the ceiling while its own eyes, along its
-     * frame's up, are in the room below, so the screen goes ({@link Holds#hidesBlockScreen}, which the client's {@code HeldCamera} asks). It
+     * frame's up, are in the room below, so the screen goes ({@link Holds#hidesBlockScreen}; the client draws by {@link Holds#eyeBlock}). It
      * stands for a body whose eyes in its frame are in a block, and for one not held. Seen in the test client on 2026-11-19: the ceiling's
      * iron covered the whole view of a Mech walking a ceiling under a pushing floor field.
      */
@@ -551,6 +551,54 @@ public final class HeldWorldGameTests {
                 helper.assertTrue(hidden, "the ceiling's screen covers a body that looks into the room: " + facts);
                 helper.assertTrue(!hiddenIn && eyesIn != null && eyesIn.y > pos.getY() + 3.0, "a body whose eyes are in the stone lost its screen: " + facts);
                 helper.assertTrue(!hiddenLetGo, "a body let go lost vanilla's screen: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The other half of the ceiling's screen: a Mech held face down on a ceiling one block thick, its world-upright eyes in the air above
+     * it and its eyes in its frame in a stone hung in the room below, sees that stone's screen ({@link Holds#eyeBlock}, which the client's
+     * {@code ScreenEffectRendererMixin} draws by), where vanilla, looking at the world-upright eyes, found nothing (known issue,
+     * held-ceiling-screen, 2026-11-19). Let go, it is vanilla's again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_ceiling")
+    public static void aPlayerWhoseEyesInItsFrameAreInABlockSeesThatBlock(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_800, 230, 3_400);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                boolean ceiling = at.getY() == pos.getY() + 3 && Math.abs(at.getX() - pos.getX()) <= 2 && Math.abs(at.getZ() - pos.getZ()) <= 2;
+                space.setBlock(at, (ceiling ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                Hold hold = Holds.holdInWorld(player, Direction.DOWN, PULL, HoldRule.axis(Direction.DOWN));
+                hold.feet = new Vec3(pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5);
+                player.setPos(hold.feet.x, hold.feet.y, hold.feet.z);
+                Vec3 eyes = Holds.eyes(player);
+                BlockPos hung = BlockPos.containing(eyes);
+                space.setBlock(hung, Blocks.STONE.defaultBlockState(), 3);
+                BlockPos upright = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
+                boolean uprightClear = !space.getBlockState(upright).isViewBlocking(space, upright);
+                java.util.Optional<BlockPos> seen = Holds.eyeBlock(player);
+                boolean hidden = Holds.hidesBlockScreen(player);
+                Holds.release(player);
+                java.util.Optional<BlockPos> seenLetGo = Holds.eyeBlock(player);
+                String facts = String.format(Locale.ROOT, "eyes in the frame %s, the stone at %s; world-upright eyes at %s, clear %s; seen %s, hidden %s; "
+                        + "let go, seen %s", eyes, hung, upright, uprightClear, seen, hidden, seenLetGo);
+                VoidReclaimer.LOGGER.info("HOLD eyes in a block: {}", facts);
+                TestPlayers.remove(player);
+                space.setBlock(hung, Blocks.AIR.defaultBlockState(), 3);
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 3, -2), pos.offset(2, 3, 2))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.assertTrue(eyes != null && eyes.y < pos.getY() + 3.0 && uprightClear, "the case is not the one meant: " + facts);
+                helper.assertTrue(seen != null && seen.isPresent() && seen.get().equals(hung), "a body whose eyes in its frame are in the stone does not see it: "
+                        + facts);
+                helper.assertTrue(!hidden, "a body whose eyes in its frame are in the stone has its screen hidden: " + facts);
+                helper.assertTrue(seenLetGo == null, "a body let go is not left to vanilla: " + facts);
                 helper.succeed();
             });
         });
@@ -623,5 +671,52 @@ public final class HeldWorldGameTests {
         }
         player.doTick();
         helper.runAfterDelay(1, () -> tickThen(helper, player, ticks - 1, then));
+    }
+
+    /**
+     * A ship that moves into a pig held in the world's frame, standing on a wall of world blocks, pushes it aside along its way, as it
+     * pushes a body that isn't held, and does not pass through it (the owner's answer of 2026-11-28, {@code n1128o-ship-meets-walker}: the
+     * ship's blocks are not the world's, so it went through and left the pig standing inside its hull).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_ship")
+    public static void aShipThatMovesIntoABodyHeldInTheWorldPushesItAside(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_300, 230, 3_300);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            wall(space, pos);
+            HeldDecks.Deck ship = HeldDecks.build(space, pos.offset(0, 0, -24), 0, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                // One block, clear of the wall's face by a fifth, two blocks short of the pig along the wall and across its height.
+                Vec3 middle = ship.world(ship.local(0.0, -0.5, 0.0));
+                Vec3 to = new Vec3(pos.getX() + 1.7, pos.getY() + 0.5, pos.getZ() - 1.5);
+                var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship.ship());
+                org.joml.Vector3d at = new org.joml.Vector3d(ship.ship().logicalPose().position()).add(to.x - middle.x, to.y - middle.y, to.z - middle.z);
+                handle.teleport(at, new org.joml.Quaterniond());
+                Entity pig = pigOffTheWall(space, pos, 0.0);
+                Vec3 start = pig.position();
+                helper.runAfterDelay(5, () -> {
+                    HeldDecks.setMoving(ship, 0.0, new Vec3(0.0, 0.0, 2.0));
+                    helper.runAfterDelay(25, () -> {
+                        Hold hold = Holds.of(pig);
+                        Vec3 block = ship.world(ship.local(0.0, -0.5, 0.0));
+                        AABB hull = new AABB(block, block).inflate(0.5);
+                        AABB box = pig.getBoundingBox();
+                        double in = box.intersects(hull) ? Math.min(Math.min(box.maxX, hull.maxX) - Math.max(box.minX, hull.minX),
+                                Math.min(box.maxZ, hull.maxZ) - Math.max(box.minZ, hull.minZ)) : 0.0;
+                        String facts = String.format(Locale.ROOT, "held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it", hold != null,
+                                pig.position(), start, box, hull, in);
+                        Holds.release(pig);
+                        pig.discard();
+                        ship.remove(space);
+                        unbuild(space, pos);
+                        helper.assertTrue(hold != null && Holds.isWorld(hold.ship), "the pig is not held in the world's frame: " + facts);
+                        helper.assertTrue(block.z - to.z > 2.0, "the ship did not move along the wall: " + facts);
+                        helper.assertTrue(in < 0.3, "the ship went into the pig: " + facts);
+                        helper.assertTrue(pig.position().z - start.z > 0.5, "the ship did not push the pig aside: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
     }
 }

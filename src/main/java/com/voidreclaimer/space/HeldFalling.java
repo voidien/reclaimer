@@ -1,7 +1,13 @@
 package com.voidreclaimer.space;
 
 import com.voidreclaimer.VoidReclaimer;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -51,6 +59,8 @@ public final class HeldFalling {
 
     private static final class Held {
         final Set<Long> blocks = new LinkedHashSet<>();
+        /** Blocks let loose and put back that fall by no {@link FallingBlock} tick (scaffolding, a Potato Cannon's block), with the block. */
+        final Map<Long, Block> loose = new LinkedHashMap<>();
         boolean sweep;
     }
 
@@ -72,23 +82,40 @@ public final class HeldFalling {
         }
     }
 
+    /**
+     * {@link #onEntityJoinLevel} put {@code block} back at {@code pos} and cleared its tick: noted, so a field that lights over it later
+     * gives the tick back and the block decides again whether it falls (scaffolding with nothing under it does), as a held sand does.
+     */
+    static void holdLoose(ServerLevel level, BlockPos pos, Block block) {
+        Held held = LEVELS.computeIfAbsent(level, key -> new Held());
+        long key = pos.asLong();
+        held.loose.remove(key);
+        held.loose.put(key, block);
+        if (held.loose.size() > MOST) {
+            Iterator<Long> eldest = held.loose.keySet().iterator();
+            eldest.next();
+            eldest.remove();
+        }
+    }
+
     /** A generator in {@code level} changed: go through what is held on the level's next tick. */
     static void fieldsChanged(Level level) {
         Held held = level instanceof ServerLevel ? LEVELS.get(level) : null;
-        if (held != null && !held.blocks.isEmpty()) {
+        if (held != null && (!held.blocks.isEmpty() || !held.loose.isEmpty())) {
             held.sweep = true;
         }
     }
 
-    /** Whether the block at {@code pos} is one held and noted here. */
+    /** Whether the block at {@code pos} is one held and noted here: a falling block whose tick was cancelled, or one let loose and put back. */
     public static boolean holds(Level level, BlockPos pos) {
         Held held = LEVELS.get(level);
-        return held != null && held.blocks.contains(pos.asLong());
+        return held != null && (held.blocks.contains(pos.asLong()) || held.loose.containsKey(pos.asLong()));
     }
 
     /**
      * Goes through the held blocks of {@code level} now: one that is no longer a falling block or a roofless stalactite, or has fallen, is forgotten; one whose spot
-     * is not zero-G any more gets its tick back and is forgotten; the rest stay held. A block in a chunk that is not loaded waits.
+     * is not zero-G any more gets its tick back and is forgotten; the rest stay held. A block let loose and put back is forgotten once
+     * another block is in its place, and gets its tick back as a falling block does. A block in a chunk that is not loaded waits.
      *
      * @return how many blocks were given their tick back
      */
@@ -111,6 +138,21 @@ public final class HeldFalling {
             } else if (!ZeroGravity.isZeroG(level, pos)) {
                 level.scheduleTick(pos, state.getBlock(), DELAY);
                 each.remove();
+                ticked++;
+            }
+        }
+        Iterator<Map.Entry<Long, Block>> loose = held.loose.entrySet().iterator();
+        while (loose.hasNext()) {
+            Map.Entry<Long, Block> entry = loose.next();
+            BlockPos pos = BlockPos.of(entry.getKey());
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            if (!level.getBlockState(pos).is(entry.getValue())) {
+                loose.remove();
+            } else if (!ZeroGravity.isZeroG(level, pos)) {
+                level.scheduleTick(pos, entry.getValue(), DELAY);
+                loose.remove();
                 ticked++;
             }
         }
@@ -143,15 +185,15 @@ public final class HeldFalling {
      * A falling block let loose some other way than by a {@link FallingBlock}'s own tick (scaffolding with nothing to stand on, a block from
      * Create's Potato Cannon, a mod's own falling block) would drift off in zero-G as an entity and drop as an item after 30 seconds: it is
      * put back where it starts, as the block it carries, as {@code FallingBlockMixin} holds a falling block (2026-11-28). A block that
-     * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it waits for the next change
-     * beside it. One read from disk is left as it was.
+     * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it is noted ({@link #holdLoose}):
+     * a field that lights over it gives the tick back. One read from disk is left as it was.
      */
     @SubscribeEvent
     static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (event.loadedFromDisk() || !(event.getEntity() instanceof FallingBlockEntity falling) || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos pos = falling.blockPosition();
+        BlockPos pos = spot(level, falling);
         BlockState state = falling.getBlockState();
         if (state.isAir() || !ZeroGravity.isZeroG(level, pos) || !level.getBlockState(pos).canBeReplaced()) {
             return;
@@ -173,7 +215,39 @@ public final class HeldFalling {
         }
         if (!(state.getBlock() instanceof FallingBlock)) {
             level.getBlockTicks().clearArea(new BoundingBox(pos));
+            holdLoose(level, pos, state.getBlock());
         }
+    }
+
+    /**
+     * Where a falling block entity let loose starts, as a block: its own block, or, for one let loose aboard a ship, the place in that
+     * ship's plot it came from. Sable moves every new entity whose type isn't tagged {@code sable:retain_in_sub_level} out of a ship's
+     * plot into the world, a falling block's too, at the head of {@code ServerLevel.addFreshEntity} and so before this event: it places
+     * the entity's middle by the ship's pose and keeps its feet that far below it ({@code EntitySubLevelUtil.kickEntity}, read as names
+     * with javap, 2026-11-28). Undone here, so a block let loose on a ship goes back on the ship, not into the world where its hull is.
+     * Any spot that is free within a block of a ship's own block bounds counts, so a falling block let loose in the world inside a hull's
+     * box is put aboard too. The block more is the block itself: it has left its place by the time Sable moves it, and with it the bounds
+     * may have shrunk off its cell (a block on a deck one block deep).
+     */
+    static BlockPos spot(ServerLevel level, FallingBlockEntity falling) {
+        Vec3 at = falling.position();
+        Vec3 middle = new Vec3(0.0, falling.getBbHeight() / 2.0, 0.0);
+        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(at, at).inflate(1.0E-3)))) {
+            if (!(access instanceof SubLevel ship) || ship.getPlot() == null) {
+                continue;
+            }
+            Vec3 local = access.logicalPose().transformPositionInverse(at.add(middle)).subtract(middle);
+            // Its feet are on its block's floor; a quarter up keeps a hair of rounding from naming the block under it.
+            BlockPos aboard = BlockPos.containing(local.x, local.y + 0.25, local.z);
+            BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
+            if (blocks != null && blocks.minX() <= blocks.maxX() && aboard.getX() >= blocks.minX() - 1 && aboard.getX() <= blocks.maxX() + 1
+                    && aboard.getY() >= blocks.minY() - 1 && aboard.getY() <= blocks.maxY() + 1
+                    && aboard.getZ() >= blocks.minZ() - 1 && aboard.getZ() <= blocks.maxZ() + 1
+                    && level.getBlockState(aboard).canBeReplaced()) {
+                return aboard;
+            }
+        }
+        return falling.blockPosition();
     }
 
     @SubscribeEvent
