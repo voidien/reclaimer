@@ -26,8 +26,8 @@ class ConfigStaleTest {
     /**
      * Every numeric, yes-or-no and named-choice option's default is in {@code config_defaults.txt}, and one that changed has its old value on
      * {@link ConfigStale#changed}, {@link ConfigStale#changedFlags} or {@link ConfigStale#changedEnums}: a default changed with no entry would leave an old config file on
-     * it with no warning (the idea t1123b-config-stale-pair; twelve defaults had changed that way before it, config-stale-fill). A
-     * string or list option is not held. The snapshot is a file to keep current: when a default changes this fails until the line reads the
+     * it with no warning (the idea t1123b-config-stale-pair; twelve defaults had changed that way before it, config-stale-fill). The
+     * common config has no string or list option, and {@link #everyOptionIsOfAKindTheSnapshotHolds} keeps it so. The snapshot is a file to keep current: when a default changes this fails until the line reads the
      * new value, and the message names the entry to add.
      */
     @Test
@@ -114,6 +114,33 @@ class ConfigStaleTest {
         for (ConfigStale.ChangedEnum changed : ConfigStale.changedEnums()) {
             String path = String.join(".", changed.option().getPath());
             assertTrue(snapshot.containsKey(path), path + " is on ConfigStale.changedEnums and not in config_defaults.txt");
+        }
+    }
+
+    /**
+     * Every option of the common config is a number, a yes-or-no or a named choice, the kinds {@code config_defaults.txt} and
+     * {@link ConfigStale} hold (known issue L219, closed by this test): a string or list option would be in neither, so an old file keeping
+     * its old default would get no warning. The first such option fails here until a kind for it is added to both.
+     */
+    @Test
+    void everyOptionIsOfAKindTheSnapshotHolds() {
+        List<String> unheld = new ArrayList<>();
+        unheld(Config.SPEC.getSpec(), new ArrayList<>(), unheld);
+        assertEquals(List.of(), unheld, "options whose default config_defaults.txt and ConfigStale cannot hold (a string or a list): give"
+                + " ConfigStale a Changed kind for it, with its list, its warning at load and its line in config_defaults.txt, first");
+    }
+
+    /** The path and default type of every option whose default is not a number, a yes-or-no or a named choice. */
+    private static void unheld(UnmodifiableConfig level, List<String> path, List<String> into) {
+        for (Map.Entry<String, Object> entry : level.valueMap().entrySet()) {
+            List<String> at = new ArrayList<>(path);
+            at.add(entry.getKey());
+            if (entry.getValue() instanceof UnmodifiableConfig section) {
+                unheld(section, at, into);
+            } else if (entry.getValue() instanceof ModConfigSpec.ValueSpec value
+                    && !(value.getDefault() instanceof Number || value.getDefault() instanceof Boolean || value.getDefault() instanceof Enum<?>)) {
+                into.add(String.join(".", at) + " (" + (value.getDefault() == null ? "no default" : value.getDefault().getClass().getSimpleName()) + ")");
+            }
         }
     }
 
