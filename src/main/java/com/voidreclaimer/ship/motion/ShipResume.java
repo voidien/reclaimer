@@ -123,7 +123,9 @@ public final class ShipResume {
         Vector3d linear = handle.getLinearVelocity(new Vector3d());
         Vector3d angular = handle.getAngularVelocity(new Vector3d());
         Vector3d at = ship.logicalPose().position();
-        ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z);
+        // Stamped with the game tick, for the catch-up (n1129d-bh5-catch-up); nothing reads the stamp for play yet.
+        ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z,
+                level.getGameTime());
         if (ShipSpeeds.finite(speeds)) {
             // A station's row is pinned: never evicted for room, however long it is away (n1129d-bh5-pin-speeds).
             of(level).seen(ship.getUniqueId(), speeds, com.voidreclaimer.station.StationAssembly.isStation(ship));
