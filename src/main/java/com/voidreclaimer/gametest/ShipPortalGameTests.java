@@ -377,6 +377,10 @@ public final class ShipPortalGameTests {
         String still = sent.get();
         RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
         String passing = sent.get();
+        // debug portal why, read now: the held one's reasons, the one a field holds far off, and one aboard nothing.
+        java.util.List<String> whyAboard = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, aboard);
+        java.util.List<String> whyAfield = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, afield);
+        java.util.List<String> whyFree = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, free);
         String facts = "crew " + named.apply(crew) + ", across " + named.apply(across) + "; still: " + still + "; passing through: " + passing + "; pane lit " + lit;
         for (ServerPlayer player : all) {
             player.portalProcess = null;
@@ -393,6 +397,12 @@ public final class ShipPortalGameTests {
         helper.assertTrue(passing.startsWith("aboard kept"), "the pane sent a body held aboard its ship passing through on alone: " + facts);
         helper.assertTrue(passing.contains("afield sent") && passing.contains("grounded sent") && passing.contains("free sent"),
                 "the pane no longer sends a body that is not aboard: " + facts);
+        helper.assertTrue(whyAboard.stream().anyMatch(line -> line.contains("held in its frame, 0.0 off its blocks") && line.endsWith(": crew"))
+                && whyAboard.stream().anyMatch(line -> line.contains("the pane leaves") && line.contains("to it: yes")),
+                "debug portal why does not say the held one is crew and left to its ship: " + whyAboard);
+        helper.assertTrue(whyAfield.stream().anyMatch(line -> line.endsWith(": not crew"))
+                && whyAfield.stream().noneMatch(line -> line.contains("to it: yes")), "debug portal why calls the far one crew: " + whyAfield);
+        helper.assertTrue(whyFree.stream().anyMatch(line -> line.contains("aboard no ship")), "debug portal why for a free body: " + whyFree);
         helper.succeed();
     }
 
