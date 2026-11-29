@@ -79,10 +79,14 @@ class OrbitPathWalkTest {
 
     @Test
     void anExactGrazeOfTheEdgeIsLost() {
-        double rp = EDGE;
-        OrbitPath.Path path = walk(new Vec3(rp, 0, 0), new Vec3(0, 0, Math.sqrt(GM * 1.5 / rp)), 5);
-        assertEquals(OrbitPath.Fate.LOST, path.fate(), "a closest pass at the edge itself is a crossing");
-        assertEquals(0, path.endsAt(), 1e-9);
+        // Half a second before a closest pass 24 b out, with the edge exactly at that pass as worked out, so rounding cannot put the
+        // pass on either side of it, nor the start inside it.
+        OrbitMath.Flight start = OrbitMath.advance(GM, CENTRE, CENTRE.add(EDGE, 0, 0), new Vec3(0, 0, Math.sqrt(GM * 1.5 / EDGE)), -0.5);
+        double rp = OrbitPath.of(GM, CENTRE, start.at(), start.velocity()).rp();
+        OrbitPath.Hole grazed = new OrbitPath.Hole(CENTRE, GM, rp, 2 * EDGE, 20 * EDGE);
+        OrbitPath.Path path = OrbitPath.walk(grazed, start, 5, OrbitPath.Limits.NONE, 0);
+        assertEquals(OrbitPath.Fate.LOST, path.fate(), "a closest pass at the edge itself is a crossing: " + path);
+        assertEquals(0.5, path.endsAt(), 1e-6, "at the pass");
     }
 
     @Test
