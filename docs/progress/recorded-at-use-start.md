@@ -7,6 +7,6 @@ The known-issues sweep (the owner, 2026-11-28), L205. A block change left in Neo
 - Known issues: L205 deleted.
 - **Test.** `RecordedChangesGameTests.aPlacingTellsOnlyItsOwnBlockAfterAChangeLeftRecordedThatTick`: a change left recorded with no use under way, then a test player places stone in the same tick; the placing tells only the stone's block (`TestEventListeners.TELL_PLACED`, a new tag that records what a player's placings tell).
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1 (`tools/fault.py`): the mixin's call to `beforeUse` taken out, the placing told the stale block with its own ("the placing told [179545, 80, 0, 179540, 80, 0], not only its own block").
 
 Not seen in a client: nothing a player sees changes; the place event is read by the GameTest.
