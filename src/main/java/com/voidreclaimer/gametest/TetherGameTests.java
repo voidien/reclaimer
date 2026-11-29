@@ -50,6 +50,69 @@ public final class TetherGameTests {
         });
     }
 
+    /**
+     * A broken anchor frees the bodies nobody is in that were clipped to it, as it frees the player: a loaded shell and a docked frame's
+     * own tether, each with its recall point forgotten; a shell clipped to another anchor keeps its clip (the owner's answer of
+     * 2026-11-28, {@code n1128p-anchor-removed-offline}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aBrokenAnchorFreesTheShellsAndFramesClippedToIt(GameTestHelper helper) {
+        BlockPos anchor = new BlockPos(53_400, 80, 0);
+        BlockPos other = anchor.east(6);
+        NaniteGameTests.inLoadedArea(helper, anchor, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(anchor, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+            space.setBlock(other, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() + 0.5, anchor.getY() + 1, anchor.getZ() + 2.5);
+            com.voidreclaimer.link.BodyHost shell = null;
+            com.voidreclaimer.link.BodyHost kept = null;
+            try {
+                GlobalPos here = GlobalPos.of(space.dimension(), anchor);
+                TetherData clipped = TetherData.NONE.withClip(here).withTeleportReadyAt(77L);
+                TetherData elsewhere = TetherData.NONE.withClip(GlobalPos.of(space.dimension(), other));
+                shell = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(anchor.south(4)), com.voidreclaimer.link.HostRole.SHELL,
+                        com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), player.getUUID());
+                kept = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(other.south(4)), com.voidreclaimer.link.HostRole.SHELL,
+                        com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), player.getUUID());
+                shell.setData(ModAttachments.TETHER, clipped);
+                kept.setData(ModAttachments.TETHER, elsewhere);
+                // The rest of the player's link stays as it was: its known shells, an outbox, and a frame docked outside clipped elsewhere.
+                com.voidreclaimer.link.LinkState.Dock outer = new com.voidreclaimer.link.LinkState.Dock(java.util.UUID.randomUUID(), 1L, 8f, 3f,
+                        elsewhere.withTeleportReadyAt(55L), java.util.List.of((net.minecraft.nbt.CompoundTag) new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 100).save()));
+                com.voidreclaimer.link.LinkState.Dock inner = new com.voidreclaimer.link.LinkState.Dock(java.util.UUID.randomUUID(), 2L, 10f, 4f,
+                        clipped, java.util.List.of((net.minecraft.nbt.CompoundTag) new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 100).save()));
+                com.voidreclaimer.link.LinkState before = com.voidreclaimer.link.Links.state(player)
+                        .withOutbox(new com.voidreclaimer.link.LinkState.Outbox(java.util.UUID.randomUUID(), 3L, new net.minecraft.nbt.CompoundTag(),
+                                new com.voidreclaimer.link.LinkState.Place(space.dimension(), Vec3.atCenterOf(anchor), 0f, 0f), false))
+                        .withDock(outer).withDock(inner);
+                player.setData(ModAttachments.LINK, before);
+
+                space.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+                TetherData shellNow = shell.getData(ModAttachments.TETHER);
+                helper.assertTrue(!shellNow.clipped() && shellNow.anchor().isEmpty() && shellNow.teleportReadyAt() == 77L,
+                        "the shell clipped to the broken anchor keeps " + shellNow);
+                com.voidreclaimer.link.LinkState after = com.voidreclaimer.link.Links.state(player);
+                helper.assertTrue(after.docks().size() == 2 && after.docks().get(0).equals(outer), "the outer dock, clipped elsewhere, became " + after.docks());
+                helper.assertTrue(after.docks().get(1).equals(inner.withFrameTether(TetherData.NONE.withTeleportReadyAt(77L))),
+                        "the docked frame clipped to it keeps " + after.docks().get(1));
+                helper.assertTrue(after.link().equals(before.link()) && after.outboxes().equals(before.outboxes()) && !before.shells().isEmpty()
+                        && after.shells().equals(before.shells()), "the rest of the link changed: " + before + " became " + after);
+                helper.assertTrue(kept.getData(ModAttachments.TETHER).equals(elsewhere), "a shell clipped elsewhere lost its clip: " + kept.getData(ModAttachments.TETHER));
+                helper.succeed();
+            } finally {
+                if (shell != null) {
+                    shell.discard();
+                }
+                if (kept != null) {
+                    kept.discard();
+                }
+                space.setBlock(other, Blocks.AIR.defaultBlockState(), 3);
+                player.setData(ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void leashPullsBackPastItsLength(GameTestHelper helper) {
         BlockPos anchor = new BlockPos(54_000, 80, 0);

@@ -315,6 +315,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             return frameEffects.stream().map(CompoundTag::copy).toList();
         }
 
+        /** This dock with the frame's own tether {@code value}, the rest as it is. */
+        public Dock withFrameTether(TetherData value) {
+            return new Dock(frame, epoch, health, frameEnergy, value, frameEffects);
+        }
+
         static final Codec<Dock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("frame").forGetter(Dock::frame),
                 Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(Dock::epoch),
@@ -390,6 +395,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         List<Dock> all = new ArrayList<>(docks);
         all.add(value);
         return new LinkState(link, outboxes, shells, all);
+    }
+
+    /** With {@code value} as the docks, outermost first, the rest as it is. */
+    public LinkState withDocks(List<Dock> value) {
+        return new LinkState(link, outboxes, shells, List.copyOf(value));
     }
 
     /** Without the innermost dock, which an undock ends. */
