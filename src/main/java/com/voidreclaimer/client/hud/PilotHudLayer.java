@@ -164,10 +164,10 @@ public final class PilotHudLayer {
                     BlackHoleHudLine.noReturn(hole.strength(), readout.acceleration(), hole.edge(), hole.reach()));
             int farOut = farOut(player.getX(), player.getY(), player.getZ(), ClientConfig.HELM_FAR_OUT_NOTE.get(), ClientConfig.HELM_FAR_OUT_WARNING.get());
             if (near > 0) {
-                String toEdge = compact(Math.max(0.0, distance - hole.edge()));
-                String key = near > 1 ? "hud.void_reclaimer.pilot.black_hole_close" : "hud.void_reclaimer.pilot.black_hole";
-                out.add(HudPiece.fitted(room, near > 1 ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(key, toEdge),
-                        Component.translatable(key + ".short", toEdge)));
+                // With the vessel's standing: in orbit, held, or falling into the inner band (bh5-pilot-hud-orbit).
+                BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(readout.orbit(), near, compact(Math.max(0.0, distance - hole.edge())));
+                out.add(HudPiece.fitted(room, row.warns() ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(row.key(), row.args()),
+                        Component.translatable(row.key() + ".short", row.args())));
             } else if (farOut > 0) {
                 String key = farOut > 1 ? "hud.void_reclaimer.pilot.too_far_out" : "hud.void_reclaimer.pilot.far_out";
                 out.add(HudPiece.fitted(room, farOut > 1 ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(key),
