@@ -177,6 +177,14 @@ public final class ModCommands {
         return rows.size();
     }
 
+    /** Each frame the player's body is docked into, as the link state keeps it (debug/DocksReadout). Returns how many docks. */
+    private static int linkDocks(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<com.voidreclaimer.link.LinkState.Dock> docks = com.voidreclaimer.link.Links.state(player).docks();
+        com.voidreclaimer.debug.DocksReadout.lines(player.getGameProfile().getName(), docks, player.serverLevel().getGameTime(),
+                net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::containsKey).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return docks.size();
+    }
+
     /** Each of the player's helper drones as the link state holds it, beside the live drone (debug/DroneTagReadout). Returns how many lines. */
     private static int linkDrone(CommandSourceStack source, ServerPlayer player) {
         java.util.List<String> lines = com.voidreclaimer.debug.DroneTagReadout.lines(player);
@@ -1341,6 +1349,12 @@ public final class ModCommands {
                                                 .executes(ctx -> com.voidreclaimer.debug.BlocksReadout.command(ctx.getSource(),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "from"),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "to"))))))
+                        .then(Commands.literal("unreadable")
+                                .then(Commands.literal("hand")
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.block(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
@@ -1442,6 +1456,9 @@ public final class ModCommands {
                         .then(Commands.literal("outboxes")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> outboxes(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("docks")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkDocks(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("drone")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> linkDrone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))

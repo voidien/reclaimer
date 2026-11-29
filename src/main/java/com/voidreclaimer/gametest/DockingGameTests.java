@@ -184,6 +184,12 @@ public final class DockingGameTests {
             helper.assertTrue(close(player.getHealth(), frameHealth), "the two do not fly on the Mech's health: " + player.getHealth() + " for " + frameHealth);
             helper.assertTrue(state.docks().get(0).frameTether().equals(frameTether) && effectIds(state.docks().get(0).frameEffects()).equals(List.of("minecraft:speed")),
                     "the dock does not keep the Mech's tether and effects: " + state.docks().get(0).frameTether() + ", " + state.docks().get(0).frameEffects());
+            // link docks reads the same (the owner's answer n1128p-dock-readout).
+            List<String> readout = com.voidreclaimer.debug.DocksReadout.lines("Dev", state.docks(), level.getGameTime(),
+                    net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::containsKey);
+            helper.assertTrue(readout.size() == 4 && readout.get(1).startsWith("  frame " + id.toString().substring(0, 8) + " (link number ")
+                    && readout.get(2).startsWith("    its tether: anchored at " + ROUND_TRIP.offset(40, 0, 0).getX() + " ") && readout.get(2).contains(", clipped")
+                    && readout.get(3).equals("    its effects (1): minecraft:speed level 2, 120 s"), "link docks reads " + readout);
             helper.assertTrue(player.getData(ModAttachments.TETHER).equals(droneTether) && player.hasEffect(MobEffects.NIGHT_VISION)
                     && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "the two do not keep the Drone's own tether and effects: " + player.getData(ModAttachments.TETHER) + ", " + player.getActiveEffects());
             EnergyData docked = player.getData(ModAttachments.ENERGY);
