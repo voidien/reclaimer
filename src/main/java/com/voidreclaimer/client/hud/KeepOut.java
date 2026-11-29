@@ -199,4 +199,44 @@ final class KeepOut {
         }
         return out;
     }
+
+    /** How far apart two marks' centres stand at least, across or up and down: a mark's 7 px and two clear between. */
+    static final int MARK_APART = 2 * DOT + 1;
+
+    /**
+     * Where along its row a mark at {@code x, y} goes so that it touches none of {@code placed} (the centres, {@code {x, y}}, of the marks
+     * drawn before it this frame): where it is when it touches none, else the free spot nearest it, right before left at a tie, kept on a
+     * screen {@code screenWidth} wide. Three marks on one spot (two ores in one rock and a wreck behind it) stand side by side instead of on
+     * top of each other. A mark with no free spot in its row stays where it is.
+     */
+    static int apart(int x, int y, List<int[]> placed, int screenWidth) {
+        if (free(x, y, placed)) {
+            return x;
+        }
+        // The free spot nearest x is at the edge of a blocked stretch, a step from a mark, or at the screen's edge.
+        int best = x;
+        int bestAway = Integer.MAX_VALUE;
+        List<Integer> spots = new ArrayList<>(List.of(DOT, screenWidth - DOT));
+        for (int[] mark : placed) {
+            spots.add(mark[0] + MARK_APART);
+            spots.add(mark[0] - MARK_APART);
+        }
+        for (int at : spots) {
+            int away = Math.abs(at - x);
+            if (at >= DOT && at <= screenWidth - DOT && (away < bestAway || away == bestAway && at > best) && free(at, y, placed)) {
+                best = at;
+                bestAway = away;
+            }
+        }
+        return best;
+    }
+
+    private static boolean free(int x, int y, List<int[]> placed) {
+        for (int[] mark : placed) {
+            if (Math.abs(mark[0] - x) < MARK_APART && Math.abs(mark[1] - y) < MARK_APART) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

@@ -59,7 +59,7 @@ public final class RelicScannerLayer {
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(),
                     graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
             MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOUR);
         }

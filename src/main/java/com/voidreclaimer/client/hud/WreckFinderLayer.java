@@ -54,7 +54,7 @@ public final class WreckFinderLayer {
         int height = graphics.guiHeight();
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.WRECK.draw(graphics, point.x(), point.y(), mark.colour());
             // Marks that way all land on the same edge: the labels are placed together, clear of every layer's marks (MarkLabels).
             MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());

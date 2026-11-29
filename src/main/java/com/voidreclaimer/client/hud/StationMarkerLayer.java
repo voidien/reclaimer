@@ -42,7 +42,7 @@ public final class StationMarkerLayer {
         for (EdgeMark station : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), station.at().subtract(eyes).normalize(),
                     HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.STATION.draw(graphics, point.x(), point.y(), COLOR);
             MarkLabels.add(point.x(), point.y(), station.label(), station.labelWidth(), COLOR);
         }

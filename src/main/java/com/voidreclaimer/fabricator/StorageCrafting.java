@@ -99,7 +99,7 @@ public final class StorageCrafting {
             boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || knows(level, fabricator, id, opener);
             fe = FabricatorRules.feCost(Config.FABRICATOR_ENERGY.get().floatValue(), Config.FABRICATOR_FE_PER_ENERGY.get());
             result = FabricatorRules.check(holder != null, known, queued, most, false, false, held(fabricator, fe), fe);
-            Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level) : null;
+            Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level, pool.storageSlots()) : null;
             if (result == FabricatorRules.Result.QUEUED && payment == null) {
                 result = FabricatorRules.Result.MISSING_ITEMS;
             } else if (result == FabricatorRules.Result.QUEUED && (payment == Fabricator.CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()))) {
