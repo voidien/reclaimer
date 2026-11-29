@@ -242,6 +242,17 @@ class ShipSpeedsTest {
     }
 
     @Test
+    void debugOrbitSaysTheSpeedAndHowLongAgoItsRowWasTakenOrThatItHasNoStamp() {
+        assertEquals("none", ShipSpeeds.comesBackWith(java.util.Optional.empty(), 100L));
+        ShipSpeeds.Speeds row = new ShipSpeeds.Speeds(3, 0, 4, 0, 0, 0, 0, 0, 0, 1_000L);
+        assertEquals("5.00 b/s, taken 0 ticks ago", ShipSpeeds.comesBackWith(java.util.Optional.of(row), 1_000L));
+        assertEquals("5.00 b/s, taken 1 tick ago", ShipSpeeds.comesBackWith(java.util.Optional.of(row), 1_001L));
+        assertEquals("5.00 b/s, taken 1200 ticks ago", ShipSpeeds.comesBackWith(java.util.Optional.of(row), 2_200L));
+        assertEquals("5.00 b/s, no time stamp", ShipSpeeds.comesBackWith(java.util.Optional.of(new ShipSpeeds.Speeds(3, 0, 4, 0, 0, 0, 0, 0, 0)), 2_200L),
+                "a row with no stamp says so, and never a huge number of ticks");
+    }
+
+    @Test
     void timeAwayCountsWholeTicksBeforeTheOneAboutToRunAndNoneWithoutAStamp() {
         ShipSpeeds.Speeds row = new ShipSpeeds.Speeds(0, 0, 0, 0, 0, 0, 0, 0, 0, 1_000L);
         assertEquals(0, ShipSpeeds.awayTicks(row, 1_001L), "seen last tick: not away");

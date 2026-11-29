@@ -107,6 +107,24 @@ public final class ShipSpeeds {
         return Optional.ofNullable(row(ship));
     }
 
+    /**
+     * What {@code debug orbit} says a vessel would come back with (its remembered {@code row}, at game tick {@code now}): the speed, and
+     * how long ago its row was taken, in ticks ("taken 3 ticks ago"), or that it has no time stamp, so it would not catch up; "none"
+     * with no row. A read-only readout of the catch-up's input (n1129d-bh5-catch-up).
+     */
+    public static String comesBackWith(Optional<Speeds> row, long now) {
+        if (row.isEmpty()) {
+            return "none";
+        }
+        Speeds s = row.get();
+        String speed = String.format(java.util.Locale.ROOT, "%.2f b/s", Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz()));
+        if (!s.stamped()) {
+            return speed + ", no time stamp";
+        }
+        long ago = now - s.tick();
+        return speed + ", taken " + ago + (ago == 1 ? " tick ago" : " ticks ago");
+    }
+
     /** Whether a ship that came back at {@code x, y, z} is where {@code speeds} were taken, so they still fit it. */
     public static boolean samePlace(Speeds speeds, double x, double y, double z) {
         double dx = speeds.x() - x, dy = speeds.y() - y, dz = speeds.z() - z;
