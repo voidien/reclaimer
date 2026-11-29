@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -22,9 +23,9 @@ import org.joml.Vector3f;
  * A black hole seen from afar (black holes Phase 3 PR 2, the owner's answers of 2026-11-14): a simple black disc in a glowing ring, in
  * its true direction, past the render distance, as the server tells of each one within its kind's sight ({@link BlackHoleSightPayload}).
  * Drawn at its true size on screen but never under a few pixels ({@link FarSize}), so a far small one is a faint speck; fading in over the
- * last tenth of its sight. Far off it is drawn nearer, inside the render distance, at the same size on screen, as wreck beacons are; near,
- * where it is. The full look waits for Phase 4. Plain quads after the particles, so chunk rendering is untouched (Sodium) and no shader is
- * needed (Iris is unsupported).
+ * last tenth of its sight. Where it is: each point past two render distances is pulled in along its own line toward the far plane
+ * ({@link FarSize#depth}, black holes Phase 4), so it keeps its pixel and the world in front of it hides it. Plain quads after the
+ * particles, so chunk rendering is untouched (Sodium) and no shader is needed (Iris is unsupported); nothing of it writes depth.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BlackHoleFar {
@@ -37,16 +38,17 @@ public final class BlackHoleFar {
     static final double DIMMEST = 0.35;
     /** It fades in over the last tenth of its sight. */
     static final double FADES_OVER = 0.1;
-    private static final double SHOWN_AT_SHARE = 0.8;
     private static final int SEGMENTS = 48;
 
     private static volatile List<BlackHoleSightPayload.Seen> seen = List.of();
     /** Whether a list has come from the server since joining, for {@code /vrclient statics}. */
     private static volatile boolean came;
-    /** The last frame drawn in deep space, for {@code /vrclient blackholes}: the camera, how far out one is drawn at most, one pixel. */
+    /** The last frame drawn in deep space, for {@code /vrclient blackholes}: the camera, the far plane, one pixel. */
     private static volatile Vec3 drawnFrom;
-    private static volatile double drawnFarthest;
+    private static volatile double drawnFar;
     private static volatile double drawnPixelShare;
+    /** The far plane of the frame being drawn, for {@link FarSize#squeeze}. Render thread only. */
+    private static float frameFar = Float.MAX_VALUE;
 
     static {
         // The server sends this list on joining deep space, so a count straight after joining is no leak (ClientResets.registerSent).
@@ -55,7 +57,7 @@ public final class BlackHoleFar {
                     seen = List.of();
                     came = false;
                     drawnFrom = null;
-                    drawnFarthest = 0;
+                    drawnFar = 0;
                     drawnPixelShare = 0;
                 });
     }
@@ -82,7 +84,7 @@ public final class BlackHoleFar {
         boolean deepSpace = mc.level != null && mc.level.dimension().equals(ModDimensions.DEEP_SPACE);
         List<BlackHoleSightPayload.Seen> holes = seen;
         Vec3 from = drawnFrom != null ? drawnFrom : mc.player != null ? mc.player.getEyePosition() : Vec3.ZERO;
-        double farthest = deepSpace ? drawnFarthest : 0;
+        double far = deepSpace ? drawnFar : 0;
         double pixelShare = deepSpace ? drawnPixelShare : 0;
         List<String> lines = new java.util.ArrayList<>();
         lines.add(BlackHoleReadout.heading(holes.size(), deepSpace));
@@ -91,12 +93,13 @@ public final class BlackHoleFar {
         for (int i = 0; i < nearest.size(); i++) {
             BlackHoleSightPayload.Seen hole = nearest.get(i);
             Vec3 c = hole.centre();
-            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), farthest, pixelShare));
+            lines.add(BlackHoleReadout.line(i + 1, c.x, c.y, c.z, hole.edge(), hole.sight(), c.distanceTo(from), far, pixelShare));
         }
         return lines;
     }
 
-    @SubscribeEvent
+    /** Last of all, so everything else in the stage is drawn for the depth test to see. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
         List<BlackHoleSightPayload.Seen> holes = seen;
         Minecraft mc = Minecraft.getInstance();
@@ -106,11 +109,12 @@ public final class BlackHoleFar {
         }
         Camera camera = event.getCamera();
         Vec3 from = camera.getPosition();
-        double farthest = mc.options.getEffectiveRenderDistance() * 16.0 * SHOWN_AT_SHARE;
+        float far = mc.gameRenderer.getDepthFar();
         // One pixel's height as a share of the distance: the projection's y scale is 1 / tan(half the vertical field of view).
         double pixelShare = 2.0 / (event.getProjectionMatrix().m11() * Math.max(1, mc.getWindow().getHeight()));
         drawnFrom = from;
-        drawnFarthest = farthest;
+        drawnFar = far;
+        frameFar = far;
         drawnPixelShare = pixelShare;
         if (holes.isEmpty()) {
             return;
@@ -119,21 +123,24 @@ public final class BlackHoleFar {
         Vector3f up = new Vector3f(camera.getUpVector());
         Matrix4f pose = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        // Every shadow, then every glow: two draw calls in all, however many are in sight.
-        VertexConsumer dark = buffers.getBuffer(RenderType.debugQuads());
-        for (BlackHoleSightPayload.Seen hole : holes) {
-            draw(dark, true, hole, from, farthest, pixelShare, pose, left, up);
+        // Far to near, every shadow, then every glow: two draw calls in all, however many are in sight. Nothing writes depth, so the
+        // order paints them; a farther speck's glow over a nearer one's shadow is a few pixels at most.
+        List<BlackHoleSightPayload.Seen> order = new java.util.ArrayList<>(holes);
+        order.sort(java.util.Comparator.comparingDouble(hole -> -hole.centre().distanceToSqr(from)));
+        VertexConsumer dark = buffers.getBuffer(BlackHoleRenderTypes.SHADOW);
+        for (BlackHoleSightPayload.Seen hole : order) {
+            draw(dark, true, hole, from, pixelShare, pose, left, up);
         }
-        buffers.endBatch(RenderType.debugQuads());
+        buffers.endBatch(BlackHoleRenderTypes.SHADOW);
         VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
-        for (BlackHoleSightPayload.Seen hole : holes) {
-            draw(glow, false, hole, from, farthest, pixelShare, pose, left, up);
+        for (BlackHoleSightPayload.Seen hole : order) {
+            draw(glow, false, hole, from, pixelShare, pose, left, up);
         }
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
     }
 
     /** One black hole's black disc ({@code shadow}) or its ring and glow, where and how big it is drawn; nothing past its sight. */
-    private static void draw(VertexConsumer out, boolean shadow, BlackHoleSightPayload.Seen hole, Vec3 from, double farthest, double pixelShare,
+    private static void draw(VertexConsumer out, boolean shadow, BlackHoleSightPayload.Seen hole, Vec3 from, double pixelShare,
                              Matrix4f pose, Vector3f left, Vector3f up) {
         Vec3 toward = hole.centre().subtract(from);
         double distance = toward.length();
@@ -141,12 +148,10 @@ public final class BlackHoleFar {
         if (distance < 1e-3 || fade <= 0f) {
             return;
         }
-        double shown = Math.min(distance, farthest);
-        double scale = shown / distance;
-        Vector3f c = new Vector3f((float) (toward.x * scale), (float) (toward.y * scale), (float) (toward.z * scale));
+        Vector3f c = new Vector3f((float) toward.x, (float) toward.y, (float) toward.z);
         double outer = hole.edge() * GLOW_OUTER;
         // In edge radii as drawn: the true edge, or the floor's share of it.
-        float unit = (float) (FarSize.share(outer, distance, pixelShare, MIN_PIXELS) * shown / GLOW_OUTER);
+        float unit = (float) (FarSize.share(outer, distance, pixelShare, MIN_PIXELS) * distance / GLOW_OUTER);
         if (shadow) {
             ring(out, pose, c, left, up, 0f, unit, 0f, 0f, 0f, fade, 0f, 0f, 0f, fade);
             return;
@@ -173,7 +178,8 @@ public final class BlackHoleFar {
                                float red, float green, float blue, float alpha) {
         float cos = Mth.cos(angle) * distance;
         float sin = Mth.sin(angle) * distance;
-        out.addVertex(pose, c.x + left.x * cos + up.x * sin, c.y + left.y * cos + up.y * sin, c.z + left.z * cos + up.z * sin)
-                .setColor(red, green, blue, Mth.clamp(alpha, 0f, 1f));
+        float x = c.x + left.x * cos + up.x * sin, y = c.y + left.y * cos + up.y * sin, z = c.z + left.z * cos + up.z * sin;
+        float k = (float) FarSize.squeeze(Math.sqrt(x * x + y * y + z * z), frameFar);
+        out.addVertex(pose, x * k, y * k, z * k).setColor(red, green, blue, Mth.clamp(alpha, 0f, 1f));
     }
 }

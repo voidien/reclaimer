@@ -1,0 +1,3 @@
+area: Black holes
+
+A black hole behind stained glass, tinted glass, water or any other see-through block is hidden there under the Fast and Fancy graphics settings: those blocks are drawn before the particles and write depth, and the black hole is drawn after the particles, so the depth test hides it rather than the glass tinting it (Fabulous draws them apart, and is not checked). It was so in Phase 3 too; drawing far ones with the sky instead (AFTER_SKY) would fix it, but cuts a large disk at the far plane, so it is the other option on the Running page row `n1128q-da-bh4-glass`. (`bh4-depth`, 2026-11-28)

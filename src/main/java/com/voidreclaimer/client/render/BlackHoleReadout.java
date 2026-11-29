@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * The lines of {@code /vrclient blackholes} (black holes Phase 4, a read-only debug aid): for each black hole the server last told of,
- * where it is, how far, whether {@link BlackHoleFar} draws it at its true place or nearer, how big its shadow is on screen and how bright
+ * where it is, how far, whether {@link BlackHoleFar} draws it at its true depth or pulled in past the chunks, how big its shadow is on screen and how bright
  * it is drawn, by the camera and screen of the last frame, so a client check is a read and not a guess from pixels. Pure, so it is
  * unit-tested.
  */
@@ -18,11 +18,11 @@ public final class BlackHoleReadout {
     }
 
     /**
-     * One black hole's line. {@code distance} is from the last frame's camera; {@code farthest} is how far out a black hole is drawn at
-     * most ({@link BlackHoleFar}: a share of the render distance) and {@code pixelShare} one pixel's height as a share of the distance,
-     * both from the last frame, and 0 when no frame has been drawn in deep space yet.
+     * One black hole's line. {@code distance} is from the last frame's camera; {@code far} is that frame's far plane, past half of which
+     * a point is pulled in ({@link FarSize#depth}), and {@code pixelShare} one pixel's height as a share of the distance, both 0 when no
+     * frame has been drawn in deep space yet.
      */
-    public static String line(int number, double x, double y, double z, double edge, double sight, double distance, double farthest,
+    public static String line(int number, double x, double y, double z, double edge, double sight, double distance, double far,
                               double pixelShare) {
         StringBuilder out = new StringBuilder();
         out.append(number).append(". ").append(whole(x)).append(", ").append(whole(y)).append(", ").append(whole(z))
@@ -35,13 +35,14 @@ public final class BlackHoleReadout {
         if (fade <= 0) {
             return out.append(", past its sight: not drawn").toString();
         }
-        if (pixelShare <= 0 || farthest <= 0) {
+        if (pixelShare <= 0 || far <= 0) {
             return out.append(", not drawn yet").toString();
         }
-        if (distance <= farthest) {
-            out.append(", at its true place");
+        double drawnAt = FarSize.depth(distance, far);
+        if (drawnAt >= distance) {
+            out.append(", at its true depth");
         } else {
-            out.append(", drawn nearer at ").append(whole(farthest)).append(" b (x").append(scale(farthest / distance)).append(')');
+            out.append(", drawn in at ").append(whole(drawnAt)).append(" b, past the chunks");
         }
         double outer = edge * BlackHoleFar.GLOW_OUTER;
         double drawn = FarSize.share(outer, distance, pixelShare, BlackHoleFar.MIN_PIXELS) / BlackHoleFar.GLOW_OUTER / pixelShare;
@@ -72,7 +73,4 @@ public final class BlackHoleReadout {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 
-    private static String scale(double value) {
-        return String.format(Locale.ROOT, "%.2g", value);
-    }
 }
