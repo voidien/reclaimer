@@ -20,8 +20,10 @@ import net.minecraft.nbt.Tag;
  * tells it each step which ships were there, where and how fast; a ship that was away last step and has speeds here has come back, and
  * gets them only if it comes back where they were taken ({@link #samePlace}): after a crash Sable may wake it at an older place, where
  * those speeds would point it wrong. A ship removed for good is forgotten ({@link #forget}). Kept by when each ship was last seen: past
- * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). Saved
- * with the level, so the speeds also outlast a restart: after a load every ship counts as come back.
+ * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). A
+ * pinned ship's row (a station's, seen as one) is kept apart and never goes for room, so a station left unloaded long, in a world of many
+ * other ships, still wakes with its own speed (the owner's answer n1129d-bh5-pin-speeds). Saved with the level, pins too, so the speeds also
+ * outlast a restart: after a load every ship counts as come back.
  */
 public final class ShipSpeeds {
     /** How many ships it remembers; a level with more loaded at once still keeps them all, as they are seen every step. */
@@ -43,8 +45,15 @@ public final class ShipSpeeds {
             return size() > MOST;
         }
     };
+    /** Pinned ships' rows, never evicted: kept apart from {@link #speeds}, so its cap counts only the others. A ship is in one or the other. */
+    private final LinkedHashMap<UUID, Speeds> pinned = new LinkedHashMap<>();
     /** The ships there last step, and any that came back this step. */
     private final Set<UUID> present = new HashSet<>();
+
+    private Speeds row(UUID ship) {
+        Speeds one = pinned.get(ship);
+        return one != null ? one : speeds.get(ship);
+    }
 
     /**
      * The speeds to give a ship there this step, when it was away last step and has speeds here; empty otherwise. Asked again in the
@@ -54,12 +63,12 @@ public final class ShipSpeeds {
         if (!present.add(ship)) {
             return Optional.empty();
         }
-        return Optional.ofNullable(speeds.get(ship));
+        return Optional.ofNullable(row(ship));
     }
 
     /** The speeds last remembered for {@code ship}, for a readout; asking counts as seeing it, for which ships are kept. */
     public Optional<Speeds> remembered(UUID ship) {
-        return Optional.ofNullable(speeds.get(ship));
+        return Optional.ofNullable(row(ship));
     }
 
     /** Whether a ship that came back at {@code x, y, z} is where {@code speeds} were taken, so they still fit it. */
@@ -109,14 +118,34 @@ public final class ShipSpeeds {
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /** Remembers the speeds a ship there this step ended with. */
+    /** Remembers the speeds a ship there this step ended with; not pinned. */
     public void seen(UUID ship, Speeds now) {
-        speeds.put(ship, now);
+        seen(ship, now, false);
     }
 
-    /** A ship removed for good: it never comes back, so its speeds go. */
+    /**
+     * Remembers the speeds a ship there this step ended with; {@code pin} keeps its row however many other ships come after (a station's),
+     * and a row seen again unpinned is evictable again.
+     */
+    public void seen(UUID ship, Speeds now, boolean pin) {
+        if (pin) {
+            speeds.remove(ship);
+            pinned.put(ship, now);
+        } else {
+            pinned.remove(ship);
+            speeds.put(ship, now);
+        }
+    }
+
+    /** Whether {@code ship}'s row is pinned. */
+    public boolean isPinned(UUID ship) {
+        return pinned.containsKey(ship);
+    }
+
+    /** A ship removed for good: it never comes back, so its speeds go, pinned or not. */
     public void forget(UUID ship) {
         speeds.remove(ship);
+        pinned.remove(ship);
         present.remove(ship);
     }
 
@@ -126,13 +155,22 @@ public final class ShipSpeeds {
         present.addAll(here);
     }
 
+    /** Every row, pinned or not. */
     public int size() {
-        return speeds.size();
+        return speeds.size() + pinned.size();
+    }
+
+    /** The pinned rows. */
+    public int pinnedSize() {
+        return pinned.size();
     }
 
     public CompoundTag save() {
         ListTag list = new ListTag();
-        for (Map.Entry<UUID, Speeds> entry : speeds.entrySet()) {
+        // The evictable rows oldest seen first, as they load back; then the pinned, each marked.
+        List<Map.Entry<UUID, Speeds>> rows = new java.util.ArrayList<>(speeds.entrySet());
+        rows.addAll(pinned.entrySet());
+        for (Map.Entry<UUID, Speeds> entry : rows) {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("ship", entry.getKey());
             Speeds s = entry.getValue();
@@ -145,6 +183,9 @@ public final class ShipSpeeds {
             tag.putDouble("x", s.x());
             tag.putDouble("y", s.y());
             tag.putDouble("z", s.z());
+            if (pinned.containsKey(entry.getKey())) {
+                tag.putBoolean("pinned", true);
+            }
             list.add(tag);
         }
         CompoundTag root = new CompoundTag();
@@ -152,7 +193,7 @@ public final class ShipSpeeds {
         return root;
     }
 
-    /** Read back, oldest seen first as saved. A row it can't read is skipped; nothing else depends on it. */
+    /** Read back, oldest seen first as saved, pins kept (a row saved before pins were is not pinned). A row it can't read is skipped; nothing else depends on it. */
     public static ShipSpeeds load(CompoundTag root) {
         ShipSpeeds loaded = new ShipSpeeds();
         ListTag list = root.getList("ships", Tag.TAG_COMPOUND);
@@ -167,7 +208,7 @@ public final class ShipSpeeds {
             Speeds s = new Speeds(tag.getDouble("vx"), tag.getDouble("vy"), tag.getDouble("vz"), tag.getDouble("wx"), tag.getDouble("wy"), tag.getDouble("wz"),
                     tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"));
             if (finite(s)) {
-                loaded.speeds.put(tag.getUUID("ship"), s);
+                loaded.seen(tag.getUUID("ship"), s, tag.getBoolean("pinned"));
             }
         }
         return loaded;
@@ -179,7 +220,7 @@ public final class ShipSpeeds {
                 && Double.isFinite(s.x()) && Double.isFinite(s.y()) && Double.isFinite(s.z());
     }
 
-    /** The ships it remembers, oldest seen first; for tests and a debug readout. */
+    /** The ships whose rows can go for room, oldest seen first; for tests and a debug readout. */
     Iterator<UUID> ships() {
         return speeds.keySet().iterator();
     }
