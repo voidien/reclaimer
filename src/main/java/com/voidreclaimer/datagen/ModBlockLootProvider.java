@@ -49,10 +49,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ASTEROID_TUG.get());
         dropSelf(ModBlocks.GRAVITY_GENERATOR.get());
         dropSelf(ModBlocks.ARTIFICIAL_MASS.get());
-        dropSelf(ModBlocks.UPLINK_SEAT.get());
-        dropSelf(ModBlocks.RELAY.get());
+        dropSelfCarryingUnread(ModBlocks.UPLINK_SEAT.get());
+        dropSelfCarryingUnread(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.CHARGING_PAD.get());
-        dropSelf(ModBlocks.BLUEPRINT_PRINTER.get());
+        dropSelfCarryingUnread(ModBlocks.BLUEPRINT_PRINTER.get());
         dropSelf(ModBlocks.HEATER.get());
         dropSelf(ModBlocks.FABRICATOR.get());
         dropSelf(ModBlocks.STORAGE_LINK_CABLE.get());
