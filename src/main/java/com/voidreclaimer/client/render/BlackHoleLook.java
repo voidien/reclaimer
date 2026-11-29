@@ -88,7 +88,8 @@ public final class BlackHoleLook {
                     double time, float far, double pixelShare, float strength, float shadowAlpha) {
         BlackHoleLook.far = far;
         double pixels = pixelShare > 0 ? r * DISK_OUTER / Math.max(1e-6, c.length()) / pixelShare : 0;
-        detail(BlackHoleShape.fullSegments(pixels), BlackHoleShape.rings(pixels));
+        BlackHoleQuality quality = BlackHoleQuality.current();
+        detail(BlackHoleShape.fullSegments(pixels, quality.detail()), BlackHoleShape.rings(pixels, quality.detail()));
         ux = (float) disk.ux();
         uy = (float) disk.uy();
         uz = (float) disk.uz();
@@ -109,9 +110,10 @@ public final class BlackHoleLook {
         BlackHoleShape.diskBrightness(GLOW, segments, rings, time, uView, vView);
 
         float light = Mth.clamp(strength, 0f, 1f);
-        // Matter spiralling in, at the full look only and once a mote is big enough to see; as many as the Particles option allows.
+        // Matter spiralling in, at the full look only and once a mote is big enough to see; as many as the Particles option allows, less
+        // at a lower quality.
         motes = light >= 0.999f && InfallMotes.shows(pixels / DISK_OUTER)
-                ? InfallMotes.count(Minecraft.getInstance().options.particles().get().getId()) : 0;
+                ? quality.motes(InfallMotes.count(Minecraft.getInstance().options.particles().get().getId())) : 0;
         moteSeed = Double.doubleToLongBits(disk.yaw()) * 31 + disk.spin();
         moteTime = time;
         moteHalf = (float) (InfallMotes.SIZE * r / 2);
