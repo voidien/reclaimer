@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""A default changed in the stale-config snapshot needs its old value on ConfigStale's lists (known issue L218).
+
+ConfigStaleTest holds `src/test/resources/config_defaults.txt` against the code's defaults and fails when one differs, telling the writer to
+add the old value to `ConfigStale.changed` (a number), `changedFlags` (true or false) or `changedEnums` (a name), so an old config file that
+kept it is warned about at load, and then to set the snapshot's line to the new value. Only the second step makes the test pass, so a
+default changed with the line set and no entry went through unseen. This reads the branch's diff of the snapshot: for each option whose
+line changed value, `ConfigStale.java` must hold an entry for that option (its `Config` field, found by the name it is defined with) with
+the old value. tools/verify.sh runs it when the snapshot changes.
+
+    python3 tools/config_stale_check.py [BASE]     BASE: the commit the branch is diffed against (default origin/main)
+
+Exit 0: every changed default has its entry (or none changed). 1: one has none, named with the entry to add. An option whose field the
+script cannot find is only warned about, so a field defined some other way never stops a ship.
+"""
+import re
+import subprocess
+import sys
+
+SNAPSHOT = 'src/test/resources/config_defaults.txt'
+CONFIG = 'src/main/java/com/voidreclaimer/Config.java'
+STALE = 'src/main/java/com/voidreclaimer/ConfigStale.java'
+
+LINE = re.compile(r'^([-+])([\w.]+)=(.*)$')
+FIELD = re.compile(r'^\s*([A-Z][A-Z0-9_]*)\s*=\s*BUILDER\b')
+DEFINE = re.compile(r'\.define\w*\(\s*"(\w+)"')
+PUSH = re.compile(r'\bBUILDER\b.*\.push\(\s*"(\w+)"\s*\)')
+POP = re.compile(r'\bBUILDER\.pop\(\s*\)')
+ENTRY = re.compile(r'new\s+Changed(Flag|Enum)?\(\s*Config\.([A-Z][A-Z0-9_]*)\s*,\s*("[^"]*"|[^,()]+?)\s*,')
+
+
+def changed_defaults(diff):
+    """(path, old, new) for each option whose line the diff gives a new value; a line only added or only taken out is a new or gone option."""
+    removed, added = {}, {}
+    for line in diff.splitlines():
+        if line.startswith(('---', '+++')):
+            continue
+        match = LINE.match(line)
+        if match:
+            (removed if match.group(1) == '-' else added)[match.group(2)] = match.group(3).strip()
+    return [(path, removed[path], added[path]) for path in sorted(removed) if path in added and same(removed[path], added[path]) is False]
+
+
+def fields_by_name(config):
+    """Each option's path (its sections, from BUILDER's push and pop, and the name it is defined with) to its Config field, and each bare
+    name to the fields defined with it, for a path the sections don't give (a name can stand in two sections)."""
+    paths, names, sections, field = {}, {}, [], None
+    for line in config.splitlines():
+        match = FIELD.match(line)
+        if match:
+            field = match.group(1)
+        for define in DEFINE.finditer(line):
+            if field:
+                paths['.'.join(sections + [define.group(1)])] = field
+                names.setdefault(define.group(1), set()).add(field)
+                field = None
+        if not match:
+            sections += PUSH.findall(line)
+            for _ in POP.findall(line):
+                if sections:
+                    sections.pop()
+    return paths, names
+
+
+def entries(stale):
+    """Each (field, old value) ConfigStale.java names, from its three lists."""
+    return [(match.group(2), match.group(3).strip()) for match in ENTRY.finditer(stale)]
+
+
+def same(a, b):
+    """Whether two written values are the same value: numbers by value (16, 16.0, 16_000 as 16000), anything else by text, any case."""
+    a, b = a.strip().strip('"'), b.strip().strip('"')
+    try:
+        return float(a.replace('_', '').rstrip('dDfFL')) == float(b.replace('_', '').rstrip('dDfFL'))
+    except ValueError:
+        return a.lower() == b.lower()
+
+
+def problems(diff, config, stale):
+    """(missing, unsure): the entries to add, one line each, and the options whose field could not be found."""
+    paths, names = fields_by_name(config)
+    kept = entries(stale)
+    missing, unsure = [], []
+    for path, old, new in changed_defaults(diff):
+        fields = {paths[path]} if path in paths else names.get(path.rsplit('.', 1)[-1], set())
+        if not fields:
+            unsure.append(f'{path} changed from {old} to {new}, and no Config field is defined as "{path.rsplit(".", 1)[-1]}": '
+                          f'check by hand that ConfigStale.java holds its old value {old}')
+            continue
+        if any(field in fields and same(was, old) for field, was in kept):
+            continue
+        field = sorted(fields)[0]
+        kind = ('ChangedFlag', 'changedFlags') if old.lower() in ('true', 'false') else \
+            ('Changed', 'changed') if is_number(old) else ('ChangedEnum', 'changedEnums')
+        value = f'"{old}"' if kind[0] == 'ChangedEnum' else old
+        missing.append(f'{path}: its default went from {old} to {new} and ConfigStale.java has no entry with the old value: add '
+                       f'new {kind[0]}(Config.{field}, {value}, "<today>") to ConfigStale.{kind[1]}(), so an old config file that kept '
+                       f'{old} is warned about at load')
+    return missing, unsure
+
+
+def is_number(text):
+    try:
+        float(text.replace('_', ''))
+        return True
+    except ValueError:
+        return False
+
+
+def main():
+    base = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
+    diff = subprocess.run(['git', 'diff', base, '--', SNAPSHOT], capture_output=True, text=True, check=True).stdout
+    if not diff:
+        print('ok    the stale-config snapshot is as on ' + base)
+        return 0
+    with open(CONFIG, encoding='utf-8') as f:
+        config = f.read()
+    with open(STALE, encoding='utf-8') as f:
+        stale = f.read()
+    missing, unsure = problems(diff, config, stale)
+    for line in unsure:
+        print('warning: ' + line)
+    for line in missing:
+        print('FAIL: ' + line)
+    if missing:
+        print('A changed default with no entry leaves an old config file on the old value with no warning (ConfigStaleTest, known issue L218).')
+        return 1
+    print(f'ok    every default changed in {SNAPSHOT} has its old value in ConfigStale.java')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
