@@ -760,6 +760,13 @@ public final class HeldWorldGameTests {
                             if (!onItsSpot(helper, deck, pig, onDeck, deckFrom, 2.5, 0.05, "after a fast start", tidy)) {
                                 return;
                             }
+                            // debug held says which deck it rides, and how far the deck carried it last tick.
+                            String riding = deckLine(pig);
+                            if (riding == null || !riding.startsWith("  rides the deck of ") || !riding.contains("b/t)")) {
+                                tidy.run();
+                                helper.fail("debug held does not say the pig rides the deck: " + riding);
+                                return;
+                            }
                             // A hop: up off the deck, with nothing of the deck's speed of its own. The deck goes about 0.4 blocks a tick
                             // there (over 8 blocks a second, and its turn): one that didn't keep it lands blocks behind its spot.
                             Holds.of(pig).velocity = new Vec3(0.0, 0.3, 0.0);
@@ -768,6 +775,13 @@ public final class HeldWorldGameTests {
                                 if (air == null || air.grounded) {
                                     tidy.run();
                                     helper.fail("the pig did not leave the deck: held " + (air != null) + ", grounded " + (air != null && air.grounded));
+                                    return;
+                                }
+                                // In the air, debug held gives the deck's speed it kept, carried apart from its own.
+                                String offDeck = deckLine(pig);
+                                if (offDeck == null || !offDeck.startsWith("  off a deck, keeping its speed ")) {
+                                    tidy.run();
+                                    helper.fail("in the air, debug held says " + offDeck);
                                     return;
                                 }
                                 whenLanded(helper, () -> Holds.of(pig), () -> {}, 40, tidy, () -> helper.runAfterDelay(10, () -> {
@@ -782,6 +796,12 @@ public final class HeldWorldGameTests {
                 });
             });
         });
+    }
+
+    /** The deck line {@code debug held} gives for a body held to the world's blocks, or null if it gives none. */
+    private static String deckLine(Entity entity) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream()
+                .filter(line -> line.startsWith("  rides the deck of ") || line.startsWith("  off a deck") || line.startsWith("  on no ship's deck")).findFirst().orElse(null);
     }
 
     /**
