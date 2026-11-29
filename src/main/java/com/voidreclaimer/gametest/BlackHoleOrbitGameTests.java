@@ -263,6 +263,84 @@ public final class BlackHoleOrbitGameTests {
     }
 
     /**
+     * A deck in orbit is told it came in once (ShipEnteredOrbitEvent); sped up to half again a circle's speed, too fast to come round, it is
+     * told once that it left, not bound (ShipLeftOrbitEvent), after {@code orbitLeaveSeconds}. Its own batch: it flies where the others do.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_events")
+    public static void aDeckInOrbitIsToldOnceInAndOnceOutUnbound(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
+        int leave = Config.BLACK_HOLE_ORBIT_LEAVE_SECONDS.get();
+        String name = "vr_test_orbit_events";
+        TestEventListeners.ORBIT_EVENTS.remove(name);
+        withFreeDeck(helper, new Vec3(1, 0, 0), 5, new Vec3(0, 0, 1), 1.0, flight -> {
+            flight.deck.ship().setName(name);
+            helper.runAfterDelay((enter + 2) * 20 + 10, () -> {
+                java.util.List<String> told = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                if (!told.equals(java.util.List.of("entered"))) {
+                    flight.end(space);
+                    helper.fail("in orbit, the deck was told " + told + ", not once that it entered; it is " + said(standing(space, flight.deck)));
+                    return;
+                }
+                setSpeed(flight.deck, speed(flight.deck).scale(1.5));
+                helper.runAfterDelay((leave + 2) * 20, () -> {
+                    try {
+                        java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                        helper.assertTrue(now.equals(java.util.List.of("entered", "left UNBOUND")),
+                                "too fast to come round, the deck was told " + now + ", not once in and once out unbound; it is " + said(standing(space, flight.deck)));
+                        helper.succeed();
+                    } finally {
+                        flight.end(space);
+                        TestEventListeners.ORBIT_EVENTS.remove(name);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * A deck in orbit that is removed is told once that it left, as removed, at the next look (its watch let go of, not judged): the
+     * promise of one left for each entered holds for a vessel that is gone. Its own batch: it flies where the events test does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_removed")
+    public static void aDeckInOrbitThatIsRemovedIsToldItLeftRemoved(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        int enter = Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get();
+        String name = "vr_test_orbit_removed";
+        TestEventListeners.ORBIT_EVENTS.remove(name);
+        withFreeDeck(helper, new Vec3(1, 0, 0), 5, new Vec3(0, 0, 1), 1.0, flight -> {
+            flight.deck.ship().setName(name);
+            boolean[] once = new boolean[2];
+            helper.runAfterDelay((enter + 2) * 20 + 10, () -> {
+                if (once[0]) {
+                    return;
+                }
+                once[0] = true;
+                java.util.List<String> told = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                flight.end(space);
+                if (!told.equals(java.util.List.of("entered"))) {
+                    helper.fail("in orbit, the deck was told " + told + ", not once that it entered");
+                    return;
+                }
+                helper.runAfterDelay(45, () -> {
+                    if (once[1]) {
+                        return;
+                    }
+                    once[1] = true;
+                    try {
+                        java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
+                        helper.assertTrue(now.equals(java.util.List.of("entered", "left REMOVED")), "removed in orbit, the deck was told " + now
+                                + ", not once in and once out removed");
+                        helper.succeed();
+                    } finally {
+                        TestEventListeners.ORBIT_EVENTS.remove(name);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
      * Slows {@code deck} along its way only, from wherever it is, onto the far pass of an ellipse whose closest pass is {@code peri} blocks
      * from the black hole's middle.
      */
