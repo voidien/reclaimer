@@ -355,6 +355,79 @@ public final class UplinkSeatGameTests {
         });
     }
 
+    /**
+     * {@code link status} says of a link made from a seat that the seat stands, how long it has charged the main body and where the seat
+     * is ({@link com.voidreclaimer.debug.SeatLinkReadout}); once the seat is broken, that it was lost and that none with its id is by the
+     * main body. Through the command itself, as a player reads it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void linkStatusSaysTheSeatItsChargeAndWhereItIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 230, 12_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerPlayer player = player(helper, pos);
+            ServerLevel level = player.serverLevel();
+            UplinkSeatBlockEntity seat = seat(level, pos);
+            UUID id = shell(player).getUUID();
+            String name = "Linked from Uplink Seat " + seat.id().toString().substring(0, 8);
+            helper.runAfterDelay(25, () -> {
+                seat.connect(player, id);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link"))
+                        .thenExecuteAfter(40, () -> {
+                            List<String> said = linkStatus(player);
+                            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith(name + ", which stands: it has charged the main body for ")),
+                                    "link status said of the standing seat: " + String.join(" | ", said));
+                            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith("  The seat is at " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + ", by the main body")),
+                                    "link status did not find the seat: " + String.join(" | ", said));
+                            level.removeBlock(pos, false);
+                        })
+                        .thenExecuteAfter(20, () -> {
+                            List<String> said = linkStatus(player);
+                            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith(name + ", lost ") && line.contains(" s ago: it charged the main body for ")),
+                                    "link status said of the lost seat: " + String.join(" | ", said));
+                            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith("  No seat with its id is within 3 blocks of the main body")),
+                                    "link status found a seat that was broken: " + String.join(" | ", said));
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                            level.getEntity(id).discard();
+                            finish(helper, player, level, pos);
+                        });
+            });
+        });
+    }
+
+    /** What {@code link status} says of {@code player}, line by line, run as an operator would. */
+    private static List<String> linkStatus(ServerPlayer player) {
+        List<String> said = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource sink = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                said.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        try {
+            player.server.getCommands().getDispatcher().execute("void_reclaimer link status " + player.getScoreboardName(),
+                    player.server.createCommandSourceStack().withSource(sink).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException("link status did not run: " + e.getMessage());
+        }
+        return said;
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void thePickerListsWhatIsLeftAndSaysWhatCanBeReached(GameTestHelper helper) {
         BlockPos pos = new BlockPos(149_400, 80, 0);
