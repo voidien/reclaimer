@@ -400,16 +400,22 @@ public final class RelayGameTests {
                     .thenExecute(() -> {
                         aboard[0] = (RelayBlockEntity) space.getBlockEntity(row(space, id[0]).orElseThrow().block());
                         helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a dark Relay held its ship");
+                        helper.assertTrue(!com.voidreclaimer.ship.motion.ShipResume.pinned(space, shipOf(space, id[0]).getUniqueId()),
+                                "a ship that never had a ticket has its speeds pinned");
                         aboard[0].energy().receiveEnergy(600, false);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(row(space, id[0]).filter(RelayList.Entry::lit).isPresent(), "the Relay did not light up"))
                     .thenExecuteAfter(22, () -> {
                         var held = shipOf(space, id[0]);
                         helper.assertTrue(com.voidreclaimer.ship.ShipTickets.release(space, held, id[0]), "a lit Relay does not hold its ship");
+                        helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.pinned(space, held.getUniqueId()),
+                                "a ship its lit Relay holds does not have its speeds pinned (n1129h-pin-ticketed)");
                         com.voidreclaimer.ship.ShipTickets.hold(space, held, id[0]);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(!aboard[0].isLit(), "the Relay never ran out"))
-                    .thenExecuteAfter(22, () -> helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a Relay that went dark still holds its ship"))
+                    .thenExecuteAfter(22, () -> helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.pinned(space, shipOf(space, id[0]).getUniqueId()),
+                            "a ship whose Relay went dark lost its pin, so it can be evicted and wake at 90% of its speed"))
+                    .thenExecute(() -> helper.assertTrue(!com.voidreclaimer.ship.ShipTickets.release(space, shipOf(space, id[0]), id[0]), "a Relay that went dark still holds its ship"))
                     .thenExecute(() -> {
                         // Alight again, then broken: the ticket has to go with it.
                         aboard[0].energy().receiveEnergy(2000, false);

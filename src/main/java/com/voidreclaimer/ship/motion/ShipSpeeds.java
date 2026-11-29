@@ -76,6 +76,12 @@ public final class ShipSpeeds {
     };
     /** Pinned ships' rows, never evicted: kept apart from {@link #speeds}, so its cap counts only the others. A ship is in one or the other. */
     private final LinkedHashMap<UUID, Speeds> pinned = new LinkedHashMap<>();
+    /**
+     * Ships kept pinned for good once they had a chunk ticket (a lit Relay or an Uplink Seat aboard; the owner's answer
+     * {@code n1129h-pin-ticketed}): seen unpinned later, after the ticket is gone, their rows stay pinned. Only a ship removed for good
+     * leaves.
+     */
+    private final Set<UUID> kept = new HashSet<>();
     /** The ships there last step, and any that came back this step. */
     private final Set<UUID> present = new HashSet<>();
 
@@ -154,16 +160,30 @@ public final class ShipSpeeds {
 
     /**
      * Remembers the speeds a ship there this step ended with; {@code pin} keeps its row however many other ships come after (a station's),
-     * and a row seen again unpinned is evictable again.
+     * and a row seen again unpinned is evictable again, unless the ship is {@linkplain #keepPinned kept pinned}.
      */
     public void seen(UUID ship, Speeds now, boolean pin) {
-        if (pin) {
+        if (pin || kept.contains(ship)) {
             speeds.remove(ship);
             pinned.put(ship, now);
         } else {
             pinned.remove(ship);
             speeds.put(ship, now);
         }
+    }
+
+    /** Keeps {@code ship}'s row pinned from now on, its ticket gone or not: it had a chunk ticket (n1129h-pin-ticketed). */
+    public void keepPinned(UUID ship) {
+        kept.add(ship);
+        Speeds row = speeds.remove(ship);
+        if (row != null) {
+            pinned.put(ship, row);
+        }
+    }
+
+    /** Whether {@code ship} is kept pinned for good, having had a chunk ticket. */
+    public boolean isKeptPinned(UUID ship) {
+        return kept.contains(ship);
     }
 
     /** Whether {@code ship}'s row is pinned. */
@@ -175,6 +195,7 @@ public final class ShipSpeeds {
     public void forget(UUID ship) {
         speeds.remove(ship);
         pinned.remove(ship);
+        kept.remove(ship);
         present.remove(ship);
     }
 
@@ -219,6 +240,10 @@ public final class ShipSpeeds {
             if (pinned.containsKey(entry.getKey())) {
                 tag.putBoolean("pinned", true);
             }
+            if (kept.contains(entry.getKey())) {
+                // Only when true: a row saved before tickets pinned for good, or never ticketed, has none and is not kept.
+                tag.putBoolean("kept", true);
+            }
             list.add(tag);
         }
         CompoundTag root = new CompoundTag();
@@ -245,6 +270,9 @@ public final class ShipSpeeds {
                     tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"), tag.contains("tick", Tag.TAG_LONG) ? tag.getLong("tick") : NO_STAMP);
             if (finite(s)) {
                 loaded.seen(tag.getUUID("ship"), s, tag.getBoolean("pinned"));
+                if (tag.getBoolean("kept")) {
+                    loaded.keepPinned(tag.getUUID("ship"));
+                }
             }
         }
         return loaded;
