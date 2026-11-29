@@ -19,6 +19,8 @@
     "GameTestChunkDelayMixin",
     "GameTestPlotDelayMixin",
     "ChunkMapAccessor",
+    "EntitySectionManagerAccessor",
+    "ServerLevelEntitiesAccessor",
     "LevelChunkInvoker",
     "StructureTemplateAccessor",
     "LevelChunkSectionAccessor",
