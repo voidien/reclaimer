@@ -49,6 +49,10 @@ public final class TestEventListeners {
     public static final java.util.Set<net.minecraft.core.BlockPos> CAUGHT_CRATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Cells a Blueprint Printer is refused to print (a test adds and removes them); the Swarm is not refused here. */
     public static final java.util.Set<net.minecraft.core.BlockPos> REFUSED_PRINTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** A test player with this tag has the blocks each of its placings tells recorded in {@link #TOLD_PLACED}. */
+    public static final String TELL_PLACED = "vr_test_tell_placed";
+    /** The blocks the placings of {@link #TELL_PLACED} players told, in order. */
+    public static final java.util.List<net.minecraft.core.BlockPos> TOLD_PLACED = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     /** Where probes have landed. */
     public static final java.util.Set<net.minecraft.core.BlockPos> LANDED_PROBES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Dust gain is replaced by exactly 1 per tick. */
@@ -306,6 +310,19 @@ public final class TestEventListeners {
     static void onRailgunArrived(com.voidreclaimer.api.event.RailgunArrivedEvent event) {
         if (event.caught()) {
             CAUGHT_CRATES.add(net.minecraft.core.BlockPos.containing(event.place()));
+        }
+    }
+
+    /** A placing of several blocks is told as one event of them all, a placing of one as its own (NeoForge's CommonHooks). */
+    @SubscribeEvent
+    static void onPlaced(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() == null || !event.getEntity().getTags().contains(TELL_PLACED)) {
+            return;
+        }
+        if (event instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent multi) {
+            multi.getReplacedBlockSnapshots().forEach(snapshot -> TOLD_PLACED.add(snapshot.getPos()));
+        } else {
+            TOLD_PLACED.add(event.getPos());
         }
     }
 

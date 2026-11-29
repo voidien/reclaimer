@@ -2,18 +2,26 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.ship.RecordedChanges;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * NeoForge's record of an item use's block changes ({@code Level.capturedBlockSnapshots}) holds nothing once no use is recording: what
  * a Create Aeronautics disassembly leaves there (docking a vessel with a Helm left its top, 2026-11-28) is told with the next placing as
- * that placing's own blocks. {@link RecordedChanges} takes it away, at our calls and at the end of every tick.
+ * that placing's own blocks. {@link RecordedChanges} takes it away, at our calls, as a use starts recording and at the end of every tick.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -69,6 +77,44 @@ public final class RecordedChangesGameTests {
                 helper.assertTrue(left == 0, "a change left recorded with no use under way is still there a tick later: " + left);
                 helper.succeed();
             });
+        });
+    }
+
+    /**
+     * A change left recorded with no use under way earlier in the same tick (another mod's block move) is not told with the next placing
+     * as one of its blocks: the use drops it as it starts recording (known issue L205 until 2026-11-28).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "recorded_changes")
+    public static void aPlacingTellsOnlyItsOwnBlockAfterAChangeLeftRecordedThatTick(GameTestHelper helper) {
+        BlockPos placed = new BlockPos(179_540, 80, 0);
+        BlockPos stale = placed.east(5);
+        NaniteGameTests.inLoadedArea(helper, placed, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, placed.getX() + 0.5, placed.getY() + 2, placed.getZ() + 1.5);
+            player.addTag(TestEventListeners.TELL_PLACED);
+            TestEventListeners.TOLD_PLACED.clear();
+            level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(placed.below(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(stale, Blocks.STONE.defaultBlockState(), 3);
+            // As a block move outside any use leaves it: the recording turned on, a block changed, the recording turned off, nothing told.
+            level.capturedBlockSnapshots.clear();
+            level.captureBlockSnapshots = true;
+            level.setBlock(stale, Blocks.AIR.defaultBlockState(), 3);
+            level.captureBlockSnapshots = false;
+            int left = level.capturedBlockSnapshots.size();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(placed.below()).add(0, 0.5, 0), Direction.UP, placed.below(), false));
+            List<BlockPos> told = List.copyOf(TestEventListeners.TOLD_PLACED);
+            boolean set = level.getBlockState(placed).is(Blocks.STONE);
+            TestEventListeners.TOLD_PLACED.clear();
+            level.capturedBlockSnapshots.clear();
+            level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(player);
+            helper.assertTrue(left == 1, "the stale change was not left behind, so the test shows nothing: " + left + " recorded");
+            helper.assertTrue(set, "the stone was not placed");
+            helper.assertTrue(told.equals(List.of(placed)), "the placing told " + told + ", not only its own block " + placed);
+            helper.succeed();
         });
     }
 }

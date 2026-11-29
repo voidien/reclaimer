@@ -1851,6 +1851,7 @@
   "message.void_reclaimer.way.below": "below you",
   "message.void_reclaimer.way.left": "to your left",
   "message.void_reclaimer.way.right": "to your right",
+  "message.void_reclaimer.wind_turbine.no_wind": "Wind turbine: there is no wind in deep space, so it stands still here",
   "message.void_reclaimer.wired_plate.energy": "%s: %s / %s FE, hands on up to %s FE a step to each neighbour",
   "message.void_reclaimer.wreck.empty": "Salvaged %s: the wreck is empty",
   "message.void_reclaimer.wreck.left": "Salvaged %s; %s more will not fit",

@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
 import com.voidreclaimer.space.ZeroGravity;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -241,6 +242,56 @@ public final class SpaceGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * A wind turbine of the addon used with an empty hand says why it stands still in deep space (no-wind-says-why): our line, that there is
+     * no wind there, on the action bar. On ruined Earth, where it finds wind, the addon's own line stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTurbineInDeepSpaceSaysThereIsNoWind(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        BlockPos out = new BlockPos(692_100, 80, 0);
+        BlockPos down = new BlockPos(352, 90, 72);
+        net.minecraft.world.level.block.Block turbine = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("light_bulb_addon_create_crafts_and__addions", "wind_turbine_small"));
+        helper.assertTrue(turbine != net.minecraft.world.level.block.Blocks.AIR, "the addon's small wind turbine is gone from the block registry");
+        NaniteGameTests.inLoadedArea(helper, out, 6, () -> {
+            ServerPlayer flier = TestPlayers.survivalInDeepSpace(helper, out.getX() + 0.5, out.getY() + 1.5, out.getZ() + 2.5);
+            ServerPlayer walker = TestPlayers.survivalOnRuinedEarth(helper, down.getX() + 0.5, down.getY() + 1.5, down.getZ() + 2.5);
+            List<net.minecraft.network.protocol.Packet<?>> toldFlier = TestPlayers.recordPackets(flier, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            List<net.minecraft.network.protocol.Packet<?>> toldWalker = TestPlayers.recordPackets(walker, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            try {
+                space.setBlock(out, turbine.defaultBlockState(), 3);
+                earth.setBlock(down, turbine.defaultBlockState(), 3);
+                for (ServerPlayer player : new ServerPlayer[] {flier, walker}) {
+                    BlockPos at = player == flier ? out : down;
+                    player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                }
+                helper.assertTrue(toldFlier.size() == 1 && key(toldFlier.get(0)).equals("message.void_reclaimer.wind_turbine.no_wind"),
+                        "the turbine in deep space told its user " + keys(toldFlier));
+                helper.assertTrue(toldWalker.size() == 1 && key(toldWalker.get(0)).startsWith("message.light_bulb_addon_create_crafts_and__addions.wind."),
+                        "the turbine on ruined Earth told its user " + keys(toldWalker) + ", not the addon's own line");
+                helper.succeed();
+            } finally {
+                space.setBlock(out, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                earth.setBlock(down, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(flier);
+                TestPlayers.remove(walker);
+            }
+        });
+    }
+
+    /** The key of an action-bar line, or what the packet was when it is no such line. */
+    private static String key(net.minecraft.network.protocol.Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay()
+                && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told ? told.getKey() : String.valueOf(packet);
+    }
+
+    private static List<String> keys(List<net.minecraft.network.protocol.Packet<?>> packets) {
+        return packets.stream().map(SpaceGameTests::key).toList();
     }
 
     @GameTest(template = "empty")
