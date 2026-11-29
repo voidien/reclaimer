@@ -7,7 +7,7 @@ The known-issues sweep (the owner, 2026-11-28), L36. `OrbitCamera` and `HeldCame
 - Known issues: L36 deleted.
 - **Test.** `CameraOrderTest` reads the listeners' priorities: the orbit's comes before each that works out a roll.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1. `OrbitCamera.onCameraAngles` back at NORMAL priority fails `CameraOrderTest` ("OrbitCamera (NORMAL) does not run before HeldCamera (NORMAL)").
 
 Not seen in a client: no text changed; the order is read by the unit test. An orbit while held on a tilted deck, with the view's roll on, would show it.
 
