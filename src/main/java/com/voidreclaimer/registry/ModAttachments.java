@@ -409,6 +409,17 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /**
+     * The effects of the body the player wears that no mod can read now (a gone mod's), as saved: put on from a snapshot
+     * ({@code BodySnapshot.applyTo}), they wait here and go with the body into its next snapshot, as a shell keeps them (extensibility rule
+     * 9; the owner's answer of 2026-11-28, {@code n1128p-snapshot-unread-effects}). Saved, not kept on death: a death ends a body's effects,
+     * these too. Absent when there are none. Server only.
+     */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.nbt.CompoundTag>>> UNREAD_EFFECTS = ATTACHMENT_TYPES.register("unread_effects",
+            () -> AttachmentType.<java.util.List<net.minecraft.nbt.CompoundTag>>builder(() -> java.util.List.of())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC.listOf())
+                    .build());
+
     /** How clean the link is, 1 with no static. For the HUD, and not saved: it is worked out again every second. */
     public static final Supplier<AttachmentType<Float>> LINK_SIGNAL = ATTACHMENT_TYPES.register("link_signal",
             () -> AttachmentType.builder(() -> 1f)
