@@ -386,6 +386,15 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.core.CoresGone.CODEC)
                     .build());
 
+    /**
+     * The overworld's: the players who logged out aboard a vessel, and whether a black hole took it while they were away; one whose vessel
+     * was taken is taken at their next login (blackhole/CrewAway). Saved, not synced.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.blackhole.CrewAway>> CREW_AWAY = ATTACHMENT_TYPES.register("crew_away",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.blackhole.CrewAway.EMPTY)
+                    .serialize(com.voidreclaimer.blackhole.CrewAway.CODEC)
+                    .build());
+
     /** Per-player last death position, for the HUD marker. Persisted, kept on death, synced to the owner. */
     public static final Supplier<AttachmentType<DeathMarker>> DEATH_MARKER = ATTACHMENT_TYPES.register("death_marker",
             () -> AttachmentType.builder(() -> DeathMarker.NONE)

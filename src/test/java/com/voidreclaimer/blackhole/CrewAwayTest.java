@@ -1,0 +1,166 @@
+package com.voidreclaimer.blackhole;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mojang.serialization.JsonOps;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** The players who logged out aboard a vessel, and whether a black hole took it while they were away (n1129k-wake-lan-guests), as pure data. */
+class CrewAwayTest {
+    private static final UUID GUEST = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+    private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+    private static final UUID SHIP = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    private static final UUID BOAT = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    private static final ResourceKey<Level> SPACE = dimension("void_reclaimer", "deep_space");
+    private static final CrewAway.Lost HOLE = new CrewAway.Lost(new Vec3(100.5, 64.5, -200.5), id("void_reclaimer", "medium"), 24.0, 480.0, 900L);
+    private static final CrewAway.Lost LATER = new CrewAway.Lost(new Vec3(0.5, 0.5, 0.5), id("void_reclaimer", "small"), 8.0, 160.0, 1200L);
+
+    private static ResourceLocation id(String namespace, String path) {
+        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    }
+
+    private static ResourceKey<Level> dimension(String namespace, String path) {
+        return ResourceKey.create(Registries.DIMENSION, id(namespace, path));
+    }
+
+    private static CrewAway.Aboard on(UUID vessel) {
+        return CrewAway.Aboard.at(SPACE, vessel, Optional.of("Test vessel"), 600L);
+    }
+
+    @Test
+    void aLineAboardIsWrittenAndTakesThePlaceOfAnEarlierOne() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(BOAT)).with(GUEST, on(SHIP));
+        assertEquals(Optional.of(on(SHIP)), ledger.of(GUEST));
+        assertSame(ledger, ledger.with(GUEST, on(SHIP)), "the same line again changes nothing");
+        assertEquals(Optional.empty(), ledger.of(OTHER));
+    }
+
+    @Test
+    void aVesselLostMarksThoseAwayAndDropsTheCrewTakenWithIt() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(SHIP)).with(OTHER, on(SHIP));
+        CrewAway lost = ledger.lost(SPACE, SHIP, HOLE, Set.of(OTHER));
+        assertEquals(Optional.of(HOLE), lost.of(GUEST).orElseThrow().lost());
+        assertEquals(Optional.empty(), lost.of(OTHER), "a crew member taken with the vessel kept a line");
+    }
+
+    @Test
+    void aVesselLostLeavesEveryoneElseAlone() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(SHIP)).with(OTHER, on(BOAT));
+        CrewAway lost = ledger.lost(SPACE, SHIP, HOLE, Set.of());
+        assertEquals(Optional.empty(), lost.of(OTHER).orElseThrow().lost(), "a guest aboard another vessel was marked lost");
+        assertSame(ledger, ledger.lost(SPACE, UUID.randomUUID(), HOLE, Set.of(GUEST)), "a vessel no one logged out aboard changes nothing");
+        CrewAway elsewhere = CrewAway.EMPTY.with(GUEST, CrewAway.Aboard.at(dimension("void_reclaimer", "ruined_earth"), SHIP, Optional.empty(), 0L));
+        assertSame(elsewhere, elsewhere.lost(SPACE, SHIP, HOLE, Set.of()), "the same vessel id in another level is not the same vessel");
+    }
+
+    @Test
+    void aVesselIsLostOnceToWhatTookItFirst() {
+        CrewAway lost = CrewAway.EMPTY.with(GUEST, on(SHIP)).lost(SPACE, SHIP, HOLE, Set.of());
+        assertSame(lost, lost.lost(SPACE, SHIP, LATER, Set.of()));
+        assertEquals(Optional.of(HOLE), lost.of(GUEST).orElseThrow().lost());
+    }
+
+    @Test
+    void aVesselRemovedOtherwiseDropsOnlyTheLinesNotLost() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(SHIP)).with(OTHER, on(BOAT)).lost(SPACE, BOAT, HOLE, Set.of());
+        CrewAway removed = ledger.removedOtherwise(SPACE, SHIP);
+        assertEquals(Optional.empty(), removed.of(GUEST));
+        assertSame(ledger.removedOtherwise(SPACE, BOAT), ledger.removedOtherwise(SPACE, BOAT).removedOtherwise(SPACE, BOAT));
+        assertEquals(ledger, ledger.removedOtherwise(SPACE, BOAT), "a line lost already was dropped by another removal of its vessel");
+    }
+
+    @Test
+    void theLogoutRuleKeepsALostLineAndOneStillWaiting() {
+        Optional<CrewAway.Aboard> lost = CrewAway.EMPTY.with(GUEST, on(SHIP)).lost(SPACE, SHIP, HOLE, Set.of()).of(GUEST);
+        assertTrue(CrewAway.keepAtLogout(lost, false));
+        assertTrue(CrewAway.keepAtLogout(Optional.of(on(SHIP)), true));
+        assertFalse(CrewAway.keepAtLogout(Optional.of(on(SHIP)), false));
+        assertFalse(CrewAway.keepAtLogout(Optional.empty(), true));
+    }
+
+    @Test
+    void takingOneGuestsLineLeavesTheOthers() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(SHIP)).with(OTHER, on(SHIP));
+        CrewAway rest = ledger.without(GUEST);
+        assertEquals(Optional.empty(), rest.of(GUEST));
+        assertTrue(rest.of(OTHER).isPresent());
+        assertSame(CrewAway.EMPTY, CrewAway.EMPTY.without(GUEST));
+    }
+
+    @Test
+    void theLedgerIsSavedAndReadBack() {
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, on(SHIP)).with(OTHER, CrewAway.Aboard.at(SPACE, BOAT, Optional.empty(), 0L))
+                .lost(SPACE, SHIP, HOLE, Set.of());
+        var json = CrewAway.CODEC.encodeStart(JsonOps.INSTANCE, ledger).getOrThrow();
+        assertEquals(ledger, CrewAway.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        CompoundTag nbt = (CompoundTag) CrewAway.CODEC.encodeStart(NbtOps.INSTANCE, ledger).getOrThrow();
+        assertEquals(ledger, CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
+        assertFalse(nbt.getCompound(OTHER.toString()).contains("lost"), "a line not lost wrote a lost field: " + nbt);
+        assertFalse(nbt.getCompound(OTHER.toString()).contains("name"), "a line with no name wrote one: " + nbt);
+        assertEquals(CrewAway.EMPTY, CrewAway.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow());
+    }
+
+    /**
+     * A kind or a level from a mod or datapack that has gone is kept as its id (extensibility rule 9): the numbers the take needs are in
+     * the line, and a bare kind id is ours.
+     */
+    @Test
+    void aGoneKindOrLevelIsKeptAsItsId() {
+        ResourceKey<Level> gone = dimension("gone_mod", "far_space");
+        CrewAway.Lost odd = new CrewAway.Lost(Vec3.ZERO, id("gone_mod", "huge"), 90.0, 900.0, 5L);
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, CrewAway.Aboard.at(gone, SHIP, Optional.empty(), 1L)).lost(gone, SHIP, odd, Set.of());
+        CompoundTag nbt = (CompoundTag) CrewAway.CODEC.encodeStart(NbtOps.INSTANCE, ledger).getOrThrow();
+        assertEquals(ledger, CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
+        nbt.getCompound(GUEST.toString()).getCompound("lost").putString("kind", "medium");
+        assertEquals(id("void_reclaimer", "medium"), CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow().of(GUEST).orElseThrow().lost().orElseThrow().kind());
+    }
+
+    /** A line saved before a field was added reads, with that field's default. */
+    @Test
+    void aLineWithoutItsLaterFieldsReads() {
+        CompoundTag line = new CompoundTag();
+        line.putString("level", "void_reclaimer:deep_space");
+        line.putString("vessel", SHIP.toString());
+        CompoundTag nbt = new CompoundTag();
+        nbt.put(GUEST.toString(), line);
+        assertEquals(Optional.of(new CrewAway.Aboard(SPACE, SHIP, Optional.empty(), 0L, Optional.empty())),
+                CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow().of(GUEST));
+    }
+
+    /**
+     * The ledger is an attachment on the overworld: one that fails to read comes back empty and the next save writes it over, so a
+     * player who is not a UUID or a line that is not a line costs that line alone. Read through NBT, as the game saves it.
+     */
+    @Test
+    void oneBadLineCostsThatLineAndNotTheLedger() {
+        CrewAway good = CrewAway.EMPTY.with(GUEST, on(SHIP)).lost(SPACE, SHIP, HOLE, Set.of()).with(OTHER, on(BOAT));
+        CompoundTag nbt = (CompoundTag) CrewAway.CODEC.encodeStart(NbtOps.INSTANCE, good).getOrThrow();
+        nbt.put("not-a-uuid", nbt.get(GUEST.toString()).copy());
+        CompoundTag broken = new CompoundTag();
+        broken.putString("level", "void_reclaimer:deep_space");
+        nbt.put(UUID.randomUUID().toString(), broken);
+        assertEquals(good, CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
+    }
+
+    @Test
+    void theLedgerKeepsACopyOfWhatItWasGiven() {
+        var lines = new java.util.HashMap<>(Map.of(GUEST, on(SHIP)));
+        CrewAway ledger = new CrewAway(lines);
+        lines.put(OTHER, on(BOAT));
+        assertEquals(Optional.empty(), ledger.of(OTHER));
+    }
+}
