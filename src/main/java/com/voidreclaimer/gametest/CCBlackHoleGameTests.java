@@ -243,6 +243,52 @@ public final class CCBlackHoleGameTests {
     }
 
     /**
+     * The Helm tells where the server says its vessel stands (CC {@code getOrbit().standing}, black holes Phase 5): a vessel still half a
+     * found black hole's reach out reads no standing before the server has judged it (its first look only notes a new vessel), then
+     * {@code "none"}, falling straight in being no orbit, in the words the server's own standing uses ({@code VesselStanding}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_orbit_standing")
+    public static void aHelmReadsItsVesselsStandingOnceTheServerHasJudgedIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 39);
+        helper.assertTrue(hole != null, "no black hole 39 regions east of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(-hole.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, hole.spot());
+            helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            BlockPos helmPos = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmPos = block.immutable();
+                }
+            }
+            helper.assertTrue(helmPos != null, "no Helm aboard");
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(helmPos);
+            helper.runAfterDelay(2, () -> {
+                Map<String, Object> first = new HelmPeripheral().getOrbit(helm);
+                helper.runAfterDelay(60, () -> {
+                    try {
+                        Map<String, Object> judged = new HelmPeripheral().getOrbit(helm);
+                        var standing = com.voidreclaimer.api.blackhole.VesselStanding.of(space, deck.ship().getUniqueId());
+                        String seen = "first " + (first == null ? "nil" : first.get("standing")) + ", then " + (judged == null ? "nil" : judged.get("standing"))
+                                + "; the server's standing " + standing;
+                        helper.assertTrue(first != null && !first.containsKey("standing"), "a vessel the server has not judged yet reads a standing: " + seen);
+                        helper.assertTrue(judged != null && "none".equals(judged.get("standing")) && standing.isPresent()
+                                && standing.get().standing() == com.voidreclaimer.api.blackhole.VesselStanding.Standing.NONE,
+                                "a vessel falling straight in should read the server's standing, none: " + seen);
+                        helper.succeed();
+                    } finally {
+                        deck.remove(space);
+                        BlackHoles.forget(space, hole.spot());
+                    }
+                });
+            });
+        });
+    }
+
+    /**
      * A vessel with a Helm, sent sideways at the speed of a circle half of a found black hole's reach out: a moment later its Helm reads
      * the speed the body really has and how far out the vessel's middle is (not the Helm block, which stands off the middle), and an
      * orbit that is nearly round: bound, hardly eccentric, its closest and farthest passes close to where it is, and a lap by the pull's

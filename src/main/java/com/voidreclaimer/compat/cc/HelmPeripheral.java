@@ -292,8 +292,18 @@ public final class HelmPeripheral implements GenericPeripheral {
                 nearest = distance;
             }
         }
-        return pulling == null ? null : OrbitReadings.row(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(),
+        if (pulling == null) {
+            return null;
+        }
+        Map<String, Object> row = OrbitReadings.row(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(),
                 pulling.innerBand(), pulling.workingBand(), OrbitMath.elements(pulling.strength(), pulling.centre(), at, speed));
+        // Where the server says the vessel stands (black holes Phase 5): judged once a second with a few seconds' patience, so it can lag
+        // the orbit's own numbers; left out until the server has judged the vessel, and for a Helm on no vessel.
+        if (ship != null) {
+            com.voidreclaimer.api.blackhole.VesselStanding.of(level, ship.getUniqueId())
+                    .ifPresent(standing -> row.put("standing", standing.standing().name().toLowerCase(java.util.Locale.ROOT)));
+        }
+        return row;
     }
 
     /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
