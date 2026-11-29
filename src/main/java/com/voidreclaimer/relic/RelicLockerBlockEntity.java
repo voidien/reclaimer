@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A wreck's locker: {@value #SLOTS} slots, filled from its loot table the first time anything looks inside. */
-public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
+public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity implements com.voidreclaimer.registry.KeepsUnread {
     private static final int SLOTS = 18;
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     /** Saved stacks that can't be read whole (a mod gone), as saved: written back, never dropped (extensibility rule 9). */
@@ -57,19 +57,24 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A Relic Locker");
     }
 
+    /** Its one list: the stacks it kept as saved because it can't read them, saved after its slots. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(SavedStacks.ITEMS, entry -> entry, () -> kept, list -> kept = list));
+    }
+
     /** What it kept and can't read goes with its item, whole (L134); what can be read drops as its slots do. */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        SavedStacks.carryUnread(components, java.util.Map.of(SavedStacks.ITEMS,
-                SavedStacks.unreadable(kept, entry -> entry, level == null ? null : level.registryAccess())));
+        SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     /** Set down from the item of a broken locker, it keeps again what that locker could not read (L134). */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        kept = SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SavedStacks.ITEMS, kept);
+        SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     @Override

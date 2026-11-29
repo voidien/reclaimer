@@ -55,7 +55,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * printer looks again {@link #IDLE_TICKS} later, so a big schematic is read once a pass, not every interval.
  */
 public class BlueprintPrinterBlockEntity extends BlockEntity
-        implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, Clearable {
+        implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, Clearable,
+        com.voidreclaimer.registry.KeepsUnread {
     private static final String SCHEMATIC = "schematic";
     private static final String ENERGY = "energy";
     private static final String PAUSED = "paused";
@@ -274,13 +275,9 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (kept instanceof CompoundTag entry) {
-            // A printer set down already holding or keeping one left its item's carried schematic unread, among its components: it goes
-            // on with this one, not under it.
-            List<CompoundTag> carry = SavedStacks.takeUnread(components().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SCHEMATIC,
-                    SavedStacks.unreadable(List.of(entry), saved -> saved, level == null ? null : level.registryAccess()));
-            SavedStacks.carryUnread(components, java.util.Map.of(SCHEMATIC, carry));
-        }
+        // A printer set down already holding or keeping one left its item's carried schematic unread, among its components: it goes on
+        // with this one, not under it (SavedStacks.carryUnread).
+        SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     /** Set down from the item of a broken printer, it keeps again the schematic that printer could not read (L134). */
@@ -288,7 +285,17 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         if (kept == null && schematic.isEmpty()) {
-            List<CompoundTag> carried = SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SCHEMATIC, List.of());
+            SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
+        }
+    }
+
+    /**
+     * Its one list: the schematic it kept as saved because it can't read it, at most one. Set from an item carrying more, it keeps the
+     * first and the rest are lost, as before the helper.
+     */
+    @Override
+    public List<KeptList> keptLists() {
+        return List.of(new KeptList(SCHEMATIC, saved -> saved, () -> kept instanceof CompoundTag entry ? List.of(entry) : List.of(), carried -> {
             if (!carried.isEmpty()) {
                 kept = carried.get(0).copy();
                 if (carried.size() > 1) {
@@ -296,7 +303,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                             worldPosition.toShortString(), carried.size());
                 }
             }
-        }
+        }));
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, BlueprintPrinterBlockEntity printer) {

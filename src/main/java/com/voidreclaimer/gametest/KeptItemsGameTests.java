@@ -544,7 +544,8 @@ public class KeptItemsGameTests {
 
     /**
      * L134, part 2's review: a printer set down already keeping a schematic it can't read takes none from its item, which keeps its own
-     * carried one among the block's components; broken, its item carries both, the item's first, not only the printer's.
+     * carried one among the block's components; broken, its item carries both, the item's first, not only the printer's, and a key the
+     * printer has no list for stays on it as the item carried it (the kept-unread-helper review).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPrinterKeepingASchematicCarriesItsItemsOneOnToo(GameTestHelper helper) {
@@ -563,11 +564,16 @@ public class KeptItemsGameTests {
             one.add(goneComponent("create:schematic_and_quill"));
             CompoundTag carried = new CompoundTag();
             carried.put("schematic", one);
+            ListTag other = new ListTag();
+            other.add(goneComponent("gone_mod:part"));
+            carried.put("kept_by_a_later_version", other);
             item.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
             printer.applyComponentsFromItemStack(item);
             var carries = printer.collectComponents().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
             List<String> ids = carries == null ? List.of() : ids(carries.copyTag().getList("schematic", Tag.TAG_COMPOUND), entry -> entry);
             helper.assertTrue(ids.equals(List.of("create:schematic", "create:schematic_and_quill")), "the printer's item would carry " + ids);
+            List<String> rest = carries == null ? List.of() : ids(carries.copyTag().getList("kept_by_a_later_version", Tag.TAG_COMPOUND), entry -> entry);
+            helper.assertTrue(rest.equals(List.of("gone_mod:part")), "the printer's item would carry, of a key it has no list for, " + rest);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();

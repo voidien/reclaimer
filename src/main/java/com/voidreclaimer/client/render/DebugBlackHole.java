@@ -38,7 +38,7 @@ public final class DebugBlackHole {
     private static long lastMicros;
     private static boolean drawnOnce;
     /** Its disk: from its middle ({@link BlackHoleDisk#of}), or the one a preview's command forced. */
-    private static BlackHoleDisk disk = new BlackHoleDisk(0, BlackHoleDisk.TILT_DEGREES, 1);
+    private static BlackHoleDisk disk = new BlackHoleDisk(0, BlackHoleDisk.SPIKE_TILT_DEGREES, 1);
     /** The lattice's spacing when {@code blackhole many} is given none: the plan's own stress check, so {@code many 0} clears. */
     static final float MANY_SPACING = 3000f;
 
