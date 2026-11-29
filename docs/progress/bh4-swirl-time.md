@@ -9,4 +9,4 @@
   - the swirl moves at a place over a second, in a new world and after 1, 7, 100 and 10,000 hours;
   - it stays between 0.44 and 1;
   - the seconds keep a tick's fraction in an old world.
-- Not seen in a client yet: the look in a world over six hours old, for the stretch's client batch. No text a player reads changed.
+- Client look: 2026-11-28, the stretch's client batch: the test world aged to game time 443,362 (over six hours) with `/tick sprint 400000`, then two shots a second apart 67 blocks from a medium black hole: the whole disk's light changed between them, not only the motes, so the swirl still turns. No text a player reads changed.

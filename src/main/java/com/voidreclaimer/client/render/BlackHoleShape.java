@@ -6,16 +6,21 @@ package com.voidreclaimer.client.render;
  * is so neighbouring pieces meet without a seam; and how many quads the full look costs.
  */
 public final class BlackHoleShape {
-    /** Pieces round the hole, for the disk, its bent image, the shadow and the ring. */
+    /**
+     * Pieces round the hole, for the disk, its bent image, the shadow and the ring, at the most detail; never fewer than
+     * {@link #MIN_SEGMENTS}, as the swirl's 9 streaks a turn would alias and each step would change the pattern.
+     */
     static final int SEGMENTS = 128;
-    /** Bands from the disk's inner edge to its outer one, and in the bent image of its far side. */
+    static final int MIN_SEGMENTS = 64;
+    /** Bands from the disk's inner edge to its outer one at the most detail, and at the least; and in the bent image of its far side. */
     static final int RINGS = 10;
+    static final int MIN_RINGS = 6;
     static final int ARC_RINGS = 4;
     /** The disk's brightness at its hottest is this many times what {@link #brightness} gives. */
     static final float DISK_GAIN = 1.9f;
     /**
-     * The disk's axes, unit and square: u along x, v level but tilted up a little about x (so a viewer level with the hole still sees
-     * the disk's face), and its normal u x v.
+     * The spike's disk's axes, unit and square, as {@code BlackHoleDisk} gives them with no yaw: u along x, v level but tilted up a
+     * little about x (so a viewer level with the hole still sees the disk's face), and its normal u x v.
      */
     static final float TILT = (float) Math.toRadians(4);
     static final float V_Y = (float) Math.sin(TILT), V_Z = (float) Math.cos(TILT);
@@ -55,16 +60,20 @@ public final class BlackHoleShape {
         };
     }
 
-    /** The disk's u axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
-    public static float alongU(float cx, float cy, float cz) {
+    /** The unit axis {@code (ax, ay, az)} along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float along(float cx, float cy, float cz, float ax, float ay, float az) {
         float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-        return length < 1e-6f ? 0f : cx / length;
+        return length < 1e-6f ? 0f : (ax * cx + ay * cy + az * cz) / length;
     }
 
-    /** The disk's v axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    /** The spike's disk's u axis (east) along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float alongU(float cx, float cy, float cz) {
+        return along(cx, cy, cz, 1f, 0f, 0f);
+    }
+
+    /** The spike's disk's v axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
     public static float alongV(float cx, float cy, float cz) {
-        float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-        return length < 1e-6f ? 0f : (V_Y * cy + V_Z * cz) / length;
+        return along(cx, cy, cz, 0f, V_Y, V_Z);
     }
 
     /**
@@ -98,19 +107,38 @@ public final class BlackHoleShape {
     }
 
     /**
-     * Fills {@code into} with the disk's brightness at every vertex: entry {@code k * (RINGS + 1) + j} is at angle
-     * {@code 2 pi k / SEGMENTS} and {@code j / RINGS} of the way out. Taken at each vertex's own angle, not a piece's middle, so two
-     * neighbouring pieces share their edge's brightness and the disk shows no spokes. {@code into} holds
-     * {@code (SEGMENTS + 1) * (RINGS + 1)}.
+     * Fills {@code into} with the disk's brightness at every vertex, for {@code segments} pieces round and {@code rings} bands out:
+     * entry {@code k * (rings + 1) + j} is at angle {@code 2 pi k / segments} and {@code j / rings} of the way out. Taken at each vertex's
+     * own angle, not a piece's middle, so two neighbouring pieces share their edge's brightness and the disk shows no spokes.
+     * {@code into} holds at least {@code (segments + 1) * (rings + 1)}.
      */
-    public static void diskBrightness(float[] into, double seconds, float uView, float vView) {
-        for (int k = 0; k <= SEGMENTS; k++) {
-            float angle = (float) (2 * Math.PI * k / SEGMENTS);
+    public static void diskBrightness(float[] into, int segments, int rings, double seconds, float uView, float vView) {
+        for (int k = 0; k <= segments; k++) {
+            float angle = (float) (2 * Math.PI * k / segments);
             float toward = approach(angle, uView, vView);
-            for (int j = 0; j <= RINGS; j++) {
-                into[k * (RINGS + 1) + j] = DISK_GAIN * brightness(angle, (float) j / RINGS, seconds, toward);
+            for (int j = 0; j <= rings; j++) {
+                into[k * (rings + 1) + j] = DISK_GAIN * brightness(angle, (float) j / rings, seconds, toward);
             }
         }
+    }
+
+    /** How much of the detail between the least and the most a full look gets: none to 100 pixels of disk radius on screen, all from 400. */
+    private static double detail(double pixelRadius) {
+        return pixelRadius > 100 ? Math.min(1, (pixelRadius - 100) / 300) : 0;
+    }
+
+    /**
+     * Pieces round a full look whose disk is {@code pixelRadius} round on screen: from {@link #MIN_SEGMENTS} to {@link #SEGMENTS} in
+     * steps of 8, more the bigger, the most from 400 pixels (the page's default, {@code n1128q-bh4-lod}); the least for 0 or NaN.
+     */
+    public static int fullSegments(double pixelRadius) {
+        int steps = (SEGMENTS - MIN_SEGMENTS) / 8;
+        return MIN_SEGMENTS + 8 * (int) Math.round(steps * detail(pixelRadius));
+    }
+
+    /** Bands out from a full look's disk's inner edge, from {@link #MIN_RINGS} to {@link #RINGS} by the same size. */
+    public static int rings(double pixelRadius) {
+        return MIN_RINGS + (int) Math.round((RINGS - MIN_RINGS) * detail(pixelRadius));
     }
 
     /**
@@ -133,12 +161,88 @@ public final class BlackHoleShape {
         return 0.12f + 0.88f * (lobes + (1f - tilt) * even);
     }
 
+    /** Shadow radii on screen, in pixels, over which a far disc cross-fades into the full look (the page's default, {@code n1128q-bh4-band}). */
+    static final double LOOK_FROM_PIXELS = 4, LOOK_BY_PIXELS = 10;
+    /** How many black holes, the biggest on screen, may show the full look at once (the page's default, {@code n1128q-bh4-cap}). */
+    static final int FULL_LOOKS = 4;
+
+    /**
+     * How much of the full look a black hole whose shadow is {@code shadowPixels} round on screen shows, the far disc showing the rest:
+     * 0 at {@code low} and under, 1 at {@code high} and over, smoothly between (a smoothstep, so neither end has a kink); 0 for NaN.
+     */
+    public static double lookWeight(double shadowPixels, double low, double high) {
+        if (!(shadowPixels > low)) {
+            return 0;
+        }
+        if (shadowPixels >= high) {
+            return 1;
+        }
+        double t = (shadowPixels - low) / (high - low);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** {@link #lookWeight} over the page's band. */
+    public static double lookWeight(double shadowPixels) {
+        return lookWeight(shadowPixels, LOOK_FROM_PIXELS, LOOK_BY_PIXELS);
+    }
+
+    /**
+     * Which of the black holes in view may show the full look: the {@code cap} whose shadows are biggest on screen ({@code pixels}),
+     * ties going by their middles ({@code x}, {@code y}, {@code z}, smaller first), so the pick never flickers between two the same
+     * size. Those under the band's low end are never picked, as they would show none of it.
+     */
+    public static boolean[] pickFull(double[] pixels, double[] x, double[] y, double[] z, int cap) {
+        Integer[] order = new Integer[pixels.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, java.util.Comparator.<Integer>comparingDouble(i -> -pixels[i]).thenComparingDouble(i -> x[i])
+                .thenComparingDouble(i -> y[i]).thenComparingDouble(i -> z[i]));
+        boolean[] picked = new boolean[pixels.length];
+        for (int n = 0; n < Math.min(cap, order.length); n++) {
+            if (pixels[order[n]] > LOOK_FROM_PIXELS) {
+                picked[order[n]] = true;
+            }
+        }
+        return picked;
+    }
+
+    /** The photon ring's inner edge, where the shadow ends, in shadow radii. */
+    static final float RING_INNER = 1.0f;
+    /** The glow's least exposure, with the disk across the whole screen (the page's default, {@code n1128q-bh4-exposure}). */
+    static final double EXPOSURE_FLOOR = 0.45;
+
+    /**
+     * What the full look's disk and bent image are dimmed to as its disk, {@code diskPixels} round, fills a screen {@code screenHeight}
+     * pixels tall: 1 while it spans under a fifth of the screen, down smoothly to {@link #EXPOSURE_FLOOR} as it spans all of it, and
+     * that floor beyond. The photon ring is not dimmed. 1 for 0 or NaN.
+     */
+    public static double exposure(double diskPixels, double screenHeight) {
+        if (!(diskPixels > 0) || !(screenHeight > 0)) {
+            return 1;
+        }
+        double span = 2 * diskPixels / screenHeight;
+        if (span <= 0.2) {
+            return 1;
+        }
+        if (span >= 1) {
+            return EXPOSURE_FLOOR;
+        }
+        double t = (span - 0.2) / 0.8;
+        return 1 - (1 - EXPOSURE_FLOOR) * t * t * (3 - 2 * t);
+    }
+
+    /** Whether a camera {@code distance} from the middle of a black hole whose shadow is {@code r} round is inside its photon ring. */
+    public static boolean insideRing(double distance, double r) {
+        return distance < r * RING_INNER;
+    }
+
     /** The quads of one full look: the disk, the bent image, the shadow and the ring. */
     public static int quads(int segments, int rings, int arcRings) {
         return segments * (rings + arcRings + 2);
     }
 
-    /** The quads of one full look as drawn. */
+    /** The quads of one full look at the most detail. */
     public static int quads() {
         return quads(SEGMENTS, RINGS, ARC_RINGS);
     }
