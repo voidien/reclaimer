@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.ship.motion.ShipResume;
@@ -23,8 +24,8 @@ import org.joml.Vector3d;
  * and the speed it would come back with after an unload ({@code ship/motion/ShipResume}). Then, from where it is run, the real black
  * hole nearest (black holes Phase 5, found or not, as its pull is): every loaded vessel in its reach with its band, its closest and
  * farthest pass, its lap, the verdict of {@link OrbitRules} (in orbit, dipping into the inner band, or not bound), the margin of its
- * closest pass outside the inner band, whether its far pass leaves the pull's reach, whether its Station Anchor holds it, and the speed
- * it would come back with. Read only.
+ * closest pass outside the inner band, whether its far pass leaves the pull's reach, whether its Station Anchor holds it, the server's
+ * standing for it ({@code blackhole/BlackHoleOrbits}) and the speed it would come back with. Read only.
  */
 public final class OrbitReadout {
     private OrbitReadout() {}
@@ -101,10 +102,18 @@ public final class OrbitReadout {
         String remembered = ShipResume.remembered(level, ship.getUniqueId())
                 .map(s -> String.format(Locale.ROOT, "%.2f b/s", Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz())))
                 .orElse("none");
-        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; comes back with %s",
+        // The server's standing ({@code BlackHoleOrbits}, once a second with a few seconds' patience), beside this look's verdict.
+        String counted = VesselStanding.of(level, ship.getUniqueId())
+                .map(s -> switch (s.standing()) {
+                    case ORBIT -> "counted in orbit";
+                    case HELD -> "counted held";
+                    case NONE -> "counted in neither";
+                })
+                .orElse("not counted yet");
+        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s; comes back with %s",
                 ship.getName() == null ? "a vessel" : ship.getName(), distance, distance / edge, band.name().toLowerCase(Locale.ROOT), orbit.speed(), passes,
                 standing, verdict.periapsisMargin(), verdict.leavesReach() && verdict.bound() ? ", its far pass leaves the reach" : "",
-                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", remembered);
+                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, remembered);
     }
 
     /** The test black hole's lines. */

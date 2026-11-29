@@ -29,10 +29,11 @@ import org.joml.Vector3d;
  * vessel of deep space in a black hole's reach, found or not ({@link BlackHolePull#nearest}, as its pull is), is judged on its orbit now
  * ({@link OrbitRules#judge}, from its middle and its speed, as {@code getOrbit} reads them) and fed to its own {@link OrbitWatch}, which
  * waits {@code orbitEnterSeconds} in orbit to count it in and {@code orbitLeaveSeconds} out to count it out, or lets it go at once when its
- * closest pass dips under the edge; a station its Anchor holds is held at once (only a Station Anchor's hold counts, the owner's answers
- * n1129d-bh5-who-counts and n1129d-bh5-parking-hold). A vessel the last look did not see (just loaded, or come into reach) is not judged
+ * closest pass dips under the edge; a station its Anchor holds, every stop of the last second paid in full, is held at once (only a
+ * Station Anchor's hold counts, the owner's answers n1129d-bh5-who-counts, n1129d-bh5-parking-hold and n1129d-bh5-held-partial). In orbit
+ * means bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). A vessel the last look did not see (just loaded, or come into reach) is not judged
  * on its first look, as its speed may not be its own yet (Sable gives a ship found in a tick 90% of it, and an Anchor's first tick after a
- * load can misread). Kept in memory only, by Sable's id: a vessel unloaded, or out of every reach, is forgotten, and judged again from its
+ * load can misread), and nothing is said of it until it has been judged once. Kept in memory only, by Sable's id: a vessel unloaded, or out of every reach, is forgotten, and judged again from its
  * live speed when it is back (n1129d-bh5-save-state). {@link VesselStanding} is the read side.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -61,6 +62,14 @@ public final class BlackHoleOrbits {
         Map<UUID, Watched> watched = WATCHED.get(level);
         Watched one = watched == null ? null : watched.get(ship);
         return one == null ? Optional.empty() : Optional.ofNullable(one.last);
+    }
+
+    /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
+    public static void forget(ServerLevel level, UUID ship) {
+        Map<UUID, Watched> watched = WATCHED.get(level);
+        if (watched != null) {
+            watched.remove(ship);
+        }
     }
 
     @SubscribeEvent
@@ -104,10 +113,16 @@ public final class BlackHoleOrbits {
             Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
             OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), at, new Vec3(v.x, v.y, v.z));
             OrbitRules.Verdict verdict = OrbitRules.judge(orbit, hole.innerBand(), hole.reach());
-            OrbitWatch.Sample sample = new OrbitWatch.Sample(verdict.orbits(), orbit.periapsis() < hole.edge(), AnchorHold.holdsNow(level, ship), arrived);
+            // In orbit: bound, its closest pass outside the inner band and its farthest inside the reach (n1129d-bh5-reach). Held: its
+            // Anchor holds it and paid every stop of the last second in full (n1129d-bh5-held-partial).
+            boolean held = AnchorHold.holdsNow(level, ship) && AnchorHold.paidInFull(level, ship);
+            OrbitWatch.Sample sample = new OrbitWatch.Sample(verdict.orbits() && !verdict.leavesReach(), orbit.periapsis() < hole.edge(), held, arrived);
             OrbitWatch.Change change = one.watch.feed(sample);
             one.seenAt = tick;
-            one.last = new VesselStanding(VesselStanding.Standing.valueOf(one.watch.state().name()), hole.kindId(), orbit.distance() / hole.edge());
+            if (!arrived) {
+                // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
+                one.last = new VesselStanding(VesselStanding.Standing.valueOf(one.watch.state().name()), hole.kindId(), orbit.distance() / hole.edge());
+            }
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
             }
