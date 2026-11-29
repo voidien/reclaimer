@@ -87,6 +87,61 @@ public final class OrbitReadout {
         return lines;
     }
 
+    /**
+     * What the orbit catch-up would do to each loaded vessel in the reach of the real black hole nearest {@code from} were it away
+     * {@code seconds} from now (black holes Phase 5, the catch-up's path and tides, read only): how its path ends
+     * ({@link com.voidreclaimer.space.OrbitPath#walk}: on, lost at the edge, left the reach, or stopped at the level's height), when,
+     * where and how far from where it is, its seconds in the inner band, and the tears the band would owe and the blocks it would tear
+     * ({@link com.voidreclaimer.blackhole.TideReplay}, counted, nothing broken). Nothing is moved or broken.
+     */
+    public static List<String> catchUp(ServerLevel level, Vec3 from, double seconds) {
+        List<String> lines = new ArrayList<>();
+        BlackHoles.Hole hole = BlackHolePull.nearest(level, from.x, from.z);
+        if (hole == null) {
+            lines.add("No real black hole near here");
+            return lines;
+        }
+        com.voidreclaimer.space.OrbitPath.Hole view = new com.voidreclaimer.space.OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(),
+                hole.innerBand(), hole.reach());
+        com.voidreclaimer.space.OrbitPath.Limits limits = new com.voidreclaimer.space.OrbitPath.Limits(level.getMinBuildHeight(),
+                level.getMaxBuildHeight(), List.of());
+        double tears = com.voidreclaimer.Config.BLACK_HOLE_TEARS.get();
+        double hardness = com.voidreclaimer.Config.BLACK_HOLE_TEAR_HARDNESS.get();
+        lines.add(String.format(Locale.ROOT, "Away %.0f s, round %s at %.0f %.0f %.0f (edge %.1f, inner band %.0f, reach %.0f):", seconds, hole.kindId(),
+                hole.centre().x, hole.centre().y, hole.centre().z, hole.edge(), hole.innerBand(), hole.reach()));
+        for (var sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (!(sub instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            Vector3d p = ship.logicalPose().position();
+            Vec3 middle = new Vec3(p.x, p.y, p.z);
+            if (middle.distanceTo(hole.centre()) > hole.reach()) {
+                continue;
+            }
+            Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+            com.voidreclaimer.space.OrbitMath.Flight start = new com.voidreclaimer.space.OrbitMath.Flight(middle, new Vec3(v.x, v.y, v.z));
+            List<com.voidreclaimer.blackhole.TideReplay.Block> blocks = new ArrayList<>();
+            double inset = 0;
+            for (net.minecraft.core.BlockPos pos : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
+                Vec3 offset = ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).subtract(middle);
+                inset = Math.max(inset, offset.length());
+                blocks.add(new com.voidreclaimer.blackhole.TideReplay.Block(offset,
+                        com.voidreclaimer.blackhole.TideMath.cost(level.getBlockState(pos).getDestroySpeed(level, pos), hardness)));
+            }
+            com.voidreclaimer.space.OrbitPath.Path path = com.voidreclaimer.space.OrbitPath.walk(view, start, seconds, limits, inset);
+            var replay = new com.voidreclaimer.blackhole.TideReplay.Cursor(view,
+                    t -> com.voidreclaimer.space.OrbitMath.advance(view.gm(), view.centre(), start.at(), start.velocity(), t).at(), path.bandWindows(),
+                    blocks, tears);
+            int torn = replay.run(100_000, i -> true);
+            double inBand = path.bandWindows().stream().mapToDouble(com.voidreclaimer.space.OrbitPath.Window::seconds).sum();
+            Vec3 end = path.end().at();
+            lines.add(String.format(Locale.ROOT, "%s: %s after %.1f s at %.0f %.0f %.0f, %.0f blocks from where it is; %.1f s in the inner band, %.1f tears owed, %d of %d blocks torn",
+                    ship.getName() == null ? "a vessel" : ship.getName(), path.fate(), path.endsAt(), end.x, end.y, end.z, end.distanceTo(middle), inBand,
+                    replay.owedAdded(), torn, blocks.size()));
+        }
+        return lines;
+    }
+
     private static String vessel(ServerLevel level, BlackHoles.Hole hole, ServerSubLevel ship, Vec3 at, double distance) {
         Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
         Vec3 velocity = new Vec3(v.x, v.y, v.z);
