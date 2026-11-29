@@ -6,6 +6,7 @@ import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -127,6 +128,217 @@ public final class BlackHoleSpikeGameTests {
                     "it came back at " + orbit.backSpeed + " b/s, not " + orbit.lostVelocity.length());
             double[] after = range(orbit.radius.subList(Math.min(orbit.radius.size(), orbit.lostAt + 5), orbit.radius.size()));
             helper.assertTrue(after[0] > 0.9 * RADIUS && after[1] < 1.1 * RADIUS, "after it came back its orbit ran from " + after[0] + " to " + after[1]);
+        });
+    }
+
+    /** How many laps a Relay alone keeps {@link #blackHoleRelayOrbitBench}'s deck loaded for. */
+    private static final int RELAY_LAPS = 3;
+    /** How far out its circle is, in edge radii: well outside the inner band, as the station restart pair has it. */
+    private static final double RELAY_RADII = 6.0;
+
+    /** {@link #blackHoleRelayOrbitBench}'s deck as it goes round: what it measured, and where it is in the test. */
+    private static final class RelayOrbit {
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship;
+        com.voidreclaimer.link.RelayBlockEntity relay;
+        final Orbit chunks = new Orbit();
+        /** 0 building, 1 lit and charged, 2 left to run dark, 3 looked for where it was lost, 4 done. */
+        int phase;
+        int ticks;
+        int lapTicks;
+        double circular;
+        final List<Double> radius = new ArrayList<>();
+        final List<Double> speed = new ArrayList<>();
+        int darkAt = -1;
+        double ring;
+        final List<String> darkLines = new ArrayList<>();
+        int lostAt = -1;
+        Vec3 lastSeen;
+        final Vector3d lastVelocity = new Vector3d();
+        Vector3d lostVelocity;
+        int backAt = -1;
+        double backSpeed = -1;
+        /** Of the checks ten ticks after a charge, how many found the Relay had used nothing, and how many there were. */
+        int idle;
+        int checks;
+    }
+
+    /**
+     * A lit Relay alone keeps an orbit round a real black hole loaded (black holes Phase 5, PR 10): {@code plans.md} leans on it for a
+     * vessel left in orbit, and no Relay test flew a moving ship. A 3 x 3 iron deck with a Relay aboard is launched on a circle 6 edge
+     * radii out from the black hole nearest spawn and pulled by it ({@code BlackHolePull}); no chunk near it is forced once the Relay is lit
+     * (one 2,000 blocks off is, or the empty level would stop ticking block entities after 300 ticks), so only its ticket
+     * ({@code ShipTickets}) keeps the deck loaded, charged each second, for {@link #RELAY_LAPS} laps: never lost, the Relay using its
+     * energy all along, its radius within 5% and its speed within 1% of the circle's. Then it is left to run dark: the deck is lost with its chunks, and with
+     * them loaded again where it was last seen it comes back at the speed it had ({@code ShipResume}). A bench: about three minutes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 4_000)
+    public static void blackHoleRelayOrbitBench(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHoles.nearest(space,
+                new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        // Along -x from the middle: the station restart pair uses +x.
+        BlockPos from = BlockPos.containing(centre.add(-RELAY_RADII * hole.edge(), 0, 0));
+        RelayOrbit orbit = new RelayOrbit();
+        double drag = Config.SHIP_CLOUD_DRAG.get();
+        around(space, orbit.chunks, new ChunkPos(from));
+        helper.onEachTick(() -> {
+            if (orbit.phase == 0 || orbit.phase == 4) {
+                return;
+            }
+            orbit.ticks++;
+            if (orbit.ship == null || orbit.ship.isRemoved()) {
+                if (orbit.lostAt < 0) {
+                    orbit.lostAt = orbit.ticks;
+                    orbit.lostVelocity = new Vector3d(orbit.lastVelocity);
+                    orbit.ship = null;
+                }
+                // Lost: two seconds on, load the chunks where it was last seen and look for it there.
+                int since = orbit.ticks - orbit.lostAt;
+                if (orbit.phase == 2 && since == 40) {
+                    orbit.phase = 3;
+                    around(space, orbit.chunks, new ChunkPos(BlockPos.containing(orbit.lastSeen)));
+                } else if (orbit.phase == 3) {
+                    var found = nearest(space, BlockPos.containing(orbit.lastSeen));
+                    if (found != null) {
+                        var at = found.logicalPose().position();
+                        if (orbit.lastSeen.distanceTo(new Vec3(at.x, at.y, at.z)) < 24) {
+                            orbit.ship = found;
+                            orbit.backAt = orbit.ticks;
+                        }
+                    }
+                }
+                return;
+            }
+            var at = orbit.ship.logicalPose().position();
+            orbit.lastSeen = new Vec3(at.x, at.y, at.z);
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(orbit.ship).getLinearVelocity(orbit.lastVelocity);
+            if (orbit.backAt >= 0) {
+                // Three ticks on: the layer gives its speed back in the physics step after the tick it is first seen.
+                if (orbit.ticks == orbit.backAt + 3) {
+                    orbit.backSpeed = orbit.lastVelocity.length();
+                    orbit.phase = 4;
+                }
+                around(space, orbit.chunks, new ChunkPos(BlockPos.containing(at.x, at.y, at.z)));
+                return;
+            }
+            if (orbit.phase == 1) {
+                orbit.radius.add(Math.sqrt(Math.pow(at.x - centre.x, 2) + Math.pow(at.z - centre.z, 2)));
+                orbit.speed.add(orbit.lastVelocity.length());
+                if (orbit.ticks % 20 == 0 && orbit.relay != null && !orbit.relay.isRemoved()) {
+                    orbit.relay.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                }
+                if (orbit.ticks % 20 == 10 && orbit.relay != null) {
+                    // Ten ticks after a charge a Relay that runs holds its buffer less ten ticks' use: one that used nothing has stopped ticking.
+                    orbit.checks++;
+                    if (orbit.relay.energy().getEnergyStored() >= orbit.relay.energyCapacity()) {
+                        orbit.idle++;
+                    }
+                    if (orbit.ticks % 400 == 10) {
+                        VoidReclaimer.LOGGER.info("Relay orbit bench, lit {} ticks: the Relay holds {} FE ten ticks after a charge (one that runs holds {}); deck at {}",
+                                orbit.ticks, orbit.relay.energy().getEnergyStored(), orbit.relay.energyCapacity() - 10 * orbit.relay.energyPerTick(),
+                                BlockPos.containing(at.x, at.y, at.z).toShortString());
+                    }
+                }
+                if (orbit.ticks >= RELAY_LAPS * orbit.lapTicks) {
+                    orbit.phase = 2;
+                    orbit.darkAt = orbit.ticks;
+                    double[] radii = range(orbit.radius);
+                    double[] speeds = range(orbit.speed);
+                    VoidReclaimer.LOGGER.info("Relay orbit bench, lit: {} ticks, a lap of {}: radius {} to {} of {}, speed {} to {} of {}", orbit.radius.size(), orbit.lapTicks,
+                            String.format(Locale.ROOT, "%.2f", radii[0]), String.format(Locale.ROOT, "%.2f", radii[1]), String.format(Locale.ROOT, "%.2f", orbit.ring),
+                            String.format(Locale.ROOT, "%.3f", speeds[0]), String.format(Locale.ROOT, "%.3f", speeds[1]), String.format(Locale.ROOT, "%.3f", orbit.circular));
+                }
+            } else if (orbit.phase == 2 && (orbit.ticks - orbit.darkAt) % 40 == 0) {
+                // Left to run dark: what keeps the deck loaded, if anything does.
+                int cx = BlockPos.containing(at.x, at.y, at.z).getX() >> 4;
+                int cz = BlockPos.containing(at.x, at.y, at.z).getZ() >> 4;
+                orbit.darkLines.add(String.format(Locale.ROOT, "dark %d ticks: Relay %s, lit %s, %d FE; deck at %.0f %.0f %.0f, its chunk loaded %s, %d chunks forced in the level",
+                        orbit.ticks - orbit.darkAt, orbit.relay == null ? "gone" : orbit.relay.isRemoved() ? "removed" : "there", orbit.relay != null && orbit.relay.isLit(),
+                        orbit.relay == null ? -1 : orbit.relay.energy().getEnergyStored(), at.x, at.y, at.z, space.getChunkSource().hasChunk(cx, cz), space.getForcedChunks().size()));
+                if (orbit.relay != null) {
+                    BlockPos relayAt = orbit.relay.getBlockPos();
+                    var live = space.getBlockEntity(relayAt);
+                    orbit.darkLines.set(orbit.darkLines.size() - 1, orbit.darkLines.get(orbit.darkLines.size() - 1) + String.format(Locale.ROOT,
+                            "; Relay at %s: the level's own %s%s, ticks blocks there %s, its chunk loaded %s, same level %s",
+                            relayAt.toShortString(), live == orbit.relay ? "is it" : live == null ? "is nothing" : "is another",
+                            live instanceof com.voidreclaimer.link.RelayBlockEntity other && other != orbit.relay ? " (" + other.energy().getEnergyStored() + " FE, lit " + other.isLit() + ")" : "",
+                            space.shouldTickBlocksAt(relayAt), space.getChunkSource().hasChunk(relayAt.getX() >> 4, relayAt.getZ() >> 4), orbit.relay.getLevel() == space));
+                }
+                VoidReclaimer.LOGGER.info("Relay orbit bench, {}", orbit.darkLines.get(orbit.darkLines.size() - 1));
+                if (orbit.ticks - orbit.darkAt >= 600) {
+                    // Never lost: end here with what was seen, rather than at the timeout with nothing.
+                    orbit.phase = 4;
+                }
+            }
+        });
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, from);
+            AeronauticsGameTests.command(server, space, from, "fill " + (from.getX() - 1) + " " + from.getY() + " " + (from.getZ() - 1) + " "
+                    + (from.getX() + 1) + " " + from.getY() + " " + (from.getZ() + 1) + " minecraft:iron_block");
+            AeronauticsGameTests.command(server, space, from, "setblock " + from.getX() + " " + (from.getY() + 1) + " " + from.getZ() + " void_reclaimer:relay");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, from, "sable assemble connected " + from.getX() + " " + from.getY() + " " + from.getZ());
+                AeronauticsGameTests.nameShip(server, space, from);
+                var ship = nearest(space, from);
+                helper.assertTrue(ship != null, "no deck was assembled");
+                for (BlockPos pos : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(pos) instanceof com.voidreclaimer.link.RelayBlockEntity relay) {
+                        orbit.relay = relay;
+                    }
+                }
+                helper.assertTrue(orbit.relay != null, "no Relay aboard the deck");
+                orbit.relay.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                helper.startSequence().thenWaitUntil(() -> helper.assertTrue(orbit.relay.isLit(), "the Relay did not light up")).thenExecuteAfter(2, () -> {
+                    // From here only the Relay's ticket keeps the deck loaded.
+                    for (long chunk : orbit.chunks.forced) {
+                        space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+                    }
+                    orbit.chunks.forced.clear();
+                    // A level with no player and no forced chunk stops ticking block entities after 300 ticks (ServerLevel.tick), the Relay's
+                    // with them, and Sable's tickets don't count: one chunk far off the orbit is held forced so the level goes on ticking.
+                    ChunkPos awake = new ChunkPos(BlockPos.containing(centre.add(2_000, 0, 0)));
+                    space.setChunkForced(awake.x, awake.z, true);
+                    orbit.chunks.forced.add(awake.toLong());
+                    Config.SHIP_CLOUD_DRAG.set(0.0);
+                    var middle = ship.logicalPose().position();
+                    double out = Math.sqrt(Math.pow(middle.x - centre.x, 2) + Math.pow(middle.z - centre.z, 2));
+                    orbit.circular = com.voidreclaimer.space.OrbitMath.circularSpeed(hole.strength(), out);
+                    orbit.lapTicks = (int) Math.ceil(2 * Math.PI * out / orbit.circular * 20);
+                    orbit.ring = RELAY_RADII * hole.edge();
+                    com.voidreclaimer.debug.DebugAttractor.launch(ship, new Vec3(0, 0, orbit.circular));
+                    orbit.ship = ship;
+                    orbit.phase = 1;
+                }).thenWaitUntil(() -> helper.assertTrue(orbit.phase == 4, "the deck did not come back where it was lost (phase " + orbit.phase + ", lost at "
+                        + orbit.lostAt + ", dark from " + orbit.darkAt + ")")).thenExecute(() -> {
+                    Config.SHIP_CLOUD_DRAG.set(drag);
+                    double[] radii = range(orbit.radius);
+                    double[] speeds = range(orbit.speed);
+                    double ring = RELAY_RADII * hole.edge();
+                    String facts = String.format(Locale.ROOT, "%s of edge %.1f, a circle of %.1f at %.3f b/s, a lap of %d ticks: over %d ticks on its Relay alone the radius ran"
+                                    + " %.2f to %.2f and the speed %.3f to %.3f; left dark at tick %d, lost at %d going %.3f b/s, back at %d going %.3f b/s", hole.kindId(), hole.edge(),
+                            ring, orbit.circular, orbit.lapTicks, orbit.radius.size(), radii[0], radii[1], speeds[0], speeds[1], orbit.darkAt, orbit.lostAt,
+                            orbit.lostVelocity == null ? -1.0 : orbit.lostVelocity.length(), orbit.backAt, orbit.backSpeed);
+                    VoidReclaimer.LOGGER.info("Relay orbit bench: {}", facts);
+                    if (orbit.ship != null && !orbit.ship.isRemoved()) {
+                        AeronauticsGameTests.removeShip(server, space, from);
+                    }
+                    for (long chunk : orbit.chunks.forced) {
+                        space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+                    }
+                    helper.assertTrue(orbit.checks > 0 && orbit.idle == 0, "the Relay stopped using its energy while lit, at " + orbit.idle + " of " + orbit.checks
+                            + " checks: " + facts);
+                    helper.assertTrue(orbit.darkAt >= RELAY_LAPS * orbit.lapTicks && (orbit.lostAt < 0 || orbit.lostAt > orbit.darkAt), "the deck was lost while its Relay was lit: " + facts);
+                    helper.assertTrue(radii[0] > 0.95 * ring && radii[1] < 1.05 * ring, "on its Relay alone the orbit's radius strayed over 5%: " + facts);
+                    helper.assertTrue(speeds[0] > 0.99 * orbit.circular && speeds[1] < 1.01 * orbit.circular, "on its Relay alone the orbit's speed strayed over 1%: " + facts);
+                    helper.assertTrue(orbit.lostAt >= 0, "the deck stayed loaded for 600 ticks after its Relay was left to run dark: " + facts + "; " + orbit.darkLines);
+                    helper.assertTrue(Math.abs(orbit.backSpeed - orbit.lostVelocity.length()) < 0.01 * orbit.lostVelocity.length(),
+                            "the deck the dark Relay let go came back at the wrong speed: " + facts);
+                    helper.succeed();
+                });
+            });
         });
     }
 
