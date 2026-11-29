@@ -65,9 +65,10 @@ public final class BlackHoleLoose {
 
     /**
      * What the edge leaves alone: what {@link #ignores} names, one a player rides, one in a ship's plot (in the ship's own coordinates,
-     * not where the world has it) and one aboard a vessel, whose own crossing decides for it.
+     * not where the world has it) and one aboard a vessel, whose own crossing decides for it. Public for the GameTest of the plot case,
+     * which asks it directly: a plot lies where Sable puts it, never by a black hole a test can choose (known issue L162).
      */
-    private static boolean leftAlone(ServerLevel level, Entity entity, Vec3 now) {
+    public static boolean leftAlone(ServerLevel level, Entity entity, Vec3 now) {
         return ignores(entity)
                 || entity.hasPassenger(passenger -> passenger instanceof Player)
                 || Ships.shipAt(level, BlockPos.containing(now)) != null
