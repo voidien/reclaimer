@@ -366,6 +366,20 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug listeners <pos>}, read only: the computers that called {@code listen()} on the block there and the events kept for
+     * its place, such as a docked Helm's {@code "docked"} end waiting for its moved computer to start again.
+     */
+    private static int listeners(CommandSourceStack source, net.minecraft.core.BlockPos at) {
+        if (!com.voidreclaimer.compat.cc.CCCompat.isLoaded()) {
+            source.sendFailure(Component.literal("CC: Tweaked is not loaded, so no computer listens to anything."));
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.compat.cc.ListeningComputers.debugLines(source.getLevel(), at);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** {@code debug helm at <pos>}: the same for a Helm named by where it stands, so one a computer flies, with nobody in its chair, can be read. */
     private static int helmAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
         if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
@@ -947,6 +961,10 @@ public final class ModCommands {
                                         .then(Commands.literal("modules")
                                                 .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), false, true))))))
                 .then(Commands.literal("debug")
+                        .then(Commands.literal("listeners")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> listeners(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
                         .then(Commands.literal("helm")
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("at")

@@ -121,6 +121,48 @@ public final class SpaceGameTests {
     }
 
     /**
+     * A block let loose by something other than a falling block's own tick stays where it starts in zero gravity ({@code HeldFalling},
+     * 2026-11-28): scaffolding with nothing to stand on, which lets itself go as a falling block entity, and a block let go of through
+     * {@code FallingBlockEntity.fall}, as Create's Potato Cannon and a mod's own falling block do. The scaffolding put back does not tick
+     * again and again; in the overworld the same scaffolding still falls.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void aBlockLetLooseByAnyMeansStaysInZeroG(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos spot = new BlockPos(10_000, 64, 96);
+        BlockPos home = new BlockPos(1, 3, 1);
+        space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+            space.setBlock(spot, Blocks.SCAFFOLDING.defaultBlockState(), 3);
+            helper.setBlock(home, Blocks.SCAFFOLDING);
+            space.setBlock(spot.east(2), Blocks.STONE.defaultBlockState(), 3);
+            FallingBlockEntity.fall(space, spot.east(2), Blocks.STONE.defaultBlockState());
+            helper.runAfterDelay(20, () -> {
+                try {
+                    helper.assertTrue(ZeroGravity.isZeroG(space, spot), "the spot in deep space is not zero-G");
+                    helper.assertTrue(space.getBlockState(spot).is(Blocks.SCAFFOLDING),
+                            "scaffolding with nothing to stand on came loose in zero-G: " + space.getBlockState(spot));
+                    helper.assertTrue(space.getBlockState(spot.east(2)).is(Blocks.STONE),
+                            "a block let go of through FallingBlockEntity.fall did not stay in zero-G: " + space.getBlockState(spot.east(2)));
+                    helper.assertTrue(space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(spot).inflate(8)).isEmpty(),
+                            "a falling block entity drifts in zero-G");
+                    helper.assertTrue(!space.getBlockTicks().hasScheduledTick(spot, Blocks.SCAFFOLDING),
+                            "the scaffolding put back ticks again and again");
+                    helper.assertTrue(!helper.getBlockState(home).is(Blocks.SCAFFOLDING),
+                            "scaffolding with nothing to stand on did not fall in the overworld");
+                    helper.succeed();
+                } finally {
+                    space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+                    space.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+                    space.setBlock(spot.east(2), Blocks.AIR.defaultBlockState(), 3);
+                    space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, false);
+                }
+            });
+        });
+    }
+
+    /**
      * The storm of Create: Advanced Electricity pushes no player in deep space ({@link com.voidreclaimer.space.StormInSpace}, replay
      * finding 69): the addon itself counts deep space as a level with weather, which is why its wind reached flying bodies there.
      */

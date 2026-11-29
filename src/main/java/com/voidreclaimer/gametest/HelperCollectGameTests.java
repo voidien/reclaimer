@@ -106,7 +106,13 @@ public final class HelperCollectGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 600, batch = "fastCollector")
+    /**
+     * Its own batch, as {@link #aFullCollectorWhoseOwnerHasNoRoomWaitsAtItsPointAndSaysSoOnce}: it shared one with
+     * {@link #aCollectorFillsItsTankInTheCloudAndHandsTheDustToItsOwner}, which puts the tank's size back at its own tick 200. Each starts
+     * once its chunk ticks entities, which takes longer or shorter by what ran before, so in some orders the other finished first and this
+     * drone, no longer full in a tank of 50, flew back out to its point (the full CI on 81b903ee8, seed 227147431: "TO_POINT").
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "farOwnerCollector")
     public static void aFullCollectorWithItsOwnerFarAwayWaits(GameTestHelper helper) {
         // Its own cloud: two tests on one cloud would discard each other's drones when they clean up.
         withFastCollecting(helper, new Vec3(-91_000, 80, 0), (space, cloud, centre) -> {

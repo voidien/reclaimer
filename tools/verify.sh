@@ -48,6 +48,12 @@ if [ "${1:-}" != "all" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.tx
     run rules ./gradlew fastTest
 fi
 run recipes python3 tools/progression.py --check
+# The list of known issues is built from a file per issue (owner, 2026-11-28): a hand edit of the list, or a file changed with the list
+# not built again, fails here.
+run known-issues python3 tools/known_issues.py --check
+if [ "${1:-}" = "all" ] || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
+    run known-issues-tool python3 tools/test_known_issues.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
@@ -143,7 +149,7 @@ echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
 python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"
 # What tools/land.sh asks about. Only a clean tree counts: a passing run of uncommitted work says nothing about a commit.
-if [ "$failed" = 0 ] && [ -z "$(git status --porcelain -- src tools .github build.gradle gradle.properties)" ]; then
+if [ "$failed" = 0 ] && [ -z "$(git status --porcelain -- src tools .github build.gradle gradle.properties docs/known-issues docs/known-issues.md)" ]; then
     git rev-parse HEAD >> "$(git rev-parse --git-common-dir)/void-reclaimer-verified"
 fi
 exit $failed
