@@ -47,6 +47,10 @@ public final class Salvage {
         }
         ServerLevel level = player.serverLevel();
         BlockPos pos = event.getPos();
+        if (com.voidreclaimer.registry.KeepsUnread.keepsAny(level.getBlockEntity(pos))) {
+            // It keeps what no mod can read now: it breaks as any block, its item carrying them, never into dust.
+            return;
+        }
         event.setCanceled(true);
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(pos)) : ItemStack.EMPTY;
         level.destroyBlock(pos, false, player);

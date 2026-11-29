@@ -30,9 +30,14 @@ public final class RecipeInputs {
         return slots;
     }
 
-    /** Whether {@code input} can use {@code stack}. An artifact is one of a kind, so it is never spent as a part in a recipe. */
+    /**
+     * Whether {@code input} can use {@code stack}. An artifact is one of a kind, so it is never spent as a part in a recipe, nor an item that
+     * carries stacks its block kept and could not read, which would be lost with it (the owner's answer of 2026-11-28,
+     * {@code n1128q-ingredient-carrying}).
+     */
     private static boolean takes(SizedIngredient input, ItemStack stack) {
-        return input.ingredient().test(stack) && com.voidreclaimer.relic.Artifact.of(stack) == null;
+        return input.ingredient().test(stack) && com.voidreclaimer.relic.Artifact.of(stack) == null
+                && !com.voidreclaimer.registry.SavedStacks.carriesUnread(stack);
     }
 
     /** How many of the items {@code input} takes are in {@code inventory}. */

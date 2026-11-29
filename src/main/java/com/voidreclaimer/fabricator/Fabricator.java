@@ -215,12 +215,13 @@ public final class Fabricator {
     }
 
     /**
-     * Whether a stack can go into a recipe: as vanilla's recipe book counts them, so nothing worn, enchanted or named is spent, and never
-     * an artifact, which is one of a kind.
+     * Whether a stack can go into a recipe: as vanilla's recipe book counts them, so nothing worn, enchanted or named is spent, never an
+     * artifact, which is one of a kind, and never an item that carries stacks its block kept and could not read, which would be lost with it
+     * (the owner's answer of 2026-11-28, {@code n1128q-ingredient-carrying}).
      */
     public static boolean usable(ItemStack stack) {
         return !stack.isEmpty() && !stack.isDamaged() && !stack.isEnchanted() && !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
-                && com.voidreclaimer.relic.Artifact.of(stack) == null;
+                && com.voidreclaimer.relic.Artifact.of(stack) == null && !com.voidreclaimer.registry.SavedStacks.carriesUnread(stack);
     }
 
     /**

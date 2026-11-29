@@ -58,7 +58,8 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private final ItemStackHandler payload = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.is(ModTags.PROBE_PAYLOADS);
+            // Never an item carrying stacks its block kept and could not read: it lands as a plain block, and they would be lost.
+            return stack.is(ModTags.PROBE_PAYLOADS) && !com.voidreclaimer.registry.SavedStacks.carriesUnread(stack);
         }
 
         @Override

@@ -1,0 +1,3 @@
+area: Extension points and API
+
+An item carrying `kept_unread` (a Station Core, Relic Locker, Link Relay, Uplink Seat or Blueprint Printer broken while it kept a gone mod's stacks) is refused as an ingredient by our own users of recipes only: the Replicator, the Fabricator, prints and the Probe Launcher. A crafting table, or a Create or other mod's machine, running a recipe that takes one of the five would spend it and lose what it carries. None of our recipes takes them (they are only Replicator results), so only an addon's or a datapack's recipe could; vanilla's and Create's recipe matching have no hook to refuse a stack by its components. (2026-11-29, `unread-not-ingredient`)
