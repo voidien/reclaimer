@@ -1,3 +1,0 @@
-area: Earth (`earth/`, `terraform/`)
-
-A crew member held on a ship's underside is set down below the arrived hull since `held-crew-clear-spot` (its upright box lifted clear of the hull, `Holds.clearSpot`), but the far side places the hull only so its own lowest block clears the gate's floor row (`ShipPortalTravel.cross`, `1.0 - minY` over the gate's base), not its crew, so by that arithmetic a body hung under the hull is set down about a block into the gate's floor or the ground under it. Not seen in a game; lifting the hull by its crew's lowest point as well would fix it. (held-crew-clear-spot, 2026-11-29)
