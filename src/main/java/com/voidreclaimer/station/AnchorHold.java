@@ -370,6 +370,24 @@ public final class AnchorHold {
 
 
     /**
+     * What {@code ship}'s Anchors paid for stops over the last second (20 ticks), in Forge Energy: what holding it has cost beyond the
+     * upkeep of late, a black hole's pull or a steady push. 0 for a ship no Anchor has stopped.
+     */
+    public static long paidForStops(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        Stops stops = loaded == null ? null : loaded.stops.get(ship.getUniqueId());
+        if (stops == null) {
+            return 0;
+        }
+        stops.forget(level.getGameTime());
+        long paid = 0;
+        for (long[] step : stops.recent) {
+            paid += step[1];
+        }
+        return paid;
+    }
+
+    /**
      * For {@code debug anchor}: {@code ship}'s last stop its Anchors paid for and how long ago, what they paid for stops in the last
      * second (20 ticks), and the part of a unit still owed.
      */

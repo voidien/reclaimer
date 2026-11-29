@@ -3,8 +3,11 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.network.NoticePayload;
 import com.voidreclaimer.ship.motion.ShipLayer;
 import com.voidreclaimer.station.AnchorHold;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.StationAnchorMenu;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +15,9 @@ import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -114,6 +119,81 @@ public final class AnchorBlackHoleGameTests {
                 } finally {
                     deck.remove(space);
                 }
+            });
+        });
+    }
+
+    /**
+     * Near a black hole an Anchor's time left counts what holding costs, not its upkeep alone (black holes Phase 5, bh5-anchor-time-left):
+     * a charged Anchor held 5 edge radii out pays for the pull's stops each second; when its reserve falls under the low share its owner is
+     * told well under the time the upkeep alone would give, and its screen's number for the cost of holding is above nought.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_black_hole")
+    public static void anAnchorsTimeLeftCountsABlackHolesPull(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = hole(helper, space);
+        BlockPos pos = BlockPos.containing(hole.centre().add(0, 0, -5 * hole.edge()));
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 4.5, pos.getY() + 4, pos.getZ() + 0.5);
+            anchor.setOwner(owner.getUUID());
+            int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * anchor.energyCapacity());
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
+            // Past the second in which it caught its falling deck: the cost of late is the pull's alone.
+            helper.runAfterDelay(30, () -> {
+                double cost = anchor.holdCostPerTick();
+                int screenCost = new StationAnchorMenu(0, owner.getInventory(), anchor).holdCost();
+                AnchorScreenGameTests.setReserve(space, anchor, lowLine - 1_000);
+                helper.runAfterDelay(5, () -> {
+                    try {
+                        String said = AnchorScreenGameTests.lowTime(sent);
+                        int upkeepOnly = AnchorRules.secondsLeft(lowLine - 1_000, anchor.energyPerTick());
+                        String[] parts = said.split(" ");
+                        int saidSeconds = parts.length != 2 ? -1 : Integer.parseInt(parts[1])
+                                * switch (parts[0]) {
+                                    case "seconds" -> 1;
+                                    case "minutes" -> 60;
+                                    case "hours" -> 3600;
+                                    default -> -1_000_000;
+                                };
+                        String seen = String.format(Locale.ROOT, "%.1f r out: holding cost %.2f FE a tick beyond the upkeep %d (the screen says %d); told \"%s\" (%d s), the upkeep alone gives %d s",
+                                deck.world(deck.top()).distanceTo(hole.centre()) / hole.edge(), cost, anchor.energyPerTick(), screenCost, said, saidSeconds, upkeepOnly);
+                        // debug anchor's pull line, read the same tick: where the station is, its band, and both times.
+                        var middle = deck.ship().logicalPose().position();
+                        Vec3 at = new Vec3(middle.x(), middle.y(), middle.z());
+                        double out = at.distanceTo(hole.centre());
+                        String band = com.voidreclaimer.space.OrbitRules.band(out, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach()).name()
+                                .toLowerCase(Locale.ROOT);
+                        double pull = com.voidreclaimer.blackhole.BlackHolePull.change(hole, at, 1.0).length();
+                        String line = anchor.debugLines().stream().filter(one -> one.startsWith("Black hole")).findFirst().orElse("no black hole line");
+                        String place = String.format(Locale.ROOT, "pulls the station %.2f b/s\u00b2, %.1f blocks out (%.2f r, %s band)", pull, out, out / hole.edge(), band);
+                        String times = String.format(Locale.ROOT, "the reserve lasts %d s with that, %d s on the upkeep alone", anchor.secondsLeft(),
+                                AnchorRules.secondsLeft(anchor.energy().getEnergyStored(), anchor.energyPerTick()));
+                        seen += "; debug anchor: " + line;
+                        // The goggles' and Jade's line, and the update tag that takes it to a client.
+                        List<net.minecraft.network.chat.Component> goggles = new ArrayList<>();
+                        anchor.addMachineLines(goggles);
+                        int shownCost = anchor.holdCostShown();
+                        int sentCost = anchor.getUpdateTag(space.registryAccess()).getInt("anchor_hold_cost");
+                        boolean costLine = goggles.stream().anyMatch(one -> one.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                                && words.getKey().equals("goggles.void_reclaimer.station_anchor.hold_cost") && words.getArgs().length == 1
+                                && Integer.valueOf(shownCost).equals(words.getArgs()[0]));
+                        seen += String.format(Locale.ROOT, "; the goggles say a hold cost of %d (sent %d): %s", shownCost, sentCost,
+                                goggles.stream().map(net.minecraft.network.chat.Component::getString).toList());
+                        VoidReclaimer.LOGGER.info("ANCHOR black hole time left: {}", seen);
+                        helper.assertTrue(cost > 0.0 && screenCost > 0, "holding in the pull cost nothing: " + seen);
+                        helper.assertTrue(saidSeconds >= 0 && saidSeconds < 0.8 * upkeepOnly, "the owner was told the upkeep's time, not the pull's: " + seen);
+                        helper.assertTrue(costLine && shownCost == (int) Math.ceil(anchor.holdCostPerTick()) && sentCost == shownCost,
+                                "the goggles do not say what holding against the pull costs: " + seen);
+                        helper.assertTrue(line.contains(place) && line.contains(times), "debug anchor does not say the pull, the band and both times (" + place
+                                + "; " + times + "): " + seen);
+                        helper.succeed();
+                    } finally {
+                        TestPlayers.stopRecording(owner);
+                        TestPlayers.remove(owner);
+                        deck.remove(space);
+                    }
+                });
             });
         });
     }

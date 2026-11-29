@@ -82,7 +82,20 @@ public final class AnchorRules {
 
     /** Whole seconds a reserve lasts at {@code perTick}; -1 when nothing drains it. */
     public static int secondsLeft(int stored, int perTick) {
-        return perTick <= 0 ? -1 : Math.max(0, stored) / perTick / 20;
+        return secondsLeft(stored, perTick, 0.0);
+    }
+
+    /**
+     * Whole seconds a reserve lasts at its {@code upkeep} a tick and what holding its station has cost a tick of late ({@code stopsPerTick},
+     * the stops paid over the last second: a black hole's pull, a steady push); -1 when nothing drains it. Near a black hole the stops
+     * can be most of it, and the upkeep alone promised hours where there were seconds (black holes Phase 5).
+     */
+    public static int secondsLeft(int stored, int upkeep, double stopsPerTick) {
+        double drain = Math.max(0, upkeep) + Math.max(0.0, stopsPerTick);
+        if (!(drain > 0.0)) {
+            return -1;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, Math.floor(Math.max(0, stored) / drain / 20.0));
     }
 
     /**
@@ -152,5 +165,16 @@ public final class AnchorRules {
     public static String statusKey(int state) {
         return state == NOT_ITS_STATION ? "message.void_reclaimer.station_anchor.status_not_its_station"
                 : state == NOT_A_STATION ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
+    }
+
+    /** The wording of {@code debug anchor}'s black hole line ({@code StationAnchorBlockEntity.pullLine}): pure, for unit tests. A time of -1 is one nothing drains. */
+    public static String pullWords(String kind, double pull, double distance, double edge, String band, double cost, int share, int secondsLeft, int upkeepOnly) {
+        return String.format(java.util.Locale.ROOT, "Black hole %s pulls the station %.2f b/s\u00b2, %.1f blocks out (%.2f r, %s band); holding costs %.1f FE/t"
+                + " beyond the upkeep, against this Anchor's share of %d FE/t; the reserve lasts %s with that, %s on the upkeep alone", kind, pull, distance,
+                distance / edge, band, cost, share, lasts(secondsLeft), lasts(upkeepOnly));
+    }
+
+    private static String lasts(int seconds) {
+        return seconds < 0 ? "for ever" : seconds + " s";
     }
 }

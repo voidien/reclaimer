@@ -60,6 +60,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
     private int seenState;
     private int seenPercent;
+    private int seenHoldCost;
+    /** What its own goggles lines came to when last sent ({@link #addMachineLines}), checked once a second. */
+    private int shownOwn;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
     /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
     public static final int CHEST_LIMIT = 128;
@@ -238,6 +241,21 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return level != null && level.isClientSide() ? seenPercent : AnchorRules.percent(stored, energyCapacity());
     }
 
+    /**
+     * What holding its station has cost a tick beyond the upkeep of late, as its screen shows it (whole FE, rounded up, {@link
+     * StationAnchorMenu#HOLD_COST}): on the server as it is, on a client as it was told.
+     */
+    public int holdCostShown() {
+        return level != null && level.isClientSide() ? seenHoldCost
+                : (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.ceil(holdCostPerTick())));
+    }
+
+    /** The goggles' and Jade's line for what holding costs beyond the upkeep (black holes Phase 5), or null when it costs nothing more. */
+    @javax.annotation.Nullable
+    static Component holdCostLine(int cost) {
+        return cost > 0 ? Component.translatable("goggles.void_reclaimer.station_anchor.hold_cost", cost) : null;
+    }
+
     /** One line for the goggles and Jade: what it is doing and how full its reserve is. */
     static Component stateLine(int state, int percent) {
         return Component.translatable("goggles.void_reclaimer.station_anchor.state." + state, percent);
@@ -268,7 +286,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             if (ranOut && !toldEmpty) {
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"), true);
             } else if (low && !toldLow) {
-                int left = Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()));
+                int left = Math.max(0, secondsLeft());
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
                         Component.translatable("toast.void_reclaimer.station_anchor." + AnchorRules.timeUnit(left), AnchorRules.inUnit(left))), false);
             }
@@ -311,6 +329,26 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
+     * What holding its station has cost a tick beyond the upkeep over the last second, in Forge Energy: the stops its Anchors paid for
+     * ({@link AnchorHold#paidForStops}), a black hole's pull or a steady push; 0 when it holds no station.
+     */
+    public double holdCostPerTick() {
+        var ship = station();
+        if (ship == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return 0.0;
+        }
+        return AnchorHold.paidForStops(server, ship) / 20.0;
+    }
+
+    /**
+     * Whole seconds its reserve lasts at its upkeep and what holding has cost of late ({@link AnchorRules#secondsLeft(int, int, double)}),
+     * as its low-reserve warning says it; -1 when nothing drains it.
+     */
+    public int secondsLeft() {
+        return AnchorRules.secondsLeft(stored, energyPerTick(), holdCostPerTick());
+    }
+
+    /**
      * Forge Energy it uses each tick it holds: its part of the station's upkeep, shared with the other Anchors holding the same
      * station (rounded up; one that does not hold now is counted as if it joined them).
      */
@@ -337,6 +375,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         anchor.goggles.tick(anchor);
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return;
+        }
+        if (server.getGameTime() % 20 == 0) {
+            // The station's lines are checked by its goggles; its own (the state, the reserve, the cost of holding) are checked here.
+            int own = com.voidreclaimer.machine.MachineGoggles.shown(anchor::ownLines);
+            if (own != anchor.shownOwn) {
+                anchor.shownOwn = own;
+                server.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
         }
         if (anchor.stored > anchor.energyCapacity()) {
             // The buffer was made smaller in the config since this was saved.
@@ -366,9 +412,30 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), the place it is
-     * put back to and how far off it the station is ({@link AnchorHold#placeLines}), how far the station has shifted since it took hold,
-     * and its chest.
+     * {@code debug anchor}'s line on the black hole whose pull its station is held against (black holes Phase 5): how hard it pulls at the
+     * station's middle, in blocks a second squared, how far out that is in edge radii and in which band ({@link
+     * com.voidreclaimer.space.OrbitRules#band}), what holding has cost a tick beyond the upkeep of late ({@link #holdCostPerTick}) against
+     * this Anchor's share of the upkeep, and how long its reserve lasts with that cost ({@link #secondsLeft}, what its warning says) and on the
+     * upkeep alone. One line saying none pulls it outside every black hole's reach.
+     */
+    private String pullLine(net.minecraft.server.level.ServerLevel server, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var middle = ship.logicalPose().position();
+        net.minecraft.world.phys.Vec3 at = new net.minecraft.world.phys.Vec3(middle.x(), middle.y(), middle.z());
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHolePull.nearest(server, at.x, at.z);
+        net.minecraft.world.phys.Vec3 pull = hole == null ? net.minecraft.world.phys.Vec3.ZERO : com.voidreclaimer.blackhole.BlackHolePull.change(hole, at, 1.0);
+        if (hole == null || pull.lengthSqr() == 0.0) {
+            return "Black hole: none pulls the station";
+        }
+        double distance = at.distanceTo(hole.centre());
+        var band = com.voidreclaimer.space.OrbitRules.band(distance, hole.edge(), hole.innerBand(), hole.workingBand(), hole.reach());
+        return AnchorRules.pullWords(hole.kindId().toString(), pull.length(), distance, hole.edge(), band.name().toLowerCase(java.util.Locale.ROOT), holdCostPerTick(),
+                energyPerTick(), secondsLeft(), AnchorRules.secondsLeft(stored, energyPerTick()));
+    }
+
+    /**
+     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), the black hole's
+     * pull and what holding against it costs ({@link #pullLine}), the place it is put back to and how far off it the station is
+     * ({@link AnchorHold#placeLines}), how far the station has shifted since it took hold, and its chest.
      */
     public java.util.List<String> debugLines() {
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -385,6 +452,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
                 energyCapacity(), reservePercent(), stationUpkeep(), energyPerTick(), holders));
         if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
             lines.addAll(AnchorHold.stopLines(server, ship));
+            lines.add(pullLine(server, ship));
             lines.addAll(AnchorHold.placeLines(server, ship));
             if (tookHoldAt != null) {
                 net.minecraft.world.phys.Vec3 shift = centre(ship).subtract(tookHoldAt);
@@ -455,7 +523,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public void addMachineLines(java.util.List<Component> lines) {
         goggles.lines(this, lines);
+        ownLines(lines);
+    }
+
+    /** Its own lines, after the station's: what it is doing, and what holding costs beyond the upkeep near a black hole or under a push. */
+    private void ownLines(java.util.List<Component> lines) {
         lines.add(stateLine(state(), reservePercent()));
+        Component cost = holdCostLine(holdCostShown());
+        if (cost != null) {
+            lines.add(cost);
+        }
     }
 
     /** The client gets what the goggles show. */
@@ -464,6 +541,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         CompoundTag tag = goggles.updateTag(this);
         tag.putInt("anchor_state", state());
         tag.putInt("anchor_percent", reservePercent());
+        tag.putInt("anchor_hold_cost", holdCostShown());
         return tag;
     }
 
@@ -530,6 +608,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (tag.contains("anchor_state")) {
             seenState = tag.getInt("anchor_state");
             seenPercent = tag.getInt("anchor_percent");
+            seenHoldCost = tag.getInt("anchor_hold_cost");
         }
         goggles.load(tag);
     }
