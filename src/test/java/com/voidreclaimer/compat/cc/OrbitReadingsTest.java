@@ -44,7 +44,7 @@ class OrbitReadingsTest {
         assertEquals(1 / 3.0, (Double) row.get("eccentricity"), 1e-9);
         assertEquals(OrbitMath.lapSeconds(GM, 45), (Double) row.get("period"), 1e-9);
         assertEquals(OrbitMath.circularSpeed(GM, 30), (Double) row.get("circularSpeed"), 1e-9);
-        assertEquals(OrbitMath.circularSpeed(GM, 30) * Math.sqrt(2), (Double) row.get("escapeSpeed"), 1e-9);
+        assertEquals(OrbitMath.escapeSpeed(GM, 30, REACH), (Double) row.get("escapeSpeed"), 1e-9, "the speed that reaches the reach, 160, going straight out");
         assertEquals(Math.sqrt(GM * (2 / 30.0 - 1 / 45.0)), (Double) row.get("speed"), 1e-9);
         assertEquals(0.0, (Double) row.get("radialSpeed"), 1e-9);
     }
@@ -103,8 +103,8 @@ class OrbitReadingsTest {
         // At its closest pass, 3 r (24) out, of an ellipse out to 25 r (200): past the reach of 20 r (160).
         double speed = Math.sqrt(GM * (2 / 24.0 - 1 / 112.0));
         Map<String, Object> row = at(24, new Vec3(0, 0, speed));
-        assertEquals(true, row.get("bound"), "bound keeps its meaning: slower than escape speed");
-        assertEquals(200.0, (Double) row.get("apoapsis"), 1e-6);
+        assertEquals(false, row.get("bound"), "bound counts the reach (n1129d-bh5-reach): its farthest pass is past it");
+        assertEquals(200.0, (Double) row.get("apoapsis"), 1e-6, "an orbit that would come round were the pull everywhere keeps its farthest pass, past the reach");
         assertEquals(false, row.get("staysInReach"), "its farthest pass is past the reach");
         assertEquals(8.0, (Double) row.get("periapsisMargin"), 1e-6);
     }

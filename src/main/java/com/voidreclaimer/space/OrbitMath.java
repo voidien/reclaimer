@@ -51,6 +51,23 @@ public final class OrbitMath {
     }
 
     /**
+     * The speed that, going straight out from {@code distance} blocks, just reaches {@code reach}, past which nothing pulls (black holes
+     * Phase 5, the owner's answer n1129d-bh5-reach): sqrt(2 GM (1/r - 1/reach)); 0 at or past the reach, and at the middle. Going
+     * sideways is another matter: a circle at 0.8 of the reach is faster than this and never leaves; {@link #boundWithin} decides.
+     */
+    public static double escapeSpeed(double gm, double distance, double reach) {
+        return distance <= 0 || distance >= reach ? 0.0 : Math.sqrt(2 * gm * (1 / distance - 1 / reach));
+    }
+
+    /**
+     * Whether {@code orbit} stays round its black hole when the pull stops at {@code reach}: bound, and its farthest pass within the reach,
+     * as {@link OrbitRules#judge} counts it (its {@code leavesReach} is this one's opposite), since past the reach nothing pulls it back.
+     */
+    public static boolean boundWithin(Elements orbit, double reach) {
+        return orbit.bound() && orbit.apoapsis() <= reach;
+    }
+
+    /**
      * The orbit's semi-major axis, in blocks, for something {@code distance} out going {@code speed} (vis-viva: 1/a = 2/r - v^2/GM);
      * infinite when it is not bound, going fast enough to leave.
      */
