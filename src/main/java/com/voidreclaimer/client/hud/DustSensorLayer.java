@@ -175,7 +175,7 @@ public final class DustSensorLayer {
     private static void marker(GuiGraphics graphics, Font font, Camera camera, Vec3 direction, double fov,
                                int width, int height, Component label, int color, int labelColor) {
         ScreenProjection.Point point = ScreenProjection.project(camera, direction, fov, width, height, MARKER_MARGIN, MARKER_BOTTOM_MARGIN);
-        point = HudKeepOut.clear(point);
+        point = HudKeepOut.mark(point);
         MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), opaque(color));
         MarkLabels.add(point.x(), point.y(), label, opaque(labelColor));
     }

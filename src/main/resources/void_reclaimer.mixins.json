@@ -59,6 +59,7 @@
     "PropulsionMultiblockDeadManMixin"
   ],
   "client": [
+    "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
     "DeathScreenAccessor",
@@ -70,7 +71,8 @@
     "RenderClassesFirstMixin",
     "SchematicClickMixin",
     "SchematicLoadMixin",
-    "ScreenRebuildInvoker"
+    "ScreenRebuildInvoker",
+    "WorldCreationWarningMixin"
   ],
   "injectors": {
     "defaultRequire": 1

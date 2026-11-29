@@ -72,7 +72,7 @@ public final class BlackHoleMarkLayer {
         int height = graphics.guiHeight();
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.BLACK_HOLE.draw(graphics, point.x(), point.y(), mark.colour());
             MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
         }

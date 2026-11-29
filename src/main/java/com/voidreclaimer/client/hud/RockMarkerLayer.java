@@ -40,7 +40,7 @@ public final class RockMarkerLayer {
         for (Vec3 rock : rocks) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), rock.subtract(eyes).normalize(),
                     HudFov.current(), graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.clear(point);
+            point = HudKeepOut.mark(point);
             MarkerShape.ROCK.drawOutlined(graphics, point.x(), point.y(), COLOR, MarkerShape.OUTLINE);
             MarkLabels.add(point.x(), point.y(), null, COLOR);
         }

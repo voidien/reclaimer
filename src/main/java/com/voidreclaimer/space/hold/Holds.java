@@ -588,7 +588,7 @@ public final class Holds {
             return;
         }
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
-        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+        if (knocked(outside)) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
         Vec3 up = moveUp(hold);
@@ -1153,12 +1153,48 @@ public final class Holds {
 
     /**
      * Whether vanilla's in-a-block screen (the block's texture over the whole view) is wrong for {@code entity}: true when it is held and its
-     * eyes in its frame are clear ({@link #inWall}). Vanilla looks for that block at a body's world-upright eyes, which on a ceiling are in
+     * eyes in its frame are clear ({@link #eyeBlock}). Vanilla looks for that block at a body's world-upright eyes, which on a ceiling are in
      * the ceiling while the body looks into the room below (seen 2026-11-19). False when it is not held, or its eyes in its frame are in a
      * block: vanilla's screen stands.
      */
     public static boolean hidesBlockScreen(Entity entity) {
-        return Boolean.FALSE.equals(inWall(entity));
+        java.util.Optional<BlockPos> block = eyeBlock(entity);
+        return block != null && block.isEmpty();
+    }
+
+    /**
+     * Where vanilla's in-a-block screen finds its block for a held body: looked for at its eyes in its frame as vanilla looks at a body's
+     * world-upright eyes ({@code ScreenEffectRenderer.getOverlayBlock}: eight points, 0.8 of its width across its up and a tenth of its
+     * scale along it, the first that is drawn and blocks the view), in its frame's coordinates (a ship's plot for a ship's). Empty when
+     * those eyes are clear; null when it is not held, for vanilla to answer. The client's {@code ScreenEffectRendererMixin} draws by it,
+     * so a held body whose eyes in its frame are in a block sees that block's screen though its world-upright eyes are clear, and one on a
+     * ceiling looking into the room below sees none though those are in the ceiling (known issue, held-ceiling-screen, 2026-11-19).
+     */
+    @Nullable
+    public static java.util.Optional<BlockPos> eyeBlock(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        Vec3 up = TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : boxUp(hold);
+        Vec3 eyes = hold.feet.add(up.scale(entity.getEyeHeight()));
+        Vec3 a = up.cross(Math.abs(up.x) < 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0)).normalize();
+        Vec3 b = up.cross(a);
+        double across = entity.getBbWidth() * 0.8 / 2.0;
+        double along = 0.05 * (entity instanceof LivingEntity living ? living.getScale() : 1.0);
+        Level level = entity.level();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 8; i++) {
+            Vec3 point = eyes.add(a.scale((i & 1) == 0 ? -across : across)).add(up.scale((i & 2) == 0 ? -along : along))
+                    .add(b.scale((i & 4) == 0 ? -across : across));
+            at.set(point.x, point.y, point.z);
+            BlockState state = level.getBlockState(at);
+            if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.INVISIBLE && state.isViewBlocking(level, at)) {
+                return java.util.Optional.of(at.immutable());
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     /** {@link #inWall} for a body off its face's axis (plan step 3.2d): the thin square at its eyes is turned to its box's up. */
@@ -1319,7 +1355,7 @@ public final class Holds {
         }
         // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
-        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+        if (knocked(outside)) {
             Vec3 inFrame = pose.transformNormalInverse(outside);
             hold.velocity = hold.velocity.add(inFrame);
         }
@@ -1889,8 +1925,17 @@ public final class Holds {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(player, hold));
     }
 
-    /** A change of speed smaller than this is vanilla's own rounding, not a knock. */
-    private static final double OUTSIDE = 0.005;
+    /**
+     * A change of speed smaller than this is vanilla's own rounding, not a knock: it zeroes each axis of a speed under 0.003 a tick
+     * ({@code LivingEntity.aiStep}), which on all three axes at once is 0.0052 (it was 0.005, under that, so the zeroing could pass as a
+     * push and slide a grounded held body, known issue L35).
+     */
+    private static final double OUTSIDE = 0.006;
+
+    /** Whether a change of a held body's speed in the world since its last tick, {@code outside}, is a knock to fold into its frame. */
+    static boolean knocked(Vec3 outside) {
+        return outside.lengthSqr() > OUTSIDE * OUTSIDE;
+    }
 
     /**
      * A fall builds up along the frame's down while the body is off the ground, and on landing hurts as one from the height that reaches
