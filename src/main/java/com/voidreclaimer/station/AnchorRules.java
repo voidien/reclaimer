@@ -166,4 +166,15 @@ public final class AnchorRules {
         return state == NOT_ITS_STATION ? "message.void_reclaimer.station_anchor.status_not_its_station"
                 : state == NOT_A_STATION ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
     }
+
+    /** The wording of {@code debug anchor}'s black hole line ({@code StationAnchorBlockEntity.pullLine}): pure, for unit tests. A time of -1 is one nothing drains. */
+    public static String pullWords(String kind, double pull, double distance, double edge, String band, double cost, int share, int secondsLeft, int upkeepOnly) {
+        return String.format(java.util.Locale.ROOT, "Black hole %s pulls the station %.2f b/s\u00b2, %.1f blocks out (%.2f r, %s band); holding costs %.1f FE/t"
+                + " beyond the upkeep, against this Anchor's share of %d FE/t; the reserve lasts %s with that, %s on the upkeep alone", kind, pull, distance,
+                distance / edge, band, cost, share, lasts(secondsLeft), lasts(upkeepOnly));
+    }
+
+    private static String lasts(int seconds) {
+        return seconds < 0 ? "for ever" : seconds + " s";
+    }
 }
