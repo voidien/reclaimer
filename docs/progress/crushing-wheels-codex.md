@@ -4,8 +4,8 @@ Known-issues sweep, Machines and materials. Nothing of ours said that turning Cr
 - **Test:** `CrushingWheelBodyGameTests.turningCrushingWheelsHurtABodyThatDriftsIntoTheirGap` holds the rule the line states: two Crushing Wheels a block apart, turned opposite ways each tick, and a body drifted into the controller between them (the block's own `entityInside`, as a move through it would) loses health; it passed in 27 ticks.
 - **Faults (`tools/fault.py`):** every damage made harmless to a body (`BodyHarm`'s tag check dropped, so a body took nothing): caught ("took no harm in 300 ticks"). 1 of 1.
 - Not seen in a client: the Codex page; it goes in the night's batch client look.
-- `docs/known-issues.md`: the line under "Machines and materials" is deleted.
-- Rides along (docs only): `docs/known-issues.md`'s line on a Spire's claim lost to a crash now says why the forced save tried for it was withdrawn (the reviewer's read of `spire-claim-crash`, 2026-11-28) and names the row `t1128a-spire-claims-own-file`.
+- `docs/known-issues/L149.md` (the issue, under "Machines and materials") is deleted, and the list rebuilt (`tools/known_issues.py`).
+- Rides along (docs only): `docs/known-issues/L181.md`, the issue of a Spire's claim lost to a crash, now says why the forced save tried for it was withdrawn (the reviewer's read of `spire-claim-crash`, 2026-11-28) and names the row `t1128a-spire-claims-own-file`.
 - Decisions pending: none.
 
 ## Ideas for the owner
