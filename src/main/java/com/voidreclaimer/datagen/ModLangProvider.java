@@ -1852,6 +1852,7 @@ public final class ModLangProvider extends LanguageProvider {
                 + "lay the item on a Depot one block under the fan's stream: a thrown item will not stay in it. An item used on the small slot "
                 + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin. "
                 + "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off. "
+                + "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair. "
                 + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
