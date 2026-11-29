@@ -364,6 +364,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
         add("tooltip.void_reclaimer.issued", "Came with a new body: fits only your main body, and is lost if it is wrecked");
         add("tooltip.void_reclaimer.issued_old", "From an old body: it no longer fits");
+        add("tooltip.void_reclaimer.kept_unread", "Keeps %s stack(s) for a missing mod: set down, it holds them again");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");

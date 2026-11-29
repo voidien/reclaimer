@@ -39,6 +39,8 @@ public final class ClientFlightRoll {
     private static Vec3 heldUp;
     /** When the mouse last turned a big body, by {@link System#nanoTime}; 0 before the first turn. */
     private static long lastCraftTurn;
+    /** How far the roll keys turn the view this tick, in degrees; 0 with them up. A big body's mouse gets what is left ({@link CraftTurn#mouseRate}). */
+    private static double rollingPerTick;
     /** The roll and its rate as numbers, for the debug facts ({@code client/camera/PhotoDebug}). */
     private static final RollReadout READOUT = new RollReadout();
 
@@ -49,6 +51,7 @@ public final class ClientFlightRoll {
             wasFlying = false;
             heldUp = null;
             lastCraftTurn = 0;
+            rollingPerTick = 0.0;
             READOUT.stop();
         });
     }
@@ -66,6 +69,7 @@ public final class ClientFlightRoll {
             READOUT.stop();
             return;
         }
+        rollingPerTick = 0.0;
         boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
         if (player.getData(ModAttachments.DIRECT_TURN) != craft) {
             player.setData(ModAttachments.DIRECT_TURN, craft);
@@ -102,7 +106,8 @@ public final class ClientFlightRoll {
         }
         int axis = (ModKeyMappings.FLY_ROLL_RIGHT.isDown() ? 1 : 0) - (ModKeyMappings.FLY_ROLL_LEFT.isDown() ? 1 : 0);
         if (axis != 0) {
-            float next = new FlightAttitude(0f, 0f, roll).roll(axis * ThrusterFlight.rollPerTick(player)).roll();
+            rollingPerTick = ThrusterFlight.rollPerTick(player);
+            float next = new FlightAttitude(0f, 0f, roll).roll(axis * rollingPerTick).roll();
             player.setData(ModAttachments.FLIGHT_ROLL, next);
         }
     }
@@ -169,8 +174,8 @@ public final class ClientFlightRoll {
     /**
      * How much of the mouse's movement turns a big body's view, 0 to 1 (client config {@code camera.craftMouseTurn}, Space Engineers'
      * way: the mouse turns the craft, and the view is fixed to it). The view gets the body's turn rate for the time since the mouse last
-     * turned it and the rest is dropped, and it never gets further ahead of a body that something holds back ({@link CraftTurn}). 1 for
-     * a body that turns with its view, and with the option off.
+     * turned it, less what the roll keys take this tick ({@link CraftTurn#mouseRate}), and the rest is dropped, and it never gets further
+     * ahead of a body that something holds back ({@link CraftTurn}). 1 for a body that turns with its view, and with the option off.
      */
     private static double craftScale(LocalPlayer player, float roll, boolean free, double yaw, double pitch) {
         double rate = BodyTurning.degreesPerTick(player);
@@ -179,7 +184,8 @@ public final class ClientFlightRoll {
             return 1.0;
         }
         long now = System.nanoTime();
-        double scale = CraftTurn.scale(yaw, pitch, CraftTurn.allowed(rate, lastCraftTurn == 0L ? CraftTurn.NANOS_PER_TICK : now - lastCraftTurn));
+        double share = CraftTurn.mouseRate(rate, rollingPerTick);
+        double scale = CraftTurn.scale(yaw, pitch, CraftTurn.allowed(share, lastCraftTurn == 0L ? CraftTurn.NANOS_PER_TICK : now - lastCraftTurn));
         lastCraftTurn = now;
         BodyHeading heading = BodyTurning.of(player);
         FlightAttitude from = new FlightAttitude(player.getYRot(), player.getXRot(), roll);
