@@ -118,6 +118,25 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     }
 
     /** A whole number of seconds as the screen says it: seconds under two minutes, then minutes, then hours. */
+    /**
+     * The use line right of the state while it holds: its share of the upkeep and how long the reserve lasts, "10 FE/t, 2 min". Near a
+     * black hole, or under a steady push, holding also pays for stops ({@code holdCost}, FE a tick of late), and the line then says both
+     * and the time left with both, "10+13 FE/t, 52 s" (black holes Phase 5: the upkeep alone promised 2 minutes); "Free" when nothing
+     * drains it, and none when it does not hold.
+     */
+    @javax.annotation.Nullable
+    static Component use(int state, int reserve, int upkeep, int holdCost) {
+        if (state != AnchorRules.HOLDING) {
+            return null;
+        }
+        int seconds = AnchorRules.secondsLeft(reserve, upkeep, holdCost);
+        if (seconds < 0) {
+            return Component.translatable(KEY + "free");
+        }
+        return holdCost > 0 ? Component.translatable(KEY + "use_pulled", upkeep, holdCost, lasts(seconds))
+                : Component.translatable(KEY + "use", upkeep, lasts(seconds));
+    }
+
     static Component lasts(int seconds) {
         return Component.translatable(KEY + AnchorRules.timeUnit(seconds), AnchorRules.inUnit(seconds));
     }
@@ -171,11 +190,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));
         graphics.drawString(font, amount, right - font.width(amount), RESERVE_Y, Kit.TEXT, false);
         int state = menu.state();
-        Component use = null;
-        if (state == AnchorRules.HOLDING) {
-            int seconds = AnchorRules.secondsLeft(menu.reserve(), menu.upkeep());
-            use = seconds < 0 ? Component.translatable(KEY + "free") : Component.translatable(KEY + "use", menu.upkeep(), lasts(seconds));
-        }
+        Component use = use(state, menu.reserve(), menu.upkeep(), menu.holdCost());
         // The state line is cut with an ellipsis to the room the use line leaves, as the name is: a long text must not run past the frame.
         int stateRoom = right - StationAnchorMenu.SLOT_X - (use == null ? 0 : font.width(use) + LABEL_GAP);
         graphics.drawString(font, fit(font, Component.translatable(KEY + "state." + state).getString(), stateRoom), StationAnchorMenu.SLOT_X, STATE_Y,

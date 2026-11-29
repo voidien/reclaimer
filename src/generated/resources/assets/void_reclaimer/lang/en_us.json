@@ -2574,6 +2574,7 @@
   "screen.void_reclaimer.station_anchor.state.3": "Reserve empty: drifting",
   "screen.void_reclaimer.station_anchor.state.4": "Can't hold: not its station",
   "screen.void_reclaimer.station_anchor.use": "%1$s FE/t, %2$s",
+  "screen.void_reclaimer.station_anchor.use_pulled": "%1$s+%2$s FE/t, %3$s",
   "screen.void_reclaimer.station_core.slots": "Chest: %1$s slots",
   "screen.void_reclaimer.station_core.slots_paged": "Chest: %1$s slots, page %2$s of %3$s",
   "screen.void_reclaimer.uplink.battery": "battery %s%%",

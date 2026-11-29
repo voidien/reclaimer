@@ -38,4 +38,18 @@ class StationAnchorScreenTest {
         assertFalse(StationAnchorScreen.overCutName(50, 15, 8, 6, 100, 180), "under the line");
         assertFalse(StationAnchorScreen.overCutName(50, 6, 8, 6, 100, 100), "a name shown whole has nothing more to show");
     }
+
+    @Test
+    void theUseLineCountsWhatHoldingAgainstAPullCostsInTheTimeLeft() {
+        String key = "screen.void_reclaimer.station_anchor.";
+        // 20,000 FE at an upkeep share of 10 and 13 more for stops: 43 s, where the upkeep alone gives 100.
+        net.minecraft.network.chat.Component pulled = StationAnchorScreen.use(AnchorRules.HOLDING, 20_000, 10, 13);
+        assertEquals(net.minecraft.network.chat.Component.translatable(key + "use_pulled", 10, 13, StationAnchorScreen.lasts(43)), pulled);
+        assertEquals(net.minecraft.network.chat.Component.translatable(key + "use", 10, StationAnchorScreen.lasts(100)),
+                StationAnchorScreen.use(AnchorRules.HOLDING, 20_000, 10, 0), "no stops: the upkeep's line as before");
+        assertEquals(net.minecraft.network.chat.Component.translatable(key + "free"), StationAnchorScreen.use(AnchorRules.HOLDING, 20_000, 0, 0));
+        assertEquals(net.minecraft.network.chat.Component.translatable(key + "use_pulled", 0, 5, StationAnchorScreen.lasts(200)),
+                StationAnchorScreen.use(AnchorRules.HOLDING, 20_000, 0, 5), "stops alone drain a hold whose upkeep is free");
+        assertEquals(null, StationAnchorScreen.use(AnchorRules.SWITCHED_OFF, 20_000, 10, 13), "no use line while it does not hold");
+    }
 }

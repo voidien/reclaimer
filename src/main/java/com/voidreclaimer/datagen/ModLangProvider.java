@@ -224,6 +224,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.state.3", "Reserve empty: drifting");
         add("screen.void_reclaimer.station_anchor.state.4", "Can't hold: not its station");
         add("screen.void_reclaimer.station_anchor.use", "%1$s FE/t, %2$s");
+        add("screen.void_reclaimer.station_anchor.use_pulled", "%1$s+%2$s FE/t, %3$s");
         add("screen.void_reclaimer.station_anchor.free", "no upkeep");
         add("screen.void_reclaimer.station_anchor.seconds", "%1$s s left");
         add("screen.void_reclaimer.station_anchor.minutes", "%1$s min left");
