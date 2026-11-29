@@ -88,4 +88,10 @@ class BlackHoleReadoutTest {
         assertEquals(", the full look at 0.45", BlackHoleReadout.weight(0.45));
         assertEquals(", the full look", BlackHoleReadout.weight(1));
     }
+
+    @Test
+    void theLineSaysHowFarAOneJustComeHasFadedIn() {
+        assertEquals("", BlackHoleReadout.coming(1));
+        assertEquals(", coming in 0.40", BlackHoleReadout.coming(0.4));
+    }
 }

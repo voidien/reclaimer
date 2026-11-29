@@ -78,6 +78,11 @@ public final class BlackHoleReadout {
         return weight <= 0 ? "" : weight >= 1 ? ", the full look" : ", the full look at " + hundredths(weight);
     }
 
+    /** After that: how far it has faded in since it came to the sight list, under 1 (after a jump or a teleport); nothing once in. */
+    public static String coming(double share) {
+        return share >= 1 ? "" : ", coming in " + hundredths(share);
+    }
+
     /** The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail and cost. */
     public static String look(boolean culled, int segments, int rings, int quads, long micros) {
         return culled ? "Full look: out of view, not drawn"
