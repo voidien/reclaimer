@@ -265,6 +265,37 @@ class ShipSpeedsTest {
     }
 
     @Test
+    void aShipThatHadATicketStaysPinnedAfterItAndThroughASaveUntilRemovedForGood() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID ship = UUID.randomUUID();
+        UUID later = UUID.randomUUID();
+        speeds.seen(ship, ORBIT);
+        assertFalse(speeds.isPinned(ship));
+        speeds.keepPinned(ship);
+        assertTrue(speeds.isPinned(ship), "a ship given a ticket is not pinned at once");
+        speeds.seen(ship, ORBIT);
+        assertTrue(speeds.isPinned(ship), "seen again with its ticket gone, a ship that had one went back to the evictable rows");
+        speeds.keepPinned(later);
+        speeds.seen(later, ORBIT);
+        assertTrue(speeds.isPinned(later), "a ship given a ticket before its first row is not pinned when the row comes");
+        ShipSpeeds loaded = ShipSpeeds.load(speeds.save());
+        assertTrue(loaded.isKeptPinned(ship) && loaded.isPinned(ship), "kept pinned was not saved");
+        loaded.seen(ship, ORBIT);
+        assertTrue(loaded.isPinned(ship), "after a load, a ship that had a ticket went back to the evictable rows");
+        loaded.forget(ship);
+        assertFalse(loaded.isKeptPinned(ship), "a ship removed for good is still kept");
+        // A save from before: no "kept" key, so a pinned row seen unpinned is evictable again, as it was.
+        net.minecraft.nbt.CompoundTag old = speeds.save();
+        for (net.minecraft.nbt.Tag row : old.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            ((net.minecraft.nbt.CompoundTag) row).remove("kept");
+        }
+        ShipSpeeds before = ShipSpeeds.load(old);
+        assertFalse(before.isKeptPinned(ship), "a row saved before kept pins came back kept");
+        before.seen(ship, ORBIT);
+        assertFalse(before.isPinned(ship), "a row saved before kept pins stayed pinned when seen unpinned");
+    }
+
+    @Test
     void aRowSeenUnpinnedCanGoForRoomAgain() {
         ShipSpeeds speeds = new ShipSpeeds();
         UUID station = UUID.randomUUID();
