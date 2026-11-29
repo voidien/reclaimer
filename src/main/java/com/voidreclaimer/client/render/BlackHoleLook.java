@@ -106,7 +106,7 @@ public final class BlackHoleLook {
         double scale = distance > farthest ? farthest / distance : 1.0;
         Vector3f c = new Vector3f((float) (toward.x * scale), (float) (toward.y * scale), (float) (toward.z * scale));
         float r = (float) (radius * scale);
-        float time = (mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
+        double time = BlackHoleShape.seconds(mc.level.getGameTime(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
 
         Vector3f view = new Vector3f(c).normalize();
         Vector3f left = new Vector3f(camera.getLeftVector());
@@ -149,15 +149,15 @@ public final class BlackHoleLook {
     }
 
     /** How bright a piece of the disk at {@code angle} and {@code share} of the way out is: streaks that swirl inward, and the approaching side brighter. */
-    private static float brightness(float angle, float share, float time, float approach) {
-        float swirl = 0.72f + 0.28f * Mth.sin(9f * angle - time * (3.2f / (0.35f + share)) + share * 11f);
+    private static float brightness(float angle, float share, double time, float approach) {
+        float swirl = BlackHoleShape.swirl(angle, share, time);
         float fade = (1f - share) * (1f - share) * 0.85f + 0.15f * (1f - share);
         float doppler = 0.55f + 0.45f * approach;
         return swirl * fade * doppler;
     }
 
     /** One half of the disk: the far half ({@code near} false) or the near one, by which side of the hole's centre each piece lies. */
-    private static void disk(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f u, Vector3f v, Vector3f view, float time, boolean near) {
+    private static void disk(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f u, Vector3f v, Vector3f view, double time, boolean near) {
         Vector3f spin = new Vector3f(u).cross(v).normalize();
         for (int i = 0; i < SEGMENTS; i++) {
             float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS, mid = (a0 + a1) / 2;
@@ -183,7 +183,7 @@ public final class BlackHoleLook {
     }
 
     /** The bent image of the disk's far side: a ring facing the camera, brightest along the disk's normal as seen on screen. */
-    private static void arcs(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, Vector3f screenNormal, float time) {
+    private static void arcs(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, Vector3f screenNormal, double time) {
         for (int i = 0; i < SEGMENTS; i++) {
             float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS, mid = (a0 + a1) / 2;
             Vector3f dir = new Vector3f(left).mul(Mth.cos(mid)).add(new Vector3f(up).mul(Mth.sin(mid)));
