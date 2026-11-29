@@ -676,6 +676,26 @@ public final class TestEventListeners {
     }
 
     /**
+     * What each test vessel whose name starts {@code vr_test_orbit} was told of its orbit, in order: "entered", or "left " and the reason
+     * (ShipEnteredOrbitEvent, ShipLeftOrbitEvent).
+     */
+    public static final java.util.Map<String, java.util.List<String>> ORBIT_EVENTS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onShipEnteredOrbit(com.voidreclaimer.api.event.ShipEnteredOrbitEvent event) {
+        if (event.getName() != null && event.getName().startsWith("vr_test_orbit")) {
+            ORBIT_EVENTS.computeIfAbsent(event.getName(), n -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("entered");
+        }
+    }
+
+    @SubscribeEvent
+    static void onShipLeftOrbit(com.voidreclaimer.api.event.ShipLeftOrbitEvent event) {
+        if (event.getName() != null && event.getName().startsWith("vr_test_orbit")) {
+            ORBIT_EVENTS.computeIfAbsent(event.getName(), n -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("left " + event.getReason());
+        }
+    }
+
+    /**
      * A black hole's inner band leaves the edge tests' vessels whole (those named {@code vr_test_edge...}), so they stay about the edge, and
      * the test vessel named {@link #KEPT_WHOLE} too (ShipTornByBlackHoleEvent cancelled); the name of each test vessel starting
      * {@code vr_test_tear} it is told of goes in {@link #SHIPS_TORN}.

@@ -32,6 +32,24 @@ public final class OrbitRules {
     public record Verdict(boolean orbits, boolean bound, boolean dipsInner, boolean leavesReach, double periapsisMargin) {
     }
 
+    /**
+     * Why a vessel judged out of orbit left it ({@link com.voidreclaimer.api.event.ShipLeftOrbitEvent}, black holes Phase 5): its closest
+     * pass {@code periapsis} under the black hole's {@code edge} first, then not bound, then a closest pass in the inner band, else its
+     * farthest pass past the reach.
+     */
+    public static com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason leftReason(double periapsis, double edge, Verdict verdict) {
+        if (periapsis < edge) {
+            return com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.INNER_BAND;
+        }
+        if (!verdict.bound()) {
+            return com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.UNBOUND;
+        }
+        if (verdict.dipsInner()) {
+            return com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.INNER_BAND;
+        }
+        return com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.LEAVES_REACH;
+    }
+
     /** The verdict on {@code orbit}, round a black hole whose inner band reaches {@code innerBand} blocks and whose pull reaches {@code reach}. */
     public static Verdict judge(OrbitMath.Elements orbit, double innerBand, double reach) {
         boolean bound = orbit.bound();

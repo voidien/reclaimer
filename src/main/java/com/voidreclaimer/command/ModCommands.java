@@ -411,6 +411,13 @@ public final class ModCommands {
     }
 
     /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
+    /** {@code debug portal why [player]}: whether the player would cross an Atmospheric Portal with a ship or alone, and why (read only). */
+    private static int portalWhy(CommandSourceStack source, ServerPlayer player) {
+        var lines = com.voidreclaimer.earth.ShipPortalTravel.whyLines(player.serverLevel(), player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     private static int heldLetGo(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
         for (net.minecraft.world.entity.Entity entity : targets) {
             com.voidreclaimer.space.hold.Holds.letGoLines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1242,6 +1249,11 @@ public final class ModCommands {
                                                     }
                                                     return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
+                        .then(Commands.literal("portal")
+                                .then(Commands.literal("why")
+                                        .executes(ctx -> portalWhy(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> portalWhy(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
                                 .then(Commands.literal("letgo")
