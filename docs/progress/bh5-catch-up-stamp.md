@@ -12,12 +12,13 @@
   - GameTest `ShipResumeGameTests.aShipRemovedForGoodForgetsItsSpeeds` (Aeronautics suite): a loaded ship's row is stamped with exactly its level's last physics step's tick (`ShipLayer.lastStepTick`), so a stamp a tick early fails as well as a late one.
   
   Results: `ShipSpeedsTest` 19 of 19; `ShipResumeGameTests` 3 of 3 (Aeronautics suite).
-- **Fault checks (`tools/fault.py`):** 5 of 5 caught, each by a readable failure:
+- **Fault checks (`tools/fault.py`):** 6 of 6 caught, each by a readable failure:
   - a row with no stamp saved with one (`only a stamped row saves a stamp`);
   - the stamp read with a bare `getLong` (old rows came back as tick 0, 5 tests failed);
   - no stamp taken as a stamp;
   - time away allowed below 0;
-  - `remember` writing no stamp (the GameTest: "not stamped with this tick").
+  - `remember` writing no stamp (the GameTest: "not stamped");
+  - `remember` stamping a tick early (the GameTest: "stamped 38, the last step at 39"), added after the review.
 
 - **Review (Opus reviewer, 2026-11-29, on a frozen commit):** old saves and older builds both ways, no row ever written or read as 0, no caller comparing rows, deep space's shared clock (it ticks with only deep space occupied; checked in the published vanilla sources) and the GameTest's tolerance were sound. Taken: the GameTest now checks the exact tick of the last physics step, so a stamp one tick early fails too; `awayTicks` names its one right caller (before the step); `Speeds.stamped()` so nothing does arithmetic on the sentinel; the design doc and class javadocs name the key. Its ideas: `debug orbit` showing a row's stamp age; a cap on a clock far ahead of a stamp (a copied dimension folder) among the catch-up questions; `ShipResumeEvent` carrying the time away; a GameTest at the loaded-chunk edge for a ship re-stamped while frozen; `tools/ship.sh` refusing a note's `RESULTS_LINE`-style placeholders.
 
