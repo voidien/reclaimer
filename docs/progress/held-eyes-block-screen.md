@@ -9,7 +9,7 @@ The known-issues sweep of 2026-11-28 (the owner's briefing: worst-first, one bra
 
 Faults caught: 1 of 1, after green baselines. `Holds.eyeBlock` answering no block where the eyes in the frame are in one (`Optional.empty()`): the new test failed with "a body whose eyes in its frame are in the stone does not see it", and `aPlayerOnAWorldCeilingSeesTheRoomBelow` with "a body whose eyes are in the stone lost its screen".
 
-Client look: LOOK.
+Client look (2026-11-28, the test client in `vrtest`, shots `build/client-shots/w30-*-full.png`, not committed): the client log has `ScreenEffectRendererMixin` applied to `ScreenEffectRenderer` beside Veil's own mixin there. Unheld, eyes in stone from `/fill`: the vanilla in-block overlay, near black with the stone's texels. Held upside down under the test ship's deck (`debug hold @s down`, standing on its underside, feet at plot y 0), where vanilla's eye spot is in the deck: no overlay, the stars and a thruster in view. Stone set at the held eyes' block (plot y -2): the screen fills with a large-texel grey texture under a vignette; set back to air, the view clears. That overlay looked lighter than the unheld one, with an orange band across it, which this look did not explain (the GameTests read the block chosen, not the drawing).
 
 ## Decisions pending (for the owner)
 - None.
