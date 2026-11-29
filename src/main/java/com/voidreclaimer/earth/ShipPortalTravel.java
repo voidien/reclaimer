@@ -441,6 +441,98 @@ public final class ShipPortalTravel {
         return false;
     }
 
+    /** How far off a player {@link #whyLines} looks for lit portals, in blocks. */
+    static final double WHY_RANGE = 128.0;
+
+    /**
+     * {@code debug portal why}: what decides whether {@code player} crosses an Atmospheric Portal with a ship or alone, read only (the
+     * reviewer's idea of 2026-11-29, from {@code crew-crosses-with-ship}): each ship it may be crew of and by which way (its seat, Sable's
+     * tracking, a hold and how far off the ship's blocks), whether it is crew and too big for the portal, and for each lit portal within
+     * {@link #WHY_RANGE} blocks how far that ship is off the portal's plane and how fast it moves through it, whether a crossing would take
+     * it now, whether the pane would leave the player to it, and the ship's cooldown; then the pane the player stands in, if any.
+     */
+    public static List<String> whyLines(ServerLevel level, ServerPlayer player) {
+        List<String> lines = new ArrayList<>();
+        String who = player.getGameProfile().getName();
+        List<ServerSubLevel> ships = aboard(level, player);
+        if (PortalTravel.staysInOrbit(level, player)) {
+            lines.add(who + ": too big for the portal: it stays in orbit, and a crossing leaves it behind");
+        }
+        if (ships.isEmpty()) {
+            lines.add(who + ": aboard no ship: a pane sends it alone");
+        }
+        long now = level.getGameTime();
+        List<PortalShape.Rect> near = rects(level).stream()
+                .filter(rect -> rect.centerBottom().distanceTo(player.position()) <= WHY_RANGE).toList();
+        for (ServerSubLevel ship : ships) {
+            String name = ship.getName() == null || ship.getName().isBlank() ? "a ship with no name" : ship.getName();
+            List<String> ways = new ArrayList<>();
+            if (player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) == ship) {
+                ways.add("seated at its Helm");
+            }
+            if (Sable.HELPER.getTrackingOrVehicleSubLevel(player) == ship) {
+                ways.add("standing on it (Sable tracks it)");
+            }
+            com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+            if (hold != null && ship.getUniqueId().equals(hold.ship)) {
+                ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f)", offBlocks(player, ship), HELD_NEAR));
+            }
+            boolean crew = crewOf(level, ship).contains(player);
+            lines.add(who + ": aboard " + name + ", " + String.join(", ", ways) + ": " + (crew ? "crew" : "not crew"));
+            if (near.isEmpty()) {
+                lines.add(String.format(java.util.Locale.ROOT, "  no lit portal within %.0f blocks", WHY_RANGE));
+            }
+            for (PortalShape.Rect rect : near) {
+                Vec3 base = rect.centerBottom();
+                boolean acrossX = rect.axis() == Direction.Axis.X;
+                RigidBodyHandle body = RigidBodyHandle.of(ship);
+                Vector3d velocity = body == null || !body.isValid() ? new Vector3d() : body.getLinearVelocity(new Vector3d());
+                double through = acrossX ? velocity.z : velocity.x;
+                CompoundTag data = ship.getUserDataTag();
+                long cooldown = data != null && data.contains(COOLDOWN_TAG) ? Math.max(0, data.getLong(COOLDOWN_TAG) - now) : 0;
+                lines.add(String.format(java.util.Locale.ROOT,
+                        "  portal at %d %d %d (%d by %d): the ship is %.1f off its plane, moving %.2f b/s through it; a crossing takes it now: %s (within %.1f);"
+                                + " the pane leaves %s to it: %s (within %.1f); cooldown %s",
+                        (int) Math.floor(base.x), (int) Math.floor(base.y), (int) Math.floor(base.z), rect.width(), rect.height(), offPlane(ship, rect), through,
+                        approaching(ship, rect) != 0 && cooldown == 0 ? "yes" : "no", REACH, who,
+                        crew && approaching(ship, rect, HELD_NEAR) != 0 && cooldown == 0 ? "yes" : "no", REACH + HELD_NEAR,
+                        cooldown == 0 ? "none" : String.format(java.util.Locale.ROOT, "%.1f s", cooldown / 20.0)));
+            }
+        }
+        for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(player.getBoundingBox().getMinPosition()), BlockPos.containing(player.getBoundingBox().getMaxPosition()))) {
+            if (level.getBlockState(at).is(com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get())) {
+                lines.add("  in the pane at " + at.toShortString() + ": " + (leftToItsShip(level, at, player) ? "left to its ship" : "sent on alone"));
+                break;
+            }
+        }
+        return lines;
+    }
+
+    /** How far {@code entity}'s box is outside {@code ship}'s world box, in blocks: 0 inside or touching it. */
+    static double offBlocks(net.minecraft.world.entity.Entity entity, ServerSubLevel ship) {
+        BoundingBox3dc bounds = ship.boundingBox();
+        if (bounds == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        var box = entity.getBoundingBox();
+        double dx = Math.max(0, Math.max(bounds.minX() - box.maxX, box.minX - bounds.maxX()));
+        double dy = Math.max(0, Math.max(bounds.minY() - box.maxY, box.minY - bounds.maxY()));
+        double dz = Math.max(0, Math.max(bounds.minZ() - box.maxZ, box.minZ - bounds.maxZ()));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** How far {@code ship}'s world box is off {@code rect}'s plane, along the plane's normal: 0 where it reaches across it. */
+    static double offPlane(ServerSubLevel ship, PortalShape.Rect rect) {
+        BoundingBox3dc bounds = ship.boundingBox();
+        if (bounds == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        boolean acrossX = rect.axis() == Direction.Axis.X;
+        double planeAt = acrossX ? rect.centerBottom().z : rect.centerBottom().x;
+        double min = acrossX ? bounds.minZ() : bounds.minX(), max = acrossX ? bounds.maxZ() : bounds.maxX();
+        return planeAt < min ? min - planeAt : planeAt > max ? planeAt - max : 0.0;
+    }
+
     /** The ships {@code player} may be crew of: the one its seat's Helm is on, the one Sable tracks it on and the one whose frame holds it. */
     private static List<ServerSubLevel> aboard(ServerLevel level, ServerPlayer player) {
         List<ServerSubLevel> ships = new ArrayList<>(3);
