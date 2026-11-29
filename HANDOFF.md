@@ -6,7 +6,7 @@ Last updated 2026-11-28.
 
 ## Where things stand (2026-11-28): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
-What comes next is the owner's to place. Planned and waiting: black holes Phases 4 to 6 (`docs/design/plans.md`, "Black holes"; the owner's "not this stretch" of 2026-11-22 and 23), and the known-issues sweep of `docs/known-issues.md` (asked 2026-11-22, not started). Until then each stretch's briefing sets the work: on 2026-11-22 and 23 a survival playtest (below), with small fixes from it and the Running page's answers; on 2026-11-24 the first hours again.
+What comes next is the owner's to place. Planned and waiting: black holes Phases 4 to 6 (`docs/design/plans.md`, "Black holes"; the owner's "not this stretch" of 2026-11-22 and 23), and the known-issues sweep of `docs/known-issues.md` (asked 2026-11-22; under way since the stretch of 2026-11-28, worst for a player first, one branch per issue: what is left is that list, by area; the issues that are really design questions are rows on the Running page, and the T14 takes CC: Tweaked, Machines and materials and Earth). Until then each stretch's briefing sets the work: on 2026-11-22 and 23 a survival playtest (below), with small fixes from it and the Running page's answers; on 2026-11-24 the first hours again.
 
 **The Next list:**
 - **Two-lane verify with memory caps, a later idea (the owner, 2026-11-28):** the main suite in two lanes beside Aeronautics made a verify's GameTest part about 55 s faster on the Omen (a mean of 253 s against 311 s, over six and seven runs) and left 2.6 GB of memory free, so it was not adopted (`docs/testing.md`, "CI"). With each server's memory capped it might fit. Keep this line only until `python3 tools/run_log.py read --tool verify` shows that the gate's time matters; then measure, or drop it.
@@ -20,7 +20,7 @@ What comes next is the owner's to place. Planned and waiting: black holes Phases
 
 **Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
-**Full CI** last ran green on 95973c1a5 (2026-11-28, on the ThinkPad T14, 3043 s: batch order seed 681378058). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 2457ba0ee (2026-11-28, on the ThinkPad T14, 3009 s: batch order seed 192138768). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
