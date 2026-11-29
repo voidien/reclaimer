@@ -57,8 +57,15 @@ public final class IonShields {
             all.add(block.ionShield());
         }
         if (!block.keptIonShields().isEmpty() && block instanceof net.minecraft.world.level.block.entity.BlockEntity be) {
-            all.addAll(com.voidreclaimer.registry.SavedStacks.keptToDrop(block.keptIonShields(), entry -> entry, params.getLevel().registryAccess(),
+            // Those it can't read go with the block's own item, whole (its loot copies kept_unread, L134); the rest drop here.
+            List<net.minecraft.nbt.CompoundTag> unread = com.voidreclaimer.registry.SavedStacks.unreadable(block.keptIonShields(), entry -> entry, params.getLevel().registryAccess());
+            List<net.minecraft.nbt.CompoundTag> readable = block.keptIonShields().stream().filter(entry -> !unread.contains(entry)).toList();
+            all.addAll(com.voidreclaimer.registry.SavedStacks.keptToDrop(readable, entry -> entry, params.getLevel().registryAccess(),
                     "A block's ion shield", be.getBlockPos()));
+            if (!unread.isEmpty()) {
+                com.voidreclaimer.VoidReclaimer.LOGGER.warn("A block at {} broke keeping {} ion shield(s) it can't read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, salvage, an explosion that destroys the item), they are lost",
+                        be.getBlockPos().toShortString(), unread.size());
+            }
         }
         return all;
     }
