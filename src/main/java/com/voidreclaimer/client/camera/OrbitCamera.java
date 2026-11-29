@@ -8,6 +8,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
@@ -101,8 +102,12 @@ public final class OrbitCamera {
         STATE.tick(held, dx, dy, ClientConfig.ORBIT_SENSITIVITY.get(), ClientConfig.ORBIT_INVERT_Y.get());
     }
 
-    /** Adds the orbit offsets to the angles the third-person camera is positioned from. */
-    @SubscribeEvent
+    /**
+     * Adds the orbit offsets to the angles the third-person camera is positioned from. First, so that a listener that works a roll out
+     * from the event's yaw and pitch (a body held in a frame, a pilot, a flyer's roll) works it out for the view the camera ends up with,
+     * whatever order the bus keeps for listeners of one priority (known issue L36, 2026-11-28; {@code CameraOrderTest}).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (STATE.offset()) {
             float partial = (float) event.getPartialTick();
