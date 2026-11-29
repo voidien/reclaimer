@@ -53,6 +53,15 @@ public final class BlackHoleLook {
     private static int segments = BlackHoleShape.SEGMENTS, rings = BlackHoleShape.RINGS;
     private static float[] cos, sin, heat;
     private static float ux, uy, uz, vx, vy, vz;
+    /** This look's motes ({@link InfallMotes}): how many, whose, at what time, how big, and a scratch point and colour. Render thread. */
+    private static int motes;
+    private static long moteSeed;
+    private static double moteTime;
+    private static float moteHalf;
+    private static double motePixelShare;
+    private static final double[] MOTE = new double[4];
+    private static final float[] MOTE_COLOUR = new float[3];
+    private static float nx, ny, nz;
     /** What every alpha drawn is scaled by: the look's strength for its light, 1 for its shadow. */
     private static float scale = 1f;
 
@@ -91,13 +100,22 @@ public final class BlackHoleLook {
         // under the shadow), and its length is how far the disk is from face-on.
         float length = c.length();
         float viewX = length < 1e-6f ? 0f : c.x / length, viewY = length < 1e-6f ? 0f : c.y / length, viewZ = length < 1e-6f ? 1f : c.z / length;
-        float nx = (float) disk.nx(), ny = (float) disk.ny(), nz = (float) disk.nz();
+        nx = (float) disk.nx();
+        ny = (float) disk.ny();
+        nz = (float) disk.nz();
         float normalView = nx * viewX + ny * viewY + nz * viewZ;
         float snX = nx - normalView * viewX, snY = ny - normalView * viewY, snZ = nz - normalView * viewZ;
         float leftNormal = snX * left.x + snY * left.y + snZ * left.z, upNormal = snX * up.x + snY * up.y + snZ * up.z;
         BlackHoleShape.diskBrightness(GLOW, segments, rings, time, uView, vView);
 
         float light = Mth.clamp(strength, 0f, 1f);
+        // Matter spiralling in, at the full look only and once a mote is big enough to see; as many as the Particles option allows.
+        motes = light >= 0.999f && InfallMotes.shows(pixels / DISK_OUTER)
+                ? InfallMotes.count(Minecraft.getInstance().options.particles().get().getId()) : 0;
+        moteSeed = Double.doubleToLongBits(disk.yaw()) * 31 + disk.spin();
+        moteTime = time;
+        moteHalf = (float) (InfallMotes.SIZE * r / 2);
+        motePixelShare = pixelShare;
         // The disk and the bent image dim as the disk fills the screen, so the glow never washes the view (and the HUD) to white.
         float exposed = light * (float) BlackHoleShape.exposure(pixels, Minecraft.getInstance().getWindow().getHeight());
         if (BlackHoleShape.insideRing(length, r)) {
@@ -107,15 +125,18 @@ public final class BlackHoleLook {
             VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
             disk(glow, pose, c, r, uView, vView, false);
             disk(glow, pose, c, r, uView, vView, true);
+            motes(glow, pose, c, r, left, up, uView, vView, false);
+            motes(glow, pose, c, r, left, up, uView, vView, true);
             buffers.endBatch(BlackHoleRenderTypes.GLOW);
             scale = 1f;
-            return segments * rings;
+            return segments * rings + motes;
         }
         // Behind everything: the bent image of the far side, then the disk's far half.
         scale = exposed;
         VertexConsumer glow = buffers.getBuffer(BlackHoleRenderTypes.GLOW);
         arcs(glow, pose, c, r, left, up, leftNormal, upNormal);
         disk(glow, pose, c, r, uView, vView, false);
+        motes(glow, pose, c, r, left, up, uView, vView, false);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
         // The shadow, which hides the far half.
         scale = 1f;
@@ -128,9 +149,10 @@ public final class BlackHoleLook {
         billboardRing(glow, pose, c, left, up, r * RING_INNER, r * RING_OUTER, RING, 0.9f);
         scale = exposed;
         disk(glow, pose, c, r, uView, vView, true);
+        motes(glow, pose, c, r, left, up, uView, vView, true);
         buffers.endBatch(BlackHoleRenderTypes.GLOW);
         scale = 1f;
-        return BlackHoleShape.quads(segments, rings, ARC_RINGS);
+        return BlackHoleShape.quads(segments, rings, ARC_RINGS) + motes;
     }
 
     /** The pieces round and bands out of the look drawn last. */
@@ -185,6 +207,40 @@ public final class BlackHoleLook {
                 diskVertex(out, pose, c, i + 1, r0, j);
             }
         }
+    }
+
+    /** The motes on one side of the hole's middle (as {@link #disk} splits its halves), each a small square facing the camera. */
+    private static void motes(VertexConsumer out, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, float uView, float vView,
+                              boolean near) {
+        for (int i = 0; i < motes; i++) {
+            InfallMotes.at(moteSeed, i, moteTime, MOTE);
+            float angle = (float) MOTE[1];
+            if (MOTE[3] <= 0 || BlackHoleShape.nearSide(angle, uView, vView) != near) {
+                continue;
+            }
+            float a = (float) (Math.cos(angle) * MOTE[0] * r), b = (float) (Math.sin(angle) * MOTE[0] * r), h = (float) (MOTE[2] * r);
+            float x = c.x + ux * a + vx * b + nx * h, y = c.y + uy * a + vy * b + ny * h, z = c.z + uz * a + vz * b + nz * h;
+            // By its own size on screen: one nearing the camera fades out rather than filling the view.
+            double across = motePixelShare > 0 ? 2 * moteHalf / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)) / motePixelShare : 0;
+            float alpha = (float) (MOTE[3] * InfallMotes.nearFade(across));
+            if (alpha <= 0) {
+                continue;
+            }
+            for (int ch = 0; ch < 3; ch++) {
+                MOTE_COLOUR[ch] = InfallMotes.colour(MOTE[0], ch);
+            }
+            float lx = left.x * moteHalf, ly = left.y * moteHalf, lz = left.z * moteHalf;
+            float px = up.x * moteHalf, py = up.y * moteHalf, pz = up.z * moteHalf;
+            vertex(out, pose, x - lx - px, y - ly - py, z - lz - pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x + lx - px, y + ly - py, z + lz - pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x + lx + px, y + ly + py, z + lz + pz, MOTE_COLOUR, 0, alpha);
+            vertex(out, pose, x - lx + px, y - ly + py, z - lz + pz, MOTE_COLOUR, 0, alpha);
+        }
+    }
+
+    /** The motes of the look drawn last: 0 when it showed none. */
+    static int motes() {
+        return motes;
     }
 
     /** The disk at the edge {@code k} round and band edge {@code j} out, {@code radius} from the middle. */
