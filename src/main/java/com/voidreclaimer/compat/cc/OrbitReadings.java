@@ -1,7 +1,9 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitRules;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,9 +20,15 @@ public final class OrbitReadings {
      * {@code kind}, {@code edge} and {@code reach}, as {@code getBlackHoles()} gives them, and the orbit's {@code distance} (from the
      * middle, here to the vessel), {@code speed}, {@code radialSpeed}, {@code circularSpeed}, {@code escapeSpeed}, {@code bound},
      * {@code eccentricity} and {@code periapsis}. An orbit that is not bound has no {@code semiMajorAxis}, {@code apoapsis} or
-     * {@code period}: they are infinite, which Lua is better off told as nothing.
+     * {@code period}: they are infinite, which Lua is better off told as nothing. Then Phase 5's reading of it ({@link OrbitRules}): the
+     * {@code band} the vessel is in ({@code "inside"}, {@code "inner"}, {@code "working"}, {@code "outer"} or {@code "beyond"}), the
+     * black hole's {@code innerBand} and {@code workingBand}, how far the closest pass lies outside the inner band ({@code periapsisMargin},
+     * under 0 inside it) and whether the orbit {@code staysInReach} (bound, its farthest pass within the reach); the three distances in
+     * blocks and again in edge radii ({@code innerBandR}, {@code workingBandR}, {@code periapsisMarginR}). {@code bound} keeps its
+     * meaning: slower than escape speed, wherever the farthest pass lies.
      */
-    public static Map<String, Object> row(String kind, Vec3 centre, double edge, double reach, OrbitMath.Elements orbit) {
+    public static Map<String, Object> row(String kind, Vec3 centre, double edge, double reach, double innerBand, double workingBand,
+            OrbitMath.Elements orbit) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("x", centre.x);
         out.put("y", centre.y);
@@ -41,6 +49,20 @@ public final class OrbitReadings {
             out.put("apoapsis", orbit.apoapsis());
             out.put("period", orbit.period());
         }
+        OrbitRules.Verdict verdict = OrbitRules.judge(orbit, innerBand, reach);
+        out.put("band", OrbitRules.band(orbit.distance(), edge, innerBand, workingBand, reach).name().toLowerCase(Locale.ROOT));
+        out.put("innerBand", innerBand);
+        out.put("innerBandR", radii(innerBand, edge));
+        out.put("workingBand", workingBand);
+        out.put("workingBandR", radii(workingBand, edge));
+        out.put("periapsisMargin", verdict.periapsisMargin());
+        out.put("periapsisMarginR", radii(verdict.periapsisMargin(), edge));
+        out.put("staysInReach", !verdict.leavesReach());
         return out;
+    }
+
+    /** {@code blocks} in edge radii; 0 for a black hole with no edge, which none has. */
+    static double radii(double blocks, double edge) {
+        return edge > 0.0 ? blocks / edge : 0.0;
     }
 }

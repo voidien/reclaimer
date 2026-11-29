@@ -156,6 +156,52 @@ public final class BlackHoleGameTests {
         })));
     }
 
+    /**
+     * {@code debug orbit} reads the real black hole nearest where it is run (black holes Phase 5): two decks 5 edge radii out from the
+     * black hole nearest spawn, one at rest and one sent across at a circle's speed there, read after a quarter second. The one at rest
+     * falls straight in, bound but with its closest pass at the middle, so it dips into the inner band; the other is in orbit, in the
+     * working band. A batch of its own, as the pull's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_orbit_readout")
+    public static void debugOrbitReadsTheRealBlackHoleNearest(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        double out = 5 * hole.edge();
+        BlockPos still = BlockPos.containing(hole.centre().add(0, 0, out));
+        BlockPos circling = BlockPos.containing(hole.centre().add(0, 0, -out));
+        NaniteGameTests.inEntityTickingArea(helper, space, still, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, circling, 2, () -> {
+            ServerSubLevel falling = deck(helper, space, still);
+            falling.setName("vr_test_orbit_still");
+            ServerSubLevel orbiting = deck(helper, space, circling);
+            orbiting.setName("vr_test_orbit_circle");
+            double circle = com.voidreclaimer.space.OrbitMath.circularSpeed(hole.strength(), centre(orbiting).distanceTo(hole.centre()));
+            RigidBodyHandle.of(orbiting).addLinearAndAngularVelocity(new Vector3d(circle, 0.0, 0.0), new Vector3d());
+            helper.runAfterDelay(5, () -> {
+                try {
+                    java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.lines(space, hole.centre().add(out, 0, 0));
+                    String all = String.join("\n", lines);
+                    String at = lines.stream().filter(line -> line.startsWith("vr_test_orbit_still:")).findFirst().orElse(null);
+                    String round = lines.stream().filter(line -> line.startsWith("vr_test_orbit_circle:")).findFirst().orElse(null);
+                    helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("Black hole " + hole.kindId() + " at ")), "no black hole line:\n" + all);
+                    helper.assertTrue(lines.get(lines.size() - 1).startsWith("Wakes away from their rows since this level loaded: "), "no line for wakes away from their rows:\n" + all);
+                    helper.assertTrue(at != null && at.contains("not in orbit: dips into the inner band") && at.contains("(5.0") && at.contains("working band"),
+                            "the deck at rest:\n" + all);
+                    helper.assertTrue(round != null && round.contains("; in orbit, margin ") && round.contains("working band") && !round.contains("leaves the reach"),
+                            "the deck at a circle's speed:\n" + all);
+                    helper.succeed();
+                } finally {
+                    SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                    for (ServerSubLevel ship : new ServerSubLevel[] {falling, orbiting}) {
+                        if (!ship.isRemoved()) {
+                            ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        }
+                    }
+                }
+            });
+        }));
+    }
+
     /** A still 3 x 3 iron deck at {@code pos}, made a ship. */
     private static ServerSubLevel deck(GameTestHelper helper, ServerLevel space, BlockPos pos) {
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
