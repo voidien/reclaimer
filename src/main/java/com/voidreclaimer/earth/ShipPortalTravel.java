@@ -419,15 +419,37 @@ public final class ShipPortalTravel {
         return crew;
     }
 
-    /** Whether {@code entity} is held in {@code ship}'s frame within {@link #HELD_NEAR} of its blocks. */
+    /**
+     * Whether {@code entity} is held in {@code ship}'s frame within {@link #HELD_NEAR} of its blocks, measured in the ship's own frame: its
+     * box carried into the ship's coordinates (the box round its corners there) against the box of the ship's blocks. Not the ship's world
+     * box, which is loose round a turned ship (a 12-long hull at 45° reaches 2 to 4 blocks past its blocks at the corners), so a body a field
+     * held in such a corner counted as crew (known issue held-crew-turned-ship-loose-box).
+     */
     static boolean heldOn(net.minecraft.world.entity.Entity entity, ServerSubLevel ship) {
         com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(entity);
         if (hold == null || !ship.getUniqueId().equals(hold.ship)) {
             return false;
         }
-        BoundingBox3dc bounds = ship.boundingBox();
-        return bounds != null && entity.getBoundingBox().intersects(bounds.minX() - HELD_NEAR, bounds.minY() - HELD_NEAR, bounds.minZ() - HELD_NEAR,
-                bounds.maxX() + HELD_NEAR, bounds.maxY() + HELD_NEAR, bounds.maxZ() + HELD_NEAR);
+        dev.ryanhcode.sable.companion.math.BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
+        if (blocks == null) {
+            return false;
+        }
+        net.minecraft.world.phys.AABB local = inShip(entity.getBoundingBox(), ship);
+        return local.intersects(blocks.minX() - HELD_NEAR, blocks.minY() - HELD_NEAR, blocks.minZ() - HELD_NEAR,
+                blocks.maxX() + 1.0 + HELD_NEAR, blocks.maxY() + 1.0 + HELD_NEAR, blocks.maxZ() + 1.0 + HELD_NEAR);
+    }
+
+    /** {@code box} in {@code ship}'s own coordinates: the box round its eight corners, each carried there by the ship's pose. */
+    static net.minecraft.world.phys.AABB inShip(net.minecraft.world.phys.AABB box, ServerSubLevel ship) {
+        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = ship.logicalPose().transformPositionInverse(new Vec3((corner & 1) == 0 ? box.minX : box.maxX,
+                    (corner & 2) == 0 ? box.minY : box.maxY, (corner & 4) == 0 ? box.minZ : box.maxZ));
+            minX = Math.min(minX, at.x); minY = Math.min(minY, at.y); minZ = Math.min(minZ, at.z);
+            maxX = Math.max(maxX, at.x); maxY = Math.max(maxY, at.y); maxZ = Math.max(maxZ, at.z);
+        }
+        return new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     /**
@@ -495,7 +517,7 @@ public final class ShipPortalTravel {
             }
             com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
             if (hold != null && ship.getUniqueId().equals(hold.ship)) {
-                ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f)", offBlocks(player, ship), HELD_NEAR));
+                ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f on each axis)", offBlocks(player, ship), HELD_NEAR));
             }
             boolean crew = crewOf(level, ship).contains(player);
             lines.add(who + ": aboard " + name + ", " + String.join(", ", ways) + ": " + (crew ? "crew" : "not crew"));
@@ -528,17 +550,20 @@ public final class ShipPortalTravel {
         return lines;
     }
 
-    /** How far {@code entity}'s box is outside {@code ship}'s world box, in blocks: 0 inside or touching it. */
+    /**
+     * How far {@code entity}'s box is outside the box of {@code ship}'s blocks along the axis it is farthest out on, in the ship's own frame
+     * as {@link #heldOn} measures it (axis by axis): 0 inside or touching it.
+     */
     static double offBlocks(net.minecraft.world.entity.Entity entity, ServerSubLevel ship) {
-        BoundingBox3dc bounds = ship.boundingBox();
-        if (bounds == null) {
+        dev.ryanhcode.sable.companion.math.BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
+        if (blocks == null) {
             return Double.POSITIVE_INFINITY;
         }
-        var box = entity.getBoundingBox();
-        double dx = Math.max(0, Math.max(bounds.minX() - box.maxX, box.minX - bounds.maxX()));
-        double dy = Math.max(0, Math.max(bounds.minY() - box.maxY, box.minY - bounds.maxY()));
-        double dz = Math.max(0, Math.max(bounds.minZ() - box.maxZ, box.minZ - bounds.maxZ()));
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        net.minecraft.world.phys.AABB box = inShip(entity.getBoundingBox(), ship);
+        double dx = Math.max(0, Math.max(blocks.minX() - box.maxX, box.minX - (blocks.maxX() + 1.0)));
+        double dy = Math.max(0, Math.max(blocks.minY() - box.maxY, box.minY - (blocks.maxY() + 1.0)));
+        double dz = Math.max(0, Math.max(blocks.minZ() - box.maxZ, box.minZ - (blocks.maxZ() + 1.0)));
+        return Math.max(dx, Math.max(dy, dz));
     }
 
     /** How far {@code ship}'s world box is off {@code rect}'s plane, along the plane's normal: 0 where it reaches across it. */
