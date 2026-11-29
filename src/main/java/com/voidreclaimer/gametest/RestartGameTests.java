@@ -149,6 +149,54 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID FREED_PLAYER = new UUID(0x7E57L, 0xA2C4L);
+    private static final UUID FREED_SHELL = new UUID(0x7E57L, 0xA2C5L);
+    private static final BlockPos FREED_SPOT = new BlockPos(83_400, 80, 0);
+
+    /**
+     * A broken anchor frees a loaded shell and a docked frame clipped to it; both are saved, the shell with its chunk and the dock with
+     * the player file, so a stop and start must bring them back freed (the owner's answer of 2026-11-28, {@code n1128p-anchor-removed-offline}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenAnchorsFreedClipsOutliveARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, FREED_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, FREED_PLAYER);
+            player.teleportTo(space, FREED_SPOT.getX() + 0.5, FREED_SPOT.getY() + 1, FREED_SPOT.getZ() + 2.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            space.setBlock(FREED_SPOT, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+            com.voidreclaimer.tether.TetherData clipped = com.voidreclaimer.tether.TetherData.NONE
+                    .withClip(net.minecraft.core.GlobalPos.of(space.dimension(), FREED_SPOT));
+            BodyHost shell = BodyHost.spawnWithId(space, net.minecraft.world.phys.Vec3.atCenterOf(FREED_SPOT.south(4)), HostRole.SHELL,
+                    Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), FREED_SHELL);
+            shell.setData(ModAttachments.TETHER, clipped);
+            player.setData(ModAttachments.LINK, LinkState.NONE.withDock(new LinkState.Dock(FREED_SHELL, 1L, 10f, 0f, clipped, List.of())));
+            space.setBlock(FREED_SPOT, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertFalse(shell.getData(ModAttachments.TETHER).clipped(), "the shell was not freed");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenAnchorsFreedClipsOutliveARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FREED_PLAYER);
+        LinkState state = Links.state(player);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(FREED_SHELL) instanceof BodyHost, "the shell is lost"))
+                .thenExecute(() -> {
+                    BodyHost shell = (BodyHost) space.getEntity(FREED_SHELL);
+                    com.voidreclaimer.tether.TetherData shellTether = shell.getData(ModAttachments.TETHER);
+                    shell.discard();
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(!shellTether.clipped() && shellTether.anchor().isEmpty(), "the shell came back clipped: " + shellTether);
+                    helper.assertTrue(state.docks().size() == 1 && !state.docks().get(0).frameTether().clipped()
+                            && state.docks().get(0).frameTether().anchor().isEmpty(), "the dock came back clipped: " + state.docks());
+                    helper.succeed();
+                });
+    }
+
     private static final BlockPos WORN_SPOT = new BlockPos(77_400, 80, 0);
 
     /**

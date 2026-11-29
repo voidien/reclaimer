@@ -8,6 +8,7 @@
 # of a run says ("the server crashed on purpose" in tools/restart-test.sh's output). A crashing test listed here by mistake does no
 # harm to the verdict: tools/restart-batch.sh sees the crash, says so, and runs the suite's list one pair at a time.
 main aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
+main aBrokenAnchorsFreedClipsOutliveARestart
 main aFoundBlackHoleOutlivesARestart
 main aGhostOutlivesARestart
 main aHeldPigOutlivesARestart
