@@ -206,7 +206,7 @@ public final class RestartGameTests {
             var far = new net.minecraft.nbt.ListTag();
             far.add(KeptItemsGameTests.moreEntry(300, KeptItemsGameTests.gone("gone_mod:far")));
             core.put("more_items", far);
-            keep(space, KEPT_SPOT, ModBlocks.STATION_CORE.get(), core);
+            keep(space, KEPT_SPOT, ModBlocks.STATION_CORE.get(), core.copy());
             keep(space, KEPT_SPOT.east(2), ModBlocks.RELIC_LOCKER.get(), KeptItemsGameTests.plainSaved(registries));
             keep(space, KEPT_SPOT.east(4), ModBlocks.CARGO_RAILGUN.get(), KeptItemsGameTests.plainSaved(registries));
             var relay = new net.minecraft.nbt.CompoundTag();
@@ -227,8 +227,36 @@ public final class RestartGameTests {
             var fabricator = new net.minecraft.nbt.CompoundTag();
             fabricator.put("pattern", pattern);
             keep(space, KEPT_SPOT.east(10), ModBlocks.FABRICATOR.get(), fabricator);
+            // L134: a broken core's and locker's own items carry what they could not read, here in a chest, and a core set down from one keeps it.
+            var coreItem = brokenItem(space, KEPT_ITEM_CHEST, ModBlocks.STATION_CORE.get(), core);
+            var lockerItem = brokenItem(space, KEPT_ITEM_CHEST, ModBlocks.RELIC_LOCKER.get(), KeptItemsGameTests.plainSaved(registries));
+            space.setBlock(KEPT_ITEM_CHEST, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(KEPT_ITEM_CHEST, Blocks.CHEST.defaultBlockState(), 3);
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) space.getBlockEntity(KEPT_ITEM_CHEST);
+            chest.setItem(0, coreItem.copy());
+            chest.setItem(1, lockerItem);
+            chest.setChanged();
+            var at = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(KEPT_SET_DOWN), net.minecraft.core.Direction.UP, KEPT_SET_DOWN, false);
+            space.setBlock(KEPT_SET_DOWN, Blocks.AIR.defaultBlockState(), 3);
+            ((net.minecraft.world.item.BlockItem) coreItem.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(space, null,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, coreItem.copy(), at));
+            space.getBlockEntity(KEPT_SET_DOWN).setChanged();
             helper.succeed();
         });
+    }
+
+    private static final BlockPos KEPT_ITEM_CHEST = KEPT_SPOT.east(12);
+    private static final BlockPos KEPT_SET_DOWN = KEPT_SPOT.east(14);
+
+    /** {@code block} loaded from {@code saved} at {@code at} and broken by the world: its own item, the rest of its drops gone. */
+    private static net.minecraft.world.item.ItemStack brokenItem(ServerLevel space, BlockPos at, net.minecraft.world.level.block.Block block, net.minecraft.nbt.CompoundTag saved) {
+        keep(space, at, block, saved.copy());
+        space.destroyBlock(at, true);
+        var drops = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3.0));
+        var own = drops.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack -> stack.is(block.asItem())).findFirst()
+                .orElse(net.minecraft.world.item.ItemStack.EMPTY).copy();
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        return own;
     }
 
     private static void keep(ServerLevel space, BlockPos at, net.minecraft.world.level.block.Block block, net.minecraft.nbt.CompoundTag saved) {
@@ -281,7 +309,22 @@ public final class RestartGameTests {
                 || cells.getCompound(2).getByte("Slot") != 7) {
             problems.add("the Fabricator's pattern came back as " + cells);
         }
-        for (int at = 0; at <= 10; at += 2) {
+        var chest = space.getChunk(KEPT_ITEM_CHEST).getBlockEntity(KEPT_ITEM_CHEST) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box ? box : null;
+        int coreCarries = chest == null ? -1 : com.voidreclaimer.registry.SavedStacks.carriedUnread(chest.getItem(0));
+        int lockerCarries = chest == null ? -1 : com.voidreclaimer.registry.SavedStacks.carriedUnread(chest.getItem(1));
+        if (coreCarries != 3 || lockerCarries != 2) {
+            problems.add("in the chest, the broken Station Core's item carries " + coreCarries + " of 3 and the Relic Locker's " + lockerCarries + " of 2");
+        }
+        var setDown = space.getChunk(KEPT_SET_DOWN).getBlockEntity(KEPT_SET_DOWN);
+        var setDownSaved = setDown == null ? new net.minecraft.nbt.CompoundTag() : setDown.saveCustomOnly(registries);
+        if (!KeptItemsGameTests.ids(setDownSaved.getList("Items", tag), entry -> entry).equals(List.of("gone_mod:part", "minecraft:iron_pickaxe"))
+                || !KeptItemsGameTests.ids(setDownSaved.getList("more_items", tag), entry -> entry.getCompound("item")).equals(List.of("gone_mod:far"))) {
+            problems.add("the Station Core set down from a broken one's item came back with " + setDownSaved);
+        }
+        if (chest != null) {
+            chest.clearContent();
+        }
+        for (int at = 0; at <= 14; at += 2) {
             space.setBlock(KEPT_SPOT.east(at), Blocks.AIR.defaultBlockState(), 3);
         }
         space.setChunkForced(chunk.x, chunk.z, false);

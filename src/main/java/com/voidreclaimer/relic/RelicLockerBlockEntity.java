@@ -49,10 +49,27 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
         kept = java.util.List.of();
     }
 
-    /** As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest is lost with it, and logged. */
+    /**
+     * As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest stays until the block's item takes
+     * it ({@link #collectImplicitComponents}, L134), and is logged.
+     */
     void dropKept(net.minecraft.world.level.Level level) {
-        SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A Relic Locker");
-        kept = java.util.List.of();
+        kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A Relic Locker");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134); what can be read drops as its slots do. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        SavedStacks.carryUnread(components, java.util.Map.of(SavedStacks.ITEMS,
+                SavedStacks.unreadable(kept, entry -> entry, level == null ? null : level.registryAccess())));
+    }
+
+    /** Set down from the item of a broken locker, it keeps again what that locker could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        kept = SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SavedStacks.ITEMS, kept);
     }
 
     @Override
