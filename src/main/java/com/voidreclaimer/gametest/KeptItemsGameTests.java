@@ -342,6 +342,50 @@ public class KeptItemsGameTests {
         }, List.of("gone_mod:part", "minecraft:iron_pickaxe", "gone_mod:far"));
     }
 
+    /**
+     * {@code debug unreadable}: a Station Core keeping a plain stack and a far one it can't read lists each, with why, and its item carries
+     * the same; a stone is not a block that keeps any (the owner's answer n1128q-debug-unreadable-block).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugUnreadableListsWhatABlockKeepsAndWhatItsItemCarries(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(474_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            BlockEntity be = level.getBlockEntity(pos);
+            CompoundTag tag = plainSaved(registries);
+            ListTag more = new ListTag();
+            more.add(moreEntry(300, gone("gone_mod:far")));
+            tag.put("more_items", more);
+            be.loadCustomOnly(tag, registries);
+            var lists = com.voidreclaimer.debug.DebugUnreadable.read(level, pos);
+            String read = String.valueOf(lists);
+            helper.assertTrue(lists != null && lists.size() == 2, "the core's lists read as " + read);
+            var plain = lists.get(0).entries();
+            helper.assertTrue(plain.size() == 2 && plain.get(0).id().equals("gone_mod:part") && plain.get(0).slot() == 1
+                    && "item unknown".equals(plain.get(0).why()) && plain.get(1).id().equals("minecraft:iron_pickaxe")
+                    && "components gone_mod:affix".equals(plain.get(1).why()), "the plain list read as " + read);
+            var far = lists.get(1).entries();
+            helper.assertTrue(lists.get(1).key().equals("more_items") && far.size() == 1 && far.get(0).id().equals("gone_mod:far")
+                    && far.get(0).slot() == 300 && "item unknown".equals(far.get(0).why()), "the far list read as " + read);
+
+            ItemStack item = new ItemStack(ModBlocks.STATION_CORE.get());
+            item.applyComponents(be.collectComponents());
+            var carried = com.voidreclaimer.debug.DebugUnreadable.carried(level, item);
+            helper.assertTrue(carried.size() == 2 && carried.get(0).key().equals("Items") && carried.get(0).entries().size() == 2
+                    && carried.get(1).entries().size() == 1 && carried.get(1).entries().get(0).id().equals("gone_mod:far")
+                    && carried.get(1).entries().get(0).why() != null, "its item carries " + carried);
+
+            level.setBlock(pos.above(), Blocks.STONE.defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.debug.DebugUnreadable.read(level, pos.above()) == null, "a stone read as keeping something");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     /** The same for a Relic Locker. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRelicLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
@@ -530,6 +574,9 @@ public class KeptItemsGameTests {
             carried.put("kept_by_a_later_version", other);
             item.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
             printer.applyComponentsFromItemStack(item);
+            List<String> untaken = com.voidreclaimer.debug.DebugUnreadable.untaken(level, pos).stream()
+                    .map(list -> list.key() + " " + list.entries().size()).toList();
+            helper.assertTrue(untaken.equals(List.of("kept_by_a_later_version 1", "schematic 1")), "debug unreadable reads as untaken " + untaken);
             var carries = printer.collectComponents().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
             List<String> ids = carries == null ? List.of() : ids(carries.copyTag().getList("schematic", Tag.TAG_COMPOUND), entry -> entry);
             helper.assertTrue(ids.equals(List.of("create:schematic", "create:schematic_and_quill")), "the printer's item would carry " + ids);
