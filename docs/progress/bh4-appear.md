@@ -1,0 +1,12 @@
+## No black hole pops in after a jump or a teleport (black holes Phase 4, PR 9, 2026-11-28)
+- **What changed:** the server sends the black holes in sight at most once a second. So after a jump-drive arrival or a `/tp`, a black hole well inside its sight could appear at full strength up to a second late, all at once. Now one new to the list fades in over 10 ticks from when it came (`FarSize.appear`, a smoothstep), its shadow and its light alike, the page's default `n1128q-bh4-appear`. One that came at its sight's edge, already fading in by its sight, shows as that fade has it, so it is never faded twice.
+  - When each came is kept by its middle while it stays in the list, and cleared with the list on leaving deep space (the "black holes in sight" reset).
+  - The preview black holes of `/vrphoto blackhole many` show at once.
+  - `/vrclient blackholes` says "coming in 0.40" while one fades in.
+- **Where:** `client/render/FarSize` (`appear`), `BlackHoleFar`, `BlackHoleReadout`; `docs/design/ui.md`, `docs/debug-commands.md`.
+- **Tests:**
+  - `FarSizeTest`: a black hole just come is 0 at 0 ticks, a half at 5, whole at 10 and after, and never jumps; one that came at its sight's edge is shown whole at once.
+  - `BlackHoleReadoutTest`: the words.
+- **Stacked on** `bh4-real-holes` (Phase 4 PR 8).
+- **Decisions pending:** `n1128q-bh4-appear`, built as recommended.
+- Not seen in a client yet, for the stretch's client batch: `debug blackhole goto` to a black hole 3,000 blocks off, then `/vrclient blackholes` at once ("coming in") and a second later (gone), and shots a few frames apart. The new text is a debug read-out's.
