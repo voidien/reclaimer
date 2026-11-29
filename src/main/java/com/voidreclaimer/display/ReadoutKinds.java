@@ -197,8 +197,22 @@ public final class ReadoutKinds {
         }
         WearCensus.Count count = WearCensus.of(server, ship, WearCensus.READOUT_TICKS).count();
         List<Readouts.Missing> missing = count.missing().entrySet().stream()
-                .map(each -> new Readouts.Missing(each.getKey().getPath(), each.getValue())).toList();
+                .map(each -> new Readouts.Missing(nameOf(each.getKey()), each.getValue())).toList();
         return new Readouts.Wear(true, count.whole(), count.worn(), count.damaged(), count.failing(), missing);
+    }
+
+    /**
+     * The English name of the block {@code id}, which the server knows (NeoForge gives it every mod's {@code en_us}), as the readout's lines
+     * are English made on the server; the id's path for a block it doesn't know, a gone mod's (2026-11-28: a Hull Plate read "Hull plating").
+     */
+    static String nameOf(net.minecraft.resources.ResourceLocation id) {
+        if (BuiltInRegistries.BLOCK.containsKey(id)) {
+            String key = BuiltInRegistries.BLOCK.get(id).getDescriptionId();
+            if (net.minecraft.locale.Language.getInstance().has(key)) {
+                return net.minecraft.locale.Language.getInstance().getOrDefault(key);
+            }
+        }
+        return id.getPath();
     }
 
     /** The nearest block entity of a type in reach of a projector, or null. */

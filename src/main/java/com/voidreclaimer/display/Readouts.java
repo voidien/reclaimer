@@ -246,7 +246,7 @@ public final class Readouts {
         return lines;
     }
 
-    /** An id's path as a name: {@code hull_plating} reads "Hull plating", cut to fit a line. */
+    /** A block's name as a line shows it, cut to fit: its English name as given, or an id's path ({@code hull_plating} reads "Hull plating"). */
     static String named(String path) {
         String words = path.replace('_', ' ').trim();
         if (words.isEmpty()) {
