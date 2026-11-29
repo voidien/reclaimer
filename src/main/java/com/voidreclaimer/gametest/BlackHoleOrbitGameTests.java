@@ -428,7 +428,9 @@ public final class BlackHoleOrbitGameTests {
 
     /**
      * A station whose Anchor holds it at every look but never pays a whole stop (its empty reserve fed one FE more than its upkeep each
-     * tick, after the level's tick and before the look) is never counted held (n1129d-bh5-held-partial).
+     * tick, after the level's tick and before the look) is never counted held (n1129d-bh5-held-partial). It is judged from the tick after
+     * its stops are first seen to run short: before that its Anchor has made no stop yet, or one the first feed paid for, and a look then
+     * counts it held rightly. A verify run under load made that look once (2026-11-29, game tick 3301, the deck's second fed tick).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aStationWhoseStopsRunShortIsNeverCountedHeld(GameTestHelper helper) {
@@ -437,6 +439,7 @@ public final class BlackHoleOrbitGameTests {
         BlockPos pos = BlockPos.containing(hole.centre().add(new Vec3(1, 0, -1).normalize().scale(5 * hole.edge())));
         String[] wrong = new String[1];
         int[] checks = new int[3];
+        boolean[] ranShort = new boolean[1];
         HeldDecks.Deck[] fed = new HeldDecks.Deck[1];
         StationAnchorBlockEntity[] feeding = new StationAnchorBlockEntity[1];
         // It falls a few chunks in: its forced chunks follow it, or it is unloaded.
@@ -452,11 +455,14 @@ public final class BlackHoleOrbitGameTests {
                 checks[1]++;
             }
             Optional<VesselStanding> now = standing(space, fed[0]);
-            if (now.isPresent()) {
+            if (ranShort[0] && now.isPresent()) {
                 checks[2]++;
                 if (wrong[0] == null && now.get().standing() == VesselStanding.Standing.HELD) {
                     wrong[0] = said(now) + " at tick " + space.getGameTime();
                 }
+            }
+            if (!AnchorHold.paidInFull(space, fed[0].ship())) {
+                ranShort[0] = true;
             }
         });
         AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
@@ -477,13 +483,13 @@ public final class BlackHoleOrbitGameTests {
                 once[0] = true;
                 try {
                     boolean inFull = AnchorHold.paidInFull(space, deck.ship());
-                    String seen = String.format(Locale.ROOT, "it held at %d of %d checks, was counted at %d, %d FE for stops in the last second, paid in full: %s, %.1f r out",
+                    String seen = String.format(Locale.ROOT, "it held at %d of %d checks, was counted at %d after running short, %d FE for stops in the last second, paid in full: %s, %.1f r out",
                             checks[1], checks[0], checks[2], AnchorHold.paidForStops(space, deck.ship()), inFull, middle(deck).distanceTo(hole.centre()) / hole.edge());
                     VoidReclaimer.LOGGER.info("ORBIT standing short: {}", seen);
                     helper.assertTrue(wrong[0] == null, "a station whose stops ran short was counted " + wrong[0] + "; " + seen);
                     helper.assertTrue(!inFull, "its stops did not run short: " + seen);
                     helper.assertTrue(checks[0] > 60, "it was fed for too few ticks: " + seen);
-                    helper.assertTrue(checks[2] > 0, "it was never judged: " + seen);
+                    helper.assertTrue(checks[2] > 40, "it was judged too few times once its stops ran short: " + seen);
                     helper.succeed();
                 } finally {
                     // Fed no more: its Anchor's plot goes with the deck.
