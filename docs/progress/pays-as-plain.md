@@ -1,0 +1,13 @@
+## A print never pays with an item that carries contents (the owner's answers n1128q-pays-as-plain and n1128q-print-keeps-components, 2026-11-29)
+- **What changed:** a print places its block without the paying item's components, and Create's match is by item alone, so a nanite schematic print, the Swarm's refill or the Blueprint Printer could use up an Electrolyzer or Greenhouse item holding its tanks, or a Dust Tank holding its dust, as a plain one, and its contents were lost (only items carrying what their block could not read were refused, since L134). Now every print asks `SavedStacks.pays(requirement, stack)`: Create's match, and for a match by item alone an item that `SavedStacks.paysAsPlain`, one that carries nothing but a name, lore or an anvil's cost. A strict requirement (Create's own, by item and components) and a use that only wears a tool (shears) are as before.
+- **What a player sees:** with a full Electrolyzer and a plain one in the inventory, a print takes the plain one; with only the full one, the print says the block is missing, as for any missing block. The same for a renamed item: a name is allowed, so a renamed plain block still pays.
+- **Which components count as plain** is mine, the safest default: name, lore and anvil cost only, so any other mod's component on an item also keeps it from being paid away. Row `n1129a-plain-item-components` on the Running page.
+- **Where:** `registry/SavedStacks` (`paysAsPlain`, `pays`), `nanite/SchematicPrint.source` (the Swarm's refill pays through it), `blueprint/BlueprintPrinterBlockEntity.reserve`.
+- **Tests:** `PaysAsPlainTest` (unit: plain and named items pay, a box with its slots, a worn tool and an item with a default component taken away do not; a plain requirement takes only a plain item, a strict one its own, a wear any that match; it boots the game, so it is off the `fastTest` list in `build.gradle`) and `PaysThroughSavedStacksTest` (a source check, apart so it runs in `fastTest`, that fails for code that matches a Create item requirement with `.matches(` or `ItemStack.isSameItem(` instead of `SavedStacks.pays`), and `KeptItemsGameTests.aPrintNeverPaysWithAnItemThatCarriesItsContents` (an Electrolyzer with its tanks in a nanite print, a Dust Tank with its dust at the printer).
+- Not seen in a client: no new text; a print's "missing" line is the one it had.
+
+## Ideas for the owner
+- None new.
+
+## Decisions pending (for the owner)
+- Which components may a print's paying item carry and still be used up as a plain one? Built: a name, lore and an anvil's cost only (row `n1129a-plain-item-components`).

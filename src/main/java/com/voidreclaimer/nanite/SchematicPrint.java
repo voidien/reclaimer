@@ -343,12 +343,12 @@ public final class SchematicPrint {
     @Nullable
     private static ItemStack source(ServerPlayer player, ItemRequirement.StackRequirement one) {
         int count = one.usage == ItemRequirement.ItemUseType.DAMAGE ? 1 : one.stack.getCount();
-        // Create's match is by item alone; an item that carries what its block could not read is never paid as a plain one (L134).
-        if (one.matches(player.getOffhandItem()) && player.getOffhandItem().getCount() >= count && !SavedStacks.carriesUnread(player.getOffhandItem())) {
+        // Create's match is by item alone; an item that carries anything a placed block would lose is never paid as a plain one (L134).
+        if (SavedStacks.pays(one, player.getOffhandItem()) && player.getOffhandItem().getCount() >= count) {
             return player.getOffhandItem();
         }
         for (ItemStack stack : player.getInventory().items) {
-            if (one.matches(stack) && stack.getCount() >= count && !SavedStacks.carriesUnread(stack)) {
+            if (SavedStacks.pays(one, stack) && stack.getCount() >= count) {
                 return stack;
             }
         }

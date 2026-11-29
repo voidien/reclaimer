@@ -3,7 +3,6 @@ package com.voidreclaimer.registry;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -151,20 +150,38 @@ public final class SavedStacks {
     }
 
     /**
-     * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) the lists of what it kept and can't
-     * read, each under the key it is saved by (L134). Lists that hold nothing set nothing.
+     * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) what each of its lists kept and
+     * can't read now, under the list's key (L134), on top of what its {@code own} components carry already: a block set down with what it
+     * could not take (a Blueprint Printer that held a schematic already) passes that on with the rest, every key of it, its own lists' after
+     * what it keeps. Only a block that left the item's component untaken has one in {@code own}: one that takes it ({@link #keepCarried})
+     * keeps only its own lists' keys, and any other the item carried is gone (a known issue, {@code kept-unread-other-keys}). Lists that
+     * hold nothing set nothing.
      */
-    public static void carryUnread(DataComponentMap.Builder components, Map<String, List<CompoundTag>> lists) {
-        CompoundTag carried = new CompoundTag();
-        lists.forEach((key, entries) -> {
+    public static void carryUnread(DataComponentMap.Builder components, KeepsUnread block, DataComponentMap own,
+            @Nullable HolderLookup.Provider registries) {
+        CustomData already = own.get(ModDataComponents.KEPT_UNREAD.get());
+        CompoundTag carried = already == null ? new CompoundTag() : already.copyTag();
+        for (KeepsUnread.KeptList list : block.keptLists()) {
+            List<CompoundTag> entries = takeUnread(already, list.key(), unreadable(list.kept().get(), list.stackOf(), registries));
             if (!entries.isEmpty()) {
-                ListTag list = new ListTag();
-                entries.forEach(entry -> list.add(entry.copy()));
-                carried.put(key, list);
+                ListTag tag = new ListTag();
+                entries.forEach(entry -> tag.add(entry.copy()));
+                carried.put(list.key(), tag);
             }
-        });
+        }
         if (!carried.isEmpty()) {
             components.set(ModDataComponents.KEPT_UNREAD.get(), CustomData.of(carried));
+        }
+    }
+
+    /**
+     * Set down from the item of a broken block ({@code BlockEntity.applyImplicitComponents}, with the item's
+     * {@link ModDataComponents#KEPT_UNREAD} as {@code carried}): each of its lists keeps again what the item carried under the list's key,
+     * after what it keeps already ({@link #takeUnread}).
+     */
+    public static void keepCarried(@Nullable CustomData carried, KeepsUnread block) {
+        for (KeepsUnread.KeptList list : block.keptLists()) {
+            list.keep().accept(takeUnread(carried, list.key(), list.kept().get()));
         }
     }
 
@@ -188,7 +205,7 @@ public final class SavedStacks {
 
     /**
      * Whether {@code stack} carries stacks its block kept and could not read: such an item is never used up as a plain one of its kind, by
-     * a print that places the block without the item's components ({@code nanite/SchematicPrint}), or what it carries would be lost.
+     * a print that places the block without the item's components ({@link #paysAsPlain}), or what it carries would be lost.
      */
     public static boolean carriesUnread(ItemStack stack) {
         return stack.has(ModDataComponents.KEPT_UNREAD.get());
@@ -204,6 +221,42 @@ public final class SavedStacks {
         @SuppressWarnings("deprecation")
         CompoundTag tag = carried.getUnsafe();
         return tag.getAllKeys().stream().mapToInt(key -> tag.getList(key, Tag.TAG_COMPOUND).size()).sum();
+    }
+
+    /**
+     * The only components an item may carry and still be used up as a plain one: a name, lore and an anvil's cost, which no block keeps.
+     * In a class of its own, so this one loads without the game's registries (the unit tests of its other helpers run without them).
+     */
+    private static final class Plain {
+        static final java.util.Set<net.minecraft.core.component.DataComponentType<?>> TYPES = java.util.Set.of(
+                net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.core.component.DataComponents.LORE,
+                net.minecraft.core.component.DataComponents.REPAIR_COST);
+    }
+
+    /**
+     * Whether {@code stack} may be used up as a plain one of its item, by a print that places its block without the item's components (a
+     * nanite schematic print, the Swarm's refill, the Blueprint Printer): only when it carries nothing but a name, lore or an anvil's
+     * cost. Anything else may be contents the placed block would not get, so is never paid away: an Electrolyzer's or Greenhouse's tanks,
+     * a Dust Tank's dust, a container's slots, a block's saved data, what its block could not read ({@link #carriesUnread}), or a component
+     * of another mod's (the owner's answers of 2026-11-28, {@code n1128q-pays-as-plain} and {@code n1128q-print-keeps-components}).
+     */
+    public static boolean paysAsPlain(ItemStack stack) {
+        for (var entry : stack.getComponentsPatch().entrySet()) {
+            if (!Plain.TYPES.contains(entry.getKey())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code stack} pays for {@code one} of a Create item requirement, as every print asks it: Create's own match (by item alone,
+     * or by item and components for a strict one), and for a plain match an item that {@link #paysAsPlain}. A use that only wears the item
+     * (shears, say) takes no components away, so wears any that match.
+     */
+    public static boolean pays(com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement one, ItemStack stack) {
+        return one.matches(stack) && (one.usage == com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType.DAMAGE
+                || one instanceof com.simibubi.create.content.schematics.requirement.ItemRequirement.StrictNbtStackRequirement || paysAsPlain(stack));
     }
 
     /** Writes {@code slots} as {@link ContainerHelper#saveAllItems} does, then {@code kept} after them, as saved. */

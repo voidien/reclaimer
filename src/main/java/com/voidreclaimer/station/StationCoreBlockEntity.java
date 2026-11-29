@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
 public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost,
-        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, com.voidreclaimer.registry.KeepsUnread {
     /**
      * The most slots the chest can ever have; how many are open is {@link #chestSlots}. Every slot is always there, so nothing is
      * lost when the station shrinks or the config changes: a closed slot takes nothing in, and gives up what it holds. (The owner's
@@ -194,6 +194,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return Component.literal(stationName());
     }
 
+    /** Its two lists: the plain slots' stacks it can't read, and the further slots' (each with its slot, its stack under "item"). */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(SavedStacks.ITEMS, entry -> entry, () -> keptPlain, list -> keptPlain = list),
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(MORE_ITEMS, entry -> entry.getCompound("item"), () -> keptMore, list -> keptMore = list));
+    }
+
     /** A Station Core item renamed in an anvil names the station it becomes. */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
@@ -209,9 +216,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
             stationName = custom.getString().strip();
         }
         // Set down from the item of a broken core, it keeps again what that core could not read (L134).
-        var carried = input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
-        keptPlain = SavedStacks.takeUnread(carried, SavedStacks.ITEMS, keptPlain);
-        keptMore = SavedStacks.takeUnread(carried, MORE_ITEMS, keptMore);
+        SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     /** Breaking the core keeps the station's name on the item. */
@@ -228,9 +233,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
             components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(stationName));
         }
         // What it kept and can't read goes with its item, whole (L134); what can be read drops as its slots do.
-        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
-        SavedStacks.carryUnread(components, java.util.Map.of(SavedStacks.ITEMS, SavedStacks.unreadable(keptPlain, entry -> entry, registries),
-                MORE_ITEMS, SavedStacks.unreadable(keptMore, entry -> entry.getCompound("item"), registries)));
+        SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     @Override

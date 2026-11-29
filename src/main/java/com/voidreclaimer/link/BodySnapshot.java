@@ -17,12 +17,14 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -36,7 +38,8 @@ import org.slf4j.Logger;
  * the Replicator, milestones and the like stay with the mind and are not here.
  *
  * <p>Items and effects stay as the game saves them, one slot at a time, so one bad item stays that item alone: an item that can't be
- * read whole waits among the body's kept items, as saved ({@link #applyTo(ServerPlayer)}), and the rest come through.
+ * read whole waits among the body's kept items, as saved ({@link #applyTo(ServerPlayer)}), and the rest come through. An effect that
+ * can't be read waits on the player, as saved ({@link ModAttachments#UNREAD_EFFECTS}), until the body's next snapshot takes it along.
  *
  * @param items    as {@code Inventory.save} writes them, armor and offhand included
  * @param selected the selected hotbar slot
@@ -73,6 +76,11 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         ListTag effects = new ListTag();
         for (MobEffectInstance effect : player.getActiveEffects()) {
             effects.add(effect.save());
+        }
+        // And those it was put on with that no mod can read now, as saved (applyTo).
+        List<CompoundTag> unreadEffects = player.getExistingDataOrNull(ModAttachments.UNREAD_EFFECTS);
+        if (unreadEffects != null) {
+            unreadEffects.forEach(effect -> effects.add(effect.copy()));
         }
         return new BodySnapshot(Bodies.data(player), player.getData(ModAttachments.ENERGY), restingTether(player),
                 items, inventory.selected, player.getHealth(), effects);
@@ -163,13 +171,28 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         inventory.load(readable);
         inventory.selected = Inventory.isHotbarSlot(selected) ? selected : 0;
         inventory.setChanged();
-        player.removeAllEffects();
+        // An effect no mod can read now waits on the player as saved, for the body's next snapshot, as a shell keeps it; set before any
+        // effect goes on, so an addon's listener that throws from addEffect leaves no stale list of the last body's.
+        List<MobEffectInstance> readableEffects = new java.util.ArrayList<>();
+        List<CompoundTag> unreadEffects = new java.util.ArrayList<>();
         for (int i = 0; i < effects.size(); i++) {
-            MobEffectInstance effect = MobEffectInstance.load(effects.getCompound(i));
+            CompoundTag saved = effects.getCompound(i);
+            // One of a gone mod's is not handed to load, which would log an error each time the body is put on.
+            ResourceLocation id = ResourceLocation.tryParse(saved.getString("id"));
+            MobEffectInstance effect = id != null && BuiltInRegistries.MOB_EFFECT.containsKey(id) ? MobEffectInstance.load(saved) : null;
             if (effect != null) {
-                player.addEffect(effect);
+                readableEffects.add(effect);
+            } else if (!saved.isEmpty()) {
+                unreadEffects.add(saved.copy());
             }
         }
+        if (unreadEffects.isEmpty()) {
+            player.removeData(ModAttachments.UNREAD_EFFECTS);
+        } else {
+            player.setData(ModAttachments.UNREAD_EFFECTS, List.copyOf(unreadEffects));
+        }
+        player.removeAllEffects();
+        readableEffects.forEach(player::addEffect);
         Bodies.store(player, fitted(player.registryAccess()).plusUnreadPending(unread));
         player.setHealth(Mth.clamp(health, 1f, player.getMaxHealth()));
         player.inventoryMenu.sendAllDataToRemote();
