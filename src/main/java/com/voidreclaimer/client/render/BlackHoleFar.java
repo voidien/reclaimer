@@ -279,7 +279,9 @@ public final class BlackHoleFar {
             y[i] = c.y;
             z[i] = c.z;
         }
-        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z, BlackHoleShape.FULL_LOOKS);
+        // The client options: none with the full look off, fewer at a lower quality (n1128q-bh4-config).
+        boolean[] picked = BlackHoleShape.pickFull(pixels, x, y, z,
+                BlackHoleQuality.current().fullLooks(com.voidreclaimer.ClientConfig.BLACK_HOLE_FULL_LOOK.get()));
         float[] weight = new float[count];
         for (int i = 0; i < count; i++) {
             weight[i] = picked[i] ? (float) BlackHoleShape.lookWeight(pixels[i]) : 0f;

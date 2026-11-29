@@ -1,18 +1,21 @@
 package com.voidreclaimer.blackhole;
 
 /**
- * Each black hole's own disk plane (black holes Phase 4): which way its accretion disk lies and turns, from a hash of its middle's
+ * Each black hole's own disk plane (black holes Phase 4): which way its accretion disk lies, how far it tips and which way it turns, from a hash of its middle's
  * whole-block coordinates, so the same black hole always looks the same and two black holes face their own ways. Pure and common, with
  * nothing of the client in it, so a later phase (an orbit's plane, the Helm) can tell the same plane with nothing sent or saved. As the
  * middles come from the region grid (`BlackHoleField`), a change to the region config moves the black holes and so turns their disks.
  *
  * <p>The disk lies along two unit axes, u and v, square to each other, and turns from u toward v. Before its yaw, u is east (+x) and v
- * is south (+z) tilted up by {@link #tilt}, so from level flight a disk is seen almost edge-on, its face showing a little: the spike's
- * look. The yaw turns both about the vertical. A spin of -1 turns v round, so the disk lies in the same plane but turns the other way.
+ * is south (+z) tilted up by {@link #tilt}, 2 to 20 degrees, so from level flight a disk is seen nearly edge-on, its face showing a little
+ * on one and more on another. The yaw turns both about the vertical. A spin of -1 turns v round, so the disk lies in the same plane but turns the other way.
  */
 public final class BlackHoleDisk {
-    /** Every black hole's tilt, in degrees: the spike's (the owner's default of 2026-11-28, {@code n1128q-bh4-tilt}). */
-    public static final double TILT_DEGREES = 4.0;
+    /** A black hole's tilt, in degrees, seeded from its middle between these (the owner's answer of 2026-11-28, {@code n1128q-bh4-tilt}). */
+    public static final double TILT_MIN_DEGREES = 2.0;
+    public static final double TILT_MAX_DEGREES = 20.0;
+    /** The spike's tilt, which a preview black hole takes when its command gives none. */
+    public static final double SPIKE_TILT_DEGREES = 4.0;
 
     private final double yaw;
     private final double tilt;
@@ -45,7 +48,9 @@ public final class BlackHoleDisk {
         h = mix(h ^ z * 0x165667B19E3779F9L);
         double yaw = (h >>> 11) * 0x1.0p-53 * 360.0;
         int spin = (mix(h) & 1L) == 0 ? 1 : -1;
-        return new BlackHoleDisk(yaw, TILT_DEGREES, spin);
+        // Its own stir of the hash, so the yaw and spin are each hole's as before.
+        double tilt = TILT_MIN_DEGREES + (mix(h ^ 0x632BE59BD9B4E019L) >>> 11) * 0x1.0p-53 * (TILT_MAX_DEGREES - TILT_MIN_DEGREES);
+        return new BlackHoleDisk(yaw, tilt, spin);
     }
 
     /** The disk of the black hole whose middle is at {@code (x, y, z)}, by the block it is in. */
