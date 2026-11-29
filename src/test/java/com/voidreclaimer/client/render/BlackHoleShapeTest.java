@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** The black hole look's pure shape: the disk's swirl keeps moving however old the world is. */
+/**
+ * The black hole look's pure shape: the disk's swirl keeps moving however old the world is, its brightness is taken at each vertex so
+ * the disk shows no spokes, its colour cools outward, and the full look stays within its cost.
+ */
 class BlackHoleShapeTest {
     private static final long HOUR = 20L * 60 * 60;
 
@@ -44,5 +47,80 @@ class BlackHoleShapeTest {
         long old = 1000 * HOUR;
         assertEquals(0.025, BlackHoleShape.seconds(old, 0.5f) - BlackHoleShape.seconds(old, 0f), 1e-9);
         assertEquals(old / 20.0, BlackHoleShape.seconds(old, 0f), 1e-9);
+    }
+
+    @Test
+    void theDiskIsHotterInwardInEveryChannel() {
+        for (int ch = 0; ch < 3; ch++) {
+            for (int j = 0; j < 10; j++) {
+                assertTrue(BlackHoleShape.heat(j / 10f, ch) > BlackHoleShape.heat((j + 1) / 10f, ch), "channel " + ch + " at band " + j);
+            }
+        }
+        assertEquals(1.0f, BlackHoleShape.heat(0f, 0), 1e-6f);
+        assertEquals(0.04f, BlackHoleShape.heat(1f, 2), 1e-6f);
+    }
+
+    @Test
+    void theSideTurningTowardTheViewerIsBrighterAndTheDiskFadesOutward() {
+        // Seen from straight along v (a viewer level with the disk, looking along its v axis): at angle 0 the disk moves along v, away.
+        float away = BlackHoleShape.approach(0f, 0f, 1f), toward = BlackHoleShape.approach((float) Math.PI, 0f, 1f);
+        assertEquals(-1f, away, 1e-5f);
+        assertEquals(1f, toward, 1e-5f);
+        for (double seconds : new double[] {0, 3.7, 12_345.6}) {
+            for (float share : new float[] {0f, 0.3f, 0.7f}) {
+                float swirl = BlackHoleShape.swirl(1.1f, share, seconds);
+                float towardAt = BlackHoleShape.brightness(1.1f, share, seconds, 1f), awayAt = BlackHoleShape.brightness(1.1f, share, seconds, -1f);
+                assertTrue(towardAt > awayAt * 5, "toward " + towardAt + ", away " + awayAt + " (swirl " + swirl + ")");
+            }
+        }
+        // With the swirl at its brightest everywhere (the same phase), farther out is dimmer.
+        float last = Float.MAX_VALUE;
+        for (int j = 0; j <= 10; j++) {
+            float share = j / 10f;
+            float swirlFree = BlackHoleShape.brightness(1.1f, share, 0, 1f) / BlackHoleShape.swirl(1.1f, share, 0);
+            assertTrue(swirlFree < last, "at " + share + ": " + swirlFree);
+            last = swirlFree;
+        }
+    }
+
+    @Test
+    void theDisksBrightnessIsTakenAtEachVertexSoNoSpokesShow() {
+        float[] glow = new float[(BlackHoleShape.SEGMENTS + 1) * (BlackHoleShape.RINGS + 1)];
+        double seconds = 777.25;
+        float uView = 0.6f, vView = -0.48f;
+        BlackHoleShape.diskBrightness(glow, seconds, uView, vView);
+        for (int k = 0; k <= BlackHoleShape.SEGMENTS; k++) {
+            float angle = (float) (2 * Math.PI * k / BlackHoleShape.SEGMENTS);
+            for (int j = 0; j <= BlackHoleShape.RINGS; j++) {
+                float want = BlackHoleShape.DISK_GAIN
+                        * BlackHoleShape.brightness(angle, (float) j / BlackHoleShape.RINGS, seconds, BlackHoleShape.approach(angle, uView, vView));
+                assertEquals(want, glow[k * (BlackHoleShape.RINGS + 1) + j], 1e-5f, "at edge " + k + ", band " + j);
+            }
+        }
+        // All the way round, the last edge is the first: the disk closes without a seam.
+        for (int j = 0; j <= BlackHoleShape.RINGS; j++) {
+            assertEquals(glow[j], glow[BlackHoleShape.SEGMENTS * (BlackHoleShape.RINGS + 1) + j], 1e-4f, "band " + j);
+        }
+    }
+
+    @Test
+    void theNearHalfIsTheOneOnTheViewersSide() {
+        // The viewer looks along +u: the half round angle pi (at -u) is nearer.
+        assertTrue(BlackHoleShape.nearSide((float) Math.PI, 1f, 0f));
+        assertTrue(!BlackHoleShape.nearSide(0f, 1f, 0f));
+    }
+
+    @Test
+    void theBentImageIsBrightestAlongTheDisksNormal() {
+        // The normal on screen points up: brightest straight up and down, faint to the sides, and the same either way round.
+        assertEquals(1f, BlackHoleShape.arcWeight((float) (Math.PI / 2), 0f, 1f), 1e-5f);
+        assertEquals(0.12f, BlackHoleShape.arcWeight(0f, 0f, 1f), 1e-5f);
+        assertEquals(BlackHoleShape.arcWeight(0.7f, 0f, 1f), BlackHoleShape.arcWeight((float) (0.7 + Math.PI), 0f, 1f), 1e-5f);
+    }
+
+    @Test
+    void theFullLookStaysWithinItsCost() {
+        assertEquals(128 * 16, BlackHoleShape.quads(128, 10, 4));
+        assertTrue(BlackHoleShape.quads() <= 2300, "the full look is " + BlackHoleShape.quads() + " quads");
     }
 }
