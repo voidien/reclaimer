@@ -242,6 +242,41 @@ public final class GravityGameTests {
     }
 
     /**
+     * Scaffolding let loose in deep space with nothing under it is put back where it starts ({@code HeldFalling}, zero-g-falling-entity,
+     * 2026-11-28) and noted, its tick cleared; a Gravity Generator that lights under it afterwards gives the tick back, and the scaffolding
+     * falls onto the floor as a held sand does (loose-block-falls-in-field, 2026-11-28: it stayed up until something next changed beside it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
+    public static void aLooseScaffoldingFallsWhenAGeneratorLightsUnderIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(294_200, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            // In the generator's own chunk, as the sand test's sand is; with nothing under it, its first tick lets it go as an entity.
+            BlockPos scaffolding = pos.offset(2, 3, 2);
+            level.setBlock(scaffolding, Blocks.SCAFFOLDING.defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(level.getBlockState(scaffolding).is(Blocks.SCAFFOLDING),
+                        "the scaffolding was not put back with no field over it: " + level.getBlockState(scaffolding));
+                helper.assertTrue(com.voidreclaimer.space.HeldFalling.holds(level, scaffolding), "the scaffolding put back was not noted");
+                GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, 0.5);
+                helper.runAfterDelay(70, () -> {
+                    helper.assertTrue(generator.isLit(), "the generator is dark with " + generator.storedEnergy() + " FE");
+                    helper.assertTrue(level.getBlockState(scaffolding.below(3)).is(Blocks.SCAFFOLDING) && level.getBlockState(scaffolding).isAir(),
+                            "the scaffolding did not fall once the field lit: " + level.getBlockState(scaffolding.below(3)) + " on the floor, "
+                                    + level.getBlockState(scaffolding) + " where it was");
+                    helper.assertTrue(!com.voidreclaimer.space.HeldFalling.holds(level, scaffolding), "the fallen scaffolding is still noted");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A stalactite whose roof goes in deep space stays where it hangs ({@code PointedDripstoneMixin}) and is noted by
      * {@code HeldFalling}; a Gravity Generator that lights under it afterwards gives its tick back and it falls, as held sand does.
      * One that hangs from a roof under the same field is left alone, and so is a held one whose roof was put back before the field lit.
