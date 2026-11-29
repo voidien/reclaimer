@@ -298,13 +298,24 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * ({@link ThrustAllocator#strongestPush}) over the ship's mass, 0 when the mass is not known; the pilot's black hole row marks the
      * vessel's own point of no return by it. {@code hullLoad} is the load the vessel's blocks feel, in g ({@link ShipG.Reading#load}, what
      * wears them), and {@code hullLimit} what they hold before they wear (config {@code blockWear.gLimit}, 0 while G-force wear is off):
-     * the pilot's hull row warns from 70% of it (n1118c-hud-ship-g).
+     * the pilot's hull row warns from 70% of it (n1118c-hud-ship-g). {@code matched} is the name of the vessel the Helm matches speed
+     * with ("" for one with none), null while it matches none; {@code parked} whether its parking hold is on (L88: the pilot's speed row
+     * and leave row say so).
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
-                          String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration, double hullLoad, double hullLimit) {
+                          String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration, double hullLoad, double hullLimit,
+                          @Nullable String matched, boolean parked) {
         public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
                 null, 0.0, 0.0, 0.0, 0.0);
+
+        /** A readout matching no vessel, its parking hold off. */
+        public Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity, int energy, int energyCapacity,
+                       double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked, String dockedTo, @Nullable DockingApproach approach,
+                       double speedCap, double acceleration, double hullLoad, double hullLimit) {
+            this(onShip, thrusters, move, turn, fuel, fuelCapacity, energy, energyCapacity, velocity, spin, attitude, vessel, docked, dockedTo, approach,
+                    speedCap, acceleration, hullLoad, hullLimit, null, false);
+        }
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
@@ -339,13 +350,19 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             buf.writeFloat((float) r.acceleration);
             buf.writeFloat((float) r.hullLoad);
             buf.writeFloat((float) r.hullLimit);
+            buf.writeBoolean(r.matched != null);
+            if (r.matched != null) {
+                ByteBufCodecs.STRING_UTF8.encode(buf, r.matched);
+            }
+            buf.writeBoolean(r.parked);
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
-                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat());
+                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                    buf.readBoolean() ? ByteBufCodecs.STRING_UTF8.decode(buf) : null, buf.readBoolean());
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -1335,7 +1352,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
                 Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
                 docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get(), acceleration(ThrustAllocator.strongestPush(model, frame),
-                ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()), hullLoad(server, ship), hullLimit());
+                ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()), hullLoad(server, ship), hullLimit(), matchedName(server),
+                parked);
+    }
+
+    /**
+     * The name of the vessel this Helm matches speed with, for the pilot's speed row: "" for one with none, null while it matches none.
+     * Read without {@link #matchedVessel}'s drop, which the tick does.
+     */
+    @Nullable
+    private String matchedName(ServerLevel server) {
+        if (!state.matching()) {
+            return null;
+        }
+        return com.voidreclaimer.space.hold.Holds.ship(server, state.matched()) instanceof ServerSubLevel other && other.getName() != null
+                ? limited(other.getName()) : "";
     }
 
     /** The load the vessel's blocks feel now, in g ({@link ShipG.Reading#load}, what wears them), for the pilot's hull row; 0 before it is read. */
