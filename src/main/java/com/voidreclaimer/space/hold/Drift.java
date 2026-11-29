@@ -31,15 +31,17 @@ public final class Drift {
 
     /**
      * {@code entity} has just been let go by {@code frame} with its speed in the world set: a player that can drift starts to, keeping the
-     * frame's speed at its feet and up to {@link #MOST_OWN} of its own on top. Anything else is not drifting.
+     * frame's speed at its feet and up to {@link #MOST_OWN} of its own on top. Anything else is not drifting. {@code deck} is the speed,
+     * in blocks a tick, of the deck a body held in the world's frame rode or kept on leaving it, counted as the frame's (the reviewer's
+     * finding: else a body let go off a moving deck had the deck's speed cut to a walk); null for a ship's frame, whose own is measured.
      */
-    static void start(Entity entity, UUID frame) {
+    static void start(Entity entity, UUID frame, @javax.annotation.Nullable Vec3 deck) {
         if (!(entity instanceof Player player) || !keeps(player)) {
             DRIFTING.remove(entity);
             return;
         }
         var ship = Holds.isWorld(frame) ? null : Holds.ship(entity.level(), frame);
-        Vec3 frameSpeed = ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+        Vec3 frameSpeed = deck != null ? deck : ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
         entity.setDeltaMovement(frameSpeed.add(capped(entity.getDeltaMovement().subtract(frameSpeed))));
         DRIFTING.add(entity);
     }
