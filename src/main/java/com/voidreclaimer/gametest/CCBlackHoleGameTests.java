@@ -205,7 +205,7 @@ public final class CCBlackHoleGameTests {
                         "something standing still does not fall straight in: " + orbit);
                 helper.assertTrue(near(orbit, "period", OrbitMath.lapSeconds(gm, distance / 2), 1e-6)
                         && near(orbit, "circularSpeed", OrbitMath.circularSpeed(gm, distance), 1e-9)
-                        && near(orbit, "escapeSpeed", OrbitMath.circularSpeed(gm, distance) * Math.sqrt(2), 1e-9),
+                        && near(orbit, "escapeSpeed", OrbitMath.escapeSpeed(gm, distance, hole.reach()), 1e-9),
                         "the pull's own numbers read " + orbit);
                 helper.succeed();
             } finally {
@@ -304,6 +304,10 @@ public final class CCBlackHoleGameTests {
                             && near(orbit, "periapsisMarginR", (closest - hole.innerBand()) / hole.edge(), 1e-9) && (Double) orbit.get("periapsisMargin") > 0,
                             "a nearly round orbit half the reach out should pass well outside the inner band: " + orbit);
                     helper.assertTrue(Boolean.TRUE.equals(orbit.get("staysInReach")), "a nearly round orbit half the reach out stays in reach: " + orbit);
+                    // The reach cuts the pull off (n1129d-bh5-reach): the escape speed is the one that reaches it going straight out, and the
+                    // circle, faster than that sideways, is still bound.
+                    helper.assertTrue(near(orbit, "escapeSpeed", OrbitMath.escapeSpeed(hole.strength(), distanceNow, hole.reach()), 1e-6)
+                            && Boolean.TRUE.equals(orbit.get("bound")), "the escape speed or bound does not count the reach of " + hole.reach() + ": " + orbit);
                     helper.succeed();
                 } finally {
                     deck.remove(space);

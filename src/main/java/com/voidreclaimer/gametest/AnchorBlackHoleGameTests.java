@@ -16,6 +16,8 @@ import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -217,6 +219,135 @@ public final class AnchorBlackHoleGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A hold losing to a black hole's pull warns its owner once, apart from "reserve low" (black holes Phase 5, bh5-anchor-losing-warning):
+     * two stations whose empty Anchors are fed their upkeep plus 1 FE each tick, one 5 edge radii out and one just past the black hole's
+     * reach, pushed toward it at 1 b/s each tick so that its stops too are paid only in part. Their one owner is told of losing to the pull
+     * once, from the near one only, naming its kind and how far it was outside the inner band when told; the near one's goggles and
+     * update tag say so, and the far one's do not. Switched off and on again, the near one is ready to warn again, and does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_black_hole_losing")
+    public static void aHoldLosingToAPullTellsItsOwnerOnceAndNotOutOfReach(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = hole(helper, space);
+        BlockPos near = BlockPos.containing(hole.centre().add(new Vec3(-1, 0, -1).normalize().scale(5 * hole.edge())));
+        BlockPos far = BlockPos.containing(hole.centre().add(-(hole.reach() + 60), 0, 0));
+        var other = com.voidreclaimer.blackhole.BlackHolePull.nearest(space, far.getX() + 0.5, far.getZ() + 0.5);
+        helper.assertTrue(other == null || Vec3.atCenterOf(far).distanceTo(other.centre()) > other.reach() + 50,
+                "the far station is in a black hole's reach after all");
+        ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, near.getX() + 4.5, near.getY() + 6, near.getZ() + 0.5);
+        List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
+        StationAnchorBlockEntity[] fed = new StationAnchorBlockEntity[2];
+        // The decks, and how far out the near one was the tick its owner was first told of losing: it goes on falling (capped) after.
+        HeldDecks.Deck[] decks = new HeldDecks.Deck[2];
+        double[] toldOut = {Double.NaN};
+        helper.onEachTick(() -> {
+            for (StationAnchorBlockEntity anchor : fed) {
+                if (anchor != null && !anchor.isRemoved()) {
+                    anchor.energy().receiveEnergy(anchor.stationUpkeep() + 1, false);
+                }
+            }
+            if (decks[1] != null && fed[1] != null && !decks[1].ship().isRemoved()) {
+                // Toward the black hole (+x) at 1 b/s, more than 1 FE pays to stop (more than the near one's fall in a tick), so the far
+                // hold too is short, but out of reach; at most about 10 b in all, inside its forced chunks.
+                Vector3d v = RigidBodyHandle.of(decks[1].ship()).getLinearVelocity(new Vector3d());
+                RigidBodyHandle.of(decks[1].ship()).addLinearAndAngularVelocity(new Vector3d(1.0 - v.x, -v.y, -v.z), new Vector3d());
+            }
+            if (Double.isNaN(toldOut[0]) && decks[0] != null && losingToasts(sent).size() == 1) {
+                toldOut[0] = decks[0].world(decks[0].top()).distanceTo(hole.centre());
+            }
+        });
+        AnchorHoldGameTests.withAnchoredDeck(helper, near, (nearDeck, nearAnchor) -> AnchorHoldGameTests.withAnchoredDeck(helper, far, (farDeck, farAnchor) -> {
+            decks[0] = nearDeck;
+            decks[1] = farDeck;
+            double farFrom = farDeck.world(farDeck.top()).distanceTo(hole.centre());
+            nearAnchor.setOwner(owner.getUUID());
+            farAnchor.setOwner(owner.getUUID());
+            fed[0] = nearAnchor;
+            fed[1] = farAnchor;
+            boolean[] once = new boolean[3];
+            Runnable done = () -> {
+                fed[0] = null;
+                fed[1] = null;
+                for (HeldDecks.Deck deck : new HeldDecks.Deck[] {nearDeck, farDeck}) {
+                    if (!deck.ship().isRemoved()) {
+                        deck.remove(space);
+                    }
+                }
+            };
+            helper.runAfterDelay(100, () -> {
+                if (once[0]) {
+                    return;
+                }
+                once[0] = true;
+                try {
+                    List<TranslatableContents> losing = losingToasts(sent);
+                    boolean nearSays = says(nearAnchor);
+                    boolean farSays = says(farAnchor);
+                    boolean nearTag = nearAnchor.getUpdateTag(space.registryAccess()).getBoolean("anchor_losing");
+                    boolean farTag = farAnchor.getUpdateTag(space.registryAccess()).getBoolean("anchor_losing");
+                    double out = nearDeck.world(nearDeck.top()).distanceTo(hole.centre());
+                    double farIn = farFrom - farDeck.world(farDeck.top()).distanceTo(hole.centre());
+                    String seen = String.format(Locale.ROOT, "near %.1f r out (inner band %.0f b; %.1f b out when told), told of losing %s; the near goggles"
+                            + " say it: %s, the far: %s; the update tags: %s, %s; the far came %.1f b in, %.1f b outside the reach",
+                            out / hole.edge(), hole.innerBand(), toldOut[0], losing.stream().map(one -> one.getKey() + java.util.Arrays.toString(one.getArgs())).toList(),
+                            nearSays, farSays, nearTag, farTag, farIn, farDeck.world(farDeck.top()).distanceTo(hole.centre()) - hole.reach());
+                    VoidReclaimer.LOGGER.info("ANCHOR black hole losing: {}", seen);
+                    helper.assertTrue(losing.size() == 1, "the owner was not told once of losing to the pull: " + seen);
+                    TranslatableContents told = losing.get(0);
+                    helper.assertTrue(told.getKey().equals("toast.void_reclaimer.station_anchor.losing") && told.getArgs().length == 2
+                            && told.getArgs()[1] instanceof Long b && Math.abs(b - (toldOut[0] - hole.innerBand())) <= 3.0,
+                            "the warning does not say how far the station is outside the inner band: " + seen);
+                    helper.assertTrue(nearSays && !farSays, "the goggles do not say which hold is losing to a pull: " + seen);
+                    helper.assertTrue(nearTag && !farTag, "the update tag does not tell a client which hold is losing to a pull: " + seen);
+                    helper.assertTrue(farIn >= 1.0, "the far station's stops were paid in full, so its silence proves nothing: " + seen);
+                } catch (RuntimeException e) {
+                    done.run();
+                    throw e;
+                }
+                // Off for a second and a half, then on again: ready to warn again, it tells its owner a second time.
+                nearAnchor.setHoldSwitch(false);
+                helper.runAfterDelay(30, () -> {
+                    if (once[1]) {
+                        return;
+                    }
+                    once[1] = true;
+                    nearAnchor.setHoldSwitch(true);
+                    helper.runAfterDelay(80, () -> {
+                        if (once[2]) {
+                            return;
+                        }
+                        once[2] = true;
+                        try {
+                            List<TranslatableContents> again = losingToasts(sent);
+                            String seen = String.format(Locale.ROOT, "near %.1f r out, told of losing %d times",
+                                    nearDeck.world(nearDeck.top()).distanceTo(hole.centre()) / hole.edge(), again.size());
+                            VoidReclaimer.LOGGER.info("ANCHOR black hole losing again: {}", seen);
+                            helper.assertTrue(again.size() == 2, "switched off and on, the hold did not warn again of losing to the pull: " + seen);
+                            helper.succeed();
+                        } finally {
+                            done.run();
+                        }
+                    });
+                });
+            });
+        }));
+    }
+
+    /** The losing toasts {@code sent} so far, in order. */
+    private static List<TranslatableContents> losingToasts(List<CustomPacketPayload> sent) {
+        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
+                .filter(contents -> contents instanceof TranslatableContents told && told.getKey().startsWith("toast.void_reclaimer.station_anchor.losing"))
+                .map(contents -> (TranslatableContents) contents).toList();
+    }
+
+    /** Whether {@code anchor}'s goggles say its hold is losing to a black hole's pull. */
+    private static boolean says(StationAnchorBlockEntity anchor) {
+        List<Component> lines = new ArrayList<>();
+        anchor.addMachineLines(lines);
+        return lines.stream().anyMatch(one -> one.getContents() instanceof TranslatableContents words && words.getKey().equals("goggles.void_reclaimer.station_anchor.losing"));
     }
 
     /**

@@ -72,7 +72,7 @@ public final class LedgerDebugGameTests {
         UUID id = who[0].getUUID();
         var server = who[0].server;
         List<String> expected = List.of("toast.void_reclaimer.station_anchor.empty_away", "toast.void_reclaimer.station_anchor.empty_away",
-                "toast.void_reclaimer.station_anchor.low_away", "toast.void_reclaimer.station_anchor.more_away");
+                "toast.void_reclaimer.station_anchor.losing_away", "toast.void_reclaimer.station_anchor.more_away");
         try {
             helper.assertTrue(run(who[0], "") == 0, "debug ledger found something in the ledgers of a player who had nothing written");
             List<CustomPacketPayload> now = TestPlayers.record(who[0], NoticePayload.TYPE);
