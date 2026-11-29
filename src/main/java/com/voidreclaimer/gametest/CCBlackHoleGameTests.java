@@ -103,6 +103,73 @@ public final class CCBlackHoleGameTests {
     }
 
     /**
+     * A vessel's computer hears its orbit begin and end (CC {@code vr_orbit_entered} and {@code vr_orbit_left}, black holes Phase 5): the
+     * server's own orbit events, told to the computer listening to that vessel's Helm with the black hole's kind and middle and the orbit's
+     * closest and farthest pass and lap, the end with its reason first, a farthest pass and lap that are infinite told as nothing; a
+     * computer listening to a Helm aboard no vessel hears neither.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aVesselsComputerHearsItsOrbitBeginAndEnd(GameTestHelper helper) {
+        BlockPos at = new BlockPos(341_600, 80, 0);
+        BlockPos alone = at.offset(0, 0, 4);
+        NaniteGameTests.inEntityTickingArea(helper, at, 5, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            for (BlockPos pos : BlockPos.betweenClosed(at.west(), at.east())) {
+                space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            space.setBlock(at.above(), ModBlocks.HELM.get().defaultBlockState(), 3);
+            space.setBlock(alone, ModBlocks.HELM.get().defaultBlockState(), 3);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel was not made");
+            ship.setName("vr_test_cc_orbit_events");
+            BlockPos helmPos = null;
+            for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof HelmBlockEntity) {
+                    helmPos = pos.immutable();
+                }
+            }
+            helper.assertTrue(helmPos != null, "no Helm aboard");
+            var aboard = new CCPeripheralGameTests.TestComputer("top");
+            var elsewhere = new CCPeripheralGameTests.TestComputer("top");
+            BlockPos listenedAboard = helmPos;
+            try {
+                ListeningComputers.listen(space, helmPos, aboard);
+                ListeningComputers.listen(space, alone, elsewhere);
+                net.minecraft.resources.ResourceLocation kind = net.minecraft.resources.ResourceLocation.parse("void_reclaimer:small");
+                Vec3 centre = new Vec3(1.5, 2.5, 3.5);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.ShipEnteredOrbitEvent(space, ship.getUniqueId(),
+                        ship.getName(), kind, centre, 8, 30, 60, 72, 1 / 3.0));
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.ShipLeftOrbitEvent(space, ship.getUniqueId(),
+                        ship.getName(), kind, centre, 8, 30, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 1.2,
+                        com.voidreclaimer.api.event.ShipLeftOrbitEvent.Reason.UNBOUND));
+                List<Object[]> heard = new ArrayList<>();
+                for (Object[] event : aboard.events) {
+                    if (CCEventBridge.ORBIT_ENTERED.equals(event[0]) || CCEventBridge.ORBIT_LEFT.equals(event[0])) {
+                        heard.add(event);
+                    }
+                }
+                String seen = CCPeripheralGameTests.describe(aboard);
+                helper.assertTrue(heard.size() == 2, "the vessel's Helm heard " + heard.size() + " orbit events: " + seen);
+                helper.assertTrue(java.util.Arrays.equals(heard.get(0), new Object[] {"vr_orbit_entered", "top", "void_reclaimer:small", 1.5, 2.5, 3.5, 30.0, 60.0, 72.0}),
+                        "the orbit's start reads " + java.util.Arrays.toString(heard.get(0)));
+                helper.assertTrue(java.util.Arrays.equals(heard.get(1), new Object[] {"vr_orbit_left", "top", "unbound", "void_reclaimer:small", 1.5, 2.5, 3.5, 30.0, null, null}),
+                        "the orbit's end reads " + java.util.Arrays.toString(heard.get(1)));
+                helper.assertTrue(elsewhere.events.stream().noneMatch(event -> CCEventBridge.ORBIT_ENTERED.equals(event[0]) || CCEventBridge.ORBIT_LEFT.equals(event[0])),
+                        "a Helm aboard no vessel heard " + CCPeripheralGameTests.describe(elsewhere));
+                helper.succeed();
+            } finally {
+                ListeningComputers.stop(space, listenedAboard, aboard);
+                ListeningComputers.stop(space, alone, elsewhere);
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                space.setBlock(alone, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    /**
      * Found by a pilot seated at a vessel's Helm, the black hole is told once to the computer listening to that Helm, with its middle,
      * kind and how it was found, and not to one listening to a Helm that stands alone, aboard no vessel (the owner's answer of
      * 2026-11-14). Found again, nobody is told again.
