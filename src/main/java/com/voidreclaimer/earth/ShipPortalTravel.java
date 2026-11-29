@@ -499,7 +499,7 @@ public final class ShipPortalTravel {
             }
             com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
             if (hold != null && ship.getUniqueId().equals(hold.ship)) {
-                ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f)", offBlocks(player, ship), HELD_NEAR));
+                ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f on each axis)", offBlocks(player, ship), HELD_NEAR));
             }
             boolean crew = crewOf(level, ship).contains(player);
             lines.add(who + ": aboard " + name + ", " + String.join(", ", ways) + ": " + (crew ? "crew" : "not crew"));
@@ -532,7 +532,10 @@ public final class ShipPortalTravel {
         return lines;
     }
 
-    /** How far {@code entity}'s box is outside the box of {@code ship}'s blocks, in the ship's own frame as {@link #heldOn} measures it: 0 inside or touching it. */
+    /**
+     * How far {@code entity}'s box is outside the box of {@code ship}'s blocks along the axis it is farthest out on, in the ship's own frame
+     * as {@link #heldOn} measures it (axis by axis): 0 inside or touching it.
+     */
     static double offBlocks(net.minecraft.world.entity.Entity entity, ServerSubLevel ship) {
         dev.ryanhcode.sable.companion.math.BoundingBox3ic blocks = ship.getPlot().getBoundingBox();
         if (blocks == null) {
@@ -542,7 +545,7 @@ public final class ShipPortalTravel {
         double dx = Math.max(0, Math.max(blocks.minX() - box.maxX, box.minX - (blocks.maxX() + 1.0)));
         double dy = Math.max(0, Math.max(blocks.minY() - box.maxY, box.minY - (blocks.maxY() + 1.0)));
         double dz = Math.max(0, Math.max(blocks.minZ() - box.maxZ, box.minZ - (blocks.maxZ() + 1.0)));
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return Math.max(dx, Math.max(dy, dz));
     }
 
     /** How far {@code ship}'s world box is off {@code rect}'s plane, along the plane's normal: 0 where it reaches across it. */
