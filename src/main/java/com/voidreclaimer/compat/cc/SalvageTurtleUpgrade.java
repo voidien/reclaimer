@@ -67,6 +67,10 @@ public final class SalvageTurtleUpgrade extends AbstractTurtleUpgrade {
         if (!state.is(ModBlocks.SALVAGEABLE)) {
             return TurtleCommandResult.failure("Nothing to salvage here");
         }
+        if (com.voidreclaimer.registry.KeepsUnread.keepsAny(level.getBlockEntity(at))) {
+            // Taken apart, what it keeps that no mod can read now would be lost with no item to carry it.
+            return TurtleCommandResult.failure("It keeps items no mod can read");
+        }
         BlockEvent.BreakEvent veto = new BlockEvent.BreakEvent(level, at, state, FakePlayerFactory.getMinecraft(level));
         if (NeoForge.EVENT_BUS.post(veto).isCanceled()) {
             return TurtleCommandResult.failure("Unbreakable block detected");
