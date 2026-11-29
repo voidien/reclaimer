@@ -198,6 +198,9 @@ jobs:
       - name: An orbit outlasts a crash
         run: tools/restart-test.sh aero anOrbitOutlastsACrash
 
+      - name: A station's orbit round a real black hole outlasts a crash
+        run: tools/restart-test.sh aero aStationsOrbitOutlastsACrash
+
       - name: A ship saved under a script comes back held
         run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld
 
