@@ -39,4 +39,15 @@ class CraftTurnTest {
         assertTrue(CraftTurn.tooFarAhead(2.0, 2.5, 0.75));
         assertFalse(CraftTurn.tooFarAhead(10.0, 9.0, 0.75));
     }
+    /** L19, the owner's answer of 2026-11-28: the roll keys and the mouse share the body's rate, so together they never outrun it. */
+    @Test
+    void theRollAndTheMouseShareTheBodysRate() {
+        assertEquals(0.75, CraftTurn.mouseRate(0.75, 0.0), 1e-9);
+        assertEquals(0.0, CraftTurn.mouseRate(0.75, 0.75), 1e-9);
+        assertEquals(0.0, CraftTurn.mouseRate(0.75, 1.0), 1e-9);
+        assertEquals(Math.sqrt(0.75), CraftTurn.mouseRate(1.0, 0.5), 1e-9);
+        double mouse = CraftTurn.mouseRate(0.75, 0.3);
+        assertEquals(0.75, Math.hypot(mouse, 0.3), 1e-9);
+        assertEquals(Double.POSITIVE_INFINITY, CraftTurn.mouseRate(Double.POSITIVE_INFINITY, 0.5));
+    }
 }
