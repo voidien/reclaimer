@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * as the block does, wherever a ship takes it, because a position on a ship means nothing. It writes its own row in the {@link RelayList}.
  * While it has power it holds its ship loaded, so the ship can go on drifting and the relay on spending energy with nobody near.
  */
-public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
     private static final String ION_SHIELD = "ion_shield";
@@ -69,6 +69,12 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         return ionShield.copy();
     }
 
+    /** Its one list: the ion shield it kept as saved because it can't read it. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(KEPT_ION_SHIELDS, entry -> entry, () -> keptShields, list -> keptShields = list));
+    }
+
     @Override
     public java.util.List<CompoundTag> keptIonShields() {
         return keptShields;
@@ -78,16 +84,14 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        com.voidreclaimer.registry.SavedStacks.carryUnread(components, java.util.Map.of(KEPT_ION_SHIELDS,
-                com.voidreclaimer.registry.SavedStacks.unreadable(keptShields, entry -> entry, level == null ? null : level.registryAccess())));
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     /** Set down from the item of a broken one, it keeps again the shields that one could not read (L134). */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        keptShields = com.voidreclaimer.registry.SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()),
-                KEPT_ION_SHIELDS, keptShields);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     @Override
