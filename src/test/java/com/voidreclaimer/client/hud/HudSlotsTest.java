@@ -70,12 +70,11 @@ class HudSlotsTest {
     /**
      * The chat may draw over docking mode's block, as it does over the crosshair: at its default 320 px it crosses the middle of any
      * screen under 640 GUI px wide, and more than a few lines reach the crosshair, so a piece in the centre slot cannot stay clear of it.
-     * The action bar's one row stands where vanilla puts it, which on a short screen meets the docking block; only its wrapped rows keep
-     * under the block.
+     * The crosshair too, where the action bar goes over it.
      */
     private static boolean chatOverTheCentre(Rect a, Rect b) {
         return either(a, b, "chat", "docking block") || either(a, b, "chat", "action bar") || either(a, b, "chat", "action bar's one row")
-                || either(a, b, "docking block", "action bar's one row");
+                || either(a, b, "chat", "crosshair");
     }
 
     /** Whether {@code a} and {@code b} are the two named, either way round. */
@@ -273,6 +272,20 @@ class HudSlotsTest {
         assertEquals(vanilla - 30, HudSlots.chatPosY(vanilla - 30, 240, vanilla - 20, 1.0), "another mod's higher chat stays");
     }
 
+    /** Where the action bar's line would meet the docking block, on a short screen, it goes over the crosshair (known issue L190). */
+    @Test
+    void theActionBarGoesOverTheCrosshairWhereItWouldMeetTheDockingBlock() {
+        // 320 x 240: vanilla's place, 68 over the bottom, is under the block's last rows (132 to 182).
+        assertTrue(ActionBarClearance.meetsDocking(HudSlots.actionBarCentreY(240, 39, 39), 240), "the line meets the block at 240");
+        int lastY = ActionBarClearance.overCentreLastY(240);
+        assertEquals(120 - DockingLayer.BELOW_CENTRE, lastY + TEXT_HEIGHT + HudSlots.ACTION_BAR_PAD,
+                "its backdrop ends as far over the middle as the block starts under it");
+        assertTrue(lastY + TEXT_HEIGHT + HudSlots.ACTION_BAR_PAD < 120 - 7, "the line is clear of the crosshair's top arm");
+        assertTrue(lastY - (HudSlots.ACTION_BAR_ROWS - 1) * HudSlots.ACTION_BAR_PITCH - HudSlots.ACTION_BAR_PAD >= 0, "three rows stay on the screen");
+        // A tall screen leaves the line in vanilla's place, under the block.
+        assertFalse(ActionBarClearance.meetsDocking(HudSlots.actionBarCentreY(360, 39, 39), 360), "the line meets the block at 360");
+    }
+
     /**
      * The bars over the hotbar, vanilla's experience bar and armour, the stack right of the hotbar, the attitude indicator and the chat's
      * lowest line never meet, for every body from the Drone to past the health bar's full size, flying, piloting off a ship and on one.
@@ -368,10 +381,20 @@ class HudSlotsTest {
         int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
         int ceiling = pilot == 2 ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.actionBarRows(centreY, ceiling);
-        int rowWidth = Math.min(ACTION_BAR_LINE, room);
         int lastY = centreY - HudSlots.ACTION_BAR_TEXT_UP;
+        if (pilot == 2 && ActionBarClearance.meetsDocking(centreY, height)) {
+            // Vanilla's place is under the docking block's last rows: the line goes over the crosshair, between what stands beside it there.
+            lastY = ActionBarClearance.overCentreLastY(height);
+            int overBottom = lastY + TEXT_HEIGHT + HudSlots.ACTION_BAR_PAD;
+            int overLeft = HudSlots.attitudeTop(height, true) < overBottom
+                    ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), TILT_ROW) : Integer.MIN_VALUE / 2;
+            int overRight = tops[tops.length - 1] < overBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+            room = ActionBarClearance.overCentreRoom(width, overLeft, overRight);
+            rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;
+            rects.add(new Rect("crosshair", width / 2 - 7, height / 2 - 7, 15, 15));
+        }
+        int rowWidth = Math.min(ACTION_BAR_LINE, room);
         int pad = HudSlots.ACTION_BAR_PAD;
-        // One row stands where vanilla puts the line; on a screen under 270 GUI px tall that meets the docking block (a known issue).
         rects.add(new Rect(rows == 1 ? "action bar's one row" : "action bar", width / 2 - rowWidth / 2 - pad, lastY - (rows - 1) * HudSlots.ACTION_BAR_PITCH - pad, rowWidth + 2 * pad,
                 (rows - 1) * HudSlots.ACTION_BAR_PITCH + TEXT_HEIGHT + 2 * pad));
 

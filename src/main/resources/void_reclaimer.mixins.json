@@ -7,6 +7,7 @@
     "FallingBlockMixin",
     "TeleportCommandLockMixin",
     "PointedDripstoneMixin",
+    "RecordedAtUseStartMixin",
     "HorseFallMixin",
     "EarthWeatherMixin",
     "DeepSpaceFrostMixin",
