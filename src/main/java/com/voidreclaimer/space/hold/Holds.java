@@ -2771,6 +2771,17 @@ public final class Holds {
         }
     }
 
+    /**
+     * Forgets the hold {@code entity} saved in {@code ship}'s frame, if that is the one it saved, and its wait for it: the ship is gone,
+     * taken by a black hole while the body was away ({@code blackhole/CrewAway}), in a session that did not see it go ({@link #GONE}).
+     */
+    public static void forgetSavedFor(Entity entity, UUID ship) {
+        SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        if (saved != null && ship.equals(saved.ship())) {
+            forgetSaved(entity);
+        }
+    }
+
     private static void forgetSaved(Entity entity) {
         if (entity.level().isClientSide()) {
             return;
