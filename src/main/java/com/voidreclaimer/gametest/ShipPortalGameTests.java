@@ -407,6 +407,77 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A crew member held on a wall of a ship the far side can't assemble lands clear of the loose hull (known issue
+     * held-crew-off-the-deck-crosses-into-the-hull): its spot is where a let-go would set it, lifted along its up until its upright box is
+     * clear of the ship's blocks (`Holds.clearSpot`), not its feet on the wall, which would put half its box in the wall's loose block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_wall")
+    public static void aCrewMemberHeldOnAWallLandsClearOfTheLooseHull(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(134_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        clearLooseHull(earth);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            // A deck of three stones along the way it goes, and a wall of two on its middle: the body is held on the wall's east face.
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "fill " + x + " " + (y + 1) + " " + z + " " + x + " " + (y + 2) + " " + z + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                // Moved up so its bow's face is half a block short of the pane's middle: it crosses within a tick or two, before the body, a
+                // test player nobody moves, falls behind the wall it is held on.
+                var start = body.logicalPose().position();
+                RigidBodyHandle.of(body).teleport(new Vector3d(start.x(), start.y(), start.z() + 2.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
+                helper.runAfterDelay(3, () -> heldOnTheWall(helper, server, space, earth, ship, name, body));
+            });
+        });
+    }
+
+    private static void heldOnTheWall(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos built, String name,
+            ServerSubLevel body) {
+        int x = built.getX(), y = built.getY();
+        double z = built.getZ() + 2.5;
+        BlockPos ship = built;
+        // Its feet on the wall's east face, its up the ship's east: upright, half its box would be in the wall.
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 1.0, y + 1.1, z + 0.5);
+        com.voidreclaimer.space.hold.Holds.hold(player, body, net.minecraft.core.Direction.EAST, HeldDecks.PULL);
+        Vec3 spot = com.voidreclaimer.space.hold.Holds.clearSpot(player);
+        helper.assertTrue(com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body).contains(player), "the body held on the wall is not crew");
+        com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
+        RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1), new Vector3d());
+        helper.runAfterDelay(CROSS_TICKS, () -> {
+            com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(name);
+            ServerPlayer now = server.getPlayerList().getPlayer(player.getUUID());
+            boolean onEarth = now != null && now.level() == earth;
+            net.minecraft.world.phys.AABB box = now == null ? null : now.getBoundingBox();
+            boolean clear = onEarth && earth.noCollision(box);
+            String report = "the clear spot " + spot + " (its feet at " + player.position() + " before), on Earth " + onEarth + " at "
+                    + (now == null ? "nowhere" : now.position()) + ", its box clear of blocks " + clear;
+            TestPlayers.remove(player);
+            clearLooseHull(earth);
+            ServerSubLevel left = StationGameTests.shipNamed(space, name);
+            if (left != null) {
+                command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+            }
+            helper.assertTrue(spot.x > x + 1.25, "the clear spot is not lifted off the wall's face: " + report);
+            helper.assertTrue(onEarth, "the body held on the wall stayed behind: " + report);
+            helper.assertTrue(clear, "the body held on the wall landed with its box in the loose hull: " + report);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */

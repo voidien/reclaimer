@@ -288,7 +288,9 @@ public final class ShipPortalTravel {
         List<Vec3> crewLocal = new ArrayList<>();
         List<BlockPos> crewHelm = new ArrayList<>();
         for (ServerPlayer player : crew) {
-            crewLocal.add(ship.logicalPose().transformPositionInverse(player.position()));
+            // A held body's spot is where a let-go would set it, lifted clear along its up: one held on a wall or underside would
+            // otherwise land with its upright box in the arrived hull (known issue held-crew-off-the-deck-crosses-into-the-hull).
+            crewLocal.add(ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player)));
             crewHelm.add(player.getVehicle() instanceof HelmSeat seat ? seat.helmPos() : null);
             if (player.getVehicle() != null) {
                 player.stopRiding();

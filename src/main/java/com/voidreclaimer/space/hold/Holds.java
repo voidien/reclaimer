@@ -487,14 +487,37 @@ public final class Holds {
      * touching a deck that could move into it on the next tick. The ship's blocks are gathered once, over the whole of the lift.
      */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
+        Vec3 at = lifted(entity, hold, pose);
+        if (at != null) {
+            entity.setPos(at.x, at.y, at.z);
+        }
+    }
+
+    /**
+     * Where {@code entity}, held in a ship's frame, would stand once let go ({@link #liftClear}): lifted along its frame's up until the
+     * boxes it will have meet none of the ship's blocks, with the gap on top; where it stands now when it needs no lift, cannot be cleared
+     * within {@link #MOST_LIFT}, is held in no frame or the world's, or its ship is not here. Read only: a portal crossing sets its held crew
+     * down by it ({@code earth/ShipPortalTravel}), so one held on a wall or a deck's underside lands with its upright box clear of the
+     * arrived hull (known issue held-crew-off-the-deck-crosses-into-the-hull).
+     */
+    public static Vec3 clearSpot(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null || isWorld(hold.ship)) {
+            return entity.position();
+        }
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        Vec3 at = pose == null ? null : lifted(entity, hold, pose);
+        return at == null ? entity.position() : at;
+    }
+
+    /** The place {@link #liftClear} lifts {@code entity} to, or null when it does not move it. */
+    @Nullable
+    private static Vec3 lifted(Entity entity, Hold hold, Pose3dc pose) {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
         List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP));
         Lift found = lift(boxes, blocks, up, boxes.size() > 1);
-        if (found.clear() && found.lift() + found.gap() > 0.0) {
-            Vec3 at = entity.position().add(up.scale(found.lift() + found.gap()));
-            entity.setPos(at.x, at.y, at.z);
-        }
+        return found.clear() && found.lift() + found.gap() > 0.0 ? entity.position().add(up.scale(found.lift() + found.gap())) : null;
     }
 
     /** How far a let-go lifts a body along its frame's up ({@link #lift}): to clear the ship's blocks, the gap on top, and whether it cleared them. */

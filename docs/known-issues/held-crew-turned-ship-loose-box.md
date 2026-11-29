@@ -1,0 +1,3 @@
+area: Earth (`earth/`, `terraform/`)
+
+Who is held near enough to a ship to cross the Atmospheric Portal as its crew is read against the ship's world box (`ShipPortalTravel.heldOn`, `HELD_NEAR` round `boundingBox()`), which is loose round a turned ship (a 12-long hull at 45° reaches 2 to 4 blocks past its blocks at the corners), so a body a field holds in such a corner is crew and is set down by the ship's nearest quarter turn, perhaps on the gate's side of the arrived hull; testing in the ship's own coordinates would be exact. (crew-crosses-with-ship's re-review, 2026-11-29; kept apart when held-crew-clear-spot fixed the issue it shared a file with)
