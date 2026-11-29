@@ -186,8 +186,7 @@ public final class PilotHudLayer {
                     GForceHudLine.marked(hull, Component.translatable("hud.void_reclaimer.pilot.hull_load.short", load))));
         } else if (HudSlots.leaveLineShows(false, GForceHudLine.shows(), GravityHudLine.shows(player))) {
             String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-            out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
-                    Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
+            out.add(HudPiece.fitted(room, COLOR_DIM, true, leaveForms(leave, readout.parked()).toArray(Component[]::new)));
         }
     }
 
@@ -424,9 +423,27 @@ public final class PilotHudLayer {
     static List<Component> speedForms(HelmBlockEntity.Readout readout) {
         String speed = String.format(Locale.ROOT, "%.1f", readout.speed());
         if (!readout.atCap()) {
+            // Matched with another vessel, the row says so and names it, then shortens to the word, then to the speed alone (L88).
+            if (readout.matched() != null) {
+                Component plain = Component.translatable("hud.void_reclaimer.speed", speed);
+                Component matched = Component.translatable("hud.void_reclaimer.pilot.matched.short", speed);
+                return readout.matched().isBlank() ? List.of(matched, plain)
+                        : List.of(Component.translatable("hud.void_reclaimer.pilot.matched", speed, readout.matched()), matched, plain);
+            }
             return List.of(Component.translatable("hud.void_reclaimer.speed", speed));
         }
         return List.of(Component.translatable("hud.void_reclaimer.pilot.at_cap", speed), Component.translatable("hud.void_reclaimer.pilot.at_cap.short", speed));
+    }
+
+    /**
+     * The key that gets up from the seat, its forms longest first: with the parking hold on, it says the vessel will hold still once left
+     * (L88), then "EXIT", then the plain "EXIT" where even that is too wide.
+     */
+    static List<Component> leaveForms(String key, boolean parked) {
+        Component plain = Component.translatable("hud.void_reclaimer.pilot.leave", key);
+        Component exit = Component.translatable("hud.void_reclaimer.pilot.leave.short", key);
+        return parked ? List.of(Component.translatable("hud.void_reclaimer.pilot.leave_parked", key),
+                Component.translatable("hud.void_reclaimer.pilot.leave_parked.short", key), exit) : List.of(plain, exit);
     }
 
     /**

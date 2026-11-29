@@ -3758,6 +3758,9 @@ public final class AeronauticsGameTests {
         var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
         long[] told = {-2, -2};
         String[] said = new String[2];
+        // What the pilot's HUD is sent (L88): the matched vessel's name beside the ship and none past its range, and the parking hold.
+        String[] hud = {"unread", "unread"};
+        boolean[] parked = new boolean[1];
         boolean[] seated = new boolean[1];
         String[] why = {""};
         int[] forced = {0, 0};
@@ -3787,8 +3790,12 @@ public final class AeronauticsGameTests {
                     return;
                 }
                 var vessel = target;
+                helm.setParked(true);
                 helper.runAfterDelay(5, () -> {
                     said[0] = peripheral.getMatchedVessel(helm);
+                    hud[0] = helm.readout().matched();
+                    parked[0] = helm.readout().parked();
+                    helm.setParked(false);
                     told[0] = helm.matchLostTold();
                     // Far past the range it is kept in.
                     var at = vessel.logicalPose().position();
@@ -3808,6 +3815,7 @@ public final class AeronauticsGameTests {
                         seated[0] = player.getVehicle() == seat;
                         said[1] = String.valueOf(peripheral.getMatchedVessel(helm));
                         told[1] = helm.matchLostTold();
+                        hud[1] = String.valueOf(helm.readout().matched());
                         why[0] = "the world has the vessel " + (dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getSubLevel(vessel.getUniqueId()) != null)
                                 + ", removed " + vessel.isRemoved() + ", gap " + com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), vessel.boundingBox())
                                 + ", range " + com.voidreclaimer.Config.HELM_MATCH_RANGE.get() + ", pilot " + helm.pilot();
@@ -3823,6 +3831,9 @@ public final class AeronauticsGameTests {
             }
             if (said[1] == null) {
                 helper.fail("the vessel was never sent away: " + log);
+            } else if (!targetName.equals(hud[0]) || !parked[0] || !"null".equals(hud[1])) {
+                helper.fail("the pilot's HUD was sent the match " + hud[0] + " beside the ship and " + hud[1] + " past its range, parked "
+                        + parked[0]);
             } else if (!targetName.equals(said[0]) || told[0] != -1) {
                 helper.fail("beside the ship the match read " + said[0] + " and the pilot was told at " + told[0] + " (-1 is never)");
             } else if (!"null".equals(said[1]) || told[1] < 0 || !seated[0]) {
