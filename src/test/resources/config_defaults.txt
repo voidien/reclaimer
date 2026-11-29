@@ -422,6 +422,7 @@ station.anchorFeUpkeep=10
 station.anchorLowReserve=0.25
 station.anchorMaxBlocks=2000
 station.anchorOverDrain=4.0
+station.anchorPutBackSeconds=1.0
 station.anchorReplicatorSpeed=1.5
 station.anchorSeatShare=0.25
 station.coreChestBlocksPerSlot=16
