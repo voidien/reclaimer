@@ -1,0 +1,36 @@
+package com.voidreclaimer.api.blackhole;
+
+import com.voidreclaimer.blackhole.BlackHoleOrbits;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * Where a vessel stands round the black hole whose pull reaches it (black holes Phase 5): in orbit, held still by its Station Anchor, or
+ * neither, as the server judges it once a second with a few seconds' patience (an orbit counts after it has held for
+ * {@code blackHoles.orbitEnterSeconds} and stops after {@code orbitLeaveSeconds} out of it, or at once when its closest pass dips under
+ * the edge). This is the contract Phase 6's Matter Extractor, and an addon, read: never the orbit's own numbers. Not saved: after a load a
+ * vessel is judged again from its live speed. Read on the server thread.
+ *
+ * @param standing where it stands
+ * @param kind     the black hole's kind (a {@code void_reclaimer:black_hole_kind} id)
+ * @param depth    how far out it was at the last look, in the black hole's edge radii (r)
+ */
+public record VesselStanding(Standing standing, ResourceLocation kind, double depth) {
+    /**
+     * In none of these, in orbit, or held still by a Station Anchor aboard. A fixed set: the standings the owner's answers name (an orbit,
+     * or a station an Anchor holds; 2026-11-08 and n1129d-bh5-who-counts).
+     */
+    public enum Standing {
+        NONE, ORBIT, HELD
+    }
+
+    /**
+     * {@code ship}'s standing (by Sable's id) in {@code level}, as last judged: empty while no black hole's pull reaches it, while it is not
+     * loaded, and before its first look.
+     */
+    public static Optional<VesselStanding> of(ServerLevel level, UUID ship) {
+        return BlackHoleOrbits.standing(level, ship);
+    }
+}
