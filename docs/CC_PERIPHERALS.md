@@ -293,6 +293,8 @@ What a player can do at the anchor by hand.
 | `getMaxBlocks()` | the most blocks it assembles into one station (`station.anchorMaxBlocks`, 2,000) |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its reserve, and the most it holds (`station.anchorFeBuffer`) |
 | `getEnergyUse()` | Forge Energy it uses each tick it holds its station as it is now; a stop costs more, by the energy of the motion |
+| `getHoldCost()` | Forge Energy a tick holding its station has cost beyond `getEnergyUse()` over the last second: the stops its Anchors paid for (a hit, a black hole's pull, a steady push), exact, with its fraction (the Anchor's screen and goggles round it up); 0 while nothing pushes it or it holds no station |
+| `getTimeLeft()` | whole seconds its reserve lasts at its upkeep and what holding has cost of late, as its low-reserve warning counts them; -1 while nothing drains it |
 | `getHold()`, `setHold(hold)` | its switch: `true` holds the station still while there is charge, `false` lets it drift |
 | `isHolding()` | whether it holds its station still right now: assembled, switched to hold and with charge |
 | `getChestSize()` | how many slots of its chest are open now (`station.anchorChestSlots`, one more for each `station.anchorChestBlocksPerSlot` blocks of station, up to `station.anchorChestMaxSlots`) |
