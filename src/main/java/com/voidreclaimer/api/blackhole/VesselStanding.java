@@ -11,7 +11,8 @@ import net.minecraft.server.level.ServerLevel;
  * neither, as the server judges it once a second with a few seconds' patience (an orbit counts after it has held for
  * {@code blackHoles.orbitEnterSeconds} and stops after {@code orbitLeaveSeconds} out of it, or at once when its closest pass dips under
  * the edge). This is the contract Phase 6's Matter Extractor, and an addon, read: never the orbit's own numbers. Not saved: after a load a
- * vessel is judged again from its live speed. Read on the server thread.
+ * vessel is judged again from its live speed. Read on the server thread only (a CC: Tweaked peripheral method that reads it is
+ * {@code mainThread = true}).
  *
  * @param standing where it stands
  * @param kind     the black hole's kind (a {@code void_reclaimer:black_hole_kind} id)
@@ -27,8 +28,10 @@ public record VesselStanding(Standing standing, ResourceLocation kind, double de
     }
 
     /**
-     * {@code ship}'s standing (by Sable's id) in {@code level}, as last judged: empty while no black hole's pull reaches it, while it is not
-     * loaded, and before its first look.
+     * {@code ship}'s standing (by Sable's id) in {@code level}, as last judged. Empty while no black hole's pull reaches it, while it is not
+     * loaded, always while {@code blackHoles.enabled} is off, and until its first judged look: the look that first sees a vessel (just
+     * loaded or built, or come into a reach) only notes it, so a new vessel is empty for 20 to 39 ticks, and one round another black hole
+     * than at the last look is empty for one look. A vessel unloaded or removed keeps its last standing until the next look, up to 19 ticks.
      */
     public static Optional<VesselStanding> of(ServerLevel level, UUID ship) {
         return BlackHoleOrbits.standing(level, ship);

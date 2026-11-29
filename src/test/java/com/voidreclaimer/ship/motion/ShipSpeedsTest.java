@@ -161,4 +161,78 @@ class ShipSpeedsTest {
         tag.put("ships", list);
         assertEquals(0, ShipSpeeds.load(tag).size());
     }
+
+    @Test
+    void aPinnedStationsRowOutlastsFiveThousandNewerShips() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        speeds.seen(station, ORBIT, true);
+        for (int i = 0; i < 5000; i++) {
+            speeds.seen(UUID.randomUUID(), ORBIT);
+        }
+        assertEquals(ORBIT, speeds.remembered(station).orElseThrow(), "the station's row went for room");
+        assertTrue(speeds.isPinned(station));
+        assertEquals(ShipSpeeds.MOST + 1, speeds.size(), "the cap counts the pinned row, or no longer holds for the others");
+        assertEquals(1, speeds.pinnedSize());
+    }
+
+    @Test
+    void aRowSeenUnpinnedThenPinnedIsKeptOnceWithItsNewSpeeds() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        ShipSpeeds.Speeds later = new ShipSpeeds.Speeds(1, 2, 3, 0, 0, 0, 4, 5, 6);
+        speeds.seen(station, ORBIT, false);
+        speeds.seen(station, later, true);
+        assertEquals(1, speeds.size(), "a row pinned after it was seen unpinned is kept twice");
+        assertEquals(1, speeds.pinnedSize());
+        ShipSpeeds loaded = ShipSpeeds.load(speeds.save());
+        assertEquals(1, loaded.size(), "a row pinned after it was seen unpinned is saved twice");
+        assertEquals(later, loaded.remembered(station).orElseThrow());
+    }
+
+    @Test
+    void aPinIsSavedAndARowSavedWithoutOneIsNotPinned() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        UUID ship = UUID.randomUUID();
+        speeds.seen(station, ORBIT, true);
+        speeds.seen(ship, ORBIT);
+        ShipSpeeds loaded = ShipSpeeds.load(speeds.save());
+        assertTrue(loaded.isPinned(station), "the pin was not saved");
+        assertFalse(loaded.isPinned(ship), "a ship's row came back pinned");
+        assertEquals(ORBIT, loaded.arrived(station).orElseThrow());
+        assertEquals(ORBIT, loaded.arrived(ship).orElseThrow());
+        // A save from before pins: no "pinned" key on its rows.
+        net.minecraft.nbt.CompoundTag old = speeds.save();
+        for (net.minecraft.nbt.Tag row : old.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            ((net.minecraft.nbt.CompoundTag) row).remove("pinned");
+        }
+        ShipSpeeds before = ShipSpeeds.load(old);
+        assertFalse(before.isPinned(station), "a row saved before pins came back pinned");
+        assertEquals(ORBIT, before.remembered(station).orElseThrow(), "a row saved before pins was dropped");
+    }
+
+    @Test
+    void aRowSeenUnpinnedCanGoForRoomAgain() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        speeds.seen(station, ORBIT, true);
+        speeds.seen(station, ORBIT, false);
+        assertFalse(speeds.isPinned(station));
+        assertEquals(1, speeds.size(), "a ship's row is kept twice");
+        for (int i = 0; i < ShipSpeeds.MOST; i++) {
+            speeds.seen(UUID.randomUUID(), ORBIT);
+        }
+        assertTrue(speeds.remembered(station).isEmpty(), "an unpinned row never went for room");
+    }
+
+    @Test
+    void aPinnedRowIsForgottenWhenItsShipIsRemoved() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        speeds.seen(station, ORBIT, true);
+        speeds.forget(station);
+        assertTrue(speeds.remembered(station).isEmpty(), "a removed station's pinned row was kept");
+        assertEquals(0, speeds.size());
+    }
 }

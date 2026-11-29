@@ -125,13 +125,19 @@ public final class ShipResume {
         Vector3d at = ship.logicalPose().position();
         ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z);
         if (ShipSpeeds.finite(speeds)) {
-            of(level).seen(ship.getUniqueId(), speeds);
+            // A station's row is pinned: never evicted for room, however long it is away (n1129d-bh5-pin-speeds).
+            of(level).seen(ship.getUniqueId(), speeds, com.voidreclaimer.station.StationAssembly.isStation(ship));
         }
     }
 
     /** The speeds remembered for {@code ship} in {@code level}, which it would come back with, for a readout ({@code debug orbit}). */
     public static java.util.Optional<ShipSpeeds.Speeds> remembered(ServerLevel level, UUID ship) {
         return of(level).remembered(ship);
+    }
+
+    /** Whether {@code ship}'s remembered speeds in {@code level} are pinned, never evicted for room: a station's (n1129d-bh5-pin-speeds). */
+    public static boolean pinned(ServerLevel level, UUID ship) {
+        return of(level).isPinned(ship);
     }
 
     /** How many ships have woken away from their rows in {@code level} since it was loaded, keeping Sable's 90% ({@link ShipSpeeds#missed}). */
