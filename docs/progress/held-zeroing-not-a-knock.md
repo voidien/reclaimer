@@ -6,7 +6,7 @@ The known-issues sweep (the owner, 2026-11-28), L35. A held body takes a change 
 - Known issues: L35 deleted (no GameTest drives a client's grounded held player, so the slide itself is still unseen; if it comes back, it has another cause).
 - **Test.** `OutsideKnockTest` (unit): a change of 0.00299 on all three axes is no knock, one of 0.01 is.
 
-Faults caught: FAULTS.
+Faults caught: 1 of 1 (`tools/fault.py`): `OUTSIDE` put back to 0.005, and `OutsideKnockTest.vanillasZeroingOnAllThreeAxesIsNoKnock` went red (vanilla's zeroing on all three axes read as a knock).
 
 Not seen in a client: no text changed; the slide was never reproduced.
 
