@@ -43,6 +43,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
@@ -193,7 +194,8 @@ public final class BlackHoleShipGameTests {
      * A pilot seated at the Helm, a body held in the vessel's frame and a cow held there too go with the vessel though all are outside the
      * edge: the vessel is a beam whose middle is inside and whose far end, where they are, is not, so only the vessel's crossing can take
      * them. Each is unseated or let go before it is taken as a thing that crossed (so an addon that spares one is told of it already off
-     * the ship), which leaves nothing. So does a cow on a Create seat aboard, whose seat stands in the vessel's plot.
+     * the ship), which leaves nothing. So does a cow on a Create seat aboard, whose seat stands in the vessel's plot, and a cow held in the
+     * vessel's frame far off its side, on a block of the world's, past where the edge looks for those standing on it ({@code BlackHoleShips.NEAR}).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
     public static void theCrewGoWithTheVesselTheEdgeTakes(GameTestHelper helper) {
@@ -237,6 +239,17 @@ public final class BlackHoleShipGameTests {
             cow.addTag(TestEventListeners.CREW_CHECK);
             space.addFreshEntity(cow);
             Holds.hold(cow, ship, Direction.UP, HeldDecks.PULL);
+            // A cow held in the frame 40 blocks off the vessel's side, standing on a block of the world's, in a chunk of its own forced.
+            BlockPos pasture = far.offset(40, 0, 0);
+            ChunkPos pastureChunk = new ChunkPos(pasture);
+            space.setChunkForced(pastureChunk.x, pastureChunk.z, true);
+            space.setBlock(pasture, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            Vec3 afield = Vec3.atBottomCenterOf(pasture.above());
+            Cow stray = EntityType.COW.create(space);
+            stray.moveTo(afield.x, afield.y, afield.z, 0, 0);
+            stray.addTag(TestEventListeners.CREW_CHECK);
+            space.addFreshEntity(stray);
+            Holds.hold(stray, ship, Direction.UP, HeldDecks.PULL);
             // A cow on a Create seat aboard: the seat's entity stands in the vessel's plot, and the cow rides it.
             Cow seated = EntityType.COW.create(space);
             Vec3 seatAt = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seatPos));
@@ -264,9 +277,14 @@ public final class BlackHoleShipGameTests {
                             DamageSource seatedLast = seated.getLastDamageSource();
                             helper.assertTrue(seated.isDeadOrDying() && seatedLast != null && seatedLast.is(ModDamageTypes.BLACK_HOLE),
                                     "the cow on the seat was not taken with the vessel: " + (seatedLast == null ? "no damage" : seatedLast.getMsgId())
-                                    + ", at " + seated.position() + "; " + seatOf);
+                                    + ", at " + seated.position() + "; " + seatOf + "; the seat removed " + cushion.isRemoved());
                             helper.assertTrue(seated.getVehicle() == null && seated.getTags().contains(TestEventListeners.CREW_FREE), "the cow was still seated when the edge took it");
                             helper.assertTrue(cushion.isRemoved(), "the seat's entity outlived the vessel, at " + cushion.position());
+                            DamageSource strayLast = stray.getLastDamageSource();
+                            helper.assertTrue(stray.isDeadOrDying() && strayLast != null && strayLast.is(ModDamageTypes.BLACK_HOLE),
+                                    "the cow held in the frame far off the vessel's side was not taken with it: "
+                                    + (strayLast == null ? "no damage" : strayLast.getMsgId()) + ", at " + stray.position() + ", held " + Holds.isHeld(stray));
+                            helper.assertTrue(!Holds.isHeld(stray) && stray.getTags().contains(TestEventListeners.CREW_FREE), "the far cow was still held when the edge took it");
                             for (ServerPlayer player : new ServerPlayer[] {pilot, held}) {
                                 String who = player == pilot ? "the pilot" : "the body held aboard";
                                 DamageSource last = player.getLastDamageSource();
@@ -280,6 +298,9 @@ public final class BlackHoleShipGameTests {
                                 player.setData(ModAttachments.LINK, LinkState.NONE);
                                 TestPlayers.remove(player);
                             }
+                            stray.discard();
+                            space.setBlock(pasture, Blocks.AIR.defaultBlockState(), 2);
+                            space.setChunkForced(pastureChunk.x, pastureChunk.z, false);
                         }
                         helper.succeed();
                     });
