@@ -72,7 +72,10 @@ public final class Tether {
         }
     }
 
-    /** Frees everyone tethered to an anchor that was just removed and forgets it as their recall point. */
+    /**
+     * Frees everyone tethered to an anchor that was just removed and forgets it as their recall point; the bodies nobody is in that were
+     * clipped to it too, loaded shells and docked frames ({@link com.voidreclaimer.link.ClipsFreed}).
+     */
     public static void onAnchorRemoved(ServerLevel level, BlockPos pos) {
         GlobalPos anchor = GlobalPos.of(level.dimension(), pos);
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
@@ -81,6 +84,7 @@ public final class Tether {
                 message(player, "message.void_reclaimer.tether.lost", ChatFormatting.GOLD);
             }
         }
+        com.voidreclaimer.link.ClipsFreed.anchorRemoved(level.getServer(), anchor);
     }
 
     /**

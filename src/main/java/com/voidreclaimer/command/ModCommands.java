@@ -184,6 +184,13 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** Everything seen that keeps the tether anchor at {@code pos}, in the source's level, as its recall point (debug/TetherWho). Returns how many lines. */
+    private static int tetherWho(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
+        java.util.List<String> lines = com.voidreclaimer.debug.TetherWho.lines(source.getServer(), net.minecraft.core.GlobalPos.of(source.getLevel().dimension(), pos));
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Each frame the player's body is docked into, as the link state keeps it (debug/DocksReadout). Returns how many docks. */
     private static int linkDocks(CommandSourceStack source, ServerPlayer player) {
         java.util.List<com.voidreclaimer.link.LinkState.Dock> docks = com.voidreclaimer.link.Links.state(player).docks();
@@ -1471,6 +1478,11 @@ public final class ModCommands {
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
                                         .executes(ctx -> chunks(ctx.getSource(), net.minecraft.commands.arguments.coordinates.ColumnPosArgument.getColumnPos(ctx, "where").toChunkPos())))))
+                .then(Commands.literal("tether")
+                        .then(Commands.literal("who")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> tetherWho(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))))
                 .then(Commands.literal("link")
                         .then(Commands.literal("census")
                                 .then(Commands.argument("player", EntityArgument.player())
