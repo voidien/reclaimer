@@ -34,11 +34,13 @@ public final class DebugBlackHole {
     private static float radius;
     /** Its last frame, for {@code /vrclient blackholes}: whether it was out of view, its detail and its cost. Render thread. */
     private static boolean lastCulled;
-    private static int lastSegments, lastRings, lastQuads;
+    private static int lastSegments, lastRings, lastMotes, lastQuads;
     private static long lastMicros;
     private static boolean drawnOnce;
     /** Its disk: from its middle ({@link BlackHoleDisk#of}), or the one a preview's command forced. */
     private static BlackHoleDisk disk = new BlackHoleDisk(0, BlackHoleDisk.SPIKE_TILT_DEGREES, 1);
+    /** The lattice's spacing when {@code blackhole many} is given none: the plan's own stress check, so {@code many 0} clears. */
+    static final float MANY_SPACING = 3000f;
 
     static {
         com.voidreclaimer.client.ClientResets.register("test black hole", () -> centre == null ? 0 : 1, () -> {
@@ -74,17 +76,9 @@ public final class DebugBlackHole {
                                                 .executes(c -> place(c, new BlackHoleDisk(FloatArgumentType.getFloat(c, "yaw"),
                                                         FloatArgumentType.getFloat(c, "tilt"), IntegerArgumentType.getInteger(c, "spin")))))))))
                 .then(Commands.literal("many").then(Commands.argument("count", IntegerArgumentType.integer(0, 2000))
-                        .then(Commands.argument("spacing", FloatArgumentType.floatArg(16f, 100_000f)).executes(c -> {
-                            Minecraft mc = Minecraft.getInstance();
-                            if (mc.player == null) {
-                                return 0;
-                            }
-                            int placed = BlackHoleFar.stress(mc.player.getEyePosition(), IntegerArgumentType.getInteger(c, "count"),
-                                    FloatArgumentType.getFloat(c, "spacing"));
-                            c.getSource().sendSuccess(() -> Component.literal(placed + " preview black holes on a lattice round you, "
-                                    + Math.round(FloatArgumentType.getFloat(c, "spacing")) + " blocks apart, on this client only"), false);
-                            return 1;
-                        }))))
+                        .executes(c -> many(c, MANY_SPACING))
+                        .then(Commands.argument("spacing", FloatArgumentType.floatArg(16f, 100_000f))
+                                .executes(c -> many(c, FloatArgumentType.getFloat(c, "spacing"))))))
                 .then(Commands.literal("clear").executes(c -> {
                     centre = null;
                     drawnOnce = false;
@@ -97,6 +91,18 @@ public final class DebugBlackHole {
      * Places the preview twelve shadow radii ahead, its disk {@code forced} or else its middle's own ({@link BlackHoleDisk#of}), and
      * says where and which way its disk lies.
      */
+    /** {@code blackhole many}: up to 2,000 small preview black holes on a cube lattice round the eye, {@code spacing} blocks apart. */
+    private static int many(CommandContext<CommandSourceStack> c, float spacing) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return 0;
+        }
+        int placed = BlackHoleFar.stress(mc.player.getEyePosition(), IntegerArgumentType.getInteger(c, "count"), spacing);
+        c.getSource().sendSuccess(() -> Component.literal(placed + " preview black holes on a lattice round you, " + Math.round(spacing)
+                + " blocks apart, on this client only"), false);
+        return 1;
+    }
+
     private static int place(CommandContext<CommandSourceStack> c, @Nullable BlackHoleDisk forced) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
@@ -140,6 +146,7 @@ public final class DebugBlackHole {
                 new Vector3f(camera.getLeftVector()), new Vector3f(camera.getUpVector()), time, far, pixelShare);
         lastSegments = BlackHoleLook.segments();
         lastRings = BlackHoleLook.rings();
+        lastMotes = BlackHoleLook.motes();
         lastMicros = (System.nanoTime() - start) / 1000;
     }
 
@@ -149,6 +156,6 @@ public final class DebugBlackHole {
         if (centre == null || !drawnOnce) {
             return null;
         }
-        return BlackHoleReadout.look(lastCulled, lastSegments, lastRings, lastQuads, lastMicros);
+        return BlackHoleReadout.look(lastCulled, lastSegments, lastRings, lastMotes, lastQuads, lastMicros);
     }
 }
