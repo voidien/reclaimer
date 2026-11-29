@@ -3,11 +3,13 @@ package com.voidreclaimer.registry;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -16,7 +18,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import javax.annotation.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -119,9 +123,77 @@ public final class SavedStacks {
         return drops;
     }
 
-    /** Drops at {@code pos} what {@link #keptToDrop} gives, as a container's contents drop. */
-    public static void dropKept(Level level, BlockPos pos, List<CompoundTag> kept, Function<CompoundTag, Tag> stackOf, String what) {
-        keptToDrop(kept, stackOf, level.registryAccess(), what, pos).forEach(stack -> Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack));
+    /**
+     * Drops at {@code pos} those of {@code kept} that can be read now, as a container's contents drop, and gives back the rest as saved, for
+     * the block to keep until its own item carries them away ({@link #carryUnread}, L134). A block's loot is rolled after this when a player
+     * breaks it and before it otherwise ({@code Level.destroyBlock}), so what can't be read stays with the block either way.
+     */
+    public static List<CompoundTag> dropKept(Level level, BlockPos pos, List<CompoundTag> kept, Function<CompoundTag, Tag> stackOf, String what) {
+        List<CompoundTag> unread = new ArrayList<>();
+        for (CompoundTag entry : kept) {
+            Optional<ItemStack> stack = readWhole(level.registryAccess(), stackOf.apply(entry));
+            if (stack.isPresent()) {
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack.get());
+            } else {
+                unread.add(entry.copy());
+            }
+        }
+        if (!unread.isEmpty()) {
+            LOGGER.warn("{} at {} broke with {} stack(s) it kept as saved that can't be read (a missing mod?): its own item carries them, if it drops",
+                    what, pos.toShortString(), unread.size());
+        }
+        return List.copyOf(unread);
+    }
+
+    /** Of {@code kept}, those that can't be read now, as saved; none without a level to read them by. */
+    public static List<CompoundTag> unreadable(List<CompoundTag> kept, Function<CompoundTag, Tag> stackOf, @Nullable HolderLookup.Provider registries) {
+        return registries == null ? List.of() : kept.stream().filter(entry -> readWhole(registries, stackOf.apply(entry)).isEmpty()).map(CompoundTag::copy).toList();
+    }
+
+    /**
+     * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) the lists of what it kept and can't
+     * read, each under the key it is saved by (L134). Lists that hold nothing set nothing.
+     */
+    public static void carryUnread(DataComponentMap.Builder components, Map<String, List<CompoundTag>> lists) {
+        CompoundTag carried = new CompoundTag();
+        lists.forEach((key, entries) -> {
+            if (!entries.isEmpty()) {
+                ListTag list = new ListTag();
+                entries.forEach(entry -> list.add(entry.copy()));
+                carried.put(key, list);
+            }
+        });
+        if (!carried.isEmpty()) {
+            components.set(ModDataComponents.KEPT_UNREAD.get(), CustomData.of(carried));
+        }
+    }
+
+    /**
+     * {@code kept} with what an item {@code carried} under {@code key} added (its {@link ModDataComponents#KEPT_UNREAD}, read in
+     * {@code BlockEntity.applyImplicitComponents} as the block is set down): the entries not in it already, since a creative pick carries
+     * them in the block's saved data too.
+     */
+    public static List<CompoundTag> takeUnread(@Nullable CustomData carried, String key, List<CompoundTag> kept) {
+        if (carried == null) {
+            return kept;
+        }
+        List<CompoundTag> all = new ArrayList<>(kept);
+        for (CompoundTag entry : entries(carried.copyTag().getList(key, Tag.TAG_COMPOUND))) {
+            if (!all.contains(entry)) {
+                all.add(entry);
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    /** How many stacks {@code stack} carries that its block kept and could not read: none for an item that carries none. */
+    public static int carriedUnread(ItemStack stack) {
+        CustomData carried = stack.get(ModDataComponents.KEPT_UNREAD.get());
+        if (carried == null) {
+            return 0;
+        }
+        CompoundTag tag = carried.copyTag();
+        return tag.getAllKeys().stream().mapToInt(key -> tag.getList(key, Tag.TAG_COMPOUND).size()).sum();
     }
 
     /** Writes {@code slots} as {@link ContainerHelper#saveAllItems} does, then {@code kept} after them, as saved. */

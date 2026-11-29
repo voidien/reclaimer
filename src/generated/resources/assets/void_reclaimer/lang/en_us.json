@@ -2698,6 +2698,7 @@
   "tooltip.void_reclaimer.helper.watch": "Watches from the Charging Pad at: %s",
   "tooltip.void_reclaimer.issued": "Came with a new body: fits only your main body, and is lost if it is wrecked",
   "tooltip.void_reclaimer.issued_old": "From an old body: it no longer fits",
+  "tooltip.void_reclaimer.kept_unread": "Keeps %s stack(s) for a missing mod: set down, it holds them again",
   "tooltip.void_reclaimer.module": "%s module · Tier %s · Mass %s",
   "tooltip.void_reclaimer.module.afterburner": "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s",
   "tooltip.void_reclaimer.module.air_filter": "Keeps bad air out · one filter lasts %s minutes",
