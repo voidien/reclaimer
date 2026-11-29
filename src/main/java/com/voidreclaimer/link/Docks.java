@@ -126,7 +126,8 @@ public final class Docks {
         LinkState.KnownShell known = now.known(id).orElseGet(() -> Links.seen(frame));
         // A dock left on the list by a body replaced around it (a debug reset) has nothing docked to go back to: one body in one frame.
         player.setData(ModAttachments.LINK, now.withoutDocks().withoutOutbox(id).withKnown(known.destroyed())
-                .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy())));
+                .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy(),
+                        parked.tether(), parked.effects().stream().map(effect -> (CompoundTag) effect).toList())));
         Bodies.store(player, docked);
         player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
@@ -241,8 +242,11 @@ public final class Docks {
             }
         }
         float frameEnergy = Math.min(dock.map(LinkState.Dock::frameEnergy).orElse(0f), frameStats.energyCapacity());
-        BodySnapshot frame = new BodySnapshot(frameBody, new EnergyData(frameEnergy, frameStats.energyCapacity(), frameEnergy <= 0f), TetherData.NONE,
-                left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), new ListTag());
+        // The frame's own tether and effects, set aside at the dock (L76); a dock from before they were kept has none.
+        ListTag frameEffects = new ListTag();
+        dock.ifPresent(kept -> frameEffects.addAll(kept.frameEffects()));
+        BodySnapshot frame = new BodySnapshot(frameBody, new EnergyData(frameEnergy, frameStats.energyCapacity(), frameEnergy <= 0f),
+                dock.map(LinkState.Dock::frameTether).orElse(TetherData.NONE), left, 0, Math.min(player.getHealth(), frameStats.maxHealth()), frameEffects);
         CompoundTag tag = Links.saved(frame, player);
         if (tag == null) {
             return false;
