@@ -177,6 +177,20 @@ class ShipSpeedsTest {
     }
 
     @Test
+    void aRowSeenUnpinnedThenPinnedIsKeptOnceWithItsNewSpeeds() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID station = UUID.randomUUID();
+        ShipSpeeds.Speeds later = new ShipSpeeds.Speeds(1, 2, 3, 0, 0, 0, 4, 5, 6);
+        speeds.seen(station, ORBIT, false);
+        speeds.seen(station, later, true);
+        assertEquals(1, speeds.size(), "a row pinned after it was seen unpinned is kept twice");
+        assertEquals(1, speeds.pinnedSize());
+        ShipSpeeds loaded = ShipSpeeds.load(speeds.save());
+        assertEquals(1, loaded.size(), "a row pinned after it was seen unpinned is saved twice");
+        assertEquals(later, loaded.remembered(station).orElseThrow());
+    }
+
+    @Test
     void aPinIsSavedAndARowSavedWithoutOneIsNotPinned() {
         ShipSpeeds speeds = new ShipSpeeds();
         UUID station = UUID.randomUUID();
