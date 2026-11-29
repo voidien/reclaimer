@@ -26,10 +26,8 @@ public final class BlackHoleLook {
     private static final int SEGMENTS = BlackHoleShape.SEGMENTS;
     private static final int RINGS = BlackHoleShape.RINGS;
     private static final int ARC_RINGS = BlackHoleShape.ARC_RINGS;
-    /** The disk's tilt from the hole's level plane, so a viewer level with the hole still sees its face a little. */
-    private static final float TILT = (float) Math.toRadians(4);
-    /** The disk's axes: level, tilted a little about x. */
-    private static final float V_Y = (float) Math.sin(TILT), V_Z = (float) Math.cos(TILT);
+    /** The disk's axes ({@link BlackHoleShape#TILT}): u along x, v level but tilted a little about x. */
+    private static final float V_Y = BlackHoleShape.V_Y, V_Z = BlackHoleShape.V_Z;
     /** Round the hole, at each piece's edge: built once. */
     private static final float[] COS = new float[SEGMENTS + 1], SIN = new float[SEGMENTS + 1];
     /** Colour by band, red, green and blue in turn: the disk's, and the bent image's (the hot inner part of the same scale). */
@@ -70,22 +68,14 @@ public final class BlackHoleLook {
      */
     static void draw(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vector3f c, float r, Vector3f left, Vector3f up, double time, float far) {
         BlackHoleLook.far = far;
+        float uView = BlackHoleShape.alongU(c.x, c.y, c.z), vView = BlackHoleShape.alongV(c.x, c.y, c.z);
+        // The disk's normal, less its part along the line of sight: on screen it points to where the bent arcs are brightest (over and
+        // under the shadow), and its length is how far the disk is from face-on.
         float length = c.length();
         float viewX = length < 1e-6f ? 0f : c.x / length, viewY = length < 1e-6f ? 0f : c.y / length, viewZ = length < 1e-6f ? 1f : c.z / length;
-        // The disk's axes along the line of sight: u is x, v is (0, V_Y, V_Z), its normal u x v is (0, -V_Z, V_Y).
-        float uView = viewX, vView = V_Y * viewY + V_Z * viewZ;
-        // On screen, the disk's normal points to where the bent arcs are brightest (over and under the shadow).
-        float normalView = -V_Z * viewY + V_Y * viewZ;
-        float snX = -normalView * viewX, snY = -V_Z - normalView * viewY, snZ = V_Y - normalView * viewZ;
-        float snLength = (float) Math.sqrt(snX * snX + snY * snY + snZ * snZ);
-        float leftNormal, upNormal;
-        if (snLength < 1e-3f) {
-            leftNormal = 0f;
-            upNormal = 1f;
-        } else {
-            leftNormal = (snX * left.x + snY * left.y + snZ * left.z) / snLength;
-            upNormal = (snX * up.x + snY * up.y + snZ * up.z) / snLength;
-        }
+        float normalView = BlackHoleShape.NORMAL_Y * viewY + BlackHoleShape.NORMAL_Z * viewZ;
+        float snX = -normalView * viewX, snY = BlackHoleShape.NORMAL_Y - normalView * viewY, snZ = BlackHoleShape.NORMAL_Z - normalView * viewZ;
+        float leftNormal = snX * left.x + snY * left.y + snZ * left.z, upNormal = snX * up.x + snY * up.y + snZ * up.z;
         BlackHoleShape.diskBrightness(GLOW, time, uView, vView);
 
         // Behind everything: the bent image of the far side, then the disk's far half.

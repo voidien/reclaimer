@@ -123,4 +123,57 @@ class BlackHoleShapeTest {
         assertEquals(128 * 16, BlackHoleShape.quads(128, 10, 4));
         assertTrue(BlackHoleShape.quads() <= 2300, "the full look is " + BlackHoleShape.quads() + " quads");
     }
+
+    @Test
+    void theNearHalfFollowsTheHolesOwnLineOfSightWithTheCameraInsideTheDisk() {
+        // The hole at the origin, the camera 3 radii out along u in the disk's plane: the line of sight runs along -u.
+        float cx = -24f, cy = 0f, cz = 0f;
+        float uView = BlackHoleShape.alongU(cx, cy, cz), vView = BlackHoleShape.alongV(cx, cy, cz);
+        assertEquals(-1f, uView, 1e-6f);
+        // Between the camera and the middle (toward +u) is in front of the shadow; beyond the middle is behind it.
+        assertTrue(BlackHoleShape.nearSide(0f, uView, vView));
+        assertTrue(BlackHoleShape.nearSide(0.4f, uView, vView));
+        assertTrue(!BlackHoleShape.nearSide((float) Math.PI, uView, vView));
+        assertTrue(!BlackHoleShape.nearSide((float) Math.PI - 0.4f, uView, vView));
+    }
+
+    @Test
+    void theNearHalfFollowsTheHolesOwnLineOfSightWithTheHoleOffTheMiddleOfTheScreen() {
+        // The camera looks along +z and the hole is 30 degrees to one side. A piece a little toward -v and +u from the middle is
+        // nearer than the hole along the camera's forward, but beyond the plane square to the line of sight, so it goes behind.
+        float cx = (float) Math.sin(Math.toRadians(30)) * 500f, cz = (float) Math.cos(Math.toRadians(30)) * 500f;
+        float angle = (float) (2 * Math.PI - 0.3);
+        float alongForward = (float) (Math.sin(angle) * BlackHoleShape.V_Z);
+        assertTrue(alongForward < 0, "the piece is nearer along the camera's forward");
+        assertTrue(!BlackHoleShape.nearSide(angle, BlackHoleShape.alongU(cx, 0f, cz), BlackHoleShape.alongV(cx, 0f, cz)));
+    }
+
+    @Test
+    void theBentImageIsAnEvenRingFaceOnAndBlendsSmoothlyToItsLobesEdgeOn() {
+        float faceOn = BlackHoleShape.arcWeight(0f, 0f, 0f);
+        for (int k = 0; k < 64; k++) {
+            assertEquals(faceOn, BlackHoleShape.arcWeight((float) (2 * Math.PI * k / 64), 0f, 0f), 1e-6f);
+        }
+        // Edge-on, the lobes: 0.12 + 0.88 cos^4 from the normal's direction on screen.
+        for (int k = 0; k < 64; k++) {
+            double angle = 2 * Math.PI * k / 64, cos = Math.cos(angle - 0.5);
+            assertEquals(0.12 + 0.88 * Math.pow(cos, 4), BlackHoleShape.arcWeight((float) angle, (float) Math.cos(0.5), (float) Math.sin(0.5)), 1e-5);
+        }
+        // From face-on to edge-on in small steps, nothing jumps, and the mean round the ring stays the same.
+        float[] last = null;
+        for (int step = 0; step <= 1000; step++) {
+            float length = step / 1000f;
+            float[] now = new float[64];
+            double mean = 0;
+            for (int k = 0; k < 64; k++) {
+                now[k] = BlackHoleShape.arcWeight((float) (2 * Math.PI * k / 64), length * 0.6f, length * 0.8f);
+                mean += now[k] / 64;
+                if (last != null) {
+                    assertTrue(Math.abs(now[k] - last[k]) < 0.01f, "at " + length + ", " + k + ": " + last[k] + " to " + now[k]);
+                }
+            }
+            assertEquals(0.12 + 0.88 * 3 / 8.0, mean, 1e-4, "the ring's mean at " + length);
+            last = now;
+        }
+    }
 }

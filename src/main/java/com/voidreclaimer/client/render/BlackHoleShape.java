@@ -13,6 +13,13 @@ public final class BlackHoleShape {
     static final int ARC_RINGS = 4;
     /** The disk's brightness at its hottest is this many times what {@link #brightness} gives. */
     static final float DISK_GAIN = 1.9f;
+    /**
+     * The disk's axes, unit and square: u along x, v level but tilted up a little about x (so a viewer level with the hole still sees
+     * the disk's face), and its normal u x v.
+     */
+    static final float TILT = (float) Math.toRadians(4);
+    static final float V_Y = (float) Math.sin(TILT), V_Z = (float) Math.cos(TILT);
+    static final float NORMAL_Y = -V_Z, NORMAL_Z = V_Y;
 
     private BlackHoleShape() {}
 
@@ -48,16 +55,33 @@ public final class BlackHoleShape {
         };
     }
 
+    /** The disk's u axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float alongU(float cx, float cy, float cz) {
+        float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+        return length < 1e-6f ? 0f : cx / length;
+    }
+
+    /** The disk's v axis along the line of sight to the hole's middle {@code (cx, cy, cz)}, from the camera. */
+    public static float alongV(float cx, float cy, float cz) {
+        float length = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+        return length < 1e-6f ? 0f : (V_Y * cy + V_Z * cz) / length;
+    }
+
     /**
-     * How fast the disk at {@code angle} moves toward the viewer, from -1 (straight away) to 1 (straight at it). The disk lies along its
-     * unit axes u and v and turns from u toward v; {@code uView} and {@code vView} are those axes along the line of sight (camera to
-     * hole, unit). A point there moves along {@code -u sin + v cos}.
+     * How fast the disk at {@code angle} moves toward the viewer, from -1 (straight away) to 1 (straight at it). The disk turns from u
+     * toward v; {@code uView} and {@code vView} are its axes along the line of sight ({@link #alongU}, {@link #alongV}). A point there
+     * moves along {@code -u sin + v cos}.
      */
     public static float approach(float angle, float uView, float vView) {
         return (float) (uView * Math.sin(angle) - vView * Math.cos(angle));
     }
 
-    /** Whether the disk at {@code angle} lies on the viewer's side of the hole's middle, so it crosses in front of the shadow. */
+    /**
+     * Whether the disk at {@code angle} is drawn in front of the shadow: whether it lies on the camera's side of the plane through the
+     * hole's middle square to the line of sight to it, which is where the shadow is drawn. By the hole's own line of sight, not the
+     * camera's forward, so it holds with the hole off the middle of the screen and with the camera inside the disk; and by the piece's
+     * angle alone, since along one angle every band out lies on the same side.
+     */
     public static boolean nearSide(float angle, float uView, float vView) {
         return uView * Math.cos(angle) + vView * Math.sin(angle) < 0;
     }
@@ -90,12 +114,23 @@ public final class BlackHoleShape {
     }
 
     /**
-     * How strongly the bent image of the far side shows at {@code angle} round the shadow on screen: brightest along the disk's normal
-     * as seen there, whose parts along the camera's left and up are {@code leftNormal} and {@code upNormal}, and faint across it.
+     * How strongly the bent image of the far side shows at {@code angle} round the shadow on screen. {@code leftNormal} and
+     * {@code upNormal} are the disk's normal along the camera's left and up, not made unit: their length is how far the disk is from
+     * face-on, 1 seen edge-on and 0 face-on. Edge-on it is brightest along the normal as seen on screen, over and under the shadow, and
+     * faint across it; face-on it is an even ring; between, a blend by the square of that length. Its mean round the ring is the same
+     * at every tilt, so turning about the hole neither brightens nor dims it, and nothing swings round when the normal points at the
+     * camera.
      */
     public static float arcWeight(float angle, float leftNormal, float upNormal) {
-        float over = (float) Math.abs(Math.cos(angle) * leftNormal + Math.sin(angle) * upNormal);
-        return 0.12f + 0.88f * over * over * over * over;
+        float tilt = leftNormal * leftNormal + upNormal * upNormal;
+        float even = 3f / 8f;
+        if (tilt < 1e-12f) {
+            return 0.12f + 0.88f * even;
+        }
+        float over = (float) (Math.cos(angle) * leftNormal + Math.sin(angle) * upNormal);
+        // tilt * (over / length)^4, the edge-on lobes scaled by the square of the length.
+        float lobes = over * over * over * over / tilt;
+        return 0.12f + 0.88f * (lobes + (1f - tilt) * even);
     }
 
     /** The quads of one full look: the disk, the bent image, the shadow and the ring. */
