@@ -16,6 +16,7 @@ import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,7 +31,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -118,10 +121,17 @@ public final class BlackHoleShips {
             }
         }
         List<ServerPlayer> crew = crewOf(level, ship);
-        // Those near the vessel, and those held in its frame wherever they are (a field aboard holds out past its hull), not the whole level.
-        // Its plot needs no sweep: Sable moves an entity put there out to the world at once, and a Create seat's entity is gone with the
-        // vessel by itself (both measured, black holes Phase 2 PR 7b).
+        // Those near the vessel, those in its plot (a Create seat's entity stands there, and what rides it with it) and those held in its
+        // frame wherever they are (a field aboard holds out past its hull), not the whole level.
         Set<Entity> near = new LinkedHashSet<>(level.getEntities((Entity) null, box(ship.boundingBox()).inflate(NEAR), entity -> true));
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            LevelChunk chunk = holder.getChunk();
+            if (chunk != null) {
+                ChunkPos at = chunk.getPos();
+                near.addAll(level.getEntities((Entity) null, new AABB(at.getMinBlockX(), -Level.MAX_LEVEL_SIZE, at.getMinBlockZ(),
+                        at.getMaxBlockX() + 1, Level.MAX_LEVEL_SIZE, at.getMaxBlockZ() + 1), entity -> true));
+            }
+        }
         near.addAll(Holds.held(level));
         List<Entity> others = new ArrayList<>();
         for (Entity entity : near) {
