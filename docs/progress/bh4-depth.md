@@ -13,5 +13,5 @@
   - `FarSizeTest`: within two render distances a point is drawn where it is; past that, farther the farther, never past 0.95 of the far plane; the same slope where the pull-in starts; a pulled point keeps its direction.
   - `BlackHoleReadoutTest`: the true depth, and drawn in.
 - **Stacked on** `bh4-shared-types` (itself on `bh4-readout` and `bh4-swirl-time`).
-- Not seen in a client yet: the plan's wall test, for the stretch's client batch. At render distance 12, a stone wall at 170 blocks across the line to a medium black hole 2,000 blocks out should cover it on the branch and not on main; also a large black hole at 700 blocks, whole at render distances 12 and 2.
+- Client look: 2026-11-28, the stretch's client batch: 2,000 blocks from a medium black hole (drawn in at 726 b, past the chunks), an 11 by 17 stone wall 120 blocks out across the line hid its glow, and only the HUD's mark stayed over the wall.
 - **Idea:** `client/render/RelicBeaconRenderer` draws wreck beacons nearer at 0.8 of the render distance the same way, and may paint over blocks the same way (`n1128q-beacon-depth`, for the page).

@@ -134,6 +134,32 @@ class PilotHudLayerTest {
         assertEquals(List.of("hud.void_reclaimer.speed(103.0)"), texts(PilotHudLayer.speedForms(moving(103, 0))), "no cap sent, none shown");
     }
 
+    /** L88: matched with another vessel, the speed row names it, then says the word, then the speed alone; the cap's warning comes first. */
+    @Test
+    void theSpeedRowSaysWhichVesselTheHelmMatches() {
+        assertEquals(List.of("hud.void_reclaimer.pilot.matched(12.0,Freighter)", "hud.void_reclaimer.pilot.matched.short(12.0)",
+                "hud.void_reclaimer.speed(12.0)"), texts(PilotHudLayer.speedForms(matched(12, 100, "Freighter"))));
+        assertEquals(List.of("hud.void_reclaimer.pilot.matched.short(12.0)", "hud.void_reclaimer.speed(12.0)"),
+                texts(PilotHudLayer.speedForms(matched(12, 100, ""))), "a vessel with no name: the word alone");
+        assertEquals(List.of("hud.void_reclaimer.speed(12.0)"), texts(PilotHudLayer.speedForms(matched(12, 100, null))), "matching none");
+        assertEquals(List.of("hud.void_reclaimer.pilot.at_cap(99.5)", "hud.void_reclaimer.pilot.at_cap.short(99.5)"),
+                texts(PilotHudLayer.speedForms(matched(99.5, 100, "Freighter"))), "at the cap, the cap's row");
+    }
+
+    /** L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up; off, it is as before. */
+    @Test
+    void theLeaveRowSaysWhenTheParkingHoldIsOn() {
+        assertEquals(List.of("hud.void_reclaimer.pilot.leave_parked(BACKSPACE)", "hud.void_reclaimer.pilot.leave_parked.short(BACKSPACE)",
+                "hud.void_reclaimer.pilot.leave.short(BACKSPACE)"), texts(PilotHudLayer.leaveForms("BACKSPACE", true)));
+        assertEquals(List.of("hud.void_reclaimer.pilot.leave(BACKSPACE)", "hud.void_reclaimer.pilot.leave.short(BACKSPACE)"),
+                texts(PilotHudLayer.leaveForms("BACKSPACE", false)));
+    }
+
+    private static HelmBlockEntity.Readout matched(double speed, double cap, String vessel) {
+        return new HelmBlockEntity.Readout(true, 1, new double[6], new double[6], 0, 0, 0, 0, new double[] {0, speed, 0}, new double[3],
+                Attitude.LEVEL, "", false, "", null, cap, 0.0, 0.0, 0.0, vessel, false);
+    }
+
     private static HelmBlockEntity.Readout moving(double speed, double cap) {
         return new HelmBlockEntity.Readout(true, 1, new double[6], new double[6], 0, 0, 0, 0, new double[] {0, speed, 0}, new double[3],
                 Attitude.LEVEL, "", false, "", null, cap, 0.0, 0.0, 0.0);

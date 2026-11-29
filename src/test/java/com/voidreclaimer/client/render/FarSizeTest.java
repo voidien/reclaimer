@@ -108,4 +108,27 @@ class FarSizeTest {
         assertEquals(8, FarSize.segments(0));
         assertEquals(8, FarSize.segments(Double.NaN));
     }
+
+    @Test
+    void aBlackHoleJustComeFadesInSmoothlyOverItsTicks() {
+        assertEquals(0, FarSize.appear(0, 10, 1));
+        assertEquals(1, FarSize.appear(10, 10, 1));
+        assertEquals(1, FarSize.appear(50, 10, 1));
+        assertEquals(0.5, FarSize.appear(5, 10, 1), 1e-12);
+        assertEquals(0, FarSize.appear(-3, 10, 1));
+        double last = 0;
+        for (double ticks = 0; ticks <= 12; ticks += 0.01) {
+            double shown = FarSize.appear(ticks, 10, 1);
+            assertTrue(shown >= last && shown - last < 0.002, "at " + ticks + ": " + last + " to " + shown);
+            last = shown;
+        }
+    }
+
+    @Test
+    void oneThatCameAtItsSightsEdgeIsNotFadedTwice() {
+        // Already fading in at its sight's edge when it came: that fade brings it in, so this one shows it whole at once.
+        assertEquals(1, FarSize.appear(0, 10, 0.3));
+        assertEquals(1, FarSize.appear(0, 10, 0));
+        assertEquals(1, FarSize.appear(4, 10, 0.999));
+    }
 }

@@ -207,6 +207,36 @@ public final class BlackHoleShape {
         return picked;
     }
 
+    /** The photon ring's inner edge, where the shadow ends, in shadow radii. */
+    static final float RING_INNER = 1.0f;
+    /** The glow's least exposure, with the disk across the whole screen (the page's default, {@code n1128q-bh4-exposure}). */
+    static final double EXPOSURE_FLOOR = 0.45;
+
+    /**
+     * What the full look's disk and bent image are dimmed to as its disk, {@code diskPixels} round, fills a screen {@code screenHeight}
+     * pixels tall: 1 while it spans under a fifth of the screen, down smoothly to {@link #EXPOSURE_FLOOR} as it spans all of it, and
+     * that floor beyond. The photon ring is not dimmed. 1 for 0 or NaN.
+     */
+    public static double exposure(double diskPixels, double screenHeight) {
+        if (!(diskPixels > 0) || !(screenHeight > 0)) {
+            return 1;
+        }
+        double span = 2 * diskPixels / screenHeight;
+        if (span <= 0.2) {
+            return 1;
+        }
+        if (span >= 1) {
+            return EXPOSURE_FLOOR;
+        }
+        double t = (span - 0.2) / 0.8;
+        return 1 - (1 - EXPOSURE_FLOOR) * t * t * (3 - 2 * t);
+    }
+
+    /** Whether a camera {@code distance} from the middle of a black hole whose shadow is {@code r} round is inside its photon ring. */
+    public static boolean insideRing(double distance, double r) {
+        return distance < r * RING_INNER;
+    }
+
     /** The quads of one full look: the disk, the bent image, the shadow and the ring. */
     public static int quads(int segments, int rings, int arcRings) {
         return segments * (rings + arcRings + 2);

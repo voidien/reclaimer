@@ -1,0 +1,21 @@
+## Matter spiralling into a black hole (black holes Phase 4, PR 11, 2026-11-28)
+- **What changed:** with the full look whole (a real black hole near enough, the test black hole of `debug attractor`, `/vrphoto blackhole here`), small motes of matter spiral in. These are the owner's "particles", drawn with the look itself rather than by the particle engine. The engine culls unforced particles past 32 blocks, caps each layer at 16,384 shared with Create, and a custom additive sheet would leak its blend (ImmediatelyFast).
+  - Each mote (`client/render/InfallMotes`, pure) lives about 24 seconds, each its own. It drifts in the disk's plane, with a little height, from 5.8 shadow radii in to 1.25. It turns the disk's way faster the nearer it is, as the inverse 1.5 power of its distance, then begins again.
+  - It fades in at the start of a life, then reddens and dims to nothing before the edge, never seen to cross (`n1128q-bh4-mote-end`).
+  - There are 192 a black hole at Particles All, 64 at Decreased and none at Minimal (`n1128q-bh4-motes`). They are not tied to reduceFlashing, as nothing blinks (`n1128q-bh4-reduce-flashing`).
+  - They are drawn only at the full look's whole strength, and once a mote would be 1.5 pixels or more. A mote nearing the camera fades out from 6 pixels across and is gone at 12 (`InfallMotes.nearFade`): the camera can sit inside the motes' span, 5.8 shadow radii out, and the stretch's client look found one drawn as a square across a quarter of the screen 60 blocks from the test black hole. Each is a small square facing the camera, in the disk's two passes by which side of the middle it lies, so they add no draw call.
+  - `/vrclient blackholes` counts them in the full look's line.
+- **Where:** `client/render/InfallMotes` (new, pure), `BlackHoleLook`, `BlackHoleReadout`, `DebugBlackHole`; `docs/design/ui.md`, `docs/debug-commands.md`.
+- **Tests:**
+  - `InfallMotesTest`:
+    - a mote stays near the disk's plane, within its span, and shows from 0 to 1;
+    - over a life it only falls inward, turning faster and faster, and shows nothing at the edge;
+    - each black hole's motes are its own, and the same every time;
+    - the Particles option sets how many;
+    - a mote reddens toward the edge and is drawn from 1.5 pixels.
+    - a mote nearing the camera fades out rather than filling the view.
+  - `BlackHoleReadoutTest`: the full look's line.
+- **Stacked on** `bh4-exposure` (Phase 4 PR 10).
+- **Decisions pending:** `n1128q-bh4-motes`, `n1128q-bh4-mote-end` and `n1128q-bh4-reduce-flashing`, built as recommended.
+- Client look: 2026-11-28, the stretch's client batch: 192 motes at 150 blocks from the test black hole, orange specks along the disk; none at 400 (under 1.5 pixels). At 60 blocks one passing by the camera was drawn as a square across a quarter of the screen, fixed in this PR before it merged (`InfallMotes.nearFade`) and looked at again at 150, 60 and 30 blocks. Up close the motes read as small hard squares, not soft points: a look for the owner.
+- The new text is a debug read-out's.

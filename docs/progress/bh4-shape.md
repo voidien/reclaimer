@@ -14,5 +14,5 @@
   - the bent image is brightest along the disk's normal;
   - the full look stays within 2,300 quads (it is 2,048).
 - **Stacked on** `bh4-depth` (Phase 4 PR 3).
-- Not seen in a client yet: the plan's check, for the stretch's client batch. With `/vrphoto time freeze` and `/vrphoto blackhole here 8`, shots from level and from above should match `docs/images/black-hole-spike-level.png` and `-above.png`, with no spokes from above. No text a player reads changed.
+- Client look: 2026-11-28, the stretch's client batch, at the top of the Phase 4 stack, so with PRs 5 to 11: `/vrphoto blackhole here 8` with time frozen, orbited at pitch 60 and 89: no straight spokes. The swirl shows as about a dozen soft curved arms, stronger than the spike's wisps in `docs/images/black-hole-spike-above.png`. Seen level, the 4-degree disk is a thin line with the shadow's halo, where the spike's level shot showed a broad band (that shot's camera was above the disk's plane). No text a player reads changed.
 - **Decisions pending:** None.
