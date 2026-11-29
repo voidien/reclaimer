@@ -249,18 +249,47 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         keptSeen = false;
     }
 
-    /** What a break drops: the schematic, and one kept as saved if it can be read now. */
+    /**
+     * What a break drops: the schematic, and one kept as saved if it can be read now. One that can't be read stays kept, so the printer's
+     * own item takes it ({@link #collectImplicitComponents}, L134): a player's break drops this before the loot is rolled.
+     */
     List<ItemStack> drops() {
         List<ItemStack> out = new ArrayList<>();
         if (!schematic.isEmpty()) {
             out.add(schematic.copy());
         }
         if (kept != null && level != null) {
-            CompoundTag entry = new CompoundTag();
-            entry.put(SCHEMATIC, kept);
-            out.addAll(SavedStacks.keptToDrop(List.of(entry), saved -> saved.get(SCHEMATIC), level.registryAccess(), "Blueprint Printer", worldPosition));
+            var read = SavedStacks.readWhole(level.registryAccess(), kept);
+            if (read.isPresent()) {
+                out.add(read.get());
+            } else {
+                VoidReclaimer.LOGGER.warn("A Blueprint Printer at {} broke keeping a schematic it can't read (a missing mod?): its own item carries it if it drops;"
+                        + " if nothing drops (a creative break, salvage, an explosion that destroys the item), it is lost", worldPosition.toShortString());
+            }
         }
         return out;
+    }
+
+    /** A kept schematic that can't be read goes with the printer's item, whole (L134); one that can be read drops with the break. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (kept instanceof CompoundTag entry) {
+            SavedStacks.carryUnread(components, java.util.Map.of(SCHEMATIC,
+                    SavedStacks.unreadable(List.of(entry), saved -> saved, level == null ? null : level.registryAccess())));
+        }
+    }
+
+    /** Set down from the item of a broken printer, it keeps again the schematic that printer could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        if (kept == null && schematic.isEmpty()) {
+            List<CompoundTag> carried = SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), SCHEMATIC, List.of());
+            if (!carried.isEmpty()) {
+                kept = carried.get(0).copy();
+            }
+        }
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, BlueprintPrinterBlockEntity printer) {

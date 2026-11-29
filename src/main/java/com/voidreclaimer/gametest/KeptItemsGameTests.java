@@ -346,8 +346,62 @@ public class KeptItemsGameTests {
                 List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
+    /** L134, part 2: a Link Relay's item carries the ion shield it kept and could not read, and set down, the relay keeps it again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRelayItemCarriesAShieldItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(455_000, 80, 0), ModBlocks.RELAY.get().defaultBlockState(), KeptItemsGameTests::goneShield,
+                List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, KeptItemsGameTests::shieldIds);
+    }
+
+    /** The same for an Uplink Seat. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anUplinkSeatItemCarriesAShieldItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(456_000, 80, 0), ModBlocks.UPLINK_SEAT.get().defaultBlockState(), KeptItemsGameTests::goneShield,
+                List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, KeptItemsGameTests::shieldIds);
+    }
+
+    /** The same for a Blueprint Printer and the schematic it kept: it holds one, saved under {@code schematic}, so set down it holds that one. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlueprintPrinterItemCarriesASchematicItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(457_000, 80, 0), ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), registries -> {
+            CompoundTag tag = new CompoundTag();
+            tag.put("schematic", goneComponent("create:schematic"));
+            return tag;
+        }, List.of("create:schematic"), carried -> ids(carried.getList("schematic", Tag.TAG_COMPOUND), entry -> entry),
+                saved -> saved.contains("schematic") ? List.of(saved.getCompound("schematic").getString("id")) : List.of());
+    }
+
+    /** A shield slot holding an upgrade with a gone mod's component: loaded, it is kept beside an empty slot. */
+    private static CompoundTag goneShield(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("ion_shield", goneComponent("minecraft:iron_ingot"));
+        return tag;
+    }
+
     private static void carriedAndSetDown(GameTestHelper helper, BlockPos pos, BlockState state, Function<HolderLookup.Provider, CompoundTag> saved,
                                           List<String> unread) {
+        carriedAndSetDown(helper, pos, state, saved, unread, KeptItemsGameTests::slotIds, KeptItemsGameTests::slotIds);
+    }
+
+    /** The ids of a Station Core's or Relic Locker's lists, near slots then far, as saved or as its item carries them. */
+    private static List<String> slotIds(CompoundTag tag) {
+        List<String> ids = new ArrayList<>(ids(tag.getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+        ids.addAll(ids(tag.getList("more_items", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+        return ids;
+    }
+
+    /** The ids of the ion shields a Link Relay or an Uplink Seat keeps, as saved or as its item carries them. */
+    private static List<String> shieldIds(CompoundTag tag) {
+        return ids(tag.getList("kept_ion_shields", Tag.TAG_COMPOUND), entry -> entry);
+    }
+
+    /**
+     * {@code saved} loaded into {@code state}, broken by a player: its one item carries {@code unread} ({@code carriedIds} reads its
+     * {@code kept_unread}); set down from it, the block keeps them ({@code heldIds} reads its saved data); broken again by the world, its item
+     * carries them again, once each.
+     */
+    private static void carriedAndSetDown(GameTestHelper helper, BlockPos pos, BlockState state, Function<HolderLookup.Provider, CompoundTag> saved,
+                                          List<String> unread, Function<CompoundTag, List<String>> carriedIds, Function<CompoundTag, List<String>> heldIds) {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HolderLookup.Provider registries = level.registryAccess();
@@ -358,7 +412,7 @@ public class KeptItemsGameTests {
             net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5);
             player.getInventory().clearContent();
             helper.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "the player did not break the block");
-            ItemStack item = own(helper, level, pos, state, unread, "broken by a player");
+            ItemStack item = own(helper, level, pos, state, unread, carriedIds, "broken by a player");
             dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
             TestPlayers.remove(player);
 
@@ -366,26 +420,24 @@ public class KeptItemsGameTests {
                     net.minecraft.core.Direction.UP, pos, false);
             helper.assertTrue(((net.minecraft.world.item.BlockItem) item.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(level, null,
                     net.minecraft.world.InteractionHand.MAIN_HAND, item.copy(), at)).consumesAction() && level.getBlockState(pos).is(state.getBlock()), "the item was not set down");
-            CompoundTag kept = level.getBlockEntity(pos).saveCustomOnly(registries);
-            List<String> held = new ArrayList<>(ids(kept.getList("Items", Tag.TAG_COMPOUND), entry -> entry));
-            held.addAll(ids(kept.getList("more_items", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+            List<String> held = heldIds.apply(level.getBlockEntity(pos).saveCustomOnly(registries));
             helper.assertTrue(held.equals(unread), "set down, the block keeps " + held + ", not " + unread);
 
             level.destroyBlock(pos, true);
-            own(helper, level, pos, state, unread, "broken again by the world");
+            own(helper, level, pos, state, unread, carriedIds, "broken again by the world");
             dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
     }
 
     /** The broken block's one item, which must carry {@code unread} (by id, once each) and nothing else of what it kept. */
-    private static ItemStack own(GameTestHelper helper, ServerLevel level, BlockPos pos, BlockState state, List<String> unread, String how) {
+    private static ItemStack own(GameTestHelper helper, ServerLevel level, BlockPos pos, BlockState state, List<String> unread,
+                                 Function<CompoundTag, List<String>> carriedIds, String how) {
         List<ItemStack> own = dropped(level, pos).stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack -> stack.is(state.getBlock().asItem())).toList();
         helper.assertTrue(own.size() == 1, how + ", the block dropped " + own.size() + " of its own items");
         var carried = own.get(0).get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
         CompoundTag tag = carried == null ? new CompoundTag() : carried.copyTag();
-        List<String> ids = new ArrayList<>(ids(tag.getList("Items", Tag.TAG_COMPOUND), entry -> entry));
-        ids.addAll(ids(tag.getList("more_items", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+        List<String> ids = carriedIds.apply(tag);
         helper.assertTrue(ids.equals(unread) && SavedStacks.carriedUnread(own.get(0)) == unread.size(), how + ", its item carries " + tag + ", not " + unread);
         return own.get(0);
     }

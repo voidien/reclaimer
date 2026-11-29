@@ -74,6 +74,22 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         return keptShields;
     }
 
+    /** Kept shields that can't be read go with its item, whole (L134); those that can be read drop with the break ({@link IonShields#withUpgrade}). */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, java.util.Map.of(KEPT_ION_SHIELDS,
+                com.voidreclaimer.registry.SavedStacks.unreadable(keptShields, entry -> entry, level == null ? null : level.registryAccess())));
+    }
+
+    /** Set down from the item of a broken one, it keeps again the shields that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        keptShields = com.voidreclaimer.registry.SavedStacks.takeUnread(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()),
+                KEPT_ION_SHIELDS, keptShields);
+    }
+
     @Override
     public void setIonShield(ItemStack stack) {
         ionShield = stack.copy();
