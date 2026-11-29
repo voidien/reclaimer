@@ -2786,6 +2786,8 @@
   "void_reclaimer.configuration.anchorReplicatorSpeed.tooltip": "Replicator progress per tick near a Station Anchor (1 = no bonus; a fraction is spread over ticks). Placeholder.\nDefault: 1.5",
   "void_reclaimer.configuration.anchorSeatShare": "Anchor seat share",
   "void_reclaimer.configuration.anchorSeatShare.tooltip": "The share of a Station Core's Uplink Seat perks (link.stationRange, stationStaticBand, stationCharge) a Station Anchor gives, 0 to 1.\nDefault: 0.25",
+  "void_reclaimer.configuration.anchorShortFallSpeed": "Anchor short fall speed",
+  "void_reclaimer.configuration.anchorShortFallSpeed.tooltip": "The fastest a station falls toward a black hole whose pull reaches it while its Station Anchor holds but cannot pay a whole stop, in blocks a second: while any charge comes in, the hold brakes the rest of the fall (the owner's answer n1129d-bh5-anchor-empty). An Anchor with no charge at all holds nothing. Placeholder.\nDefault: 1.0",
   "void_reclaimer.configuration.arrivalEdge": "Arrival edge",
   "void_reclaimer.configuration.arrivalEdge.tooltip": "How far in from the far edge of the planet a body comes out of the portal, the gate being in the middle.\nDefault: 48",
   "void_reclaimer.configuration.arrivalHeight": "Arrival height",
