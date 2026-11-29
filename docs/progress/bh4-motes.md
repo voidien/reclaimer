@@ -17,8 +17,5 @@
   - `BlackHoleReadoutTest`: the full look's line.
 - **Stacked on** `bh4-exposure` (Phase 4 PR 10).
 - **Decisions pending:** `n1128q-bh4-motes`, `n1128q-bh4-mote-end` and `n1128q-bh4-reduce-flashing`, built as recommended.
-- Not seen in a client yet, for the stretch's client batch:
-  - `debug attractor here 16` with time frozen, `orbit 30 10 150`: two shots a `/vrphoto time step` apart should show the motes moving inward with the spin;
-  - Particles at 0, 1 and 2 in `run/options.txt`: the read-out's count follows;
-  - the same at a real small black hole at `goto`.
+- Client look: 2026-11-28, the stretch's client batch: 192 motes at 150 blocks from the test black hole, orange specks along the disk; none at 400 (under 1.5 pixels). At 60 blocks one passing by the camera was drawn as a square across a quarter of the screen, fixed in this PR before it merged (`InfallMotes.nearFade`) and looked at again at 150, 60 and 30 blocks. Up close the motes read as small hard squares, not soft points: a look for the owner.
 - The new text is a debug read-out's.

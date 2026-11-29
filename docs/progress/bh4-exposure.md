@@ -8,4 +8,4 @@
   - the shadow is left out exactly from inside the photon ring.
 - **Stacked on** `bh4-appear` (Phase 4 PR 9).
 - **Decisions pending:** `n1128q-bh4-exposure` and `n1128q-bh4-inside`, built as recommended.
-- Not seen in a client yet, for the stretch's client batch. `debug attractor here 16`, `debug still on`: shots from 400, 150 and 60 blocks should show the glow dimming as the disk fills the screen, never white. In spectator inside 16 blocks of its middle, the disk alone. No text a player reads changed.
+- Client look: 2026-11-28, the stretch's client batch: the test black hole (edge 16) from 400, 150, 60 and 30 blocks: the disk dims as it fills the screen and is never washed white. The body's black hole row stayed readable at 150 blocks from a real medium black hole, so PR 12 (bh4-hud-backdrop) is not built. The spectator look from inside the photon ring was not taken. No text a player reads changed.

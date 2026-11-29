@@ -94,5 +94,9 @@ class BlackHoleReadoutTest {
     void theLineSaysHowFarAOneJustComeHasFadedIn() {
         assertEquals("", BlackHoleReadout.coming(1));
         assertEquals(", coming in 0.40", BlackHoleReadout.coming(0.4));
+        // A share between 0 and 1 never reads as either: a fade a hair short of done is not "1.00", a weight just begun not "0.00".
+        assertEquals(", coming in 0.99", BlackHoleReadout.coming(0.996));
+        assertEquals(", the full look at 0.01", BlackHoleReadout.weight(0.0008));
+        assertEquals(", the full look at 0.99", BlackHoleReadout.weight(0.997));
     }
 }

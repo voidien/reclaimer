@@ -88,6 +88,25 @@ class AttitudeTest {
         assertEquals(Math.sqrt(9 + 0.25 + 0.0625), back.speed(), EPS);
     }
 
+    /** L88: the matched vessel's name (or none, or one with no name) and the parking hold ride along with the readout. */
+    @Test
+    void theMatchAndTheParkingHoldRoundTripWithTheReadout() {
+        for (String matched : new String[] {"Freighter", "", null}) {
+            for (boolean parked : new boolean[] {true, false}) {
+                HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 2, new double[6], new double[6], 0, 0, 0, 0, new double[3],
+                        new double[3], Attitude.LEVEL, "Kestrel", false, "", null, 100.0, 0.0, 0.0, 0.0, matched, parked);
+                ByteBuf buf = Unpooled.buffer();
+                HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
+                HelmBlockEntity.Readout back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf);
+                assertEquals(matched, back.matched(), "matched " + matched);
+                assertEquals(parked, back.parked(), "parked " + parked);
+                assertEquals(0, buf.readableBytes(), "the codec left bytes unread");
+            }
+        }
+        assertEquals(null, HelmBlockEntity.Readout.EMPTY.matched());
+        assertEquals(false, HelmBlockEntity.Readout.EMPTY.parked());
+    }
+
     /** The way in to a clamp rides along with the readout, the marker's place in doubles so it holds far from the origin. */
     @Test
     void theApproachRoundTripsWithTheReadout() {

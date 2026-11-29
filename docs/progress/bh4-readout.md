@@ -16,4 +16,4 @@
   - the fade;
   - why one is not drawn;
   - the heading.
-- Not seen in a client yet: `debug blackhole goto`, then `/vrclient blackholes`, for the stretch's client batch.
+- Client look: 2026-11-28, the stretch's client batch: after `debug blackhole goto`, `/vrclient blackholes` listed the medium black hole with its distance, sight, depth ("drawn in at 531 b, past the chunks"), shadow in pixels, detail and disk, and the frame's line.

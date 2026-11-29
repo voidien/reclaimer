@@ -16,10 +16,5 @@
   - `BlackHoleReadoutTest`: the cost lines.
 - **Stacked on** `bh4-disk-basis` (Phase 4 PR 6).
 - **Decisions pending:** `n1128q-bh4-lod`, built as recommended.
-- Not seen in a client yet: the plan's check, for the stretch's client batch:
-  - `/vrphoto blackhole many 300 3000`, then `/vrclient blackholes`: 300 listed, those behind you out of view, 2 draw calls, and the µs;
-  - turning round (`quick.sh look 180 0`) flips which are out of view;
-  - a speck cropped against a lone black hole's on main looks the same;
-  - `here 1`, `here 8` and `here 60`: the quads rise, with no pop either side of a step;
-  - `clear`, then `/vrclient statics`: back to 0.
+- Client look: 2026-11-28, the stretch's client batch: `/vrphoto blackhole many 300 3000`: 300 listed, 56 drawn and 244 out of view, 2 draw calls, 1,344 quads, about 470 µs; turned round, 60 drawn and 240 out of view. `many 0` failed as incomplete without a spacing; it takes 3,000 when left out since `bh4-client-look`.
 - The new text is a debug command's and a debug read-out's.
