@@ -1,19 +1,26 @@
 package com.voidreclaimer.debug;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.core.CoresGone;
 import com.voidreclaimer.station.AnchorMissed;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code /void_reclaimer debug ledger [player]} and its two writers (the owner's idea {@code t1119e-ledger-debug}): the two ledgers that tell a
@@ -27,12 +34,20 @@ import net.minecraft.server.level.ServerPlayer;
  * <li>{@code debug ledger cores_gone [player]}: writes the places of the Backup Cores on the player's list into {@link CoresGone}, as a black
  * hole would for an offline owner. Nothing is told: at the next login those cores leave the list (the death screen's). {@code clear} takes the
  * places back before then.
+ * <li>{@code debug ledger crew_away [player]}: writes the player's line in the LAN guests' ledger ({@link CrewAway}, black holes Phase 5) as
+ * one logged out aboard a vessel a black hole then took: a made-up vessel, and the nearest black hole's numbers. At the next login the player
+ * is taken as if aboard, as the real path does. {@code clear} takes the line back before then.
  * </ul>
- * While a player is here, nothing else writes either ledger for them, so {@code clear} takes only what these wrote.
+ * While a player is here, nothing else writes these ledgers for them, so {@code clear} takes only what these wrote (a logout aboard a vessel
+ * writes a line of the guests' ledger, which a later {@code crew_away} replaces).
  */
 public final class LedgerDebug {
     /** How many made-up Anchors {@code anchor_missed} writes: more than {@link AnchorMissed#SHOWN}, so the count of the rest is seen too. */
     public static final int MADE_UP = 5;
+    /** The made-up vessel {@code crew_away} writes a line aboard: no vessel has it, so it is never loaded at the login. */
+    public static final UUID MADE_UP_VESSEL = new UUID(0xDEB0_6L, 0x1ED6_E5L);
+    /** The name {@code crew_away}'s line gives its made-up vessel. */
+    public static final String MADE_UP_VESSEL_NAME = "Debug vessel";
     /** The made-up Anchors stand this far below any world, where no block is. */
     private static final int BELOW = -4096;
 
@@ -59,7 +74,15 @@ public final class LedgerDebug {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> coresGone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
                                 .then(Commands.literal("clear")
-                                        .executes(ctx -> coresGoneClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))));
+                                        .executes(ctx -> coresGoneClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                .then(Commands.literal("crew_away")
+                        .executes(ctx -> crewAway(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                        .then(Commands.literal("clear")
+                                .executes(ctx -> crewAwayClear(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> crewAway(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
+                                .then(Commands.literal("clear")
+                                        .executes(ctx -> crewAwayClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))));
     }
 
     /**
@@ -101,8 +124,16 @@ public final class LedgerDebug {
         return one + (one == 1 ? " toast" : " toasts") + " for the first Anchors" + (rest > 0 ? " and one for the other " + rest : "");
     }
 
-    /** The lines of {@code debug ledger}: what both ledgers hold for {@code name}. */
-    public static List<String> readout(String name, List<AnchorMissed.Line> anchors, List<GlobalPos> cores) {
+    /** A line of the guests' ledger in plain words: the vessel, where, and what took it if a black hole did. */
+    public static String describe(CrewAway.Aboard line) {
+        String vessel = line.name().map(name -> "\"" + name + "\" (" + line.vessel() + ")").orElse(line.vessel().toString());
+        return "aboard " + vessel + " in " + line.level().location() + ", logged out at game time " + line.loggedOut()
+                + line.lost().map(lost -> String.format(java.util.Locale.ROOT, "; taken by the %s at %.0f %.0f %.0f at game time %d, so the next login takes them",
+                        lost.kind(), lost.centre().x, lost.centre().y, lost.centre().z, lost.at())).orElse("; not lost");
+    }
+
+    /** The lines of {@code debug ledger}: what the ledgers hold for {@code name}, and whether they are armed (back, their vessel not loaded yet). */
+    public static List<String> readout(String name, List<AnchorMissed.Line> anchors, List<GlobalPos> cores, Optional<CrewAway.Aboard> crew, boolean armed) {
         List<String> out = new ArrayList<>();
         out.add("Ledgers for " + name + " (written for an owner who is away, told at login)");
         out.add("Station Anchors missed: " + anchors.size() + (anchors.isEmpty() ? "" : ", told at login as " + told(anchors)));
@@ -113,16 +144,19 @@ public final class LedgerDebug {
         for (GlobalPos place : cores) {
             out.add("  " + describe(place));
         }
+        out.add("Vessel left aboard: " + crew.map(LedgerDebug::describe).orElse("none") + (armed ? " (armed: back, the vessel not loaded yet)" : ""));
         return out;
     }
 
-    /** {@code debug ledger [player]}: what both ledgers hold for the player. Returns how many lines the two hold. */
+    /** {@code debug ledger [player]}: what the ledgers hold for the player. Returns how many lines they hold. */
     public static int show(CommandSourceStack source, ServerPlayer player) {
         var server = source.getServer();
         List<AnchorMissed.Line> anchors = AnchorMissed.of(server, player.getUUID());
         List<GlobalPos> cores = CoresGone.of(server, player.getUUID());
-        readout(player.getScoreboardName(), anchors, cores).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
-        return anchors.size() + cores.size();
+        Optional<CrewAway.Aboard> crew = CrewAway.of(server, player.getUUID());
+        readout(player.getScoreboardName(), anchors, cores, crew, CrewAway.armed(player.getUUID()))
+                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return anchors.size() + cores.size() + (crew.isPresent() ? 1 : 0);
     }
 
     /** {@code debug ledger anchor_missed [player]}: writes the made-up Anchors and tells them now. Returns how many Anchors the ledger holds. */
@@ -174,5 +208,42 @@ public final class LedgerDebug {
         source.sendSuccess(() -> Component.literal(had == 0 ? player.getScoreboardName() + " has no gone Backup Core places to take back"
                 : "Took " + had + " places back; " + player.getScoreboardName() + "'s Backup Core list stays as it is at login"), false);
         return had;
+    }
+
+    /** The black hole a {@code crew_away} line names: the nearest to {@code player} within three regions, else the nearest to spawn. */
+    public static BlackHoles.Hole holeFor(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlackHoles.Hole hole = BlackHoles.nearest(level, player.position(), 3);
+        return hole != null ? hole
+                : BlackHoles.nearest(level, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+    }
+
+    /**
+     * {@code debug ledger crew_away [player]}: writes the player's line as one logged out aboard a made-up vessel that the nearest black hole
+     * took, so the next login takes them. Returns 1, or 0 when there is no black hole near them or spawn.
+     */
+    public static int crewAway(CommandSourceStack source, ServerPlayer player) {
+        BlackHoles.Hole hole = holeFor(player);
+        if (hole == null) {
+            source.sendFailure(Component.literal("No black hole within three regions of " + player.getScoreboardName() + " or of spawn, so there is none to name"));
+            return 0;
+        }
+        var server = source.getServer();
+        long now = server.overworld().getGameTime();
+        CrewAway.write(server, player.getUUID(), new CrewAway.Aboard(player.level().dimension(), MADE_UP_VESSEL, Optional.of(MADE_UP_VESSEL_NAME), now,
+                Optional.of(CrewAway.Lost.of(hole, now))));
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
+                "Wrote %s down as logged out aboard a made-up vessel the %s at %.0f %.0f %.0f took. At the next login they are taken as if aboard: "
+                        + "the body is lost and they wake at a Backup Core. `debug ledger crew_away clear` takes the line back before then.",
+                player.getScoreboardName(), hole.kindId(), hole.centre().x, hole.centre().y, hole.centre().z)), false);
+        return 1;
+    }
+
+    /** {@code debug ledger crew_away [player] clear}: takes the player's line of the guests' ledger out. Returns 1 if there was one. */
+    public static int crewAwayClear(CommandSourceStack source, ServerPlayer player) {
+        boolean had = CrewAway.take(source.getServer(), player.getUUID()).isPresent();
+        source.sendSuccess(() -> Component.literal(had ? "Took " + player.getScoreboardName() + "'s line back: the next login takes no one"
+                : player.getScoreboardName() + " has no line in the guests' ledger to take back"), false);
+        return had ? 1 : 0;
     }
 }
