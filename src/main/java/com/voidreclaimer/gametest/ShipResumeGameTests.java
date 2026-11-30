@@ -163,7 +163,9 @@ public final class ShipResumeGameTests {
     /**
      * A ship removed for good ({@code sable remove}) never comes back, so its speeds go with it; one that only unloads keeps them
      * ({@link #aShipThatFliesOutOfItsChunksComesBackAtFullSpeed}). While it is there, its row is stamped with the game tick it was
-     * true at, its level's last physics step's tick (the catch-up's time stamp, n1129d-bh5-catch-up).
+     * true at, its level's last physics step's tick (the catch-up's time stamp, n1129d-bh5-catch-up). {@code debug speeds} reads its row
+     * as evictable and loaded, then, once kept pinned as a ticketed ship's is, as pinned for good, and after the removal not at all
+     * (n1129k-debug-speeds).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShipRemovedForGoodForgetsItsSpeeds(GameTestHelper helper) {
@@ -190,6 +192,9 @@ public final class ShipResumeGameTests {
                     long last = com.voidreclaimer.ship.motion.ShipLayer.lastStepTick(space);
                     String stamp = row.map(one -> one.stamped() ? "stamped " + one.tick() : "not stamped").orElse("no row") + ", the last step at " + last;
                     boolean stampedLast = row.isPresent() && row.get().stamped() && row.get().tick() == last;
+                    java.util.List<String> evictable = com.voidreclaimer.ship.motion.ShipResume.speedsReadout(space, 4096);
+                    com.voidreclaimer.ship.motion.ShipResume.keepPinned(space, id);
+                    java.util.List<String> kept = com.voidreclaimer.ship.motion.ShipResume.speedsReadout(space, 4096);
                     StationGameTests.remove(server, space, pos, name);
                     helper.runAfterDelay(5, () -> {
                         space.setChunkForced(chunkX, chunkZ, false);
@@ -197,6 +202,13 @@ public final class ShipResumeGameTests {
                         helper.assertTrue(stampedLast, "a loaded ship's row is not stamped with its last physics step's tick: " + stamp);
                         helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.remembered(space, id).isEmpty(),
                                 "a ship removed for good kept its speeds");
+                        helper.assertTrue(evictable.stream().anyMatch(line -> line.startsWith(name + ": evictable, loaded, at ")),
+                                "debug speeds did not read the ship's row as evictable and loaded:\n" + String.join("\n", evictable));
+                        helper.assertTrue(kept.stream().anyMatch(line -> line.startsWith(name + ": pinned for good (it had a chunk ticket), loaded, at ")),
+                                "debug speeds did not read the kept row as pinned for good:\n" + String.join("\n", kept));
+                        java.util.List<String> gone = com.voidreclaimer.ship.motion.ShipResume.speedsReadout(space, 4096);
+                        helper.assertTrue(gone.stream().noneMatch(line -> line.startsWith(name + ": ")),
+                                "debug speeds still reads the removed ship's row:\n" + String.join("\n", gone));
                         helper.succeed();
                     });
                 });

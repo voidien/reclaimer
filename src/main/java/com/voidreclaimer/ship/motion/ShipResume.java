@@ -158,6 +158,18 @@ public final class ShipResume {
         return of(level).isPinned(ship);
     }
 
+    /**
+     * What {@code debug speeds} says of {@code level}'s remembered rows ({@link ShipSpeeds#readout}, read only), up to {@code most} rows,
+     * each ship named by its vessel's name when it is loaded and by the start of its id when not.
+     */
+    public static java.util.List<String> speedsReadout(ServerLevel level, int most) {
+        var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        return of(level).readout(level.getGameTime(), id -> {
+            var ship = ships == null ? null : ships.getSubLevel(id);
+            return ship != null && ship.getName() != null ? ship.getName() : id.toString().substring(0, 8);
+        }, most);
+    }
+
     /** How many ships have woken away from their rows in {@code level} since it was loaded, keeping Sable's 90% ({@link ShipSpeeds#missed}). */
     public static int wakesAway(ServerLevel level) {
         return of(level).misses();
@@ -171,6 +183,30 @@ public final class ShipResume {
     /** How many ships the level remembers speeds for, loaded or not. */
     public static int remembered(ServerLevel level) {
         return of(level).size();
+    }
+
+    /** How many of the rows {@code level} remembers are pinned, never evicted for room ({@link #pinned}). */
+    public static int pinnedRows(ServerLevel level) {
+        return of(level).pinnedSize();
+    }
+
+    /** Whether {@code ship} is kept pinned for good in {@code level}, having had a chunk ticket ({@link #keepPinned}). */
+    public static boolean keptPinned(ServerLevel level, UUID ship) {
+        return of(level).isKeptPinned(ship);
+    }
+
+    /**
+     * How {@code ship}'s remembered row in {@code level} is kept, for {@code debug orbit}: "its row pinned for good (it had a chunk ticket)",
+     * "its row pinned (a station's)", "its row evictable", or "no row".
+     */
+    public static String rowKept(ServerLevel level, UUID ship) {
+        if (remembered(level, ship).isEmpty()) {
+            return "no row";
+        }
+        if (keptPinned(level, ship)) {
+            return "its row pinned for good (it had a chunk ticket)";
+        }
+        return pinned(level, ship) ? "its row pinned (a station's)" : "its row evictable";
     }
 
     /** After a step, once every ship is remembered: which ships were there, and the ones removed for good are forgotten. */

@@ -69,7 +69,9 @@ public final class BlueprintHolograms {
             template.load(level.holderLookup(Registries.BLOCK), sent);
             return template;
         }
-        if (inOwnFolder(file) || owner.length() > BlueprintFilePayload.MAX_NAME || file.length() > BlueprintFilePayload.MAX_NAME) {
+        var self = net.minecraft.client.Minecraft.getInstance().player;
+        boolean own = self != null && owner.equals(self.getGameProfile().getName());
+        if (readsOwnFolder(CreatePaths.SCHEMATICS_DIR, file, own) || owner.length() > BlueprintFilePayload.MAX_NAME || file.length() > BlueprintFilePayload.MAX_NAME) {
             return null;
         }
         if (ASKED.add(key)) {
@@ -78,12 +80,15 @@ public final class BlueprintHolograms {
         return new StructureTemplate();
     }
 
-    /** Whether Create's client has {@code file} in its own folder, where it reads a schematic from (or would refuse the name itself). */
-    private static boolean inOwnFolder(String file) {
+    /**
+     * Whether Create's client is left to read {@code file} from {@code folder}, its own folder, and the server is not asked: a name the
+     * folder would refuse, or the player's own blueprint ({@code own}) whose file is there. Another player's blueprint of the same name is
+     * theirs, so the server's copy is asked for (L112: the client's own file won, whatever the owner, 2026-11-30).
+     */
+    static boolean readsOwnFolder(Path folder, String file, boolean own) {
         try {
-            Path folder = CreatePaths.SCHEMATICS_DIR;
             Path path = folder.resolve(file).normalize();
-            return !path.startsWith(folder) || Files.exists(path);
+            return !path.startsWith(folder) || own && Files.exists(path);
         } catch (InvalidPathException e) {
             return true;
         }

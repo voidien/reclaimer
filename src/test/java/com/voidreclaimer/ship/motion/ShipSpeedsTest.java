@@ -318,4 +318,35 @@ class ShipSpeedsTest {
         assertTrue(speeds.remembered(station).isEmpty(), "a removed station's pinned row was kept");
         assertEquals(0, speeds.size());
     }
+
+    @Test
+    void theReadoutCountsEachKindOfRowAndNamesTheKeptOnesNotLoadedWithoutReorderingThem() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID old = new UUID(0, 1);
+        UUID newer = new UUID(0, 2);
+        UUID station = new UUID(0, 3);
+        UUID relay = new UUID(0, 4);
+        java.util.Map<UUID, String> names = java.util.Map.of(old, "old", newer, "newer", station, "station", relay, "relay");
+        speeds.seen(old, ORBIT);
+        speeds.seen(newer, new ShipSpeeds.Speeds(3, 4, 0, 0, 0, 0, 1, 2, 3, 90));
+        speeds.seen(station, ORBIT, true);
+        speeds.seen(relay, ORBIT);
+        speeds.keepPinned(relay);
+        // The relay's ship has gone (its ticket with it); the others are there.
+        speeds.endStep(Set.of(old, newer, station));
+        List<String> lines = speeds.readout(100, names::get, 40);
+        assertEquals("Remembered speeds: 4 rows; 2 evictable (past 4096, the one seen longest ago goes), 2 pinned: 1 a station's, 1 for good after a chunk"
+                + " ticket; 3 of their ships loaded now", lines.get(0));
+        assertEquals("Kept for good with no loaded ship: 1: relay", lines.get(1));
+        assertEquals(List.of("old: evictable, loaded, at 100 200 300, comes back with 24.65 b/s, no time stamp",
+                "newer: evictable, loaded, at 1 2 3, comes back with 5.00 b/s, taken 10 ticks ago",
+                "station: pinned (a station's), loaded, at 100 200 300, comes back with 24.65 b/s, no time stamp",
+                "relay: pinned for good (it had a chunk ticket), not loaded, at 100 200 300, comes back with 24.65 b/s, no time stamp"), lines.subList(2, 6));
+        // Read again, the order (the next to go for room first) is as it was; asking for a row is what counts as seeing it.
+        assertEquals(lines, speeds.readout(100, names::get, 40));
+        speeds.remembered(old);
+        assertTrue(speeds.readout(100, names::get, 40).get(2).startsWith("newer: "), "asking for a row did not count as seeing it");
+        // Past the most it shows, the rest are counted.
+        assertEquals("and 3 more rows", speeds.readout(100, names::get, 1).get(3));
+    }
 }

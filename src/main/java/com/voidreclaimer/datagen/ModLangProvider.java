@@ -2751,7 +2751,7 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
-        add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy.");
+        add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy. What it draws comes out in it, the black hole's materials and its dust, and it pauses while it is full. It works only while its vessel is loaded: far from you a lit Relay aboard keeps it loaded.");
         add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
