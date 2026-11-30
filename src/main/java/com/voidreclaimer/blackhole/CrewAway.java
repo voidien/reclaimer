@@ -29,6 +29,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -87,6 +88,11 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             return !player.level().dimension().equals(level) || player.position().distanceToSqr(at) > Holds.MOST_MOVE * Holds.MOST_MOVE;
         }
     }
+
+    /** The line a player taken at login is told, with the vessel's name ({@link #told}). */
+    public static final String TOLD = "message.void_reclaimer.crew_away_lost";
+    /** The same for a vessel with no name. */
+    public static final String TOLD_UNNAMED = TOLD + "_unnamed";
 
     /** Each player back whose line is lost, to be taken: the server tick they logged in at. The server thread's own. */
     private static final Map<UUID, Integer> BACK = new HashMap<>();
@@ -505,9 +511,19 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                 }
             }
             boolean taken = BlackHoleEdge.take(player, lost.kind(), lost.centre(), lost.edge(), lost.reach()) && player.isDeadOrDying();
+            if (taken) {
+                // Told why, as the death comes the moment they are back; a body spared is told nothing.
+                player.sendSystemMessage(told(line.get()));
+            }
             VoidReclaimer.LOGGER.info("{} logged out aboard the vessel {}, which the {} at {} took while they were away: {}",
                     player.getGameProfile().getName(), line.get().vessel(), lost.kind(), lost.centre(), taken ? "taken at login" : "left alone");
         }
+    }
+
+    /** What a player taken at login is told: their vessel fell into a black hole while they were away, by name if it had one. */
+    public static Component told(Aboard line) {
+        return line.name().filter(name -> !name.isBlank()).<Component>map(name -> Component.translatable(TOLD, name))
+                .orElse(Component.translatable(TOLD_UNNAMED));
     }
 
     @SubscribeEvent
