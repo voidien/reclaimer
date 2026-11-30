@@ -82,9 +82,10 @@ public final class BlackHoleCatchUpGameTests {
         for (Flight flight : java.util.List.copyOf(FLIGHTS)) {
             flight.end();
         }
-        Config.SHIP_CATCH_UP_ORBITS.set(false);
-        Config.SHIP_CATCH_UP_MAX_TICKS.set(24_000);
-        Config.SHIP_CLOUD_DRAG.set(1.0);
+        // Back to the defaults, whatever they are, so a batch that runs after these finds the switch as a new world would.
+        Config.SHIP_CATCH_UP_ORBITS.set(Config.SHIP_CATCH_UP_ORBITS.getDefault());
+        Config.SHIP_CATCH_UP_MAX_TICKS.set(Config.SHIP_CATCH_UP_MAX_TICKS.getDefault());
+        Config.SHIP_CLOUD_DRAG.set(Config.SHIP_CLOUD_DRAG.getDefault());
     }
 
     private static void switchOn(int maxTicks) {
