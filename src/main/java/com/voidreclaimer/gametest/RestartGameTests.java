@@ -1816,6 +1816,113 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID AWAY_LOST_PLAYER = new UUID(0xA11A1L, 0xA11A1L);
+    private static final UUID AWAY_GUEST = new UUID(0xA11A2L, 0xA11A2L);
+    private static final BlockPos AWAY_GUEST_SPOT = new BlockPos(520_000, 200, 0);
+    private static final String AWAY_GUEST_VESSEL = "vr_test_away_restart";
+
+    /** The black hole nearest spawn, which the lost line below names. */
+    private static com.voidreclaimer.blackhole.BlackHoles.Hole awayHole(GameTestHelper helper, ServerLevel space) {
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = com.voidreclaimer.blackhole.BlackHoles.nearest(space,
+                new Vec3(com.voidreclaimer.Config.SPAWN_X.get() + 0.5, com.voidreclaimer.Config.SPAWN_Y.get(), com.voidreclaimer.Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        return hole;
+    }
+
+    /**
+     * The LAN guests' ledger (black holes Phase 5, {@code blackhole/CrewAway}) is saved with the overworld: a player who logged out aboard
+     * a vessel a black hole then took, whose line is marked lost before a clean stop, is taken at their first login after the restart, by
+     * that black hole, and the line ends. The player logs out first, so the restart finds their file; the vessel is a made-up id, so it is
+     * never loaded after all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aVesselLostWhileItsCrewWasAwayOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        net.minecraft.server.MinecraftServer server = space.getServer();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = awayHole(helper, space);
+        ServerPlayer player = TestPlayers.joinAs(helper, AWAY_LOST_PLAYER, "vr_test_away_lost");
+        // Into deep space first, where black holes are: the take outside it only ends the line.
+        player.teleportTo(space, AWAY_GUEST_SPOT.getX() + 500.5, AWAY_GUEST_SPOT.getY(), AWAY_GUEST_SPOT.getZ() + 0.5, 0f, 0f);
+        player.hasChangedDimension();
+        helper.assertTrue(player.level() == space, "the player is not in deep space before the logout");
+        TestPlayers.remove(player);
+        long now = server.overworld().getGameTime();
+        com.voidreclaimer.blackhole.CrewAway.write(server, AWAY_LOST_PLAYER, new com.voidreclaimer.blackhole.CrewAway.Aboard(space.dimension(),
+                new UUID(0xA11A1L, 0x5E55E1L), java.util.Optional.of("vr_test_away_lost_vessel"), now,
+                java.util.Optional.of(com.voidreclaimer.blackhole.CrewAway.Lost.of(hole, now))));
+        helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_LOST_PLAYER).flatMap(com.voidreclaimer.blackhole.CrewAway.Aboard::lost).isPresent(),
+                "the lost line was not written");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aVesselLostWhileItsCrewWasAwayOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        net.minecraft.server.MinecraftServer server = space.getServer();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = awayHole(helper, space);
+        java.util.Optional<com.voidreclaimer.blackhole.CrewAway.Aboard> line = com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_LOST_PLAYER);
+        helper.assertTrue(line.flatMap(com.voidreclaimer.blackhole.CrewAway.Aboard::lost).isPresent(), "the lost line did not outlive the restart: " + line);
+        helper.assertTrue(line.get().lost().get().kind().equals(hole.kindId()), "the line names another black hole after the restart: " + line);
+        ServerPlayer back = TestPlayers.joinAs(helper, AWAY_LOST_PLAYER, "vr_test_away_lost");
+        // A real client acknowledges any move the login makes; until then the black hole's damage cannot reach them.
+        helper.onEachTick(back::hasChangedDimension);
+        back.doTick();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(back.isDeadOrDying(), "the player was not taken at their first login after the restart (in "
+                        + back.level().dimension().location() + ", line " + com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_LOST_PLAYER) + ")"))
+                .thenExecute(() -> {
+                    try {
+                        net.minecraft.world.damagesource.DamageSource last = back.getLastDamageSource();
+                        helper.assertTrue(last != null && last.is(com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE),
+                                "the player died of something else: " + (last == null ? "no damage" : last.getMsgId()));
+                        helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_LOST_PLAYER).isEmpty(),
+                                "the line outlived the take: " + com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_LOST_PLAYER));
+                    } finally {
+                        TestPlayers.remove(back);
+                        com.voidreclaimer.blackhole.CrewAway.take(server, AWAY_LOST_PLAYER);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A LAN guest still online when the server stops may never log out, so the stop writes them down (black holes Phase 5,
+     * {@code CrewAway.onServerStopping}): a body held in a vessel's frame and left online at a clean stop has a line naming that vessel
+     * after the restart. Far from every black hole, so nothing takes the vessel meanwhile.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGuestOnlineAtTheStopIsWrittenDownBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        net.minecraft.server.MinecraftServer server = space.getServer();
+        com.voidreclaimer.blackhole.CrewAway.take(server, AWAY_GUEST);
+        NaniteGameTests.inEntityTickingArea(helper, space, AWAY_GUEST_SPOT, 3, () -> {
+            BlackHoleAwayGameTests.farFromBlackHoles(helper, space, AWAY_GUEST_SPOT);
+            BlackHoleAwayGameTests.platform(space, AWAY_GUEST_SPOT);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = BlackHoleAwayGameTests.assemble(helper, space, AWAY_GUEST_SPOT, AWAY_GUEST_VESSEL);
+            Vec3 standing = Vec3.atBottomCenterOf(AWAY_GUEST_SPOT.above().west());
+            ServerPlayer guest = TestPlayers.joinAs(helper, AWAY_GUEST, "vr_test_away_guest");
+            guest.teleportTo(space, standing.x, standing.y, standing.z, 0f, 0f);
+            guest.hasChangedDimension();
+            guest.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            com.voidreclaimer.space.hold.Holds.hold(guest, ship, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+            helper.assertTrue(com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(guest) == ship, "the guest is not aboard before the stop");
+            helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, AWAY_GUEST).isEmpty(), "the guest has a line before the stop");
+            // Left online, and the vessel left where it is, for the stop to write down.
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aGuestOnlineAtTheStopIsWrittenDownAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        net.minecraft.server.MinecraftServer server = space.getServer();
+        java.util.Optional<com.voidreclaimer.blackhole.CrewAway.Aboard> line = com.voidreclaimer.blackhole.CrewAway.take(server, AWAY_GUEST);
+        helper.assertTrue(line.isPresent(), "the guest online at the stop was not written down");
+        helper.assertTrue(line.get().level().equals(space.dimension()) && line.get().name().equals(java.util.Optional.of(AWAY_GUEST_VESSEL))
+                && line.get().lost().isEmpty(), "the guest's line names another vessel, or is lost: " + line);
+        helper.succeed();
+    }
+
     private static final BlockPos DUST_SPILL_SPOT = new BlockPos(76_300, 80, 0);
     private static final BlockPos GATHERED_SPILL_SPOT = DUST_SPILL_SPOT.east(20);
     private static final BlockPos SAVED_SPILL_SPOT = DUST_SPILL_SPOT.west(20);
