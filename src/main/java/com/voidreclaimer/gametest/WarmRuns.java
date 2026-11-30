@@ -113,6 +113,11 @@ public final class WarmRuns {
         CLASS_BY_TEST.put(methodName.toLowerCase(Locale.ROOT), className);
     }
 
+    /** The class a registered test's method is in, by the test's name (its method's), or "" for one not registered here. */
+    public static String classOf(String testName) {
+        return CLASS_BY_TEST.getOrDefault(testName.toLowerCase(Locale.ROOT), "");
+    }
+
     /** The filter of a waiting request, or null. The request is taken: it runs once. */
     public static String takeRequest() {
         if (!Files.exists(REQUEST)) {
