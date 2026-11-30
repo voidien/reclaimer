@@ -70,7 +70,7 @@ public class KeptItemsGameTests {
 
     /**
      * A locker given a loot table after it kept what it can't read (L134): saved, it writes the loot table and what it kept, not its
-     * readable slots (as vanilla); loaded, it keeps them, through a second save; once the loot table is gone (as rolling it does), they are
+     * readable slots (as vanilla); loaded, it keeps them (not an air entry put beside them), through a second save; once the loot table is gone (as rolling it does), they are
      * written after its slots as before.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -88,6 +88,8 @@ public class KeptItemsGameTests {
             List<String> keptIds = List.of("gone_mod:part", "minecraft:iron_pickaxe");
             helper.assertTrue(saved.contains("LootTable") && ids(saved.getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(keptIds),
                     "a locker given a loot table saved " + saved);
+            // An entry that holds nothing (air, written by hand) is not kept.
+            saved.getList("Items", Tag.TAG_COMPOUND).add(slotted(gone("minecraft:air"), 5));
             locker.loadCustomOnly(saved, registries);
             CompoundTag again = locker.saveCustomOnly(registries);
             helper.assertTrue(locker.getLootTable() != null && ids(again.getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(keptIds),
@@ -426,6 +428,19 @@ public class KeptItemsGameTests {
     public static void aRelicLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
         carriedAndSetDown(helper, new BlockPos(453_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), KeptItemsGameTests::plainSaved,
                 List.of("gone_mod:part", "minecraft:iron_pickaxe"));
+    }
+
+    /**
+     * The same for a locker whose loot table was not yet rolled, its kept stacks saved beside it (L134): broken, it rolls the loot once and
+     * drops what it can read, and its item carries the two it can't.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRelicLockerWithALootTableBrokenCarriesWhatItCantRead(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(453_000, 80, 2_000), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), registries -> {
+            CompoundTag tag = plainSaved(registries);
+            tag.putString("LootTable", "minecraft:empty");
+            return tag;
+        }, List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
     /** L134, part 2: a Link Relay's item carries the ion shield it kept and could not read, and set down, the relay keeps it again. */

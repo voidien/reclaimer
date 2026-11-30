@@ -122,8 +122,8 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity imp
             kept = SavedStacks.loadItems(tag, items, registries, "A Relic Locker");
         } else {
             // Beside a loot table its items are only what it kept as saved: kept as they are, read once the loot is rolled and it loads
-            // again (L134). A readable one written there by hand is kept too, never dropped.
-            kept = SavedStacks.entries(tag.getList(SavedStacks.ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND));
+            // again (L134). A readable one written there by hand is kept too, never dropped; one that holds nothing (air) is not.
+            kept = SavedStacks.keptAsSaved(tag.getList(SavedStacks.ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND));
         }
     }
 }
