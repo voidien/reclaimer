@@ -67,6 +67,21 @@ public class MatterExtractorBlock extends BaseEntityBlock {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    /** Broken: its output's items and what waits drop, and its dust spills. Copied into a ship by Sable, it was cleared first. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof MatterExtractorBlockEntity extractor) {
+            for (int slot = 0; slot < extractor.inventory().getSlots(); slot++) {
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                        extractor.inventory().getStackInSlot(slot).copy());
+            }
+            extractor.spill(server);
+            extractor.clearContent();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;

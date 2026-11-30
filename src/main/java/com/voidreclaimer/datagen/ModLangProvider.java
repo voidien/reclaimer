@@ -340,6 +340,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.matter_extractor.why.not_in_orbit_or_held", "its vessel must be in orbit or held still by its Station Anchor.");
         add("message.void_reclaimer.matter_extractor.why.yields_nothing", "this kind of black hole yields nothing.");
         add("message.void_reclaimer.matter_extractor.why.out_of_band", "its vessel is %1$s edge radii out, outside the working band of %2$s.");
+        add("message.void_reclaimer.matter_extractor.why.full", "its output is full: take its items out, or let a Fabricator draw its dust.");
         add("message.void_reclaimer.matter_extractor.why.unpowered", "it has no power (it draws %s FE a tick while it works).");
         add("message.void_reclaimer.matter_extractor.why.not_formed", "its casing is not formed.");
         add("message.void_reclaimer.matter_extractor.why.working", "nothing stops it.");

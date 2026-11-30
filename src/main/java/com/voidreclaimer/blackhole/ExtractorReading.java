@@ -41,6 +41,8 @@ public record ExtractorReading(Why why, VesselStanding.Standing standing, double
         YIELDS_NOTHING,
         /** Its vessel stands at or outside the kind's working band. */
         OUT_OF_BAND,
+        /** Items it made wait for room in its output, or its dust store holds the most of every dust its kind's yield gives. */
+        FULL,
         /** It has no Forge Energy. */
         UNPOWERED
     }

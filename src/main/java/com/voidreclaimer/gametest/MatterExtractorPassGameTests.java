@@ -46,7 +46,7 @@ public final class MatterExtractorPassGameTests {
     private MatterExtractorPassGameTests() {}
 
     /** A formed extractor at {@code pos}, facing north, its casing in front of it. */
-    private static MatterExtractorBlockEntity formed(ServerLevel level, BlockPos pos) {
+    static MatterExtractorBlockEntity formed(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState().setValue(MatterExtractorBlock.FACING, Direction.NORTH), 3);
         ExtractorCasing.casing(pos, Direction.NORTH).forEach(cell -> level.setBlock(cell, ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3));
         if (!(level.getBlockEntity(pos) instanceof MatterExtractorBlockEntity extractor) || ExtractorAssembly.form(extractor) != ExtractorAssembly.Result.FORMED) {
@@ -55,18 +55,22 @@ public final class MatterExtractorPassGameTests {
         return extractor;
     }
 
-    private static void clear(ServerLevel level, List<BlockPos> extractors) {
+    /** Takes the extractors and their casings away, what they made with them: nothing drops or spills in the test world. */
+    static void clear(ServerLevel level, List<BlockPos> extractors) {
         for (BlockPos pos : extractors) {
+            if (level.getBlockEntity(pos) instanceof MatterExtractorBlockEntity extractor) {
+                extractor.clearContent();
+            }
             ExtractorCasing.casing(pos, Direction.NORTH).forEach(cell -> level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         }
     }
 
-    private static MatterExtractors.Aboard standing(VesselStanding.Standing standing, ResourceLocation kind, double depth, long hole) {
+    static MatterExtractors.Aboard standing(VesselStanding.Standing standing, ResourceLocation kind, double depth, long hole) {
         return new MatterExtractors.Aboard(UUID.randomUUID(), Optional.of(new VesselStanding(standing, kind, depth, hole)));
     }
 
-    private static void pass(ServerLevel level, Map<BlockPos, MatterExtractors.Aboard> stands, MatterExtractorBlockEntity... extractors) {
+    static void pass(ServerLevel level, Map<BlockPos, MatterExtractors.Aboard> stands, MatterExtractorBlockEntity... extractors) {
         MatterExtractors.pass(level, List.of(extractors), (at, pos) -> stands.getOrDefault(pos, MatterExtractors.Aboard.NOTHING));
     }
 
