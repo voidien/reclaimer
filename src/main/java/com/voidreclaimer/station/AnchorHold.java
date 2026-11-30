@@ -57,6 +57,16 @@ public final class AnchorHold {
         final Map<UUID, Vector3d[]> sentBack = new ConcurrentHashMap<>();
         /** The last tick each station's stop near a black hole was paid only in part: its Anchors are losing to the pull. */
         final Map<UUID, Long> shortNear = new ConcurrentHashMap<>();
+        /** Each station's last fall toward a black hole the cap cut after a stop paid in part, for {@code debug anchor} alone: kept while the level is loaded, never saved. */
+        final Map<UUID, ShortFall> lastFall = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * A station's last fall toward a black hole the cap cut after a stop paid in part (n1129i-debug-anchor-short-fall): the game tick, its speed toward
+     * the black hole as kept and as the cap left it, which black hole and its centre, how far out, and how far its kept place was off it
+     * then (NaN with no place kept).
+     */
+    private record ShortFall(long tick, double fall, double cut, String hole, net.minecraft.world.phys.Vec3 centre, double distance, double placeOff) {
     }
 
     /** A station's last stop paid for, and every step's payment in the last second. */
@@ -332,6 +342,11 @@ public final class AnchorHold {
         toward.div(distance);
         Vector3d capped = AnchorRules.capFall(kept, toward, Config.ANCHOR_SHORT_FALL_SPEED.get());
         if (capped.dot(toward) < kept.dot(toward)) {
+            // For debug anchor alone: how fast it fell in, what the cap left of that, and how far its kept place was off it then.
+            dev.ryanhcode.sable.companion.math.Pose3d place = loaded.places.get(ship.getUniqueId());
+            double off = place == null ? Double.NaN : new Vector3d(place.position()).distance(middle);
+            loaded.lastFall.put(ship.getUniqueId(), new ShortFall(level.getGameTime(), kept.dot(toward), capped.dot(toward), hole.kindId().toString(),
+                    hole.centre(), distance, off));
             loaded.places.put(ship.getUniqueId(), new dev.ryanhcode.sable.companion.math.Pose3d(ship.logicalPose()));
         }
         return capped;
@@ -494,6 +509,19 @@ public final class AnchorHold {
         lines.add(String.format(java.util.Locale.ROOT, "Paid for stops in the last second: %d FE in %d steps; owed %.3f FE", paid, steps,
                 loaded == null ? 0.0 : loaded.owed.getOrDefault(ship.getUniqueId(), 0.0)));
         return lines;
+    }
+
+    /**
+     * For {@code debug anchor}: {@code ship}'s last fall toward a black hole the cap cut after a stop paid in part, as
+     * {@link AnchorRules#shortFallWords} says it (n1129i-debug-anchor-short-fall), or that none was cut since the level loaded. Reads only.
+     */
+    public static String shortFallLine(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        ShortFall fall = loaded == null ? null : loaded.lastFall.get(ship.getUniqueId());
+        double cap = Config.ANCHOR_SHORT_FALL_SPEED.get();
+        return fall == null ? AnchorRules.noShortFallWords(cap)
+                : AnchorRules.shortFallWords(level.getGameTime() - fall.tick(), fall.fall(), fall.cut(), cap, fall.hole(), fall.centre().x, fall.centre().y,
+                        fall.centre().z, fall.distance(), fall.placeOff());
     }
 
     /**
