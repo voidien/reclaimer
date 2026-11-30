@@ -138,4 +138,40 @@ class TideReplayTest {
         assertTrue(!whole.isEmpty(), "the band breaks some of a hull that dips to 1.25 r");
         assertEquals(whole, sliced, "the same blocks in the same order, a look a call");
     }
+
+    /**
+     * The orbit catch-up replays a tick at a time (n1129k-wake-tide-rate): a tick breaks no more than one look may, 64, stopping after the
+     * first look that breaks anything, and ticks in a row break what one run does, in the same order, each told its block's distance from
+     * the black hole's middle at its look, inside the band.
+     */
+    @Test
+    void aTickBreaksNoMoreThanOneLookAndTicksInARowBreakWhatOneRunDoes() {
+        // Its hull, at most 6.5 blocks from its middle, keeps outside the edge at the closest pass.
+        double rp = 1.5 * EDGE, ra = 5 * EDGE;
+        OrbitMath.Flight start = atFarthest(rp, ra);
+        List<TideReplay.Block> blocks = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            blocks.add(new TideReplay.Block(new Vec3((i % 10) - 4.5, (i / 100) - 1, ((i / 10) % 10) - 4.5), 1));
+        }
+        OrbitPath.Path path = OrbitPath.walk(HOLE, start, 3 * period(rp, ra), OrbitPath.Limits.NONE, 8);
+        List<Integer> whole = new ArrayList<>();
+        new TideReplay.Cursor(HOLE, t -> OrbitMath.advance(GM, CENTRE, start.at(), start.velocity(), t).at(), path.bandWindows(), blocks, 1000)
+                .run(1_000_000, i -> whole.add(i));
+        TideReplay.Cursor cursor = new TideReplay.Cursor(HOLE, t -> OrbitMath.advance(GM, CENTRE, start.at(), start.velocity(), t).at(),
+                path.bandWindows(), blocks, 1000);
+        List<Integer> ticked = new ArrayList<>();
+        int ticks = 0;
+        int most = 0;
+        while (!cursor.done() && ticks < 100_000) {
+            int broken = cursor.tick(CatchUpTides.LOOKS, (index, distance) -> {
+                assertTrue(distance < HOLE.innerBand() && distance > EDGE, "block " + index + " was torn " + distance + " from the middle");
+                return ticked.add(index);
+            });
+            most = Math.max(most, broken);
+            ticks++;
+        }
+        assertTrue(whole.size() > 64, "the band breaks only " + whole.size() + " blocks, too few to read the cap by");
+        assertTrue(most <= 64, "a tick broke " + most + " blocks, more than a look may");
+        assertEquals(whole, ticked, "the same blocks in the same order, a tick at a time");
+    }
 }

@@ -102,6 +102,20 @@ class OrbitPathWalkTest {
     }
 
     @Test
+    void aPathsFlightGoesAtItsConicsSpeedThenAtTheSpeedItLeftWith() {
+        Vec3 velocity = new Vec3(0, 0, 1.3 * Math.sqrt(2 * GM / 100));
+        OrbitMath.Flight start = new OrbitMath.Flight(CENTRE.add(100, 0, 0), velocity);
+        OrbitPath.Path path = OrbitPath.walk(HOLE, start, 60, OrbitPath.Limits.NONE, 0);
+        double out = OrbitPath.of(GM, CENTRE, start.at(), velocity).firstAt(HOLE.reach(), true);
+        OrbitMath.Flight before = OrbitPath.flight(HOLE, start, path, out / 2);
+        OrbitMath.Flight conic = OrbitMath.advance(GM, CENTRE, start.at(), velocity, out / 2);
+        assertTrue(before.velocity().distanceTo(conic.velocity()) < 1e-6 && before.at().distanceTo(conic.at()) < 1e-6, "its conic's before it leaves");
+        OrbitMath.Flight after = OrbitPath.flight(HOLE, start, path, (out + 60) / 2);
+        assertTrue(after.velocity().distanceTo(path.exit().velocity()) < 1e-9, "the speed it left with on its tail");
+        assertTrue(after.at().distanceTo(OrbitPath.at(HOLE, start, path, (out + 60) / 2)) < 1e-9, "where at() says it is");
+    }
+
+    @Test
     void aPathIsOnItsConicTillItLeavesTheReachThenOnItsStraightTail() {
         Vec3 velocity = new Vec3(0, 0, 1.3 * Math.sqrt(2 * GM / 100));
         OrbitMath.Flight start = new OrbitMath.Flight(CENTRE.add(100, 0, 0), velocity);

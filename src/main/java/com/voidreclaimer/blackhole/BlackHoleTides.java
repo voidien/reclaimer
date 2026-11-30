@@ -169,7 +169,7 @@ public final class BlackHoleTides {
     }
 
     /** Whether the band can break the block at {@code pos}: what a crash could, with no limit on how hard. */
-    private static boolean breakable(ServerLevel level, BlockPos pos) {
+    static boolean breakable(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return !state.isAir() && state.getDestroySpeed(level, pos) >= 0f && !state.is(ModBlocks.CRASH_PROOF);
     }
