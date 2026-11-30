@@ -915,8 +915,31 @@ public final class TestEventListeners {
         COLLISIONS.put(event.getPlayer().getUUID(), event.lost().length());
     }
 
+    /**
+     * A test player with this tag has what {@link #MID_MOVE} holds for them done, once, when a link or a hop asks its listeners
+     * ({@code ShellLinkEvent.Pre}) or a move to another level asks the travel event: an addon's listener acting in the middle of a move,
+     * breaking a Tether Anchor (which frees the clips the link's saved copies hold), waking the player or linking them elsewhere.
+     */
+    public static final String MID_MOVE_TAG = "vr_test_mid_move";
+    public static final Map<UUID, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> MID_MOVE = new ConcurrentHashMap<>();
+
+    static void midMove(net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player && player.getTags().contains(MID_MOVE_TAG)) {
+            java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action = MID_MOVE.remove(player.getUUID());
+            if (action != null) {
+                action.accept(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        midMove(event.getEntity());
+    }
+
     @SubscribeEvent
     static void onLinkPre(com.voidreclaimer.api.event.ShellLinkEvent.Pre event) {
+        midMove(event.getPlayer());
         linkDrone(event, "pre " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_BEFORE_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
@@ -1281,6 +1304,30 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onRockLetGo(com.voidreclaimer.api.event.RockKeptEvent.LetGo event) {
         ROCK_KEEPS.add(event);
+    }
+
+    /** A Matter Extractor at a place in this set earns nothing ({@code MatterExtractedEvent} cancelled), as an addon's quota would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** One at a place in this set earns three diamonds and no dust instead of what it rolled, as an addon's own yield would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_SWAPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** What each pass at a place in this map's keys was offered, before the sets above changed it: kind, hole, share, items, dust. */
+    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> EXTRACTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onMatterExtracted(com.voidreclaimer.api.event.MatterExtractedEvent event) {
+        java.util.List<String> seen = EXTRACTED.get(event.getPos());
+        if (seen != null) {
+            seen.add(event.getKind() + " " + event.getHole() + " " + event.getShare() + " " + event.getItems().size() + " "
+                    + new java.util.TreeMap<>(event.getDust()));
+        }
+        if (EXTRACT_REFUSED.contains(event.getPos())) {
+            event.setCanceled(true);
+        }
+        if (EXTRACT_SWAPPED.contains(event.getPos())) {
+            event.getItems().clear();
+            event.getItems().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+            event.setDust(null);
+        }
     }
 
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {

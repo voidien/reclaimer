@@ -218,6 +218,14 @@ public final class BlackHoleGameTests {
             orbiting.setName("vr_test_orbit_circle");
             double circle = com.voidreclaimer.space.OrbitMath.circularSpeed(hole.strength(), centre(orbiting).distanceTo(hole.centre()));
             RigidBodyHandle.of(orbiting).addLinearAndAngularVelocity(new Vector3d(circle, 0.0, 0.0), new Vector3d());
+            Runnable tidy = () -> {
+                SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                for (ServerSubLevel ship : new ServerSubLevel[] {falling, orbiting}) {
+                    if (!ship.isRemoved()) {
+                        ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+            };
             helper.runAfterDelay(5, () -> {
                 try {
                     java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.lines(space, hole.centre().add(out, 0, 0));
@@ -230,14 +238,27 @@ public final class BlackHoleGameTests {
                             "the deck at rest:\n" + all);
                     helper.assertTrue(round != null && round.contains("; in orbit, margin ") && round.contains("working band") && !round.contains("leaves the reach"),
                             "the deck at a circle's speed:\n" + all);
+                    helper.assertTrue(round.endsWith(", its row evictable") && lines.stream().anyMatch(line -> line.startsWith("Remembered speeds in this level: ")),
+                            "the deck's remembered row, or the line counting the rows:\n" + all);
+                } catch (RuntimeException | AssertionError e) {
+                    tidy.run();
+                    throw e;
+                }
+            });
+            // Two looks of the server's watch on (once a second, the first skipped as an arrival; n1129h-debug-orbit-watch): the falling deck,
+            // which stays in its loaded chunks where the circling one has flown out of them by now, is watched round this black hole, its
+            // last look judged, with no look toward coming into orbit of the five that needs (the run's counting: OrbitWatchTest).
+            helper.runAfterDelay(45, () -> {
+                try {
+                    java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.lines(space, hole.centre().add(out, 0, 0));
+                    String all = String.join("\n", lines);
+                    String at = lines.stream().filter(line -> line.startsWith("vr_test_orbit_still:")).findFirst().orElse(null);
+                    String run = "counted in neither, 0 of " + Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get() + " looks in a row toward coming into orbit, watched round "
+                            + hole.kindId() + " at ";
+                    helper.assertTrue(at != null && at.contains(run) && !at.contains("judged nothing"), "the falling deck's watch, two looks on:\n" + all);
                     helper.succeed();
                 } finally {
-                    SubLevelContainer ships = SubLevelContainer.getContainer(space);
-                    for (ServerSubLevel ship : new ServerSubLevel[] {falling, orbiting}) {
-                        if (!ship.isRemoved()) {
-                            ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-                        }
-                    }
+                    tidy.run();
                 }
             });
         }));
