@@ -12,6 +12,7 @@ What comes next is the owner's to place. Black holes Phase 4, the look, is built
 - **Two-lane verify with memory caps, a later idea (the owner, 2026-11-28):** the main suite in two lanes beside Aeronautics made a verify's GameTest part about 55 s faster on the Omen (a mean of 253 s against 311 s, over six and seven runs) and left 2.6 GB of memory free, so it was not adopted (`docs/testing.md`, "CI"). With each server's memory capped it might fit. Keep this line only until `python3 tools/run_log.py read --tool verify` shows that the gate's time matters; then measure, or drop it.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
+- **Black holes Phase 5, the orbit catch-up's wake** (switch `ships.catchUpOrbits` off) waits on its local branch `bh5-catchup-wake` in `reclaimer-w12`, not merged: reviewed twice, its GameTests green, its fault checks in its note (`docs/progress/bh5-catchup-wake.md`, with what the reviews left: other black holes' reaches, the build limit, a player's kick needing a client payload, stale docs, and the owner's rows `n1129l-wake-touching`, `-fly-through`, `-event`). Then the edge, tides and crash PRs (the redesign's plan); the LAN guests' ledger is built (the stretch of 2026-11-29b).
 - **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs.
 
 **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM): what is left of it is helper drones on ships and across dimensions, the T14's by the owner's audit answer.
@@ -20,7 +21,7 @@ What comes next is the owner's to place. Black holes Phase 4, the look, is built
 
 **Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
-**Full CI** last ran green on aff893d84 (2026-11-29, on the Omen, 1351 s: batch order seed 835533891; the run owed after the LAN guests' ledger's saved data (7b78fb29f), with the catch-up's hooks). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on f52abc0c3 (2026-11-29, on the Omen, 1304 s: batch order seed 986829724). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
