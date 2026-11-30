@@ -489,6 +489,155 @@ public class KeptItemsGameTests {
         }, List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
+    /**
+     * A Matter Extractor keeps what it can't read (known issue extractor-output-unread): an output stack and a waiting one with a gone mod's
+     * part are kept as saved and written back; broken, the stacks it can read drop and its one item carries the two it can't.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenMatterExtractorDropsWhatItCanReadAndItsItemCarriesTheRest(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(462_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            BlockState state = ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState();
+            level.setBlock(pos, state, 3);
+            BlockEntity be = level.getBlockEntity(pos);
+            be.loadCustomOnly(extractorSaved(registries), registries);
+            CompoundTag saved = be.saveCustomOnly(registries);
+            helper.assertTrue(extractorIds(saved).equals(List.of("minecraft:diamond", "gone_mod:part", "minecraft:gold_ingot", "minecraft:iron_ingot")),
+                    "loaded and saved again, the extractor holds " + saved);
+            helper.assertTrue(saved.getCompound("output").getList("Items", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+                            .anyMatch(entry -> entry.getString("id").equals("gone_mod:part") && entry.getInt("Slot") == 1),
+                    "saved again, the part the extractor can't read is not in its own slot 1: " + saved);
+            level.destroyBlock(pos, true);
+            List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+            helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.GOLD_INGOT) == 1 && count(dropped, Items.IRON_INGOT) == 0,
+                    "the broken extractor dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            own(helper, level, pos, state, List.of("gone_mod:part", "minecraft:iron_ingot"), KeptItemsGameTests::extractorIds, "broken by the world");
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** The same extractor's item carries what it can't read, and set down, the extractor keeps it again, its output's and what waited. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMatterExtractorItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(462_000, 80, 3_000), ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState(), KeptItemsGameTests::extractorSaved,
+                List.of("gone_mod:part", "minecraft:iron_ingot"), KeptItemsGameTests::extractorIds, KeptItemsGameTests::extractorIds);
+    }
+
+    /**
+     * An extractor saved with its output full and a stack it can read with no room (its mod back while the output filled, here with a
+     * damaged size of 0): that stack waits, where pipes and the screen see it, rather than being kept unseen.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMatterExtractorSavedFullLetsAStackWithNoRoomWait(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(462_000, 80, 6_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState(), 3);
+            ListTag items = new ListTag();
+            for (int slot = 0; slot < 9; slot++) {
+                CompoundTag stick = slotted(new ItemStack(Items.STICK).save(registries), 0);
+                stick.putInt("Slot", slot);
+                items.add(stick);
+            }
+            CompoundTag diamond = slotted(new ItemStack(Items.DIAMOND).save(registries), 0);
+            diamond.putInt("Slot", 4);
+            items.add(diamond);
+            CompoundTag output = new CompoundTag();
+            output.put("Items", items);
+            output.putInt("Size", 0);
+            CompoundTag full = new CompoundTag();
+            full.put("output", output);
+            com.voidreclaimer.blackhole.MatterExtractorBlockEntity be = (com.voidreclaimer.blackhole.MatterExtractorBlockEntity) level.getBlockEntity(pos);
+            be.loadCustomOnly(full, registries);
+            List<ItemStack> waiting = be.waiting();
+            int sticks = 0;
+            for (int slot = 0; slot < be.inventory().getSlots(); slot++) {
+                sticks += be.inventory().getStackInSlot(slot).is(Items.STICK) ? 1 : 0;
+            }
+            helper.assertTrue(sticks == 9 && waiting.size() == 1 && waiting.get(0).is(Items.DIAMOND),
+                    "loaded full, the extractor has " + sticks + " sticks in its output and " + waiting + " waiting, not the diamond");
+            helper.assertTrue(!com.voidreclaimer.registry.KeepsUnread.keepsAny(be), "loaded full, the extractor keeps a stack it can read as saved");
+            level.destroyBlock(pos, true);
+            List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+            helper.assertTrue(count(dropped, Items.STICK) == 9 && count(dropped, Items.DIAMOND) == 1,
+                    "the broken extractor dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An extractor whose item carried a stack its mod has since come back for (set down from it, not yet saved and loaded): broken by the
+     * world, that stack drops, as the item carries only what can't be read.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenMatterExtractorDropsAKeptStackItCanNowRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(462_000, 80, 9_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            BlockState state = ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState();
+            level.setBlock(pos, state, 3);
+            CompoundTag diamond = slotted(new ItemStack(Items.DIAMOND).save(registries), 0);
+            diamond.putInt("Slot", 0);
+            ListTag kept = new ListTag();
+            kept.add(diamond);
+            CompoundTag carried = new CompoundTag();
+            carried.put("output", kept);
+            ItemStack item = new ItemStack(state.getBlock());
+            item.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+            level.getBlockEntity(pos).applyComponentsFromItemStack(item);
+            level.destroyBlock(pos, true);
+            List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+            helper.assertTrue(count(dropped, Items.DIAMOND) == 1, "the broken extractor dropped "
+                    + dropped.stream().map(entity -> entity.getItem().toString()).toList() + ", not the diamond it kept and can read");
+            List<ItemStack> own = dropped.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack -> stack.is(state.getBlock().asItem())).toList();
+            helper.assertTrue(own.size() == 1 && SavedStacks.carriedUnread(own.get(0)) == 0, "the broken extractor's own item carries what it can read: " + own);
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** An extractor's save: a diamond and a gone mod's part in its output, a gold ingot and an iron one with a gone mod's component waiting. */
+    private static CompoundTag extractorSaved(HolderLookup.Provider registries) {
+        ListTag items = new ListTag();
+        CompoundTag diamond = slotted(new ItemStack(Items.DIAMOND).save(registries), 0);
+        diamond.putInt("Slot", 0);
+        items.add(diamond);
+        CompoundTag part = gone("gone_mod:part");
+        part.putInt("Slot", 1);
+        items.add(part);
+        CompoundTag output = new CompoundTag();
+        output.put("Items", items);
+        output.putInt("Size", 9);
+        ListTag waiting = new ListTag();
+        waiting.add(new ItemStack(Items.GOLD_INGOT).save(registries));
+        waiting.add(goneComponent("minecraft:iron_ingot"));
+        CompoundTag tag = new CompoundTag();
+        tag.put("output", output);
+        tag.put("waiting", waiting);
+        return tag;
+    }
+
+    /** The ids of a Matter Extractor's output, then of what waits, as saved or as its item carries them. */
+    private static List<String> extractorIds(CompoundTag tag) {
+        CompoundTag output = tag.getCompound("output");
+        List<String> ids = new ArrayList<>(ids(output.contains("Items") ? output.getList("Items", Tag.TAG_COMPOUND) : tag.getList("output", Tag.TAG_COMPOUND),
+                entry -> entry));
+        ids.addAll(ids(tag.getList("waiting", Tag.TAG_COMPOUND), entry -> entry));
+        return ids;
+    }
+
     /** L134, part 2: a Link Relay's item carries the ion shield it kept and could not read, and set down, the relay keeps it again. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRelayItemCarriesAShieldItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
