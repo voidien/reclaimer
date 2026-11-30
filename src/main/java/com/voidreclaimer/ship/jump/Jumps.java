@@ -499,7 +499,23 @@ public final class Jumps {
      * go (the orbit catch-up's: a player only riding the vessel).
      */
     public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Vec3 kick, Predicate<Entity> takes, Runnable move) {
-        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship) && takes.test(entity));
+        return carry(looseIn(level, ship, box, takes), by, kick, move);
+    }
+
+    /**
+     * The loose things in {@code box} that a move of {@code ship} takes ({@link #loose}) and {@code takes} lets go: what
+     * {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Vec3, Predicate, Runnable)} carries, for a caller that adds to it.
+     */
+    public static List<Entity> looseIn(ServerLevel level, ServerSubLevel ship, AABB box, Predicate<Entity> takes) {
+        return level.getEntities((Entity) null, box, entity -> loose(entity, ship) && takes.test(entity));
+    }
+
+    /**
+     * Runs {@code move} and moves each of {@code riders} by {@code by} from where it was before it, keeping its speed and the way it faces,
+     * each but a player also gaining {@code kick} (blocks a second; see {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Vec3,
+     * Runnable)}). How many went.
+     */
+    public static int carry(List<? extends Entity> riders, Vec3 by, Vec3 kick, Runnable move) {
         List<Vec3> before = riders.stream().map(Entity::position).toList();
         move.run();
         Vec3 perTick = kick.scale(1 / 20.0);
@@ -514,23 +530,31 @@ public final class Jumps {
         return riders.size();
     }
 
-    /**
-     * Whether {@code entity} is a loose thing a jump of {@code ship} moves itself: alive, no spectator, riding nothing (what it rides takes
-     * it along), not of a kind the jump leaves ({@code #void_reclaimer:jump_ignores}: what is fixed to world blocks, and the Helm's seat,
-     * which goes with its Helm, its pilot in it), held to no vessel (one held to this one Sable carries with it, and one held to another
-     * stays with that one), and standing on no other vessel.
-     */
     /** Whether {@code entity} rides {@code ship}: Sable tracks it to that vessel, or what it rides is on it. */
     public static boolean aboard(Entity entity, ServerSubLevel ship) {
         return Sable.HELPER.getTrackingOrVehicleSubLevel(entity) == ship;
     }
 
+    /**
+     * Whether {@code entity} is a loose thing a jump of {@code ship} moves itself: {@link #movable} and standing on no other vessel.
+     */
     private static boolean loose(Entity entity, ServerSubLevel ship) {
-        if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.getType().is(ModTags.JUMP_IGNORES) || Holds.of(entity) != null) {
+        if (!movable(entity)) {
             return false;
         }
         SubLevel on = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
         return on == null || on == ship;
+    }
+
+    /**
+     * Whether a deliberate move may put {@code entity} somewhere else: alive, no spectator, riding nothing (what it rides takes it along,
+     * and moving a rider alone would break the ride), not of a kind a jump leaves ({@code #void_reclaimer:jump_ignores}: what is fixed to
+     * world blocks, and the Helm's seat, which goes with its Helm, its pilot in it), and held to no frame (one held to the vessel moved
+     * Sable carries with it, and one held to another frame stays with that one, its hold putting it back).
+     */
+    public static boolean movable(Entity entity) {
+        return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && !entity.getType().is(ModTags.JUMP_IGNORES)
+                && Holds.of(entity) == null;
     }
 
     /**
