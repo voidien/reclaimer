@@ -363,6 +363,8 @@ public final class BlackHoleCatchUpGameTests {
                     sent[0] = TestPlayers.recordPackets(guest[0], ClientboundPlayerPositionPacket.class, ClientboundCustomPayloadPacket.class);
                     woke[0] = middle(flight.deck);
                     offset[0] = guest[0].position().subtract(woke[0]);
+                    // Read here too: a catch-up done within this tick leaves the tick hook above no tick to read the speed before it.
+                    before[0] = speed(flight.deck);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
