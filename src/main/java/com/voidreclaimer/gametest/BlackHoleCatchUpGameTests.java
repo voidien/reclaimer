@@ -9,6 +9,7 @@ import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -184,6 +185,46 @@ public final class BlackHoleCatchUpGameTests {
         stays(helper, withCircle(helper, new Vec3(-1, 0, 1).normalize(), 8, true), false, Optional.of(ShipCatchUpRules.Reason.TOUCHING));
     }
 
+    /**
+     * An addon that cancels the catch-up ({@code ShipCaughtUpEvent}, the owner's n1129l-wake-event) has the last word: the deck, which every
+     * rule let go and whose landing loaded, stays where it woke, for CANCELLED, and the addon heard it once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void anAddonCancelsACatchUpAndTheDeckStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(1, 0, -1).normalize(), 8);
+        ServerLevel space = flight.space;
+        Vec3[] last = new Vec3[1];
+        boolean[] jumped = new boolean[1];
+        double step = OrbitMath.circularSpeed(flight.hole.strength(), 8 * flight.hole.edge()) / 20.0;
+        helper.onEachTick(() -> {
+            if (flight.deck == null || flight.deck.ship().isRemoved()) {
+                return;
+            }
+            if (!TestEventListeners.REFUSE_CATCH_UP.equals(flight.deck.ship().getName())) {
+                flight.deck.ship().setName(TestEventListeners.REFUSE_CATCH_UP);
+            }
+            Vec3 now = middle(flight.deck);
+            jumped[0] |= last[0] != null && now.distanceTo(last[0]) > 10 * step + 2;
+            last[0] = now;
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> ShipCatchUp.wokeAfter(space, flight.deck.ship(), AWAY, false))
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never judged"))
+                .thenExecute(() -> {
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    List<String> heard = TestEventListeners.CAUGHT_UP.getOrDefault(flight.deck.ship().getUniqueId(), List.of());
+                    helper.assertTrue(!jumped[0] && outcome.moved().isEmpty(), "the cancelled deck was moved on: " + outcome);
+                    helper.assertTrue(outcome.stayed().equals(Optional.of(ShipCatchUpRules.Reason.CANCELLED)) && outcome.why().contains("ShipCaughtUpEvent"),
+                            "the deck stayed for " + outcome + ", not the addon's cancel");
+                    helper.assertTrue(heard.size() == 1, "the addon heard the catch-up " + heard.size() + " times: " + heard);
+                    flight.end();
+                })
+                .thenSucceed();
+    }
+
     /** With {@code ships.catchUpOrbits} off (the default) a deck woken behind is left where it was, as before the catch-up. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = OFF)
     public static void withTheCatchUpOffADeckWakesWhereItWas(GameTestHelper helper) {
@@ -244,6 +285,9 @@ public final class BlackHoleCatchUpGameTests {
                                 String.format(Locale.ROOT, "%.4f", want), String.format(Locale.ROOT, "%.3f", v.length()),
                                 String.format(Locale.ROOT, "%.3f", circle));
                         helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        List<String> heard = TestEventListeners.CAUGHT_UP.getOrDefault(flight.deck.ship().getUniqueId(), List.of());
+                        helper.assertTrue(heard.size() == 1 && heard.get(0).startsWith(String.format(Locale.ROOT, "%.1f s, ", seconds)),
+                                "an addon heard the catch-up as " + heard + ", not once for " + seconds + " s");
                         long owed = Math.round(seconds * 20);
                         helper.assertTrue(back[0] == owed, "while it waited for its landing its rows were stamped " + back[0]
                                 + " ticks back, not the " + owed + " it catches up");

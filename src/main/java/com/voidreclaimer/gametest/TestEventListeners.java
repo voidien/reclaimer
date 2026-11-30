@@ -425,6 +425,21 @@ public final class TestEventListeners {
                 .add("paid " + event.getCost() + " riders " + event.getRiders());
     }
 
+    /** A vessel by this name is not caught up along its orbit: an addon cancels it, the extension test of {@code ShipCaughtUpEvent}. */
+    public static final String REFUSE_CATCH_UP = "vr_test_refuse_catch_up";
+    /** Each vessel's catch-ups heard, oldest first, by its Sable id: the seconds and the blocks moved, from {@code ShipCaughtUpEvent}. */
+    static final Map<UUID, List<String>> CAUGHT_UP = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onCaughtUp(com.voidreclaimer.api.event.ShipCaughtUpEvent event) {
+        CAUGHT_UP.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(String.format(java.util.Locale.ROOT,
+                "%.1f s, %.0f blocks", event.getSeconds(), event.getFrom().distanceTo(event.getTo())));
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && ship.getName() != null && ship.getName().startsWith(REFUSE_CATCH_UP)) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
     public static final String REFUSE_HINTS = "vr_test_refuse_hints";
 

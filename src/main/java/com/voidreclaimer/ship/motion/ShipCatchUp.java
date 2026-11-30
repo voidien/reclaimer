@@ -2,6 +2,7 @@ package com.voidreclaimer.ship.motion;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.ShipCaughtUpEvent;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
@@ -41,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Quaterniond;
@@ -231,6 +233,10 @@ public final class ShipCatchUp {
         if (!JumpClear.clear(level, ship, landing)) {
             // A landing against something is the crash PR's: until then it wakes where it was.
             return stayed(level, ship, null, "its landing is not clear, and a blocked landing is not carried out yet", now);
+        }
+        // The last word is an addon's or a CC script's: cancelled, it stays where it woke (the owner, n1129l-wake-event).
+        if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, to, go.endsAt())).isCanceled()) {
+            return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
         }
         move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), go.end());
         LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
