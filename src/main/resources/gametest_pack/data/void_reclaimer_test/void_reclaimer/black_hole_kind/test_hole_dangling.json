@@ -1,0 +1,8 @@
+{
+  "radius": 4.0,
+  "weight": 0,
+  "extractor": {
+    "rolls_per_minute": 1,
+    "dust_per_minute": {"void_reclaimer_test:no_such_dust": 10}
+  }
+}
