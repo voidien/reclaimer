@@ -294,6 +294,10 @@ def baseline(target, warm=False, run_it=run_plain):
             failures = failures or found
         if not compiled:
             return say(f"The code does not compile before any fault ({name}): no fault was run.", 3)
+        unpicked = [line.strip() for line in output.splitlines() if "matched no test of the" in line]
+        if unpicked:
+            # n1130l-filter-term-matches-nothing: a term naming the other suite's test, or misspelled, ran nothing beside the others.
+            return say(f"The baseline run of {name}: {unpicked[0]}, so no fault was run.", 3)
         if passed and not failures:
             print(f"Baseline green: {name}", flush=True)
             return 0
