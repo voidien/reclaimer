@@ -439,7 +439,8 @@ public final class BlackHoleCatchUpGameTests {
                         for (Vec3 near : List.of(chestAt[0], deckNow, Vec3.atCenterOf(chest[0]))) {
                             List<ItemEntity> loose = space.getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32),
                                     item -> item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.CHEST));
-                            helper.assertTrue(loose.isEmpty(), loose.size() + " stacks the tear let loose near " + near + ": " + loose.get(0).getItem());
+                            helper.assertTrue(loose.isEmpty(), loose.size() + " stacks the tear let loose near " + near + ": "
+                                    + loose.stream().map(item -> item.getItem().toString()).toList());
                         }
                     } finally {
                         flight.end();
