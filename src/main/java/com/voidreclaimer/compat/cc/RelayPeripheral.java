@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.RelayBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import net.minecraft.server.level.ServerLevel;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.PeripheralType;
@@ -67,12 +68,19 @@ public final class RelayPeripheral implements GenericPeripheral {
      * a storm thins the chain and a weak one is lost unless every relay on it has an Ion Shield Upgrade. Each message costs this relay a
      * few Forge Energy from its own buffer, heard or not ({@code relayModemMessageFe}); a relay that cannot pay and still run its next
      * tick sends nothing. Like CC's own modem, it answers nothing, whether anyone heard or not.
+     * <p>
+     * It does not wait for the server thread, as CC's own modem does not (cc-rednet-relay-stuck): a main-thread call yields its
+     * program with the filter {@code task_complete}, and CC's {@code parallel} (the shell beside {@code rednet.run}) drops every other
+     * event for it meanwhile, so a {@code rednet_message} that came in during the send was lost. The channels are checked here, on the
+     * computer's thread; the send itself runs on the server thread, at once when called there and before the next tick otherwise.
      */
-    @LuaFunction(mainThread = true)
+    @LuaFunction
     public final void transmit(RelayBlockEntity relay, IComputerAccess computer, int channel, int replyChannel, Object payload) throws LuaException {
         checkChannel(channel);
         checkChannel(replyChannel);
-        RelayModems.transmit(relay, computer, channel, replyChannel, payload);
+        if (relay.getLevel() instanceof ServerLevel level) {
+            level.getServer().execute(() -> RelayModems.transmit(relay, computer, channel, replyChannel, payload));
+        }
     }
 
     /** True: a relay's modem is a radio, and reaches as far as the chain of relays does. */
