@@ -1686,6 +1686,9 @@ public final class HeldPlayerGameTests {
                     mobs[i] = (net.minecraft.world.entity.Mob) kinds[i].create(space);
                     mobs[i].goalSelector.removeAllGoals(goal -> true);
                     mobs[i].targetSelector.removeAllGoals(goal -> true);
+                    // A spider is a monster: vanilla's checkDespawn discards one at once while any player is in the dimension over 128
+                    // blocks off, as a test player an earlier batch left in space can be (the full CI of a36bc86cf, shuffled seed 586555849).
+                    mobs[i].setPersistenceRequired();
                     HeldDecks.heldAt(space, deck, mobs[i], deck.local(-0.8, 0.0, along[i]));
                 }
                 double[][] above = new double[kinds.length][30];
@@ -1702,6 +1705,7 @@ public final class HeldPlayerGameTests {
                                 (above[0][20] - above[0][10]) / 10.0, above[0][29], (above[1][20] - above[1][10]) / 10.0, above[1][29],
                                 (above[2][20] - above[2][10]) / 10.0, above[2][29]);
                         VoidReclaimer.LOGGER.info("HOLD wall climb: {}", facts);
+                        boolean despawned = mobs[0].isRemoved();
                         for (net.minecraft.world.entity.Mob mob : mobs) {
                             if (Holds.of(mob) != null) {
                                 Holds.release(mob);
@@ -1709,6 +1713,7 @@ public final class HeldPlayerGameTests {
                             mob.discard();
                         }
                         deck.remove(space);
+                        helper.assertTrue(!despawned, "the spider was gone before the climb ended (despawned?): " + facts);
                         // Vanilla's climb, 0.2 up after each move less the pull, as on a ladder: about 0.12 a tick.
                         helper.assertTrue(above[0][29] > 1.5, "the spider did not climb the wall: " + facts);
                         helper.assertTrue(above[1][29] > 1.5, "the sheep the GameTest pack adds to #void_reclaimer:held_wall_climbers did not climb the wall: " + facts);
