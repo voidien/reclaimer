@@ -2313,6 +2313,8 @@ public final class CCRealComputerGameTests {
 
     private static final int SHORT_FOUND_COMPUTER = 5_226_096;
     private static final int SHORT_MENDED_COMPUTER = 5_226_097;
+    private static final int SHARE_FOUND_COMPUTER = 5_226_098;
+    private static final int SHARE_MENDED_COMPUTER = 5_226_099;
 
     /** A real chest at {@code at} holding logs, iron and diamonds in its first three slots and seeds in its last one, nothing else (the unit test's four stacks). */
     private static void shortChest(ServerLevel level, BlockPos at) {
@@ -2366,6 +2368,57 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(said.equals(List.of("Short of 50:", "  3 minecraft:diamond, 47 short", "  8 minecraft:wheat_seeds, 42 short",
                         "  12 minecraft:iron_ingot, 38 short", "3 kinds short of 50.")),
                         "the mended file did not list the three kinds there are fewer than fifty of, the fewest first: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /**
+     * The found script {@code share}, broken on purpose (ship log 5, "The Lots"), run by two real computers, each beside a real chest holding the
+     * same four stacks as {@code short}'s and each told {@code share 5}. The file as found adds what is over to a total on a line that says
+     * {@code local} again, inside the loop, so the total its last line reads is never added to: it lists every kind right and ends "Nothing left
+     * over." under lines that say twelve are. The same file with that one word taken out ends "12 items left over." That is the break and the mend
+     * the unit test runs on CC's VM, here on CC's real one with a real peripheral and real arguments.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_share")
+    public static void aRealComputerRunsShareAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneAddsUpWhatIsOver(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(449_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            shortChest(level, foundAt.east());
+            shortChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + SHARE_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/5/share.lua");
+                String broken = "  local over = over + left\n";
+                String text = read(before, "share.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "share.lua", text.replace(broken, "  over = over + left\n"));
+                found = startComputerWith(helper, level, foundAt, SHARE_FOUND_COMPUTER, startup("share 5"), "void_reclaimer/ship/5/share.lua");
+                mended = startComputerWith(helper, level, mendedAt, SHARE_MENDED_COMPUTER, startup("share 5"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            List<String> lines = List.of("Split 5 ways:", "  minecraft:diamond: 0 each, 3 over", "  minecraft:iron_ingot: 2 each, 2 over",
+                    "  minecraft:oak_log: 12 each, 4 over", "  minecraft:wheat_seeds: 1 each, 3 over");
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                List<String> foundWants = new java.util.ArrayList<>(lines);
+                foundWants.add("Nothing left over.");
+                List<String> mendedWants = new java.util.ArrayList<>(lines);
+                mendedWants.add("12 items left over.");
+                helper.assertTrue(asFound.equals(foundWants),
+                        "the file as found did not list every kind right and then say nothing is left over: " + asFound);
+                helper.assertTrue(said.equals(mendedWants), "the mended file did not add up the twelve items that are over: " + said);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
