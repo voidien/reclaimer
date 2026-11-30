@@ -1,0 +1,3 @@
+area: Black holes
+
+A short orbit catch-up (a move under 16 blocks, `GForceTrack.JUMP`, which `ShipCatchUpRules` does not rule out) reads on a carried player's client as one tick's acceleration: `ClientGForce` measures a client-flown player from their positions, and only the server's track is reset for a carry (`GForceMeter.carried`), so 5 blocks reads about 200 g and the client reports it, and `GForceBodyHarm` hurts the player. A longer move is past the reset and reads nothing. Found by the reviewer of bh5-catchup-kick (2026-11-30) from the code; not seen in a client. (bh5-catchup-kick, 2026-11-30)
