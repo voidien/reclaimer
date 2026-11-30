@@ -208,4 +208,53 @@ public final class MatterExtractorOutputGameTests {
             }
         });
     }
+
+    private static final BlockPos RESTART_SPOT = new BlockPos(465_400, 80, 2_000);
+
+    /** What the restart pair's extractor holds, read the same way before the stop and after the start. */
+    private static String held(MatterExtractorBlockEntity extractor) {
+        return "formed " + extractor.formed() + ", cobblestone " + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor)
+                + ", plasma " + extractor.dust().get(PLASMA) + ", metallic " + extractor.dust().get(DustKinds.METALLIC) + ", carried "
+                + extractor.carriedRolls() + ", energy " + extractor.energy().getEnergyStored();
+    }
+
+    private static boolean holdsWhatWasSaved(MatterExtractorBlockEntity extractor) {
+        return extractor.formed() && count(extractor.inventory(), Items.COBBLESTONE) == 576 && waiting(extractor) == 704
+                && Math.abs(extractor.dust().get(PLASMA) - 0.5f) < 1e-4f && Math.abs(extractor.dust().get(DustKinds.METALLIC) - 1_000f) < 1e-2f
+                && Math.abs(extractor.carriedRolls() - 1.0 / 30.0) < 1e-9 && extractor.energy().getEnergyStored() == 1_234;
+    }
+
+    /**
+     * What an extractor holds outlives a real stop and start, not only a save and load in memory: a {@code test_hole} pass leaves half a
+     * plasma, a quarter of a metallic and a thirtieth of a roll; a {@code test_hole_rich} pass then rolls twenty stacks of cobblestone (nine
+     * in its output, eleven waiting) and fills its store's metallic to a tank's most, 1,000, with the thirtieth still carried; 1,234 FE
+     * more is put in. The chunk is saved by the server's own stop.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMatterExtractorsOutputOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, RESTART_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, RESTART_SPOT);
+            passHeld(level, extractor, TEST, 41L);
+            passHeld(level, extractor, RICH, 42L);
+            extractor.energy().receiveEnergy(1_234, false);
+            helper.assertTrue(holdsWhatWasSaved(extractor), "before the stop it held " + held(extractor));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMatterExtractorsOutputOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        level.getChunk(RESTART_SPOT);
+        if (!(level.getBlockEntity(RESTART_SPOT) instanceof MatterExtractorBlockEntity extractor)) {
+            helper.fail("no Matter Extractor came back at " + RESTART_SPOT + ": " + level.getBlockState(RESTART_SPOT));
+            return;
+        }
+        boolean kept = holdsWhatWasSaved(extractor);
+        String facts = held(extractor);
+        MatterExtractorPassGameTests.clear(level, List.of(RESTART_SPOT));
+        helper.assertTrue(kept, "after the restart it held " + facts);
+        helper.succeed();
+    }
 }

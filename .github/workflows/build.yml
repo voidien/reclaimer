@@ -139,6 +139,7 @@ jobs:
           - aGuestOnlineAtTheStopIsWrittenDown
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart
+          - aMatterExtractorsOutputOutlivesARestart
           - aKeptItemThatCantBeReadOutlivesARestart
           - aBrokenAnchorsFreedClipsOutliveARestart
           - anEffectItCantReadOutlivesACrash
