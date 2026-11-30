@@ -572,8 +572,29 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         } else {
             lines.add("No station: no stops, no shift");
         }
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            lines.add(awayLine(server));
+        }
         lines.add(String.format(java.util.Locale.ROOT, "Chest: %d of %d slots filled", chestFilled(), chestSlots()));
         return lines;
+    }
+
+    /**
+     * Where it last wrote its away owner's line ({@code told_at}, which goes along when Sable moves it) and whether the owner's ledger
+     * holds a line there and here (L99; idea n1130c-debug-anchor-told-at). Reads the ledger only if the world has one.
+     */
+    private String awayLine(net.minecraft.server.level.ServerLevel server) {
+        String at = toldAt == null ? "nowhere" : toldAt.dimension().location() + " " + toldAt.pos().toShortString();
+        if (owner == null) {
+            return "Away owner's line: told at " + at + "; no owner";
+        }
+        java.util.List<AnchorMissed.Line> ledger = server.getServer().overworld().hasData(com.voidreclaimer.registry.ModAttachments.ANCHOR_MISSED)
+                ? AnchorMissed.of(server.getServer(), owner) : java.util.List.of();
+        GlobalPos here = here(server);
+        boolean there = toldAt != null && ledger.stream().anyMatch(line -> line.at().equals(toldAt));
+        boolean atHere = ledger.stream().anyMatch(line -> line.at().equals(here));
+        return String.format(java.util.Locale.ROOT, "Away owner's line: told at %s; the owner's ledger holds %d%s, %s here", at, ledger.size(),
+                toldAt == null ? "" : there ? ", one there" : ", none there", atHere ? "one" : "none");
     }
 
     /**
