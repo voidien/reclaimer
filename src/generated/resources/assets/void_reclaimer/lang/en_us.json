@@ -1685,6 +1685,7 @@
   "message.void_reclaimer.matter_extractor.standing.held": "held by its Station Anchor",
   "message.void_reclaimer.matter_extractor.standing.none": "standing nowhere",
   "message.void_reclaimer.matter_extractor.standing.orbit": "in orbit",
+  "message.void_reclaimer.matter_extractor.why.full": "its output is full: take its items out, or let a Fabricator draw its dust.",
   "message.void_reclaimer.matter_extractor.why.no_black_hole": "no black hole's pull reaches its vessel.",
   "message.void_reclaimer.matter_extractor.why.no_vessel": "it must be aboard a vessel or station.",
   "message.void_reclaimer.matter_extractor.why.not_formed": "its casing is not formed.",
