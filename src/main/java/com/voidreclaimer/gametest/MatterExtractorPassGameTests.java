@@ -9,6 +9,7 @@ import com.voidreclaimer.blackhole.ExtractorReading;
 import com.voidreclaimer.blackhole.MatterExtractorBlock;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
 import com.voidreclaimer.blackhole.MatterExtractors;
+import com.voidreclaimer.compat.cc.MatterExtractorPeripheral;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -172,6 +175,15 @@ public final class MatterExtractorPassGameTests {
                     helper.assertTrue(reading.why() == expected.get(i) && reading.share() == 0.0 && reading.sharing() == 0,
                             "case " + i + " should stop as " + expected.get(i) + " but read " + reading);
                     helper.assertTrue(all.get(i).stored() == before.get(i), "case " + i + " (" + expected.get(i) + ") drew power");
+                    // Its right-click line says the same reason, once it is formed.
+                    if (i > 0 && all.get(i).formed()) {
+                        Component line = MatterExtractorBlock.line(all.get(i));
+                        String key = line.getContents() instanceof TranslatableContents contents ? contents.getKey() : "";
+                        Object reason = line.getContents() instanceof TranslatableContents contents && contents.getArgs().length == 3 ? contents.getArgs()[2] : null;
+                        String reasonKey = reason instanceof Component said && said.getContents() instanceof TranslatableContents contents ? contents.getKey() : "";
+                        helper.assertTrue(key.endsWith(".reads_stopped") && reasonKey.endsWith(".why." + expected.get(i).name().toLowerCase(java.util.Locale.ROOT)),
+                                "case " + i + "'s line is " + key + " for " + reasonKey);
+                    }
                 }
                 MatterExtractorBlockEntity open = all.get(1);
                 MatterExtractors.pass(level, List.of(open), MatterExtractors.REAL);
@@ -213,6 +225,14 @@ public final class MatterExtractorPassGameTests {
                 ExtractorReading alone = all.get(2).reading();
                 helper.assertTrue(alone.working() && Math.abs(alone.share() - 1.0) < CLOSE && alone.sharing() == 1, "the one on another black hole read " + alone);
                 helper.assertTrue(all.get(3).reading().why() == ExtractorReading.Why.UNPOWERED, "the unpowered one read " + said(all.get(3)));
+                // What a CC computer reads of them.
+                MatterExtractorPeripheral lua = new MatterExtractorPeripheral();
+                helper.assertTrue("held".equals(lua.getStanding(all.get(0))) && Math.abs(lua.getShare(all.get(0)) - 0.5) < CLOSE
+                        && Math.abs(lua.getRate(all.get(0)) - 2.0) < CLOSE && lua.getSharing(all.get(0)) == 2 && lua.getWhyNot(all.get(0)) == null,
+                        "a CC computer reads the first as " + lua.getStanding(all.get(0)) + ", share " + lua.getShare(all.get(0)) + ", rate "
+                                + lua.getRate(all.get(0)) + ", sharing " + lua.getSharing(all.get(0)) + ", stopped by " + lua.getWhyNot(all.get(0)));
+                helper.assertTrue("held".equals(lua.getStanding(all.get(3))) && "unpowered".equals(lua.getWhyNot(all.get(3))),
+                        "a CC computer reads the unpowered one as " + lua.getStanding(all.get(3)) + ", stopped by " + lua.getWhyNot(all.get(3)));
                 helper.succeed();
             } finally {
                 clear(level, placed);

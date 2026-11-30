@@ -1,7 +1,9 @@
 package com.voidreclaimer.blackhole;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModBlockEntities;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -94,10 +96,37 @@ public class MatterExtractorBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /** What a right-click says: formed and the energy it holds, or how to form it. */
+    /**
+     * What a right-click says: how to form it; formed, the energy it holds and what its last pass read, the share of full output it
+     * earns and where, or what stops it.
+     */
     public static Component line(MatterExtractorBlockEntity extractor) {
-        return extractor.formed()
-                ? Component.translatable("message.void_reclaimer.matter_extractor.reads_formed", extractor.stored(), extractor.capacity())
-                : Component.translatable("message.void_reclaimer.matter_extractor.reads_not_formed", extractor.stored(), extractor.capacity());
+        if (!extractor.formed()) {
+            return Component.translatable("message.void_reclaimer.matter_extractor.reads_not_formed", extractor.stored(), extractor.capacity());
+        }
+        ExtractorReading reading = extractor.reading();
+        if (reading.why() == ExtractorReading.Why.NOT_FORMED) {
+            return Component.translatable("message.void_reclaimer.matter_extractor.reads_formed", extractor.stored(), extractor.capacity());
+        }
+        if (reading.working()) {
+            return Component.translatable("message.void_reclaimer.matter_extractor.reads_working", oneDecimal(reading.share() * 100.0),
+                    Component.translatable("message.void_reclaimer.matter_extractor.standing." + reading.standing().name().toLowerCase(Locale.ROOT)),
+                    oneDecimal(reading.depth()), reading.sharing(), extractor.stored(), extractor.capacity());
+        }
+        return Component.translatable("message.void_reclaimer.matter_extractor.reads_stopped", extractor.stored(), extractor.capacity(), why(reading));
+    }
+
+    /** What stops it, in words. */
+    public static Component why(ExtractorReading reading) {
+        String key = "message.void_reclaimer.matter_extractor.why." + reading.why().name().toLowerCase(Locale.ROOT);
+        return switch (reading.why()) {
+            case OUT_OF_BAND -> Component.translatable(key, oneDecimal(reading.depth()), oneDecimal(reading.workingBand()));
+            case UNPOWERED -> Component.translatable(key, Config.BLACK_HOLE_EXTRACTOR_ENERGY.get());
+            default -> Component.translatable(key);
+        };
+    }
+
+    private static String oneDecimal(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
     }
 }
