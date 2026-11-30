@@ -676,8 +676,7 @@ public final class StationGameTests {
      * The look for a hull goes past up to eight of the world's own blocks, as {@code Ships.HULL_LOOK_PASSES} and the design doc say
      * (L108): a stone ship over eight panes of the world's glass shades the block under them, and over nine reads as open sky. Before
      * (fixed 2026-11-30) the look stopped after the eighth block, so a hull over exactly eight read as open sky. The panes stand one
-     * block apart: vanilla's clip tests a long ray's start nudged a thousandth of its length on, nearly two blocks in deep space, so it
-     * misses a block stacked straight on the one before (L108).
+     * block apart; {@link #stackedBlocksOfTheWorldEachCountTowardsTheEight} stacks them.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipOverEightOfTheWorldsBlocksStillShadesAPanel(GameTestHelper helper) {
@@ -709,6 +708,48 @@ public final class StationGameTests {
                     helper.assertTrue(bare, "the stone ship with nothing under it does not shade, so this test proves nothing");
                     helper.assertTrue(overEight, "a stone ship over eight of the world's glass blocks reads as open sky");
                     helper.assertTrue(!overNine, "a stone ship over nine of the world's glass blocks still shades: the look goes past more than eight");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Each of the world's blocks stacked one on another counts towards the eight the look for a hull goes past (L108): a stone ship over
+     * eight panes of glass stacked straight on the block under the look shades it, and over nine reads as open sky. Before (fixed
+     * 2026-11-30) the long look's clip, which tests its start nudged nearly two blocks on in deep space, missed the block it started in,
+     * so it met only every other pane, and a hull over nine stacked panes still shaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void stackedBlocksOfTheWorldEachCountTowardsTheEight(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(289_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos roof = pos.offset(0, 21, 0);
+        Vec3 from = new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.clearArea(server, space, roof);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (roof.getX() - 2) + " " + roof.getY() + " " + (roof.getZ() - 2) + " "
+                    + (roof.getX() + 2) + " " + roof.getY() + " " + (roof.getZ() + 2) + " minecraft:stone");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
+                AeronauticsGameTests.nameShip(server, space, roof);
+                helper.runAfterDelay(20, () -> {
+                    boolean bare = com.voidreclaimer.ship.Ships.hullOverhead(space, from);
+                    for (int pane = 1; pane <= 8; pane++) {
+                        space.setBlock(pos.above(pane), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                    }
+                    boolean overEight = com.voidreclaimer.ship.Ships.hullOverhead(space, from);
+                    space.setBlock(pos.above(9), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                    boolean overNine = com.voidreclaimer.ship.Ships.hullOverhead(space, from);
+                    AeronauticsGameTests.removeShip(server, space, roof);
+                    AeronauticsGameTests.clearArea(server, space, pos);
+                    AeronauticsGameTests.clearArea(server, space, roof);
+                    helper.assertTrue(bare, "the stone ship with nothing under it does not shade, so this test proves nothing");
+                    helper.assertTrue(overEight, "a stone ship over eight stacked blocks of the world's glass reads as open sky");
+                    helper.assertTrue(!overNine, "a stone ship over nine stacked blocks of the world's glass still shades: the look skips stacked blocks");
                     helper.succeed();
                 });
             });

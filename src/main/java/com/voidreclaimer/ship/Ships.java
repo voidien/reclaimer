@@ -104,7 +104,14 @@ public final class Ships {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
         Vec3 start = from;
         for (int passed = 0; passed <= HULL_LOOK_PASSES && start.y < top.y; passed++) {
-            BlockHitResult hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
+            // A clip tests its ray's start nudged a thousandth of the ray's length on (VoxelShape.clip), nearly two blocks for a look from low
+            // in deep space to its top, so the long look misses the block it starts in: one stacked straight on the last it went past, or one
+            // resting on the block under the look. A one-block look first meets that block (2026-11-30, L108: stacked blocks counted as half).
+            Vec3 near = new Vec3(from.x, Math.min(top.y, start.y + 1.0), from.z);
+            BlockHitResult hit = level.clip(new ClipContext(start, near, shape, ClipContext.Fluid.NONE, context));
+            if (hit.getType() != HitResult.Type.BLOCK) {
+                hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
+            }
             if (hit.getType() != HitResult.Type.BLOCK) {
                 return false;
             }
