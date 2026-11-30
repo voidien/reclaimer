@@ -121,8 +121,8 @@ public final class ShipCatchUp {
         woke(level, ship, row, true, cancelled);
     }
 
-    /** The game tick {@code ship}'s row is stamped with now: {@code now}, or as much earlier as it is behind. */
-    static long stamp(ServerLevel level, UUID ship, long now) {
+    /** The game tick {@code ship}'s row is stamped with now: {@code now}, or as much earlier as it is behind (read by the GameTests too). */
+    public static long stamp(ServerLevel level, UUID ship, long now) {
         Map<UUID, Behind> behind = BEHIND.get(level);
         Behind one = behind == null ? null : behind.get(ship);
         return one == null || !one.going() ? now : now - one.lag();

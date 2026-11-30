@@ -177,11 +177,15 @@ public final class BlackHoleCatchUpGameTests {
             Vec3[] before = new Vec3[1];
             Vec3[] after = new Vec3[1];
             int[] since = {-1};
+            // How far back its rows were stamped while it waited for its landing: the ticks it catches up, the cap's and no more.
+            long[] back = {0};
             double step = OrbitMath.circularSpeed(hole.strength(), out * hole.edge()) / 20.0;
             helper.onEachTick(() -> {
                 if (flight.deck == null || flight.deck.ship().isRemoved()) {
                     return;
                 }
+                long tick = space.getGameTime();
+                back[0] = Math.max(back[0], tick - ShipCatchUp.stamp(space, flight.deck.ship().getUniqueId(), tick));
                 Vec3 now = middle(flight.deck);
                 if (after[0] == null && last[0] != null && now.distanceTo(last[0]) > 10 * step + 2) {
                     before[0] = last[0];
@@ -214,6 +218,9 @@ public final class BlackHoleCatchUpGameTests {
                                 String.format(Locale.ROOT, "%.4f", want), String.format(Locale.ROOT, "%.3f", v.length()),
                                 String.format(Locale.ROOT, "%.3f", circle));
                         helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        long owed = Math.round(seconds * 20);
+                        helper.assertTrue(back[0] == owed, "while it waited for its landing its rows were stamped " + back[0]
+                                + " ticks back, not the " + owed + " it catches up");
                         helper.assertTrue(Math.abs(d - r) < 0.75, "the deck landed " + String.format(Locale.ROOT, "%.2f", d - r) + " blocks off its circle");
                         // One tick of the circle either way: the move comes between two looks of this test's.
                         helper.assertTrue(Math.abs(turned - want) * r < 2.5 + 2 * step, "the deck landed " + String.format(Locale.ROOT, "%.2f",
