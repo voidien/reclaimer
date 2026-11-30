@@ -915,8 +915,31 @@ public final class TestEventListeners {
         COLLISIONS.put(event.getPlayer().getUUID(), event.lost().length());
     }
 
+    /**
+     * A test player with this tag has what {@link #MID_MOVE} holds for them done, once, when a link or a hop asks its listeners
+     * ({@code ShellLinkEvent.Pre}) or a move to another level asks the travel event: an addon's listener acting in the middle of a move,
+     * breaking a Tether Anchor (which frees the clips the link's saved copies hold), waking the player or linking them elsewhere.
+     */
+    public static final String MID_MOVE_TAG = "vr_test_mid_move";
+    public static final Map<UUID, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> MID_MOVE = new ConcurrentHashMap<>();
+
+    static void midMove(net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player && player.getTags().contains(MID_MOVE_TAG)) {
+            java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action = MID_MOVE.remove(player.getUUID());
+            if (action != null) {
+                action.accept(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        midMove(event.getEntity());
+    }
+
     @SubscribeEvent
     static void onLinkPre(com.voidreclaimer.api.event.ShellLinkEvent.Pre event) {
+        midMove(event.getPlayer());
         linkDrone(event, "pre " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_BEFORE_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
