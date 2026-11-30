@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
@@ -31,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -63,7 +65,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * is taken at the end of the tick they logged in ({@link #onServerTickTake}): after the login's own handlers ({@code BackupCores.onLogin}
  * takes a gone core off the list first), and after their first tick and the wake the login caused. Its line is saved gone before the
  * death, so a crash after it never takes a body twice; a crash before the overworld saves a mark loses it, and the player comes back with
- * no ship, as before the ledger.
+ * no ship, as before the ledger. A vessel whose removal a crash lost while the mark was saved is seen only if it is loaded as the player
+ * is taken: one still in the save but not loaded then does not save them.
  *
  * @param aboard each player's line: the vessel they logged out aboard, and what took it, if anything did
  */
@@ -87,11 +90,6 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /** Each player back whose line is lost, to be taken: the server tick they logged in at. The server thread's own. */
     private static final Map<UUID, Integer> BACK = new HashMap<>();
-    /**
-     * How long a player back is waited for, ticks, while the black hole's damage cannot reach them yet (a body still changing dimension
-     * as it joins): then the line is kept for their next login.
-     */
-    static final int TAKE_WAIT = 100;
 
     /**
      * The black hole that took a vessel, as the edge saw it: its middle, its kind, its edge's radius, its reach (the death marker clears
@@ -287,7 +285,20 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             ARMED.remove(player.getUUID());
         }
         CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
-        set(server, ledger.lost(level.dimension(), vessel, Lost.of(hole, server.overworld().getGameTime()), taken));
+        CrewAway next = ledger.lost(level.dimension(), vessel, Lost.of(hole, server.overworld().getGameTime()), taken);
+        // The crew are taken now, so no older line of theirs (one naming another vessel) is left to take them again later.
+        for (UUID id : taken) {
+            next = next.without(id);
+        }
+        set(server, next);
+        // A player here whose line it marked (one back and armed but not counted, say, having changed level that tick) is taken at the
+        // end of the tick, not at some later login with what they gathered since.
+        for (Map.Entry<UUID, Aboard> entry : next.aboard().entrySet()) {
+            if (entry.getValue().vessel().equals(vessel) && entry.getValue().lost().isPresent() && server.getPlayerList().getPlayer(entry.getKey()) != null) {
+                ARMED.remove(entry.getKey());
+                BACK.putIfAbsent(entry.getKey(), server.getTickCount());
+            }
+        }
     }
 
     /** Called when the mod is constructed: Sable says which vessels are removed for good, which no logout would. */
@@ -447,9 +458,11 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /**
      * Each player back whose vessel a black hole took while they were away is taken now, as if aboard, by that black hole as it was:
-     * unless the vessel is here after all (a crash before the save left it), or the damage cannot reach them yet, when they are waited
-     * for up to {@link #TAKE_WAIT} ticks and then kept for their next login. Their line is saved gone first. A player the live edge took
-     * meanwhile is left alone ({@code BlackHoleEdge.leftAlone}), and their line ends too.
+     * unless the vessel is here after all (a crash before the save left it, and it is loaded now), or the damage cannot reach them yet (a
+     * body still changing dimension, an addon's protection), when they are tried again each tick for as long as they are here, and at their
+     * next login if they leave first. Their line is saved gone first. A seated player is put down where they sit, their Helm's seat gone
+     * with its Helm, never at the seat's own dismount place, which is in the vessel's plot. A player the live edge took meanwhile is left
+     * alone ({@code BlackHoleEdge.leftAlone}), and their line ends too.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onServerTickTake(ServerTickEvent.Post event) {
@@ -472,9 +485,6 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                 continue;
             }
             if (player.isInvulnerableTo(player.damageSources().source(ModDamageTypes.BLACK_HOLE))) {
-                if (server.getTickCount() - back.getValue() >= TAKE_WAIT) {
-                    BACK.remove(id);
-                }
                 continue;
             }
             BACK.remove(id);
@@ -482,10 +492,19 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             Links.saveLevelDataNow(server.overworld());
             Lost lost = line.get().lost().get();
             Holds.forgetSavedFor(player, line.get().vessel());
-            if (player.getVehicle() != null) {
+            Entity vehicle = player.getVehicle();
+            if (vehicle != null) {
+                Vec3 sat = player.position();
+                if (vehicle instanceof HelmSeat) {
+                    // Its Helm went with the vessel; a seat still here would put the player down at the Helm's place in the plot.
+                    vehicle.discard();
+                }
                 player.stopRiding();
+                if (player.position().distanceToSqr(sat) > 4.0) {
+                    player.teleportTo(player.serverLevel(), sat.x, sat.y, sat.z, player.getYRot(), player.getXRot());
+                }
             }
-            boolean taken = BlackHoleEdge.take(player, lost.kind(), lost.centre(), lost.edge(), lost.reach());
+            boolean taken = BlackHoleEdge.take(player, lost.kind(), lost.centre(), lost.edge(), lost.reach()) && player.isDeadOrDying();
             VoidReclaimer.LOGGER.info("{} logged out aboard the vessel {}, which the {} at {} took while they were away: {}",
                     player.getGameProfile().getName(), line.get().vessel(), lost.kind(), lost.centre(), taken ? "taken at login" : "left alone");
         }

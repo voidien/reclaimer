@@ -2773,12 +2773,17 @@ public final class Holds {
 
     /**
      * Forgets the hold {@code entity} saved in {@code ship}'s frame, if that is the one it saved, and its wait for it: the ship is gone,
-     * taken by a black hole while the body was away ({@code blackhole/CrewAway}), in a session that did not see it go ({@link #GONE}).
+     * taken by a black hole while the body was away ({@code blackhole/CrewAway}), in a session that did not see it go ({@link #GONE}). A hold
+     * of the rule's own posts its {@code BodyHoldEvent.Leave}, unless it was posted as the ship went.
      */
     public static void forgetSavedFor(Entity entity, UUID ship) {
         SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
         if (saved != null && ship.equals(saved.ship())) {
             forgetSaved(entity);
+            // As forgetWait: a hold of the rule's own posts its leaving once, so Enter and Leave still pair.
+            if (saved.byRule() && !saved.leavePosted()) {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, saved.ship(), saved.up()));
+            }
         }
     }
 

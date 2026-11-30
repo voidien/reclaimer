@@ -15,7 +15,8 @@ import net.neoforged.bus.api.ICancellableEvent;
  * they hold, and each player aboard is taken as a body that crossed ({@link BlackHoleCrossedEvent}, asked for each). Fired each tick the
  * vessel stays inside, as well as the tick its path crosses. Cancel it and the edge leaves the vessel and its crew alone this tick (an
  * addon's shield, a scripted rescue), even crew inside the edge themselves: aboard, a body's own crossing does not count; it is asked again the next tick while the vessel is still inside. The vessel is named by Sable's id
- * for it, so no Sable type is needed.
+ * for it, so no Sable type is needed. Its crew are the players aboard and those back from a logout aboard it and not aboard again yet; each
+ * player logged out aboard it is taken at their next login instead ({@code blackhole/CrewAway}), unless it is cancelled.
  */
 public final class ShipCrossedBlackHoleEvent extends Event implements ICancellableEvent {
     private final ServerLevel level;
