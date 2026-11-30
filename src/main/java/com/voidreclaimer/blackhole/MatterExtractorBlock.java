@@ -105,14 +105,15 @@ public class MatterExtractorBlock extends BaseEntityBlock {
             if (player.isShiftKeyDown()) {
                 ExtractorAssembly.toggle(extractor, player);
             } else {
-                player.displayClientMessage(line(extractor), true);
+                // Its screen (step 9b): the output to take from, under the goggles' lines of what it reads.
+                player.openMenu(extractor);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     /**
-     * What a right-click says: how to form it; formed, the energy it holds and what its last pass read, the share of full output it
+     * What a right-click said before its screen (step 9b), read now by its tests: how to form it; formed, the energy it holds and what its last pass read, the share of full output it
      * earns and where, or what stops it.
      */
     public static Component line(MatterExtractorBlockEntity extractor) {
