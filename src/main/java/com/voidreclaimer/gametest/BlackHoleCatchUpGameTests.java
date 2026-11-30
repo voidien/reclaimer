@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -499,6 +500,92 @@ public final class BlackHoleCatchUpGameTests {
         }
     }
 
+    /**
+     * A deck slung straight out of one black hole's reach toward the next one stops where it would enter that one's reach, CLIPPED, going
+     * as it would there, to fly on loaded from there (the owner, 2026-11-29, "stops at the other's edge"). It sets out seven edge radii
+     * from the hole nearest spawn on the line to its nearest neighbour, going straight away along it (so its path does not bend), and is
+     * woken a long time behind, so that its straight tail would run on deep into the other hole's reach.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = ON)
+    public static void aDeckSlungTowardAnotherBlackHoleStopsAtItsReach(GameTestHelper helper) {
+        switchOn(2_400_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole near = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(near != null, "no black hole within three regions of spawn");
+        BlackHoles.Hole next = BlackHoles.fieldOf(space).near(near.centre().x, near.centre().z, 3.0 * Config.BLACK_HOLE_REGION.get()).stream()
+                .filter(spot -> spot.key() != near.spot().key()).map(spot -> BlackHoles.of(space, spot)).filter(java.util.Objects::nonNull)
+                .findFirst().orElse(null);
+        helper.assertTrue(next != null, "no second black hole near the first");
+        Vec3 line = next.centre().subtract(near.centre()).normalize();
+        double apart = next.centre().distanceTo(near.centre());
+        // Where its path meets the other's reach: on the line between the two, that reach short of the other's middle.
+        Vec3 landing = near.centre().add(line.scale(apart - next.reach()));
+        Flight flight = withCircle(helper, line, 7);
+        double r0 = 7 * near.edge();
+        double escape = Math.sqrt(2 * near.strength() / r0);
+        // Fast enough to be well out, and to reach the other in about 4,000 of its 120,000 seconds behind.
+        double speed = Math.max(2 * escape, (apart - near.reach() - next.reach()) / 4_000.0);
+        double out = Math.sqrt(speed * speed - 2 * near.strength() * (1 / r0 - 1 / near.reach()));
+        long away = 2_400_000;
+        Vec3[] last = new Vec3[1];
+        Vec3[] after = new Vec3[1];
+        helper.onEachTick(() -> {
+            if (flight.deck == null || flight.deck.ship().isRemoved()) {
+                return;
+            }
+            Vec3 now = middle(flight.deck);
+            if (after[0] == null && last[0] != null && now.distanceTo(last[0]) > 1_000) {
+                after[0] = now;
+            }
+            last[0] = now;
+        });
+        BlockPos land = BlockPos.containing(landing);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> {
+                    RigidBodyHandle handle = RigidBodyHandle.of(flight.deck.ship());
+                    Vector3d now = handle.getLinearVelocity(new Vector3d());
+                    handle.addLinearAndAngularVelocity(new Vector3d(line.x * speed - now.x, line.y * speed - now.y, line.z * speed - now.z), new Vector3d());
+                    // Its landing loaded and clear beforehand, so that the wait for it and what lies there are not what is tested.
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            flight.far.add(ChunkPos.asLong((land.getX() >> 4) + dx, (land.getZ() >> 4) + dz));
+                        }
+                    }
+                })
+                .thenExecute(() -> NaniteGameTests.inEntityTickingArea(helper, space, land, 2, () -> {
+                    for (BlockPos at : BlockPos.betweenClosed(land.offset(-8, -8, -8), land.offset(8, 8, 8))) {
+                        if (!space.getBlockState(at).isAir()) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), away, false);
+                }))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up");
+                    helper.assertTrue(after[0] != null, "the deck was caught up but never moved: " + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()));
+                })
+                .thenExecute(() -> {
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    Vec3 v = speed(flight.deck);
+                    double off = after[0].distanceTo(next.centre()) - next.reach();
+                    Vec3 rel = after[0].subtract(near.centre());
+                    double aside = rel.subtract(line.scale(rel.dot(line))).length();
+                    VoidReclaimer.LOGGER.info("CATCHUP other hole: {}; landed {} blocks outside its reach of {}, {} off the line, at {} (want {}), going {} (want {})",
+                            outcome.why(), String.format(Locale.ROOT, "%.2f", off), String.format(Locale.ROOT, "%.0f", next.reach()),
+                            String.format(Locale.ROOT, "%.2f", aside), after[0], landing, String.format(Locale.ROOT, "%.3f", v.length()),
+                            String.format(Locale.ROOT, "%.3f", out));
+                    helper.assertTrue(outcome.moved().equals(Optional.of(OrbitPath.Fate.CLIPPED)), "the deck was not stopped at the other's reach: " + outcome.why());
+                    // A tick of its flight either way: the move comes between two of this test's looks.
+                    helper.assertTrue(Math.abs(off) < 1.0 + out / 20.0, "the deck landed " + String.format(Locale.ROOT, "%.2f", off) + " blocks from the other's reach");
+                    helper.assertTrue(aside < 8.0, "the deck landed " + String.format(Locale.ROOT, "%.2f", aside) + " blocks off the line between the two");
+                    helper.assertTrue(Math.abs(v.length() - out) < 0.01 * out && v.normalize().dot(line) > 0.999,
+                            "the deck lands going " + v + ", not " + out + " along the line");
+                    flight.end();
+                })
+                .thenSucceed();
+    }
+
     /** A deck woken behind that must stay: it never jumps, and its outcome, if it has one, gives {@code reason}. */
     private static void stays(GameTestHelper helper, Flight flight, boolean cancelled, Optional<ShipCatchUpRules.Reason> reason) {
         ServerLevel space = flight.space;
@@ -558,6 +645,8 @@ public final class BlackHoleCatchUpGameTests {
     /** A free deck on a circle round the black hole nearest spawn, and the chunks forced round it as it flies. */
     private static final class Flight {
         final Set<Long> forced = new HashSet<>();
+        /** Chunks forced round a landing far off, which {@link #follow} leaves alone: let go of in {@link #end}. */
+        final Set<Long> far = new HashSet<>();
         final ServerLevel space;
         final BlackHoles.Hole hole;
         final double out;
@@ -603,6 +692,10 @@ public final class BlackHoleCatchUpGameTests {
                 space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
             }
             forced.clear();
+            for (long chunk : far) {
+                space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+            far.clear();
             if (deck != null && !deck.ship().isRemoved()) {
                 deck.remove(space);
             }
