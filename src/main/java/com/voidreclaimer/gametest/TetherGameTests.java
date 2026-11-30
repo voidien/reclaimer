@@ -218,6 +218,37 @@ public final class TetherGameTests {
         });
     }
 
+    /**
+     * A recall hold toward a clip whose Tether Anchor is gone, in a chunk that is not loaded (broken while nobody was near, or the clip woken
+     * back from a saved copy, so {@code validate} could not see it), drops the clip and never starts the winch toward empty space (known
+     * issue anchor-removed-saved-copies).
+     */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void aRecallHoldTowardAGoneAnchorInAnUnloadedChunkDropsTheClipAndNeverWinches(GameTestHelper helper) {
+        BlockPos here = new BlockPos(55_000, 80, 9_000);
+        // Within the winch's range (recallPullRange, 256) and past the test server's view distance, so its chunk is not loaded.
+        BlockPos gone = here.offset(250, 0, 0);
+        NaniteGameTests.inLoadedArea(helper, here, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, here.getX() + 0.5, here.getY(), here.getZ() + 0.5);
+            try {
+                helper.assertFalse(space.isLoaded(gone), "the gone anchor's chunk is loaded, so this test does not show the unloaded case");
+                player.setData(ModAttachments.TETHER, TetherData.NONE.withClip(GlobalPos.of(space.dimension(), gone)).withClipped(false).withTeleportReadyAt(77L));
+                Tether.setRecallHeld(player, true);
+                for (int i = 0; i < Tether.PULL_HOLD_TICKS + 5; i++) {
+                    player.doTick();
+                    helper.assertFalse(Tether.data(player).recalling(), "the winch started toward an anchor that is gone, at hold tick " + (i + 1));
+                }
+                helper.assertTrue(Tether.data(player).equals(TetherData.NONE.withTeleportReadyAt(77L)),
+                        "the clip to an anchor that is gone was kept: " + Tether.data(player));
+                Tether.setRecallHeld(player, false);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void farRecallTeleportsWithCooldown(GameTestHelper helper) {
         BlockPos anchor = new BlockPos(56_000, 80, 0);
