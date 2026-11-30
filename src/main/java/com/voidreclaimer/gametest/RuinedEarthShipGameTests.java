@@ -808,6 +808,105 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
+    /**
+     * Block wear's weather under another vessel's hull (L169, 2026-11-30): a vessel of one hull block, and a hull block in the world beside
+     * it, each weather a stage with nothing over them; then a second vessel, a stone plate, is assembled four blocks over both, so its
+     * blocks stand in its own plot and the world's column over them is open again, and neither weathers further: a hull is a roof, as it
+     * is for a body. Every value is read before anything is cleaned up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockUnderAnotherVesselsHullIsShelteredByIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(138_000, 200, 3_008);
+        BlockPos plate = pos.offset(1, 5, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        for (int dx : new int[] {-16, 0, 16}) {
+            for (int dz : new int[] {-16, 0, 16}) {
+                earth.setChunkForced((pos.getX() + dx) >> 4, (pos.getZ() + dz) >> 4, true);
+            }
+        }
+        helper.runAfterDelay(10, () -> {
+            prepare(server, earth, pos);
+            BlockState hull = ModBlocks.GONDOLA_HULL.get().defaultBlockState();
+            BlockPos ashore = pos.east(3);
+            earth.setBlock(pos, hull, 3);
+            earth.setBlock(ashore, hull, 3);
+            helper.runAfterDelay(10, () -> {
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, earth, 64, null);
+                var ship = SubLevelAssemblyHelper.assembleBlocks(earth, pos, gathered.blocks(), gathered.boundingBox());
+                if (ship == null) {
+                    helper.fail("the hull block did not assemble: " + gathered.assemblyState());
+                    return;
+                }
+                ship.setName("vr_test_" + pos.getX());
+                var box = ship.getPlot().getBoundingBox();
+                BlockPos aboard = null;
+                for (BlockPos at : BlockPos.betweenClosed(box.minX() - 1, box.minY() - 1, box.minZ() - 1, box.maxX() + 1, box.maxY() + 1, box.maxZ() + 1)) {
+                    if (earth.getBlockState(at).is(hull.getBlock())) {
+                        aboard = at.immutable();
+                    }
+                }
+                if (aboard == null) {
+                    removeShip(server, earth, pos);
+                    helper.fail("no hull block in the plot " + box);
+                    return;
+                }
+                BlockPos onVessel = aboard;
+                boolean unrestored = EarthRestoration.map(server).count() < Sectors.COUNT;
+                boolean drizzleOn = Config.EARTH_ACID_DRIZZLE.get();
+                // With nothing over them: each weathers one stage.
+                boolean openWore = BlockWeather.weather(earth.getBlockState(onVessel), earth, onVessel, 0.0, 1e9);
+                boolean ashoreOpenWore = BlockWeather.weather(earth.getBlockState(ashore), earth, ashore, 0.0, 1e9);
+                // The plate, over both, made a vessel of its own a few ticks later.
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, 5, -1), pos.offset(4, 5, 1))) {
+                    earth.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+                }
+                helper.runAfterDelay(3, () -> {
+                    var roofBlocks = SubLevelAssemblyHelper.gatherConnectedBlocks(plate, earth, 64, null);
+                    var roof = SubLevelAssemblyHelper.assembleBlocks(earth, plate, roofBlocks.blocks(), roofBlocks.boundingBox());
+                    if (roof == null) {
+                        removeShip(server, earth, pos);
+                        helper.fail("the plate did not assemble: " + roofBlocks.assemblyState());
+                        return;
+                    }
+                    roof.setName("vr_test_" + plate.getX());
+                    Vec3 centre = Ships.worldCentre(earth, onVessel);
+                    int worldHeight = centre == null ? Integer.MAX_VALUE
+                            : earth.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(centre.x), Mth.floor(centre.z));
+                    int ashoreHeight = earth.getHeight(Heightmap.Types.MOTION_BLOCKING, ashore.getX(), ashore.getZ());
+                    var plateBox = roof.getPlot().getBoundingBox();
+                    Vec3 plateAt = Ships.worldCentre(earth, new BlockPos((plateBox.minX() + plateBox.maxX()) / 2, (plateBox.minY() + plateBox.maxY()) / 2,
+                            (plateBox.minZ() + plateBox.maxZ()) / 2));
+                    int openStage = BlockWearStage.of(earth.getBlockState(onVessel));
+                    int ashoreOpenStage = BlockWearStage.of(earth.getBlockState(ashore));
+                    boolean underWore = BlockWeather.weather(earth.getBlockState(onVessel), earth, onVessel, 0.0, 1e9);
+                    boolean ashoreUnderWore = BlockWeather.weather(earth.getBlockState(ashore), earth, ashore, 0.0, 1e9);
+                    int underStage = BlockWearStage.of(earth.getBlockState(onVessel));
+                    int ashoreUnderStage = BlockWearStage.of(earth.getBlockState(ashore));
+                    // Clean up first: a failed assert leaves nothing in the world for the next test.
+                    removeShip(server, earth, plate);
+                    removeShip(server, earth, pos);
+                    earth.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
+                    String seen = "the vessel's hull block " + onVessel + " is at " + centre + " in the world (world column height " + worldHeight
+                            + "), the control at " + ashore + " (column height " + ashoreHeight + "), the plate's middle at " + plateAt;
+                    if (!unrestored || !drizzleOn) {
+                        helper.fail("the test needs an unrestored planet and Acid Drizzle on: " + unrestored + ", " + drizzleOn);
+                    } else if (!openWore || openStage != BlockWearStage.WORN || !ashoreOpenWore || ashoreOpenStage != BlockWearStage.WORN) {
+                        helper.fail("with nothing over them they did not weather a stage: the vessel's " + openStage + ", the control's " + ashoreOpenStage + "; " + seen);
+                    } else if (centre == null || plateAt == null || worldHeight > Mth.floor(centre.y) + 1 || ashoreHeight > ashore.getY() + 1 || plateAt.y < centre.y + 2) {
+                        helper.fail("the setup is not two blocks open in the world's columns under a vessel over them: " + seen);
+                    } else if (underWore || underStage != BlockWearStage.WORN) {
+                        helper.fail("the vessel's hull block under the other vessel weathered (stage " + underStage + "): " + seen);
+                    } else if (ashoreUnderWore || ashoreUnderStage != BlockWearStage.WORN) {
+                        helper.fail("the world's hull block under the vessel weathered (stage " + ashoreUnderStage + "): " + seen);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        });
+    }
+
     /** How far a driven rover rolls along its wheels in {@link #SAMPLE_TICKS} at the least: at {@link #ROVER_RPM} it rolls about three. */
     private static final double ROVER_ROLLED = 2.0;
     /** How far it may stray across its wheels in that time. */

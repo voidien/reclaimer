@@ -10,8 +10,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Earth's weather on blocks that wear (block wear, cause (c), {@code docs/design/plans.md}, "Block wear and repair"): a block under the
@@ -19,6 +22,9 @@ import net.minecraft.world.phys.Vec3;
  * ground. Random ticks run only near a player, so a base left alone stays as it was.
  */
 public final class BlockWeather {
+    /** How far over a block's centre the look for a hull over it starts, in blocks: past its corners at any turn (0.87). */
+    static final double CLEAR = 0.9;
+
     private BlockWeather() {}
 
     /** Whether a random tick wears the block: a roll under the chance, times the drizzle there (0 to 1). Pure. */
@@ -58,6 +64,20 @@ public final class BlockWeather {
             return false;
         }
         float drizzle = EarthAtmosphere.drizzle(SectorMap.of(level), Mth.floor(at.x), Mth.floor(at.z));
-        return wears(roll, chance, drizzle) && BlockWear.wear(level, pos, 1, BlockWearStage.WEATHER) != BlockWearStage.NOT_WORN;
+        // The look up only for a tick that would wear the block: most rolls miss, so a hull in the drizzle costs next to nothing.
+        return wears(roll, chance, drizzle) && !underAHull(level, at) && BlockWear.wear(level, pos, 1, BlockWearStage.WEATHER) != BlockWearStage.NOT_WORN;
+    }
+
+    /**
+     * Whether a vessel's blocks stand over {@code at}, a block's place in the world: a look straight up, in the world, from past the
+     * block's own corners however its vessel is turned (half a cube's diagonal is under {@link #CLEAR}). Another vessel's blocks stand in
+     * its own plot, where neither heightmap {@link #openAbove} reads sees them, and a hull is a roof, as it is for a body
+     * ({@code AcidDrizzle.underOpenSky}; L169, 2026-11-30: a bridge of hulls did not shelter the vessel under it).
+     */
+    private static boolean underAHull(ServerLevel level, Vec3 at) {
+        Vec3 from = at.add(0, CLEAR, 0);
+        Vec3 top = new Vec3(at.x, level.getMaxBuildHeight(), at.z);
+        return from.y < top.y && level.clip(new ClipContext(from, top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
+                .getType() != HitResult.Type.MISS;
     }
 }

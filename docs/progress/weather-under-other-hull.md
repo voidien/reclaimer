@@ -1,0 +1,8 @@
+## Block wear: another vessel's hull over a block shelters it from Earth's weather (2026-11-30)
+- **What changed:** block wear's weather (`blockwear/BlockWeather`) read only heightmaps: the world's at a block's place, and a vessel's own plot column for a block aboard. Another vessel's blocks stand in their own plot, where neither heightmap sees them, so a bridge of hulls over a vessel, or a vessel parked over a block in the world, did not shelter what was under it, where a body's check (`AcidDrizzle.underOpenSky`) looks straight up and counts them ("a hull is a roof"). A tick that would wear a block now also looks straight up in the world from its place (`BlockWeather.underAHull`), from 0.9 blocks over its centre, past its own corners however its vessel is turned, to the top of the level, and a vessel's block in the way shelters it. The look is made only when the roll says the block would wear, so a hull in the drizzle costs next to nothing more. The known issue L169 is fixed and its file deleted; `docs/design/plans.md` ("Block wear and repair", cause (c)) says so.
+- **Tests:** GameTest `RuinedEarthShipGameTests.aBlockUnderAnotherVesselsHullIsShelteredByIt` (the Aeronautics suite): a vessel of one hull block and a hull block in the world beside it each weather a stage with nothing over them; a stone plate four blocks over both is then assembled into a vessel of its own, the world's columns over them read open again, and neither weathers further.
+- **Fault checks (`tools/fault.py`):** FAULTS_RESULT
+- Not seen in a client: nothing a player reads changed; the weather is a random tick on the server.
+
+## Decisions pending (for the owner)
+- None.
