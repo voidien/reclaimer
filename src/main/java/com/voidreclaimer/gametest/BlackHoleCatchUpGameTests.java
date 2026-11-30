@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
@@ -11,7 +12,10 @@ import com.voidreclaimer.ship.motion.ShipCatchUpRules;
 import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.space.OrbitPath;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +30,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -347,6 +357,91 @@ public final class BlackHoleCatchUpGameTests {
                     } finally {
                         TestPlayers.remove(guest[0]);
                         CrewAway.take(server, guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A deck whose path dipped into the inner band while it was away is caught up, then torn as its pass would have torn it (the tides PR;
+     * n1129j-catchup-unsafe): the block nearest the black hole at the pass first, a chest of diamonds there, which goes with all it held
+     * and drops nothing (n1129k-wake-tide-loot: lost to the black hole). It is slowed four edge radii out onto an ellipse whose closest
+     * pass keeps its hull outside the edge but inside the band, and woken a lap behind, so it lands back where it was, outside the band,
+     * where no live look tears it; every block missing from it is one the replay counts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aDeckWhosePathDippedIntoTheInnerBandIsTornAndWhatItHeldIsLost(GameTestHelper helper) {
+        switchOn(24_000);
+        Vec3 from = new Vec3(-2, 0, 1).normalize();
+        Flight flight = withCircle(helper, from, 4);
+        ServerLevel space = flight.space;
+        BlackHoles.Hole hole = flight.hole;
+        BlockPos[] chest = new BlockPos[1];
+        Vec3[] chestAt = new Vec3[1];
+        int[] blocks = new int[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> {
+                    ServerSubLevel ship = flight.deck.ship();
+                    Vec3 middle = middle(flight.deck);
+                    // How far the hull reaches from its middle: its farthest block's middle, and that block's half diagonal.
+                    double hullReach = 0;
+                    double nearest = Double.NEGATIVE_INFINITY;
+                    List<BlockPos> plot = new ArrayList<>(StationAssembly.blocksOf(space, ship));
+                    for (BlockPos pos : plot) {
+                        Vec3 offset = ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).subtract(middle);
+                        hullReach = Math.max(hullReach, offset.length() + Math.sqrt(3) / 2);
+                        // At the closest pass the black hole lies along +from: the block farthest that way is nearest it.
+                        if (offset.dot(from) > nearest) {
+                            nearest = offset.dot(from);
+                            chest[0] = pos.immutable();
+                        }
+                    }
+                    blocks[0] = plot.size();
+                    space.setBlock(chest[0], Blocks.CHEST.defaultBlockState(), 3);
+                    helper.assertTrue(space.getBlockEntity(chest[0]) instanceof ChestBlockEntity, "no chest was set in the deck");
+                    ((ChestBlockEntity) space.getBlockEntity(chest[0])).setItem(0, new ItemStack(Items.DIAMOND, 5));
+                    chestAt[0] = ship.logicalPose().transformPosition(Vec3.atCenterOf(chest[0]));
+                    // Its closest pass: the hull's nearest corner a quarter of the way from the edge to the band's outer side.
+                    double rp = hole.edge() + 0.25 * (hole.innerBand() - hole.edge()) + hullReach;
+                    double ra = middle.distanceTo(hole.centre());
+                    helper.assertTrue(rp - hullReach < hole.innerBand() && rp < ra, "no ellipse dips into the band from here: " + rp + " of " + ra);
+                    RigidBodyHandle handle = RigidBodyHandle.of(ship);
+                    Vector3d now = handle.getLinearVelocity(new Vector3d());
+                    double keep = Math.sqrt(2 * rp / (ra + rp));
+                    handle.addLinearAndAngularVelocity(new Vector3d((keep - 1) * now.x, -now.y, (keep - 1) * now.z), new Vector3d());
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    Vec3 at = middle(flight.deck);
+                    OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), at, speed(flight.deck));
+                    helper.assertTrue(orbit.bound() && orbit.periapsis() > hole.edge() && orbit.periapsis() < hole.innerBand() + 4,
+                            "the deck's closest pass is " + orbit.periapsis() + " out, the edge " + hole.edge() + " and the band " + hole.innerBand());
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), Math.round(orbit.period() * 20), false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up"))
+                .thenExecute(() -> {
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    helper.assertTrue(outcome.moved().equals(Optional.of(OrbitPath.Fate.ON)) && outcome.why().contains("inner band"),
+                            "the deck was not caught up through the inner band: " + outcome);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!CatchUpTides.replaying(flight.deck.ship().getUniqueId()), "its tides are still being torn"))
+                .thenExecute(() -> {
+                    try {
+                        ServerSubLevel ship = flight.deck.ship();
+                        int torn = CatchUpTides.torn(ship.getUniqueId());
+                        helper.assertTrue(torn >= 1, "the replay tore nothing off the deck");
+                        helper.assertTrue(ship.isRemoved() || StationAssembly.blocksOf(space, ship).size() == blocks[0] - torn,
+                                "the deck has " + StationAssembly.blocksOf(space, ship).size() + " blocks of " + blocks[0] + ", but the replay tore " + torn);
+                        helper.assertTrue(space.getBlockState(chest[0]).isAir(), "the chest, nearest the black hole at the pass, was not torn off");
+                        Vec3 deckNow = ship.isRemoved() ? chestAt[0] : middle(flight.deck);
+                        for (Vec3 near : List.of(chestAt[0], deckNow, Vec3.atCenterOf(chest[0]))) {
+                            List<ItemEntity> loose = space.getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32),
+                                    item -> item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.CHEST));
+                            helper.assertTrue(loose.isEmpty(), loose.size() + " stacks the tear let loose near " + near + ": " + loose.get(0).getItem());
+                        }
+                    } finally {
                         flight.end();
                     }
                 })
