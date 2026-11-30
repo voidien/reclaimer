@@ -334,20 +334,23 @@ public final class AsteroidTugGameTests {
                     ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
                 }
             }
-            helper.runAfterDelay(15, () -> {
-                helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
-                        "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : ""));
-                List<RockTowEvent> told = tows(towing.ship());
-                helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.LOST && towed.equals(letGo.getRock()),
-                        "told of the loss: " + told);
-                helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
-                        "the clamp keeping a rock removed for good: " + clamp.status() + (clamp.isHolding() ? ", still holding" : ""));
-                helper.assertTrue(!TowedRocks.gone(towed) && !TowedRocks.gone(kept), "a lost rock is still on the list of gone ones");
-                List<RockKeptEvent> keptTold = keeps(clamp);
-                helper.assertTrue(!keptTold.isEmpty() && keptTold.get(keptTold.size() - 1) instanceof RockKeptEvent.LetGo lost && kept.equals(lost.getRock())
-                        && lost.getReason() == RockKeptEvent.LetGo.Reason.LOST, "the clamp told of the loss: " + keptTold);
-                helper.succeed();
-            });
+            // Waited for, not a set number of ticks: a ship's block entities tick only once its plot's chunks do, which a busy server can hold
+            // back past a test's first ticks (it failed once in the full CI with the clamp's new station not yet ticking; --chunk-delay 20 shows it).
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
+                            "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : "")))
+                    .thenWaitUntil(() -> helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
+                            "the clamp keeping a rock removed for good: " + clamp.status() + (clamp.isHolding() ? ", still holding" : "")))
+                    .thenExecute(() -> {
+                        List<RockTowEvent> told = tows(towing.ship());
+                        helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.LOST && towed.equals(letGo.getRock()),
+                                "told of the loss: " + told);
+                        helper.assertTrue(!TowedRocks.gone(towed) && !TowedRocks.gone(kept), "a lost rock is still on the list of gone ones");
+                        List<RockKeptEvent> keptTold = keeps(clamp);
+                        helper.assertTrue(!keptTold.isEmpty() && keptTold.get(keptTold.size() - 1) instanceof RockKeptEvent.LetGo lost && kept.equals(lost.getRock())
+                                && lost.getReason() == RockKeptEvent.LetGo.Reason.LOST, "the clamp told of the loss: " + keptTold);
+                    })
+                    .thenSucceed();
         }));
     }
 
@@ -365,22 +368,24 @@ public final class AsteroidTugGameTests {
             DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
             Rig rig = rig(helper, space, pos, "vr_test_tow_powered");
             space.setBlock(rig.tug().getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-            helper.runAfterDelay(10, () -> {
-                helper.assertTrue(rig.tug().isHolding() && rig.tug().status() == Status.HOLDING, "the powered tug didn't grab: " + rig.tug().status());
-                helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.DOCKED, "the clamp didn't dock the rock: " + clamp.status());
-                helper.runAfterDelay(15, () -> {
-                    helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
-                            "the powered tug after the dock: " + rig.tug().status() + (rig.tug().isHolding() ? ", holding" : ""));
-                    for (BlockPos cell : clamp.dockedBlocks()) {
-                        space.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
-                    }
-                    helper.runAfterDelay(25, () -> {
-                        helper.assertTrue(!clamp.isDocked() && clamp.status() == DockingClampBlockEntity.Status.EMPTY,
-                                "a clamp whose docked rock was mined away: " + clamp.status() + ", " + clamp.dockedBlocks().size() + " cells");
-                        helper.succeed();
-                    });
-                });
-            });
+            // Each step waited for, not a set number of ticks: the tug and the clamp tick only once their ships' plots do (see the test above).
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(rig.tug().isHolding() && rig.tug().status() == Status.HOLDING, "the powered tug didn't grab: " + rig.tug().status()))
+                    .thenExecute(() -> helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.DOCKED, "the clamp didn't dock the rock: " + clamp.status()))
+                    .thenWaitUntil(() -> helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
+                            "the powered tug after the dock: " + rig.tug().status() + (rig.tug().isHolding() ? ", holding" : "")))
+                    // And it stays so while its power holds, not grabbing at the empty face.
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
+                                "the powered tug 10 ticks after it let go: " + rig.tug().status() + (rig.tug().isHolding() ? ", holding" : ""));
+                        for (BlockPos cell : clamp.dockedBlocks()) {
+                            space.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(!clamp.isDocked() && clamp.status() == DockingClampBlockEntity.Status.EMPTY,
+                            "a clamp whose docked rock was mined away: " + clamp.status() + ", " + clamp.dockedBlocks().size() + " cells"))
+                    .thenSucceed();
         });
     }
 

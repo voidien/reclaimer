@@ -1,0 +1,7 @@
+## Tests: the tug and clamp tests wait for what they check, not a set number of ticks (2026-11-29)
+- **What changed:** `AsteroidTugGameTests.aRockRemovedForGoodIsLostByItsTugAndItsClamp` failed once in the full CI on dad762cc9 (the Omen, 2026-11-29 22:02, batch order seed 974321463, lane 1): "the clamp keeping a rock removed for good: KEPT, still holding", 15 ticks after the rocks were removed. Replayed with that seed and in the fixed order, lane 1 passed both times. The cause: a ship's block entities tick only once its plot's chunks do, and a busy server (two lanes beside the Aeronautics suite) can hold a new ship's plot back past a test's first ticks, so the clamp on the station the test had just built never made its five-tick look in the 15 ticks it was given. `tools/gametest.sh --chunk-delay 20 main AsteroidTug` (plot chunks held back 20 ticks) failed it every time, at the tug's look, and `aPoweredTugWaitsAfterItsRockIsDockedAndMinedCellsLeaveTheClamp` with it ("the powered tug didn't grab: IDLE", 10 ticks after its redstone). Both now wait for each state in a sequence, within their timeouts, rather than a set number of ticks; the powered tug's test still checks that it stays anchored 10 ticks after it let go. The game is not changed: a clamp whose plot does not tick yet looks when it does.
+- **Tests:** both, green with `--chunk-delay 20` (the whole class).
+- **Fault checks (`tools/fault.py`, with VR_CHUNK_DELAY=20):** to run before the ship.
+
+## Decisions pending (for the owner)
+- None.
