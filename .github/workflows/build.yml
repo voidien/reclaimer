@@ -48,6 +48,7 @@ jobs:
           python3 tools/test_quick_idle.py
           python3 tools/test_ideas_built.py
           python3 tools/progression.py --check
+          python3 tools/known_issues.py --check
 
       - name: GameTests
         # A healthy run takes about a quarter of an hour now (770 s, 812 s, then over 900 s as tests were added, 2026-11-23); the bound is 25
