@@ -423,6 +423,52 @@ public class KeptItemsGameTests {
         });
     }
 
+    /**
+     * L134: blown up by an explosion that leaves next to nothing (a radius of a million: one in a million of what it breaks survives), a
+     * Station Core that keeps stacks it can't read still drops its own item, carrying them, and spills what it can read as before; one that
+     * keeps none drops by the explosion's chance, so nothing of its own here (the loot condition {@code void_reclaimer:keeps_unread}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlownUpStationCoreStillDropsItsItemCarryingWhatItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(474_000, 80, 3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            BlockState state = ModBlocks.STATION_CORE.get().defaultBlockState();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, state, 3);
+            level.getBlockEntity(pos).loadCustomOnly(plainSaved(registries), registries);
+            List<ItemStack> loot = blownUp(level, pos, state);
+            helper.assertTrue(level.getBlockState(pos).isAir(), "the explosion left the core standing");
+            List<ItemStack> own = loot.stream().filter(stack -> stack.is(state.getBlock().asItem())).toList();
+            helper.assertTrue(own.size() == 1, "blown up, the core keeping what it can't read dropped " + own.size() + " of its own items: " + loot);
+            var carried = own.get(0).get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
+            List<String> ids = slotIds(carried == null ? new CompoundTag() : carried.copyTag());
+            helper.assertTrue(ids.equals(List.of("gone_mod:part", "minecraft:iron_pickaxe")), "its item carries " + ids);
+            List<net.minecraft.world.entity.item.ItemEntity> spilled = dropped(level, pos);
+            helper.assertTrue(count(spilled, Items.STICK) == 1 && count(spilled, Items.DIAMOND) == 1,
+                    "what it could read did not spill: " + spilled.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList());
+            spilled.forEach(net.minecraft.world.entity.Entity::discard);
+
+            level.setBlock(pos, state, 3);
+            List<ItemStack> plain = blownUp(level, pos, state);
+            helper.assertTrue(plain.stream().noneMatch(stack -> stack.is(state.getBlock().asItem())),
+                    "a core keeping nothing it can't read beat the explosion's chance of one in a million: " + plain);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** The loot an explosion of a radius of a million rolls for the block at {@code pos}, as one does for each block it breaks. */
+    private static List<ItemStack> blownUp(ServerLevel level, BlockPos pos, BlockState state) {
+        net.minecraft.world.level.Explosion explosion = new net.minecraft.world.level.Explosion(level, null, pos.getX() + 0.5, pos.getY() + 0.5,
+                pos.getZ() + 0.5, 1_000_000f, false, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY);
+        List<ItemStack> loot = new ArrayList<>();
+        state.onExplosionHit(level, pos, explosion, (stack, at) -> loot.add(stack));
+        return loot;
+    }
+
     /** The same for a Relic Locker. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRelicLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {

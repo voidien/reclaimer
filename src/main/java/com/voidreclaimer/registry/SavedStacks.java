@@ -138,7 +138,7 @@ public final class SavedStacks {
             }
         }
         if (!unread.isEmpty()) {
-            LOGGER.warn("{} at {} broke with {} stack(s) it kept as saved that can't be read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, salvage, an explosion that destroys the item), they are lost",
+            LOGGER.warn("{} at {} broke with {} stack(s) it kept as saved that can't be read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break), they are lost",
                     what, pos.toShortString(), unread.size());
         }
         return List.copyOf(unread);
