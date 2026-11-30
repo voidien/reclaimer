@@ -27,6 +27,7 @@
     "MinecraftServerStorageAccessor",
     "GameTestRegistryMixin",
     "GameTestShuffleMixin",
+    "BlockEntityKeptKeysMixin",
     "GameTestBatchCheckMixin",
     "GameTestFilterCheckMixin",
     "GameTestHoldersMixin",

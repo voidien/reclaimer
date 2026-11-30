@@ -24,10 +24,13 @@ public interface KeepsUnread {
     /**
      * Whether {@code blockEntity} keeps any stack it can't read: such a block is never taken apart for its dust, which would leave no item
      * to carry them (the Salvage Tool, the Salvage Turtle); it breaks as any block and drops itself carrying them (the owner's answer of
-     * 2026-11-28, {@code n1128q-ingredient-carrying}).
+     * 2026-11-28, {@code n1128q-ingredient-carrying}). What its item carried and it left untaken, in its own components (a printer's
+     * schematic, a key it has no list for: {@code SavedStacks.keepOtherKeys}), counts too.
      */
     static boolean keepsAny(@javax.annotation.Nullable Object blockEntity) {
-        return blockEntity instanceof KeepsUnread keeps && keeps.keptLists().stream().anyMatch(list -> !list.kept().get().isEmpty());
+        return blockEntity instanceof KeepsUnread keeps && (keeps.keptLists().stream().anyMatch(list -> !list.kept().get().isEmpty())
+                || blockEntity instanceof net.minecraft.world.level.block.entity.BlockEntity block
+                && block.components().has(ModDataComponents.KEPT_UNREAD.get()));
     }
 
     /**

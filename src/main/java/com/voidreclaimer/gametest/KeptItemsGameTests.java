@@ -856,6 +856,59 @@ public class KeptItemsGameTests {
     }
 
     /**
+     * Known issue kept-unread-other-keys: a Relic Locker set down from an item that carries, beside its own list, a key it has no list for
+     * (a later version's, an addon's) keeps that key: in its components, saved with it, and its item carries it again when it breaks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLockerSetDownKeepsAKeyItHasNoListForAndItsItemCarriesItAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(468_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            BlockState state = ModBlocks.RELIC_LOCKER.get().defaultBlockState();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, state, 3);
+            ListTag own = new ListTag();
+            own.add(slotted(gone("gone_mod:part"), 0));
+            ListTag other = new ListTag();
+            other.add(gone("gone_mod:plate"));
+            CompoundTag carried = new CompoundTag();
+            carried.put("Items", own);
+            carried.put("kept_by_a_later_version", other);
+            ItemStack item = new ItemStack(state.getBlock());
+            item.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+            level.getBlockEntity(pos).applyComponentsFromItemStack(item);
+            List<String> untaken = com.voidreclaimer.debug.DebugUnreadable.untaken(level, pos).stream()
+                    .map(list -> list.key() + " " + list.entries().size()).toList();
+            helper.assertTrue(untaken.equals(List.of("kept_by_a_later_version 1")), "set down, the locker leaves untaken " + untaken);
+
+            // Saved whole and loaded again into a new block entity, as a chunk is.
+            CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata(registries);
+            level.removeBlockEntity(pos);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, state, 3);
+            level.getBlockEntity(pos).loadWithComponents(saved, registries);
+            var carries = level.getBlockEntity(pos).collectComponents().get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get());
+            CompoundTag tag = carries == null ? new CompoundTag() : carries.copyTag();
+            helper.assertTrue(ids(tag.getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(List.of("gone_mod:part"))
+                            && ids(tag.getList("kept_by_a_later_version", Tag.TAG_COMPOUND), entry -> entry).equals(List.of("gone_mod:plate")),
+                    "saved and loaded again, the locker's item would carry " + tag);
+
+            level.destroyBlock(pos, true);
+            List<ItemStack> items = dropped(level, pos).stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                    .filter(stack -> stack.is(state.getBlock().asItem())).toList();
+            var again = items.size() == 1 ? items.get(0).get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()) : null;
+            CompoundTag broken = again == null ? new CompoundTag() : again.copyTag();
+            helper.assertTrue(broken.getAllKeys().equals(java.util.Set.of("Items", "kept_by_a_later_version"))
+                            && ids(broken.getList("kept_by_a_later_version", Tag.TAG_COMPOUND), entry -> entry).equals(List.of("gone_mod:plate")),
+                    "broken, the locker dropped " + items.size() + " of its items, carrying " + broken);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
      * L134, part 2's review: a printer set down already keeping a schematic it can't read takes none from its item, which keeps its own
      * carried one among the block's components; broken, its item carries both, the item's first, not only the printer's, and a key the
      * printer has no list for stays on it as the item carried it (the kept-unread-helper review).

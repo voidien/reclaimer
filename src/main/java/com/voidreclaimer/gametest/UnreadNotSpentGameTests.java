@@ -122,6 +122,25 @@ public final class UnreadNotSpentGameTests {
                 helper.assertTrue(own.size() == 1 && SavedStacks.carriedUnread(own.get(0)) == 2, "the locker came out as " + own);
                 helper.assertTrue(player.getData(ModAttachments.DUST).equals(before), "breaking a locker that keeps what it can't read gave dust");
                 dropped(level, pos).forEach(Entity::discard);
+
+                // One set down from an item carrying only a key it has no list for (kept-unread-other-keys): kept in its components, so
+                // broken whole too, its item carrying that key.
+                level.setBlock(pos, ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 3);
+                net.minecraft.nbt.ListTag later = new net.minecraft.nbt.ListTag();
+                later.add(KeptItemsGameTests.gone("gone_mod:plate"));
+                net.minecraft.nbt.CompoundTag carried = new net.minecraft.nbt.CompoundTag();
+                carried.put("kept_by_a_later_version", later);
+                ItemStack given = new ItemStack(ModItems.RELIC_LOCKER.get());
+                given.set(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(carried));
+                level.getBlockEntity(pos).applyComponentsFromItemStack(given);
+                helper.assertTrue(com.voidreclaimer.registry.KeepsUnread.keepsAny(level.getBlockEntity(pos)),
+                        "a locker keeping only a key it has no list for keeps nothing, by keepsAny");
+                helper.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "the player did not break the later version's locker");
+                List<ItemStack> whole = dropped(level, pos).stream().map(ItemEntity::getItem).filter(stack -> stack.is(ModItems.RELIC_LOCKER.get())).toList();
+                var carries = whole.size() == 1 ? whole.get(0).get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()) : null;
+                helper.assertTrue(carries != null && carries.copyTag().contains("kept_by_a_later_version"),
+                        "the locker keeping a later version's key came out as " + whole + ", carrying " + carries);
+                dropped(level, pos).forEach(Entity::discard);
                 helper.succeed();
             } finally {
                 TestPlayers.remove(player);
