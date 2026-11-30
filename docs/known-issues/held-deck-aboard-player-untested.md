@@ -1,3 +1,0 @@
-area: Black holes
-
-A player held to the world's blocks who stands on a vessel's deck goes with that vessel when a black hole's edge takes it (`BlackHoleShips.crewOf` adds a player aboard through `Holds.vesselOf`, since `held-deck-aboard`, 2026-11-30), but no test has such a player: `theCrewGoWithTheVesselTheEdgeTakes` holds its player in the vessel's frame, whom the portal's crew list already finds, and `aBodyHeldToTheWorldOnADeckIsAboardItsVessel` asks `vesselOf` of a pig, so leaving that player out of the crew passed every test (`held-deck-aboard`'s fault check, 3 of 4 caught). A test needs a world-held player landed on the deck before the edge looks.
