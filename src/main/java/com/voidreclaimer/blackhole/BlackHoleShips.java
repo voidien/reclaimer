@@ -157,6 +157,13 @@ public final class BlackHoleShips {
             }
         }
         List<ServerPlayer> crew = crewOf(level, ship);
+        // Those back from a logout aboard it and not aboard again yet (a body waiting for it to load, a pilot whose seat went with the
+        // unload) go with it as if aboard (CrewAway).
+        for (ServerPlayer armed : CrewAway.armedFor(level, ship.getUniqueId())) {
+            if (!crew.contains(armed)) {
+                crew.add(armed);
+            }
+        }
         // Those near the vessel, those in its plot (a Create seat's entity stands there, and what rides it with it) and those held in its
         // frame wherever they are (a field aboard holds out past its hull), not the whole level.
         Set<Entity> near = new LinkedHashSet<>(level.getEntities((Entity) null, box(ship.boundingBox()).inflate(NEAR), entity -> true));
@@ -189,6 +196,8 @@ public final class BlackHoleShips {
                 Holds.shipGone(entity);
             }
         }
+        // Those who logged out aboard it are taken at their next login; marked before the removal, which ends every line not marked.
+        CrewAway.lost(level, ship.getUniqueId(), hole, crew);
         container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         for (ServerPlayer player : crew) {
             BlackHoleEdge.take(player, hole);

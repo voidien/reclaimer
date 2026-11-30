@@ -72,6 +72,11 @@ final class TestPlayers {
         return join(helper, new GameProfile(id, "vr_test_restart"));
     }
 
+    /** The same, under {@code name}: for tests of one batch that each log a player back in at once, so no two share a name. */
+    static ServerPlayer joinAs(GameTestHelper helper, UUID id, String name) {
+        return join(helper, new GameProfile(id, name));
+    }
+
     private static ServerPlayer join(GameTestHelper helper, GameProfile profile) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);

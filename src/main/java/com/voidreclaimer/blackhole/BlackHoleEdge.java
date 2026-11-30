@@ -15,6 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -85,13 +86,24 @@ public final class BlackHoleEdge {
      * for one aboard a vessel the edge takes ({@link BlackHoleShips}).
      */
     static void take(ServerPlayer player, BlackHoles.Hole hole) {
-        if (leftAlone(player) || NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(player, hole.kindId(), hole.centre(), hole.edge())).isCanceled()) {
-            return;
+        take(player, hole.kindId(), hole.centre(), hole.edge(), hole.reach());
+    }
+
+    /**
+     * Takes {@code player}'s body for the black hole of kind {@code kind} at {@code centre}, with an edge of {@code edge} and a reach of
+     * {@code reach}, as {@link #take(ServerPlayer, BlackHoles.Hole)} does: also for one back after a black hole took the vessel they
+     * logged out aboard ({@link CrewAway}), by the black hole as it was then. Whether it was taken: false when it is left alone or an
+     * addon cancels the crossing.
+     */
+    static boolean take(ServerPlayer player, ResourceLocation kind, Vec3 centre, double edge, double reach) {
+        if (leftAlone(player) || NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(player, kind, centre, edge)).isCanceled()) {
+            return false;
         }
         // The main body leaves nothing, so its marker points at the black hole and clears once a body is back in its reach (the owner's
         // answer, n1114d); a shell being flown is not a death, and gets none.
-        DeathMarker.losing(player, GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre())), ModDamageTypes.BLACK_HOLE.location(),
-                hole.reach(), () -> player.hurt(player.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE));
+        DeathMarker.losing(player, GlobalPos.of(player.level().dimension(), BlockPos.containing(centre)), ModDamageTypes.BLACK_HOLE.location(),
+                reach, () -> player.hurt(player.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE));
+        return true;
     }
 
     /**

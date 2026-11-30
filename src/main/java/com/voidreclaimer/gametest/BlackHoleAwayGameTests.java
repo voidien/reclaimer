@@ -6,6 +6,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.hold.Holds;
@@ -28,15 +29,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The ledger of the crew away ({@code blackhole/CrewAway}): what is written as a player logs out aboard a vessel, what ends a line, and
- * the wait of a player back whose vessel is not loaded yet. The taking at login is the next PR's. Each test has its own X, from 511,000,
- * far from spawn's black holes; a line a test writes by hand names a vessel nobody made, which is never loaded.
+ * The ledger of the crew away ({@code blackhole/CrewAway}): what is written as a player logs out aboard a vessel, what ends a line, the
+ * wait of a player back whose vessel is not loaded yet, and the take at login of one whose vessel a black hole took while they were away
+ * (known issue L159, closed). The ledger's own tests each have their own X, from 511,000, far from spawn's black holes; a line a test
+ * writes by hand names a vessel nobody made, which is never loaded. The take's tests stand a deck 4 blocks outside the edge of spawn's
+ * black hole, each on its own side (-x, +x, -z, +z), which falls in; each logs its player back in under its own name.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -48,6 +52,22 @@ public final class BlackHoleAwayGameTests {
     private BlackHoleAwayGameTests() {}
 
     /** A failed test may leave its players online, armed, with lines, and its vessels: none of it outlives the batch. */
+    /** The players the seat batch's test began, apart from {@link #PLAYERS}: batches overlap, so its end must not take the other's. */
+    private static final Map<UUID, Boolean> SEAT_PLAYERS = new ConcurrentHashMap<>();
+
+    @AfterBatch(batch = "black_hole_away_seat")
+    public static void afterAwaySeat(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        for (UUID id : List.copyOf(SEAT_PLAYERS.keySet())) {
+            ServerPlayer online = server.getPlayerList().getPlayer(id);
+            if (online != null) {
+                TestPlayers.remove(online);
+            }
+            CrewAway.take(server, id);
+        }
+        SEAT_PLAYERS.clear();
+    }
+
     @AfterBatch(batch = "black_hole_away")
     public static void afterAway(ServerLevel level) {
         MinecraftServer server = level.getServer();
@@ -351,6 +371,276 @@ public final class BlackHoleAwayGameTests {
         helper.assertTrue(CrewAway.of(server, marked.getUUID()).flatMap(CrewAway.Aboard::lost).isPresent(),
                 "a waiting body's logout wrote over a line a black hole had marked: " + CrewAway.of(server, marked.getUUID()));
         helper.succeed();
+    }
+
+    /**
+     * A body held aboard a vessel logs out; the vessel falls in while they are away and the edge marks their line; at their next login,
+     * after their first tick, they are taken by that black hole, as if aboard: dead of it, their marker at it, their saved hold gone, and
+     * the line with it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "black_hole_away")
+    public static void aCrewAwayWhenTheEdgeTookTheirVesselIsTakenAtLogin(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = BlockPos.containing(hole.centre().add(-(hole.edge() + 4), 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_away_taken");
+            ServerPlayer held = heldAboard(helper, space, ship, at);
+            UUID id = held.getUUID();
+            TestPlayers.remove(held);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ship.isRemoved(), "the vessel is still there"))
+                    .thenExecute(() -> {
+                        Optional<CrewAway.Aboard> line = CrewAway.of(server, id);
+                        helper.assertTrue(line.flatMap(CrewAway.Aboard::lost).isPresent(), "the edge did not mark the line of a body away: " + line);
+                        helper.assertTrue(line.get().lost().get().kind().equals(hole.kindId()), "the mark names another black hole: " + line);
+                        ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_taken"));
+                        helper.assertTrue(!back.isCreative(), "the player came back creative");
+                        back.hasChangedDimension();
+                        back.doTick();
+                        helper.runAfterDelay(3, () -> {
+                            try {
+                                DamageSource last = back.getLastDamageSource();
+                                helper.assertTrue(back.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
+                                        "a player whose vessel was lost while away was not taken at login: " + (last == null ? "no damage" : last.getMsgId()));
+                                helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the take: " + CrewAway.of(server, id));
+                                helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) == null, "the body kept its saved hold in the vessel");
+                                var marker = back.getExistingDataOrNull(ModAttachments.DEATH_MARKER);
+                                helper.assertTrue(marker != null && marker.cause().equals(Optional.of(ModDamageTypes.BLACK_HOLE.location()))
+                                        && marker.pos().map(pos -> pos.pos().equals(BlockPos.containing(hole.centre()))).orElse(false),
+                                        "the death marker is not at the black hole: " + marker);
+                            } finally {
+                                TestPlayers.remove(back);
+                                forget(server, id);
+                            }
+                            helper.succeed();
+                        });
+                    });
+        });
+    }
+
+    /**
+     * A guest back and armed, their vessel not boarded yet (a body still waiting for it, a pilot whose seat went with the unload), is taken
+     * with it when the edge takes it as it loads, though far from it, and their line ends. The vessel is made inside the edge in the tick
+     * the guest is armed, as one a wake carried in: the edge's look at the end of that tick comes before the sweep that would end the arm
+     * of a guest whose vessel is loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "black_hole_away")
+    public static void aGuestBackBeforeTheVesselWentIsTakenWithIt(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = BlockPos.containing(hole.centre().add(hole.edge() - 3, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            // Far out past the edge, so the edge never takes the guest for being in it.
+            ServerPlayer guest = noted(TestPlayers.survivalInDeepSpace(helper, hole.centre().x + hole.edge() + 40.5, at.getY() + 1, at.getZ() + 0.5));
+            UUID id = guest.getUUID();
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_away_armed");
+            CrewAway.write(server, id, CrewAway.Aboard.at(space.dimension(), ship.getUniqueId(), Optional.empty(), 0));
+            CrewAway.arm(guest);
+            helper.assertTrue(CrewAway.armed(id) && BlackHoleShips.vesselOf(guest) == null, "the guest is not armed, or is aboard");
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ship.isRemoved(), "the vessel is still there"))
+                    .thenExecute(() -> {
+                        DamageSource last = guest.getLastDamageSource();
+                        helper.assertTrue(guest.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
+                                "an armed guest was not taken with the vessel: " + (last == null ? "no damage" : last.getMsgId()));
+                        helper.assertTrue(CrewAway.of(server, id).isEmpty() && !CrewAway.armed(id), "the guest's line outlived the take: " + CrewAway.of(server, id));
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A vessel an addon spares at the edge marks no one: its crew away come back to it, alive, and their line ends at login. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "black_hole_away")
+    public static void aVesselAnAddonSparesTakesNoOneAtLogin(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = BlockPos.containing(hole.centre().add(0, 0, -(hole.edge() + 4)));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            ServerSubLevel ship = assemble(helper, space, at, TestEventListeners.SPARED_SHIP + "_away");
+            ServerPlayer held = heldAboard(helper, space, ship, at);
+            UUID id = held.getUUID();
+            TestPlayers.remove(held);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(middle(ship).distanceTo(hole.centre()) < hole.edge() - 1, "the vessel has not crossed the edge"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(!ship.isRemoved(), "the edge took a vessel an addon spares");
+                        helper.assertTrue(CrewAway.of(server, id).isPresent() && CrewAway.of(server, id).get().lost().isEmpty(),
+                                "a spared vessel marked its crew away: " + CrewAway.of(server, id));
+                        ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_spared"));
+                        back.hasChangedDimension();
+                        back.doTick();
+                        helper.runAfterDelay(3, () -> {
+                            try {
+                                helper.assertTrue(back.isAlive(), "a player back to a spared vessel was taken");
+                                helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived a login with the vessel here: " + CrewAway.of(server, id));
+                            } finally {
+                                TestPlayers.remove(back);
+                                removeShip(space, ship);
+                                forget(server, id);
+                            }
+                            helper.succeed();
+                        });
+                    });
+        });
+    }
+
+    /**
+     * A player an addon spares from the black hole ({@code BlackHoleCrossedEvent} cancelled) is told at login and left alive, with no ship:
+     * the line and the saved hold in the lost vessel are gone all the same.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "black_hole_away")
+    public static void aBodyAnAddonSparesAtLoginIsLeftWithNoShip(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = BlockPos.containing(hole.centre().add(0, 0, hole.edge() + 4));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_away_body_spared");
+            ServerPlayer held = heldAboard(helper, space, ship, at);
+            held.addTag(TestEventListeners.NO_BLACK_HOLE);
+            UUID id = held.getUUID();
+            TestPlayers.remove(held);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ship.isRemoved(), "the vessel is still there"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(CrewAway.of(server, id).flatMap(CrewAway.Aboard::lost).isPresent(), "the edge did not mark the line");
+                        ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_body_spared"));
+                        helper.assertTrue(back.getTags().contains(TestEventListeners.NO_BLACK_HOLE), "the player came back without the test's tag");
+                        back.hasChangedDimension();
+                        back.doTick();
+                        helper.runAfterDelay(3, () -> {
+                            try {
+                                helper.assertTrue(back.getTags().contains(TestEventListeners.BLACK_HOLE_TOLD), "the addon was not asked about the player at login");
+                                helper.assertTrue(back.isAlive(), "a player an addon spares was taken at login");
+                                helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the login: " + CrewAway.of(server, id));
+                                helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) == null, "the body kept its saved hold in the lost vessel");
+                            } finally {
+                                TestPlayers.remove(back);
+                                forget(server, id);
+                            }
+                            helper.succeed();
+                        });
+                    });
+        });
+    }
+
+    /**
+     * A pilot who logged out seated at the Helm of a vessel lost meanwhile comes back in its seat (saved with them); spared at login by an
+     * addon, they are put down where they sat, off the seat, and never at the seat's own dismount place, the Helm's place in the vessel's
+     * plot. Far from every black hole: the line is marked by hand, and the vessel removed. In a batch of its own: the seat comes back
+     * naming its Helm's place in the plot, which Sable gives the next vessel made, so another test's Helm there would find this pilot in
+     * it (known issue {@code restored-seat-reused-plot}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_away_seat")
+    public static void aPilotAnAddonSparesAtLoginIsPutDownWhereTheySat(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = new BlockPos(521_000, 200, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            farFromBlackHoles(helper, space, at);
+            platform(space, at);
+            space.setBlock(at.above(), ModBlocks.HELM.get().defaultBlockState(), 3);
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_away_pilot_spared");
+            BlockPos helmPos = null;
+            for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof HelmBlockEntity) {
+                    helmPos = pos.immutable();
+                }
+            }
+            helper.assertTrue(helmPos != null, "no Helm aboard");
+            Vec3 seat = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(helmPos));
+            ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+            SEAT_PLAYERS.put(pilot.getUUID(), true);
+            helper.assertTrue(((HelmBlockEntity) space.getBlockEntity(helmPos)).seat(pilot), "the pilot could not sit at the Helm");
+            helper.assertTrue(BlackHoleShips.vesselOf(pilot) == ship, "the pilot is not aboard before the logout");
+            pilot.addTag(TestEventListeners.NO_BLACK_HOLE);
+            UUID id = pilot.getUUID();
+            Vec3 sat = pilot.position();
+            TestPlayers.remove(pilot);
+            long now = server.overworld().getGameTime();
+            CrewAway.write(server, id, new CrewAway.Aboard(space.dimension(), ship.getUniqueId(), Optional.of("vr_test_away_pilot_spared"), now,
+                    Optional.of(CrewAway.Lost.of(hole, now))));
+            removeShip(space, ship);
+            helper.assertTrue(CrewAway.of(server, id).flatMap(CrewAway.Aboard::lost).isPresent(), "the vessel's removal ended the marked line");
+            ServerPlayer back = TestPlayers.joinAs(helper, id, "vr_test_away_pilot_spared");
+            helper.assertTrue(back.getVehicle() != null, "the pilot did not come back in their seat, which this test needs");
+            back.hasChangedDimension();
+            back.doTick();
+            helper.runAfterDelay(3, () -> {
+                try {
+                    helper.assertTrue(back.getTags().contains(TestEventListeners.BLACK_HOLE_TOLD), "the addon was not asked about the pilot at login");
+                    helper.assertTrue(back.isAlive(), "a pilot an addon spares was taken at login");
+                    helper.assertTrue(back.getVehicle() == null, "the spared pilot is still seated");
+                    helper.assertTrue(back.position().distanceTo(sat) < 3.0, "the spared pilot was put down at " + back.position() + ", not where they sat ("
+                            + sat + ")");
+                    helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the login: " + CrewAway.of(server, id));
+                } finally {
+                    TestPlayers.remove(back);
+                    forget(server, id);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A body that logged out held by a ship's own field (a hold of the rule's, so its {@code BodyHoldEvent.Enter} was posted) in a vessel a
+     * black hole took in a session that did not see it go comes back still waiting for it; the take forgets that saved hold, and posts its
+     * {@code Leave} once, so Enter and Leave still pair. The vessel is a made-up id, as after a restart; an addon spares the body.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "black_hole_away")
+    public static void aRuleHoldSavedInALostVesselIsForgottenWithItsLeave(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        UUID vessel = new UUID(0x519500L, 0x1EAFEL);
+        ServerPlayer body = noted(TestPlayers.survivalInDeepSpace(helper, 519_500.5, 200, 0.5));
+        body.addTag(TestEventListeners.COUNT_HOLD);
+        body.addTag(TestEventListeners.NO_BLACK_HOLE);
+        body.setData(ModAttachments.SAVED_HOLD, new SavedHold(vessel, Direction.UP, HeldDecks.PULL, body.position(), Vec3.ZERO, true, true, 0.0, false));
+        UUID id = body.getUUID();
+        TestPlayers.remove(body);
+        long now = server.overworld().getGameTime();
+        CrewAway.write(server, id, new CrewAway.Aboard(space.dimension(), vessel, Optional.empty(), now, Optional.of(CrewAway.Lost.of(hole, now))));
+        ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_rule_hold"));
+        helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) != null, "the body did not come back with its saved hold, which this test needs");
+        back.hasChangedDimension();
+        back.doTick();
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(back.isAlive(), "a body an addon spares was taken at login");
+                helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) == null, "the saved hold in the lost vessel outlived the take");
+                int leaves = back.getPersistentData().getInt(TestEventListeners.LEAVES);
+                helper.assertTrue(leaves == 1, "the forgotten hold of the rule's own posted " + leaves + " Leave events, not 1");
+                helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the login: " + CrewAway.of(server, id));
+            } finally {
+                TestPlayers.remove(back);
+                forget(server, id);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static BlackHoles.Hole hole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(com.voidreclaimer.Config.SPAWN_X.get() + 0.5, com.voidreclaimer.Config.SPAWN_Y.get(),
+                com.voidreclaimer.Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        return hole;
+    }
+
+    private static Vec3 middle(ServerSubLevel ship) {
+        var at = ship.logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
     }
 
     /** A line as a black hole leaves it: lost, at a place far from here. */
