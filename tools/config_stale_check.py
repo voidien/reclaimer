@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""A default changed in the stale-config snapshot needs its old value on ConfigStale's lists (known issue L218).
+"""A default changed in the stale-config snapshot needs its old value on ConfigStale's lists (known issue L218, closed 2026-11-30).
 
 ConfigStaleTest holds `src/test/resources/config_defaults.txt` against the code's defaults and fails when one differs, telling the writer to
 add the old value to `ConfigStale.changed` (a number), `changedFlags` (true or false) or `changedEnums` (a name), so an old config file that
 kept it is warned about at load, and then to set the snapshot's line to the new value. Only the second step makes the test pass, so a
 default changed with the line set and no entry went through unseen. This reads the branch's diff of the snapshot: for each option whose
-line changed value, `ConfigStale.java` must hold an entry for that option (its `Config` field, found by the name it is defined with) with
-the old value. tools/verify.sh runs it when the snapshot changes.
+line changed value, `ConfigStale.java` must hold an entry for that option (its `Config` field, found by the name it is defined with, or
+for a feature toggle, which has no field, `Config.TOGGLES.get("key")`) with the old value. tools/verify.sh runs it when the snapshot changes.
 
     python3 tools/config_stale_check.py [BASE]     BASE: the commit the branch is diffed against (default origin/main)
 
@@ -24,9 +24,10 @@ STALE = 'src/main/java/com/voidreclaimer/ConfigStale.java'
 LINE = re.compile(r'^([-+])([\w.]+)=(.*)$')
 FIELD = re.compile(r'^\s*([A-Z][A-Z0-9_]*)\s*=\s*BUILDER\b')
 DEFINE = re.compile(r'\.define\w*\(\s*"(\w+)"')
-PUSH = re.compile(r'\bBUILDER\b.*\.push\(\s*"(\w+)"\s*\)')
+PUSH = re.compile(r'(?:\bBUILDER\b.*|^\s*)\.push\(\s*"(\w+)"\s*\)')  # on BUILDER's line, or a line of its own after a long comment
 POP = re.compile(r'\bBUILDER\.pop\(\s*\)')
-ENTRY = re.compile(r'new\s+Changed(Flag|Enum)?\(\s*Config\.([A-Z][A-Z0-9_]*)\s*,\s*("[^"]*"|[^,()]+?)\s*,')
+TOGGLE = re.compile(r'\btoggle\(\s*"(\w+)"')
+ENTRY = re.compile(r'new\s+Changed(Flag|Enum)?\(\s*Config\.([A-Z][A-Z0-9_]*(?:\.get\(\s*"\w+"\s*\))?)\s*,\s*("[^"]*"|[^,()]+?)\s*,')
 
 
 def changed_defaults(diff):
@@ -43,12 +44,17 @@ def changed_defaults(diff):
 
 def fields_by_name(config):
     """Each option's path (its sections, from BUILDER's push and pop, and the name it is defined with) to its Config field, and each bare
-    name to the fields defined with it, for a path the sections don't give (a name can stand in two sections)."""
+    name to the fields defined with it, for a path the sections don't give (a name can stand in two sections). A feature toggle
+    (`toggle("key", ...)`, kept in `Config.TOGGLES` with no field of its own) maps to `TOGGLES.get("key")`, the expression an entry names."""
     paths, names, sections, field = {}, {}, [], None
     for line in config.splitlines():
         match = FIELD.match(line)
         if match:
             field = match.group(1)
+        for toggle in TOGGLE.finditer(line):
+            path, field_of_toggle = '.'.join(sections + [toggle.group(1)]), toggle_field(toggle.group(1))
+            paths[path] = field_of_toggle
+            names.setdefault(toggle.group(1), set()).add(field_of_toggle)
         for define in DEFINE.finditer(line):
             if field:
                 paths['.'.join(sections + [define.group(1)])] = field
@@ -62,9 +68,14 @@ def fields_by_name(config):
     return paths, names
 
 
+def toggle_field(key):
+    """The expression a feature toggle's entry names in place of a field."""
+    return f'TOGGLES.get("{key}")'
+
+
 def entries(stale):
-    """Each (field, old value) ConfigStale.java names, from its three lists."""
-    return [(match.group(2), match.group(3).strip()) for match in ENTRY.finditer(stale)]
+    """Each (field, old value) ConfigStale.java names, from its three lists; a toggle's `TOGGLES.get( "key" )` as `toggle_field` writes it."""
+    return [(re.sub(r'\s+', '', match.group(2)), match.group(3).strip()) for match in ENTRY.finditer(stale)]
 
 
 def same(a, b):
