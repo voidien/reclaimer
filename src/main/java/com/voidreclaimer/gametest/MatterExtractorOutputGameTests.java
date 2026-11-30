@@ -8,6 +8,8 @@ import com.voidreclaimer.blackhole.ExtractorReading;
 import com.voidreclaimer.blackhole.MatterExtractorBlock;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -18,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -94,9 +97,13 @@ public final class MatterExtractorOutputGameTests {
         BlockPos pos = new BlockPos(465_600, 80, 2_000);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer online = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4, pos.getZ() + 0.5);
             try {
                 MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
                 passHeld(level, extractor, TEST, 11L);
+                // Drawn from the Dark (row n1130a-bh6-milestone): a pass that draws anything gives it to every player online.
+                helper.assertTrue(Replicator.data(online).isUnlocked(Milestones.FIRST_DRAW),
+                        "a pass that drew dust did not give a player online Drawn from the Dark");
                 // Read back from its save, as at a restart: the part of a roll carried and the dust stay.
                 extractor.loadWithComponents(extractor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
                 String first = extractor.reading().why() + ", dust " + extractor.dust().amounts() + ", carried " + extractor.carriedRolls()
@@ -129,6 +136,7 @@ public final class MatterExtractorOutputGameTests {
                 helper.succeed();
             } finally {
                 MatterExtractorPassGameTests.clear(level, List.of(pos));
+                TestPlayers.remove(online);
             }
         });
     }
