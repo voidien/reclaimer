@@ -134,14 +134,15 @@ def trim(page, archive, before, today):
 
 
 def answer(page, row, picks, outcome):
-    """Moves the row `row` out of its section to the top of the answered list; an emptied section goes."""
+    """Moves the row `row` out of its section to the top of the answered list; the section it emptied goes, and a section of text only
+    with no rows (the Running page's "Last night") stays."""
     for section in page["sections"]:
         for item in section["items"]:
             if item["id"] == row:
                 section["items"].remove(item)
                 line = f"<code>{html.escape(row)}</code> {html.escape(item['t'])}: <b>{html.escape(picks or 'no box ticked')}</b>"
                 page.setdefault("answered", []).insert(0, f"{line} {outcome}".strip())
-                page["sections"] = [s for s in page["sections"] if s["items"]]
+                page["sections"] = [s for s in page["sections"] if s is not section or s["items"]]
                 return page
     raise ValueError(f"no open row {row}")
 

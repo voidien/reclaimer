@@ -83,6 +83,13 @@ class BuildTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             answer(page, "n1116a-box", "", "")
 
+    def test_answering_a_row_keeps_a_section_of_text_with_no_rows(self):
+        # The Running page's "Last night" holds a stretch's report and no rows: answering a row elsewhere dropped it (2026-11-29).
+        page = copy.deepcopy(PAGE)
+        page["sections"].insert(0, {"h": "Last night", "s": "The stretch's report.", "items": []})
+        page = answer(page, "n1116a-box", "Keep: a box", "Kept as built.")
+        self.assertEqual([s["h"] for s in page["sections"]], ["Last night", "Older"])
+
     def test_answered_lists_only_open_rows_with_an_answer_and_marks_changes(self):
         page = copy.deepcopy(PAGE)
         page["sections"][1]["items"].append(dict(ROW, id="n1116a-open", t="Not answered yet"))
