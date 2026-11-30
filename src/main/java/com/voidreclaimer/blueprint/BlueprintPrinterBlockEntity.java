@@ -58,6 +58,11 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, Clearable,
         com.voidreclaimer.registry.KeepsUnread {
     private static final String SCHEMATIC = "schematic";
+    /**
+     * In its list of kept schematics only (what its item carries): the key a kept schematic that is not a compound goes under. No saved
+     * item stack has it, since a stack's keys are {@code id}, {@code count} and {@code components}.
+     */
+    private static final String KEPT_TAG = "void_reclaimer:kept_tag";
     private static final String ENERGY = "energy";
     private static final String PAUSED = "paused";
     private static final String PRINTED = "printed";
@@ -291,19 +296,35 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
 
     /**
      * Its one list: the schematic it kept as saved because it can't read it, at most one. Set from an item carrying more, it keeps the
-     * first and the rest are lost, as before the helper.
+     * first and the rest are lost, as before the helper. A kept schematic that is not a compound (a save hand-edited, or written by another
+     * version) is an entry of its own, the tag under {@link #KEPT_TAG}, so its item carries that too (it was lost, 2026-11-30).
      */
     @Override
     public List<KeptList> keptLists() {
-        return List.of(new KeptList(SCHEMATIC, saved -> saved, () -> kept instanceof CompoundTag entry ? List.of(entry) : List.of(), carried -> {
+        return List.of(new KeptList(SCHEMATIC, BlueprintPrinterBlockEntity::unwrapped, () -> kept == null ? List.of() : List.of(wrapped(kept)), carried -> {
             if (!carried.isEmpty()) {
-                kept = carried.get(0).copy();
+                kept = unwrapped(carried.get(0)).copy();
                 if (carried.size() > 1) {
                     com.voidreclaimer.VoidReclaimer.LOGGER.warn("A Blueprint Printer at {} was set down from an item carrying {} schematics it can't read: it keeps the first, and the rest are lost",
                             worldPosition.toShortString(), carried.size());
                 }
             }
         }));
+    }
+
+    /** A kept schematic as an entry of its list: a compound is its own entry, any other tag goes in one under {@link #KEPT_TAG}. */
+    private static CompoundTag wrapped(Tag saved) {
+        if (saved instanceof CompoundTag entry) {
+            return entry;
+        }
+        CompoundTag entry = new CompoundTag();
+        entry.put(KEPT_TAG, saved);
+        return entry;
+    }
+
+    /** The kept schematic in an entry of its list: the tag under {@link #KEPT_TAG} when that is all it holds, else the entry itself. */
+    private static Tag unwrapped(CompoundTag entry) {
+        return entry.size() == 1 && entry.contains(KEPT_TAG) ? entry.get(KEPT_TAG) : entry;
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, BlueprintPrinterBlockEntity printer) {

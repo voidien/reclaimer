@@ -515,6 +515,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
             lines.addAll(AnchorHold.stopLines(server, ship));
             lines.add(pullLine(server, ship));
+            lines.add(AnchorHold.shortFallLine(server, ship));
             lines.addAll(AnchorHold.placeLines(server, ship));
             if (tookHoldAt != null) {
                 net.minecraft.world.phys.Vec3 shift = centre(ship).subtract(tookHoldAt);
