@@ -50,6 +50,20 @@ public final class CCRelayModemGameTests {
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}: the
      * form {@code CCRealComputerGameTests.printed} reads. Kept here, so that this class uses nothing of that class but its computer helpers.
      */
+    /**
+     * What a computer of the rednet test had done: whether it opened a modem ({@code found.txt}, written right after its
+     * {@code peripheral.find}) and whether its program finished ({@code out.txt}).
+     */
+    private static String state(WritableMount folder) {
+        try {
+            String found = folder.exists("found.txt") ? "modem open " + CCRealComputerGameTests.read(folder, "found.txt").strip()
+                    : "never reached its modem look";
+            return found + (folder.exists("out.txt") ? ", finished" : ", not finished");
+        } catch (IOException e) {
+            return "its folder unreadable (" + e + "), not finished";
+        }
+    }
+
     private static String wrapped(String run) {
         return """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
@@ -400,6 +414,7 @@ public final class CCRelayModemGameTests {
                 // Stopped by what they have done, not by seconds: the ticks of the GameTest server run faster than a computer's own thread.
                 ping = CCRealComputerGameTests.startComputerWith(helper, level, pingAt, PING_COMPUTER, wrapped("""
                         peripheral.find("modem", rednet.open)
+                        local found = fs.open("found.txt", "w") found.write(tostring(rednet.isOpen())) found.close()
                         local heard
                         while not heard do
                           rednet.send(%d, "ping")
@@ -409,6 +424,7 @@ public final class CCRelayModemGameTests {
                         print("ping heard " .. heard)""".formatted(PONG_COMPUTER, PONG_COMPUTER)));
                 pong = CCRealComputerGameTests.startComputerWith(helper, level, pongAt, PONG_COMPUTER, wrapped("""
                         peripheral.find("modem", rednet.open)
+                        local found = fs.open("found.txt", "w") found.write(tostring(rednet.isOpen())) found.close()
                         local from, message = rednet.receive()
                         rednet.send(from, "pong " .. message)
                         print("pong heard " .. message .. " from " .. from)"""));
@@ -418,6 +434,9 @@ public final class CCRelayModemGameTests {
             }
             helper.succeedWhen(() -> {
                 CCRealComputerGameTests.pace();
+                // Which computer stalled, and whether each opened its Relay as a modem: it failed once stuck for 900 ticks (cc-rednet-relay-stuck).
+                String seen = "ping " + state(ping) + "; pong " + state(pong);
+                helper.assertTrue(!seen.contains("not finished"), "the computers have not both finished: " + seen);
                 List<String> pinged = CCRealComputerGameTests.printed(helper, ping);
                 List<String> ponged = CCRealComputerGameTests.printed(helper, pong);
                 helper.assertTrue(pinged.equals(List.of("ping heard pong ping")), "the first computer printed " + pinged);
