@@ -7,6 +7,7 @@ import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.ShipSpeed;
@@ -65,9 +66,10 @@ import org.joml.Vector3d;
  * there, with every loose thing in its hull ({@link Jumps#carryLoose}), each given the hull's change of speed, and what would read the move as
  * motion forgets it (the crash check, the edge, the G-force meter).
  *
- * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear. A
- * vessel whose path crosses the edge, dips into the inner band or lands against something stays where it woke for now: the edge, tides and
- * crash PRs carry those out, and the switch stays off until they do. Server thread.
+ * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear; one
+ * whose path crosses the edge is taken by it ({@link #lost}); one whose path dips into the inner band is moved, then torn as its passes
+ * would have torn it ({@link CatchUpTides}). One that would land against something stays where it woke for now: the crash PR carries that
+ * out, and the switch stays off until it does. Server thread.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipCatchUp {
@@ -226,10 +228,6 @@ public final class ShipCatchUp {
         if (go.fate() == OrbitPath.Fate.LOST) {
             return lost(level, ship, one, hole, middle, go, now);
         }
-        if (!go.bandWindows().isEmpty()) {
-            // Carried out by the tides PR; until then it wakes where it was, as before the catch-up.
-            return stayed(level, ship, null, "a path through the inner band is not carried out yet", now);
-        }
         AABB box = box(ship);
         Vec3 to = go.end().at();
         AABB landing = box.move(to.subtract(middle));
@@ -257,9 +255,16 @@ public final class ShipCatchUp {
             return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
         }
         move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), go.end());
+        double inBand = go.bandWindows().stream().mapToDouble(OrbitPath.Window::seconds).sum();
+        if (inBand > 0) {
+            // Its passes through the inner band tear it as they would have, now it is where they led (n1129j-catchup-unsafe).
+            CatchUpTides.start(level, ship, hole, t -> OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at(),
+                    go.bandWindows());
+        }
         LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
                 .put(ship.getUniqueId(), new Outcome(Optional.of(go.fate()), Optional.empty(), String.format(java.util.Locale.ROOT,
-                        "%s after %.1f s, %.0f blocks on", go.fate(), go.endsAt(), to.distanceTo(middle)), now));
+                        "%s after %.1f s, %.0f blocks on%s", go.fate(), go.endsAt(), to.distanceTo(middle),
+                        inBand > 0 ? String.format(java.util.Locale.ROOT, ", %.1f s of it in the inner band", inBand) : ""), now));
         VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}", ship.getName(), ship.getUniqueId(),
                 String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to);
         return Step.DONE;
