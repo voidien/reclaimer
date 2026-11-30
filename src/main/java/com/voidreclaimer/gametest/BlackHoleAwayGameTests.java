@@ -52,9 +52,20 @@ public final class BlackHoleAwayGameTests {
     private BlackHoleAwayGameTests() {}
 
     /** A failed test may leave its players online, armed, with lines, and its vessels: none of it outlives the batch. */
+    /** The players the seat batch's test began, apart from {@link #PLAYERS}: batches overlap, so its end must not take the other's. */
+    private static final Map<UUID, Boolean> SEAT_PLAYERS = new ConcurrentHashMap<>();
+
     @AfterBatch(batch = "black_hole_away_seat")
     public static void afterAwaySeat(ServerLevel level) {
-        afterAway(level);
+        MinecraftServer server = level.getServer();
+        for (UUID id : List.copyOf(SEAT_PLAYERS.keySet())) {
+            ServerPlayer online = server.getPlayerList().getPlayer(id);
+            if (online != null) {
+                TestPlayers.remove(online);
+            }
+            CrewAway.take(server, id);
+        }
+        SEAT_PLAYERS.clear();
     }
 
     @AfterBatch(batch = "black_hole_away")
@@ -547,7 +558,8 @@ public final class BlackHoleAwayGameTests {
             }
             helper.assertTrue(helmPos != null, "no Helm aboard");
             Vec3 seat = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(helmPos));
-            ServerPlayer pilot = noted(TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z));
+            ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+            SEAT_PLAYERS.put(pilot.getUUID(), true);
             helper.assertTrue(((HelmBlockEntity) space.getBlockEntity(helmPos)).seat(pilot), "the pilot could not sit at the Helm");
             helper.assertTrue(BlackHoleShips.vesselOf(pilot) == ship, "the pilot is not aboard before the logout");
             pilot.addTag(TestEventListeners.NO_BLACK_HOLE);
@@ -559,7 +571,7 @@ public final class BlackHoleAwayGameTests {
                     Optional.of(CrewAway.Lost.of(hole, now))));
             removeShip(space, ship);
             helper.assertTrue(CrewAway.of(server, id).flatMap(CrewAway.Aboard::lost).isPresent(), "the vessel's removal ended the marked line");
-            ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_pilot_spared"));
+            ServerPlayer back = TestPlayers.joinAs(helper, id, "vr_test_away_pilot_spared");
             helper.assertTrue(back.getVehicle() != null, "the pilot did not come back in their seat, which this test needs");
             back.hasChangedDimension();
             back.doTick();
