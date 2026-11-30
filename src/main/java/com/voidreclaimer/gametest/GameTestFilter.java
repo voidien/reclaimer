@@ -1,7 +1,11 @@
 package com.voidreclaimer.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Picks GameTests by name for {@code ./gradlew runGameTestServer -PgametestFilter=<terms>}. Terms are separated by
@@ -108,6 +112,26 @@ public final class GameTestFilter {
     /** A test that spans a restart needs the real save, however the run was asked for. */
     static boolean skipsChunkSaves(boolean asked, String filter) {
         return asked && (filter == null || !filter.toLowerCase(Locale.ROOT).contains("restart"));
+    }
+
+    /**
+     * The terms of {@code filter} that pick none of the tests this suite registered, each test given as its class and method name. Such a
+     * term, naming a test of the other suite or misspelled, was left out without a word while another term ran its tests: a fault run
+     * named a test that never ran (2026-11-30). The run logs each one ({@code VR_FILTER_NO_MATCH}), {@code tools/gametest.sh} fails
+     * on it and {@code tools/fault.py}'s baseline stops (n1130l-filter-term-matches-nothing). A blank filter has none.
+     */
+    public static List<String> unmatched(String filter, Collection<Map.Entry<String, String>> tests) {
+        List<String> none = new ArrayList<>();
+        if (filter == null || filter.isBlank()) {
+            return none;
+        }
+        for (String raw : filter.split(",")) {
+            String term = raw.strip();
+            if (!term.isEmpty() && tests.stream().noneMatch(test -> registers(term, test.getKey(), test.getValue()))) {
+                none.add(term);
+            }
+        }
+        return none;
     }
 
     public static boolean matches(String filter, String className, String methodName) {
