@@ -139,6 +139,12 @@ grep -aE "required tests|failed at|error:|What went wrong" "$log" | grep -v "DEB
 grep -a "VR_WATCHDOG" "$log" | head -1 | cut -c1-"$width"
 # The slowest tests: a batch lasts as long as its slowest test.
 grep -a "VR_TEST_TIME" "$log" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
+# Players a batch left online, and the test that joined each (LeftPlayers): one left in deep space despawns a later test's monster.
+left=$(grep -ac "VR_LEFT_PLAYERS" "$log" || true)
+if [ "${left:-0}" -gt 0 ]; then
+    echo "players left online after $left batch(es) (VR_LEFT_PLAYERS in $log), the first:"
+    grep -a "VR_LEFT_PLAYERS" "$log" | sed 's/.*VR_LEFT_PLAYERS //' | head -3 | cut -c1-"$width"
+fi
 # CI has no killer: the server must exit by itself after the summary (GameTestStopMixin bounds the stop loop). Give it
 # 60 s (a clean shutdown takes about 33 s, so 40 s warned falsely) and say so when it does not, so a shutdown hang
 # is seen here and not first on CI.
