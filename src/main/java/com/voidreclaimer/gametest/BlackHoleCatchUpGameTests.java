@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.registry.ModDamageTypes;
@@ -298,6 +299,65 @@ public final class BlackHoleCatchUpGameTests {
                 .thenExecute(() -> {
                     TestPlayers.remove(guest[0]);
                     flight.end();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
+     * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
+     * hull stays (n1129o-wake-armed-guest, a default taken alone). The guest is kept on the deck, and armed there, until the move.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(2, 0, 1).normalize(), 11);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3[] offset = new Vec3[1];
+        Vec3[] woke = new Vec3[1];
+        helper.onEachTick(() -> {
+            if (guest[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
+                Vec3 at = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                guest[0].teleportTo(at.x, at.y, at.z);
+                guest[0].setDeltaMovement(Vec3.ZERO);
+                CrewAway.arm(guest[0]);
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Vec3 at = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    guest[0] = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                    guest[0].setDeltaMovement(Vec3.ZERO);
+                    CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), flight.deck.ship().getUniqueId(), Optional.empty(), 0));
+                    CrewAway.arm(guest[0]);
+                    helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest is not armed");
+                    woke[0] = middle(flight.deck);
+                    offset[0] = guest[0].position().subtract(woke[0]);
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        helper.assertTrue(BlackHoleShips.vesselOf(guest[0]) == null,
+                                "the guest is tracked to a vessel, so this test reads a rider, not an armed guest");
+                        Vec3 now = middle(flight.deck);
+                        double moved = now.distanceTo(woke[0]);
+                        helper.assertTrue(moved > 4, "the deck moved only " + moved + " blocks");
+                        Vec3 off = guest[0].position().subtract(now);
+                        helper.assertTrue(off.distanceTo(offset[0]) < 1.5, String.format(Locale.ROOT,
+                                "the armed guest is %.2f blocks from where they stood on the deck, which moved %.1f blocks", off.distanceTo(offset[0]), moved));
+                    } finally {
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(server, guest[0].getUUID());
+                        flight.end();
+                    }
                 })
                 .thenSucceed();
     }
