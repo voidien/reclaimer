@@ -37,6 +37,15 @@ public final class ClientGForce {
 
     private ClientGForce() {}
 
+    /**
+     * The server moved the local player by no flight (a teleport, a vessel's carry, a refused move put back; {@code ClientTeleportGForceMixin}
+     * on the position packet): the next step starts the track again from where they are, as the server's own does for a teleport, so a move
+     * shorter than {@link GForceTrack#JUMP} does not read as one tick's acceleration.
+     */
+    public static void teleported() {
+        track.jumped();
+    }
+
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

@@ -89,6 +89,64 @@ public final class BlackHoleAwayGameTests {
         return player;
     }
 
+    /**
+     * A seat restored into a plot Sable has since given another vessel is not that vessel's Helm's (known issue restored-seat-reused-plot):
+     * a seat at this vessel's Helm that names another vessel, as one saved before its own vessel went would, with a player in it, is no
+     * pilot of this Helm even in the tick it comes back, before its own tick drops it, and the Helm still seats a pilot of its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "helm_seat_vessel")
+    public static void aSeatFromAVesselThatWentIsNotTheHelmsOfTheNextOne(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos at = new BlockPos(504_000, 200, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            farFromBlackHoles(helper, space, at);
+            platform(space, at);
+            space.setBlock(at.above(), ModBlocks.HELM.get().defaultBlockState(), 3);
+            ServerSubLevel ship = assemble(helper, space, at, "vr_test_504000");
+            ServerPlayer returning = null;
+            ServerPlayer pilot = null;
+            com.voidreclaimer.ship.HelmSeat seat = null;
+            try {
+                BlockPos helmPos = null;
+                for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(pos) instanceof HelmBlockEntity) {
+                        helmPos = pos.immutable();
+                    }
+                }
+                helper.assertTrue(helmPos != null, "no Helm aboard");
+                HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(helmPos);
+                Vec3 spot = com.voidreclaimer.ship.HelmSeat.worldSpot(space, helmPos);
+                // A seat as a save restores it: at this Helm's place in the plots, taken on a vessel that has gone.
+                seat = com.voidreclaimer.ship.HelmSeat.at(space, helmPos, spot);
+                net.minecraft.nbt.CompoundTag saved = seat.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                saved.putUUID("ship", UUID.randomUUID());
+                seat.load(saved);
+                helper.assertTrue(space.addFreshEntity(seat), "the restored seat was not added");
+                returning = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 1, spot.z);
+                helper.assertTrue(returning.startRiding(seat, true), "the returning player could not sit in the restored seat");
+                helper.assertTrue(helm.pilot() == null, "the Helm took a seat from another vessel as its own: its pilot is " + helm.pilot());
+                pilot = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 1, spot.z);
+                helper.assertTrue(helm.seat(pilot) && helm.pilot() == pilot, "the Helm did not seat its own pilot beside a seat from another vessel");
+            } finally {
+                if (seat != null) {
+                    seat.discard();
+                }
+                UUID returningId = returning == null ? null : returning.getUUID();
+                UUID pilotId = pilot == null ? null : pilot.getUUID();
+                if (returning != null) {
+                    TestPlayers.remove(returning);
+                }
+                if (pilot != null) {
+                    TestPlayers.remove(pilot);
+                }
+                removeShip(space, ship);
+                forget(server, returningId, pilotId);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A pilot seated at the Helm and a body held in the vessel's frame, logging out, are each written down as aboard it. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_away")
     public static void aBodyHeldOrSeatedAtLogoutIsWrittenDown(GameTestHelper helper) {

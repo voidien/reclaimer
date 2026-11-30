@@ -1,0 +1,12 @@
+## Ships: a vessel moved in one step keeps its speed in the pose history (2026-11-30)
+- **What changed:** the owner's "Build it" on row `n1130w-forget-moved-ship-motion`, and the fix of known issue `ship-move-frame-spike`. `body/ShipMotion.see`, which keeps the last second of each ship's poses on each side, now sees a one-step move in the poses themselves: a step from the last pose of more than `GForceTrack.JUMP` (16 blocks) a tick, beyond any ship's flight, is a move, and every kept pose is moved with it, less what the ship's own speed carried it over the gap (`ShipMotion.movedBy`). So for the second after a jump, an orbit catch-up or `debug shipjump`, the speed read from the history (`ShipFrame.speed` on both sides, a body's dampener, the server's speed check) is the ship's speed and not the move spread over the window: a 600-block catch-up read about 30 blocks a tick too fast, enough for the server's speed check to pull a riding body back and undo the catch-up's kick.
+- **Seen, not told:** the idea said to forget the history from the jump, the catch-up and `debug shipjump`, and tell the client so with a payload. Each side sees the move in the poses it gets instead, with no new payload and no call to forget in each mover, which also covers a move by anything else (an addon's teleport). Forgetting would also have fallen back to `ship.lastPose()`, which can still be the pose before the move: the whole move in one tick. A default taken alone: row `n1130y-moved-ship-seen` on the Running Decisions page.
+- **Tests:** `ShipMotionTest` (`aShipMovedInOneStepKeepsItsSpeed`: 0.5 blocks a tick, a 600-block step, reads 0.5 after; `aFastShipIsNotTakenForAMove`: 10 blocks a tick is flight); GameTest `ShipHistoryGameTests.aDeckMovedInOneStepKeepsItsSpeed` (a deck drifting at 1 block a second, moved 600 blocks by `debug shipjump`'s code, reads the same speed three ticks after).
+- **Known issue fixed:** `ship-move-frame-spike` (file deleted). **New:** `ship-move-short-step`, a move of 16 blocks or less in one step still reads as speed for a second (at most 0.8 blocks a tick).
+
+Not seen in a client: no text, and the client reads the same code as the server's tests.
+
+- Closes: n1130w-forget-moved-ship-motion
+
+## Decisions pending (for the owner)
+- **A ship moved in one step is seen in its poses, not told:** each side moves its pose history with a step of more than 16 blocks a tick, rather than each mover forgetting the history and a payload telling the client. Row `n1130y-moved-ship-seen` on the Running Decisions page.
