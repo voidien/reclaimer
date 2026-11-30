@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -304,6 +305,38 @@ class HudSlotsTest {
         assertEquals(0, HudSlots.actionBarRoom(480, 238, 242), "no room at all");
     }
 
+    /**
+     * Seeded: a line of any length, wrapped as {@link ActionBarClearance} wraps it (no row wider than its room, a row centred on the
+     * screen), keeps every row's backdrop on the screen and a pixel clear of what stands beside it, whether something does or nothing
+     * (2026-11-30: with nothing beside it the room was unbounded, and a line wider than the screen, the extractor's casing line at 720p,
+     * was left to vanilla and cut at both edges).
+     */
+    @Test
+    void aWrappedActionBarLineNeverRunsPastTheScreensEdges() {
+        long seed = 1130L;
+        Random random = new Random(seed);
+        int pad = HudSlots.ACTION_BAR_PAD;
+        for (int i = 0; i < 20_000; i++) {
+            int width = 64 + random.nextInt(1_900);
+            int centre = width / 2;
+            boolean left = random.nextBoolean();
+            boolean right = random.nextBoolean();
+            int clearLeft = left ? random.nextInt(centre - 20) : Integer.MIN_VALUE / 2;
+            int clearRight = right ? centre + 20 + random.nextInt(width - centre - 19) : Integer.MAX_VALUE / 2;
+            int line = 1 + random.nextInt(4 * width);
+            int room = ActionBarClearance.room(width, clearLeft, clearRight);
+            String at = " (seed " + seed + ", case " + i + ": width " + width + ", clear " + (left ? clearLeft : "none") + ".."
+                    + (right ? clearRight : "none") + ", line " + line + ", room " + room + ")";
+            assertTrue(room > 0, "room for the line" + at);
+            int rowWidth = Math.min(line, room);
+            int x = centre - rowWidth / 2;
+            int from = x - pad;
+            int to = x + rowWidth + pad;
+            assertTrue(from >= 0 && to <= width, "a row runs past the screen's edge: " + from + ".." + to + at);
+            assertTrue(from > clearLeft && to < clearRight, "a row meets what stands beside it: " + from + ".." + to + at);
+        }
+    }
+
     @Test
     void theBottomOfTheScreenClearsAtAnyWidth() {
         for (int[] screen : SCREENS) {
@@ -378,7 +411,7 @@ class HudSlotsTest {
         int clearLeft = pilot > 0 && HudSlots.attitudeTop(height, pilot == 2) < barBottom
                 ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), pilot == 2 ? TILT_ROW : 0) : Integer.MIN_VALUE / 2;
         int clearRight = tops[tops.length - 1] < barBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
-        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
+        int room = ActionBarClearance.room(width, clearLeft, clearRight);
         int ceiling = pilot == 2 ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.actionBarRows(centreY, ceiling);
         int lastY = centreY - HudSlots.ACTION_BAR_TEXT_UP;
@@ -389,7 +422,7 @@ class HudSlotsTest {
             int overLeft = HudSlots.attitudeTop(height, true) < overBottom
                     ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), TILT_ROW) : Integer.MIN_VALUE / 2;
             int overRight = tops[tops.length - 1] < overBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
-            room = ActionBarClearance.overCentreRoom(width, overLeft, overRight);
+            room = ActionBarClearance.room(width, overLeft, overRight);
             rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;
             rects.add(new Rect("crosshair", width / 2 - 7, height / 2 - 7, 15, 15));
         }
