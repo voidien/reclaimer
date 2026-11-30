@@ -284,7 +284,7 @@ public final class MatterExtractorOutputGameTests {
                 passHeld(level, extractor, TEST, 51L);
                 List<String> working = goggles(extractor);
                 helper.assertTrue(working.contains("goggles.void_reclaimer.matter_extractor.working")
-                        && working.stream().filter(key -> key.equals("goggles.void_reclaimer.dust_tank.kind")).count() == 2
+                        && working.stream().filter(key -> key.startsWith("goggles.void_reclaimer.dust_tank.kind")).count() == 2
                         && working.stream().noneMatch(key -> key.startsWith("goggles.void_reclaimer.matter_extractor.waiting")),
                         "a working extractor's lines were " + working);
                 passHeld(level, extractor, RICH, 52L);

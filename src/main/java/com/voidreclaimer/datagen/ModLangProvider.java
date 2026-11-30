@@ -344,7 +344,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.matter_extractor.why.unpowered", "it has no power (it draws %s FE a tick while it works).");
         add("message.void_reclaimer.matter_extractor.why.not_formed", "its casing is not formed.");
         add("message.void_reclaimer.matter_extractor.why.working", "nothing stops it.");
-        add("goggles.void_reclaimer.matter_extractor.working", "Extracting at %1$s%% of full output, %2$s; %3$s working this black hole");
+        add("goggles.void_reclaimer.matter_extractor.working", "At %1$s%% of full output, %2$s; %3$s working this black hole");
         add("goggles.void_reclaimer.matter_extractor.stopped", "Not extracting: %s");
         add("goggles.void_reclaimer.matter_extractor.unread", "Formed: it reads where it stands within a second");
         add("goggles.void_reclaimer.matter_extractor.waiting", "%s items wait for room in its output");
