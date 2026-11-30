@@ -7,6 +7,8 @@ import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.CatchUpTides;
+import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.dust.DustField;
@@ -33,6 +35,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -63,9 +66,10 @@ import org.joml.Vector3d;
  * there, with every loose thing in its hull ({@link Jumps#carryLoose}), each given the hull's change of speed, and what would read the move as
  * motion forgets it (the crash check, the edge, the G-force meter).
  *
- * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear. A
- * vessel whose path crosses the edge, dips into the inner band or lands against something stays where it woke for now: the edge, tides and
- * crash PRs carry those out, and the switch stays off until they do. Server thread.
+ * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear; one
+ * whose path crosses the edge is taken by it ({@link #lost}); one whose path dips into the inner band is moved, then torn as its passes
+ * would have torn it ({@link CatchUpTides}). One that would land against something stays where it woke for now: the crash PR carries that
+ * out, and the switch stays off until it does. Server thread.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipCatchUp {
@@ -216,9 +220,8 @@ public final class ShipCatchUp {
             return stayed(level, ship, stay.reason(), "the rules: " + stay.reason(), now);
         }
         OrbitPath.Path go = ((ShipCatchUpRules.Go) verdict).path();
-        if (go.fate() == OrbitPath.Fate.LOST || !go.bandWindows().isEmpty()) {
-            // Carried out by the edge and tides PRs; until then it wakes where it was, as before the catch-up.
-            return stayed(level, ship, null, "a path " + (go.fate() == OrbitPath.Fate.LOST ? "across the edge" : "through the inner band") + " is not carried out yet", now);
+        if (go.fate() == OrbitPath.Fate.LOST) {
+            return lost(level, ship, one, hole, middle, go, now);
         }
         AABB box = box(ship);
         Vec3 to = go.end().at();
@@ -247,12 +250,64 @@ public final class ShipCatchUp {
             return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
         }
         move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), go.end());
+        double inBand = go.bandWindows().stream().mapToDouble(OrbitPath.Window::seconds).sum();
+        if (inBand > 0) {
+            // Its passes through the inner band tear it as they would have, now it is where they led (n1129j-catchup-unsafe).
+            CatchUpTides.start(level, ship, hole, t -> OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at(),
+                    go.bandWindows());
+        }
         LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
                 .put(ship.getUniqueId(), new Outcome(Optional.of(go.fate()), Optional.empty(), String.format(java.util.Locale.ROOT,
-                        "%s after %.1f s, %.0f blocks on", go.fate(), go.endsAt(), to.distanceTo(middle)), now));
+                        "%s after %.1f s, %.0f blocks on%s", go.fate(), go.endsAt(), to.distanceTo(middle),
+                        inBand > 0 ? String.format(java.util.Locale.ROOT, ", %.1f s of it in the inner band", inBand) : ""), now));
         VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}", ship.getName(), ship.getUniqueId(),
                 String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to);
         return Step.DONE;
+    }
+
+    /**
+     * A vessel whose path crossed its black hole's edge while it was away is taken by it now, as a live crossing takes one, with its crew
+     * and all aboard ({@link BlackHoleShips#takeNow}; the inner band on the way is the edge's too, so no tides first). Its hull and what
+     * is round it are held loaded and waited for, as a landing is, so that nothing aboard is left behind. An addon may first keep it where
+     * it woke ({@link ShipCaughtUpEvent}, its {@code to} where it crossed), then spare it from the edge as it may a live crossing
+     * ({@code ShipCrossedBlackHoleEvent}; n1129k-wake-spared): then it stays where it woke, for SPARED.
+     */
+    private static Step lost(ServerLevel level, ServerSubLevel ship, Behind one, BlackHoles.Hole hole, Vec3 middle, OrbitPath.Path go, long now) {
+        AABB box = box(ship);
+        hold(level, box.inflate(ENTITY_MARGIN));
+        if (!one.going()) {
+            Map<UUID, Behind> list = BEHIND.get(level);
+            if (list != null) {
+                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true));
+            }
+        }
+        if (!ready(level, ship, box, box)) {
+            if (now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+                return Step.WAIT;
+            }
+            return stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "what is round it never loaded", now);
+        }
+        Vec3 crossed = go.end().at();
+        if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, crossed, go.endsAt())).isCanceled()) {
+            return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
+        }
+        UUID id = ship.getUniqueId();
+        String name = ship.getName();
+        if (!BlackHoleShips.takeNow(ship, hole)) {
+            return stayed(level, ship, ShipCatchUpRules.Reason.SPARED, "an addon spared it from the edge (ShipCrossedBlackHoleEvent)", now);
+        }
+        LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
+                .put(id, new Outcome(Optional.of(OrbitPath.Fate.LOST), Optional.empty(), String.format(java.util.Locale.ROOT,
+                        "taken by the edge %.1f s on", go.endsAt()), now));
+        VoidReclaimer.LOGGER.info("The vessel {} ({}) crossed the edge of the {} {} s into its time away, and is taken", name, id, hole.kindId(),
+                String.format(java.util.Locale.ROOT, "%.1f", go.endsAt()));
+        return Step.DONE;
+    }
+
+    /** Whether the vessel {@code ship} has woken behind in {@code level} and not been caught up yet: on the list a catch-up plans from. */
+    public static boolean isBehind(ServerLevel level, UUID ship) {
+        Map<UUID, Behind> list = BEHIND.get(level);
+        return list != null && list.containsKey(ship);
     }
 
     /**
@@ -340,8 +395,12 @@ public final class ShipCatchUp {
         // item resting on it begin, and AABB.intersects is strict. The meter gets the same box, or a rider carried reads the move as G.
         AABB carry = Jumps.riders(box);
         // A player is carried only riding the vessel (Sable tracks them to it): one flying through its hangar as it moves is not taken
-        // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29).
-        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed), entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship), () -> {
+        // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29). One
+        // back from a logout aboard it and armed for it (a pilot whose seat went with the unload) is its crew, as the edge counts them,
+        // and goes with it from its hull rather than wake alone far from it (a default taken alone, n1129o-wake-armed-guest).
+        List<ServerPlayer> crew = CrewAway.armedFor(level, id);
+        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed),
+                entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship) || crew.contains(entity), () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);
