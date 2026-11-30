@@ -489,14 +489,13 @@ public final class CCRelayModemGameTests {
                 return;
             }
             int[] sent = {0};
-            helper.onEachTick(() -> {
+            // Run each tick until it passes: one numbered message a tick, once both relays are up and the computer listens.
+            helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
                 if (sent[0] < 10 && ready(level, ownAt, own) && ready(level, otherAt, other) && exists(folder, "open.txt")) {
                     sent[0]++;
                     RelayModems.transmit(other, null, 7, 7, "m" + sent[0]);
                 }
-            });
-            helper.succeedWhen(() -> {
-                CCRealComputerGameTests.pace();
                 helper.assertTrue(exists(folder, "out.txt"), "the computer has not finished, with " + sent[0] + " of 10 sent");
                 List<String> printed = CCRealComputerGameTests.printed(helper, folder);
                 helper.assertTrue(printed.equals(List.of("heard m1,m2,m3,m4,m5,m6,m7,m8,m9,m10")),
