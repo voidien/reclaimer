@@ -141,6 +141,53 @@ public final class ShipCrashGameTests {
     }
 
     /**
+     * A speed set on purpose ({@code ShipCrash.forget}, as the orbit catch-up does when it puts a vessel back on its orbit, black holes
+     * Phase 5) is not read as a hit: two decks at rest in open space are set going at 30 in the same tick, and the crash check traces the
+     * change for the one it was not told of, not for the one it forgot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_crash_fast")
+    public static void aSpeedSetOnPurposeIsNotReadAsAHit(GameTestHelper helper) {
+        setup();
+        BlockPos pos = new BlockPos(5_000, 200, 7_200);
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(40, 8, 30))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck told = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck forgot = HeldDecks.build(space, pos.offset(0, 0, 20), 4, new Quaterniond(), (level, top) -> {});
+            long[] at = new long[1];
+            helper.runAfterDelay(10, () -> {
+                ShipSpeed.set(told.ship(), new Vec3(30, 0, 0));
+                ShipSpeed.set(forgot.ship(), new Vec3(30, 0, 0));
+                ShipCrash.forget(forgot.ship().getUniqueId());
+                at[0] = space.getGameTime();
+                helper.runAfterDelay(3, () -> {
+                    try {
+                        CrashTrace toldTrace = ShipCrash.trace(told.ship());
+                        CrashTrace forgotTrace = ShipCrash.trace(forgot.ship());
+                        // The change shows in the tick it is set or, if Sable takes it in its next step, the one after: either counts.
+                        helper.assertTrue(toldTrace != null && toldTrace.ticks().stream().anyMatch(tick -> tick.tick - at[0] <= 1 && tick.speed > 25),
+                                "the crash check did not trace the deck set going at 30 that it was not told of: "
+                                + (toldTrace == null ? "no trace" : toldTrace.ticks().stream().map(tick -> (tick.tick - at[0]) + ":" + tick.speed).toList()));
+                        VoidReclaimer.LOGGER.info("SHIPCRASH a speed set on purpose: the change shows {} ticks after it is set", toldTrace.ticks().stream()
+                                .filter(tick -> tick.speed > 25).map(tick -> tick.tick - at[0]).toList());
+                        helper.assertTrue(forgotTrace == null || forgotTrace.ticks().stream().noneMatch(tick -> tick.tick >= at[0] && tick.tick - at[0] <= 1),
+                                "the crash check read a speed set on purpose as a change: " + (forgotTrace == null ? "" : forgotTrace.ticks().stream()
+                                        .map(tick -> (tick.tick - at[0]) + ":" + tick.speed).toList()));
+                    } finally {
+                        told.remove(space);
+                        forgot.remove(space);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * The owner's rule of 2026-11-06, "real stop only": a deck at rest against a glass wall thrusts away from it at 30. Its speed changed by
      * 30 all at once, back toward the wall, but it never closed on the wall: nothing breaks.
      */

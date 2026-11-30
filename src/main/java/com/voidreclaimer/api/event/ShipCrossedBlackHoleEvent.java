@@ -10,7 +10,8 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * A vessel crossed a black hole's edge, on the game bus and the server side, before the edge takes it: a ship, a station or a rock Sable
- * moves, whose middle is inside the edge or passed inside it since the last tick. It is then removed for good with every block and all
+ * moves, whose middle is inside the edge or passed inside it since the last tick. A vessel found to have crossed while it was unloaded
+ * (black holes Phase 5, the orbit catch-up) is asked once as it wakes, where it woke, away from the edge. It is then removed for good with every block and all
  * they hold, and each player aboard is taken as a body that crossed ({@link BlackHoleCrossedEvent}, asked for each). Fired each tick the
  * vessel stays inside, as well as the tick its path crosses. Cancel it and the edge leaves the vessel and its crew alone this tick (an
  * addon's shield, a scripted rescue), even crew inside the edge themselves: aboard, a body's own crossing does not count; it is asked again the next tick while the vessel is still inside. The vessel is named by Sable's id
