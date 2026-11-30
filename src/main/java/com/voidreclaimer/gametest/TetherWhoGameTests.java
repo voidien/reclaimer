@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.TetherReadout;
 import com.voidreclaimer.debug.TetherWho;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -82,6 +83,21 @@ public final class TetherWhoGameTests {
                         "a holder keeping it is missing: " + all);
                 helper.assertFalse(all.contains(kept.getUUID().toString().substring(0, 8)) || all.contains(outer.frame().toString().substring(0, 8)),
                         "a body clipped elsewhere is listed: " + all);
+                // debug tether (idea n1130a-debug-tether): the same clip from the player's side, then a clip where no anchor stands,
+                // and a player with no tether at all, read before the check below that nothing was stored on them
+                List<String> own = TetherReadout.lines(player);
+                helper.assertTrue(own.size() == 3
+                                && own.get(0).startsWith(name + "'s tether: anchored at " + anchor.getX() + " 80 0 in " + space.dimension().location() + ", clipped")
+                                && own.get(1).equals("The clip's place: the block there is void_reclaimer:tether_anchor, a Tether Anchor")
+                                && own.get(2).equals("Recall key: not held"),
+                        "debug tether does not say the player's clip: " + own);
+                player.setData(ModAttachments.TETHER, TetherData.NONE.withClip(GlobalPos.of(space.dimension(), anchor.west(3))));
+                List<String> bare = TetherReadout.lines(player);
+                helper.assertTrue(bare.size() == 3 && bare.get(1).equals("The clip's place: the block there is minecraft:air, no Tether Anchor"),
+                        "debug tether does not say no anchor stands at the clip's place: " + bare);
+                List<String> none = TetherReadout.lines(bystander);
+                helper.assertTrue(none.equals(List.of(bystander.getGameProfile().getName() + "'s tether: none", "Recall key: not held")),
+                        "debug tether does not say a player with no tether has none: " + none);
                 helper.assertFalse(bystander.hasData(ModAttachments.TETHER) || bystander.hasData(ModAttachments.LINK),
                         "the look stored a default on a player who had none");
                 helper.succeed();
