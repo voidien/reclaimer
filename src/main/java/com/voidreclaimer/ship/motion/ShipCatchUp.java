@@ -460,9 +460,10 @@ public final class ShipCatchUp {
     /**
      * Moves {@code ship}, whose hull's box is {@code box}, middle {@code from} and speed {@code speed}, to {@code end}: its middle there,
      * turned as it was, at the orbit's speed there, its spin kept, with every loose thing in the box and its armed crew wherever they stand,
-     * each but a player given the hull's change of speed so it keeps its speed relative to the hull; what reads its motion forgets the move
-     * as soon as it is made. The orbit watch is left alone: its next look judges the vessel at its true speed on the same orbit, and
-     * forgetting it would tell addons it was removed.
+     * each given the hull's change of speed so it keeps its speed relative to the hull (a player on their client, {@link Jumps#carry}); what
+     * reads its motion forgets the move as soon as it is made, but for {@code ShipMotion}'s 20-tick average (known issue
+     * ship-move-frame-spike). The orbit watch is left alone: its next look judges the vessel at its true
+     * speed on the same orbit, and forgetting it would tell addons it was removed.
      */
     private static void move(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 speed, OrbitMath.Flight end) {
         Vec3 to = end.at();
