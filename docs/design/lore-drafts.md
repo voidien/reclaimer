@@ -37,3 +37,5 @@ The owner's note on the story wins over anything here. What these assume, and th
 ## Not from the archive
 
 **Event Horizon.** Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. I did not go further. Some things are worth knowing only from outside. *(The milestone given on coming within a black hole's pull, black holes Phase 3; my own words, 2026-11-14.)*
+
+**Drawn from the Dark.** They meant to mine it once the furnaces had nothing left to burn. They never came for it, so I did. What comes up out of the pull is ore and alloy, and something no star ever made. I keep it the way they kept everything: counted, and not quite trusted. *(The milestone given when a Matter Extractor first draws matter, black holes Phase 6; my own words, 2026-11-30, answering "Watch": the earlier minds meant to mine the black hole and never came for it.)*
