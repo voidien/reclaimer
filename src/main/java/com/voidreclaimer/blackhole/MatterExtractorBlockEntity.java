@@ -312,6 +312,11 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         super.loadAdditional(tag, registries);
         formed = tag.getBoolean(FORMED);
         stored = Math.max(0L, tag.getLong(ENERGY));
+        // What waited is read first: a save with more slots than this build's adds the rest to it.
+        waiting.clear();
+        for (net.minecraft.nbt.Tag saved : tag.getList(WAITING, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.world.item.ItemStack.parse(registries, saved).filter(stack -> !stack.isEmpty()).ifPresent(waiting::add);
+        }
         if (tag.contains(OUTPUT)) {
             output.deserializeNBT(registries, tag.getCompound(OUTPUT));
             if (output.getSlots() != OUTPUT_SLOTS) {
@@ -329,10 +334,6 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
                     }
                 }
             }
-        }
-        waiting.clear();
-        for (net.minecraft.nbt.Tag saved : tag.getList(WAITING, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            net.minecraft.world.item.ItemStack.parse(registries, saved).filter(stack -> !stack.isEmpty()).ifPresent(waiting::add);
         }
         dust = !tag.contains(DUST) ? com.voidreclaimer.dust.DustData.EMPTY : com.voidreclaimer.dust.DustData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get(DUST))
                 .resultOrPartial(error -> com.voidreclaimer.VoidReclaimer.LOGGER.error("A Matter Extractor at {} could not read its dust: {}", worldPosition, error))
