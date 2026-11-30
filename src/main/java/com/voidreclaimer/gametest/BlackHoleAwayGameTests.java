@@ -397,6 +397,7 @@ public final class BlackHoleAwayGameTests {
                         helper.assertTrue(line.flatMap(CrewAway.Aboard::lost).isPresent(), "the edge did not mark the line of a body away: " + line);
                         helper.assertTrue(line.get().lost().get().kind().equals(hole.kindId()), "the mark names another black hole: " + line);
                         ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_taken"));
+                        var chat = TestPlayers.recordPackets(back, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                         helper.assertTrue(!back.isCreative(), "the player came back creative");
                         back.hasChangedDimension();
                         back.doTick();
@@ -406,6 +407,7 @@ public final class BlackHoleAwayGameTests {
                                 helper.assertTrue(back.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
                                         "a player whose vessel was lost while away was not taken at login: " + (last == null ? "no damage" : last.getMsgId()));
                                 helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the take: " + CrewAway.of(server, id));
+                                helper.assertTrue(told(chat, "vr_test_away_taken") == 1, "the player taken at login was not told once why, with the vessel's name");
                                 helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) == null, "the body kept its saved hold in the vessel");
                                 var marker = back.getExistingDataOrNull(ModAttachments.DEATH_MARKER);
                                 helper.assertTrue(marker != null && marker.cause().equals(Optional.of(ModDamageTypes.BLACK_HOLE.location()))
@@ -513,6 +515,7 @@ public final class BlackHoleAwayGameTests {
                     .thenExecute(() -> {
                         helper.assertTrue(CrewAway.of(server, id).flatMap(CrewAway.Aboard::lost).isPresent(), "the edge did not mark the line");
                         ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_body_spared"));
+                        var chat = TestPlayers.recordPackets(back, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                         helper.assertTrue(back.getTags().contains(TestEventListeners.NO_BLACK_HOLE), "the player came back without the test's tag");
                         back.hasChangedDimension();
                         back.doTick();
@@ -520,6 +523,7 @@ public final class BlackHoleAwayGameTests {
                             try {
                                 helper.assertTrue(back.getTags().contains(TestEventListeners.BLACK_HOLE_TOLD), "the addon was not asked about the player at login");
                                 helper.assertTrue(back.isAlive(), "a player an addon spares was taken at login");
+                                helper.assertTrue(told(chat, null) == 0, "a player an addon spares was told their vessel took them");
                                 helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived the login: " + CrewAway.of(server, id));
                                 helper.assertTrue(back.getExistingDataOrNull(ModAttachments.SAVED_HOLD) == null, "the body kept its saved hold in the lost vessel");
                             } finally {
@@ -628,6 +632,14 @@ public final class BlackHoleAwayGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** How many of the recorded chat lines are the take's ({@code CrewAway.TOLD}), naming {@code vessel} when it is given. */
+    private static long told(List<net.minecraft.network.protocol.Packet<?>> chat, String vessel) {
+        return chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getContents())
+                .filter(contents -> contents instanceof net.minecraft.network.chat.contents.TranslatableContents text && text.getKey().startsWith(CrewAway.TOLD)
+                        && (vessel == null || java.util.Arrays.stream(text.getArgs()).anyMatch(arg -> String.valueOf(arg).contains(vessel))))
+                .count();
     }
 
     private static BlackHoles.Hole hole(GameTestHelper helper) {
