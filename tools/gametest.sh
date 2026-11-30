@@ -4,7 +4,8 @@
 #
 #   tools/gametest.sh                      the main suite (runGameTestServer)
 #   tools/gametest.sh aero                 the Aeronautics suite (runGameTestAeronautics)
-#   tools/gametest.sh aero theHoldsStop    only tests whose class or name contains the term (comma-separated terms)
+#   tools/gametest.sh aero theHoldsStop    only tests whose class or name contains the term (comma-separated terms); a term that
+#                                          picks no test of the suite fails the run (status 3), even while another term runs tests
 #   tools/gametest.sh main "" 600          third argument: how wide to print failure lines (default 300)
 #   tools/gametest.sh --tick-rate 20 main  held at that many ticks a second, not flat out: a test's timeout is in ticks, so this
 #                                          changes how much real time each tick gives chunks, saves and physics threads. The main
@@ -147,5 +148,12 @@ killjvm
 wait $gradle 2>/dev/null
 grep -aq "required tests passed" "$log"
 status=$?
+# A filter term that picks no test of this suite (another suite's, or misspelled) ran nothing, and said nothing while another term ran
+# its tests: the run fails (GameTestFilterCheckMixin, n1130l-filter-term-matches-nothing).
+unpicked=$(grep -a "VR_FILTER_NO_MATCH" "$log" | sed 's/.*VR_FILTER_NO_MATCH //; s/: the filter term.*//' | sort -u | tr '\n' ' ')
+if [ -n "$unpicked" ]; then
+  echo "the filter term(s) ${unpicked% }: matched no test of the $suite suite (another suite's, or misspelled)"
+  status=3
+fi
 if [ -n "$saves" ] && [ -z "${VR_KEEP_WORLD:-}" ]; then rm -rf "$dir/world"; fi
 exit $status
