@@ -2014,6 +2014,12 @@ public final class Holds {
             moved = moved.add(fieldUp(hold).scale(deckSink(player, hold, moved)));
         }
         fallAndStep(player, hold, moved, stoodBefore);
+        if (isWorld(hold.ship)) {
+            // The deck it stands on, noted only (its client rides it): the server never walks a held player (LivingEntityTravelMixin), so
+            // without this it never knew one, and a player held to the world's blocks on a deck was aboard no vessel (vesselOf), left
+            // behind by the black hole's edge that took the vessel (found by its first test, 2026-11-30).
+            noteDeck(player, hold, false);
+        }
         place(player, pose, hold, false);
         hold.moves++;
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
