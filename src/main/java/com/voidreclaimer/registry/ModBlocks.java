@@ -84,6 +84,8 @@ public final class ModBlocks {
     public static final TagKey<Block> PORTAL_FRAMES = BlockTags.create(VoidReclaimer.id("portal_frame"));
     /** Blocks that may form a Spire tower's frame. */
     public static final TagKey<Block> SPIRE_FRAME = BlockTags.create(VoidReclaimer.id("spire_frame"));
+    /** Blocks a Matter Extractor's casing is made of (black holes Phase 6): the launch frame blocks by default, as a Spire's tower. */
+    public static final TagKey<Block> MATTER_EXTRACTOR_FRAME = BlockTags.create(VoidReclaimer.id("matter_extractor_frame"));
     /** Rotation sources that can charge a Shield Pylon: the Quantum Receiver (the owner's answer of 2026-11-02). A pack can add others. */
     public static final TagKey<Block> PYLON_DRIVERS = BlockTags.create(VoidReclaimer.id("pylon_drivers"));
     /** The controller of a Spire tower: fires the Genesis Pulse that rewrites ruined ground around it. */
@@ -443,6 +445,9 @@ public final class ModBlocks {
     /** A ship block that charges with Forge Energy for a jump to a known place; the drives aboard one vessel pool their charge (jump drive PR 3). */
     public static final DeferredBlock<com.voidreclaimer.ship.jump.JumpDriveBlock> JUMP_DRIVE = BLOCKS.registerBlock("jump_drive",
             com.voidreclaimer.ship.jump.JumpDriveBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** The Matter Extractor (black holes Phase 6 PR 5): the controller of a 3 x 3 x 3 casing of {@link #MATTER_EXTRACTOR_FRAME} blocks. */
+    public static final DeferredBlock<com.voidreclaimer.blackhole.MatterExtractorBlock> MATTER_EXTRACTOR = BLOCKS.registerBlock("matter_extractor",
+            com.voidreclaimer.blackhole.MatterExtractorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 8.0f).sound(SoundType.NETHERITE_BLOCK));
 
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)

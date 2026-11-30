@@ -392,7 +392,9 @@ public final class StationGameTests {
             new Holder("steam turbine", com.voidreclaimer.registry.ModBlocks.STEAM_TURBINE::get, new BlockPos(0, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("blueprint printer", com.voidreclaimer.registry.ModBlocks.BLUEPRINT_PRINTER::get, new BlockPos(0, 1, 4),
-                    be -> ((com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity) be).slot()));
+                    be -> ((com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity) be).slot()),
+            new Holder("matter extractor", com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR::get, new BlockPos(1, 0, 5),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
 
     /**
      * Every block of ours that drops its items when broken keeps them once, aboard a station and set down again: Sable copies a block and

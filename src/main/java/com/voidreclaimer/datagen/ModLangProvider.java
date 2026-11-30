@@ -323,6 +323,31 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
         add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
         add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
+        add(ModItems.MATTER_EXTRACTOR.get(), "Matter Extractor");
+        add("message.void_reclaimer.matter_extractor.formed", "Matter Extractor casing formed.");
+        add("message.void_reclaimer.matter_extractor.set_down", "Matter Extractor casing set down.");
+        add("message.void_reclaimer.matter_extractor.casing_incomplete", "The casing is incomplete: a 3 x 3 x 3 cube of frame blocks in front of the extractor, with the extractor in the middle of its near face.");
+        add("message.void_reclaimer.matter_extractor.failed", "The Matter Extractor can't do that here.");
+        add("message.void_reclaimer.matter_extractor.reads_formed", "Matter Extractor: formed, %s / %s FE.");
+        add("message.void_reclaimer.matter_extractor.reads_not_formed", "Matter Extractor: not formed, %s / %s FE. Sneak-use with an empty hand to form its casing.");
+        add("message.void_reclaimer.matter_extractor.reads_working", "Matter Extractor: extracting at %1$s%% of full output, %2$s %3$s edge radii out, %4$s working this black hole; %5$s / %6$s FE.");
+        add("message.void_reclaimer.matter_extractor.reads_stopped", "Matter Extractor: formed, %1$s / %2$s FE, not extracting: %3$s");
+        add("message.void_reclaimer.matter_extractor.standing.orbit", "in orbit");
+        add("message.void_reclaimer.matter_extractor.standing.held", "held by its Station Anchor");
+        add("message.void_reclaimer.matter_extractor.standing.none", "standing nowhere");
+        add("message.void_reclaimer.matter_extractor.why.no_vessel", "it must be aboard a vessel or station.");
+        add("message.void_reclaimer.matter_extractor.why.no_black_hole", "no black hole's pull reaches its vessel.");
+        add("message.void_reclaimer.matter_extractor.why.not_in_orbit_or_held", "its vessel must be in orbit or held still by its Station Anchor.");
+        add("message.void_reclaimer.matter_extractor.why.yields_nothing", "this kind of black hole yields nothing.");
+        add("message.void_reclaimer.matter_extractor.why.out_of_band", "its vessel is %1$s edge radii out, outside the working band of %2$s.");
+        add("message.void_reclaimer.matter_extractor.why.full", "its output is full: take its items out, or let a Fabricator draw its dust.");
+        add("message.void_reclaimer.matter_extractor.why.unpowered", "it has no power (it draws %s FE a tick while it works).");
+        add("message.void_reclaimer.matter_extractor.why.not_formed", "its casing is not formed.");
+        add("message.void_reclaimer.matter_extractor.why.working", "nothing stops it.");
+        add("goggles.void_reclaimer.matter_extractor.working", "At %1$s%% of full output, %2$s; %3$s working this black hole");
+        add("goggles.void_reclaimer.matter_extractor.stopped", "Not extracting: %s");
+        add("goggles.void_reclaimer.matter_extractor.unread", "Formed: it reads where it stands within a second");
+        add("goggles.void_reclaimer.matter_extractor.waiting", "%s items wait for room in its output");
         add("message.void_reclaimer.jump.spool_started", "Jump drive spooling for %s: %s blocks, %s FE. Jumping in %s s");
         add("message.void_reclaimer.jump.jumped", "Jumped %s blocks to %s");
         add("message.void_reclaimer.jump.not_deep_space", "Jump refused: jumps are made in deep space only");
@@ -2726,6 +2751,7 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
+        add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy. What it draws comes out in it, the black hole's materials and its dust, and it pauses while it is full. It works only while its vessel is loaded: far from you a lit Relay aboard keeps it loaded.");
         add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
@@ -3022,6 +3048,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
         blockLine("steam_turbine", "Feed it ice and fuel (Carbon Flakes will do) by hand, funnel or hopper. It melts the ice, boils it, and turns a shaft while it boils.");
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
+        blockLine("matter_extractor", "The heart of a 3 x 3 x 3 casing of frame blocks, in the middle of its near face: sneak-use to form it. Runs on Forge Energy.");
         blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
     }
 }

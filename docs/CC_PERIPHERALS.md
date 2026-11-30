@@ -1028,6 +1028,21 @@ for _, ore in ipairs(scanner.scan()) do
 end
 ```
 
+## Matter Extractor (`MatterExtractorPeripheral`)
+Draws matter out of a black hole (black holes Phase 6): the controller of a 3 x 3 x 3 casing of frame blocks (`#void_reclaimer:matter_extractor_frame`), in the middle of its near face, formed by a sneak-use. It takes Forge Energy from any side and gives none back. Once a second the server's pass reads where its vessel stands round a black hole and the share of its kind's yield it earns, drawing `blackHoles.extractorEnergyPerTick` (200) FE a tick while it works. What it earns comes out in it (Phase 6 PR 7): its kind's loot in a 9-slot output, read and moved by CC's own inventory methods on the same peripheral (`list`, `pushItems`; nothing can be put in), and its dust in a store of its own, which a Fabricator draws from as from a Dust Tank.
+
+| Function | Returns |
+|---|---|
+| `isFormed()` | whether its casing is formed |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy it holds, and the most it holds (config `blackHoles.extractorEnergyBuffer`) |
+| `getStanding()` | where its vessel stood at the last pass (once a second): `"orbit"`, `"held"` (held still by its Station Anchor) or `"none"`; nil when it is aboard no vessel, no black hole's pull reaches it, it is not formed, or no pass has read it yet |
+| `getShare()` | the share of its black hole kind's full yield it earned at the last pass: its depth in the working band (nothing at its outer side, rising by a 1.5 power to all at the inner band's edge), times its standing (config `blackHoles.extractorOrbitShare` 2 in orbit, `extractorHeldShare` 1 held), times the share of the power it wants that it had, over the number working the same black hole; 0 when something stops it |
+| `getRate()` | the loot rolls a minute it earned at the last pass: `getShare()` times its kind's `rolls_per_minute` |
+| `getSharing()` | how many extractors worked the same black hole at the last pass, this one among them; 0 when something stops it |
+| `getWhyNot()` | what stopped it at the last pass: `"not_formed"`, `"no_vessel"`, `"no_black_hole"`, `"not_in_orbit_or_held"`, `"yields_nothing"`, `"out_of_band"`, `"full"` (items it made wait for room in its output, or its dust store holds the most of every dust its kind gives) or `"unpowered"`; nil while it works |
+| `getDust()`, `getDustCapacity()` | the dust in its store, dust kind id to amount (kinds it holds none of left out), and the most of each kind it holds (a Dust Tank's, config `dust.tankCapacity`) |
+| `getWaiting()` | how many items its last rolls made that wait for room in its output: while any wait it is full and pauses, and they go in first |
+
 ## Turtle upgrades
 - **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Each block dug burns 1 of the turtle's fuel (the entry's `fuel`; the upgrade type is `void_reclaimer:fuelled_tool`, CC's own tool with a fuel cost): a turtle with less gets `false, "Out of fuel"` from `turtle.dig()` and digs nothing, a dig that breaks nothing costs nothing, and an attack is free. With CC's `need_fuel` off, or on a creative turtle, digging is free. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
 
