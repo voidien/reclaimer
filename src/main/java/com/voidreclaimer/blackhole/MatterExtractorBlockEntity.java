@@ -31,7 +31,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  */
 public class MatterExtractorBlockEntity extends BlockEntity implements com.voidreclaimer.machine.HoldsItems,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        net.minecraft.world.MenuProvider {
+        net.minecraft.world.MenuProvider, com.voidreclaimer.registry.KeepsUnread {
     private static final String FORMED = "formed";
     private static final String ENERGY = "energy";
     private static final String OUTPUT = "output";
@@ -57,6 +57,13 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
     private final com.voidreclaimer.api.dust.DustSource dustSource = new Source();
     /** What a roll made that had no room in the output: it goes out first, and while anything waits the extractor is full. */
     private final java.util.List<net.minecraft.world.item.ItemStack> waiting = new java.util.ArrayList<>();
+    /**
+     * The saved stacks of its output, and of what waits, that it can't read whole (a gone mod's item or component), kept as saved and
+     * written back after the rest (extensibility rule 9; known issue extractor-output-unread): a black hole kind's loot table may give
+     * another mod's items.
+     */
+    private java.util.List<CompoundTag> keptOutput = java.util.List.of();
+    private java.util.List<CompoundTag> keptWaiting = java.util.List.of();
     private com.voidreclaimer.dust.DustData dust = com.voidreclaimer.dust.DustData.EMPTY;
     /** The part of a roll its passes have earned and not yet rolled, under 1. */
     private double carriedRolls;
@@ -284,14 +291,52 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         buffer.writeBlockPos(worldPosition);
     }
 
-    /** Emptied without a drop or a spill: copied into a ship by Sable, or replaced by {@code /setblock}. */
+    /** Emptied without a drop or a spill, what it kept as saved too: copied into a ship by Sable (the copy has it all), or replaced by {@code /setblock}. */
     @Override
     public void clearContent() {
+        emptied();
+        keptOutput = java.util.List.of();
+        keptWaiting = java.util.List.of();
+    }
+
+    /**
+     * Emptied once its items have dropped and its dust spilled, as it breaks: what it kept as saved and can't read stays, for its item to
+     * carry ({@link #collectImplicitComponents}), as the loot table reads the block after this.
+     */
+    void emptied() {
         com.voidreclaimer.machine.HoldsItems.super.clearContent();
         waiting.clear();
         dust = com.voidreclaimer.dust.DustData.EMPTY;
         carriedRolls = 0.0;
         setChanged();
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now (its mod back, or carried in by an item); the rest stays for its item. */
+    void dropKept(net.minecraft.world.level.Level level) {
+        keptOutput = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptOutput, entry -> entry, "A Matter Extractor");
+        keptWaiting = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptWaiting, entry -> entry, "A Matter Extractor");
+    }
+
+    /** Its two lists: its output's entries (slot and stack, as the output saves them) and what waits (the stack alone), under their saved keys. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(OUTPUT, entry -> entry, () -> keptOutput, list -> keptOutput = list),
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(WAITING, entry -> entry, () -> keptWaiting, list -> keptWaiting = list));
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134); what can be read drops as its output does. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken extractor, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     /** The most it holds. */
@@ -314,10 +359,18 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         super.saveAdditional(tag, registries);
         tag.putBoolean(FORMED, formed);
         tag.putLong(ENERGY, stored);
-        tag.put(OUTPUT, output.serializeNBT(registries));
-        if (!waiting.isEmpty()) {
+        // The output as its handler saves it, then what it kept as saved; what waits, then what it kept of that.
+        CompoundTag out = output.serializeNBT(registries);
+        if (!keptOutput.isEmpty()) {
+            net.minecraft.nbt.ListTag list = out.getList(com.voidreclaimer.registry.SavedStacks.ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND);
+            keptOutput.forEach(entry -> list.add(entry.copy()));
+            out.put(com.voidreclaimer.registry.SavedStacks.ITEMS, list);
+        }
+        tag.put(OUTPUT, out);
+        if (!waiting.isEmpty() || !keptWaiting.isEmpty()) {
             net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
             waiting.forEach(stack -> list.add(stack.save(registries)));
+            keptWaiting.forEach(entry -> list.add(entry.copy()));
             tag.put(WAITING, list);
         }
         if (!dust.amounts().isEmpty()) {
@@ -413,26 +466,41 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         super.loadAdditional(tag, registries);
         formed = tag.getBoolean(FORMED);
         stored = Math.max(0L, tag.getLong(ENERGY));
-        // What waited is read first: a save with more slots than this build's adds the rest to it.
+        // What waited is read first: a save with more slots than this build's adds the rest to it. A stack that can't be read whole is
+        // kept as saved and written back, never dropped (extensibility rule 9; known issue extractor-output-unread).
         waiting.clear();
-        for (net.minecraft.nbt.Tag saved : tag.getList(WAITING, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            net.minecraft.world.item.ItemStack.parse(registries, saved).filter(stack -> !stack.isEmpty()).ifPresent(waiting::add);
+        net.minecraft.nbt.ListTag unreadWaiting = new net.minecraft.nbt.ListTag();
+        for (CompoundTag saved : com.voidreclaimer.registry.SavedStacks.entries(tag.getList(WAITING, net.minecraft.nbt.Tag.TAG_COMPOUND))) {
+            var read = com.voidreclaimer.registry.SavedStacks.readWhole(registries, saved);
+            if (read.isPresent()) {
+                waiting.add(read.get());
+            } else {
+                unreadWaiting.add(saved);
+            }
         }
+        keptWaiting = com.voidreclaimer.registry.SavedStacks.keptAsSaved(unreadWaiting);
+        keptWaiting.forEach(entry -> com.voidreclaimer.VoidReclaimer.LOGGER.warn("A Matter Extractor at {} keeps {} as saved: it can't be read (a missing mod?)",
+                worldPosition, entry.getString("id")));
+        keptOutput = java.util.List.of();
         if (tag.contains(OUTPUT)) {
-            output.deserializeNBT(registries, tag.getCompound(OUTPUT));
-            if (output.getSlots() != OUTPUT_SLOTS) {
-                // A save made with another size: keep what fits this build's slots, and let the rest wait.
-                java.util.List<net.minecraft.world.item.ItemStack> held = new java.util.ArrayList<>();
-                for (int slot = 0; slot < output.getSlots(); slot++) {
-                    held.add(output.getStackInSlot(slot));
-                }
-                output.setSize(OUTPUT_SLOTS);
-                for (int slot = 0; slot < held.size(); slot++) {
-                    if (slot < OUTPUT_SLOTS) {
-                        output.setStackInSlot(slot, held.get(slot));
-                    } else if (!held.get(slot).isEmpty()) {
-                        waiting.add(held.get(slot));
-                    }
+            // Read as its handler saves it (a size, and each stack with its slot), strictly. A save made with another size: keep what fits
+            // this build's slots, and let the rest wait. Every stack that reads has room (a slot past the output's is one that waits): one kept
+            // as saved for want of room would be seen by no pipe, screen or peripheral (its mod back while the output was full, or a damaged
+            // size), so only what can't be read is kept.
+            CompoundTag saved = tag.getCompound(OUTPUT);
+            int size = saved.contains("Size", net.minecraft.nbt.Tag.TAG_INT) ? Math.max(0, saved.getInt("Size")) : OUTPUT_SLOTS;
+            java.util.List<CompoundTag> entries = com.voidreclaimer.registry.SavedStacks.entries(saved.getList(com.voidreclaimer.registry.SavedStacks.ITEMS,
+                    net.minecraft.nbt.Tag.TAG_COMPOUND));
+            java.util.List<net.minecraft.world.item.ItemStack> held = net.minecraft.core.NonNullList.withSize(Math.max(size, OUTPUT_SLOTS) + entries.size(),
+                    net.minecraft.world.item.ItemStack.EMPTY);
+            keptOutput = com.voidreclaimer.registry.SavedStacks.fill(entries, held, entry -> entry.getInt("Slot"), entry -> entry, registries,
+                    "A Matter Extractor's output");
+            output.setSize(OUTPUT_SLOTS);
+            for (int slot = 0; slot < held.size(); slot++) {
+                if (slot < OUTPUT_SLOTS) {
+                    output.setStackInSlot(slot, held.get(slot));
+                } else if (!held.get(slot).isEmpty()) {
+                    waiting.add(held.get(slot));
                 }
             }
         }

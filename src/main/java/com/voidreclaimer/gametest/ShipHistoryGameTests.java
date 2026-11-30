@@ -155,6 +155,51 @@ public final class ShipHistoryGameTests {
         });
     }
 
+    /**
+     * A deck moved 600 blocks in one step (a jump, an orbit catch-up, {@code debug shipjump}) keeps the speed a body reads from the poses it
+     * has seen of it (known issue ship-move-frame-spike): drifting at 1 block a second, it read the move spread over the window, 30 blocks a
+     * tick, for a second after. The test reads the speed each tick, as a body beside the deck would, before and after the move.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_history")
+    public static void aDeckMovedInOneStepKeepsItsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(3_200, 230, 2_400);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                com.voidreclaimer.debug.ShipSpeed.set(deck.ship(), new Vec3(1.0, 0, 0));
+                readSpeed(helper, space, deck, 25, () -> {
+                    Vec3 before = readSpeed(space, deck);
+                    com.voidreclaimer.debug.ShipJump.jumpBy(deck.ship(), new Vec3(600.0, 0.0, 0.0));
+                    readSpeed(helper, space, deck, 3, () -> {
+                        Vec3 after = readSpeed(space, deck);
+                        String facts = String.format(Locale.ROOT, "%.3f %.3f %.3f blocks a tick before the move, %.3f %.3f %.3f three ticks after",
+                                before.x, before.y, before.z, after.x, after.y, after.z);
+                        deck.remove(space);
+                        helper.assertTrue(Math.abs(before.x - 0.05) < 0.02, "the deck's drift was not read before the move, so this tests nothing: " + facts);
+                        helper.assertTrue(after.distanceTo(before) < 0.02, "the move read as the deck's speed: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** What a body reads of {@code deck}'s speed at its middle, in blocks a tick; reading it also notes the deck's pose this tick. */
+    private static Vec3 readSpeed(ServerLevel space, HeldDecks.Deck deck) {
+        return com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), deck.world(deck.local(0.0, 0.0, 0.0)));
+    }
+
+    /** Reads {@code deck}'s speed once a tick for {@code ticks} ticks, as a body beside it would see it, then {@code done}. */
+    private static void readSpeed(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, int ticks, Runnable done) {
+        if (ticks <= 0) {
+            done.run();
+            return;
+        }
+        readSpeed(space, deck);
+        helper.runAfterDelay(1, () -> readSpeed(helper, space, deck, ticks - 1, done));
+    }
+
     /** {@code body.ShipMotion.watch} for {@code player} once a tick for {@code ticks} ticks, then {@code done}; a new task each tick. */
     private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable done) {
         if (ticks <= 0) {

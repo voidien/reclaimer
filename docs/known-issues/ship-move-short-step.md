@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+`body/ShipMotion` takes a one-step move out of a vessel's pose history only when the step is more than `GForceTrack.JUMP` (16 blocks) a tick, so a shorter move in one step (a catch-up of a vessel that woke a few blocks behind its orbit, `debug shipjump by` a few blocks) still reads as speed for the second after: at most 16 blocks over the 20-tick window, 0.8 blocks a tick, enough to nudge a body's dampener and the server's speed check. A step under 16 blocks a tick cannot be told from fast flight by the poses alone; telling each side of the mover (the idea's first form, a forget and a payload) would cover it. Not seen in a client. (ship-move-forgets-motion, 2026-11-30)
