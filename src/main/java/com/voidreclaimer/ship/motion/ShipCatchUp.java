@@ -205,11 +205,12 @@ public final class ShipCatchUp {
         boolean dragOn = Config.SHIP_CLOUD_DRAG.get() > 0.0 && Config.CLOUD_DRAG.get() > 0.0;
         DustField field = dragOn ? DustField.of(level) : null;
         OrbitPath.Hole planned = view;
+        OrbitPath.Path walked = path;
         ShipCatchUpRules.Flags flags = new ShipCatchUpRules.Flags(Config.SHIP_CATCH_UP_ORBITS.get(), DebugAttractor.of(level) != null,
                 AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship), touching(level, ship));
         ShipCatchUpRules.Verdict verdict = ShipCatchUpRules.verdict(one.row(), one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get(), flags, path, inReach,
-                lap, t -> field != null && planned != null
-                        && field.sample(OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at()).density() > 0.0,
+                lap, t -> field != null && planned != null && walked != null
+                        && field.sample(OrbitPath.at(planned, start, walked, t)).density() > 0.0,
                 dragOn);
         if (verdict instanceof ShipCatchUpRules.Stay stay) {
             return stayed(level, ship, stay.reason(), "the rules: " + stay.reason(), now);

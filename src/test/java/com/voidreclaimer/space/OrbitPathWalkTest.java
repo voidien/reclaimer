@@ -102,6 +102,25 @@ class OrbitPathWalkTest {
     }
 
     @Test
+    void aPathIsOnItsConicTillItLeavesTheReachThenOnItsStraightTail() {
+        Vec3 velocity = new Vec3(0, 0, 1.3 * Math.sqrt(2 * GM / 100));
+        OrbitMath.Flight start = new OrbitMath.Flight(CENTRE.add(100, 0, 0), velocity);
+        OrbitPath.Path path = OrbitPath.walk(HOLE, start, 60, OrbitPath.Limits.NONE, 0);
+        double out = OrbitPath.of(GM, CENTRE, start.at(), velocity).firstAt(HOLE.reach(), true);
+        Vec3 before = OrbitPath.at(HOLE, start, path, out / 2);
+        assertTrue(before.distanceTo(OrbitMath.advance(GM, CENTRE, start.at(), velocity, out / 2).at()) < 1e-6, "on its conic before it leaves");
+        double later = (out + 60) / 2;
+        Vec3 after = OrbitPath.at(HOLE, start, path, later);
+        assertTrue(after.distanceTo(path.exit().at().add(path.exit().velocity().scale(later - out))) < 1e-6, "on its straight tail after");
+        assertTrue(after.distanceTo(OrbitMath.advance(GM, CENTRE, start.at(), velocity, later).at()) > 0.01, "where the conic, bent on, is not");
+        assertTrue(OrbitPath.at(HOLE, start, path, 60).distanceTo(path.end().at()) < 1e-6, "and at its end, the path's end");
+        // A start already out of the reach is on its straight line from the first second.
+        OrbitMath.Flight far = new OrbitMath.Flight(CENTRE.add(HOLE.reach() + 50, 0, 0), velocity);
+        OrbitPath.Path straight = OrbitPath.walk(HOLE, far, 10, OrbitPath.Limits.NONE, 0);
+        assertTrue(OrbitPath.at(HOLE, far, straight, 4).distanceTo(far.at().add(velocity.scale(4))) < 1e-6, "straight from a start outside the reach");
+    }
+
+    @Test
     void aCircleStaysOnItWhereKeplerPutsIt() {
         double r = 120;
         Vec3 velocity = new Vec3(0, 0, Math.sqrt(GM / r));
