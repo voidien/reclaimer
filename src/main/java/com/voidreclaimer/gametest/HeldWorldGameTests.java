@@ -867,6 +867,52 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * An item held to the world's blocks rides a moving deck too (known issue {@code held-rides-deck}: an item or XP orb, which moves in its
+     * own tick, {@code Holds.tickLoose}, stayed put and the deck slid away under it): a cobblestone item held in the world's frame with up
+     * as its up, a block off the middle of a deck that drifts, rises and turns, then starts fast, keeps its spot on the deck within 0.05
+     * and lies on it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anItemHeldToTheWorldRidesAMovingDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(340_000, 230, 3_900);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
+                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(space, world.x, world.y, world.z,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE), 0.0, 0.0, 0.0);
+                item.setNeverPickUp();
+                item.setUnlimitedLifetime();
+                space.addFreshEntity(item);
+                Holds.holdInWorld(item, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                Runnable tidy = () -> {
+                    Holds.release(item);
+                    item.discard();
+                    deck.remove(space);
+                };
+                helper.runAfterDelay(5, () -> {
+                    Vec3 onDeck = deck.ship().logicalPose().transformPositionInverse(item.position());
+                    Vec3 deckFrom = deck.world(deck.local(0.0, 0.0, 0.0));
+                    HeldDecks.setMoving(deck, 0.3, new Vec3(2.0, 0.5, 1.0));
+                    helper.runAfterDelay(15, () -> {
+                        if (!onItsSpot(helper, deck, item, onDeck, deckFrom, 1.0, 0.05, "rising", tidy)) {
+                            return;
+                        }
+                        HeldDecks.setMoving(deck, 0.3, new Vec3(6.0, 0.0, -3.0));
+                        helper.runAfterDelay(15, () -> {
+                            if (onItsSpot(helper, deck, item, onDeck, deckFrom, 2.5, 0.05, "after a fast start", tidy)) {
+                                tidy.run();
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** The deck line {@code debug held} gives for a body held to the world's blocks, or null if it gives none. */
     private static String deckLine(Entity entity) {
         return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream()

@@ -733,6 +733,9 @@ public final class Holds {
         if (knocked(outside)) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
+        // Held to the world's blocks on a ship's deck, it rides the deck as a mob does (known issue held-rides-deck: it stayed put, and
+        // the client's copy, which rides, jumped back at each correction).
+        rideDeck(entity, hold, true);
         Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         if (hold.grounded) {
@@ -740,6 +743,7 @@ public final class Holds {
             velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
         }
         hold.velocity = sweep(entity, hold, velocity, 0.0, true);
+        noteDeck(entity, hold, true);
         place(entity, pose, hold, true);
         hold.movedThisTick = true;
     }

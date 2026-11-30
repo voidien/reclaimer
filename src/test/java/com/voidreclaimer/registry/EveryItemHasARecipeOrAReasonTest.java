@@ -70,6 +70,7 @@ class EveryItemHasARecipeOrAReasonTest {
         all.put("dense_core", "the heart of some asteroids, generated with them (asteroid/DenseCoreBlock) and mined with a drill, never crafted");
         all.put("carbon_thread", "the Spinner's output (SpinnerBlockEntity): a machine makes it from graphite, with no recipe file");
         all.put("quartz_wafer", "cast by a Spout over a Depot holding a Wafer Mould (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
+        all.put("exotic_matter", "found only in a Matter Extractor's output, rolled from a black hole kind's loot table; the kinds' tables come with their yields (bh6-kind-yield), which takes this line off");
         all.put("test_starship", "a placeholder hull for checking art in the game, spawned by the starship debug command; not gameplay (docs/design/body.md)");
         return all;
     }
