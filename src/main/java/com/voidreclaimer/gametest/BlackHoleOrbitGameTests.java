@@ -50,6 +50,12 @@ public final class BlackHoleOrbitGameTests {
         return VesselStanding.of(space, deck.ship().getUniqueId());
     }
 
+    /** {@code debug orbit watches}' line for the vessel named {@code name}, or every line it gave when none is for it (n1129i-debug-orbit-watches). */
+    private static String watchLine(ServerLevel space, String name) {
+        java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.watches(space, 4096);
+        return lines.stream().filter(line -> line.startsWith(name + ": ")).findFirst().orElse("no line for it in " + String.join(" / ", lines));
+    }
+
     private static String said(Optional<VesselStanding> standing) {
         return standing.map(s -> s.standing().name() + String.format(Locale.ROOT, " at %.2f r", s.depth())).orElse("not counted");
     }
@@ -265,6 +271,7 @@ public final class BlackHoleOrbitGameTests {
     /**
      * A deck in orbit is told it came in once (ShipEnteredOrbitEvent); sped up to half again a circle's speed, too fast to come round, it is
      * told once that it left, not bound (ShipLeftOrbitEvent), after {@code orbitLeaveSeconds}. Its own batch: it flies where the others do.
+     * {@code debug orbit watches} says each time what it was last told (n1129i-debug-orbit-watches).
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_events")
     public static void aDeckInOrbitIsToldOnceInAndOnceOutUnbound(GameTestHelper helper) {
@@ -282,12 +289,21 @@ public final class BlackHoleOrbitGameTests {
                     helper.fail("in orbit, the deck was told " + told + ", not once that it entered; it is " + said(standing(space, flight.deck)));
                     return;
                 }
+                String in = watchLine(space, name);
+                if (!in.contains(": counted in orbit, ") || !in.contains("; last told it came into orbit ")) {
+                    flight.end(space);
+                    helper.fail("debug orbit watches did not say the deck in orbit was last told it came in: " + in);
+                    return;
+                }
                 setSpeed(flight.deck, speed(flight.deck).scale(1.5));
                 helper.runAfterDelay((leave + 2) * 20, () -> {
                     try {
                         java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
                         helper.assertTrue(now.equals(java.util.List.of("entered", "left UNBOUND")),
                                 "too fast to come round, the deck was told " + now + ", not once in and once out unbound; it is " + said(standing(space, flight.deck)));
+                        String out = watchLine(space, name);
+                        helper.assertTrue(out.contains(": counted in neither, ") && out.contains("; last told it left orbit (UNBOUND) "),
+                                "debug orbit watches did not say the deck gone out unbound was last told it left so: " + out);
                         helper.succeed();
                     } finally {
                         flight.end(space);

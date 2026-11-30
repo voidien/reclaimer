@@ -55,6 +55,35 @@ public final class OrbitWatch {
         return state;
     }
 
+    /** Samples in a row so far that disagree with the standing: the run toward a change ({@code debug orbit}). */
+    public int against() {
+        return against;
+    }
+
+    /**
+     * How many samples in a row change the standing from here: {@code enterSeconds} out of orbit, {@code leaveSeconds} in it; 0 while
+     * held, which the first sample not held lets go.
+     */
+    public int needed() {
+        return switch (state) {
+            case NONE -> enterSeconds;
+            case ORBIT -> leaveSeconds;
+            case HELD -> 0;
+        };
+    }
+
+    /**
+     * The run toward a change, as {@code debug orbit} says it: "3 of 5 looks in a row toward coming into orbit", "1 of 5 looks in a row
+     * toward leaving it", or, held, "held: the first look not held lets it go".
+     */
+    public String progress() {
+        return switch (state) {
+            case NONE -> against + " of " + enterSeconds + " looks in a row toward coming into orbit";
+            case ORBIT -> against + " of " + leaveSeconds + " looks in a row toward leaving it";
+            case HELD -> "held: the first look not held lets it go";
+        };
+    }
+
     /** Takes one sample and says how the standing changed, or null for no change. */
     @Nullable
     public Change feed(Sample sample) {
