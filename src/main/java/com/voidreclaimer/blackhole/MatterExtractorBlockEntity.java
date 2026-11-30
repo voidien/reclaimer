@@ -29,13 +29,17 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * most. What a roll makes that has no room waits in it, and goes out first; while anything waits, or its dust store holds the most of
  * every dust its yield gives, it is full and pauses ({@link ExtractorReading.Why#FULL}). Broken, its items drop and its dust spills.
  */
-public class MatterExtractorBlockEntity extends BlockEntity implements com.voidreclaimer.machine.HoldsItems {
+public class MatterExtractorBlockEntity extends BlockEntity implements com.voidreclaimer.machine.HoldsItems,
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String FORMED = "formed";
     private static final String ENERGY = "energy";
     private static final String OUTPUT = "output";
     private static final String WAITING = "waiting";
     private static final String DUST = "dust";
     private static final String CARRIED = "carried_rolls";
+    /** In the client's update tag only, never saved: what its last pass read, and how many items wait. */
+    private static final String READING = "reading";
+    private static final String WAITING_SHOWN = "waiting_shown";
     /** Slots in its output. */
     public static final int OUTPUT_SLOTS = 9;
     /** Ticks between a formed extractor's looks at its casing. */
@@ -59,6 +63,10 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
     private long stored;
     /** What the last pass read; not saved, so none until the first pass after a load. */
     private ExtractorReading reading = ExtractorReading.NONE;
+    /** What was last sent to the client for its goggles and Jade lines ({@link #sendIfShownChanged}); server only. */
+    private int sent;
+    /** On the client: how many items wait in it, as the server last sent. */
+    private int waitingShown;
 
     public MatterExtractorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MATTER_EXTRACTOR.get(), pos, state);
@@ -75,6 +83,8 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         extractor.flushWaiting();
         if (level instanceof ServerLevel server) {
             MatterExtractors.due(server, extractor);
+            // The last pass's reading (set at the end of the last second's tick), its power and its dust, for goggles and Jade.
+            extractor.sendIfShownChanged();
         }
     }
 
@@ -304,7 +314,70 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(FORMED, formed);
         tag.putLong(ENERGY, stored);
+        if (!dust.amounts().isEmpty()) {
+            com.voidreclaimer.dust.DustData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, dust).ifSuccess(saved -> tag.put(DUST, saved));
+        }
+        CompoundTag read = new CompoundTag();
+        read.putString("why", reading.why().name());
+        read.putString("standing", reading.standing().name());
+        read.putDouble("depth", reading.depth());
+        read.putLong("hole", reading.hole());
+        read.putDouble("share", reading.share());
+        read.putInt("sharing", reading.sharing());
+        read.putDouble("rolls_per_minute", reading.rollsPerMinute());
+        read.putDouble("working_band", reading.workingBand());
+        tag.put(READING, read);
+        tag.putInt(WAITING_SHOWN, waitingCount());
         return tag;
+    }
+
+    /** A reading sent in an update tag; {@link ExtractorReading#NONE} for one this build cannot read. */
+    static ExtractorReading readingFrom(CompoundTag read) {
+        try {
+            return new ExtractorReading(ExtractorReading.Why.valueOf(read.getString("why")),
+                    com.voidreclaimer.api.blackhole.VesselStanding.Standing.valueOf(read.getString("standing")), read.getDouble("depth"),
+                    read.getLong("hole"), read.getDouble("share"), read.getInt("sharing"), read.getDouble("rolls_per_minute"),
+                    read.getDouble("working_band"));
+        } catch (IllegalArgumentException unknown) {
+            return ExtractorReading.NONE;
+        }
+    }
+
+    /** Sends the client its update tag when what its goggles and Jade show has changed: its form, power (by the 1,000 FE), reading, dust or what waits. */
+    private void sendIfShownChanged() {
+        int shown = java.util.Objects.hash(formed, stored / 1_000L, reading, dust, waitingCount());
+        if (shown != sent && level != null) {
+            sent = shown;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** How many items wait for room in its output: counted on the server, as last sent on the client. */
+    public int waitingCount() {
+        return level != null && level.isClientSide() ? waitingShown : waiting.stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** Its power, whether it works or what stops it, its dust store kind by kind and what waits: for goggles and Jade. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        com.voidreclaimer.machine.MachineGoggles.energy(lines, (int) Math.min(Integer.MAX_VALUE, stored), (int) Math.min(Integer.MAX_VALUE, capacity()));
+        lines.add(MatterExtractorBlock.status(this).withStyle(net.minecraft.ChatFormatting.GRAY));
+        String most = com.voidreclaimer.dust.DustTransfer.shown(dustCapacity());
+        var access = level == null ? null : level.registryAccess();
+        new java.util.TreeMap<>(dust.amounts()).forEach((kind, amount) -> lines.add(net.minecraft.network.chat.Component.translatable(
+                "goggles.void_reclaimer.dust_tank.kind", access == null ? net.minecraft.network.chat.Component.literal(kind.toString())
+                        : com.voidreclaimer.dust.DustKinds.name(access, kind), com.voidreclaimer.dust.DustTransfer.shown(amount), most)
+                .withStyle(net.minecraft.ChatFormatting.GRAY)));
+        int waits = waitingCount();
+        if (waits > 0) {
+            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.matter_extractor.waiting", waits)
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
     }
 
     @Override
@@ -338,6 +411,10 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         dust = !tag.contains(DUST) ? com.voidreclaimer.dust.DustData.EMPTY : com.voidreclaimer.dust.DustData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get(DUST))
                 .resultOrPartial(error -> com.voidreclaimer.VoidReclaimer.LOGGER.error("A Matter Extractor at {} could not read its dust: {}", worldPosition, error))
                 .orElse(com.voidreclaimer.dust.DustData.EMPTY);
+        if (tag.contains(READING)) {
+            reading = readingFrom(tag.getCompound(READING));
+        }
+        waitingShown = Math.max(0, tag.getInt(WAITING_SHOWN));
         double carried = tag.getDouble(CARRIED);
         carriedRolls = Double.isFinite(carried) && carried > 0.0 ? Math.min(carried, 1.0) : 0.0;
     }

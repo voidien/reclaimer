@@ -131,6 +131,26 @@ public class MatterExtractorBlock extends BaseEntityBlock {
         return Component.translatable("message.void_reclaimer.matter_extractor.reads_stopped", extractor.stored(), extractor.capacity(), why(reading));
     }
 
+    /**
+     * Its goggle and Jade line: extracting with its share, where it stands and how many share its black hole; or what stops it; or, formed
+     * and not yet read, that its first pass is coming.
+     */
+    public static net.minecraft.network.chat.MutableComponent status(MatterExtractorBlockEntity extractor) {
+        if (!extractor.formed()) {
+            return Component.translatable("goggles.void_reclaimer.matter_extractor.stopped", why(ExtractorReading.stopped(ExtractorReading.Why.NOT_FORMED)));
+        }
+        ExtractorReading reading = extractor.reading();
+        if (reading.why() == ExtractorReading.Why.NOT_FORMED) {
+            return Component.translatable("goggles.void_reclaimer.matter_extractor.unread");
+        }
+        if (reading.working()) {
+            return Component.translatable("goggles.void_reclaimer.matter_extractor.working", oneDecimal(reading.share() * 100.0),
+                    Component.translatable("message.void_reclaimer.matter_extractor.standing." + reading.standing().name().toLowerCase(Locale.ROOT)),
+                    reading.sharing());
+        }
+        return Component.translatable("goggles.void_reclaimer.matter_extractor.stopped", why(reading));
+    }
+
     /** What stops it, in words. */
     public static Component why(ExtractorReading reading) {
         String key = "message.void_reclaimer.matter_extractor.why." + reading.why().name().toLowerCase(Locale.ROOT);

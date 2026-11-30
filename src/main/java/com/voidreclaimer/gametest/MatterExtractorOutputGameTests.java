@@ -242,4 +242,66 @@ public final class MatterExtractorOutputGameTests {
             }
         });
     }
+
+    /** The translation keys of {@code lines}, and of the first argument of each that has a translatable one, as "key(arg)". */
+    private static List<String> keys(List<Component> lines) {
+        return lines.stream().map(line -> {
+            if (!(line.getContents() instanceof TranslatableContents contents)) {
+                return line.getString();
+            }
+            Object first = contents.getArgs().length == 0 ? null : contents.getArgs()[0];
+            return first instanceof Component said && said.getContents() instanceof TranslatableContents inner
+                    ? contents.getKey() + "(" + inner.getKey() + ")" : contents.getKey();
+        }).toList();
+    }
+
+    private static List<String> goggles(MatterExtractorBlockEntity extractor) {
+        List<Component> lines = new java.util.ArrayList<>();
+        extractor.addMachineLines(lines);
+        return keys(lines);
+    }
+
+    /**
+     * Its goggle and Jade lines (black holes Phase 6, 9a): not formed, it says so; formed and not yet read, that its first pass is coming;
+     * working, its share and standing, and its dust store kind by kind; full, that its output is full and how many items wait. The client
+     * is sent what they need: a copy loaded from its update tag reads the same, its dust and the count of what waits included.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMatterExtractorsGoggleLinesSayWhatItReadsAndTheClientIsSentThem(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_800, 80, 2_800);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState()
+                        .setValue(MatterExtractorBlock.FACING, Direction.NORTH), 3);
+                MatterExtractorBlockEntity bare = (MatterExtractorBlockEntity) level.getBlockEntity(pos);
+                List<String> unformed = goggles(bare);
+                helper.assertTrue(unformed.contains("goggles.void_reclaimer.matter_extractor.stopped(message.void_reclaimer.matter_extractor.why.not_formed)"),
+                        "an extractor with no casing did not say so: " + unformed);
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                List<String> unread = goggles(extractor);
+                helper.assertTrue(unread.contains("goggles.void_reclaimer.matter_extractor.unread"), "a formed extractor not yet read did not say so: " + unread);
+                passHeld(level, extractor, TEST, 51L);
+                List<String> working = goggles(extractor);
+                helper.assertTrue(working.contains("goggles.void_reclaimer.matter_extractor.working")
+                        && working.stream().filter(key -> key.equals("goggles.void_reclaimer.dust_tank.kind")).count() == 2
+                        && working.stream().noneMatch(key -> key.startsWith("goggles.void_reclaimer.matter_extractor.waiting")),
+                        "a working extractor's lines were " + working);
+                passHeld(level, extractor, RICH, 52L);
+                passHeld(level, extractor, RICH, 52L);
+                List<String> full = goggles(extractor);
+                helper.assertTrue(full.contains("goggles.void_reclaimer.matter_extractor.stopped(message.void_reclaimer.matter_extractor.why.full)")
+                        && full.contains("goggles.void_reclaimer.matter_extractor.waiting"), "a full extractor's lines were " + full);
+                net.minecraft.nbt.CompoundTag sent = extractor.getUpdateTag(level.registryAccess());
+                MatterExtractorBlockEntity client = new MatterExtractorBlockEntity(pos, extractor.getBlockState());
+                client.loadWithComponents(sent, level.registryAccess());
+                helper.assertTrue(client.reading().equals(extractor.reading()) && client.dust().equals(extractor.dust()) && client.formed()
+                        && sent.getInt("waiting_shown") == 704 && extractor.waitingCount() == 704,
+                        "the client was sent " + sent + " for " + extractor.reading() + ", " + extractor.dust().amounts() + ", " + extractor.waitingCount() + " waiting");
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+            }
+        });
+    }
 }
