@@ -1,0 +1,7 @@
+## Blueprints: the Swarm's one-block outline is left out near a deployed schematic in reach (2026-11-30)
+- **What changed:** without sneak, a click of the Swarm aimed at open space near a deployed schematic in reach prints the schematic, but the one-block outline (`client/input/ClientNaniteController.ghostTarget`) was still drawn there, as if the click would place one block: the outline left out only a ghost near or a vessel's broken blocks in reach, and not `SchematicPrint.inReach`. Both now ask one check, `ClientNaniteController.printsNear` (a ghost near, a deployed schematic in reach, or a vessel's broken blocks in reach), so the outline is never drawn where the click prints. The known issue L113 is narrowed to its other half: a lever or door a schematic printed is used by a click, not printed on (the client has no cells for a schematic).
+- **Tests:** none new: the outline is drawn from the client's own view (`Minecraft`, its hit result and key state), which no GameTest or unit test reaches; `SchematicPrint.inReach`, the part that was missing, has its GameTests on the server (`aSchematicDeployedInAShipsPlotIsNotPrinted` among them). The outline and the click now share the one check, so they cannot drift apart again.
+- Not seen in a client: no text changed, and a look needs a deployed schematic in the test client's offhand; left for a batch look.
+
+## Decisions pending (for the owner)
+- None.

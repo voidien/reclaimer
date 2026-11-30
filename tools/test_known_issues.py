@@ -138,10 +138,54 @@ class KnownIssuesTest(unittest.TestCase):
         self.write('_layout.md', '## World\n\n<!-- issues -->\n\n<!-- issues -->\n')
         self.assertIn('two "<!-- issues -->" lines under "World"', self.run_tool()[1])
 
+    def run_new(self, *args):
+        done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--new', *args],
+                              capture_output=True, text=True, env=dict(os.environ, VR_TODAY='2026-11-30'))
+        return done.returncode, done.stdout, done.stderr
+
+    def read(self, name):
+        with open(os.path.join(self.root, 'docs', 'known-issues', name), encoding='utf-8') as f:
+            return f.read()
+
+    def test_new_writes_the_file_then_a_second_for_the_same_slug_and_builds_the_list(self):
+        # n1128f-ki-new: the file in the form the fold asks for, the slug and date at its end, and the list built from it.
+        code, out, err = self.run_new('drift-fix', 'Held bodies', 'A held body drifts\n  a block a day.')
+        self.assertEqual((0, ''), (code, err))
+        self.assertEqual(os.path.join('docs', 'known-issues', 'drift-fix.md'), out.strip())
+        self.assertEqual('area: Held bodies\n\nA held body drifts a block a day. (`drift-fix`, 2026-11-30)\n', self.read('drift-fix.md'))
+        self.assertEqual(0, self.run_new('drift-fix', 'World', 'A second one.')[0])
+        self.assertEqual('area: World\n\nA second one. (`drift-fix`, 2026-11-30)\n', self.read('drift-fix-2.md'))
+        self.assertIn('- A held body drifts a block a day. (`drift-fix`, 2026-11-30) ([drift-fix](known-issues/drift-fix.md))', self.listed())
+        self.assertIn('([drift-fix-2](known-issues/drift-fix-2.md))', self.listed())
+        self.assertEqual((0, ''), self.run_tool('--check'))
+
+    def test_new_refuses_a_closed_or_unknown_area_a_bad_slug_or_no_text_and_writes_nothing(self):
+        for args in (('x-fix', 'Ships, fixed', 'Fixed?'), ('x-fix', 'Nowhere', 'Lost.'), ('X Fix', 'World', 'Bad slug.'),
+                     ('x-fix', 'World', '   '), ('x-fix', 'World', '- A bullet.'), ('x-fix', 'World')):
+            code, out, err = self.run_new(*args)
+            self.assertEqual(2, code, args)
+            self.assertEqual('', out, args)
+        self.assertIn('The open ones: World; Held bodies', self.run_new('x-fix', 'Nowhere', 'Lost.')[2])
+        self.assertEqual(['_layout.md'], sorted(os.listdir(os.path.join(self.root, 'docs', 'known-issues'))))
+
     def test_it_takes_no_other_argument(self):
         self.assertEqual(2, self.run_tool('--write')[0])
         self.assertEqual(2, self.run_tool('--check', 'x')[0])
         self.assertEqual(0, self.run_tool('--help')[0])
+
+
+class FullCiChecksTheListTest(unittest.TestCase):
+    """The full CI (tools/ci-local.sh) runs the check on main, as tools/verify.sh does on a branch (the owner's idea n1128f-ki-ci-check):
+    its tool step is the workflow's "Tool tests" step, read out by the same awk as tools/ci-local.sh's."""
+
+    def test_the_full_cis_tool_step_runs_the_check(self):
+        root = os.path.dirname(HERE)
+        with open(os.path.join(root, 'tools', 'ci-local.sh'), encoding='utf-8') as f:
+            line = next(line for line in f if line.startswith('tools=$(awk '))
+        awk = line[len('tools=$(awk '):].rsplit(' .github/workflows/build.yml)', 1)[0]
+        self.assertTrue(awk.startswith("'") and awk.endswith("'"), 'tools/ci-local.sh reads the tool step another way: ' + line)
+        steps = subprocess.run(['awk', awk[1:-1], '.github/workflows/build.yml'], cwd=root, capture_output=True, text=True, check=True).stdout
+        self.assertIn('python3 tools/known_issues.py --check', steps.splitlines())
 
 
 if __name__ == '__main__':
