@@ -7,6 +7,7 @@ CI worktree of its own (VR_CI_WORKTREE): none, a result, a run going, and one cu
     python3 tools/test_stretch_status.py
 """
 import fcntl
+import json
 import os
 import subprocess
 import tempfile
@@ -15,10 +16,12 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-status.sh')
 
 
-def status(lock, ci_tree=None):
+def status(lock, ci_tree=None, fault_file=None):
     env = dict(os.environ, VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1')
     if ci_tree is not None:
         env['VR_CI_WORKTREE'] = ci_tree
+    if fault_file is not None:
+        env['VR_FAULT_FILE'] = fault_file
     return subprocess.run(['bash', SCRIPT], env=env, capture_output=True, text=True, timeout=120).stdout
 
 
@@ -40,7 +43,7 @@ class StretchStatus(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as lock:
             out = status(lock.name)
         self.assertRegex(out, r'(?m)^main:   [0-9a-f]{7,} ')
-        self.assertRegex(out, r'(?m)^CI:     .*\| Full CI: (not due|due soon|due now): ')
+        self.assertRegex(out, r'(?m)^CI:     .*\| Full CI: (not due|due soon|due now|overdue): ')
         here = os.path.basename(subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(SCRIPT),
                                                capture_output=True, text=True).stdout.strip())
         self.assertRegex(out, r'(?m)^  %s ' % here)
@@ -79,6 +82,31 @@ class LastFullCi(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as lock:
             out = status(lock.name, tree)
         self.assertEqual(ci_here(out), ['CI here: stopped before its result (on 836b997bd since 2026-11-16 21:50)'])
+
+
+class FaultInPlace(unittest.TestCase):
+    """A worktree where tools/fault.py has a fault in is marked, and a banner names the files broken on purpose (n1129d-fault-marker).
+    The backup is written here under a name of its own (VR_FAULT_FILE), so a real fault run's file is never touched."""
+
+    def test_a_worktree_with_a_fault_in_is_marked_and_its_files_named(self):
+        root = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(SCRIPT), capture_output=True, text=True).stdout.strip()
+        name = '.fault-backup-test-%d.json' % os.getpid()
+        path = os.path.join(root, name)
+        with open(path, 'w') as f:
+            json.dump([{'path': 'src/main/java/A.java', 'original': 'a', 'faulted': 'b'},
+                       {'path': 'src/main/java/B.java', 'original': 'c', 'faulted': 'd'}], f)
+        try:
+            with tempfile.NamedTemporaryFile() as lock:
+                out = status(lock.name, fault_file=name)
+        finally:
+            os.remove(path)
+        self.assertRegex(out, r'(?m)^  %s .*FAULT IN PLACE$' % os.path.basename(root))
+        self.assertIn('FAULT IN PLACE in %s: tools/fault.py has broken src/main/java/A.java, src/main/java/B.java on purpose' % os.path.basename(root), out)
+
+    def test_no_fault_no_banner(self):
+        with tempfile.NamedTemporaryFile() as lock:
+            out = status(lock.name, fault_file='.fault-backup-none-%d.json' % os.getpid())
+        self.assertNotIn('FAULT IN PLACE', out)
 
 
 if __name__ == '__main__':
