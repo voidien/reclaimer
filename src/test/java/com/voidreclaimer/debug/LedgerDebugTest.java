@@ -85,4 +85,25 @@ class LedgerDebugTest {
         assertEquals("  minecraft:overworld 5 6 7", full.get(full.size() - 1));
         assertFalse(empty.get(2).contains("login"), "an empty ledger says nothing is told");
     }
+
+    @Test
+    void aCrewLineSaysItsVesselAndWhatTookIt() {
+        UUID vessel = LedgerDebug.MADE_UP_VESSEL;
+        var lost = new com.voidreclaimer.blackhole.CrewAway.Lost(new net.minecraft.world.phys.Vec3(100.4, 80, -20.6),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "black_hole"), 16, 400, 77);
+        var line = new com.voidreclaimer.blackhole.CrewAway.Aboard(Level.OVERWORLD, vessel, java.util.Optional.of(LedgerDebug.MADE_UP_VESSEL_NAME), 50,
+                java.util.Optional.of(lost));
+        String said = LedgerDebug.describe(line);
+        assertTrue(said.contains("\"Debug vessel\" (" + vessel + ")"), said);
+        assertTrue(said.contains("logged out at game time 50"), said);
+        assertTrue(said.contains("taken by the void_reclaimer:black_hole at 100 80 -21 at game time 77"), said);
+        String kept = LedgerDebug.describe(new com.voidreclaimer.blackhole.CrewAway.Aboard(Level.OVERWORLD, vessel, java.util.Optional.empty(), 50,
+                java.util.Optional.empty()));
+        assertTrue(kept.startsWith("aboard " + vessel + " in minecraft:overworld") && kept.endsWith("; not lost"), kept);
+        List<String> none = LedgerDebug.readout("Ann", List.of(), List.of(), java.util.Optional.empty(), false);
+        assertTrue(none.contains("Vessel left aboard: none"), none.toString());
+        List<String> armed = LedgerDebug.readout("Ann", List.of(), List.of(), java.util.Optional.of(line), true);
+        assertTrue(armed.stream().anyMatch(text -> text.startsWith("Vessel left aboard: aboard") && text.endsWith("(armed: back, the vessel not loaded yet)")),
+                armed.toString());
+    }
 }
