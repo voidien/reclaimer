@@ -208,4 +208,38 @@ public final class MatterExtractorOutputGameTests {
             }
         });
     }
+
+    /**
+     * A save made with more output slots than this build's (12 against 9): the first nine stacks fill the output and the other three join
+     * what already waited, so nothing is lost.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMatterExtractorSavedWithMoreSlotsKeepsTheRestWaiting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_600, 80, 2_800);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                net.minecraft.nbt.CompoundTag saved = extractor.saveWithFullMetadata(level.registryAccess());
+                net.neoforged.neoforge.items.ItemStackHandler bigger = new net.neoforged.neoforge.items.ItemStackHandler(12);
+                for (int slot = 0; slot < 12; slot++) {
+                    bigger.setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, slot + 1));
+                }
+                saved.put("output", bigger.serializeNBT(level.registryAccess()));
+                net.minecraft.nbt.ListTag waited = new net.minecraft.nbt.ListTag();
+                waited.add(new ItemStack(Items.DIAMOND, 2).save(level.registryAccess()));
+                saved.put("waiting", waited);
+                extractor.loadWithComponents(saved, level.registryAccess());
+                int inOutput = count(extractor.inventory(), Items.COBBLESTONE);
+                int cobbleWaiting = extractor.waiting().stream().filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+                int diamondsWaiting = extractor.waiting().stream().filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+                helper.assertTrue(extractor.inventory().getSlots() == 9 && inOutput == 45 && cobbleWaiting == 33 && diamondsWaiting == 2,
+                        "a 12-slot save read as " + extractor.inventory().getSlots() + " slots holding " + inOutput + " cobblestone, with "
+                                + cobbleWaiting + " cobblestone and " + diamondsWaiting + " diamonds waiting");
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+            }
+        });
+    }
 }
