@@ -159,4 +159,62 @@ public final class LedgerDebugGameTests {
             }
         });
     }
+
+    /**
+     * {@code crew_away} writes the player's line of the guests' ledger as one logged out aboard a made-up vessel a black hole took, and the
+     * readout shows it; at the next login the player is taken as if aboard (dead of the black hole) and the line ends.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugLedgerCrewAwayIsTakenAtTheNextLogin(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 228_000.5, 80, 0.5);
+        UUID id = player.getUUID();
+        var server = player.server;
+        helper.assertTrue(run(player, " crew_away") == 1, "crew_away did not write a line");
+        var line = com.voidreclaimer.blackhole.CrewAway.of(server, id);
+        helper.assertTrue(line.isPresent() && line.get().vessel().equals(LedgerDebug.MADE_UP_VESSEL) && line.get().lost().isPresent(),
+                "crew_away did not write a lost line aboard the made-up vessel: " + line);
+        helper.assertTrue(run(player, "") == 1, "the readout does not count the line");
+        TestPlayers.remove(player);
+        helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, id).isPresent(), "the logout ended the lost line");
+        ServerPlayer back = TestPlayers.joinAs(helper, id, "vr_test_ledger_crew");
+        back.hasChangedDimension();
+        back.doTick();
+        helper.runAfterDelay(3, () -> {
+            try {
+                net.minecraft.world.damagesource.DamageSource last = back.getLastDamageSource();
+                helper.assertTrue(back.isDeadOrDying() && last != null && last.is(com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE),
+                        "the login after crew_away did not take the player: " + (last == null ? "no damage" : last.getMsgId()));
+                helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, id).isEmpty(), "the line outlived the take");
+            } finally {
+                TestPlayers.remove(back);
+                com.voidreclaimer.blackhole.CrewAway.take(server, id);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** {@code crew_away clear} takes the line back: the next login takes no one. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugLedgerCrewAwayClearTakesTheLineBack(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 228_500.5, 80, 0.5);
+        UUID id = player.getUUID();
+        var server = player.server;
+        helper.assertTrue(run(player, " crew_away") == 1, "crew_away did not write a line");
+        helper.assertTrue(run(player, " crew_away clear") == 1, "crew_away clear did not take the line back");
+        helper.assertTrue(com.voidreclaimer.blackhole.CrewAway.of(server, id).isEmpty(), "the line is still there after clear");
+        helper.assertTrue(run(player, " crew_away clear") == 0, "a second clear found a line");
+        TestPlayers.remove(player);
+        ServerPlayer back = TestPlayers.joinAs(helper, id, "vr_test_ledger_clear");
+        back.hasChangedDimension();
+        back.doTick();
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(!back.isDeadOrDying(), "the login after crew_away clear took the player");
+            } finally {
+                TestPlayers.remove(back);
+                com.voidreclaimer.blackhole.CrewAway.take(server, id);
+            }
+            helper.succeed();
+        });
+    }
 }
