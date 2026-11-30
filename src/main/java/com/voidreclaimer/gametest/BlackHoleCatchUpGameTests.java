@@ -297,7 +297,7 @@ public final class BlackHoleCatchUpGameTests {
     /**
      * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
      * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
-     * hull stays (n1129d-wake-armed-guest, a default taken alone). The guest is kept on the deck, and armed there, until the move.
+     * hull stays (n1129o-wake-armed-guest, a default taken alone). The guest is kept on the deck, and armed there, until the move.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {

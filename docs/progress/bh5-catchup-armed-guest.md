@@ -4,4 +4,4 @@
 - **Fault checks (`tools/fault.py`):** to run before the ship.
 
 ## Decisions pending (for the owner)
-- **n1129d-wake-armed-guest (a gameplay rule, a default taken alone):** an ON or CLIPPED catch-up carries a player armed for the vessel (back from a logout aboard it, not aboard again yet) who stands in its hull's box, as if aboard. The other choices: carry every armed guest wherever they stand (the edge takes them that way, but one far off was not with the vessel), or carry none (they wake alone). On the Running Decisions page.
+- **n1129o-wake-armed-guest (a gameplay rule, a default taken alone):** an ON or CLIPPED catch-up carries a player armed for the vessel (back from a logout aboard it, not aboard again yet) who stands in its hull's box, as if aboard. The other choices: carry every armed guest wherever they stand (the edge takes them that way, but one far off was not with the vessel), or carry none (they wake alone). On the Running Decisions page.
