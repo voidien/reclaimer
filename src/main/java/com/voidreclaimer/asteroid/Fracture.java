@@ -56,6 +56,11 @@ public final class Fracture {
     private static final int CLEAR = 24;
     /** How far in or out the next block of a surface can be. */
     private static final int STEP = 2;
+    /**
+     * How many blocks beside its way out a piece keeps clear of the rock that stays: a rock turning across its pit turns the pit's walls in
+     * on a piece as it rises, and with a block to spare a piece wedged (L84). So a pit gives a piece once it is 7 blocks across (it was 5).
+     */
+    static final int ROOM = 2;
     private static final Map<ResourceKey<Level>, Long2IntOpenHashMap> HOLES = new HashMap<>();
 
     private Fracture() {}
@@ -79,7 +84,7 @@ public final class Fracture {
     }
 
     /**
-     * A slab of rock that can leave along {@code way}: blocks with nothing solid ahead of them or beside their way out, joined across the
+     * A slab of rock that can leave along {@code way}: blocks with nothing solid ahead of them or within {@link #ROOM} blocks beside their way out, joined across the
      * surface from {@code start}, each with the rock behind it to {@code depth}. Cutting it that way, and not as a ball, is what lets it come
      * away: a ball grown from the bottom of a pit is wider than the pit, and stays where it is.
      */
@@ -94,7 +99,8 @@ public final class Fracture {
             if (!solid.test(face) || !clearAhead(face, way, solid, clear)) {
                 continue;
             }
-            // A block with rock right beside its way out stays: a slab that fits a pit exactly jams, as a real one would.
+            // A block with rock near beside its way out stays: a slab that fits a pit exactly jams, as a real one would, and one with a
+            // block to spare wedged as the rock turned across the pit (L84).
             BlockPos block = face;
             for (int down = 0; roomAhead(face, way, solid, clear) && down < depth && piece.size() < most && solid.test(block); down++) {
                 piece.add(block);
@@ -119,8 +125,13 @@ public final class Fracture {
         for (int ahead = 1; ahead <= clear; ahead++) {
             BlockPos there = block.relative(way, ahead);
             for (Direction side : Direction.values()) {
-                if (side.getAxis() != way.getAxis() && solid.test(there.relative(side))) {
-                    return false;
+                if (side.getAxis() == way.getAxis()) {
+                    continue;
+                }
+                for (int far = 1; far <= ROOM; far++) {
+                    if (solid.test(there.relative(side, far))) {
+                        return false;
+                    }
                 }
             }
         }

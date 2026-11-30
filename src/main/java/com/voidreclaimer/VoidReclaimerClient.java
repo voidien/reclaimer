@@ -62,6 +62,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.StationPreviewPayload.clientHandler = com.voidreclaimer.client.render.StationPreviewRenderer::onPreview;
         com.voidreclaimer.flight.ThrusterFlight.pushed = com.voidreclaimer.client.input.ClientFlightController::onPush;
         com.voidreclaimer.flight.ThrusterFlight.crashed = com.voidreclaimer.client.input.ClientFlightController::onCrash;
+        com.voidreclaimer.network.AddSpeedPayload.clientHandler = com.voidreclaimer.client.input.ClientFlightController::onAddedSpeed;
         com.voidreclaimer.network.HelmReadoutPayload.clientHandler = com.voidreclaimer.client.input.ClientPilotController::onReadout;
         com.voidreclaimer.network.LaunchStreakPayload.clientHandler = com.voidreclaimer.client.render.DeepSpaceEffects::onLaunchStreak;
         com.voidreclaimer.network.HeldStatePayload.clientHandler = com.voidreclaimer.client.hold.HeldClient::onState;

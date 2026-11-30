@@ -64,6 +64,7 @@ public final class ModPayloads {
         registrar.playToClient(GravimeterPayload.TYPE, GravimeterPayload.STREAM_CODEC, GravimeterPayload::handle);
         registrar.playToClient(GravityFieldsPayload.TYPE, GravityFieldsPayload.STREAM_CODEC, GravityFieldsPayload::handle);
         registrar.playToClient(ShipSpinsPayload.TYPE, ShipSpinsPayload.STREAM_CODEC, ShipSpinsPayload::handle);
+        registrar.playToClient(AddSpeedPayload.TYPE, AddSpeedPayload.STREAM_CODEC, AddSpeedPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToClient(DebugLookPayload.TYPE, DebugLookPayload.STREAM_CODEC, DebugLookPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);

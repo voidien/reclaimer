@@ -6,6 +6,7 @@ import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
+import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
@@ -27,6 +28,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -321,7 +324,9 @@ public final class BlackHoleCatchUpGameTests {
     /**
      * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
      * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
-     * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move.
+     * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move. Their client is sent the
+     * hull's change of speed once, to add to their own (n1129o-catchup-player-kick): the deck's speed after the move less its speed the
+     * tick before, a tick's gravity apart.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {
@@ -332,12 +337,16 @@ public final class BlackHoleCatchUpGameTests {
         ServerPlayer[] guest = new ServerPlayer[1];
         Vec3[] offset = new Vec3[1];
         Vec3[] woke = new Vec3[1];
+        Vec3[] before = new Vec3[1];
+        List<?>[] kicks = new List<?>[1];
+        List<?>[] sent = new List<?>[1];
         helper.onEachTick(() -> {
             if (guest[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
                 Vec3 at = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
                 guest[0].teleportTo(at.x, at.y, at.z);
                 guest[0].setDeltaMovement(Vec3.ZERO);
                 CrewAway.arm(guest[0]);
+                before[0] = speed(flight.deck);
             }
         });
         helper.startSequence()
@@ -350,6 +359,8 @@ public final class BlackHoleCatchUpGameTests {
                     CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), flight.deck.ship().getUniqueId(), Optional.empty(), 0));
                     CrewAway.arm(guest[0]);
                     helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest is not armed");
+                    kicks[0] = TestPlayers.record(guest[0], AddSpeedPayload.TYPE);
+                    sent[0] = TestPlayers.recordPackets(guest[0], ClientboundPlayerPositionPacket.class, ClientboundCustomPayloadPacket.class);
                     woke[0] = middle(flight.deck);
                     offset[0] = guest[0].position().subtract(woke[0]);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
@@ -368,7 +379,18 @@ public final class BlackHoleCatchUpGameTests {
                         Vec3 off = guest[0].position().subtract(now);
                         helper.assertTrue(off.distanceTo(offset[0]) < 1.5, String.format(Locale.ROOT,
                                 "the armed guest is %.2f blocks from where they stood on the deck, which moved %.1f blocks", off.distanceTo(offset[0]), moved));
+                        // The hull's change of speed, a block a tick: what the guest's client is sent to add to their own.
+                        Vec3 change = speed(flight.deck).subtract(before[0]).scale(1 / 20.0);
+                        helper.assertTrue(change.length() > 0.02, String.format(Locale.ROOT,
+                                "the deck's speed changed only %.3f blocks a tick, too little for this test to read a kick", change.length()));
+                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        Vec3 kick = ((AddSpeedPayload) kicks[0].get(0)).speed();
+                        helper.assertTrue(kick.distanceTo(change) < 0.1 * change.length() + 0.005, String.format(Locale.ROOT,
+                                "the guest's client was sent %s blocks a tick to add, not the hull's change of speed %s", kick, change));
+                        helper.assertTrue(teleportedFirst(sent[0]),
+                                "the guest's client was sent the kick before the carry's relative teleport, which would keep the speed it had before the kick");
                     } finally {
+                        TestPlayers.stopRecording(guest[0]);
                         TestPlayers.remove(guest[0]);
                         CrewAway.take(server, guest[0].getUUID());
                         flight.end();
@@ -1140,5 +1162,23 @@ public final class BlackHoleCatchUpGameTests {
             }
         });
         return flight;
+    }
+
+    /**
+     * Whether, in what a player was sent, the last of the game's teleports before the added speed is relative in place: the carry's, which
+     * keeps the client's speed, so the speed added after it stays. The test's own teleports come before both, absolute in place though
+     * relative in rotation ({@code ServerPlayer.teleportTo}), which an earlier check of "any relative argument" took for the carry's.
+     */
+    private static boolean teleportedFirst(List<?> sent) {
+        boolean relative = false;
+        for (Object packet : sent) {
+            if (packet instanceof ClientboundPlayerPositionPacket position) {
+                relative = position.getRelativeArguments().containsAll(java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X,
+                        net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+            } else if (packet instanceof ClientboundCustomPayloadPacket custom && custom.payload() instanceof AddSpeedPayload) {
+                return relative;
+            }
+        }
+        return false;
     }
 }

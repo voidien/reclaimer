@@ -11,6 +11,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.link.SignalMath;
+import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.MagClampBlockEntity;
@@ -58,6 +59,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -486,9 +488,12 @@ public final class Jumps {
     /**
      * As {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Runnable)}, and each loose thing carried also gains {@code kick}
      * (blocks a second): the orbit catch-up's, whose hull lands at the orbit's speed there rather than the one it woke with, so what rides it
-     * keeps its speed relative to the hull. A player is not kicked: their flight is their client's, and the server holds no speed of theirs
-     * to add to (a motion packet would set the client's speed to the server's stale one plus the kick); that needs a payload that adds a
-     * speed on the client.
+     * keeps its speed relative to the hull. A player's flight is their client's, and the server holds no speed of theirs to add to (a motion
+     * packet would set the client's speed to the server's stale one plus the kick), so a player is sent the kick to add on their client
+     * ({@link AddSpeedPayload}; n1129o-catchup-player-kick). One Sable tracks to the vessel is sent it too: a flyer's speed is its speed in
+     * the world, a ship's frame added to it ({@code ThrusterFlight.step}, {@code ShipFrame}), so a body at rest on a deck holds the deck's
+     * old speed in its own momentum, as Sable does not carry a flyer with a vessel (replay finding 69: a body tracked to a tumbling rock had
+     * its thrust bent, not itself swung round). Believed, not yet seen in a LAN client (docs/known-issues/bh5-catchup-on.md).
      */
     public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Vec3 kick, Runnable move) {
         return carryLoose(level, ship, box, by, kick, entity -> true, move);
@@ -511,9 +516,9 @@ public final class Jumps {
     }
 
     /**
-     * Runs {@code move} and moves each of {@code riders} by {@code by} from where it was before it, keeping its speed and the way it faces,
-     * each but a player also gaining {@code kick} (blocks a second; see {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Vec3,
-     * Runnable)}). How many went.
+     * Runs {@code move} and moves each of {@code riders} by {@code by} from where it was before it, keeping its speed
+     * and the way it faces, each also gaining {@code kick} (blocks a second; a player as {@link #carryLoose(ServerLevel, ServerSubLevel, AABB,
+     * Vec3, Vec3, Runnable)} says, sent after their teleport, so their client adds it to the speed the relative teleport kept). How many went.
      */
     public static int carry(List<? extends Entity> riders, Vec3 by, Vec3 kick, Runnable move) {
         List<Vec3> before = riders.stream().map(Entity::position).toList();
@@ -522,7 +527,12 @@ public final class Jumps {
         for (int i = 0; i < riders.size(); i++) {
             Entity rider = riders.get(i);
             move(rider, before.get(i).add(by));
-            if (perTick.lengthSqr() > 0 && !(rider instanceof ServerPlayer)) {
+            if (perTick.lengthSqr() == 0) {
+                continue;
+            }
+            if (rider instanceof ServerPlayer player) {
+                PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(perTick));
+            } else {
                 rider.setDeltaMovement(rider.getDeltaMovement().add(perTick));
                 rider.hurtMarked = true;
             }

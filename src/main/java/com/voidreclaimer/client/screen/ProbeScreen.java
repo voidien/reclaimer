@@ -21,24 +21,26 @@ import org.lwjgl.glfw.GLFW;
 
 /** A Probe Launcher: its payload, casings and coils, how far they take it, and where it is aimed. */
 public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements Kit.Framed {
-    static final int WIDTH = 176;
+    /** 6 px wider than a chest's panel, so the X and Z boxes show a coordinate at the world border whole (L146). */
+    static final int WIDTH = 182;
     private static final int HEIGHT = 204;
     static final int STATS_X = 50;
     /** The stats' two lines, from {@link #STATS_X} to the panel's inner edge. */
     static final int STATS_ROOM = WIDTH - 8 - STATS_X;
     private static final int STATS_STEP = 10;
     /**
-     * The X and Z boxes' width: a box draws its text 4 px in from each side, so this shows eight characters whole, "-9999999", past where the
-     * HUD says a body is too far out (4,000,000).
+     * The X and Z boxes' width: a box draws its text 4 px in from each side, so this shows nine characters whole, "-29999999", the world
+     * border; at 59 px it showed eight, and a coordinate past 9,999,999 either way lost its sign.
      */
-    static final int WIDE_BOX = 59;
+    static final int WIDE_BOX = 62;
     /** The Y box's width: five characters, "-2032", deep space's floor. */
     static final int NARROW_BOX = 38;
     private static final int BOX_GAP = 2;
     static final int BOX_X = 8;
     private static final int ROW_HEIGHT = 14;
-    static final int BUTTON_X = 130;
     private static final int BUTTON_WIDTH = 38;
+    /** The button column stands against the panel's right inner edge. */
+    static final int BUTTON_X = WIDTH - 8 - BUTTON_WIDTH;
     private static final int LONGEST_NUMBER = 9;
     private static final int STATUS_INSET = 3;
     private static final int AXES = 3;

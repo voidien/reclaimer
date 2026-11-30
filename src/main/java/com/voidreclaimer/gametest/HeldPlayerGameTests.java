@@ -1659,6 +1659,68 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held wall climber climbs a bare wall in its frame as vanilla's spider climbs the world's (known issue L38: {@code Holds.climbing} asked
+     * only for a ladder): a spider ({@code #void_reclaimer:held_wall_climbers} by default) and a sheep (which the GameTest pack adds to the
+     * tag) walking into a pillar with no ladder rise up it, and a pig beside them stays on the floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_wall_climb")
+    public static void aHeldWallClimberClimbsABareWallInItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(492_000, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                // A bare wall six high and seven across just +x of the middle.
+                for (int k = 0; k < 6; k++) {
+                    for (int across = -3; across <= 3; across++) {
+                        level.setBlock(top.offset(1, k, across), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                // Apart along the wall: a spider is 1.4 wide, a sheep and a pig 0.9.
+                net.minecraft.world.entity.EntityType<?>[] kinds = {net.minecraft.world.entity.EntityType.SPIDER,
+                        net.minecraft.world.entity.EntityType.SHEEP, net.minecraft.world.entity.EntityType.PIG};
+                double[] along = {-2.0, 0.0, 2.0};
+                net.minecraft.world.entity.Mob[] mobs = new net.minecraft.world.entity.Mob[kinds.length];
+                for (int i = 0; i < kinds.length; i++) {
+                    mobs[i] = (net.minecraft.world.entity.Mob) kinds[i].create(space);
+                    mobs[i].goalSelector.removeAllGoals(goal -> true);
+                    mobs[i].targetSelector.removeAllGoals(goal -> true);
+                    HeldDecks.heldAt(space, deck, mobs[i], deck.local(-0.8, 0.0, along[i]));
+                }
+                double[][] above = new double[kinds.length][30];
+                helper.runAfterDelay(10, () -> {
+                    for (net.minecraft.world.entity.Mob mob : mobs) {
+                        Holds.walk(mob, new Vec3(0.1, 0.0, 0.0));
+                    }
+                    tick(helper, 0, 30, at -> {
+                        for (int i = 0; i < kinds.length; i++) {
+                            above[i][at] = deck.above(mobs[i]);
+                        }
+                    }, () -> {
+                        String facts = String.format(Locale.ROOT, "a tick from 10 to 20 and up at 29: spider %.4f to %.3f, sheep %.4f to %.3f, pig %.4f to %.3f",
+                                (above[0][20] - above[0][10]) / 10.0, above[0][29], (above[1][20] - above[1][10]) / 10.0, above[1][29],
+                                (above[2][20] - above[2][10]) / 10.0, above[2][29]);
+                        VoidReclaimer.LOGGER.info("HOLD wall climb: {}", facts);
+                        for (net.minecraft.world.entity.Mob mob : mobs) {
+                            if (Holds.of(mob) != null) {
+                                Holds.release(mob);
+                            }
+                            mob.discard();
+                        }
+                        deck.remove(space);
+                        // Vanilla's climb, 0.2 up after each move less the pull, as on a ladder: about 0.12 a tick.
+                        helper.assertTrue(above[0][29] > 1.5, "the spider did not climb the wall: " + facts);
+                        helper.assertTrue(above[1][29] > 1.5, "the sheep the GameTest pack adds to #void_reclaimer:held_wall_climbers did not climb the wall: " + facts);
+                        helper.assertTrue(Math.abs(above[2][29]) < 0.1, "the pig climbed the wall: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A parked big body climbs no ladder in its frame, a shell's as a player's: it falls to its deck and rides. Since a held mob's move runs
      * the climb (held-mob-climbs), a parked shell with its feet in a ladder's block would have had its fall capped there and been sent up
      * the ladder pressed against anything. A Shuttle shell parked at a ladder reads "no climb" in {@code debug held}; the same shell held as

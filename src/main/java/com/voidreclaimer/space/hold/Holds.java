@@ -518,7 +518,7 @@ public final class Holds {
     private static Vec3 lifted(Entity entity, Hold hold, Pose3dc pose, double most) {
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
-        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, up.scale(most + LIFT_GAP));
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = liftBlocks(entity.level(), hold, pose, boxes, up.scale(most + LIFT_GAP));
         Lift found = lift(boxes, blocks, up, boxes.size() > 1, most);
         return found.clear() && found.lift() + found.gap() > 0.0 ? entity.position().add(up.scale(found.lift() + found.gap())) : null;
     }
@@ -557,7 +557,7 @@ public final class Holds {
         }
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> boxes = letGoBoxes(entity, hold);
-        return lift(boxes, shipBlocks(entity.level(), pose, boxes, up.scale(MOST_LIFT + LIFT_GAP)), up, boxes.size() > 1);
+        return lift(boxes, liftBlocks(entity.level(), hold, pose, boxes, up.scale(MOST_LIFT + LIFT_GAP)), up, boxes.size() > 1);
     }
 
     /**
@@ -573,7 +573,7 @@ public final class Holds {
         }
         Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         List<com.voidreclaimer.body.BodyBoxes.Box> all = letGoBoxes(entity, hold);
-        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, all, up.scale(MOST_LIFT + LIFT_GAP));
+        List<com.voidreclaimer.body.BodyBoxes.Box> blocks = liftBlocks(entity.level(), hold, pose, all, up.scale(MOST_LIFT + LIFT_GAP));
         boolean big = all.size() > 1;
         List<String> lines = new ArrayList<>();
         lines.add(String.format(java.util.Locale.ROOT, "%s, let go now: up (%.3f, %.3f, %.3f), its real box %.2f by %.2f%s, %d of the ship's blocks near",
@@ -620,6 +620,35 @@ public final class Holds {
     }
 
     /** The ship's blocks, each turned with the ship, that {@code boxes} could meet anywhere on their way along {@code sweep}. */
+    /**
+     * The blocks a let-go lifts a body held in {@code hold}'s frame clear of ({@link #lift}): its frame's own ({@link #shipBlocks}), and for
+     * the world's frame the ships' near it too ({@link #shipParts(Level, AABB)}), as its hold meets them since {@code ship-meets-walker}: a
+     * body held to the world's blocks standing on a hull's face is let go with its upright box out of that hull, not in it for Sable to kick
+     * out (the owner's answer on {@code n1128o-ship-meets-walker}, a world-held body is met as one that isn't held). {@code sweep} is the
+     * most the lift goes, from each of {@code boxes}.
+     */
+    private static List<com.voidreclaimer.body.BodyBoxes.Box> liftBlocks(Level level, Hold hold, Pose3dc pose, List<com.voidreclaimer.body.BodyBoxes.Box> boxes,
+                                                                         Vec3 sweep) {
+        List<com.voidreclaimer.body.BodyBoxes.Box> own = shipBlocks(level, pose, boxes, sweep);
+        if (!isWorld(hold.ship)) {
+            return own;
+        }
+        AABB reach = null;
+        for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
+            for (Vec3 corner : com.voidreclaimer.body.BodyBoxes.corners(box)) {
+                AABB swept = new AABB(corner, corner.add(sweep));
+                reach = reach == null ? swept : reach.minmax(swept);
+            }
+        }
+        List<com.voidreclaimer.body.BodyBoxes.Box> ships = reach == null ? List.of() : shipParts(level, reach);
+        if (ships.isEmpty()) {
+            return own;
+        }
+        List<com.voidreclaimer.body.BodyBoxes.Box> all = new ArrayList<>(own);
+        all.addAll(ships);
+        return all;
+    }
+
     private static List<com.voidreclaimer.body.BodyBoxes.Box> shipBlocks(Level level, Pose3dc pose, List<com.voidreclaimer.body.BodyBoxes.Box> boxes, Vec3 sweep) {
         AABB plot = null;
         for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
@@ -1746,11 +1775,16 @@ public final class Holds {
      * Whether a held body is on a ladder in its frame: the block its feet are in, in the ship's coordinates, is one a living thing climbs
      * (NeoForge's {@code isLadder}), standing square to the frame's up. Vanilla's own check looks at the world block where the body is
      * drawn, never a ship's. A parked big body climbs none, a player's or a shell's alike: it falls to its deck and rides (a player's
-     * walk never asks for one; a mob's move does, since {@code held-mob-climbs}).
+     * walk never asks for one; a mob's move does, since {@code held-mob-climbs}). A wall climber ({@code #void_reclaimer:held_wall_climbers},
+     * spiders by default) also climbs whatever wall its last move ran into across its frame's up, as vanilla's spider climbs from its
+     * own last move (known issue L38).
      */
     static boolean climbing(LivingEntity entity, Hold hold) {
         if (entity.isSpectator() || hold.big()) {
             return false;
+        }
+        if (entity.horizontalCollision && entity.getType().is(com.voidreclaimer.registry.ModTags.HELD_WALL_CLIMBERS)) {
+            return true;
         }
         BlockPos at = BlockPos.containing(hold.feet.add(fieldUp(hold).scale(1.0E-3)));
         BlockState state = entity.level().getBlockState(at);
