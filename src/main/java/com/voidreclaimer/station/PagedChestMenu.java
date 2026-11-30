@@ -305,7 +305,8 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
         boolean moved = index >= PAGE_SLOTS ? moveItemStackTo(stack, 0, PAGE_SLOTS, false) : moveItemStackTo(stack, PAGE_SLOTS, INVENTORY_END, true);
         if (index >= PAGE_SLOTS && !stack.isEmpty() && host != null) {
             // What the page shown has no room for goes to the chest's other open slots, as a pipe's would: a closed slot refuses it.
-            ItemStack rest = ItemHandlerHelper.insertItemStacked(host.chest(), stack, false);
+            // A copy goes in: the handler keeps the very stack it is given, and this one is the slot's, cut down below.
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(host.chest(), stack.copy(), false);
             if (rest.getCount() < stack.getCount()) {
                 stack.setCount(rest.getCount());
                 moved = true;
