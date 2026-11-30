@@ -183,6 +183,8 @@ public final class BlackHoleOrbitGameTests {
                         helper.assertTrue(now.isPresent() && now.get().standing() == VesselStanding.Standing.ORBIT,
                                 "a deck on a circle is not counted in orbit after " + enter + " s of looks: " + seen);
                         helper.assertTrue(Math.abs(now.get().depth() - 5) < 0.5, "it is counted at the wrong depth: " + seen);
+                        long round = hole(helper, space).spot().key();
+                        helper.assertTrue(now.get().hole() == round, "it is counted round black hole " + now.get().hole() + ", not " + round);
                         helper.assertTrue(tooSoon[0] == null, "it was counted on the look that first saw it: " + tooSoon[0]);
                         helper.succeed();
                     } finally {
