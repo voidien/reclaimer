@@ -680,6 +680,76 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A deck whose path rises past the top of the level stops there with its whole hull inside, CLIPPED, and is moved (the owner's
+     * n1129k-wake-clipped; the wake's review, finding 8: it had stayed where it woke, since its middle stopped at the top and its hull went
+     * past it, which a landing may not). It sets out seven edge radii straight above the hole nearest spawn, going straight up, so its path
+     * keeps to its own column of chunks, and is woken long enough behind to reach the top many times over.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aDeckRisingPastTheTopStopsThereWithItsHullInside(GameTestHelper helper) {
+        switchOn(24_000);
+        // All but straight up: the circle the flight starts it on needs a way round, which it is then given no speed along.
+        Flight flight = withCircle(helper, new Vec3(1e-4, 1, 0).normalize(), 7);
+        ServerLevel space = flight.space;
+        BlackHoles.Hole hole = flight.hole;
+        double r0 = 7 * hole.edge();
+        double speed = 2 * Math.sqrt(2 * hole.strength() / r0);
+        int top = space.getMaxBuildHeight();
+        Vec3[] last = new Vec3[1];
+        Vec3[] after = new Vec3[1];
+        helper.onEachTick(() -> {
+            if (flight.deck == null || flight.deck.ship().isRemoved()) {
+                return;
+            }
+            Vec3 now = middle(flight.deck);
+            if (after[0] == null && last[0] != null && now.distanceTo(last[0]) > 100) {
+                after[0] = now;
+            }
+            last[0] = now;
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> {
+                    RigidBodyHandle handle = RigidBodyHandle.of(flight.deck.ship());
+                    Vector3d now = handle.getLinearVelocity(new Vector3d());
+                    handle.addLinearAndAngularVelocity(new Vector3d(-now.x, speed - now.y, -now.z), new Vector3d());
+                    // The top of its column clear, so that what lies there is not what is tested.
+                    BlockPos under = BlockPos.containing(middle(flight.deck));
+                    for (BlockPos at : BlockPos.betweenClosed(new BlockPos(under.getX() - 5, top - 16, under.getZ() - 5), new BlockPos(under.getX() + 5, top - 1, under.getZ() + 5))) {
+                        if (!space.getBlockState(at).isAir()) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                })
+                .thenIdle(2)
+                .thenExecute(() -> ShipCatchUp.wokeAfter(space, flight.deck.ship(), 24_000, false))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up");
+                    helper.assertTrue(after[0] != null, "the deck was caught up but never moved: " + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()));
+                })
+                .thenExecute(() -> {
+                    java.util.UUID id = flight.deck.ship().getUniqueId();
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, id).get();
+                    helper.assertTrue(outcome.moved().equals(Optional.of(OrbitPath.Fate.CLIPPED)), "the deck was not stopped at the top: " + outcome.why());
+                    // The hull's top as it landed: where the catch-up put its middle (the event's to, so no tick of flight after the move is
+                    // in it), and how far the hull reaches above its middle, from its box now (ShipCatchUp.box: Sable's lags a tick).
+                    Vec3 to = TestEventListeners.CAUGHT_UP_TO.remove(id);
+                    helper.assertTrue(to != null, "no ShipCaughtUpEvent was heard for the deck");
+                    double above = ShipCatchUp.box(flight.deck.ship()).maxY - middle(flight.deck).y;
+                    double hullTop = to.y + above;
+                    Vec3 v = speed(flight.deck);
+                    VoidReclaimer.LOGGER.info("CATCHUP top: {}; the hull's top landed at {} under the level's top {}, its middle at {}, going {}",
+                            outcome.why(), String.format(Locale.ROOT, "%.3f", hullTop), top, to, v);
+                    helper.assertTrue(above > 0, "the hull reaches " + above + " above its middle");
+                    helper.assertTrue(Math.abs(hullTop - (top - 1)) < 0.05,
+                            "the hull's top was at " + hullTop + " as it landed, not a block under the level's top " + top);
+                    helper.assertTrue(v.y > 0 && v.normalize().y > 0.99, "the deck lands going " + v + ", not straight up");
+                    flight.end();
+                })
+                .thenSucceed();
+    }
+
     /** A deck woken behind that must stay: it never jumps, and its outcome, if it has one, gives {@code reason}. */
     private static void stays(GameTestHelper helper, Flight flight, boolean cancelled, Optional<ShipCatchUpRules.Reason> reason) {
         ServerLevel space = flight.space;
