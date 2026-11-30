@@ -38,6 +38,8 @@ public class ProbeMenu extends AbstractContainerMenu implements com.voidreclaime
     public static final int TOGGLE_BLIND = 1;
     public static final int MAP = 2;
     public static final int SLOT_X = 8;
+    /** The player's inventory and hotbar, centred in the panel: it is 6 px wider than a chest's for the aim boxes (L146). */
+    public static final int INVENTORY_X = 11;
     public static final int PAYLOAD_Y = 20;
     public static final int COILS_Y = 42;
     public static final int AIM_Y = 92;
@@ -96,11 +98,11 @@ public class ProbeMenu extends AbstractContainerMenu implements com.voidreclaime
         if (far == null) {
             for (int row = 0; row < 3; row++) {
                 for (int col = 0; col < COLUMNS; col++) {
-                    addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+                    addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, INVENTORY_X + col * STEP, INVENTORY_Y + row * STEP));
                 }
             }
             for (int col = 0; col < COLUMNS; col++) {
-                addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+                addSlot(new Slot(inventory, col, INVENTORY_X + col * STEP, HOTBAR_Y));
             }
         }
         addDataSlots(data);

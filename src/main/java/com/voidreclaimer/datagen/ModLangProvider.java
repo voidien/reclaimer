@@ -2277,6 +2277,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.event_horizon.title", "Log: Event Horizon");
         add("log.void_reclaimer.event_horizon.text", "Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. "
                 + "I did not go further. Some things are worth knowing only from outside.");
+        add("milestone.void_reclaimer.first_draw", "Drawn from the Dark");
+        add("milestone.void_reclaimer.first_draw.hint", "Draw matter from a black hole with a Matter Extractor");
+        add("log.void_reclaimer.first_draw.title", "Log: Drawn from the Dark");
+        add("log.void_reclaimer.first_draw.text", "They meant to mine it once the furnaces had nothing left to burn. They never came for it, so I did. "
+                + "What comes up out of the pull is ore and alloy, and something no star ever made. I keep it the way they kept everything: "
+                + "counted, and not quite trusted.");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");

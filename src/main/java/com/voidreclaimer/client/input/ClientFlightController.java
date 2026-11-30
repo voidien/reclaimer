@@ -96,6 +96,17 @@ public final class ClientFlightController {
         push = lost;
     }
 
+    /**
+     * Installed as {@code AddSpeedPayload.clientHandler}: the server added {@code speed} (blocks a tick) to the local player's own, as an
+     * orbit catch-up does to what it carries with its hull (n1129o-catchup-player-kick). The next flight step carries it as momentum.
+     */
+    public static void onAddedSpeed(net.minecraft.world.phys.Vec3 speed) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            player.addDeltaMovement(speed);
+        }
+    }
+
     private static void reportPush() {
         if (push != null) {
             PacketDistributor.sendToServer(com.voidreclaimer.network.BodyPushPayload.of(push));
