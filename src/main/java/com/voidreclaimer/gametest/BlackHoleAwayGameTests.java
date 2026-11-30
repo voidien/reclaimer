@@ -670,7 +670,7 @@ public final class BlackHoleAwayGameTests {
         return held;
     }
 
-    private static void farFromBlackHoles(GameTestHelper helper, ServerLevel space, BlockPos at) {
+    static void farFromBlackHoles(GameTestHelper helper, ServerLevel space, BlockPos at) {
         BlackHoles.Hole hole = BlackHoles.nearest(space, Vec3.atCenterOf(at), 1);
         helper.assertTrue(hole == null || hole.centre().distanceTo(Vec3.atCenterOf(at)) > hole.reach() + 64,
                 "a black hole is too near the test's spot " + at + ": " + hole);
@@ -691,7 +691,7 @@ public final class BlackHoleAwayGameTests {
     }
 
     /** A 3 x 3 iron deck centred on {@code pos}. */
-    private static void platform(ServerLevel space, BlockPos pos) {
+    static void platform(ServerLevel space, BlockPos pos) {
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
             space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
         }
@@ -701,7 +701,7 @@ public final class BlackHoleAwayGameTests {
     }
 
     /** The blocks joined to {@code pos}, made a still ship named {@code name}. */
-    private static ServerSubLevel assemble(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
+    static ServerSubLevel assemble(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
         helper.assertTrue(ship != null, "the vessel at " + pos + " was not made");

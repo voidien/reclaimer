@@ -11,6 +11,7 @@ main aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
 main aBrokenAnchorsFreedClipsOutliveARestart
 main aFoundBlackHoleOutlivesARestart
 main aGhostOutlivesARestart
+main aGuestOnlineAtTheStopIsWrittenDown
 main aHeldPigOutlivesARestart
 main aKeptItemThatCantBeReadOutlivesARestart
 main aMagClampHoldsOverARestart
@@ -19,6 +20,7 @@ main aProbeOutlivesARestart
 main aPulseHoldsItsSectorOverARestart
 main aRelayListOutlivesARestart
 main aTrackerGivesNoMoreStressAfterARestart
+main aVesselLostWhileItsCrewWasAwayOutlivesARestart
 main aWornHullOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed

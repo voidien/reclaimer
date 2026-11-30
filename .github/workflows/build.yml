@@ -134,6 +134,8 @@ jobs:
           - aHeldPigOutlivesARestart
           - aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
           - aFoundBlackHoleOutlivesARestart
+          - aVesselLostWhileItsCrewWasAwayOutlivesARestart
+          - aGuestOnlineAtTheStopIsWrittenDown
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart
           - aKeptItemThatCantBeReadOutlivesARestart
