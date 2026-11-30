@@ -30,7 +30,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * every dust its yield gives, it is full and pauses ({@link ExtractorReading.Why#FULL}). Broken, its items drop and its dust spills.
  */
 public class MatterExtractorBlockEntity extends BlockEntity implements com.voidreclaimer.machine.HoldsItems,
-        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
+        net.minecraft.world.MenuProvider {
     private static final String FORMED = "formed";
     private static final String ENERGY = "energy";
     private static final String OUTPUT = "output";
@@ -264,6 +265,25 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         com.voidreclaimer.dust.DustSpills.spill(level, worldPosition, at != null ? at : net.minecraft.world.phys.Vec3.atCenterOf(worldPosition), out);
     }
 
+    @Override
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** Its screen ({@link MatterExtractorMenu}): none for a spectator, who hears vanilla's "can't open". */
+    @javax.annotation.Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory,
+            net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new MatterExtractorMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
     /** Emptied without a drop or a spill: copied into a ship by Sable, or replaced by {@code /setblock}. */
     @Override
     public void clearContent() {
@@ -311,6 +331,14 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
     /** The client gets only whether it is formed and the energy it holds: what it holds is read on the server. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return shownTag(formed, stored, dust, reading, waitingCount());
+    }
+
+    /**
+     * What a client is sent of an extractor, for its goggles, Jade and screen: its form, power, dust, last reading and how many items wait.
+     * Public so a picture of its screen ({@code /vrphoto screen matter_extractor}) loads a made-up one the way a client does.
+     */
+    public static CompoundTag shownTag(boolean formed, long stored, com.voidreclaimer.dust.DustData dust, ExtractorReading reading, int waiting) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(FORMED, formed);
         tag.putLong(ENERGY, stored);
@@ -327,7 +355,7 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
         read.putDouble("rolls_per_minute", reading.rollsPerMinute());
         read.putDouble("working_band", reading.workingBand());
         tag.put(READING, read);
-        tag.putInt(WAITING_SHOWN, waitingCount());
+        tag.putInt(WAITING_SHOWN, waiting);
         return tag;
     }
 

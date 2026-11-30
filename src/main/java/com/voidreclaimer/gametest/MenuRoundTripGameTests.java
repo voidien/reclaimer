@@ -63,9 +63,10 @@ public final class MenuRoundTripGameTests {
 
     /**
      * The menu types left out, each with why: the body's inventory has no block, and the Data Monolith's block is a raised multiblock on
-     * Earth, which {@code MonolithGameTests} round-trips from afar and by hand where it stands.
+     * Earth, which {@code MonolithGameTests} round-trips from afar and by hand where it stands; the Matter Extractor's opens by hand only,
+     * and {@code MatterExtractorMenuGameTests} round-trips it on a formed casing.
      */
-    private static final Set<String> ELSEWHERE = Set.of("body_inventory", "monolith");
+    private static final Set<String> ELSEWHERE = Set.of("body_inventory", "monolith", "matter_extractor");
 
     private MenuRoundTripGameTests() {}
 
@@ -146,7 +147,7 @@ public final class MenuRoundTripGameTests {
     }
 
     /** What the host writes for the client's menu, read as the client's constructor reads it: the same kind of menu, slots and far flag, every byte read. */
-    private static void roundTrip(GameTestHelper helper, ServerLevel level, ServerPlayer player, String what, MenuProvider block, AbstractContainerMenu server,
+    static void roundTrip(GameTestHelper helper, ServerLevel level, ServerPlayer player, String what, MenuProvider block, AbstractContainerMenu server,
             boolean far) {
         var written = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
         block.writeClientSideData(server, written);
