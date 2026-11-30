@@ -29,6 +29,16 @@ public final class TideReplay {
     /** One block of the vessel: its middle's offset from the vessel's middle, in world axes, and its cost in tears ({@link TideMath#cost}). */
     public record Block(Vec3 offset, double cost) {}
 
+    /** What breaks a block a look's tears pay for. */
+    @FunctionalInterface
+    public interface Breaks {
+        /**
+         * Breaks block {@code index} (by its place in the vessel's blocks), whose middle lies {@code distance} from the black hole's at
+         * the look: false means it was kept (an addon kept it), which costs nothing, and the next is tried.
+         */
+        boolean test(int index, double distance);
+    }
+
     /** A replay in progress, which goes on from where it stopped. */
     public static final class Cursor {
         private final OrbitPath.Hole hole;
@@ -76,6 +86,11 @@ public final class TideReplay {
          * were broken.
          */
         public int run(int looks, IntPredicate breaks) {
+            return run(looks, (index, distance) -> breaks.test(index));
+        }
+
+        /** As {@link #run(int, IntPredicate)}, telling {@code breaks} how far each block lies from the black hole at its look. */
+        public int run(int looks, Breaks breaks) {
             int broken = 0;
             for (int n = 0; n < looks && !done(); n++) {
                 OrbitPath.Window span = windows.get(window);
@@ -94,7 +109,20 @@ public final class TideReplay {
             return broken;
         }
 
-        private int lookAt(Vec3 middle, IntPredicate breaks) {
+        /**
+         * One tick of the orbit catch-up's replay (the owner's n1129k-wake-tide-rate: no more blocks a tick than a live look breaks):
+         * looks until one breaks anything, or {@code looks} have been looked at, whichever is first; looks that break nothing (outside the
+         * band, or owing too little yet) cost no blocks. At most {@link BlackHoleTides#MOST} broken. Returns how many were broken.
+         */
+        public int tick(int looks, Breaks breaks) {
+            int broken = 0;
+            for (int n = 0; n < looks && broken == 0 && !done(); n++) {
+                broken += run(1, breaks);
+            }
+            return broken;
+        }
+
+        private int lookAt(Vec3 middle, Breaks breaks) {
             List<double[]> inBand = new ArrayList<>();
             for (int i = 0; i < blocks.size(); i++) {
                 if (gone[i]) {
@@ -116,7 +144,7 @@ public final class TideReplay {
             int[] broken = {0};
             TideMath.Spent spent = TideMath.spend(owed, Math.min(inBand.size(), ASKED), i -> blocks.get((int) inBand.get(i)[1]).cost(), i -> {
                 int index = (int) inBand.get(i)[1];
-                if (!breaks.test(index)) {
+                if (!breaks.test(index, inBand.get(i)[0])) {
                     return false;
                 }
                 gone[index] = true;
