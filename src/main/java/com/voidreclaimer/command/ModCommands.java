@@ -593,6 +593,12 @@ public final class ModCommands {
         return 0;
     }
 
+    /** {@code debug tether [player]} (idea n1130a-debug-tether): a player's tether from the clip's side ({@link com.voidreclaimer.debug.TetherReadout}). */
+    private static int tetherReadout(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.debug.TetherReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
     private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1121,6 +1127,10 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> tugAt(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("tether")
+                                .executes(ctx -> tetherReadout(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> tetherReadout(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("issued")
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
