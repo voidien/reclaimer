@@ -136,7 +136,6 @@ public final class LedgerDebug {
     public static List<String> readout(String name, List<AnchorMissed.Line> anchors, List<GlobalPos> cores, Optional<CrewAway.Aboard> crew, boolean armed) {
         List<String> out = new ArrayList<>();
         out.add("Ledgers for " + name + " (written for an owner who is away, told at login)");
-        out.add("Vessel left aboard: " + crew.map(LedgerDebug::describe).orElse("none") + (armed ? " (armed: back, the vessel not loaded yet)" : ""));
         out.add("Station Anchors missed: " + anchors.size() + (anchors.isEmpty() ? "" : ", told at login as " + told(anchors)));
         for (AnchorMissed.Line line : anchors) {
             out.add("  " + describe(line) + " (" + describe(line.at()) + ")");
@@ -145,6 +144,7 @@ public final class LedgerDebug {
         for (GlobalPos place : cores) {
             out.add("  " + describe(place));
         }
+        out.add("Vessel left aboard: " + crew.map(LedgerDebug::describe).orElse("none") + (armed ? " (armed: back, the vessel not loaded yet)" : ""));
         return out;
     }
 

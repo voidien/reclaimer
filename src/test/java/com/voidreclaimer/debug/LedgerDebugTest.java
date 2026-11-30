@@ -70,19 +70,20 @@ class LedgerDebugTest {
 
     @Test
     void anEmptyLedgerSaysSoForBothAndAFullOneListsEachLine() {
-        List<String> empty = LedgerDebug.readout("Dev", List.of(), List.of());
-        assertEquals(3, empty.size(), empty.toString());
+        List<String> empty = LedgerDebug.readout("Dev", List.of(), List.of(), java.util.Optional.empty(), false);
+        assertEquals(4, empty.size(), empty.toString());
+        assertEquals("Vessel left aboard: none", empty.get(3));
         assertTrue(empty.get(1).endsWith("Station Anchors missed: 0"), empty.get(1));
         assertTrue(empty.get(2).endsWith("Backup Cores gone: 0"), empty.get(2));
         assertTrue(empty.get(0).contains("Dev"));
 
         GlobalPos place = GlobalPos.of(Level.OVERWORLD, new BlockPos(5, 6, 7));
-        List<String> full = LedgerDebug.readout("Dev", LedgerDebug.madeUp(Level.OVERWORLD), List.of(place));
-        assertEquals(3 + LedgerDebug.MADE_UP + 1, full.size(), full.toString());
+        List<String> full = LedgerDebug.readout("Dev", LedgerDebug.madeUp(Level.OVERWORLD), List.of(place), java.util.Optional.empty(), false);
+        assertEquals(4 + LedgerDebug.MADE_UP + 1, full.size(), full.toString());
         assertTrue(full.get(1).contains("Station Anchors missed: " + LedgerDebug.MADE_UP + ", told at login as 3 toasts"), full.get(1));
         assertTrue(full.get(2).startsWith("  Debug Anchor A: ran out"), full.get(2));
         assertTrue(full.get(2 + LedgerDebug.MADE_UP).startsWith("Backup Cores gone: 1, taken off the list at login"), full.get(2 + LedgerDebug.MADE_UP));
-        assertEquals("  minecraft:overworld 5 6 7", full.get(full.size() - 1));
+        assertEquals("  minecraft:overworld 5 6 7", full.get(full.size() - 2));
         assertFalse(empty.get(2).contains("login"), "an empty ledger says nothing is told");
     }
 
