@@ -173,6 +173,30 @@ public final class ShipResume {
         return of(level).size();
     }
 
+    /** How many of the rows {@code level} remembers are pinned, never evicted for room ({@link #pinned}). */
+    public static int pinnedRows(ServerLevel level) {
+        return of(level).pinnedSize();
+    }
+
+    /** Whether {@code ship} is kept pinned for good in {@code level}, having had a chunk ticket ({@link #keepPinned}). */
+    public static boolean keptPinned(ServerLevel level, UUID ship) {
+        return of(level).isKeptPinned(ship);
+    }
+
+    /**
+     * How {@code ship}'s remembered row in {@code level} is kept, for {@code debug orbit}: "its row pinned for good (it had a chunk ticket)",
+     * "its row pinned (a station's)", "its row evictable", or "no row".
+     */
+    public static String rowKept(ServerLevel level, UUID ship) {
+        if (remembered(level, ship).isEmpty()) {
+            return "no row";
+        }
+        if (keptPinned(level, ship)) {
+            return "its row pinned for good (it had a chunk ticket)";
+        }
+        return pinned(level, ship) ? "its row pinned (a station's)" : "its row evictable";
+    }
+
     /** After a step, once every ship is remembered: which ships were there, and the ones removed for good are forgotten. */
     static void endStep(ServerLevel level, Set<UUID> here) {
         ShipSpeeds speeds = of(level);

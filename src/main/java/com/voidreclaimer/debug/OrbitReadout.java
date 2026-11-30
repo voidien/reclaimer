@@ -34,6 +34,8 @@ public final class OrbitReadout {
     public static List<String> lines(ServerLevel level, Vec3 from) {
         List<String> lines = lines(level);
         lines.addAll(real(level, from));
+        lines.add(String.format(Locale.ROOT, "Remembered speeds in this level: %d rows, %d of them pinned (never evicted for room)",
+                ShipResume.remembered(level), ShipResume.pinnedRows(level)));
         lines.add(wakesAway(level));
         return lines;
     }
@@ -163,10 +165,16 @@ public final class OrbitReadout {
                     case NONE -> "counted in neither";
                 })
                 .orElse("not counted yet");
-        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s; comes back with %s",
+        // The watch under that standing: the run toward a change, the black hole it is watched round, and a look that judged nothing.
+        String watch = com.voidreclaimer.blackhole.BlackHoleOrbits.watch(level, ship.getUniqueId())
+                .map(w -> String.format(Locale.ROOT, ", %s, watched round %s at %.0f %.0f%s", w.progress(), w.hole(), w.centre().x, w.centre().z,
+                        w.lastSkipped() ? ", its last look judged nothing (just arrived, or its body unread)" : ""))
+                .orElse(", not watched");
+        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s%s; comes back with %s, %s",
                 ship.getName() == null ? "a vessel" : ship.getName(), distance, distance / edge, band.name().toLowerCase(Locale.ROOT), orbit.speed(), passes,
                 standing, verdict.periapsisMargin(), verdict.leavesReach() && verdict.bound() ? ", its far pass leaves the reach" : "",
-                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, remembered);
+                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, watch, remembered,
+                ShipResume.rowKept(level, ship.getUniqueId()));
     }
 
     /** The test black hole's lines. */
@@ -191,16 +199,17 @@ public final class OrbitReadout {
             }
         }
         seen.sort(Comparator.comparingDouble(Seen::distance));
-        lines.add(String.format(Locale.ROOT, "Test black hole, edge %.0f: %d loaded vessels within %.0f blocks; %d vessels have remembered speeds in this level",
-                attractor.edge(), seen.size(), attractor.reach(), ShipResume.remembered(level)));
+        lines.add(String.format(Locale.ROOT, "Test black hole, edge %.0f: %d loaded vessels within %.0f blocks; %d vessels have remembered speeds in this level, %d of them pinned",
+                attractor.edge(), seen.size(), attractor.reach(), ShipResume.remembered(level), ShipResume.pinnedRows(level)));
         for (Seen one : seen) {
             ServerSubLevel ship = one.ship();
             double speed = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
             double a = OrbitMath.semiMajorAxis(gm, one.distance(), speed);
             String lap = Double.isInfinite(a) ? "not bound: it leaves" : String.format(Locale.ROOT, "a lap of %.1f s, %.1f blocks out on average", OrbitMath.lapSeconds(gm, a), a);
             String remembered = com.voidreclaimer.ship.motion.ShipSpeeds.comesBackWith(ShipResume.remembered(level, ship.getUniqueId()), level.getGameTime());
-            lines.add(String.format(Locale.ROOT, "%s: %.1f blocks out, %.2f b/s (a circle here %.2f), %s; comes back with %s",
-                    ship.getName() == null ? "a vessel" : ship.getName(), one.distance(), speed, OrbitMath.circularSpeed(gm, one.distance()), lap, remembered));
+            lines.add(String.format(Locale.ROOT, "%s: %.1f blocks out, %.2f b/s (a circle here %.2f), %s; comes back with %s, %s",
+                    ship.getName() == null ? "a vessel" : ship.getName(), one.distance(), speed, OrbitMath.circularSpeed(gm, one.distance()), lap, remembered,
+                    ShipResume.rowKept(level, ship.getUniqueId())));
         }
         return lines;
     }

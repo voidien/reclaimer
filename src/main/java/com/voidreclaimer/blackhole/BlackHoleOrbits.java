@@ -75,6 +75,8 @@ public final class BlackHoleOrbits {
         OrbitReadout readout;
         /** Its body could not be read at the last look: the next one takes it as just arrived. */
         boolean unread;
+        /** Its last look judged nothing: it had just arrived (loaded, found, or come into this black hole's pull) or its body was unread. */
+        boolean skipped;
 
         Watched(BlackHoles.Hole hole, OrbitWatch watch) {
             this.hole = hole;
@@ -109,6 +111,21 @@ public final class BlackHoleOrbits {
         Map<UUID, Watched> watched = WATCHED.get(level);
         Watched one = watched == null ? null : watched.get(ship);
         return one == null || one.last == null ? null : one.readout;
+    }
+
+    /**
+     * One vessel's watch, for {@code debug orbit}: its standing, the run toward a change ({@link OrbitWatch#progress}), the black hole it
+     * is watched round, and whether its last look judged nothing, the vessel having just arrived or its body being unread.
+     */
+    public record Watch(OrbitWatch.State state, String progress, net.minecraft.resources.ResourceLocation hole, Vec3 centre, boolean lastSkipped) {
+    }
+
+    /** {@code ship}'s watch in {@code level}; empty while no black hole's reach holds it, unloaded, or before its first look. Read only. */
+    public static Optional<Watch> watch(ServerLevel level, UUID ship) {
+        Map<UUID, Watched> watched = WATCHED.get(level);
+        Watched one = watched == null ? null : watched.get(ship);
+        return one == null ? Optional.empty()
+                : Optional.of(new Watch(one.watch.state(), one.watch.progress(), one.hole.kindId(), one.hole.centre(), one.skipped));
     }
 
     /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
@@ -222,6 +239,7 @@ public final class BlackHoleOrbits {
                 if (one != null) {
                     one.seenAt = tick;
                     one.unread = true;
+                    one.skipped = true;
                 }
                 continue;
             }
@@ -250,6 +268,7 @@ public final class BlackHoleOrbits {
             one.name = ship.getName();
             one.orbit = orbit;
             one.unread = false;
+            one.skipped = arrived;
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
                 one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge());
