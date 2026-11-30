@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,7 +19,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * The Matter Extractor (black holes Phase 6 PR 5): the controller of a 3 x 3 x 3 casing ({@link ExtractorCasing}), formed by a sneak-use
  * with an empty hand ({@link ExtractorAssembly}), with a Forge Energy buffer of {@code blackHoles.extractorEnergyBuffer} that takes from
- * any side. It works no black hole yet: the server pass that does, and its output, are Phase 6 PRs 6 and 7.
+ * any side. Once a second its tick puts it in its level's pass ({@link MatterExtractors}), which reads where its vessel stands round a
+ * black hole, the share of its kind's yield it earns ({@link #reading}) and draws the power it used; its output is Phase 6's next step.
  */
 public class MatterExtractorBlockEntity extends BlockEntity {
     private static final String FORMED = "formed";
@@ -29,14 +31,22 @@ public class MatterExtractorBlockEntity extends BlockEntity {
     private final IEnergyStorage energy = new Energy();
     private boolean formed;
     private long stored;
+    /** What the last pass read; not saved, so none until the first pass after a load. */
+    private ExtractorReading reading = ExtractorReading.NONE;
 
     public MatterExtractorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MATTER_EXTRACTOR.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MatterExtractorBlockEntity extractor) {
-        if (extractor.formed && level.getGameTime() % CHECK_TICKS == 0) {
+        if (level.getGameTime() % CHECK_TICKS != 0) {
+            return;
+        }
+        if (extractor.formed) {
             ExtractorAssembly.check(extractor);
+        }
+        if (level instanceof ServerLevel server) {
+            MatterExtractors.due(server, extractor);
         }
     }
 
@@ -69,6 +79,24 @@ public class MatterExtractorBlockEntity extends BlockEntity {
     /** Forge Energy it holds. */
     public long stored() {
         return stored;
+    }
+
+    /** What its last pass read: {@link ExtractorReading#NONE} before the first. */
+    public ExtractorReading reading() {
+        return reading;
+    }
+
+    void setReading(ExtractorReading reading) {
+        this.reading = reading;
+    }
+
+    /** Spends {@code fe} of what it holds, as a pass that worked used it. */
+    void draw(long fe) {
+        if (fe <= 0L) {
+            return;
+        }
+        stored = Math.max(0L, stored - fe);
+        setChanged();
     }
 
     /** The most it holds. */
