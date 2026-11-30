@@ -77,6 +77,10 @@ public final class BlackHoleOrbits {
         boolean unread;
         /** Its last look judged nothing: it had just arrived (loaded, found, or come into this black hole's pull) or its body was unread. */
         boolean skipped;
+        /** What it was last told, for {@code debug orbit watches}: "came into orbit" or "left orbit (REASON)", and the tick of that look. */
+        @Nullable
+        String told;
+        long toldAt;
 
         Watched(BlackHoles.Hole hole, OrbitWatch watch) {
             this.hole = hole;
@@ -126,6 +130,41 @@ public final class BlackHoleOrbits {
         Watched one = watched == null ? null : watched.get(ship);
         return one == null ? Optional.empty()
                 : Optional.of(new Watch(one.watch.state(), one.watch.progress(), one.hole.kindId(), one.hole.centre(), one.skipped));
+    }
+
+    /**
+     * One watch of {@code debug orbit watches} (n1129i-debug-orbit-watches), read only: the vessel (its name as its last look saw it), its
+     * watch's state and whether it is counted yet ({@link #standing}), the run toward a change, the black hole it is watched round and how
+     * far from its centre it was, the server tick of its last look, whether its body was unread then and whether that look judged
+     * nothing, what it was last told and when, and whether an edge took it since that look.
+     */
+    public record WatchRow(UUID ship, @Nullable String name, OrbitWatch.State state, boolean counted, String progress,
+            net.minecraft.resources.ResourceLocation hole, Vec3 centre, double distance, long seenAt, boolean unread, boolean skipped,
+            @Nullable String told, long toldAt, boolean crossed) {
+    }
+
+    /** Every watch in {@code level}, nearest its black hole's centre first. Read only. */
+    public static List<WatchRow> watches(ServerLevel level) {
+        Map<UUID, Watched> watched = WATCHED.get(level);
+        List<WatchRow> rows = new ArrayList<>();
+        if (watched != null) {
+            watched.forEach((id, one) -> rows.add(new WatchRow(id, one.name, one.watch.state(), one.last != null, one.watch.progress(),
+                    one.hole.kindId(), one.hole.centre(), one.orbit == null ? Double.NaN : one.orbit.distance(), one.seenAt, one.unread,
+                    one.skipped, one.told, one.toldAt, CROSSED.contains(id))));
+        }
+        rows.sort(java.util.Comparator.comparingDouble(WatchRow::distance));
+        return rows;
+    }
+
+    /** The ticks between two looks. */
+    public static int lookEvery() {
+        return EVERY_TICKS;
+    }
+
+    /** How many vessels of {@code level} were seen loaded at the last tick noted. */
+    public static int seenLoaded(ServerLevel level) {
+        Map<UUID, long[]> present = PRESENT.get(level);
+        return present == null ? 0 : present.size();
     }
 
     /** Lets go of {@code ship}'s watch, as an unload does: its next look is its first, and nothing is said of it until the one after. For GameTests. */
@@ -280,9 +319,14 @@ public final class BlackHoleOrbits {
                     ShipEnteredOrbitEvent entered = new ShipEnteredOrbitEvent(level, ship.getUniqueId(), one.name, hole.kindId(), hole.centre(), hole.edge(),
                             orbit.periapsis(), orbit.apoapsis(), orbit.period(), orbit.eccentricity());
                     TOLD.add(() -> ShipEvents.ask(entered, "it is in orbit all the same"));
+                    one.told = "came into orbit";
+                    one.toldAt = tick;
                 } else if (change.from() == OrbitWatch.State.ORBIT) {
-                    post(level, ship.getUniqueId(), one, change.to() == OrbitWatch.State.HELD ? ShipLeftOrbitEvent.Reason.HELD
-                            : OrbitRules.leftReason(orbit.periapsis(), hole.edge(), verdict));
+                    ShipLeftOrbitEvent.Reason reason = change.to() == OrbitWatch.State.HELD ? ShipLeftOrbitEvent.Reason.HELD
+                            : OrbitRules.leftReason(orbit.periapsis(), hole.edge(), verdict);
+                    post(level, ship.getUniqueId(), one, reason);
+                    one.told = "left orbit (" + reason + ")";
+                    one.toldAt = tick;
                 }
             }
         }
