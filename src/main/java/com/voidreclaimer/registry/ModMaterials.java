@@ -40,6 +40,11 @@ public final class ModMaterials {
     public static final DeferredItem<Item> THERMAL_SHIELDING_TILE = add("thermal_shielding_tile", "Thermal Shielding Tile");
     public static final DeferredItem<Item> SILICON_CARBIDE_COATING = add("silicon_carbide_coating", "Silicon-Carbide Coating");
     public static final DeferredItem<Item> VOID_ALLOY = add("void_alloy", "Void Alloy");
+    /**
+     * Found only round a black hole, pulled out of it by a Matter Extractor (black holes Phase 6, the owner's idea of 2026-11-08: "a new
+     * exotic matter found only here"): no recipe makes it, and what it is used in comes later.
+     */
+    public static final DeferredItem<Item> EXOTIC_MATTER = add("exotic_matter", "Exotic Matter");
     public static final DeferredItem<Item> HIGH_PURITY_GRAPHITE = add("high_purity_graphite", "High-Purity Graphite");
     public static final DeferredItem<Item> CARBON_THREAD = add("carbon_thread", "Carbon Thread");
     // Silicon nebula

@@ -3,6 +3,7 @@ package com.voidreclaimer.api.blackhole;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
 
 /**
  * A kind of black hole, from the synced datapack registry {@code void_reclaimer:black_hole_kind}
@@ -18,8 +19,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * @param reach      nothing is pulled beyond this many edge radii
  * @param sight      how far off, in blocks, it is seen as a black disc in a glowing ring (black holes Phase 3), past the render distance;
  *                   0 is never from afar
+ * @param extractor  what a Matter Extractor working it yields at full output (black holes Phase 6); without one it yields nothing
  */
-public record BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach, double sight) {
+public record BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach, double sight,
+                            Optional<ExtractorYield> extractor) {
     public static final double DEFAULT_INNER_BAND = 2.0;
     public static final double DEFAULT_WORKING_BAND = 10.0;
     public static final double DEFAULT_REACH = 20.0;
@@ -35,8 +38,14 @@ public record BlackHoleKind(double radius, int weight, double pull, double inner
             Codec.doubleRange(1.0, 1000.0).optionalFieldOf("inner_band", DEFAULT_INNER_BAND).forGetter(BlackHoleKind::innerBand),
             Codec.doubleRange(1.0, 1000.0).optionalFieldOf("working_band", DEFAULT_WORKING_BAND).forGetter(BlackHoleKind::workingBand),
             Codec.doubleRange(1.0, 1000.0).optionalFieldOf("reach", DEFAULT_REACH).forGetter(BlackHoleKind::reach),
-            Codec.doubleRange(0.0, MAX_SIGHT).optionalFieldOf("sight", DEFAULT_SIGHT).forGetter(BlackHoleKind::sight)
+            Codec.doubleRange(0.0, MAX_SIGHT).optionalFieldOf("sight", DEFAULT_SIGHT).forGetter(BlackHoleKind::sight),
+            ExtractorYield.CODEC.optionalFieldOf("extractor").forGetter(BlackHoleKind::extractor)
     ).apply(instance, BlackHoleKind::new)).validate(BlackHoleKind::check);
+
+    /** A kind that yields nothing to a Matter Extractor: the shape every kind had before {@code extractor} came. */
+    public BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach, double sight) {
+        this(radius, weight, pull, innerBand, workingBand, reach, sight, Optional.empty());
+    }
 
     /** A kind seen from the usual {@link #DEFAULT_SIGHT}: the shape every kind had before {@code sight} came. */
     public BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach) {
@@ -51,6 +60,11 @@ public record BlackHoleKind(double radius, int weight, double pull, double inner
     /** A kind of this size with the usual pull and bands, seen from {@code sight} blocks off. */
     public static BlackHoleKind of(double radius, int weight, double sight) {
         return new BlackHoleKind(radius, weight, 1.0, DEFAULT_INNER_BAND, DEFAULT_WORKING_BAND, DEFAULT_REACH, sight);
+    }
+
+    /** This kind, yielding {@code yield} to a Matter Extractor. */
+    public BlackHoleKind withExtractor(ExtractorYield yield) {
+        return new BlackHoleKind(radius, weight, pull, innerBand, workingBand, reach, sight, Optional.of(yield));
     }
 
     private static DataResult<BlackHoleKind> check(BlackHoleKind kind) {
