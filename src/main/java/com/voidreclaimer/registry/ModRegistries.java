@@ -54,6 +54,7 @@ public final class ModRegistries {
         ToolModules.TYPES.register(modBus);
         com.voidreclaimer.relic.BuiltinRelics.SHAPES.register(modBus);
         ModLootFunctions.FUNCTIONS.register(modBus);
+        ModLootConditions.CONDITIONS.register(modBus);
         com.voidreclaimer.display.ReadoutKinds.KINDS.register(modBus);
         com.voidreclaimer.display.HoloModes.MODES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
