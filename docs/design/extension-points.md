@@ -50,6 +50,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:artifact_bases` | Item tag | The parts a wreck can hold as an artifact |
 | `void_reclaimer:roll_artifact` | Loot function | Turns a loot entry into an artifact for a size of wreck |
 | `void_reclaimer:roll_schematic` | Loot function | Picks what a schematic teaches from what the wreck can hold and the finder doesn't know, or gives Void Alloy with nothing left |
+| `void_reclaimer:keeps_unread` | Loot condition (no fields) | True when the block entity being broken keeps a stack it can't read (`registry/KeepsUnreadCondition`, `KeepsUnread.keepsAny`). The five keeping blocks whose item carries such stacks (Station Core, Relic Locker, Link Relay, Uplink Seat, Blueprint Printer) drop their item on `survives_explosion` or this, so blown up with one the item comes whole (L134); another mod's keeping block can do the same in its loot table |
 | `void_reclaimer:log_decoded` | Milestone criterion | A relic log: reached once `order` logs of `kind` are decoded, with its text as the milestone's log text |
 | `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
 | `RailgunFiredEvent` | Event (`api.event`, cancellable) | A Cargo Railgun is about to fire. Cancelled, nothing is spent and it reports `refused` |

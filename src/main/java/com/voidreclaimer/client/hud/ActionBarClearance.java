@@ -23,8 +23,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 /**
  * Keeps vanilla's action bar line (the overlay message) off the HUD beside the hotbar (docs/design/ui.md, "HUD slots"). Vanilla centres
  * it 68 px over the bottom, and NeoForge lifts it over the stacks over the hotbar, but a long line still ran across the pilot's attitude
- * rows on the left and the stack right of the hotbar. When the line is wider than the room between what stands beside it, this draws it
- * instead, wrapped into that room, its last row where vanilla puts the line and the others over it, up to
+ * rows on the left and the stack right of the hotbar, and one wider than the screen was cut at both edges. When the line is wider than the
+ * room between what stands beside it, or {@link #MARGIN} in from the screen's edges where nothing does, this draws it instead, wrapped into that room, its last row where vanilla puts the line and the others over it, up to
  * {@link HudSlots#ACTION_BAR_ROWS} rows and no higher than the docking block's bottom; past that it is cut on one row. A line that fits is
  * left to vanilla.
  */
@@ -68,7 +68,7 @@ public final class ActionBarClearance {
         if (over) {
             // Drawn by us, short or long, its last row's backdrop as far over the middle as the block's first row is under it, between
             // what stands beside it at that height (a tall stack right of the hotbar) or else the screen's edges, rows going up.
-            int room = overCentreRoom(width, clearLeft, clearRight);
+            int room = room(width, clearLeft, clearRight);
             if (room <= 0) {
                 return;
             }
@@ -76,7 +76,7 @@ public final class ActionBarClearance {
             draw(graphics, font, message, room, HudSlots.ACTION_BAR_ROWS, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
             return;
         }
-        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
+        int room = room(width, clearLeft, clearRight);
         if (font.width(message) <= room || room <= 0) {
             return;
         }
@@ -87,12 +87,15 @@ public final class ActionBarClearance {
         draw(graphics, font, message, room, most, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
-    /** The room over the crosshair: between {@code clearLeft} and {@code clearRight}, and {@link #MARGIN} in from the screen's edges. */
-    static int overCentreRoom(int width, int clearLeft, int clearRight) {
+    /**
+     * The room for the line, over the crosshair or in vanilla's place: between {@code clearLeft} and {@code clearRight}, and {@link #MARGIN}
+     * in from the screen's edges, so a line wider than the screen wraps rather than being cut at both.
+     */
+    static int room(int width, int clearLeft, int clearRight) {
         return HudSlots.actionBarRoom(width, Math.max(clearLeft, MARGIN), Math.min(clearRight, width - MARGIN));
     }
 
-    /** How far the line keeps from the screen's sides over the crosshair. */
+    /** How far the line keeps from the screen's sides. */
     static final int MARGIN = 4;
     /** The height of a row's text, vanilla font's line less its gap. */
     static final int TEXT = 9;

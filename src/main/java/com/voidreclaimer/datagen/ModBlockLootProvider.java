@@ -202,12 +202,15 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
 
     /** Drops itself, carrying what the block kept and could not read (the {@code kept_unread} component, L134). */
     private void dropSelfCarryingUnread(Block block) {
-        add(block, self -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(self,
+        // Blown up, it drops by the explosion's chance unless it keeps a stack it can't read: only its item carries those (L134).
+        add(block, self -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(self)
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()))))));
+                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get())))
+                        .when(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()
+                                .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()))));
     }
 
     /** {@code block} at stage {@code one} or {@code other}. */
