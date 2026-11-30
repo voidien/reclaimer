@@ -346,7 +346,6 @@ Each line: the issue, then what fixed it.
 - `link census` did not count Fabricators: `census-fabricators` (67b1afe6f, i192). ([L360](known-issues/L360.md))
 - No test drove a lost shell's wake across two dimensions with an item job: `lost-shell-visited` (d5573e2e1). ([L361](known-issues/L361.md))
 - The test computers were stand-ins, never a real CC restart: `real-dock-restart` (2adab61e4). ([L362](known-issues/L362.md))
-- n1112l's untested ends (`pilot` from a script's own call, two Helms by a clamp, a Helm on no ship, a gone Helm): the tests of 2026-11-15. ([L363](known-issues/L363.md))
 - No GameTest set `helmHoldArrived` or `helmHoldDamping` live: `hold-numbers-live` (175a5db5a). ([L364](known-issues/L364.md))
 - `approachDock()`'s count reset and renewal, `refused`, `out_of_range`, a turned or drifting station, a command cleared a tick before, and a second clamp in range had no tests: the dock tests of 2026-11-14 and 2026-11-15 (`cleared-before-dock` 607947856, `station-turned-dock` db2e4c9fd, `second-clamp` 4fbee278e). ([L365](known-issues/L365.md))
 - A Spire pulsing in an unloaded chunk was not seen, so a second tower could pay: `spire-sector-claim` (88e0bd2ed). ([L366](known-issues/L366.md))
