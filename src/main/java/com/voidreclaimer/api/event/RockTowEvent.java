@@ -83,7 +83,7 @@ public abstract class RockTowEvent extends Event {
             ANCHORED,
             /** The tug was broken, or blown off its ship. */
             BROKEN,
-            /** Lost: it no longer lay at the face after a load, its ship was removed for good, or the tug was carried to another level. */
+            /** Lost: it no longer lay at the face after a load, its ship was removed for good or set down as blocks, or the tug was carried to another level. */
             LOST
         }
 
