@@ -12,6 +12,7 @@ What comes next is the owner's to place. Black holes Phases 4 to 6 are built: th
 - **Two-lane verify with memory caps, a later idea (the owner, 2026-11-28):** the main suite in two lanes beside Aeronautics made a verify's GameTest part about 55 s faster on the Omen (a mean of 253 s against 311 s, over six and seven runs) and left 2.6 GB of memory free, so it was not adopted (`docs/testing.md`, "CI"). With each server's memory capped it might fit. Keep this line only until `python3 tools/run_log.py read --tool verify` shows that the gate's time matters; then measure, or drop it.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
+- **Black holes Phase 5's one leftover:** a player's kick on a catch-up (a client payload, for an untracked armed guest; a tracked rider may already go at the hull's new speed, so it waits on a client experiment).
 - **The sweep's picks not started** (a triage of 2026-11-30, each still true then, one branch each): L38, a held spider does not climb walls (needs a tag, an extension point); a world-held body let go clears world blocks only (ship-meets-walker, row `n1128o-ship-meets-walker`); L134, a blown-up keeping block loses what it can't read.
 - **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs.
 
