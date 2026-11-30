@@ -129,7 +129,8 @@ public final class AnchorBlackHoleGameTests {
     /**
      * An Anchor that holds but cannot pay a whole stop (its empty reserve fed one FE more than its upkeep each tick, after the level's tick)
      * lets its station drift toward a black hole 5 edge radii away no faster than {@code station.anchorShortFallSpeed} for ten seconds, and
-     * holds it still again once it is charged (the owner's answer n1129d-bh5-anchor-empty).
+     * holds it still again once it is charged (the owner's answer n1129d-bh5-anchor-empty); {@code debug anchor} then says the last fall the
+     * cap cut, toward that black hole (n1129i-debug-anchor-short-fall).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_black_hole")
     public static void anAnchorThatCannotPayLetsItsStationDriftInSlowlyAndHoldsItAgainWhenCharged(GameTestHelper helper) {
@@ -208,6 +209,11 @@ public final class AnchorBlackHoleGameTests {
                             helper.assertTrue(closer / 10.0 <= cap + 0.1, "an Anchor that cannot pay let its station drift in faster than the cap on average: " + seen);
                             helper.assertTrue(anchor.holds() && moved < 0.05, "charged again, it does not hold its station still: " + seen);
                             helper.assertTrue(put < 0.25, "charged again, it was put back toward where its Anchor began to run short, not held where it is: " + seen);
+                            // debug anchor says the last fall the cap cut, and toward which black hole (n1129i-debug-anchor-short-fall).
+                            java.util.List<String> read = anchor.debugLines();
+                            String fall = read.stream().filter(line -> line.startsWith("Short fall cut ")).findFirst().orElse("no short-fall line in " + read);
+                            helper.assertTrue(fall.contains(" toward black hole " + hole.kindId() + " at ") && fall.contains(String.format(Locale.ROOT, ", cut to %.3f b/s", cap)),
+                                    "debug anchor did not say the cap cut the station's fall toward its black hole: " + fall);
                             helper.succeed();
                         } finally {
                             // A station that fell out of its loaded chunks is gone already: removing it again would hide the failure.

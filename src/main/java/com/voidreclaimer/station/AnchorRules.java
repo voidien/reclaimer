@@ -189,6 +189,25 @@ public final class AnchorRules {
                 distance / edge, band, cost, share, lasts(secondsLeft), lasts(upkeepOnly));
     }
 
+    /**
+     * The wording of {@code debug anchor}'s short-fall line ({@code AnchorHold.shortFallLine}, n1129i-debug-anchor-short-fall): pure, for
+     * unit tests. {@code fall} is the speed toward the black hole a stop paid in part kept, {@code cut} what the cap {@code cap} left of it,
+     * and {@code placeOff} how far the station's kept place was off it then, NaN with no place kept; either way its place is taken there.
+     */
+    public static String shortFallWords(long ago, double fall, double cut, double cap, String kind, double x, double y, double z, double distance,
+            double placeOff) {
+        String place = Double.isNaN(placeOff) ? "no kept place then, one taken where it was"
+                : String.format(java.util.Locale.ROOT, "its kept place %.3f blocks off then, taken where it was", placeOff);
+        return String.format(java.util.Locale.ROOT, "Short fall cut %d ticks ago: falling in at %.3f b/s toward black hole %s at %.0f %.0f %.0f, %.1f blocks out,"
+                + " cut to %.3f b/s (station.anchorShortFallSpeed %.3f); %s", ago, fall, kind, x, y, z, distance, cut, cap, place);
+    }
+
+    /** {@code debug anchor}'s short-fall line when the cap has cut no station's fall toward a black hole since the level loaded. */
+    public static String noShortFallWords(double cap) {
+        return String.format(java.util.Locale.ROOT, "Short fall: none cut since the level loaded (a stop paid in part lets a station fall toward a black hole at"
+                + " most %.3f b/s, station.anchorShortFallSpeed)", cap);
+    }
+
     private static String lasts(int seconds) {
         return seconds < 0 ? "for ever" : seconds + " s";
     }
