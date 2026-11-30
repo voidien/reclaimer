@@ -3,6 +3,7 @@
 - **Tests:** GameTest `HeldWorldGameTests.anItemHeldToTheWorldRidesAMovingDeck` (a cobblestone item held in the world's frame a block off the middle of a deck that drifts, rises and turns, then starts fast: it keeps its spot on the deck within 0.05 and lies on it).
 - **Fault checks (`tools/fault.py`):** FAULTS_RESULT
 - **Found by:** the second known-issue triage of the 11-29d stretch.
+- **Known issues narrowed (the same triage, checked in the code):** L134 loses its salvage clause (the Salvage Tool and the salvage turtle refuse a block keeping what no mod can read, `Salvage.java`, `SalvageTurtleUpgrade.java`, since `unread-not-ingredient`) and its ingredient clause, which `unread-other-recipes` now holds; L207 loses its last clause (`AsteroidTugBench`'s batch has an `@AfterBatch` hook, `afterBench`).
 - **Design doc:** `docs/design/ships-and-stations.md`, the world's own frame: items and orbs ride a deck too.
 - Not seen in a client: no text or drawing changed; the client's copy already rode the deck.
 
