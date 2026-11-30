@@ -204,7 +204,8 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aPlayerSableTracksToADeckIsCaughtUpWithIt(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(1, 0, 1).normalize(), 8);
+        // A spot of its own in the batch: on (1, 0, 1) at 8 it was built on the loose item's deck, and both read TOUCHING.
+        Flight flight = withCircle(helper, new Vec3(1, 0, 2).normalize(), 9);
         ServerLevel space = flight.space;
         ServerPlayer[] rider = new ServerPlayer[1];
         Vec3[] offset = new Vec3[1];
