@@ -95,21 +95,30 @@ public final class BlackHoleCatchUpGameTests {
     /**
      * An item lying loose on a deck as it is caught up goes with it ({@code Jumps.carryLoose}): it is as far from the deck's middle, the
      * same way, after the move as before (within a block, for the ticks between), though the deck was moved on 30 seconds of its circle.
+     * A player floating in the same hull, riding nothing and tracked to no vessel (flying through its hangar), stays where they were: a
+     * catch-up carries a player only riding the vessel (the owner, n1129l-wake-fly-through).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
-    public static void aLooseItemOnADeckIsCaughtUpWithIt(GameTestHelper helper) {
+    public static void aLooseItemOnADeckIsCaughtUpWithItAndAPlayerFlyingThroughIsNot(GameTestHelper helper) {
         switchOn(24_000);
         Flight flight = withCircle(helper, new Vec3(1, 0, 1).normalize(), 8);
         ServerLevel space = flight.space;
         net.minecraft.world.entity.item.ItemEntity[] item = new net.minecraft.world.entity.item.ItemEntity[1];
         Vec3[] offset = new Vec3[1];
         Vec3[] woke = new Vec3[1];
+        net.minecraft.server.level.ServerPlayer[] flier = new net.minecraft.server.level.ServerPlayer[1];
+        Vec3[] flierAt = new Vec3[1];
         // Kept lying on the deck until the move: an item drags in the void, so one left to itself falls behind a deck on its orbit while
         // the catch-up waits for its landing to load, and is no longer in the hull when it goes.
         helper.onEachTick(() -> {
             if (item[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
                 item[0].setPos(flight.deck.world(flight.deck.local(1.0, 0.3, -1.0)));
                 item[0].setDeltaMovement(speed(flight.deck).scale(1 / 20.0));
+                if (flier[0] != null) {
+                    flierAt[0] = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    flier[0].teleportTo(flierAt[0].x, flierAt[0].y, flierAt[0].z);
+                    flier[0].setDeltaMovement(Vec3.ZERO);
+                }
             }
         });
         helper.startSequence()
@@ -121,6 +130,9 @@ public final class BlackHoleCatchUpGameTests {
                             new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)), at);
                     item[0].setDeltaMovement(speed(flight.deck).scale(1 / 20.0));
                     item[0].setPickUpDelay(32_767);
+                    flierAt[0] = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    flier[0] = TestPlayers.survivalInDeepSpace(helper, flierAt[0].x, flierAt[0].y, flierAt[0].z);
+                    flier[0].setDeltaMovement(Vec3.ZERO);
                     woke[0] = middle(flight.deck);
                     offset[0] = item[0].position().subtract(woke[0]);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
@@ -137,6 +149,10 @@ public final class BlackHoleCatchUpGameTests {
                     Vec3 off = item[0].position().subtract(now);
                     helper.assertTrue(off.distanceTo(offset[0]) < 1.0, String.format(Locale.ROOT,
                             "the item is %.2f blocks from where it lay on the deck, which moved %.1f blocks", off.distanceTo(offset[0]), moved));
+                    double flierMoved = flier[0].position().distanceTo(flierAt[0]);
+                    helper.assertTrue(flierMoved < 1.0, String.format(Locale.ROOT,
+                            "the player flying through the hull was carried %.1f blocks with the deck, which moved %.1f", flierMoved, moved));
+                    TestPlayers.remove(flier[0]);
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
@@ -155,13 +171,23 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
     public static void aCancelledResumeIsNotCaughtUp(GameTestHelper helper) {
         switchOn(24_000);
-        stays(helper, new Vec3(-1, 0, 0), 9, true, Optional.of(ShipCatchUpRules.Reason.CANCELLED));
+        stays(helper, withCircle(helper, new Vec3(-1, 0, 0), 9, false), true, Optional.of(ShipCatchUpRules.Reason.CANCELLED));
+    }
+
+    /**
+     * A deck parked against another vessel, joined to it by no clamp or tug (as a ship resting on a station's pad), stays where it woke
+     * rather than be caught up alone and wake far from it (the owner, n1129l-wake-touching).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
+    public static void aDeckParkedAgainstAnotherVesselStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        stays(helper, withCircle(helper, new Vec3(-1, 0, 1).normalize(), 8, true), false, Optional.of(ShipCatchUpRules.Reason.TOUCHING));
     }
 
     /** With {@code ships.catchUpOrbits} off (the default) a deck woken behind is left where it was, as before the catch-up. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = OFF)
     public static void withTheCatchUpOffADeckWakesWhereItWas(GameTestHelper helper) {
-        stays(helper, new Vec3(0, 0, -1), 7, false, Optional.empty());
+        stays(helper, withCircle(helper, new Vec3(0, 0, -1), 7, false), false, Optional.empty());
     }
 
     /**
@@ -245,11 +271,10 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /** A deck woken behind that must stay: it never jumps, and its outcome, if it has one, gives {@code reason}. */
-    private static void stays(GameTestHelper helper, Vec3 from, double out, boolean cancelled, Optional<ShipCatchUpRules.Reason> reason) {
-        Flight flight = withCircle(helper, from, out);
+    private static void stays(GameTestHelper helper, Flight flight, boolean cancelled, Optional<ShipCatchUpRules.Reason> reason) {
         ServerLevel space = flight.space;
         {
-            double step = OrbitMath.circularSpeed(flight.hole.strength(), out * flight.hole.edge()) / 20.0;
+            double step = OrbitMath.circularSpeed(flight.hole.strength(), flight.out * flight.hole.edge()) / 20.0;
             Vec3[] last = new Vec3[1];
             boolean[] jumped = new boolean[1];
             helper.onEachTick(() -> {
@@ -306,11 +331,15 @@ public final class BlackHoleCatchUpGameTests {
         final Set<Long> forced = new HashSet<>();
         final ServerLevel space;
         final BlackHoles.Hole hole;
+        final double out;
         HeldDecks.Deck deck;
+        /** A second deck parked against the first's +x side, moving with it, or null. */
+        HeldDecks.Deck neighbour;
 
-        Flight(ServerLevel space, BlackHoles.Hole hole) {
+        Flight(ServerLevel space, BlackHoles.Hole hole, double out) {
             this.space = space;
             this.hole = hole;
+            this.out = out;
         }
 
         /** Keeps the 3 x 3 chunks round the deck's middle forced, and lets go of any other this flight forced. */
@@ -348,6 +377,9 @@ public final class BlackHoleCatchUpGameTests {
             if (deck != null && !deck.ship().isRemoved()) {
                 deck.remove(space);
             }
+            if (neighbour != null && !neighbour.ship().isRemoved()) {
+                neighbour.remove(space);
+            }
         }
     }
 
@@ -357,11 +389,16 @@ public final class BlackHoleCatchUpGameTests {
      * flight's {@code deck} is null until it is built.
      */
     private static Flight withCircle(GameTestHelper helper, Vec3 from, double out) {
+        return withCircle(helper, from, out, false);
+    }
+
+    /** As {@link #withCircle(GameTestHelper, Vec3, double)}, with a second deck parked against the first's +x side if {@code neighbour}. */
+    private static Flight withCircle(GameTestHelper helper, Vec3 from, double out, boolean neighbour) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
         helper.assertTrue(hole != null, "no black hole within three regions of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(from.scale(out * hole.edge())));
-        Flight flight = new Flight(space, hole);
+        Flight flight = new Flight(space, hole, out);
         FLIGHTS.add(flight);
         helper.onEachTick(flight::follow);
         // The 3 x 3 inEntityTickingArea forces is the flight's to let go of.
@@ -379,6 +416,15 @@ public final class BlackHoleCatchUpGameTests {
             Vector3d now = handle.getLinearVelocity(new Vector3d());
             Vector3d turning = handle.getAngularVelocity(new Vector3d());
             handle.addLinearAndAngularVelocity(new Vector3d(along.x * circle - now.x, -now.y, along.z * circle - now.z), turning.negate());
+            if (neighbour) {
+                // Five blocks on: its 5 x 5 begins where the first's box ends, so their boxes touch, and it flies with it.
+                HeldDecks.Deck next = HeldDecks.build(space, pos.east(5), 2, new Quaterniond(), (level, top) -> {});
+                RigidBodyHandle other = RigidBodyHandle.of(next.ship());
+                Vector3d its = other.getLinearVelocity(new Vector3d());
+                Vector3d spin = other.getAngularVelocity(new Vector3d());
+                other.addLinearAndAngularVelocity(new Vector3d(along.x * circle - its.x, -its.y, along.z * circle - its.z), spin.negate());
+                flight.neighbour = next;
+            }
         });
         return flight;
     }

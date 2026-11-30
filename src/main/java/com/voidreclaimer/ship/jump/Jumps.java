@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -490,7 +491,15 @@ public final class Jumps {
      * speed on the client.
      */
     public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Vec3 kick, Runnable move) {
-        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
+        return carryLoose(level, ship, box, by, kick, entity -> true, move);
+    }
+
+    /**
+     * As {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Vec3, Runnable)}, carrying only the loose things {@code takes} lets
+     * go (the orbit catch-up's: a player only riding the vessel).
+     */
+    public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Vec3 kick, Predicate<Entity> takes, Runnable move) {
+        List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship) && takes.test(entity));
         List<Vec3> before = riders.stream().map(Entity::position).toList();
         move.run();
         Vec3 perTick = kick.scale(1 / 20.0);
@@ -511,6 +520,11 @@ public final class Jumps {
      * which goes with its Helm, its pilot in it), held to no vessel (one held to this one Sable carries with it, and one held to another
      * stays with that one), and standing on no other vessel.
      */
+    /** Whether {@code entity} rides {@code ship}: Sable tracks it to that vessel, or what it rides is on it. */
+    public static boolean aboard(Entity entity, ServerSubLevel ship) {
+        return Sable.HELPER.getTrackingOrVehicleSubLevel(entity) == ship;
+    }
+
     private static boolean loose(Entity entity, ServerSubLevel ship) {
         if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.getType().is(ModTags.JUMP_IGNORES) || Holds.of(entity) != null) {
             return false;

@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -85,8 +86,6 @@ public final class ShipCatchUp {
     private static final TicketType<ChunkPos> LANDING = TicketType.create("void_reclaimer_catch_up", Comparator.comparingLong(ChunkPos::toLong), 100);
     /** Blocks round a hull whose entities must be loaded before it moves: what rides it or stands near it goes with it or stays, whole. */
     static final double ENTITY_MARGIN = 32.0;
-    /** Blocks round a hull's box that its loose riders are taken from: one, so a body standing on any face of it, or an item lying there, goes. */
-    static final double CARRY_MARGIN = 1.0;
     /** The most chunks each way round a live place or a landing held loaded: a hull wider than that waits, then wakes where it was. */
     static final int MOST_CHUNKS = 8;
 
@@ -198,7 +197,7 @@ public final class ShipCatchUp {
         DustField field = dragOn ? DustField.of(level) : null;
         OrbitPath.Hole planned = view;
         ShipCatchUpRules.Flags flags = new ShipCatchUpRules.Flags(Config.SHIP_CATCH_UP_ORBITS.get(), DebugAttractor.of(level) != null,
-                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship));
+                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship), touching(level, ship));
         ShipCatchUpRules.Verdict verdict = ShipCatchUpRules.verdict(one.row(), one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get(), flags, path, inReach,
                 lap, t -> field != null && planned != null
                         && field.sample(OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at()).density() > 0.0,
@@ -300,8 +299,10 @@ public final class ShipCatchUp {
         UUID id = ship.getUniqueId();
         // What rides the hull stands on its faces, not in its blocks: a flat deck's box ends at its top face, where a player's feet and an
         // item resting on it begin, and AABB.intersects is strict. The meter gets the same box, or a rider carried reads the move as G.
-        AABB carry = box.inflate(CARRY_MARGIN);
-        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed), () -> {
+        AABB carry = Jumps.riders(box);
+        // A player is carried only riding the vessel (Sable tracks them to it): one flying through its hangar as it moves is not taken
+        // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29).
+        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed), entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship), () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);
@@ -309,6 +310,21 @@ public final class ShipCatchUp {
             ShipG.reset(ship);
         });
         ShipSpeed.set(ship, end.velocity());
+    }
+
+    /**
+     * Whether another loaded vessel's box comes within {@link Jumps#CARRY_MARGIN} of {@code ship}'s: one parked against it and joined to it
+     * by nothing, which stays where it woke rather than be caught up alone and wake far from it (n1129l-wake-touching). The boxes are a turned
+     * hull's axis-aligned ones, so a turned vessel near another can count as touching it: it stays, the safe side.
+     */
+    static boolean touching(ServerLevel level, ServerSubLevel ship) {
+        AABB near = box(ship).inflate(Jumps.CARRY_MARGIN);
+        for (ServerSubLevel other : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (other != ship && !other.isRemoved() && near.intersects(box(other))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The hull's farthest block from its middle: the inner band's gate is the hull's box, not its middle. */

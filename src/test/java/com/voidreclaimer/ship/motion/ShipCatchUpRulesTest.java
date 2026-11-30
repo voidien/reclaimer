@@ -17,7 +17,7 @@ class ShipCatchUpRulesTest {
     private static final Vec3 CENTRE = new Vec3(34410, 710, 22989);
     private static final OrbitPath.Hole HOLE = new OrbitPath.Hole(CENTRE, GM, EDGE, 2 * EDGE, 20 * EDGE);
     private static final ShipCatchUpRules.Row ROW = new ShipCatchUpRules.Row(true, true, false);
-    private static final ShipCatchUpRules.Flags ON = new ShipCatchUpRules.Flags(true, false, false, false);
+    private static final ShipCatchUpRules.Flags ON = new ShipCatchUpRules.Flags(true, false, false, false, false);
     private static final long CAP = 24_000;
 
     private static OrbitPath.Path path(Vec3 out, Vec3 velocity, double seconds) {
@@ -51,12 +51,13 @@ class ShipCatchUpRulesTest {
     void eachGateStopsItForItsOwnReasonInOrder() {
         stays(ShipCatchUpRules.Reason.NO_STAMP, verdict(new ShipCatchUpRules.Row(false, true, false), 600, CAP, ON, CIRCLE, true));
         stays(ShipCatchUpRules.Reason.NO_TIME, verdict(ROW, 0, CAP, ON, CIRCLE, true));
-        stays(ShipCatchUpRules.Reason.OFF, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(false, false, false, false), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.OFF, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(false, false, false, false, false), CIRCLE, true));
         stays(ShipCatchUpRules.Reason.OFF, verdict(ROW, 600, 0, ON, CIRCLE, true));
         stays(ShipCatchUpRules.Reason.AWAY_FROM_ROW, verdict(new ShipCatchUpRules.Row(true, false, false), 600, CAP, ON, CIRCLE, true));
         stays(ShipCatchUpRules.Reason.CANCELLED, verdict(new ShipCatchUpRules.Row(true, true, true), 600, CAP, ON, CIRCLE, true));
-        stays(ShipCatchUpRules.Reason.ATTRACTOR, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, true, false, false), CIRCLE, true));
-        stays(ShipCatchUpRules.Reason.JOINED, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, true), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.ATTRACTOR, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, true, false, false, false), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.JOINED, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, true, false), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.TOUCHING, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, false, true), CIRCLE, true));
         stays(ShipCatchUpRules.Reason.NO_HOLE, verdict(ROW, 600, CAP, ON, null, true));
         stays(ShipCatchUpRules.Reason.OUT_OF_REACH, verdict(ROW, 600, CAP, ON, CIRCLE, false));
         assertEquals(new ShipCatchUpRules.Go(CIRCLE), verdict(ROW, 600, CAP, ON, CIRCLE, true), "with every gate open it goes");
@@ -65,7 +66,7 @@ class ShipCatchUpRulesTest {
     @Test
     void aHeldStationStaysWhereAnUnheldDeckAtRestIsLost() {
         OrbitPath.Path fall = path(new Vec3(0, 0, 5 * EDGE), Vec3.ZERO, 60);
-        stays(ShipCatchUpRules.Reason.ANCHOR_HOLDS, verdict(ROW, 1200, CAP, new ShipCatchUpRules.Flags(true, false, true, false), fall, true));
+        stays(ShipCatchUpRules.Reason.ANCHOR_HOLDS, verdict(ROW, 1200, CAP, new ShipCatchUpRules.Flags(true, false, true, false, false), fall, true));
         ShipCatchUpRules.Verdict go = verdict(ROW, 1200, CAP, ON, fall, true);
         assertTrue(go instanceof ShipCatchUpRules.Go g && g.path().fate() == OrbitPath.Fate.LOST, "unheld, at rest, it falls in: " + go);
     }
