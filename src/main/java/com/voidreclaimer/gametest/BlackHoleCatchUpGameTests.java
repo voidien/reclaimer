@@ -215,11 +215,14 @@ public final class BlackHoleCatchUpGameTests {
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
+        // What lay near the deck as it was woken (the plan runs inside wokeAfter), for a failure that reads TOUCHING.
+        String[] near = {""};
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
                 .thenExecute(() -> {
                     slowToAFall(flight);
                     guest[0] = armedGuest(helper, flight);
+                    near[0] = nearby(space, flight.deck);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 24_000, false);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck.ship().isRemoved(),
@@ -227,7 +230,8 @@ public final class BlackHoleCatchUpGameTests {
                 .thenExecute(() -> {
                     try {
                         ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).orElse(null);
-                        helper.assertTrue(outcome != null && outcome.moved().equals(Optional.of(OrbitPath.Fate.LOST)), "the deck's catch-up: " + outcome);
+                        helper.assertTrue(outcome != null && outcome.moved().equals(Optional.of(OrbitPath.Fate.LOST)),
+                                "the deck's catch-up: " + outcome + near[0]);
                         DamageSource last = guest[0].getLastDamageSource();
                         helper.assertTrue(guest[0].isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
                                 "the armed guest was not taken with it: " + (last == null ? "no damage" : last.getMsgId()));
@@ -249,19 +253,21 @@ public final class BlackHoleCatchUpGameTests {
         Flight flight = withCircle(helper, new Vec3(1, 0, -2).normalize(), 10);
         ServerLevel space = flight.space;
         Vec3[] woke = new Vec3[1];
+        String[] near = {""};
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
                 .thenExecute(() -> {
                     flight.deck.ship().setName(TestEventListeners.SPARED_SHIP + "_catch_up");
                     slowToAFall(flight);
                     woke[0] = middle(flight.deck);
+                    near[0] = nearby(space, flight.deck);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 24_000, false);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never planned"))
                 .thenExecute(() -> {
                     ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
                     helper.assertTrue(outcome.moved().isEmpty() && outcome.stayed().equals(Optional.of(ShipCatchUpRules.Reason.SPARED)),
-                            "the spared deck's catch-up: " + outcome);
+                            "the spared deck's catch-up: " + outcome + near[0]);
                     helper.assertTrue(!flight.deck.ship().isRemoved() && middle(flight.deck).distanceTo(woke[0]) < 5,
                             "the spared deck is not where it woke: " + middle(flight.deck) + " against " + woke[0]);
                     flight.end();
@@ -284,6 +290,8 @@ public final class BlackHoleCatchUpGameTests {
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                // The speed withCircle gives it is Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
                 .thenExecute(() -> {
                     guest[0] = armedGuest(helper, flight);
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), halfLap, false);
@@ -440,7 +448,8 @@ public final class BlackHoleCatchUpGameTests {
                         for (Vec3 near : List.of(chestAt[0], deckNow, Vec3.atCenterOf(chest[0]))) {
                             List<ItemEntity> loose = space.getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32),
                                     item -> item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.CHEST));
-                            helper.assertTrue(loose.isEmpty(), loose.size() + " stacks the tear let loose near " + near + ": " + loose.get(0).getItem());
+                            helper.assertTrue(loose.isEmpty(), loose.size() + " stacks the tear let loose near " + near + ": "
+                                    + loose.stream().map(item -> item.getItem().toString()).toList());
                         }
                     } finally {
                         flight.end();
@@ -894,6 +903,30 @@ public final class BlackHoleCatchUpGameTests {
     private static Vec3 speed(HeldDecks.Deck deck) {
         Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
         return new Vec3(v.x, v.y, v.z);
+    }
+
+    /**
+     * The other vessels within 64 blocks of {@code deck}, or whose box (as the catch-up's TOUCHING reads it, {@code ShipCatchUp.box}) reaches within a block
+     * of the deck's, each with its middle, its box's size, its speed and its name: for a failure that reads TOUCHING, which test's vessel
+     * that was.
+     */
+    private static String nearby(ServerLevel space, HeldDecks.Deck deck) {
+        Vec3 at = middle(deck);
+        net.minecraft.world.phys.AABB near = ShipCatchUp.box(deck.ship()).inflate(1);
+        StringBuilder out = new StringBuilder();
+        for (dev.ryanhcode.sable.sublevel.ServerSubLevel other
+                : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            Vector3d its = other.logicalPose().position();
+            Vec3 there = new Vec3(its.x, its.y, its.z);
+            net.minecraft.world.phys.AABB box = ShipCatchUp.box(other);
+            if (other != deck.ship() && !other.isRemoved() && (there.distanceTo(at) < 64 || near.intersects(box))) {
+                Vector3d v = RigidBodyHandle.of(other).getLinearVelocity(new Vector3d());
+                out.append(String.format(Locale.ROOT, "; %s %.0f blocks off at %.1f, %.1f, %.1f, its box %.0f x %.0f x %.0f%s, going %.1f, %.1f, %.1f",
+                        other.getName(), there.distanceTo(at), there.x, there.y, there.z, box.getXsize(), box.getYsize(), box.getZsize(),
+                        near.intersects(box) ? " (touching)" : "", v.x, v.y, v.z));
+            }
+        }
+        return out.isEmpty() ? "; no other vessel within 64 blocks" : out.toString();
     }
 
     /** A free deck on a circle round the black hole nearest spawn, and the chunks forced round it as it flies. */
