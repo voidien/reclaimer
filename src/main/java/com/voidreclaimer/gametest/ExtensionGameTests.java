@@ -335,7 +335,7 @@ public final class ExtensionGameTests {
     }
 
     /**
-     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the two ids the test pack
+     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the four ids the test pack
      * leaves dangling on purpose and nothing else: every id our own data names exists, so a typo in a recipe's milestone or a
      * chassis's size class fails here and not in a player's game.
      */
@@ -346,7 +346,11 @@ public final class ExtensionGameTests {
                 "Hint void_reclaimer_test:unknown_condition names the hint condition void_reclaimer_test:no_such_condition in \"when\","
                         + " which does not exist",
                 "Codex entry void_reclaimer_test:test_entry names the codex category void_reclaimer_test:no_such_category in"
-                        + " \"category\", which does not exist");
+                        + " \"category\", which does not exist",
+                "Black hole kind void_reclaimer_test:test_hole_dangling names the loot table"
+                        + " void_reclaimer_test:black_hole/test_hole_dangling in \"extractor\", which does not exist",
+                "Black hole kind void_reclaimer_test:test_hole_dangling names the dust kind void_reclaimer_test:no_such_dust in"
+                        + " \"extractor.dust_per_minute\", which does not exist");
         if (!java.util.Set.copyOf(problems).equals(java.util.Set.copyOf(meant)) || problems.size() != meant.size()) {
             helper.fail("the ids that name nothing: " + String.join("; ", problems));
         }
@@ -355,7 +359,7 @@ public final class ExtensionGameTests {
 
     /**
      * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
-     * command itself, it counts the test pack's two dangling ids, says each as the check does, and returns the count.
+     * command itself, it counts the test pack's four dangling ids, says each as the check does, and returns the count.
      */
     @GameTest(template = "empty")
     public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
@@ -390,12 +394,12 @@ public final class ExtensionGameTests {
             throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
         }
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
-        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("2 ids in the loaded data name nothing (the recipes and"
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("4 ids in the loaded data name nothing (the recipes and"
                 + " loot tables as of the last /reload, the other data as the world loaded):"));
         problems.forEach(problem -> meant.add("  " + problem));
-        helper.assertTrue(problems.size() == 2, "the check found " + problems.size() + " ids, not the test pack's two");
+        helper.assertTrue(problems.size() == 4, "the check found " + problems.size() + " ids, not the test pack's four");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
-        helper.assertTrue(count == 2, "debug datapack returned " + count + ", not 2");
+        helper.assertTrue(count == 4, "debug datapack returned " + count + ", not 4");
         helper.succeed();
     }
 
