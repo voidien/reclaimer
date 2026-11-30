@@ -26,6 +26,7 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -458,9 +459,10 @@ public final class ShipCatchUp {
 
     /**
      * Moves {@code ship}, whose hull's box is {@code box}, middle {@code from} and speed {@code speed}, to {@code end}: its middle there,
-     * turned as it was, at the orbit's speed there, its spin kept, with every loose thing in the box, each given the hull's change of speed
-     * so it keeps its speed relative to the hull; what reads its motion forgets the move as soon as it is made. The orbit watch is left
-     * alone: its next look judges the vessel at its true speed on the same orbit, and forgetting it would tell addons it was removed.
+     * turned as it was, at the orbit's speed there, its spin kept, with every loose thing in the box and its armed crew wherever they stand,
+     * each but a player given the hull's change of speed so it keeps its speed relative to the hull; what reads its motion forgets the move
+     * as soon as it is made. The orbit watch is left alone: its next look judges the vessel at its true speed on the same orbit, and
+     * forgetting it would tell addons it was removed.
      */
     private static void move(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 speed, OrbitMath.Flight end) {
         Vec3 to = end.at();
@@ -471,10 +473,18 @@ public final class ShipCatchUp {
         // A player is carried only riding the vessel (Sable tracks them to it): one flying through its hangar as it moves is not taken
         // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29). One
         // back from a logout aboard it and armed for it (a pilot whose seat went with the unload) is its crew, as the edge counts them,
-        // and goes with it from its hull rather than wake alone far from it (a default taken alone, n1129o-wake-armed-guest).
+        // and goes with it wherever they stand, keeping their place to it, as the edge takes them wherever they stand (the owner,
+        // n1129o-wake-armed-guest, 2026-11-30), but for one riding something or held to a frame, whom moving alone would break from
+        // the ride or the hold (a default taken alone, n1130w-armed-guest-held).
         List<ServerPlayer> crew = CrewAway.armedFor(level, id);
-        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed),
-                entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship) || crew.contains(entity), () -> {
+        List<Entity> riders = new ArrayList<>(Jumps.looseIn(level, ship, carry,
+                entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship) || crew.contains(entity)));
+        for (ServerPlayer guest : crew) {
+            if (!riders.contains(guest) && Jumps.movable(guest)) {
+                riders.add(guest);
+            }
+        }
+        Jumps.carry(riders, to.subtract(from), end.velocity().subtract(speed), () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);

@@ -81,9 +81,12 @@ async function bash($: Engine, command: string): Promise<string | undefined> {
 }
 
 /** What the model reads after the call's result: the guard's warnings, joined. */
-async function warnings($: Engine, call: { tool: 'Bash'; command: string } | { tool: 'Edit'; file_path: string } | { tool: 'Write'; file_path: string }): Promise<string> {
+async function warnings(
+  $: Engine,
+  call: { tool: 'Bash'; command: string } | { tool: 'Edit'; file_path: string } | { tool: 'Write'; file_path: string } | { tool: 'Read'; file_path: string },
+): Promise<string> {
   const ran =
-    call.tool === 'Bash'
+    call.tool === 'Bash' || call.tool === 'Read'
       ? await $.tool.call(call)
       : call.tool === 'Edit'
         ? await $.tool.call({ ...call, old_string: 'a', new_string: 'b' })
@@ -309,6 +312,38 @@ test('an Edit or Write of a worktree\'s PROGRESS.md runs, and warns Claude after
   for (const other of [`${P}-main/docs/progress/fold.md`, `${P}-main/docs/PROGRESS.md`, `${P}-main/PROGRESS.md.bak`, '/home/void/Projects/encore/PROGRESS.md']) {
     expect(await warnings($, { tool: 'Edit', file_path: other })).toBe('')
   }
+})
+
+const FAULT = /broken on purpose right now: tools\/fault\.py has a fault in.*is the fault, not the code/
+
+test('reading a file tools/fault.py has broken on purpose warns Claude after the read, and reading any other does not', async ($, on) => {
+  const broken = `${P}-w3/src/main/java/com/voidreclaimer/ship/motion/ShipCatchUp.java`
+  const world = engine(on, {
+    cwd: `${P}-w4`,
+    files: { [`${P}-w3/.fault-backup.json`]: JSON.stringify([{ path: broken, original: 'a', faulted: 'b' }, { path: 'src/main/resources/x.json', original: '{}', faulted: '[]' }]) },
+  })
+
+  expect(await warnings($, { tool: 'Read', file_path: broken })).toMatch(FAULT)
+  expect(await warnings($, { tool: 'Read', file_path: `${P}-w3/src/main/resources/x.json` })).toMatch(/x\.json is broken on purpose/)
+  for (const read of [
+    `cd ${P}-w3 && sed -n '460,500p' src/main/java/com/voidreclaimer/ship/motion/ShipCatchUp.java`,
+    `grep -n carry ${broken} | head`,
+    `cat ${P}-w3/src/main/resources/x.json ${broken}`,
+  ]) {
+    expect(await warnings($, { tool: 'Bash', command: read })).toMatch(FAULT)
+  }
+  expect(await warnings($, { tool: 'Bash', command: `cat ${P}-w3/src/main/resources/x.json ${broken}` })).toMatch(/x\.json, .*ShipCatchUp\.java are broken/)
+  for (const other of [`${P}-w4/src/main/java/com/voidreclaimer/ship/motion/ShipCatchUp.java`, `${P}-w3/src/main/java/com/voidreclaimer/ship/jump/Jumps.java`, '/home/void/Projects/encore/x.json']) {
+    expect(await warnings($, { tool: 'Read', file_path: other })).toBe('')
+  }
+  // In w4, where no fault is in, the same relative path is the code.
+  expect(await warnings($, { tool: 'Bash', command: "sed -n '460,500p' src/main/java/com/voidreclaimer/ship/motion/ShipCatchUp.java" })).toBe('')
+
+  // Put back, the backup is gone: nothing is said.
+  world.files[`${P}-w3/.fault-backup.json`] = ''
+  expect(await warnings($, { tool: 'Read', file_path: broken })).toBe('')
+  world.files[`${P}-w3/.fault-backup.json`] = 'not json'
+  expect(await warnings($, { tool: 'Read', file_path: broken })).toBe('')
 })
 
 test('a shell write of PROGRESS.md warns, and reading it or the fold does not', async ($, on) => {
