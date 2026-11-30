@@ -562,6 +562,7 @@ From the agents' reads; none built.
 - (n1129d-fault-marker) **A marker file while `tools/fault.py` has a fault in:** the reviewer nearly reported a regression while reading a file with a fault in it. `.fault-backup.json` is there already; a one-line `FAULT IN PLACE` banner printed by `tools/stretch-status.sh` (and a guard warning on a Read of a file it names) would make the state plain. Why: a reader mid-fault sees broken code and no sign of it.
 - (n1129d-deck-ride-invariants) **A deck-ride bullet in `space/hold/CLAUDE.md`:** the two slips the reviewer found in the deck ride (a hop's kept carry dragged by the air, a landing keeping the deck's speed as its own) and the copy-not-alias of a ship's live pose, as one invariant line. Why: the file holds the area's caught invariants, and these three were caught.
 - (t1129a-crew-landing-blocked) **A crossing whose crew would land in terrain is turned back as blocked** (the reviewer's idea): today only the hull's blocks are tested at the landing, so on a hill beyond Earth's gate a crew member's box can still land in the ground though the hull fits; testing each crew member's box (`noCollision`) and bumping with "blocked" would close the last way. A gameplay choice, so a question.
+- [n1129m-debug-jump-margin] `debug shipjump` marks the hull's tight box as carried for the G-force meter, so a body standing on the outer face that Sable takes along could read the teleport as G-force. Give it `Jumps.riders` too, with a test that a pig on the top face of a flat deck survives a debug jump. It helps because the debug jump is how jumps are tried in a client.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -831,6 +832,7 @@ Known issues: what the guard still does not read, and the text it refuses that b
 - None: every rule here is one of the owner's answers. The LAN guests' ledger (n1129k-wake-lan-guests, "Build the ledger now") is its own saved-data PR, next.
 - None for this PR. The open questions the design raised go on the Running page with the take's PR.
 - None: a refactor and one read-only check.
+- **How far round the hull a jump takes its loose riders (row `n1129m-jump-carry-margin`):** default taken, 1 block (the wake's reviewed margin), so a body standing on any face goes, and so does a loose thing floating up to a block off the hull. The other choice is only what touches (a hundredth of a block). Reversible: one constant, `Jumps.CARRY_MARGIN`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -21659,6 +21661,12 @@ Fixes known issue `crew-under-hull-lands-in-ground` (found by `held-crew-clear-s
 - The test now judges the station from the tick after its stops are first seen to run short (`AnchorHold.paidInFull` false), and asks for over 40 such looks, not just one; the rest is as it was. A test-only change: the game's rule is unchanged.
 - **Tests:** the test itself, cold: passes (the fault run's baseline).
 - **Fault checks (`tools/fault.py`):** 1 of 1 caught: the station counted held without its stops paid in full (`BlackHoleOrbits`, `paidInFull` left out of the held check): "counted HELD at 4.89 r at tick 61", judged 67 times after running short.
+
+## Fix: a jump left behind what only touched its hull (2026-11-29)
+- **What changed:** a jump drive's jump took its loose riders (`Jumps.carryLoose`) from the hull's own box, the blocks' exact bounds, and `AABB.intersects` is strict, so whatever only touched the hull from outside was left where the vessel had been. That covered a player standing on the top face of a flat deck (feet at the box's top, y 231.0 on a box ending at 231.0) and an item floating flush against a side. It is the same root cause the orbit catch-up's wake found in its second review (on its unmerged branch `bh5-catchup-wake`). The jump now takes its riders, and marks them carried for the G-force meter, from `Jumps.riders(box)`: the box with `Jumps.CARRY_MARGIN` (1 block) round it, the wake's margin. The space the jump needs at the far end (`clearSpot`) still uses the hull's own box. `debug shipjump` carries no loose things (only what Sable carries) and is unchanged.
+- **Tests:** `JumpGoGameTests.whatTouchesTheHullsOuterFaceComesAlongWithAJump`: on a flat 5 x 5 deck, a player standing on its top face and an item flush against its side are carried 50 blocks, and an item 2 blocks off the side stays. Before the fix it failed with "carried 0" (the probe that found it, the same test without the margin). The rest of `JumpGoGameTests` passes with the margin, the charged deck's three riders still heard as "riders 3".
+- **Fault checks (`tools/fault.py`):** 1 of 1 caught: `Jumps.riders` giving back the hull's own box (the new test fails, "carried 0"); the baseline, all of `JumpGoGameTests`, green.
+- **Not seen in a client:** no text and nothing drawn changes; the test moves real entities by the jump's own carry.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
