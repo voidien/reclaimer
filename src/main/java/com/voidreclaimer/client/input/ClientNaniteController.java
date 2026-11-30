@@ -79,8 +79,8 @@ public final class ClientNaniteController {
                 return null;
             }
             pos = blockHit.getBlockPos().relative(blockHit.getDirection());
-        } else if (!sneakHeld(mc) && (GhostPrint.near(player) != null || GhostAim.anyInReach(mc, player))) {
-            return null; // it will print the ghost, and no single block is where it goes
+        } else if (!sneakHeld(mc) && printsNear(mc, player, GhostPrint.near(player))) {
+            return null; // it will print the ghost or schematic, and no single block is where it goes
         } else {
             pos = Nanites.target(player, Modules.naniteRange(player));
         }
@@ -99,7 +99,7 @@ public final class ClientNaniteController {
             return false;
         }
         net.minecraft.world.level.block.entity.BlockEntity ghost = GhostPrint.near(player);
-        if (ghost == null && !SchematicPrint.inReach(player) && !GhostAim.anyInReach(mc, player)) {
+        if (!printsNear(mc, player, ghost)) {
             return false;
         }
         if (mc.hitResult instanceof BlockHitResult hit) {
@@ -107,6 +107,15 @@ public final class ClientNaniteController {
             return GhostPrint.clickPrints(player.level(), hit.getBlockPos(), state, ghost);
         }
         return true;
+    }
+
+    /**
+     * Whether something the Swarm prints is near: {@code ghost} ({@link GhostPrint#near}), a deployed schematic in reach, or the ghosts of
+     * broken blocks aboard a vessel in reach. The outline ({@link #ghostTarget}) and the click ({@link #printing}) both ask this, so one is
+     * never drawn where the other prints (L113: the outline left out only the schematic, 2026-11-30).
+     */
+    private static boolean printsNear(Minecraft mc, LocalPlayer player, @Nullable net.minecraft.world.level.block.entity.BlockEntity ghost) {
+        return ghost != null || SchematicPrint.inReach(player) || GhostAim.anyInReach(mc, player);
     }
 
     /**

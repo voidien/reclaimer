@@ -41,12 +41,15 @@ public final class ShipCaughtUpEvent extends Event implements ICancellableEvent 
         return from;
     }
 
-    /** Where its middle is moved to: on along its orbit. */
+    /** Where its middle is moved to: on along its orbit; for a landing against something, as far as its path is clear, short of it. */
     public Vec3 getTo() {
         return to;
     }
 
-    /** The seconds of its orbit it is moved on by: the time it was away, at most {@code ships.catchUpMaxTicks}. */
+    /**
+     * The seconds of its orbit it is moved on by: the time it was away, at most {@code ships.catchUpMaxTicks}; fewer for a landing against
+     * something, which it is moved short of, to meet it live.
+     */
     public double getSeconds() {
         return seconds;
     }

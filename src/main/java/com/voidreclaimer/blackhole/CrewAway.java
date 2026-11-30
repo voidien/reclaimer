@@ -59,9 +59,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * here, stepping, has no line any more: whoever is aboard it is its crew, as the edge counts them. One whose vessel is not loaded yet is
  * <em>armed</em> ({@link #ARMED}): the line stays while they wait where they came back, for as long as a body waits for its ship
  * ({@link SavedHold#WAIT_UNLOADED} ticks, no further than {@link Holds#MOST_MOVE} from there, in the same level), and ends once they are
- * aboard a vessel again or the vessel is loaded, since the wake the vessel has as it loads may be what takes it, when neither a body still
+ * aboard a vessel again or the vessel is loaded and caught up ({@code ShipCatchUp}: its catch-up may take it across the edge), since the wake the vessel has as it loads may be what takes it, when neither a body still
  * waiting for it nor a pilot whose seat went with the unload counts as crew. A body still waiting for its vessel as it logs out (its saved
- * hold names it) is written down as aboard it. An armed player is crew to the edge: it takes them with the vessel ({@link #armedFor}). As
+ * hold names it) is written down as aboard it. An armed player is crew to the edge, which takes them with the vessel, and to the orbit catch-up, which carries one standing in its hull with it ({@link #armedFor}). As
  * it takes a vessel the edge marks every other line aboard it lost ({@link #lost}), before the removal, and a player back with a lost line
  * is taken at the end of the tick they logged in ({@link #onServerTickTake}): after the login's own handlers ({@code BackupCores.onLogin}
  * takes a gone core off the list first), and after their first tick and the wake the login caused. Its line is saved gone before the
@@ -261,8 +261,11 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         }
     }
 
-    /** The players back and armed whose line names {@code vessel} in {@code level}: the edge takes them with it, as if aboard. */
-    static List<ServerPlayer> armedFor(ServerLevel level, UUID vessel) {
+    /**
+     * The players back and armed whose line names {@code vessel} in {@code level}: the edge takes them with it, and its orbit catch-up
+     * carries those standing in its hull, as if aboard.
+     */
+    public static List<ServerPlayer> armedFor(ServerLevel level, UUID vessel) {
         if (ARMED.isEmpty()) {
             return List.of();
         }
@@ -450,7 +453,8 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                 continue;
             }
             Optional<Aboard> line = ledger.of(armed.getKey()).filter(found -> found.lost().isEmpty());
-            if (line.isPresent() && BlackHoleShips.vesselOf(player) == null && !loaded(server, line.get())
+            // Loaded but still behind, it may yet be taken by its catch-up's crossing of the edge: armed till then (the edge PR's).
+            if (line.isPresent() && BlackHoleShips.vesselOf(player) == null && (!loaded(server, line.get()) || behind(server, line.get()))
                     && !armed.getValue().left(player) && server.getTickCount() - armed.getValue().since() < SavedHold.WAIT_UNLOADED) {
                 continue;
             }
@@ -533,6 +537,12 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     }
 
     /** Whether {@code line}'s vessel is loaded in its level, and so stepping, here. */
+    /** Whether the line's vessel has woken behind and is not caught up yet ({@code ShipCatchUp}): it may still cross the edge. */
+    private static boolean behind(MinecraftServer server, Aboard line) {
+        ServerLevel level = server.getLevel(line.level());
+        return level != null && com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, line.vessel());
+    }
+
     private static boolean loaded(MinecraftServer server, Aboard line) {
         ServerLevel level = server.getLevel(line.level());
         return level != null && Holds.ship(level, line.vessel()) != null;
