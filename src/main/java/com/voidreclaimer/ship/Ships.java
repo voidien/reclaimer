@@ -97,12 +97,13 @@ public final class Ships {
      * through, so the look goes on from its top, up to {@link #HULL_LOOK_PASSES} times: a hull above a world block shades as one above
      * open space does. A ship's block that occludes is a hull and shades; one that doesn't (the ship's own glass) lets the sun through
      * too, so the look walks on through the ship's blocks from where the ray leaves it ({@link #pastShipGlass}), to a deck over it, and
-     * on to the world above and another ship (2026-11-28: it ended the look at the first block of a ship).
+     * on to the world above and another ship (2026-11-28: it ended the look at the first block of a ship). After the last block it goes
+     * past it looks once more, so a hull over eight of them still shades (2026-11-30: it stopped after the eighth, so it went past seven).
      */
     private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
         Vec3 start = from;
-        for (int pass = 0; pass < HULL_LOOK_PASSES && start.y < top.y; pass++) {
+        for (int passed = 0; passed <= HULL_LOOK_PASSES && start.y < top.y; passed++) {
             BlockHitResult hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
             if (hit.getType() != HitResult.Type.BLOCK) {
                 return false;
