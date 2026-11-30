@@ -63,11 +63,14 @@ public final class HelmSeats {
         }
     }
 
-    /** The live seat of the Helm at {@code helm}, seen by entity lookups or not, or null. Server thread only. */
+    /**
+     * The live seat of the Helm at {@code helm}, seen by entity lookups or not, or null. A seat taken on another vessel whose plot Sable has
+     * since given this one is not this Helm's ({@link HelmSeat#onItsVessel}). Server thread only.
+     */
     @Nullable
     static HelmSeat of(Level level, BlockPos helm) {
         for (HelmSeat seat : SEATS) {
-            if (!seat.isRemoved() && seat.level() == level && seat.helmPos().equals(helm)) {
+            if (!seat.isRemoved() && seat.level() == level && seat.helmPos().equals(helm) && seat.onItsVessel()) {
                 return seat;
             }
         }
