@@ -17,6 +17,8 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.Stations;
@@ -571,6 +573,80 @@ public final class BlackHoleShipGameTests {
                 }
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * A player held to the world's blocks who stands on a vessel's deck goes with the vessel the edge takes, as one held in its frame does
+     * (the owner's answer {@code n1129l-away-world-held-deck}; {@code BlackHoleShips.crewOf} finds such a body through {@code Holds.vesselOf};
+     * known issue {@code held-deck-aboard-player-untested} until 2026-11-30, when only a pig had been asked {@code vesselOf}). The player
+     * stands on a deck by its client's claims, is aboard it, and {@code BlackHoleShips.takeNow} takes it with the deck as a thing that
+     * crossed, let go first. Far from any black hole, among the held decks' tests at 341,000 230 6,000: at three edges out from the
+     * hole the player never stood on the deck's top (the first try); {@code takeNow} takes a vessel anywhere.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void aPlayerHeldToTheWorldOnTheDeckGoesWithTheVessel(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(341_000, 230, 6_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 3, new Quaterniond(), (level, top) -> {});
+            ServerSubLevel ship = deck.ship();
+            ship.setName("vr_test_edge_world_held");
+            helper.runAfterDelay(5, () -> {
+                // Half a block over the deck, then its client's claims put its feet on it, as the sinking deck's test does: claimed where it
+                // already stood, on the deck from the start, it never counted as standing (the first try of this test).
+                Vec3 world = deck.world(deck.local(1.0, 0.5, 0.0));
+                Vec3 spot = deck.local(1.0, 0.0, 0.0);
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                // Vanilla leaves a player invulnerable until the client says it has changed dimension, and a test player never says so.
+                player.hasChangedDimension();
+                player.addTag(TestEventListeners.CREW_CHECK);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, HoldRule.axis(Direction.UP));
+                String[] facts = {"no claim yet"};
+                helper.startSequence()
+                        .thenWaitUntil(() -> {
+                            // Its client's claim: the feet on the deck's spot; the server sees ships through the player's own watch.
+                            player.doTick();
+                            com.voidreclaimer.body.ShipMotion.watch(player);
+                            Hold hold = Holds.of(player);
+                            if (hold != null) {
+                                Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, ship.logicalPose().transformPosition(spot), Vec3.ZERO));
+                            }
+                            Hold now = Holds.of(player);
+                            var aboard = BlackHoleShips.vesselOf(player);
+                            facts[0] = "held " + (now != null) + ", to the world " + (now != null && Holds.isWorld(now.ship)) + ", up "
+                                    + (now == null ? "none" : now.up) + ", standing " + (now != null && now.grounded) + ", the player "
+                                    + ship.logicalPose().transformPositionInverse(player.position()).subtract(spot) + " off its spot on the deck "
+                                    + ship.getUniqueId() + ", aboard " + (aboard == null ? "none" : aboard.getUniqueId());
+                            helper.assertTrue(now != null && Holds.isWorld(now.ship) && now.grounded && aboard == ship,
+                                    "the player held to the world's blocks never stood aboard the deck: " + facts[0]);
+                        })
+                        .thenExecute(() -> {
+                            try {
+                                helper.assertTrue(BlackHoleShips.takeNow(ship, hole), "takeNow did not take the vessel");
+                                helper.assertTrue(ship.isRemoved(), "the vessel takeNow took is still there");
+                                helper.assertTrue(TestEventListeners.SHIPS_AT_EDGE.remove("vr_test_edge_world_held"), "no event told of the vessel takeNow took");
+                                DamageSource last = player.getLastDamageSource();
+                                helper.assertTrue(player.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
+                                        "the player held to the world's blocks on the deck was not taken with the vessel (" + facts[0] + "): "
+                                        + (last == null ? "no damage" : last.getMsgId()));
+                                helper.assertTrue(TestEventListeners.GONE.remove(player.getUUID()), "no event said the player's main body is gone");
+                                helper.assertTrue(!Holds.isHeld(player) && player.getTags().contains(TestEventListeners.CREW_FREE),
+                                        "the player was still held to the world's blocks when it was taken");
+                            } finally {
+                                player.setData(ModAttachments.LINK, LinkState.NONE);
+                                Holds.release(player);
+                                TestPlayers.remove(player);
+                                // A failed take must not leave its vessel behind.
+                                if (!ship.isRemoved()) {
+                                    deck.remove(space);
+                                }
+                            }
+                            helper.succeed();
+                        });
+            });
         });
     }
 
