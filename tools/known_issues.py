@@ -4,6 +4,12 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
 
     python3 tools/known_issues.py            write docs/known-issues.md
     python3 tools/known_issues.py --check    fail if docs/known-issues.md is not what the files make (tools/verify.sh runs this)
+    python3 tools/known_issues.py --new SLUG "AREA" "TEXT"
+                                             write a new issue's file and the list again (the owner's idea n1128f-ki-new)
+
+--new writes docs/known-issues/SLUG.md (SLUG-2.md and on when that is taken): the area line, a blank line and TEXT ending with
+(`SLUG`, today's date), then builds the list. SLUG is the PR's slug; AREA must be one of the open headings of _layout.md with a
+"<!-- issues -->" line, not one under "Fixed since" (a wrong one is refused with the list of open ones). It prints the file's path.
 
 An issue's file is docs/known-issues/NAME.md: a first line "area: " and the heading of its area as docs/known-issues/_layout.md has it,
 a blank line, then the issue, one paragraph (its lines are joined). The issues that were lines of the list when it was split are
@@ -13,6 +19,7 @@ header, its headings in order and their opening lines, each heading's issues goi
 L files come first by number, then the others by name. Never edit docs/known-issues.md itself: the next build writes over it, and
 tools/ship.sh builds it again after merging main.
 """
+import datetime
 import os
 import re
 import sys
@@ -116,12 +123,72 @@ def build():
     return '\n'.join(out)
 
 
+def open_areas():
+    """The headings of _layout.md a new issue can go under: those with a "<!-- issues -->" line, not under "Fixed since"."""
+    with open(LAYOUT, encoding='utf-8-sig') as f:
+        layout = f.read().replace('\r\n', '\n').split('\n')
+    out = []
+    area = None
+    fixed = False
+    for line in layout:
+        heading = HEADING.match(line)
+        if heading:
+            area = heading.group(2).strip()
+            if heading.group(1) == '##':
+                fixed = area.startswith('Fixed since')
+        elif line.strip() == MARK and area is not None and not fixed:
+            out.append(area)
+    return out
+
+
+def new(slug, area, text):
+    """Writes a new issue's file for the PR slug, under area, and the list; returns 0 with its path printed, else 1 or 2."""
+    if not re.match(r'^[a-z0-9][a-z0-9-]*$', slug):
+        print(f'known_issues: "{slug}" is not a PR slug (lower-case letters, digits and "-")', file=sys.stderr)
+        return 2
+    areas = open_areas()
+    if area not in areas:
+        print(f'known_issues: "{area}" is not an open area of docs/known-issues/_layout.md. The open ones: ' + '; '.join(areas), file=sys.stderr)
+        return 2
+    text = ' '.join(text.split())
+    if not text:
+        print('known_issues: no issue to write', file=sys.stderr)
+        return 2
+    if text.startswith('- '):
+        print('known_issues: the issue starts with "- "; the list adds that', file=sys.stderr)
+        return 2
+    name = f'{slug}.md'
+    n = 1
+    while os.path.exists(os.path.join(FOLDER, name)):
+        n += 1
+        name = f'{slug}-{n}.md'
+    today = os.environ.get('VR_TODAY') or datetime.date.today().isoformat()
+    path = os.path.join(FOLDER, name)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(f'area: {area}\n\n{text} (`{slug}`, {today})\n')
+    try:
+        listed = build()
+    except Bad as bad:
+        os.remove(path)
+        print(f'known_issues: {bad}; {name} was not kept', file=sys.stderr)
+        return 1
+    with open(OUT, 'w', encoding='utf-8') as f:
+        f.write(listed)
+    print(os.path.relpath(path, ROOT))
+    return 0
+
+
 def main(argv):
     if len(argv) > 1 and argv[1] in ('-h', '--help'):
         print((__doc__ or "").strip())
         return 0
+    if len(argv) > 1 and argv[1] == '--new':
+        if len(argv) != 5:
+            print('known_issues: --new takes SLUG "AREA" "TEXT"', file=sys.stderr)
+            return 2
+        return new(argv[2], argv[3], argv[4])
     if len(argv) > 2 or (len(argv) == 2 and argv[1] != '--check'):
-        print('known_issues: takes no argument but --check (-h says how it works)', file=sys.stderr)
+        print('known_issues: takes no argument but --check or --new (-h says how it works)', file=sys.stderr)
         return 2
     try:
         text = build()

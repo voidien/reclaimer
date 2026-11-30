@@ -115,6 +115,19 @@ class Reset(unittest.TestCase):
         self.assertNotEqual(0, twice.returncode)
         self.assertIn("already starts its record", twice.stderr)
 
+    def test_it_refuses_a_run_older_than_the_last_green_one(self):
+        # n1128o-ci-reset-older: recording the older run would move the count's start back before the newer green one.
+        older = self.run_on
+        self.merge("feature", JAVA + "body/Body.java", "class Body { int x; }\n")
+        self.publish()
+        newer = self.out("rev-parse", "HEAD")
+        self.assertEqual(0, self.reset(newer, "3000", "the Omen").returncode)
+        handoff = pathlib.Path("HANDOFF.md").read_text()
+        refused = self.reset(older, "3000", "the T14")
+        self.assertEqual(2, refused.returncode)
+        self.assertIn("is older than " + newer[:9], refused.stderr)
+        self.assertEqual(handoff, pathlib.Path("HANDOFF.md").read_text(), "a refused run writes nothing")
+
     def test_it_says_how_to_use_it(self):
         self.publish()
         for args in ([], [self.run_on, "fast", "the Omen"], [self.run_on]):

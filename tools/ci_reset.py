@@ -17,7 +17,9 @@ game-code merges starts (tools/ci_due.py reads it and counts from git), so the c
 the count for the reader, and writes no number. Before this, the setting back rode in an end-of-stretch PR, and for hours
 tools/ship.sh kept adding to main's old number (it read 32 when the true count was 10).
 
-Run it in a checkout branched from origin/main. It refuses a hash that is not on origin/main, and one the record already holds.
+Run it in a checkout branched from origin/main. It refuses a hash that is not on origin/main, one the record already holds, and one
+older than the run HANDOFF.md names as the last green, which would set the count back to a run before it (the owner's idea
+n1128o-ci-reset-older).
 """
 import datetime
 import pathlib
@@ -30,6 +32,7 @@ import ci_due  # noqa: E402
 
 HANDOFF = pathlib.Path("HANDOFF.md")
 TESTING = pathlib.Path("docs/testing.md")
+LAST_HASH = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
 LAST = re.compile(r"\*\*Full CI\*\* last ran green on [^\n]*?(?=When it runs, who runs it)")
 RECORD_HEAD = "keeps the last run and the count):** "
 RECORD_RUN = "**Full CI** last ran on "
@@ -76,6 +79,16 @@ def main(argv):
         print(f"{rev} is not a commit on origin/main: fetch, or check the hash", file=sys.stderr)
         return 2
     short = full[:9]
+    named = LAST_HASH.search(HANDOFF.read_text())
+    if named:
+        try:
+            last = git("rev-parse", "--verify", f"{named.group(1)}^{{commit}}")
+        except subprocess.CalledProcessError:
+            last = None
+        if last and last != full and subprocess.run(["git", "merge-base", "--is-ancestor", full, last]).returncode == 0:
+            print(f"{short} is older than {named.group(1)}, the last green run HANDOFF.md names: recording it would set the count back "
+                  "to a run before that one. Check the hash", file=sys.stderr)
+            return 2
     day = datetime.date.today().isoformat()
     count = ci_due.merges_since(full)
     handoff = handoff_text(HANDOFF.read_text(), short, day, machine, seconds, what)
