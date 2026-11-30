@@ -260,4 +260,27 @@ public final class MatterExtractorPassGameTests {
                     });
         });
     }
+
+    /**
+     * It works only while loaded: an extractor whose block does not tick, as in a chunk that is not ticking, is never put in the pass, so
+     * it is never read and earns nothing (its Replicator text says so: far from you, a lit Relay aboard keeps its vessel loaded).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMatterExtractorThatDoesNotTickIsNeverRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_400, 80, 400);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MatterExtractorBlockEntity extractor = formed(level, pos);
+            ((com.voidreclaimer.mixin.LevelChunkInvoker) level.getChunkAt(pos)).void_reclaimer$removeBlockEntityTicker(pos);
+            helper.runAfterDelay(50, () -> {
+                try {
+                    helper.assertTrue(extractor.reading() == ExtractorReading.NONE, "an extractor that does not tick was read: " + said(extractor));
+                    helper.succeed();
+                } finally {
+                    ((com.voidreclaimer.mixin.LevelChunkInvoker) level.getChunkAt(pos)).void_reclaimer$updateBlockEntityTicker(extractor);
+                    clear(level, List.of(pos));
+                }
+            });
+        });
+    }
 }
