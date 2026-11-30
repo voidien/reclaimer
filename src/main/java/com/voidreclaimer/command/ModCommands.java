@@ -569,6 +569,30 @@ public final class ModCommands {
         return 0;
     }
 
+    /** {@code debug tug <pos>} (idea n1130e-debug-tug): the Asteroid Tug or Mag Clamp at a position ({@link com.voidreclaimer.debug.TugReadout}). */
+    private static int tugAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
+        java.util.List<String> lines = com.voidreclaimer.debug.TugReadout.lines(source.getLevel(), at);
+        if (lines.isEmpty()) {
+            source.sendFailure(Component.literal("No Asteroid Tug or Mag Clamp at " + at.toShortString()));
+            return 0;
+        }
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
+    /** {@code debug tug} with no position: the Asteroid Tug or Mag Clamp under the crosshair, found in a ship's plot as {@link #anchorLooked} finds an Anchor. */
+    private static int tugLooked(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = source.getPlayerOrException();
+        var target = com.voidreclaimer.debug.DebugReadout.target(source.getLevel(), player.getEyePosition(), player.getLookAngle());
+        if (target.pos() != null && !com.voidreclaimer.debug.TugReadout.lines(source.getLevel(), target.pos()).isEmpty()) {
+            return tugAt(source, target.pos());
+        }
+        String seen = target.pos() != null ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(source.getLevel().getBlockState(target.pos()).getBlock())
+                + " at " + target.pos().toShortString() : target.entity() != null ? target.entity().getName().getString() : "nothing";
+        source.sendFailure(Component.literal("Look at an Asteroid Tug or Mag Clamp (within " + (int) com.voidreclaimer.debug.DebugReadout.REACH + " blocks): you look at " + seen));
+        return 0;
+    }
+
     /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
     private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1091,6 +1115,11 @@ public final class ModCommands {
                                 .executes(ctx -> anchorLooked(ctx.getSource()))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> anchorAt(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("tug")
+                                .executes(ctx -> tugLooked(ctx.getSource()))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> tugAt(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("issued")
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))

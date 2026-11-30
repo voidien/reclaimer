@@ -75,6 +75,13 @@ public final class MagClampGameTests {
                 helper.assertTrue(clamp.isLocked() && other.getUniqueId().equals(clamp.held()) && clamp.status() == Status.LOCKED,
                         "turned on, the clamp did not lock to the other ship: " + clamp.status());
                 helper.assertTrue(clamp.jointHolds(), "no joint holds the other ship");
+                // What `debug tug` says of it (idea n1130e-debug-tug), read where the clamp stands, in its ship's plot.
+                java.util.List<String> said = com.voidreclaimer.debug.TugReadout.lines(space, clamp.getBlockPos());
+                helper.assertTrue(said.size() == 3
+                        && said.get(0).equals("Mag Clamp at " + clamp.getBlockPos().toShortString() + ", on ship " + ship.getUniqueId().toString().substring(0, 8) + "; status locked")
+                        && said.get(1).startsWith("On: yes (by a computer: yes); energy ")
+                        && said.get(2).equals("Holds ship " + other.getUniqueId().toString().substring(0, 8) + ", loaded; the joint holds it now: yes"),
+                        "debug tug does not say what the Mag Clamp holds: " + said);
                 // Saved and loaded, it holds the same ship: a clamp still on would lock again by touch after a restart, which hides a hold
                 // that was never saved.
                 MagClampBlockEntity copy = new MagClampBlockEntity(clamp.getBlockPos(), clamp.getBlockState());

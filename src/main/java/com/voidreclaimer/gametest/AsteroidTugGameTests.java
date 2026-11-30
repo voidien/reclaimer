@@ -95,6 +95,14 @@ public final class AsteroidTugGameTests {
             ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(tug.rock()) instanceof ServerSubLevel held ? held : null;
             helper.assertTrue(rock != null && AsteroidTugBlockEntity.ROCK_NAME.equals(rock.getName()), "the rock's ship: " + (rock == null ? "none" : rock.getName()));
             helper.assertTrue(tug.jointHolds(), "no joint holds the rock");
+            // What `debug tug` says of it (idea n1130e-debug-tug), read where the tug stands, in its ship's plot.
+            List<String> said = com.voidreclaimer.debug.TugReadout.lines(space, tug.getBlockPos());
+            helper.assertTrue(said.equals(List.of(
+                    "Asteroid Tug at " + tug.getBlockPos().toShortString() + ", on ship " + ship.getUniqueId().toString().substring(0, 8) + "; status holding",
+                    "Holds rock " + tug.rock().toString().substring(0, 8) + " (27 blocks when grabbed) in " + space.dimension().location()
+                            + ", loaded; the joint holds it now: yes",
+                    "Grabbed by a computer or an addon; powered: no; carried to another level: no; the rock gone for good: no")),
+                    "debug tug does not say what the tug holds: " + said);
             Vec3 heldAt = onShip(ship, rock);
             helper.runAfterDelay(5, () -> {
                 Vec3 still = onShip(ship, rock);

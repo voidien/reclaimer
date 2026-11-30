@@ -298,6 +298,26 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         return rock != null && rockLevel != null && level != null && !rockLevel.equals(level.dimension());
     }
 
+    /**
+     * For {@code debug tug} ({@link com.voidreclaimer.debug.TugReadout}, idea n1130e-debug-tug): what it holds and why, or what it waits
+     * for before it grabs. Read only.
+     */
+    public java.util.List<String> debugLines(ServerLevel server) {
+        String powered = server.hasNeighborSignal(worldPosition) ? "yes" : "no";
+        if (rock == null) {
+            return java.util.List.of("Holds no rock; powered: " + powered
+                    + (waitForPowerOff ? "; waits for its power to go before it grabs again (it was anchored at a base)" : ""));
+        }
+        ServerLevel there = rockLevel == null ? server : server.getServer().getLevel(rockLevel);
+        return java.util.List.of(
+                String.format(java.util.Locale.ROOT, "Holds rock %s (%d blocks when grabbed) in %s, %s; the joint holds it now: %s",
+                        rock.toString().substring(0, 8), heldBlocks, rockLevel == null ? "this level" : rockLevel.location(),
+                        there == null ? "a level not loaded" : com.voidreclaimer.debug.TugReadout.loaded(there, rock), jointHolds() ? "yes" : "no"),
+                String.format(java.util.Locale.ROOT, "Grabbed by %s; powered: %s; carried to another level: %s; the rock gone for good: %s",
+                        heldByPower ? "power (it lets go when the power goes)" : "a computer or an addon", powered, elsewhere() ? "yes" : "no",
+                        TowedRocks.gone(rock) ? "yes" : "no"));
+    }
+
     /** The tug is going, unloaded or broken: its joint goes with it, and is made again when it loads. */
     @Override
     public void setRemoved() {
