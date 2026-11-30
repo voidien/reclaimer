@@ -144,5 +144,19 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertEqual(0, self.run_tool('--help')[0])
 
 
+class FullCiChecksTheListTest(unittest.TestCase):
+    """The full CI (tools/ci-local.sh) runs the check on main, as tools/verify.sh does on a branch (the owner's idea n1128f-ki-ci-check):
+    its tool step is the workflow's "Tool tests" step, read out by the same awk as tools/ci-local.sh's."""
+
+    def test_the_full_cis_tool_step_runs_the_check(self):
+        root = os.path.dirname(HERE)
+        with open(os.path.join(root, 'tools', 'ci-local.sh'), encoding='utf-8') as f:
+            line = next(line for line in f if line.startswith('tools=$(awk '))
+        awk = line[len('tools=$(awk '):].rsplit(' .github/workflows/build.yml)', 1)[0]
+        self.assertTrue(awk.startswith("'") and awk.endswith("'"), 'tools/ci-local.sh reads the tool step another way: ' + line)
+        steps = subprocess.run(['awk', awk[1:-1], '.github/workflows/build.yml'], cwd=root, capture_output=True, text=True, check=True).stdout
+        self.assertIn('python3 tools/known_issues.py --check', steps.splitlines())
+
+
 if __name__ == '__main__':
     unittest.main()
