@@ -93,7 +93,11 @@ public class StationAnchorBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
                 && level.getBlockEntity(pos) instanceof StationAnchorBlockEntity anchor) {
             anchor.letGoRemoved(server);
-            anchor.forgetMissed(server);
+            // Sable moves a block by copying it and clearing the old place as a piston would: the copy keeps the owner's line and takes
+            // it along (StationAnchorBlockEntity.followLine). Only an Anchor that is gone takes it back.
+            if (!movedByPiston) {
+                anchor.forgetMissed(server);
+            }
             for (int slot = 0; slot < anchor.chest().getSlots(); slot++) {
                 net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), anchor.chest().getStackInSlot(slot));
             }
