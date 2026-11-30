@@ -593,9 +593,11 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
-    /** With {@code ships.catchUpOrbits} off (the default) a deck woken behind is left where it was, as before the catch-up. */
+    /** With {@code ships.catchUpOrbits} off (it is on by default) a deck woken behind is left where it was, as before the catch-up. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = OFF)
     public static void withTheCatchUpOffADeckWakesWhereItWas(GameTestHelper helper) {
+        // The switch is on by default since the whole catch-up was built: off for this batch, which its end puts back.
+        Config.SHIP_CATCH_UP_ORBITS.set(false);
         stays(helper, withCircle(helper, new Vec3(0, 0, -1), 7, false), false, Optional.empty());
     }
 
