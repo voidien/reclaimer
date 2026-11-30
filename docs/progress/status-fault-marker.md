@@ -4,5 +4,8 @@
 - **Tests:** `tools/test_stretch_status.py` `FaultInPlace` (a backup naming two files marks this worktree and names both; none, no banner), with the backup under a name of its own (`VR_FAULT_FILE`), so a real run's file is never touched.
 - **Fault checks (`tools/fault.py`):** the mark never set (`if false`): caught, the marked-worktree test failed.
 
+## Ideas for the owner
+- (n1129o-guard-fault-read-warning) **The guard warns on a Read of a file `tools/fault.py` has broken:** the other half of n1129d-fault-marker, left out of the status PR because it is a change to `tools/claude-mods/` (a mods row, and the patch to the T14). Why: the status banner is seen only by whoever runs the status; a reviewer or agent reading the file mid-run would be told at the read.
+
 ## Decisions pending (for the owner)
 - None.
