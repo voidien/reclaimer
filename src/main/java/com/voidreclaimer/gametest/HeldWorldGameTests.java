@@ -739,6 +739,44 @@ public final class HeldWorldGameTests {
     }
 
     /**
+     * A pig held to the world's blocks, with east as its up, stands on the face of a ship's deck turned on its side so its top faces east;
+     * let go, its upright box is lifted along its up clear of the hull, as it is of a wall of world blocks, not left in the hull for Sable
+     * to kick out (the owner's answer on {@code n1128o-ship-meets-walker}: a world-held body meets a ship as one that isn't held; the let-go
+     * lifted it clear of the world's blocks alone before).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_ship")
+    public static void aBodyHeldInTheWorldLetGoOnAHullsFaceIsLiftedClearOfIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(503_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new org.joml.Quaterniond().rotateZ(-Math.PI / 2), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 face = deck.world(deck.local(0.0, 0.0, 0.0));
+                Entity pig = EntityType.PIG.create(space);
+                pig.moveTo(face.x + 1.5, face.y, face.z, 0f, 0f);
+                ((Mob) pig).goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Holds.holdInWorld(pig, Direction.EAST, PULL, HoldRule.axis(Direction.EAST));
+                helper.runAfterDelay(40, () -> {
+                    Hold hold = Holds.of(pig);
+                    String held = String.format(Locale.ROOT, "held %s, standing %s, pig %s, the hull's face at x %.3f", hold != null,
+                            hold != null && hold.grounded, pig.position(), face.x);
+                    boolean standing = hold != null && Holds.isWorld(hold.ship) && hold.grounded && Math.abs(pig.getX() - face.x) < 0.05;
+                    Holds.release(pig);
+                    AABB box = pig.getBoundingBox();
+                    String facts = held + String.format(Locale.ROOT, "; let go at %s, its box %s", pig.position(), box);
+                    pig.discard();
+                    deck.remove(space);
+                    helper.assertTrue(standing, "the pig is not standing on the hull's face, held in the world's frame: " + facts);
+                    helper.assertTrue(box.minX > face.x - 1.0E-3, String.format(Locale.ROOT,
+                            "let go, the pig's upright box is %.3f into the hull: %s", face.x - box.minX, facts));
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A body held to the world's blocks that stands on a moving ship's deck rides it by the deck's speed (the owner's answer of
      * 2026-11-28, {@code n1128f-world-hold-on-deck}): a pig held in the world's frame with up as its up, a block off the middle of a deck
      * that drifts at over 2 blocks a second, rises and turns, then starts fast, keeps its spot on the deck within 0.05 and stands on it;
