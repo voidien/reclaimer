@@ -3,6 +3,7 @@ package com.voidreclaimer.ship.motion;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipCaughtUpEvent;
+import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
@@ -189,8 +190,14 @@ public final class ShipCatchUp {
         double seconds = ShipCatchUpRules.seconds(one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get());
         if (hole != null && seconds > 0) {
             view = new OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(), hole.innerBand(), hole.reach());
-            OrbitPath.Limits limits = new OrbitPath.Limits(level.getMinBuildHeight(), level.getMaxBuildHeight(), List.of());
-            path = OrbitPath.walk(view, start, seconds, limits, inset(ship, middle));
+            double inset = inset(ship, middle);
+            OrbitPath.Limits height = new OrbitPath.Limits(level.getMinBuildHeight(), level.getMaxBuildHeight(), List.of());
+            path = OrbitPath.walk(view, start, seconds, height, inset);
+            // Another black hole's reach on the way stops it there, CLIPPED, to fly on loaded (the owner, 2026-11-29: "stops at the other's edge").
+            List<OrbitPath.Ball> others = otherReaches(level, hole, path.end().at());
+            if (!others.isEmpty()) {
+                path = OrbitPath.walk(view, start, seconds, new OrbitPath.Limits(height.minY(), height.maxY(), others), inset);
+            }
             inReach = middle.distanceTo(hole.centre()) <= hole.reach();
             OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), middle, start.velocity());
             lap = orbit.bound() && orbit.period() > 0 ? orbit.period() : Double.POSITIVE_INFINITY;
@@ -293,6 +300,31 @@ public final class ShipCatchUp {
     public static boolean isBehind(ServerLevel level, UUID ship) {
         Map<UUID, Behind> list = BEHIND.get(level);
         return list != null && list.containsKey(ship);
+    }
+
+    /**
+     * The reaches of the other black holes a path from {@code hole} to {@code to} could meet: those of the regions round the line from
+     * the hole's middle to {@code to}, where the path ends with only the level's height for a limit. That takes in the hole's own
+     * neighbours, whose reaches its conic could touch, and the strip its straight tail crosses once out of the reach. A region is far
+     * wider than a reach (20,000 blocks against 1,280 for a large hole), so the regions either side of the line hold every reach it can
+     * meet. Public for the GameTests, which plan the same path.
+     */
+    public static List<OrbitPath.Ball> otherReaches(ServerLevel level, BlackHoles.Hole hole, Vec3 to) {
+        BlackHoleField field = BlackHoles.fieldOf(level);
+        if (field == null) {
+            return List.of();
+        }
+        List<OrbitPath.Ball> balls = new java.util.ArrayList<>();
+        for (BlackHoleField.Spot spot : field.along(hole.centre(), to)) {
+            if (spot.key() == hole.spot().key()) {
+                continue;
+            }
+            BlackHoles.Hole other = BlackHoles.of(level, spot);
+            if (other != null) {
+                balls.add(new OrbitPath.Ball(other.centre(), other.reach()));
+            }
+        }
+        return balls;
     }
 
     private static Step stayed(ServerLevel level, ServerSubLevel ship, ShipCatchUpRules.Reason reason, String why, long now) {
