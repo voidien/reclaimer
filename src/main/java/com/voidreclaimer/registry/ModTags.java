@@ -150,6 +150,12 @@ public final class ModTags {
     /** Entities a Gravity Generator's field on a ship never holds in the ship's frame: they stay with vanilla and Sable. Empty by default. */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> NEVER_HELD =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("never_held"));
+    /**
+     * Living things that climb any wall they walk into while held in a frame, as a spider climbs the world's walls (known issue L38):
+     * {@code Holds.climbing}. Spiders and cave spiders by default; a pack adds its own wall climbers.
+     */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> HELD_WALL_CLIMBERS =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("held_wall_climbers"));
     /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));

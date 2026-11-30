@@ -53,6 +53,8 @@ public final class Milestones {
      * within a black hole's reach, never reached by looking. A pack's milestone follows it with {@code milestone_reached}.
      */
     public static final ResourceKey<Milestone> EVENT_HORIZON = key("event_horizon");
+    /** The first matter a Matter Extractor draws from a black hole (row {@code n1130a-bh6-milestone}); given by {@code blackhole/ExtractorMilestone}. */
+    public static final ResourceKey<Milestone> FIRST_DRAW = key("first_draw");
     /**
      * The third earlier mind's log, "Watch" (black holes Phase 3 PR 5): tagged {@code #void_reclaimer:finds_black_hole}, so decoding it
      * finds the black hole of deep space nearest the Monolith's x and z.
@@ -239,6 +241,9 @@ public final class Milestones {
         // to launch; it opens nothing. Last here, as the lines above say.
         map.put(FIRST_TRUSS, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.DysonTrusses(1))), 58));
+        // Black holes Phase 6: after the first truss (58), before Earth (60); an extractor needs Dyson tier 2 and a black hole found. It
+        // opens nothing. Last, as the lines above say.
+        map.put(FIRST_DRAW, new Milestone(MilestoneCriteria.Never.INSTANCE, 59));
         return Map.copyOf(map);
     }
 }

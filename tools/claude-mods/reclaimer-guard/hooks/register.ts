@@ -37,6 +37,12 @@ const PROGRESS_NOTE =
   'What a PR finished goes in a new docs/progress/<slug>.md; an idea or an unattended default goes under `## Ideas for the owner` or `## Decisions pending (for the owner)` in that file, and the fold moves it into PROGRESS.md\'s lists. ' +
   'Only `python3 tools/progress_fold.py` writes PROGRESS.md, in a docs-only PR at the end of a session. Unless this is that fold or the owner asked for the edit, take the change back out and put it in a docs/progress file.'
 
+// What tools/fault.py writes in a worktree before it breaks a file on purpose for a check, and removes once it has put it back
+// (n1129d-fault-marker): a list of { path, original, faulted }.
+const FAULT_BACKUP = '.fault-backup.json'
+// The most worktrees one call's reads are looked up in.
+const MOST_FAULT_TREES = 4
+
 // The module's own memory: lost on a reload, which is fine for a log.
 let refusals: Refusal[] = []
 
@@ -477,12 +483,77 @@ async function shellWritesProgress($: Engine, command: string, settings: Setting
   return writesProgress(command, segments(command, start, await envOf($)), settings.primary, isHere)
 }
 
-// The tool's result with the warning after it, which the model reads and the person does not see.
-// A refused or failed call wrote nothing, so it goes back as it came.
-function warned<R extends ToolCallResult>(result: R): R {
-  if (result.deny !== undefined || result.isError === true) return result
+// The tool's result with the warnings after it, which the model reads and the person does not see.
+// A refused or failed call wrote and read nothing, so it goes back as it came.
+function warned<R extends ToolCallResult>(result: R, notes: readonly string[] = [PROGRESS_NOTE]): R {
+  if (result.deny !== undefined || result.isError === true || notes.length === 0) return result
 
-  return { ...result, context: [...(result.context ?? []), PROGRESS_NOTE] }
+  return { ...result, context: [...(result.context ?? []), ...notes] }
+}
+
+// The files tools/fault.py has broken on purpose in worktree `tree`, as absolute paths: none when it has no fault in.
+async function faultedIn($: Engine, tree: string): Promise<string[]> {
+  const text = await $.fs.read(`${tree}/${FAULT_BACKUP}`).catch(() => null)
+  if (typeof text !== 'string' || text.trim() === '') return []
+  let entries: unknown
+  try {
+    entries = JSON.parse(text)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(entries)) return []
+
+  return entries.flatMap((entry: unknown) => {
+    const path = typeof entry === 'object' && entry !== null ? (entry as { path?: unknown }).path : undefined
+
+    return typeof path === 'string' && path !== '' ? [path.startsWith('/') ? path : `${tree}/${path}`] : []
+  })
+}
+
+// What Claude is told after reading a file tools/fault.py has broken on purpose (the owner's "Build it" on n1129o-guard-fault-read-warning).
+export function faultNote(read: readonly string[]): string {
+  const files = read.join(', ')
+  const verb = read.length === 1 ? 'is' : 'are'
+
+  return (
+    `reclaimer-guard: ${files} ${verb} broken on purpose right now: tools/fault.py has a fault in for a check (the worktree's ${FAULT_BACKUP} names it). ` +
+    'What was just read there is the fault, not the code. Read it again once the check has put it back (tools/fault.py --restore in that worktree, if no run is going); tools/stretch-status.sh says which worktrees have one in.'
+  )
+}
+
+// Of `paths`, absolute, the ones tools/fault.py has broken on purpose, looked up in the worktrees they are in (a few at most).
+export async function faultedOf($: Engine, paths: readonly string[], primary: string): Promise<string[]> {
+  const trees = new Map<string, string[]>()
+  for (const path of paths) {
+    const tree = worktreeOf(path, primary)
+    if (tree === null || path === tree) continue
+    if (!trees.has(tree) && trees.size >= MOST_FAULT_TREES) continue
+    trees.set(tree, [...(trees.get(tree) ?? []), path])
+  }
+  const found: string[] = []
+  for (const [tree, wanted] of trees) {
+    const broken = new Set(await faultedIn($, tree))
+    if (broken.size === 0) continue
+    for (const path of wanted) if (broken.has(path) && !found.includes(path)) found.push(path)
+  }
+
+  return found
+}
+
+// The files a shell command names, resolved where each part of it runs: every word that is not a flag and has no expansion left in it.
+async function shellPaths($: Engine, command: string): Promise<string[]> {
+  const env = await envOf($)
+  const home = env.HOME ?? ''
+  const out: string[] = []
+  for (const seg of segments(command, await $.session.cwd(), env)) {
+    for (const word of tokens(seg.text).slice(1).map(unquoteShell)) {
+      if (word === '' || word.startsWith('-') || word.includes('$')) continue
+      const full = resolvePath(word, seg.dir, home)
+      if (full !== '?' && !out.includes(full)) out.push(full)
+    }
+  }
+
+  return out
 }
 
 export async function judge($: Engine, command: string, settings: Settings): Promise<Verdict | null> {
@@ -670,6 +741,7 @@ async function status($: Engine): Promise<string> {
     '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
     '- anything that calls GitHub',
     'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
+    'It warns too, after the read, when a file tools/fault.py has broken on purpose for a check is read (a Read, or a shell command naming it): what was read is the fault, not the code.',
     'Every ten minutes it also asks tools/ci_due.py whether the full CI is due, and tells the session once when a run becomes due and once when it becomes overdue.',
     'It reads commands, not a shell: a command it cannot make sense of, or a check that fails, is let through.',
     log,
@@ -745,15 +817,28 @@ export const register: Register = (on, options) => {
     if (verdict === null) {
       // Decided before the command runs: nothing after `next` may throw, or the catch below would run it again.
       const isProgress = await shellWritesProgress($, e.command, settings).catch(() => false)
-      if (!isProgress) return next(e)
-      $.ui.log(`reclaimer-guard warned (PROGRESS.md): ${shorten(e.command)}`)
+      const faulted = await shellPaths($, e.command)
+        .then(paths => faultedOf($, paths, settings.primary))
+        .catch(() => [] as string[])
+      if (!isProgress && faulted.length === 0) return next(e)
+      if (isProgress) $.ui.log(`reclaimer-guard warned (PROGRESS.md): ${shorten(e.command)}`)
+      if (faulted.length > 0) $.ui.log(`reclaimer-guard warned (fault in place): ${shorten(e.command)}`)
 
-      return warned(await next(e))
+      return warned(await next(e), [...(isProgress ? [PROGRESS_NOTE] : []), ...(faulted.length > 0 ? [faultNote(faulted)] : [])])
     }
     refusals = [...refusals.slice(-19), { at: await $.clock.now(), rule: verdict.rule, command: shorten(e.command) }]
     $.ui.log(`reclaimer-guard refused (${verdict.rule}): ${shorten(e.command)}`)
 
     return { deny: `reclaimer-guard: ${verdict.reason} ${ASIDE}` }
+  }).catch(($, e, next) => next(e))
+
+  on('tool.call', { tool: 'Read' }, async ($, e, next) => {
+    if ((await pausedUntil($)) > (await $.clock.now())) return next(e)
+    const faulted = await faultedOf($, [e.file_path], settings.primary).catch(() => [] as string[])
+    if (faulted.length === 0) return next(e)
+    $.ui.log(`reclaimer-guard warned (fault in place): Read ${e.file_path}`)
+
+    return warned(await next(e), [faultNote(faulted)])
   }).catch(($, e, next) => next(e))
 
   on('tool.call', { tool: 'Edit' }, async ($, e, next) => {
