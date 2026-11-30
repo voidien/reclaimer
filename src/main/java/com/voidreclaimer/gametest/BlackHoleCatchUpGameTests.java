@@ -195,6 +195,63 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A player Sable tracks to a deck (standing on it) is caught up with it and keeps their place on it: a catch-up carries a player only
+     * riding the vessel (the owner, n1129l-wake-fly-through), where one flying through its hull stays
+     * ({@link #aLooseItemOnADeckIsCaughtUpWithItAndAPlayerFlyingThroughIsNot}). No client moves a test player, so Sable tracks none to a
+     * vessel; the test says what Sable would ({@code Jumps.trackedBy}, the owner's "Build it" on n1130w-jumps-tracking-seam).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aPlayerSableTracksToADeckIsCaughtUpWithIt(GameTestHelper helper) {
+        switchOn(24_000);
+        // A spot of its own in the batch: on (1, 0, 1) at 8 it was built on the loose item's deck, and both read TOUCHING.
+        Flight flight = withCircle(helper, new Vec3(1, 0, 2).normalize(), 9);
+        ServerLevel space = flight.space;
+        ServerPlayer[] rider = new ServerPlayer[1];
+        Vec3[] offset = new Vec3[1];
+        Vec3[] woke = new Vec3[1];
+        var sables = Jumps.trackedBy;
+        // Kept standing on the deck until the move, as a client would keep them: a test player is moved by nothing, and the deck goes on
+        // round its circle while the catch-up waits for its landing to load.
+        helper.onEachTick(() -> {
+            if (rider[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
+                Vec3 at = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                rider[0].teleportTo(at.x, at.y, at.z);
+                rider[0].setDeltaMovement(speed(flight.deck).scale(1 / 20.0));
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Vec3 at = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    rider[0] = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                    ServerPlayer tracked = rider[0];
+                    ServerSubLevel deck = flight.deck.ship();
+                    Jumps.trackedBy = who -> who == tracked ? deck : sables.apply(who);
+                    helper.assertTrue(Jumps.aboard(tracked, deck), "the seam does not make the player one riding the deck");
+                    woke[0] = middle(flight.deck);
+                    offset[0] = at.subtract(woke[0]);
+                    ShipCatchUp.wokeAfter(space, deck, 3 * AWAY, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    Jumps.trackedBy = sables;
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    Vec3 now = middle(flight.deck);
+                    double moved = now.distanceTo(woke[0]);
+                    Vec3 off = rider[0].position().subtract(now);
+                    String facts = String.format(Locale.ROOT, "the deck moved %.1f blocks (%s); the player is %.2f blocks from their place on it",
+                            moved, outcome.why(), off.distanceTo(offset[0]));
+                    TestPlayers.remove(rider[0]);
+                    helper.assertTrue(outcome.moved().isPresent() && moved > 4, "the deck was not caught up far: " + facts);
+                    helper.assertTrue(off.distanceTo(offset[0]) < 1.0, "the player riding the deck was not carried with it: " + facts);
+                    flight.end();
+                })
+                .thenSucceed();
+    }
+
     /** Slows {@code flight}'s deck to a fifth of its circle's speed: an ellipse whose closest pass lies deep inside the edge. */
     private static void slowToAFall(Flight flight) {
         RigidBodyHandle handle = RigidBodyHandle.of(flight.deck.ship());

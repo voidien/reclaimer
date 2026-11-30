@@ -65,6 +65,7 @@
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "ClientTeleportGForceMixin",
     "DeathScreenAccessor",
     "GuiOverlayAccessor",
     "HeldPickMixin",
