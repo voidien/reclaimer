@@ -36,7 +36,9 @@ public final class ConfigStale {
     /** Every yes-or-no option whose default has changed, with its old default. */
     static List<ChangedFlag> changedFlags() {
         // crash.wearsFirst was on until 5002525f4 (2026-11-13): an old file keeps it, and a crash then wears the body's parts first.
-        return List.of(new ChangedFlag(Config.CRASH_WEARS_FIRST, true, "2026-11-13"));
+        // ships.catchUpOrbits was off until the whole orbit catch-up was built (2026-11-30): an old file keeps it off, and a vessel back
+        // after time away in a black hole's reach wakes where it was.
+        return List.of(new ChangedFlag(Config.CRASH_WEARS_FIRST, true, "2026-11-13"), new ChangedFlag(Config.SHIP_CATCH_UP_ORBITS, false, "2026-11-30"));
     }
 
     /** Every numeric option whose default has changed, with its old default. */

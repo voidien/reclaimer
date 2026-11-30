@@ -82,9 +82,10 @@ public final class BlackHoleCatchUpGameTests {
         for (Flight flight : java.util.List.copyOf(FLIGHTS)) {
             flight.end();
         }
-        Config.SHIP_CATCH_UP_ORBITS.set(false);
-        Config.SHIP_CATCH_UP_MAX_TICKS.set(24_000);
-        Config.SHIP_CLOUD_DRAG.set(1.0);
+        // Back to the defaults, whatever they are, so a batch that runs after these finds the switch as a new world would.
+        Config.SHIP_CATCH_UP_ORBITS.set(Config.SHIP_CATCH_UP_ORBITS.getDefault());
+        Config.SHIP_CATCH_UP_MAX_TICKS.set(Config.SHIP_CATCH_UP_MAX_TICKS.getDefault());
+        Config.SHIP_CLOUD_DRAG.set(Config.SHIP_CLOUD_DRAG.getDefault());
     }
 
     private static void switchOn(int maxTicks) {
@@ -601,9 +602,11 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
-    /** With {@code ships.catchUpOrbits} off (the default) a deck woken behind is left where it was, as before the catch-up. */
+    /** With {@code ships.catchUpOrbits} off (it is on by default) a deck woken behind is left where it was, as before the catch-up. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = OFF)
     public static void withTheCatchUpOffADeckWakesWhereItWas(GameTestHelper helper) {
+        // The switch is on by default since the whole catch-up was built: off for this batch, which its end puts back.
+        Config.SHIP_CATCH_UP_ORBITS.set(false);
         stays(helper, withCircle(helper, new Vec3(0, 0, -1), 7, false), false, Optional.empty());
     }
 

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.blackhole.BlackHoleKind;
+import com.voidreclaimer.api.blackhole.ExtractorYield;
 import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.BuiltinBlackHoles;
@@ -40,8 +41,48 @@ public final class BlackHoleGameTests {
             helper.assertTrue(kind.equals(loaded), "the shipped kind " + key.location() + " loaded as " + loaded + ", not " + kind);
         });
         BlackHoleKind test = kinds.get(ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole"));
-        helper.assertTrue(new BlackHoleKind(4.0, 0, 0.5, 1.5, 6.0, 12.0).equals(test), "the test pack's kind loaded as " + test);
+        BlackHoleKind meant = new BlackHoleKind(4.0, 0, 0.5, 1.5, 6.0, 12.0).withExtractor(ExtractorYield.of(2.0, java.util.Map.of(
+                ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "plasma"), 30f, VoidReclaimer.id("metallic"), 15f)));
+        helper.assertTrue(meant.equals(test), "the test pack's kind loaded as " + test);
         helper.succeed();
+    }
+
+    /**
+     * A kind's {@code extractor} block (black holes Phase 6): a pack's kind that names no loot table rolls its own,
+     * {@code <namespace>:black_hole/<kind>}, and the shipped kinds' own tables are there and give something on every roll.
+     */
+    @GameTest(template = "empty")
+    public static void aKindsExtractorRollsItsOwnLootTable(GameTestHelper helper) {
+        var kinds = helper.getLevel().registryAccess().registryOrThrow(VoidReclaimerRegistries.BLACK_HOLE_KIND);
+        var server = helper.getLevel().getServer();
+        java.util.Collection<ResourceLocation> tables = server.reloadableRegistries().getKeys(net.minecraft.core.registries.Registries.LOOT_TABLE);
+        ResourceLocation testId = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole");
+        ExtractorYield test = kinds.get(testId).extractor().orElseThrow(() -> new IllegalStateException("the test pack's kind has no extractor"));
+        var testTable = test.lootTable(testId);
+        helper.assertTrue(testTable.location().equals(ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "black_hole/test_hole")),
+                "the test pack's kind rolls " + testTable.location() + ", not its own table");
+        var rolled = roll(helper, testTable);
+        helper.assertTrue(rolled.size() == 1 && rolled.get(0).is(net.minecraft.world.item.Items.AMETHYST_SHARD) && rolled.get(0).getCount() == 3,
+                "the test pack's kind's table gave " + rolled);
+        BuiltinBlackHoles.ALL.forEach((key, kind) -> {
+            ExtractorYield shipped = kind.extractor().orElseThrow(() -> new IllegalStateException(key.location() + " yields nothing"));
+            var table = shipped.lootTable(key.location());
+            helper.assertTrue(tables.contains(table.location()), "the shipped kind " + key.location() + " rolls " + table.location()
+                    + ", which is not there");
+            for (int i = 0; i < 20; i++) {
+                var found = roll(helper, table);
+                helper.assertTrue(found.size() == 1 && !found.get(0).isEmpty(), "a roll of " + table.location() + " gave " + found);
+            }
+        });
+        helper.succeed();
+    }
+
+    private static java.util.List<net.minecraft.world.item.ItemStack> roll(GameTestHelper helper,
+                                                                        net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> key) {
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(helper.getLevel())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        return helper.getLevel().getServer().reloadableRegistries().getLootTable(key).getRandomItems(params);
     }
 
     /** Deep space has black holes where its seed says, none near spawn and none of a kind that is never placed; other levels have none. */
@@ -177,6 +218,14 @@ public final class BlackHoleGameTests {
             orbiting.setName("vr_test_orbit_circle");
             double circle = com.voidreclaimer.space.OrbitMath.circularSpeed(hole.strength(), centre(orbiting).distanceTo(hole.centre()));
             RigidBodyHandle.of(orbiting).addLinearAndAngularVelocity(new Vector3d(circle, 0.0, 0.0), new Vector3d());
+            Runnable tidy = () -> {
+                SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                for (ServerSubLevel ship : new ServerSubLevel[] {falling, orbiting}) {
+                    if (!ship.isRemoved()) {
+                        ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+            };
             helper.runAfterDelay(5, () -> {
                 try {
                     java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.lines(space, hole.centre().add(out, 0, 0));
@@ -189,14 +238,27 @@ public final class BlackHoleGameTests {
                             "the deck at rest:\n" + all);
                     helper.assertTrue(round != null && round.contains("; in orbit, margin ") && round.contains("working band") && !round.contains("leaves the reach"),
                             "the deck at a circle's speed:\n" + all);
+                    helper.assertTrue(round.endsWith(", its row evictable") && lines.stream().anyMatch(line -> line.startsWith("Remembered speeds in this level: ")),
+                            "the deck's remembered row, or the line counting the rows:\n" + all);
+                } catch (RuntimeException | AssertionError e) {
+                    tidy.run();
+                    throw e;
+                }
+            });
+            // Two looks of the server's watch on (once a second, the first skipped as an arrival; n1129h-debug-orbit-watch): the falling deck,
+            // which stays in its loaded chunks where the circling one has flown out of them by now, is watched round this black hole, its
+            // last look judged, with no look toward coming into orbit of the five that needs (the run's counting: OrbitWatchTest).
+            helper.runAfterDelay(45, () -> {
+                try {
+                    java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.lines(space, hole.centre().add(out, 0, 0));
+                    String all = String.join("\n", lines);
+                    String at = lines.stream().filter(line -> line.startsWith("vr_test_orbit_still:")).findFirst().orElse(null);
+                    String run = "counted in neither, 0 of " + Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get() + " looks in a row toward coming into orbit, watched round "
+                            + hole.kindId() + " at ";
+                    helper.assertTrue(at != null && at.contains(run) && !at.contains("judged nothing"), "the falling deck's watch, two looks on:\n" + all);
                     helper.succeed();
                 } finally {
-                    SubLevelContainer ships = SubLevelContainer.getContainer(space);
-                    for (ServerSubLevel ship : new ServerSubLevel[] {falling, orbiting}) {
-                        if (!ship.isRemoved()) {
-                            ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-                        }
-                    }
+                    tidy.run();
                 }
             });
         }));
