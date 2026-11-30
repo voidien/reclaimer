@@ -97,6 +97,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullBatteryBlockEntity::new, ModBlocks.HULL_BATTERY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.jump.JumpDriveBlockEntity>> JUMP_DRIVE = BLOCK_ENTITIES.register("jump_drive",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.jump.JumpDriveBlockEntity::new, ModBlocks.JUMP_DRIVE.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.blackhole.MatterExtractorBlockEntity>> MATTER_EXTRACTOR = BLOCK_ENTITIES.register("matter_extractor",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.blackhole.MatterExtractorBlockEntity::new, ModBlocks.MATTER_EXTRACTOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.DenseCoreBlockEntity>> DENSE_CORE = BLOCK_ENTITIES.register("dense_core",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.DenseCoreBlockEntity::new, ModBlocks.DENSE_CORE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.GravityGeneratorBlockEntity>> GRAVITY_GENERATOR = BLOCK_ENTITIES.register("gravity_generator",

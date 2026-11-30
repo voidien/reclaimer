@@ -34,6 +34,25 @@ class AnchorMissedTest {
     }
 
     @Test
+    void anAnchorSableMovedTakesItsLineAlongInItsPlace() {
+        GlobalPos there = GlobalPos.of(Level.OVERWORLD, new BlockPos(9, 70, 9));
+        AnchorMissed ledger = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, line(2, true, 0)).plus(OTHER, line(1, false, 5));
+        AnchorMissed moved = ledger.moved(OWNER, line(1, false, 20).at(), there);
+        assertEquals(List.of(line(1, false, 20).at(there), line(2, true, 0)), moved.of(OWNER));
+        assertEquals(List.of(line(1, false, 5)), moved.of(OTHER));
+        assertSame(ledger, ledger.moved(OWNER, line(3, false, 20).at(), there));
+        assertSame(ledger, ledger.moved(OWNER, line(1, false, 20).at(), line(1, false, 20).at()));
+    }
+
+    @Test
+    void aMovedLineOntoAnotherKeepsTheOneThatSaysMore() {
+        AnchorMissed ledger = AnchorMissed.EMPTY.plus(OWNER, line(1, false, 20)).plus(OWNER, line(2, true, 0));
+        assertEquals(List.of(line(2, true, 0)), ledger.moved(OWNER, line(1, false, 20).at(), line(2, true, 0).at()).of(OWNER));
+        assertEquals(List.of(line(1, true, 0).at(line(2, false, 0).at())),
+                AnchorMissed.EMPTY.plus(OWNER, line(1, true, 0)).plus(OWNER, line(2, false, 20)).moved(OWNER, line(1, true, 0).at(), line(2, false, 0).at()).of(OWNER));
+    }
+
+    @Test
     void anAnchorThatRanOutDoesNotBecomeLowAgain() {
         AnchorMissed ran = AnchorMissed.EMPTY.plus(OWNER, line(1, true, 0));
         assertSame(ran, ran.plus(OWNER, line(1, false, 9)));

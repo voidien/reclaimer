@@ -225,4 +225,88 @@ public final class AnchorScreenGameTests {
                     });
         });
     }
+
+    /**
+     * An Anchor that Sable moves (a station assembled, docked, split or set down: Sable copies the block and clears the old place) keeps its
+     * away owner's line, and the line goes along to where it stands: a charge there takes it back, and so does a break, even one straight
+     * after a move, before the copy has looked (known issue L99: the old place's removal took the line back while the copy, told already,
+     * wrote nothing).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_screen")
+    public static void anAnchorSableMovesKeepsItsAwayOwnersLine(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(7_700, 230, 0);
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+            java.util.UUID owner = java.util.UUID.randomUUID();
+            anchor.setOwner(owner);
+            int capacity = anchor.energyCapacity();
+            int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
+            setReserve(space, anchor, capacity);
+            BlockPos from = anchor.getBlockPos();
+            // Along the deck, so it stays aboard: lifted off it, Sable splits it into a sub-level of its own and moves it a second time.
+            BlockPos to = from.east();
+            StationAnchorBlockEntity[] moved = new StationAnchorBlockEntity[1];
+            List<List<String>> seen = new java.util.ArrayList<>();
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        // As a save from before the Anchor kept where its line was written: it takes it as written where it stands.
+                        CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
+                        saved.remove("told_at");
+                        anchor.loadWithComponents(saved, space.registryAccess());
+                    })
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        dev.ryanhcode.sable.api.SubLevelAssemblyHelper.moveBlocks(space, new dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform(
+                                from, to, 0, net.minecraft.world.level.block.Rotation.NONE, space), List.of(from));
+                        moved[0] = space.getBlockEntity(to) instanceof StationAnchorBlockEntity copy ? copy : null;
+                        seen.add(missed(space, owner));
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        if (moved[0] != null) {
+                            setReserve(space, moved[0], capacity);
+                        }
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        if (moved[0] != null) {
+                            setReserve(space, moved[0], lowLine - 1_000);
+                        }
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        // Moved again and broken in the same tick: the copy has not looked, and its line is still said of where it stood.
+                        dev.ryanhcode.sable.api.SubLevelAssemblyHelper.moveBlocks(space, new dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform(
+                                to, to.above(), 0, net.minecraft.world.level.block.Rotation.NONE, space), List.of(to));
+                        space.setBlock(to.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        boolean oldPlaceEmpty = space.getBlockState(from).isAir();
+                        deck.remove(space);
+                        String name = anchor.stationName();
+                        String here = from.toShortString() + " " + name;
+                        String there = to.toShortString() + " " + name;
+                        String facts = "seen " + seen + " (the Anchor moved from " + from.toShortString() + " to " + to.toShortString() + ")";
+                        helper.assertTrue(moved[0] != null && oldPlaceEmpty, "Sable did not move the Anchor: " + (moved[0] == null ? "no copy" : "the old place kept a block"));
+                        helper.assertTrue(seen.size() == 6, "the test did not look six times: " + facts);
+                        helper.assertTrue(seen.get(0).size() == 1 && seen.get(0).get(0).startsWith("low ") && seen.get(0).get(0).endsWith(here),
+                                "a low Anchor did not write one line where it stood: " + facts);
+                        helper.assertTrue(seen.get(1).size() == 1, "moving the Anchor took its away owner's line back: " + facts);
+                        helper.assertTrue(seen.get(2).size() == 1 && seen.get(2).get(0).startsWith("low ") && seen.get(2).get(0).endsWith(there),
+                                "the line did not go along to where the Anchor stands: " + facts);
+                        helper.assertTrue(seen.get(3).isEmpty(), "charged where it stands now, the moved Anchor kept its line: " + facts);
+                        helper.assertTrue(seen.get(4).size() == 1 && seen.get(4).get(0).endsWith(there), "low again, the moved Anchor did not write one line: " + facts);
+                        helper.assertTrue(seen.get(5).isEmpty(), "an Anchor moved and broken before it looked kept its line: " + facts);
+                        helper.succeed();
+                    });
+        });
+    }
 }

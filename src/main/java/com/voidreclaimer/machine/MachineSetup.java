@@ -120,6 +120,12 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.JUMP_DRIVE.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.MATTER_EXTRACTOR.get(),
+                (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.MATTER_EXTRACTOR.get(),
+                (entity, side) -> entity.items());
+        event.registerBlockEntity(com.voidreclaimer.api.dust.DustSources.BLOCK, com.voidreclaimer.registry.ModBlockEntities.MATTER_EXTRACTOR.get(),
+                (entity, side) -> entity.dustSource());
         for (var end : java.util.List.of(com.voidreclaimer.registry.ModBlockEntities.CARGO_RAILGUN.get(), com.voidreclaimer.registry.ModBlockEntities.RAILGUN_CATCHER.get())) {
             event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, end, (entity, side) -> entity.energy());
             event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, end, (entity, side) -> entity.items());

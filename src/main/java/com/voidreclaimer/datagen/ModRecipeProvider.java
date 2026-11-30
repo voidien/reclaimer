@@ -50,6 +50,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "terraforming_spire", ModItems.TERRAFORMING_SPIRE.get(), 1, DustCost.of(60, 50, 40, 50), Take.none().cells(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // The Matter Extractor (black holes Phase 6 PR 5): a placeholder price, row n1130a-bh6-price: at Dyson tier 2, with 4 Void Alloy.
+        output.accept(VoidReclaimer.id("replicator/matter_extractor"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MATTER_EXTRACTOR.get())),
+                DustCost.of(400, 300, 200, 300), 180 * 20, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2, Optional.empty(), Optional.empty(),
+                voidAlloy(4)), null);
         // With the Spire, at Starship (the Oxygen Calls page, 2026-11-19): a placeholder price, glass and a planted bed.
         replicator(output, "greenhouse", ModItems.GREENHOUSE.get(), 1, DustCost.of(30, 20, 40, 20), Take.none().plates(1), 40,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
