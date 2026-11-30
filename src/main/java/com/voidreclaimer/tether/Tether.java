@@ -163,7 +163,7 @@ public final class Tether {
             return;
         }
         if (!TetherPhysics.usesTeleport(distance, Config.RECALL_PULL_RANGE.get())) {
-            if (state.holdTicks >= PULL_HOLD_TICKS && distance > ARRIVE_DISTANCE) {
+            if (state.holdTicks >= PULL_HOLD_TICKS && distance > ARRIVE_DISTANCE && !lostAnchor(player, data)) {
                 store(player, data.withRecalling(true));
             }
         } else if (state.holdTicks == TELEPORT_HOLD_TICKS) {
@@ -184,14 +184,10 @@ public final class Tether {
             message(player, "message.void_reclaimer.tether.no_power", ChatFormatting.RED);
             return;
         }
-        BlockPos anchorPos = data.anchor().orElseThrow().pos();
-        // validate() skips unloaded chunks, so the anchor may have been removed while its owner was away.
-        ServerLevel anchorLevel = player.server.getLevel(data.anchor().get().dimension());
-        if (anchorLevel == null || !anchorLevel.getBlockState(anchorPos).is(ModBlocks.TETHER_ANCHOR.get())) {
-            store(player, TetherData.NONE.withTeleportReadyAt(data.teleportReadyAt()));
-            message(player, "message.void_reclaimer.tether.lost", ChatFormatting.GOLD);
+        if (lostAnchor(player, data)) {
             return;
         }
+        BlockPos anchorPos = data.anchor().orElseThrow().pos();
         BlockPos spot = freeSpotNear(player.level(), anchorPos);
         // A spot beside an anchor built into a ship is in the ship's own coordinates: this is where the ship has carried it.
         Vec3 feet = spot == null ? null : Ships.inWorld(player.level(), spot, Vec3.atBottomCenterOf(spot));
@@ -206,6 +202,22 @@ public final class Tether {
         player.getData(ModAttachments.FLIGHT_TRACKER).clear();
         store(player, data.withTeleportReadyAt(now + Config.RECALL_TELEPORT_COOLDOWN.get() * 20L));
         message(player, "message.void_reclaimer.tether.teleported", ChatFormatting.AQUA);
+    }
+
+    /**
+     * Whether {@code data}'s anchor is gone, looked at where it was (loading its chunk once, since {@link #validate} skips unloaded chunks,
+     * so the anchor may have been broken while nobody was near, or its clip woken back from a saved copy); if so the clip is dropped, as
+     * a broken anchor drops it, and the player is told. Before a winch starts and before a teleport: neither goes toward empty space.
+     */
+    private static boolean lostAnchor(ServerPlayer player, TetherData data) {
+        GlobalPos anchor = data.anchor().orElseThrow();
+        ServerLevel level = player.server.getLevel(anchor.dimension());
+        if (level != null && level.getBlockState(anchor.pos()).is(ModBlocks.TETHER_ANCHOR.get())) {
+            return false;
+        }
+        store(player, TetherData.NONE.withTeleportReadyAt(data.teleportReadyAt()));
+        message(player, "message.void_reclaimer.tether.lost", ChatFormatting.GOLD);
+        return true;
     }
 
     /** A two-block-tall free spot next to {@code pos}: above first, then the sides, then below. */
