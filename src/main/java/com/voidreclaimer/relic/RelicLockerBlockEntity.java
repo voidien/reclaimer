@@ -107,6 +107,9 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity imp
         super.saveAdditional(tag, registries);
         if (!trySaveLootTable(tag)) {
             SavedStacks.saveItems(tag, items, kept, registries);
+        } else if (!kept.isEmpty()) {
+            // A loot table not yet rolled: its slots are not written, as vanilla's, but what it kept as saved is (L134).
+            SavedStacks.saveItems(tag, NonNullList.create(), kept, registries);
         }
     }
 
@@ -117,6 +120,10 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity imp
         kept = java.util.List.of();
         if (!tryLoadLootTable(tag)) {
             kept = SavedStacks.loadItems(tag, items, registries, "A Relic Locker");
+        } else {
+            // Beside a loot table its items are only what it kept as saved: kept as they are, read once the loot is rolled and it loads
+            // again (L134). A readable one written there by hand is kept too, never dropped.
+            kept = SavedStacks.entries(tag.getList(SavedStacks.ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND));
         }
     }
 }

@@ -68,6 +68,41 @@ public class KeptItemsGameTests {
         container(helper, new BlockPos(411_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), be -> (Container) be, null);
     }
 
+    /**
+     * A locker given a loot table after it kept what it can't read (L134): saved, it writes the loot table and what it kept, not its
+     * readable slots (as vanilla); loaded, it keeps them, through a second save; once the loot table is gone (as rolling it does), they are
+     * written after its slots as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRelicLockerGivenALootTableKeepsWhatItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(411_000, 80, 2_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 3);
+            var locker = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(pos);
+            locker.loadCustomOnly(plainSaved(registries), registries);
+            locker.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY, 7L);
+            CompoundTag saved = locker.saveCustomOnly(registries);
+            List<String> keptIds = List.of("gone_mod:part", "minecraft:iron_pickaxe");
+            helper.assertTrue(saved.contains("LootTable") && ids(saved.getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(keptIds),
+                    "a locker given a loot table saved " + saved);
+            locker.loadCustomOnly(saved, registries);
+            CompoundTag again = locker.saveCustomOnly(registries);
+            helper.assertTrue(locker.getLootTable() != null && ids(again.getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(keptIds),
+                    "loaded beside its loot table, the locker saved " + again);
+            locker.setLootTable(null);
+            locker.setItem(0, new ItemStack(Items.APPLE));
+            ListTag rolled = locker.saveCustomOnly(registries).getList("Items", Tag.TAG_COMPOUND);
+            helper.assertTrue(ids(rolled, entry -> entry).equals(List.of("minecraft:apple", "gone_mod:part", "minecraft:iron_pickaxe"))
+                            && rolled.getCompound(2).getCompound("components").contains("gone_mod:affix"),
+                    "its loot table gone, the locker saved " + rolled);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRailgunCrateKeepsWhatItCantRead(GameTestHelper helper) {
         container(helper, new BlockPos(412_000, 80, 0), ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), be -> ((RailgunEnd) be).crate(), null);
