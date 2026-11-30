@@ -541,9 +541,17 @@ public final class Jumps {
         return riders.size();
     }
 
-    /** Whether {@code entity} rides {@code ship}: Sable tracks it to that vessel, or what it rides is on it. */
+    /**
+     * The vessel Sable tracks an entity to, or the one what it rides is on (null: none): Sable's own answer, which {@link #aboard} and
+     * {@link #loose} ask. A test seam, as {@code flight.ShipFrame.trackedBy}: Sable tracks no test player to a vessel (no client moves
+     * one), so a GameTest says what Sable would (the owner's "Build it" on n1130w-jumps-tracking-seam,
+     * 2026-11-30). Only a test sets it, and puts back what it found.
+     */
+    public static volatile java.util.function.Function<Entity, SubLevel> trackedBy = Sable.HELPER::getTrackingOrVehicleSubLevel;
+
+    /** Whether {@code entity} rides {@code ship}: Sable tracks it to that vessel, or what it rides is on it ({@link #trackedBy}). */
     public static boolean aboard(Entity entity, ServerSubLevel ship) {
-        return Sable.HELPER.getTrackingOrVehicleSubLevel(entity) == ship;
+        return trackedBy.apply(entity) == ship;
     }
 
     /**
@@ -553,7 +561,7 @@ public final class Jumps {
         if (!movable(entity)) {
             return false;
         }
-        SubLevel on = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
+        SubLevel on = trackedBy.apply(entity);
         return on == null || on == ship;
     }
 
