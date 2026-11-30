@@ -335,7 +335,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.matter_extractor.standing.orbit", "in orbit");
         add("message.void_reclaimer.matter_extractor.standing.held", "held by its Station Anchor");
         add("message.void_reclaimer.matter_extractor.standing.none", "standing nowhere");
-        add("message.void_reclaimer.matter_extractor.why.no_vessel", "it must be aboard a ship or station.");
+        add("message.void_reclaimer.matter_extractor.why.no_vessel", "it must be aboard a vessel or station.");
         add("message.void_reclaimer.matter_extractor.why.no_black_hole", "no black hole's pull reaches its vessel.");
         add("message.void_reclaimer.matter_extractor.why.not_in_orbit_or_held", "its vessel must be in orbit or held still by its Station Anchor.");
         add("message.void_reclaimer.matter_extractor.why.yields_nothing", "this kind of black hole yields nothing.");
