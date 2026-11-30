@@ -65,6 +65,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.link.Relays.init();
         com.voidreclaimer.ship.ShipLog.init();
         com.voidreclaimer.space.hold.Holds.init();
+        com.voidreclaimer.blackhole.CrewAway.init();
         com.voidreclaimer.ship.motion.ShipResume.init();
         com.voidreclaimer.blockwear.Ghosts.init();
         com.voidreclaimer.asteroid.TowedRocks.init();
