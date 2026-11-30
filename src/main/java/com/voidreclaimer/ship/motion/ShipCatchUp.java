@@ -221,9 +221,12 @@ public final class ShipCatchUp {
             return stayed(level, ship, stay.reason(), "the rules: " + stay.reason(), now);
         }
         OrbitPath.Path go = ((ShipCatchUpRules.Go) verdict).path();
-        if (go.fate() == OrbitPath.Fate.LOST || !go.bandWindows().isEmpty()) {
-            // Carried out by the edge and tides PRs; until then it wakes where it was, as before the catch-up.
-            return stayed(level, ship, null, "a path " + (go.fate() == OrbitPath.Fate.LOST ? "across the edge" : "through the inner band") + " is not carried out yet", now);
+        if (go.fate() == OrbitPath.Fate.LOST) {
+            return lost(level, ship, one, hole, middle, go, now);
+        }
+        if (!go.bandWindows().isEmpty()) {
+            // Carried out by the tides PR; until then it wakes where it was, as before the catch-up.
+            return stayed(level, ship, null, "a path through the inner band is not carried out yet", now);
         }
         AABB box = box(ship);
         Vec3 to = go.end().at();
@@ -258,6 +261,51 @@ public final class ShipCatchUp {
         VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}", ship.getName(), ship.getUniqueId(),
                 String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to);
         return Step.DONE;
+    }
+
+    /**
+     * A vessel whose path crossed its black hole's edge while it was away is taken by it now, as a live crossing takes one, with its crew
+     * and all aboard ({@link BlackHoleShips#takeNow}; the inner band on the way is the edge's too, so no tides first). Its hull and what
+     * is round it are held loaded and waited for, as a landing is, so that nothing aboard is left behind. An addon may first keep it where
+     * it woke ({@link ShipCaughtUpEvent}, its {@code to} where it crossed), then spare it from the edge as it may a live crossing
+     * ({@code ShipCrossedBlackHoleEvent}; n1129k-wake-spared): then it stays where it woke, for SPARED.
+     */
+    private static Step lost(ServerLevel level, ServerSubLevel ship, Behind one, BlackHoles.Hole hole, Vec3 middle, OrbitPath.Path go, long now) {
+        AABB box = box(ship);
+        hold(level, box.inflate(ENTITY_MARGIN));
+        if (!one.going()) {
+            Map<UUID, Behind> list = BEHIND.get(level);
+            if (list != null) {
+                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true));
+            }
+        }
+        if (!ready(level, ship, box, box)) {
+            if (now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+                return Step.WAIT;
+            }
+            return stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "what is round it never loaded", now);
+        }
+        Vec3 crossed = go.end().at();
+        if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, crossed, go.endsAt())).isCanceled()) {
+            return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
+        }
+        UUID id = ship.getUniqueId();
+        String name = ship.getName();
+        if (!BlackHoleShips.takeNow(ship, hole)) {
+            return stayed(level, ship, ShipCatchUpRules.Reason.SPARED, "an addon spared it from the edge (ShipCrossedBlackHoleEvent)", now);
+        }
+        LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
+                .put(id, new Outcome(Optional.of(OrbitPath.Fate.LOST), Optional.empty(), String.format(java.util.Locale.ROOT,
+                        "taken by the edge %.1f s on", go.endsAt()), now));
+        VoidReclaimer.LOGGER.info("The vessel {} ({}) crossed the edge of the {} {} s into its time away, and is taken", name, id, hole.kindId(),
+                String.format(java.util.Locale.ROOT, "%.1f", go.endsAt()));
+        return Step.DONE;
+    }
+
+    /** Whether the vessel {@code ship} has woken behind in {@code level} and not been caught up yet: on the list a catch-up plans from. */
+    public static boolean isBehind(ServerLevel level, UUID ship) {
+        Map<UUID, Behind> list = BEHIND.get(level);
+        return list != null && list.containsKey(ship);
     }
 
     /**
