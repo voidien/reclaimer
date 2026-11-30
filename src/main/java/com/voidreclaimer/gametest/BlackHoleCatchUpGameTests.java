@@ -302,7 +302,7 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(-1, 0, 1).normalize(), 8);
+        Flight flight = withCircle(helper, new Vec3(2, 0, 1).normalize(), 11);
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
