@@ -532,6 +532,7 @@ public final class Jumps {
             }
             if (rider instanceof ServerPlayer player) {
                 PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(perTick));
+                com.voidreclaimer.flight.AddedSpeed.sent(player, perTick);
             } else {
                 rider.setDeltaMovement(rider.getDeltaMovement().add(perTick));
                 rider.hurtMarked = true;

@@ -389,6 +389,11 @@ public final class BlackHoleCatchUpGameTests {
                                 "the guest's client was sent %s blocks a tick to add, not the hull's change of speed %s", kick, change));
                         helper.assertTrue(teleportedFirst(sent[0]),
                                 "the guest's client was sent the kick before the carry's relative teleport, which would keep the speed it had before the kick");
+                        // `debug flight` says the kick was sent, at its speed (n1130w-debug-flight-added-speed).
+                        String said = com.voidreclaimer.flight.AddedSpeed.line(guest[0]);
+                        String speed = String.format(Locale.ROOT, "%.1f b/s", kick.length() * 20.0);
+                        helper.assertTrue(said.contains(speed) && said.contains("sent at server tick"),
+                                "debug flight's added-speed line does not say the kick of " + speed + " was sent: " + said);
                     } finally {
                         TestPlayers.stopRecording(guest[0]);
                         TestPlayers.remove(guest[0]);
