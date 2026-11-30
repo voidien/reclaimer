@@ -1,4 +1,13 @@
 {
+  "extractor": {
+    "dust_per_minute": {
+      "void_reclaimer:carbon": 240.0,
+      "void_reclaimer:ice": 240.0,
+      "void_reclaimer:metallic": 240.0,
+      "void_reclaimer:silicate": 240.0
+    },
+    "rolls_per_minute": 16.0
+  },
   "radius": 64.0,
   "sight": 16000.0,
   "weight": 10
