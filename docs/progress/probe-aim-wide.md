@@ -5,7 +5,7 @@
 - Decided alone (screen layout): a panel 6 px wider than a chest's, rather than a narrower Y box (which needs its 38 px for "-2032") or a smaller font; row `n1130w-da-probe-wide`.
 - Docs: `docs/design/ui.md` ("The Probe Launcher's aim boxes"); known issue L146 deleted.
 
-Client look (2026-11-30, the test client at 1280 x 720, GUI 640 x 360): `/vrphoto screen probe` shows its made-up aim's X, -29999999, whole in its box, the Y and Z boxes beside it in the row, the buttons against the right inner edge and the inventory in the middle; `quick.sh gui`: X 62 px at 237, Y 38 at 301, Z 62 at 341, no overlaps.
+Client look: in the test client at 1280 x 720 (GUI 640 x 360), 2026-11-30, `/vrphoto screen probe` shows its made-up aim's X, -29999999, whole in its box, the Y and Z boxes beside it in the row, the buttons against the right inner edge and the inventory in the middle; `quick.sh gui`: X 62 px at 237, Y 38 at 301, Z 62 at 341, no overlaps.
 
 ## Decisions pending (for the owner)
 - None.
