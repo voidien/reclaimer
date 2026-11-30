@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.world.entity.LivingEntity;
@@ -81,11 +82,28 @@ public final class ShipMotion {
         return oldest == null ? Vec3.ZERO : com.voidreclaimer.space.SpinGravity.spin(oldest.pose().orientation(), ship.logicalPose().orientation(), tick - oldest.tick());
     }
 
-    /** Adds {@code ship} as it is at game tick {@code tick}, and drops what has gone out of the window. */
+    /**
+     * Adds {@code ship} as it is at game tick {@code tick}, and drops what has gone out of the window. A ship moved in one step (a jump,
+     * an orbit catch-up, {@code debug shipjump}) has its history moved with it ({@link #movedBy}), so its speed reads as before the move
+     * and not the move spread over the window (known issue ship-move-frame-spike; the owner's "Build it" on
+     * n1130w-forget-moved-ship-motion). Each side sees the move in the poses it gets, so no word of it crosses the network.
+     */
     ArrayDeque<Seen> see(SubLevelAccess ship, long tick) {
         ArrayDeque<Seen> seen = ships.computeIfAbsent(ship.getUniqueId(), id -> new ArrayDeque<>());
         if (seen.isEmpty() || seen.peekLast().tick() != tick) {
-            seen.addLast(new Seen(tick, new Pose3d(ship.logicalPose())));
+            Pose3d now = new Pose3d(ship.logicalPose());
+            Vec3 move = seen.isEmpty() ? null : movedBy(List.copyOf(seen), tick, now);
+            if (move != null) {
+                ArrayDeque<Seen> shifted = new ArrayDeque<>();
+                for (Seen one : seen) {
+                    Pose3d pose = new Pose3d(one.pose());
+                    pose.position().add(move.x, move.y, move.z);
+                    shifted.addLast(new Seen(one.tick(), pose));
+                }
+                seen.clear();
+                seen.addAll(shifted);
+            }
+            seen.addLast(new Seen(tick, now));
         }
         while (seen.peekFirst().tick() < tick - LONG_TICKS) {
             seen.removeFirst();
@@ -100,6 +118,28 @@ public final class ShipMotion {
      */
     void forget(long tick) {
         ships.values().removeIf(seen -> seen.isEmpty() || seen.peekLast().tick() < tick - LONG_TICKS || seen.peekLast().tick() > tick);
+    }
+
+    /**
+     * The one-step move in {@code now}, the pose at game tick {@code tick}, after the poses {@code seen} (oldest first, all before
+     * {@code tick}), or null for none: a step from the last seen pose of more than {@link com.voidreclaimer.flight.GForceTrack#JUMP} blocks
+     * a tick, beyond any ship's flight and a client's catching up, less what the history's own speed would have carried it over the gap.
+     */
+    static Vec3 movedBy(List<Seen> seen, long tick, Pose3d now) {
+        Seen last = seen.get(seen.size() - 1);
+        long gap = Math.max(1L, tick - last.tick());
+        Vec3 step = position(now).subtract(position(last.pose()));
+        if (step.length() <= com.voidreclaimer.flight.GForceTrack.JUMP * gap) {
+            return null;
+        }
+        Seen first = seen.get(0);
+        long over = last.tick() - first.tick();
+        Vec3 speed = over > 0 ? position(last.pose()).subtract(position(first.pose())).scale(1.0 / over) : Vec3.ZERO;
+        return step.subtract(speed.scale(gap));
+    }
+
+    private static Vec3 position(Pose3d pose) {
+        return new Vec3(pose.position().x(), pose.position().y(), pose.position().z());
     }
 
     /** How many ships this side keeps poses of. */
