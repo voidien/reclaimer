@@ -756,6 +756,51 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * {@code debug sunlight} says each step of the look for a hull (idea n1130v-debug-sunlight-look): under a stone ship with a pane of the
+     * world's glass between, the pane is a step it goes past and the ship's stone is the hull that shades; beside the ship the look meets
+     * the pane and ends in open sky (nothing up to the top, unless rock far overhead is gone past too).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugSunlightSaysEachStepOfTheLook(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(290_000, 200, 3_000);
+        BlockPos beside = pos.offset(6, 0, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos roof = pos.offset(0, 21, 0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.clearArea(server, space, roof);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (roof.getX() - 2) + " " + roof.getY() + " " + (roof.getZ() - 2) + " "
+                    + (roof.getX() + 2) + " " + roof.getY() + " " + (roof.getZ() + 2) + " minecraft:stone");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
+                AeronauticsGameTests.nameShip(server, space, roof);
+                helper.runAfterDelay(20, () -> {
+                    space.setBlock(pos.above(2), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                    space.setBlock(beside.above(2), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                    List<String> under = com.voidreclaimer.debug.SunlightReadout.lines(space, pos);
+                    List<String> open = com.voidreclaimer.debug.SunlightReadout.lines(space, beside);
+                    AeronauticsGameTests.removeShip(server, space, roof);
+                    AeronauticsGameTests.clearArea(server, space, pos);
+                    AeronauticsGameTests.clearArea(server, space, roof);
+                    String said = String.join(" | ", under) + " || " + String.join(" | ", open);
+                    helper.assertTrue(under.size() == 4 && under.get(1).equals("A ship's hull overhead: yes, so the block gets no sun"),
+                            "the readout under the ship is not the light, the answer and two steps: " + said);
+                    helper.assertTrue(under.get(2).contains("Look 1 met the world's minecraft:glass at y " + pos.above(2).getY() + ": not a hull"),
+                            "the readout under the ship does not say the look went past the world's pane: " + said);
+                    helper.assertTrue(under.get(3).contains("Look 2 met ") && under.get(3).contains("minecraft:stone: its hull"),
+                            "the readout under the ship does not say the ship's stone is the hull: " + said);
+                    helper.assertTrue(open.size() >= 4 && open.get(1).equals("A ship's hull overhead: no")
+                            && open.get(2).contains("Look 1 met the world's minecraft:glass") && open.get(open.size() - 1).endsWith("open sky"),
+                            "the readout beside the ship does not say the pane and then open sky: " + said);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** Turns {@code ship} about x by each angle in turn and checks the panel and tracker aboard, then sets it down level. */
     private static void turnAndCheck(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos pos,
                                      dev.ryanhcode.sable.sublevel.ServerSubLevel ship, com.voidreclaimer.machine.SolarPanelBlockEntity panel,
