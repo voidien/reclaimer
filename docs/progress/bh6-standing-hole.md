@@ -1,0 +1,15 @@
+## Black holes Phase 6 PR 3: a vessel's standing names which black hole it is round (2026-11-30)
+- **What changed:** `VesselStanding` (the read API of where a vessel stands round a black hole) gains `hole`, that black hole's own key (its region's, `BlackHoleField.key`), the same for every vessel round it and different for any other, so the Matter Extractor's sharing rule and an addon can tell two of one kind apart (row `n1130a-bh6-api`; idea `n1129h-standing-hole-id`). The older three-part constructor is kept and names `VesselStanding.NO_HOLE`, which no black hole's key can be (the smallest region is 4,000 blocks, so the world border's regions are far from it). The look in `BlackHoleOrbits` fills it in. Nothing reads it yet: the extractor's server pass is PR 6.
+- **Tests:** `VesselStandingTest` (the older form names no black hole; the regions inside the world border each have their own key and none is `NO_HOLE`); `BlackHoleOrbitGameTests.aDeckOnACircleIsCountedInOrbitAfterItsSeconds` (a deck counted in orbit names the black hole it circles).
+- **Fault checks (`tools/fault.py`):** FAULTS_RESULT
+- **Review:** the reviewer found no defect: the key is one-to-one over regions, taken from the same hole as the kind and depth at the one place a standing is made (`BlackHoleOrbits`), a vessel come into another black hole's pull reads empty for a look rather than mixing the two, and nothing saves, syncs or compares the record. Two gaps it named are left as they are: the GameTest's deck sits in its black hole's own region, so keying by the vessel's region instead of the hole's would pass it (the code takes the hole's spot); and no test has two black holes (the unit test shows distinct regions have distinct keys). An addon's three-part record pattern `VesselStanding(var s, var k, var d)` no longer compiles; the constructor and accessors keep working.
+- Not seen in a client: no text a player reads.
+
+## Ideas for the owner
+- (n1130a-orbit-events-hole) **The black hole's key on `ShipEnteredOrbitEvent` and `ShipLeftOrbitEvent`.** Why: while "left orbit" is told the standing is already gone, so an addon cannot learn which black hole it left; the events and the read API would name a black hole the same way. (From the reviewer.)
+- (n1130a-debug-hole-key) **`debug orbit` and `debug blackhole` say the black hole's key as its region, "hole 3, -2".** Why: the extractor's sharing between extractors on the same black hole becomes visible in game without a script. Read-only. (From the reviewer.)
+- (n1130a-cc-orbit-same-hole) **The Helm's CC `getOrbit` row says `standing` only when the standing names the black hole the row reads.** Why: for up to a second after a vessel crosses into another black hole's pull, the row's numbers are the new one's and the standing the old one's. (From the reviewer.)
+- For Phase 6 PR 6: the key holds only while `blackHoles.region` is unchanged (the black holes move when it changes), so nothing should save shares by it without the region size beside them. (From the reviewer.)
+
+## Decisions pending (for the owner)
+- None: row `n1130a-bh6-api` already holds this PR's default.

@@ -110,6 +110,18 @@ class AnchorRulesTest {
     }
 
     @Test
+    void debugAnchorsShortFallLineSaysTheFallWhatTheCapLeftAndThePlace() {
+        assertEquals("Short fall cut 12 ticks ago: falling in at 1.840 b/s toward black hole void_reclaimer:small at 4000 80 -1201, 40.5 blocks out, cut to"
+                + " 1.000 b/s (station.anchorShortFallSpeed 1.000); its kept place 0.312 blocks off then, taken where it was",
+                AnchorRules.shortFallWords(12, 1.84, 1.0, 1.0, "void_reclaimer:small", 4000.2, 80, -1200.7, 40.49, 0.3124));
+        assertEquals("Short fall cut 0 ticks ago: falling in at 2.000 b/s toward black hole k at 0 0 0, 30.0 blocks out, cut to 0.500 b/s"
+                + " (station.anchorShortFallSpeed 0.500); no kept place then, one taken where it was",
+                AnchorRules.shortFallWords(0, 2, 0.5, 0.5, "k", 0, 0, 0, 30, Double.NaN));
+        assertEquals("Short fall: none cut since the level loaded (a stop paid in part lets a station fall toward a black hole at most 0.500 b/s,"
+                + " station.anchorShortFallSpeed)", AnchorRules.noShortFallWords(0.5));
+    }
+
+    @Test
     void aShortStopsFallTowardABlackHoleIsCappedAndTheRestKept() {
         Vector3d toward = new Vector3d(-1, 0, 0);
         // Falling in at 4 b/s and sliding sideways at 2: the fall is cut to the cap, the slide kept.

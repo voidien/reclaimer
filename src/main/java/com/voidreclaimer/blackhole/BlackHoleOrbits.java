@@ -252,7 +252,7 @@ public final class BlackHoleOrbits {
             one.unread = false;
             if (!arrived) {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
-                one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge());
+                one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge(), hole.spot().key());
                 one.readout = OrbitReadout.of(one.last.standing(), hole.edge(), hole.innerBand(), hole.reach(), orbit);
             }
             if (change != null) {
