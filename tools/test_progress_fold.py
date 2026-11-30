@@ -318,6 +318,24 @@ class MainTest(unittest.TestCase):
         self.assertTrue(bad.exists())
         self.untouched()
 
+    def test_a_note_still_holding_a_placeholder_is_refused_by_the_check_and_the_fold(self):
+        # n1129j-ship-refuses-placeholders: a note written before its results were in never lands with the gap, nor is folded.
+        for held in ("- **Fault checks (`tools/fault.py`):** to run before the ship.", "- **Tests:** RESULTS_LINE", "FAULTS_LINE",
+                     "- Client look: CLIENT_LINE"):
+            bad = self.root / "docs" / "progress" / "b.md"
+            bad.write_text("## B: done\n- B.\n" + held + "\n")
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                self.assertEqual(1, main(["--check", str(bad)], self.root), held)
+                self.assertEqual(1, main([], self.root), held)
+            self.assertIn("placeholder", said.getvalue(), held)
+            self.assertTrue(bad.exists())
+            self.untouched()
+        # Filled in, it folds.
+        bad.write_text("## B: done\n- B.\n- **Fault checks (`tools/fault.py`):** 2 of 2 caught.\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, main(["--check", str(bad)], self.root))
+
     def test_check_refuses_no_note_or_a_missing_one(self):
         said = io.StringIO()
         with contextlib.redirect_stderr(said):
