@@ -66,10 +66,10 @@ import org.joml.Vector3d;
  * there, with every loose thing in its hull ({@link Jumps#carryLoose}), each given the hull's change of speed, and what would read the move as
  * motion forgets it (the crash check, the edge, the G-force meter).
  *
- * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear; one
- * whose path crosses the edge is taken by it ({@link #lost}); one whose path dips into the inner band is moved, then torn as its passes
- * would have torn it ({@link CatchUpTides}). One that would land against something stays where it woke for now: the crash PR carries that
- * out, and the switch stays off until it does. Server thread.
+ * <p>A vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way lands where its path ends; one whose path
+ * crosses the edge is taken by it ({@link #lost}); one whose path dips into the inner band is moved, then torn as its passes would have
+ * torn it ({@link CatchUpTides}); one that would land against something is moved only as far as its path is clear, short of it by the gap,
+ * and meets it live, as a crash ({@link CatchUpCrash}; buried, it stays where it woke). Server thread.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipCatchUp {
@@ -91,6 +91,10 @@ public final class ShipCatchUp {
     private static final Map<ServerLevel, Map<UUID, Outcome>> LAST = Collections.synchronizedMap(new WeakHashMap<>());
     /** Holds a vessel's live place and its landing loaded while it waits, and the landing as it settles there. */
     private static final TicketType<ChunkPos> LANDING = TicketType.create("void_reclaimer_catch_up", Comparator.comparingLong(ChunkPos::toLong), 100);
+    /** Holds where a vessel handed back short of what it lands against meets it, live (n1129k-wake-crash-gap: up to 200 ticks). */
+    private static final TicketType<ChunkPos> CRASH = TicketType.create("void_reclaimer_catch_up_crash", Comparator.comparingLong(ChunkPos::toLong), 200);
+    /** Blocks round a crash's hand-back and its blocked landing held loaded as it meets what it lands against. */
+    static final double CRASH_MARGIN = 16.0;
     /** Blocks round a hull whose entities must be loaded before it moves: what rides it or stands near it goes with it or stays, whole. */
     static final double ENTITY_MARGIN = 32.0;
     /** The most chunks each way round a live place or a landing held loaded: a hull wider than that waits, then wakes where it was. */
@@ -246,27 +250,63 @@ public final class ShipCatchUp {
             }
             return stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "its landing or the things round it never loaded", now);
         }
+        OrbitMath.Flight end = go.end();
+        double endsAt = go.endsAt();
+        String crash = "";
+        AABB crashArea = null;
         if (!JumpClear.clear(level, ship, landing)) {
-            // A landing against something is the crash PR's: until then it wakes where it was.
-            return stayed(level, ship, null, "its landing is not clear, and a blocked landing is not carried out yet", now);
+            // A landing against something is met as a crash: the vessel goes as far as its path is clear, short of what it lands against
+            // by the gap, and meets the rest live (n1129k-wake-crash-gap, n1129k-wake-rock-laps, n1129k-wake-buried).
+            CatchUpCrash.Plan plan = CatchUpCrash.plan(t -> OrbitPath.flight(planned, start, go, t), go.endsAt(),
+                    at -> chunksLoaded(level, box.move(at.subtract(middle))), at -> JumpClear.clear(level, ship, box.move(at.subtract(middle))));
+            if (plan instanceof CatchUpCrash.Unloaded unloaded) {
+                hold(level, box.move(unloaded.at().subtract(middle)).inflate(ENTITY_MARGIN));
+                return now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get() ? Step.WAIT
+                        : stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "the path back from its blocked landing never loaded", now);
+            }
+            if (plan instanceof CatchUpCrash.Buried) {
+                return stayed(level, ship, ShipCatchUpRules.Reason.BURIED, String.format(java.util.Locale.ROOT,
+                        "its landing is buried: no clear place on the last %.0f blocks of its path", CatchUpCrash.SEARCH_BLOCKS), now);
+            }
+            CatchUpCrash.HandBack back = (CatchUpCrash.HandBack) plan;
+            if (back.t() <= 0) {
+                return stayed(level, ship, null, String.format(java.util.Locale.ROOT,
+                        "what it would land against lies %.1f blocks on, nearer than the gap: it meets it live from where it woke", back.gap()), now);
+            }
+            AABB blocked = landing;
+            end = OrbitPath.flight(planned, start, go, back.t());
+            endsAt = back.t();
+            to = end.at();
+            landing = box.move(to.subtract(middle));
+            hold(level, landing.inflate(ENTITY_MARGIN));
+            if (!ready(level, ship, box, landing)) {
+                return now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get() ? Step.WAIT
+                        : stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "the place short of its blocked landing never loaded", now);
+            }
+            crashArea = landing.minmax(blocked);
+            crash = String.format(java.util.Locale.ROOT, ", handed back %.1f blocks short of what it lands against", back.gap());
         }
         // The last word is an addon's or a CC script's: cancelled, it stays where it woke (the owner, n1129l-wake-event).
-        if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, to, go.endsAt())).isCanceled()) {
+        if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, to, endsAt)).isCanceled()) {
             return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
         }
-        move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), go.end());
-        double inBand = go.bandWindows().stream().mapToDouble(OrbitPath.Window::seconds).sum();
+        move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), end);
+        if (crashArea != null) {
+            // Held while it meets what it lands against, live (n1129k-wake-crash-gap: up to 200 ticks).
+            hold(level, CRASH, crashArea.inflate(CRASH_MARGIN));
+        }
+        List<OrbitPath.Window> windows = upTo(go.bandWindows(), endsAt);
+        double inBand = windows.stream().mapToDouble(OrbitPath.Window::seconds).sum();
         if (inBand > 0) {
             // Its passes through the inner band tear it as they would have, now it is where they led (n1129j-catchup-unsafe).
-            CatchUpTides.start(level, ship, hole, t -> OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at(),
-                    go.bandWindows());
+            CatchUpTides.start(level, ship, hole, t -> OrbitPath.at(planned, start, go, t), windows);
         }
         LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
                 .put(ship.getUniqueId(), new Outcome(Optional.of(go.fate()), Optional.empty(), String.format(java.util.Locale.ROOT,
-                        "%s after %.1f s, %.0f blocks on%s", go.fate(), go.endsAt(), to.distanceTo(middle),
-                        inBand > 0 ? String.format(java.util.Locale.ROOT, ", %.1f s of it in the inner band", inBand) : ""), now));
-        VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}", ship.getName(), ship.getUniqueId(),
-                String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to);
+                        "%s after %.1f s, %.0f blocks on%s%s", go.fate(), endsAt, to.distanceTo(middle),
+                        inBand > 0 ? String.format(java.util.Locale.ROOT, ", %.1f s of it in the inner band", inBand) : "", crash), now));
+        VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}{}", ship.getName(), ship.getUniqueId(),
+                String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to, crash);
         return Step.DONE;
     }
 
@@ -367,6 +407,30 @@ public final class ShipCatchUp {
         return true;
     }
 
+    /** Whether every chunk under {@code box} is loaded now, so its blocks can be read without waiting on a load. */
+    private static boolean chunksLoaded(ServerLevel level, AABB box) {
+        int x0 = Mth.floor(box.minX) >> 4, x1 = Mth.floor(box.maxX) >> 4, z0 = Mth.floor(box.minZ) >> 4, z1 = Mth.floor(box.maxZ) >> 4;
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if (level.getChunkSource().getChunkNow(x, z) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The spans of {@code windows} before second {@code until}: a crash's hand-back cuts the passes it would have made after it. */
+    static List<OrbitPath.Window> upTo(List<OrbitPath.Window> windows, double until) {
+        List<OrbitPath.Window> cut = new java.util.ArrayList<>();
+        for (OrbitPath.Window window : windows) {
+            if (window.from() < until) {
+                cut.add(new OrbitPath.Window(window.from(), Math.min(window.to(), until)));
+            }
+        }
+        return cut;
+    }
+
     private static boolean entitiesLoaded(ServerLevel level, AABB box) {
         int x0 = Mth.floor(box.minX) >> 4, x1 = Mth.floor(box.maxX) >> 4, z0 = Mth.floor(box.minZ) >> 4, z1 = Mth.floor(box.maxZ) >> 4;
         for (int x = x0; x <= x1; x++) {
@@ -381,10 +445,15 @@ public final class ShipCatchUp {
 
     /** Holds every chunk {@code area} touches loaded, with its entities (a region ticket round its middle, at most {@link #MOST_CHUNKS} out). */
     private static void hold(ServerLevel level, AABB area) {
+        hold(level, LANDING, area);
+    }
+
+    /** As {@link #hold(ServerLevel, AABB)}, with a ticket of {@code type}, which lets go of the area as its own lifetime says. */
+    private static void hold(ServerLevel level, TicketType<ChunkPos> type, AABB area) {
         int x0 = Mth.floor(area.minX) >> 4, x1 = Mth.floor(area.maxX) >> 4, z0 = Mth.floor(area.minZ) >> 4, z1 = Mth.floor(area.maxZ) >> 4;
         ChunkPos middle = new ChunkPos((x0 + x1) >> 1, (z0 + z1) >> 1);
         int out = Math.max(Math.max(middle.x - x0, x1 - middle.x), Math.max(middle.z - z0, z1 - middle.z)) + 1;
-        level.getChunkSource().addRegionTicket(LANDING, middle, Math.min(out, MOST_CHUNKS), middle);
+        level.getChunkSource().addRegionTicket(type, middle, Math.min(out, MOST_CHUNKS), middle);
     }
 
     /**

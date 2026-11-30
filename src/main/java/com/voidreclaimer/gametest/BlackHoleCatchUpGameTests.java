@@ -448,6 +448,93 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A deck whose landing is blocked meets what blocks it as a crash (the crash PR; n1129k-wake-crash-gap): on a circle ten edge radii
+     * out, a cube of stone nine blocks a side round where its path ends, it is moved only as far as its path is clear, short of the stone
+     * by at least the gap, at its circle's speed there, and meets the stone live: its hull reaches it no sooner than 4 ticks after the move
+     * (the gap is 5 ticks of its flight, less up to a look's 0.4 blocks) and within 40 ticks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aDeckWhoseLandingIsBlockedIsHandedBackShortOfItAndMeetsItLive(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(2, 0, -1).normalize(), 10);
+        ServerLevel space = flight.space;
+        BlackHoles.Hole hole = flight.hole;
+        long[] lag = new long[1];
+        AABB[] cube = new AABB[1];
+        Vec3[] woke = new Vec3[1];
+        double[] circle = new double[1];
+        long[] moved = {-1};
+        long[] met = {-1};
+        helper.onEachTick(() -> {
+            if (flight.deck == null || cube[0] == null || met[0] >= 0) {
+                return;
+            }
+            UUID id = flight.deck.ship().getUniqueId();
+            if (moved[0] < 0) {
+                if (TestEventListeners.CAUGHT_UP_TO.containsKey(id)) {
+                    moved[0] = space.getGameTime();
+                }
+                return;
+            }
+            // It has met the stone once its hull reaches it, or the stone has stopped it, or broken it up.
+            if (flight.deck.ship().isRemoved() || ShipCatchUp.box(flight.deck.ship()).inflate(0.25).intersects(cube[0])
+                    || speed(flight.deck).length() < 0.5 * circle[0]) {
+                met[0] = space.getGameTime();
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    // Its path ends 30 blocks on: the chunks there are forced first, so the catch-up need not wait for them.
+                    circle[0] = speed(flight.deck).length();
+                    lag[0] = Math.round(30 / circle[0] * 20);
+                    Vec3 end = OrbitMath.advance(hole.strength(), hole.centre(), middle(flight.deck), speed(flight.deck), (lag[0] + 5) / 20.0).at();
+                    ChunkPos at = new ChunkPos(BlockPos.containing(end));
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            if (flight.far.add(ChunkPos.asLong(at.x + dx, at.z + dz))) {
+                                space.setChunkForced(at.x + dx, at.z + dz, true);
+                            }
+                        }
+                    }
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    woke[0] = middle(flight.deck);
+                    Vec3 end = OrbitMath.advance(hole.strength(), hole.centre(), woke[0], speed(flight.deck), lag[0] / 20.0).at();
+                    BlockPos middle = BlockPos.containing(end);
+                    for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-4, -4, -4), middle.offset(4, 4, 4))) {
+                        space.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+                        flight.placed.add(pos.immutable());
+                    }
+                    cube[0] = new AABB(middle.offset(-4, -4, -4).getCenter().subtract(0.5, 0.5, 0.5), middle.offset(4, 4, 4).getCenter().add(0.5, 0.5, 0.5));
+                    helper.assertTrue(!ShipCatchUp.box(flight.deck.ship()).intersects(cube[0]), "the stone was set round the deck itself");
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), lag[0], false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up"))
+                .thenExecute(() -> {
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    helper.assertTrue(outcome.moved().isPresent() && outcome.why().contains("short of what it lands against"),
+                            "the deck was not handed back short of the stone: " + outcome);
+                    Vec3 to = TestEventListeners.CAUGHT_UP_TO.get(flight.deck.ship().getUniqueId());
+                    helper.assertTrue(to != null && to.distanceTo(woke[0]) > 4 && to.distanceTo(woke[0]) < 30,
+                            "the deck was handed back " + (to == null ? "nowhere" : to.distanceTo(woke[0]) + " blocks") + " from where it woke, its path 30 long");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(met[0] >= 0, "the deck never met the stone"))
+                .thenExecute(() -> {
+                    try {
+                        long after = met[0] - moved[0];
+                        helper.assertTrue(after >= 4 && after <= 40, "the deck met the stone " + after + " ticks after it was handed back");
+                    } finally {
+                        TestEventListeners.CAUGHT_UP_TO.remove(flight.deck.ship().getUniqueId());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** A deck whose resume an addon cancelled wakes where it was: no catch-up, and the reason says why. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
     public static void aCancelledResumeIsNotCaughtUp(GameTestHelper helper) {
@@ -817,6 +904,8 @@ public final class BlackHoleCatchUpGameTests {
         HeldDecks.Deck deck;
         /** A second deck parked against the first's +x side, moving with it, or null. */
         HeldDecks.Deck neighbour;
+        /** Blocks a test set in the level round the flight, set back to air in {@link #end}. */
+        final List<BlockPos> placed = new ArrayList<>();
 
         Flight(ServerLevel space, BlackHoles.Hole hole, double out) {
             this.space = space;
@@ -866,6 +955,10 @@ public final class BlackHoleCatchUpGameTests {
             if (neighbour != null && !neighbour.ship().isRemoved()) {
                 neighbour.remove(space);
             }
+            for (BlockPos pos : placed) {
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+            placed.clear();
         }
     }
 
