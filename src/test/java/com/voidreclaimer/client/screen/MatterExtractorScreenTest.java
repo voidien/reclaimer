@@ -18,4 +18,16 @@ class MatterExtractorScreenTest {
         // A 720p window at GUI scale 3 is 240 tall (Kit.margin).
         assertTrue(MatterExtractorScreen.HEIGHT <= 240, "the panel is taller than a 720p window at GUI scale 3");
     }
+
+    @Test
+    void theBoxBehindTheTextHoldsTheTitleAndEveryRowAndEndsAboveTheGrid() {
+        // The title is drawn at (TEXT_X, 6) and a row of text at TEXT_Y + row * LINE, each 9 tall and at most ROOM wide.
+        int font = 9;
+        assertTrue(MatterExtractorScreen.BOX_LEFT < MatterExtractorScreen.TEXT_X, "the box's left edge cuts into the text");
+        assertTrue(MatterExtractorScreen.BOX_RIGHT > MatterExtractorScreen.TEXT_X + MatterExtractorScreen.ROOM, "the box's right edge cuts into the text");
+        assertTrue(MatterExtractorScreen.BOX_TOP < 6, "the box's top edge cuts into the title");
+        assertTrue(MatterExtractorScreen.BOX_BOTTOM >= MatterExtractorScreen.TEXT_Y + (MatterExtractorScreen.ROWS - 1) * MatterExtractorScreen.LINE + font,
+                "the last row of text hangs below the box");
+        assertTrue(MatterExtractorScreen.BOX_BOTTOM < MatterExtractorMenu.GRID_Y - 1, "the box runs into the grid's top slot outline");
+    }
 }

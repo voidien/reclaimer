@@ -671,4 +671,21 @@ class FoundScriptsShippedTest {
         assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "short.lua calls what an inventory lacks");
         assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
     }
+
+    @Test
+    void shareIsOnTheShipKindBesideSquareFromTheLotsLog() {
+        FoundScripts.Script share = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/5/share.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), share.kind());
+        assertEquals(5, share.order(), "log 5 of the ship kind is The Lots, which the program's comment names");
+    }
+
+    @Test
+    void shareFindsInventoriesByCcsOwnTypeAndCallsOnlyWhatAnInventoryOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/share.lua");
+        assertTrue(program.contains("peripheral.find(\"inventory\")"), "it finds every chest and other inventory by CC's own generic type");
+        Set<String> called = all(Pattern.compile("\\bstore\\.(\\w+)"), program);
+        assertEquals(Set.of("list"), called, "the program asks an inventory for what it holds, and nothing else");
+        assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "share.lua calls what an inventory lacks");
+        assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
+    }
 }

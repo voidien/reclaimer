@@ -44,6 +44,7 @@ class LuaProgramsTest {
     private static final String STOKE_FILE = FOUND + "ship/2/stoke.lua";
     private static final String DESK_FILE = FOUND + "ship/7/desk.lua";
     private static final String SHORT_FILE = FOUND + "ship/1/short.lua";
+    private static final String SHARE_FILE = FOUND + "ship/5/share.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -3671,5 +3672,102 @@ class LuaProgramsTest {
         assertEquals(List.of("Short of 7:", "  3 minecraft:diamond, 4 short", "1 kind short of 7."), shortOf(fixed, SHORT_CHEST, "007").out(), "leading zeros are still a number, and it is said as one");
         LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "short.lua", fixed);
         assertEquals(List.of("ERR: short: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
+    }
+
+    /** The one line of {@code share} that is broken on purpose: a second {@code local} inside the loop makes a new total each time round. */
+    private static final String SHARE_BROKEN = "  local over = over + left\n";
+    private static final String SHARE_FIXED = "  over = over + left\n";
+
+    private static LuaRun.Result share(String source, String stores, String... args) {
+        return LuaRun.run(STOWAGE + stores, "share.lua", source, args);
+    }
+
+    private static String shareMended() throws IOException {
+        return Files.readString(ROOT.resolve(SHARE_FILE)).replace(SHARE_BROKEN, SHARE_FIXED);
+    }
+
+    /**
+     * The ninth script broken on purpose, of a kind the list never named: {@code share} adds what will not split evenly to a total, on a line that
+     * says {@code local} again, so each time round the loop it makes a new total that ends with the loop, and the total the last line reads is never
+     * added to. It never stops and never errs: every kind's own line is right, and the last line says nothing is left over while the lines above it
+     * say some are. The file's own hint says one word makes a second total with the same name. The unfixed and the mended file run side by side, and
+     * the mend takes the one word out and changes nothing else.
+     */
+    @Test
+    void shareIsBrokenOnPurposeByALocalThatHidesTheTotalAndWorksOnceTheWordIsGone() throws IOException {
+        String broken = Files.readString(ROOT.resolve(SHARE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(SHARE_BROKEN), -1).length - 1, "the line that adds to the total says local once, in the loop");
+        assertEquals(2, broken.split("local over", -1).length - 1, "the total is made once before the loop and once more inside it, and nowhere else");
+        assertEquals(1, broken.split("\nlocal over = 0\n", -1).length - 1, "the total the last line reads starts at nothing, before the loop");
+        List<String> lines = List.of(
+                "Split 5 ways:",
+                "  minecraft:diamond: 0 each, 3 over",
+                "  minecraft:iron_ingot: 2 each, 2 over",
+                "  minecraft:oak_log: 12 each, 4 over",
+                "  minecraft:wheat_seeds: 1 each, 3 over");
+        LuaRun.Result unfixed = share(broken, SHORT_CHEST, "5");
+        assertNull(unfixed.error(), "the file as found never stops: it is wrong, not broken");
+        List<String> found = new ArrayList<>(lines);
+        found.add("Nothing left over.");
+        assertEquals(found, unfixed.out(), "every kind's own line is right, and the last line says nothing is over while the lines above say twelve are");
+        String fixed = broken.replace(SHARE_BROKEN, SHARE_FIXED);
+        assertEquals(-6, fixed.length() - broken.length(), "the mend takes out the one word and its space, and changes nothing else");
+        LuaRun.Result mended = share(fixed, SHORT_CHEST, "5");
+        assertNull(mended.error());
+        List<String> said = new ArrayList<>(lines);
+        said.add("12 items left over.");
+        assertEquals(said, mended.out(), "the same lines, and the last one adds up what is over: three, two, four and three");
+    }
+
+    @Test
+    void shareMendedAddsAKindUpOverEveryStoreByNameAndSaysWhenNothingIsOver() throws IOException {
+        String fixed = shareMended();
+        String empty = "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }";
+        assertEquals(List.of("Split 2 ways:", "The stores are empty."), share(fixed, empty, "2").out(), "an empty store has nothing to split, and says so");
+        assertEquals(List.of(
+                "Split 1 way:",
+                "  minecraft:diamond: 3 each, 0 over",
+                "  minecraft:iron_ingot: 12 each, 0 over",
+                "  minecraft:oak_log: 64 each, 0 over",
+                "  minecraft:wheat_seeds: 8 each, 0 over",
+                "Nothing left over."), share(fixed, SHORT_CHEST, "1").out(), "one way is everything to the one share, and one way is one way");
+        assertEquals(List.of("Split 2 ways:", "  minecraft:diamond: 2 each, 1 over", "1 item left over."),
+                share(fixed, "__stores[\"chest_0\"] = { size = 27, items = { [4] = { name = \"minecraft:diamond\", count = 5 } } }", "2").out(),
+                "one item over is one item");
+        assertEquals(List.of(
+                "Split 3 ways:",
+                "  minecraft:apple: 2 each, 2 over",
+                "  minecraft:bread: 2 each, 2 over",
+                "  minecraft:coal: 2 each, 2 over",
+                "  minecraft:stone: 21 each, 1 over",
+                "7 items left over."), share(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [2] = { name = "minecraft:coal", count = 8 },
+                  [3] = { name = "minecraft:apple", count = 5 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [1] = { name = "minecraft:bread", count = 8 },
+                  [9] = { name = "minecraft:apple", count = 3 },
+                } }
+                """, "3").out(), "a kind is added up over its slots and its stores before it is split, and the kinds go by name");
+    }
+
+    @Test
+    void shareMendedTakesOnlyAWholeNumberOfWaysAndNeedsAStore() throws IOException {
+        String fixed = shareMended();
+        for (String bad : new String[] {"abc", "1.5", "-3", "0", "12x", ""}) {
+            assertEquals(List.of("ERR: Use: share <ways>"), share(fixed, SHORT_CHEST, bad).out(), "'" + bad + "' is not a number of ways to split");
+        }
+        assertEquals(List.of("ERR: Use: share <ways>"), share(fixed, SHORT_CHEST).out(), "with no number there is nothing to split by");
+        assertEquals(List.of(
+                "Split 7 ways:",
+                "  minecraft:diamond: 0 each, 3 over",
+                "  minecraft:iron_ingot: 1 each, 5 over",
+                "  minecraft:oak_log: 9 each, 1 over",
+                "  minecraft:wheat_seeds: 1 each, 1 over",
+                "10 items left over."), share(fixed, SHORT_CHEST, "007").out(), "leading zeros are still a number, and it is said as one");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "share.lua", fixed, "4");
+        assertEquals(List.of("ERR: share: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 }
