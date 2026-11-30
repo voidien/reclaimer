@@ -128,6 +128,67 @@ public final class AnchorChestGameTests {
     }
 
     /**
+     * A shift-click from the inventory into an Anchor's chest of two pages, with the page shown full, goes to the chest's other open
+     * slots, onto a stack of the same item before an empty slot, as a pipe's would (L97, 2026-11-30), and the screen stays on its page;
+     * with every open slot full it takes nothing, a closed slot refusing it. Its own batch: it opens 30 slots through the config.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "anchor_chest_wide")
+    public static void aShiftClickFillsTheAnchorsOtherPagesOnceThePageShownIsFull(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(68_000, 80, 1_560);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            int start = Config.ANCHOR_CHEST_SLOTS.get();
+            Config.ANCHOR_CHEST_SLOTS.set(30);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            AABB around = new AABB(pos).inflate(6);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            try {
+                level.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+                StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) level.getBlockEntity(pos);
+                int open = anchor.chestSlots();
+                helper.assertTrue(open > StationAnchorMenu.PAGE_SLOTS && open < 2 * StationAnchorMenu.PAGE_SLOTS, "the chest is not two pages: " + open + " slots open");
+                for (int slot = 0; slot < StationAnchorMenu.PAGE_SLOTS; slot++) {
+                    anchor.chest().setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
+                }
+                // On the second page, after an empty slot: diamonds with room for two more.
+                int first = StationAnchorMenu.chestSlot(1, 0);
+                int partial = StationAnchorMenu.chestSlot(1, 1);
+                anchor.chest().setStackInSlot(partial, new ItemStack(Items.DIAMOND, 62));
+                level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                helper.assertTrue(player.containerMenu instanceof StationAnchorMenu, "a right-click did not open the chest: " + player.containerMenu);
+                StationAnchorMenu menu = (StationAnchorMenu) player.containerMenu;
+                helper.assertTrue(menu.pages() == 2 && menu.page() == 0, "the screen's pages: " + menu.pages() + ", on " + menu.page());
+
+                player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
+                menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && anchor.chest().getStackInSlot(partial).getCount() == 64
+                        && anchor.chest().getStackInSlot(first).is(Items.DIAMOND) && anchor.chest().getStackInSlot(first).getCount() == 3 && menu.page() == 0,
+                        "a shift-click with the page shown full: " + ChestRead.filled(anchor.chest()) + ", " + player.getInventory().countItem(Items.DIAMOND)
+                                + " diamonds kept, on page " + menu.page());
+
+                for (int slot = StationAnchorMenu.PAGE_SLOTS; slot < open; slot++) {
+                    if (anchor.chest().getStackInSlot(slot).isEmpty()) {
+                        anchor.chest().setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
+                    }
+                }
+                player.getInventory().add(new ItemStack(Items.EMERALD, 4));
+                menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.EMERALD)));
+                helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 4 && anchor.chest().getStackInSlot(open).isEmpty(),
+                        "a shift-click into a chest whose open slots are full: " + ChestRead.filled(anchor.chest()) + ", "
+                                + player.getInventory().countItem(Items.EMERALD) + " emeralds kept");
+                player.closeContainer();
+            } finally {
+                Config.ANCHOR_CHEST_SLOTS.set(start);
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
      * Three seeds of 400 random clicks each on an open Anchor's chest (the menu fuzzer, {@link MenuFuzz}; p1116-debug-batch): a few
      * stacks in its open slots, gold left behind in a slot now closed on a second page, a player with iron, diamonds and an emerald in the
      * off hand; pick-ups, half pick-ups, shift-clicks, number keys, throws, double-clicks, drags and its page buttons. After every click the

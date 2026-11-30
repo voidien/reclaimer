@@ -236,6 +236,7 @@ mats = {
     'reaction_wheel_gyroscope': 'gyroscope with a spinning brass wheel inside a frame',
     'atmospheric_catalyst_core': 'glowing green-blue crystal core inside a metal cage',
     'void_alloy': 'dark violet-black metal ingot with a faint purple shimmer',
+    'exotic_matter': 'a small near-black sphere of matter with a swirling core and a bright teal-to-violet rim, as if bent light',
 }
 for k, v in mats.items():
     item(G, k, v)

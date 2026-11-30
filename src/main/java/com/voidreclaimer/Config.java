@@ -1076,8 +1076,8 @@ public final class Config {
                 .define("keepMoving", true);
         SHIP_RESUME_SPEEDS = BUILDER.comment("Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.")
                 .define("resumeSpeeds", true);
-        SHIP_CATCH_UP_ORBITS = BUILDER.comment("Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded. Off until the whole catch-up is built: today it carries out only a vessel that stays on its orbit or leaves the reach with a clear landing, and one whose path crosses the edge, dips into the inner band or lands against something wakes where it was.")
-                .define("catchUpOrbits", false);
+        SHIP_CATCH_UP_ORBITS = BUILDER.comment("Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded: on round its orbit, or out of the reach in a straight line; taken by the edge if its path crossed it; torn by its passes through the inner band; or, if it would land against something, moved only as far as its path is clear and left to meet it as a crash. Off: it wakes where it was.")
+                .define("catchUpOrbits", true);
         SHIP_CATCH_UP_WAIT_TICKS = BUILDER.comment("How many ticks a vessel being caught up waits for its landing to load and tick, for what is in and round its hull to load, and for the bodies held in it to be held again. Past that it wakes where it was.")
                 .defineInRange("catchUpWaitTicks", 100, 1, 1200);
         SHIP_CATCH_UP_MAX_TICKS = BUILDER.comment("The most time away a vessel is caught up by, in ticks (24,000 is a Minecraft day). A vessel away longer is moved on by this much. 0: no catch-up.")

@@ -50,6 +50,12 @@ public final class BlackHoleOrbitGameTests {
         return VesselStanding.of(space, deck.ship().getUniqueId());
     }
 
+    /** {@code debug orbit watches}' line for the vessel named {@code name}, or every line it gave when none is for it (n1129i-debug-orbit-watches). */
+    private static String watchLine(ServerLevel space, String name) {
+        java.util.List<String> lines = com.voidreclaimer.debug.OrbitReadout.watches(space, 4096);
+        return lines.stream().filter(line -> line.startsWith(name + ": ")).findFirst().orElse("no line for it in " + String.join(" / ", lines));
+    }
+
     private static String said(Optional<VesselStanding> standing) {
         return standing.map(s -> s.standing().name() + String.format(Locale.ROOT, " at %.2f r", s.depth())).orElse("not counted");
     }
@@ -177,6 +183,8 @@ public final class BlackHoleOrbitGameTests {
                         helper.assertTrue(now.isPresent() && now.get().standing() == VesselStanding.Standing.ORBIT,
                                 "a deck on a circle is not counted in orbit after " + enter + " s of looks: " + seen);
                         helper.assertTrue(Math.abs(now.get().depth() - 5) < 0.5, "it is counted at the wrong depth: " + seen);
+                        long round = hole(helper, space).spot().key();
+                        helper.assertTrue(now.get().hole() == round, "it is counted round black hole " + now.get().hole() + ", not " + round);
                         helper.assertTrue(tooSoon[0] == null, "it was counted on the look that first saw it: " + tooSoon[0]);
                         helper.succeed();
                     } finally {
@@ -265,6 +273,7 @@ public final class BlackHoleOrbitGameTests {
     /**
      * A deck in orbit is told it came in once (ShipEnteredOrbitEvent); sped up to half again a circle's speed, too fast to come round, it is
      * told once that it left, not bound (ShipLeftOrbitEvent), after {@code orbitLeaveSeconds}. Its own batch: it flies where the others do.
+     * {@code debug orbit watches} says each time what it was last told (n1129i-debug-orbit-watches).
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "black_hole_orbit_events")
     public static void aDeckInOrbitIsToldOnceInAndOnceOutUnbound(GameTestHelper helper) {
@@ -282,12 +291,21 @@ public final class BlackHoleOrbitGameTests {
                     helper.fail("in orbit, the deck was told " + told + ", not once that it entered; it is " + said(standing(space, flight.deck)));
                     return;
                 }
+                String in = watchLine(space, name);
+                if (!in.contains(": counted in orbit, ") || !in.contains("; last told it came into orbit ")) {
+                    flight.end(space);
+                    helper.fail("debug orbit watches did not say the deck in orbit was last told it came in: " + in);
+                    return;
+                }
                 setSpeed(flight.deck, speed(flight.deck).scale(1.5));
                 helper.runAfterDelay((leave + 2) * 20, () -> {
                     try {
                         java.util.List<String> now = TestEventListeners.ORBIT_EVENTS.getOrDefault(name, java.util.List.of());
                         helper.assertTrue(now.equals(java.util.List.of("entered", "left UNBOUND")),
                                 "too fast to come round, the deck was told " + now + ", not once in and once out unbound; it is " + said(standing(space, flight.deck)));
+                        String out = watchLine(space, name);
+                        helper.assertTrue(out.contains(": counted in neither, ") && out.contains("; last told it left orbit (UNBOUND) "),
+                                "debug orbit watches did not say the deck gone out unbound was last told it left so: " + out);
                         helper.succeed();
                     } finally {
                         flight.end(space);
@@ -428,9 +446,11 @@ public final class BlackHoleOrbitGameTests {
 
     /**
      * A station whose Anchor holds it at every look but never pays a whole stop (its empty reserve fed one FE more than its upkeep each
-     * tick, after the level's tick and before the look) is never counted held (n1129d-bh5-held-partial). It is judged from the tick after
-     * its stops are first seen to run short: before that its Anchor has made no stop yet, or one the first feed paid for, and a look then
-     * counts it held rightly. A verify run under load made that look once (2026-11-29, game tick 3301, the deck's second fed tick).
+     * tick, after the level's tick and before the look) is never counted held (n1129d-bh5-held-partial). It is judged once a look has been
+     * made since its stops were first seen to run short, a second (20 ticks) after: before that its Anchor has made no stop yet, or one the
+     * first feed paid for, so a look then counts it held rightly, and that standing stands until the next look, up to 19 ticks. Two verify
+     * runs read such a standing: one judging from the tick its stops ran short (2026-11-29, game tick 3301), one from the tick after
+     * (2026-11-30, game tick 3302, its third fed tick).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aStationWhoseStopsRunShortIsNeverCountedHeld(GameTestHelper helper) {
@@ -439,7 +459,8 @@ public final class BlackHoleOrbitGameTests {
         BlockPos pos = BlockPos.containing(hole.centre().add(new Vec3(1, 0, -1).normalize().scale(5 * hole.edge())));
         String[] wrong = new String[1];
         int[] checks = new int[3];
-        boolean[] ranShort = new boolean[1];
+        // The game tick its stops were first seen to run short, or Long.MAX_VALUE before.
+        long[] shortAt = {Long.MAX_VALUE};
         HeldDecks.Deck[] fed = new HeldDecks.Deck[1];
         StationAnchorBlockEntity[] feeding = new StationAnchorBlockEntity[1];
         // It falls a few chunks in: its forced chunks follow it, or it is unloaded.
@@ -455,14 +476,14 @@ public final class BlackHoleOrbitGameTests {
                 checks[1]++;
             }
             Optional<VesselStanding> now = standing(space, fed[0]);
-            if (ranShort[0] && now.isPresent()) {
+            if (shortAt[0] != Long.MAX_VALUE && space.getGameTime() - shortAt[0] >= 20 && now.isPresent()) {
                 checks[2]++;
                 if (wrong[0] == null && now.get().standing() == VesselStanding.Standing.HELD) {
-                    wrong[0] = said(now) + " at tick " + space.getGameTime();
+                    wrong[0] = said(now) + " at tick " + space.getGameTime() + ", its stops first seen short at tick " + shortAt[0];
                 }
             }
-            if (!AnchorHold.paidInFull(space, fed[0].ship())) {
-                ranShort[0] = true;
+            if (shortAt[0] == Long.MAX_VALUE && !AnchorHold.paidInFull(space, fed[0].ship())) {
+                shortAt[0] = space.getGameTime();
             }
         });
         AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
@@ -483,7 +504,7 @@ public final class BlackHoleOrbitGameTests {
                 once[0] = true;
                 try {
                     boolean inFull = AnchorHold.paidInFull(space, deck.ship());
-                    String seen = String.format(Locale.ROOT, "it held at %d of %d checks, was counted at %d after running short, %d FE for stops in the last second, paid in full: %s, %.1f r out",
+                    String seen = String.format(Locale.ROOT, "it held at %d of %d checks, was counted at %d from a second after running short, %d FE for stops in the last second, paid in full: %s, %.1f r out",
                             checks[1], checks[0], checks[2], AnchorHold.paidForStops(space, deck.ship()), inFull, middle(deck).distanceTo(hole.centre()) / hole.edge());
                     VoidReclaimer.LOGGER.info("ORBIT standing short: {}", seen);
                     helper.assertTrue(wrong[0] == null, "a station whose stops ran short was counted " + wrong[0] + "; " + seen);

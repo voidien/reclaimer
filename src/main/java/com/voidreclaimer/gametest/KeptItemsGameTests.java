@@ -418,6 +418,30 @@ public class KeptItemsGameTests {
                 saved -> saved.contains("schematic") ? List.of(saved.getCompound("schematic").getString("id")) : List.of());
     }
 
+    /**
+     * The same for a Blueprint Printer whose saved schematic is not a compound (a save hand-edited, or written by another version): its item
+     * carries that tag too, and set down the printer keeps it as it was saved (kept-unread-helper-2, 2026-11-30: it was lost).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlueprintPrinterItemCarriesASavedSchematicThatIsNotACompound(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(459_000, 80, 0), ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), registries -> {
+            CompoundTag tag = new CompoundTag();
+            tag.put("schematic", net.minecraft.nbt.StringTag.valueOf("a schematic from another version"));
+            return tag;
+        }, List.of("a schematic from another version"), carried -> valuesOf(carried.getList("schematic", Tag.TAG_COMPOUND)),
+                saved -> saved.get("schematic") instanceof net.minecraft.nbt.StringTag text ? List.of(text.getAsString()) : List.of());
+    }
+
+    /** Each entry of a carried list read as text: an entry of one value as that value (a tag that is not a compound, wrapped), else whole. */
+    private static List<String> valuesOf(ListTag list) {
+        List<String> values = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            values.add(entry.size() == 1 ? entry.get(entry.getAllKeys().iterator().next()).getAsString() : entry.toString());
+        }
+        return values;
+    }
+
     /** A shield slot holding an upgrade with a gone mod's component: loaded, it is kept beside an empty slot. */
     private static CompoundTag goneShield(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();

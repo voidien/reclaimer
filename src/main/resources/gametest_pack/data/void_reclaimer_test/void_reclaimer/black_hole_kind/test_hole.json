@@ -4,5 +4,9 @@
   "pull": 0.5,
   "inner_band": 1.5,
   "working_band": 6.0,
-  "reach": 12.0
+  "reach": 12.0,
+  "extractor": {
+    "rolls_per_minute": 2,
+    "dust_per_minute": {"void_reclaimer_test:plasma": 30, "metallic": 15}
+  }
 }

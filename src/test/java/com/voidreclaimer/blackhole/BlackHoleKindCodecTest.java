@@ -6,9 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.voidreclaimer.api.blackhole.BlackHoleKind;
+import com.voidreclaimer.api.blackhole.ExtractorYield;
+import com.voidreclaimer.dust.DustKinds;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
-/** A black hole kind's file: what a bare one means, and bands that don't go out in order are refused. */
+/**
+ * A black hole kind's file: what a bare one means, bands that don't go out in order are refused, and what its {@code extractor} block
+ * (black holes Phase 6) reads as.
+ */
 class BlackHoleKindCodecTest {
     private static com.mojang.serialization.DataResult<BlackHoleKind> read(String json) {
         return BlackHoleKind.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json));
@@ -46,5 +55,61 @@ class BlackHoleKindCodecTest {
         assertEquals(2_500.0, read("{\"radius\": 12, \"sight\": 2500}").getOrThrow().sight());
         assertEquals(0.0, read("{\"radius\": 12, \"sight\": 0}").getOrThrow().sight(), "0 is never seen from afar");
         assertTrue(read("{\"radius\": 12, \"sight\": 60000}").error().isPresent(), "a sight past the farthest is refused");
+    }
+
+    @Test
+    void aKindFileWithNoExtractorBlockYieldsNothing() {
+        assertEquals(Optional.empty(), read("{\"radius\": 12}").getOrThrow().extractor());
+    }
+
+    @Test
+    void anExtractorBlockReadsBareIdsAsOursAndRollsTheKindsOwnTableWhenItNamesNone() {
+        BlackHoleKind kind = read("{\"radius\": 12, \"extractor\": {\"rolls_per_minute\": 3,"
+                + " \"dust_per_minute\": {\"metallic\": 20, \"other_mod:plasma\": 5}}}").getOrThrow();
+        ExtractorYield extractor = kind.extractor().orElseThrow();
+        assertEquals(3.0, extractor.rollsPerMinute());
+        assertEquals(Map.of(DustKinds.METALLIC, 20f, ResourceLocation.fromNamespaceAndPath("other_mod", "plasma"), 5f), extractor.dustPerMinute());
+        assertEquals(Optional.empty(), extractor.lootTable());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("a_pack", "black_hole/tiny"),
+                extractor.lootTable(ResourceLocation.fromNamespaceAndPath("a_pack", "tiny")).location());
+        ExtractorYield named = read("{\"radius\": 12, \"extractor\": {\"rolls_per_minute\": 1, \"loot_table\": \"rare_finds\"}}")
+                .getOrThrow().extractor().orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "rare_finds"),
+                named.lootTable(ResourceLocation.fromNamespaceAndPath("a_pack", "tiny")).location(), "a named table, bare, is ours");
+        assertEquals(Map.of(), named.dustPerMinute(), "no dust_per_minute is no dust");
+    }
+
+    @Test
+    void anExtractorBlockNeedsItsRollsAndABadDustEntryCostsOnlyItself() {
+        assertTrue(read("{\"radius\": 12, \"extractor\": {}}").error().isPresent(), "an extractor block with no rolls_per_minute");
+        assertTrue(read("{\"radius\": 12, \"extractor\": {\"rolls_per_minute\": -1}}").error().isPresent(), "negative rolls");
+        assertTrue(read("{\"radius\": 12, \"extractor\": {\"rolls_per_minute\": 5000}}").error().isPresent(), "past the most rolls");
+        ExtractorYield extractor = read("{\"radius\": 12, \"extractor\": {\"rolls_per_minute\": 1,"
+                + " \"dust_per_minute\": {\"metallic\": -4, \"ice\": 8}}}").getOrThrow().extractor().orElseThrow();
+        assertEquals(Map.of(DustKinds.ICE, 8f), extractor.dustPerMinute());
+    }
+
+    @Test
+    void anExtractorBlockWritesBackAsItReads() {
+        BlackHoleKind kind = BlackHoleKind.of(12.0, 1).withExtractor(new ExtractorYield(Optional.of(ExtractorYield.defaultLootTable(
+                ResourceLocation.fromNamespaceAndPath("a_pack", "elsewhere"))), 2.5, Map.of(DustKinds.CARBON, 7.5f)));
+        var written = BlackHoleKind.CODEC.encodeStart(JsonOps.INSTANCE, kind).getOrThrow();
+        assertEquals(kind, BlackHoleKind.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow());
+    }
+
+    @Test
+    void theShippedKindsYieldMoreTheBiggerTheyAreOfEveryShippedDust() {
+        List<ExtractorYield> yields = List.of(BuiltinBlackHoles.SMALL, BuiltinBlackHoles.MEDIUM, BuiltinBlackHoles.LARGE).stream()
+                .map(key -> BuiltinBlackHoles.ALL.get(key).extractor().orElseThrow()).toList();
+        // The recommended numbers of row n1130a-bh6-rates: 4 / 8 / 16 rolls and 60 / 120 / 240 of each dust a minute.
+        assertEquals(List.of(4.0, 8.0, 16.0), yields.stream().map(ExtractorYield::rollsPerMinute).toList());
+        List<Float> dust = List.of(60f, 120f, 240f);
+        for (int i = 0; i < yields.size(); i++) {
+            assertEquals(DustKinds.BUILTIN.keySet(), yields.get(i).dustPerMinute().keySet());
+            for (float each : yields.get(i).dustPerMinute().values()) {
+                assertEquals(dust.get(i), each);
+            }
+            assertEquals(Optional.empty(), yields.get(i).lootTable(), "a shipped kind rolls its own table");
+        }
     }
 }
