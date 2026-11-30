@@ -4,7 +4,7 @@
 - **Fault checks (`tools/fault.py`):** FAULTS_RESULT
 - **Review:** REVIEW_RESULT
 - Not seen in a client: no text or drawing changed.
-- **Left as it was:** a hop or wake to another level fires the travel event a second time inside the teleport (vanilla's `changeDimension`), after the hop and the wake have read the state again. A listener that changes the link state only on that second asking would still be undone. No listener of ours does; the first asking is the one an addon refusing or reacting to the move hears.
+- **Left as it was:** a hop or wake to another level asks the travel event a second time inside the teleport, after the state was read again; a listener that changes the state only then is still undone. Filed as the known issue `link-teleport-second-travel-event`.
 
 ## Decisions pending (for the owner)
 - None.
