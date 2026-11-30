@@ -81,12 +81,20 @@ public final class Ships {
      * its plot, so only a ray finds them. A pane of glass lets the sun through, as it does in the world.
      */
     public static boolean hullOverhead(Level level, Vec3 from, Entity looker) {
-        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.of(looker));
+        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.of(looker), null);
     }
 
     /** The same for a block's sunlight, with no entity looking: whether a ship's solid hull is straight above {@code from}. */
     public static boolean hullOverhead(Level level, Vec3 from) {
-        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.empty());
+        return hullOverhead(level, from, (java.util.function.Consumer<String>) null);
+    }
+
+    /**
+     * The same, saying each step of the look to {@code trace} as a line, for {@code debug sunlight} (a read-only debug aid, 2026-11-30,
+     * idea n1130v-debug-sunlight-look); {@code null} says nothing. The look and its answer are the game's own.
+     */
+    public static boolean hullOverhead(Level level, Vec3 from, @Nullable java.util.function.Consumer<String> trace) {
+        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.empty(), trace);
     }
 
     /** How many of the world's own blocks the look for a hull goes past: a glass roof, a few panes, a grate. */
@@ -100,29 +108,67 @@ public final class Ships {
      * on to the world above and another ship (2026-11-28: it ended the look at the first block of a ship). After the last block it goes
      * past it looks once more, so a hull over eight of them still shades (2026-11-30: it stopped after the eighth, so it went past seven).
      */
-    private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context) {
+    private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context,
+                                        @Nullable java.util.function.Consumer<String> trace) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
         Vec3 start = from;
         for (int passed = 0; passed <= HULL_LOOK_PASSES && start.y < top.y; passed++) {
-            BlockHitResult hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
+            int look = passed + 1;
+            // A clip tests its ray's start nudged a thousandth of the ray's length on (VoxelShape.clip), nearly two blocks for a look from low
+            // in deep space to its top, so the long look misses the block it starts in: one stacked straight on the last it went past, or one
+            // resting on the block under the look. A one-block look first meets that block (2026-11-30, L108: stacked blocks counted as half).
+            Vec3 near = new Vec3(from.x, Math.min(top.y, start.y + 1.0), from.z);
+            BlockHitResult hit = level.clip(new ClipContext(start, near, shape, ClipContext.Fluid.NONE, context));
             if (hit.getType() != HitResult.Type.BLOCK) {
+                hit = level.clip(new ClipContext(start, top, shape, ClipContext.Fluid.NONE, context));
+            }
+            if (hit.getType() != HitResult.Type.BLOCK) {
+                if (trace != null) {
+                    trace.accept("Look " + look + " met nothing up to the top, y " + (int) top.y + ": open sky");
+                }
                 return false;
             }
+            String block = trace == null ? "" : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(hit.getBlockPos()).getBlock()).toString();
             SubLevel ship = shipAt(level, hit.getBlockPos());
             if (ship != null) {
+                String name = trace == null || ship.getName() == null ? "a ship" : ship.getName();
                 double past = pastShipGlass(level, ship, hit.getBlockPos(), start, top);
                 if (past == HULL) {
+                    if (trace != null) {
+                        trace.accept("Look " + look + " met " + name + "'s " + block + ": its hull (a block that shuts out light, or more than "
+                                + SHIP_GLASS_STEPS + " of its glass in a row), so the sun is shut out");
+                    }
                     return true;
                 }
                 if (!(past > start.y)) {
+                    if (trace != null) {
+                        trace.accept("Look " + look + " met " + name + "'s " + block + ", but the ray misses it: open sky");
+                    }
                     return false;
+                }
+                if (trace != null) {
+                    trace.accept(String.format(java.util.Locale.ROOT, "Look %d met %s's %s: its glass, out at y %.2f (%s)",
+                            look, name, block, past, gonePast(look)));
                 }
                 start = new Vec3(from.x, past + 1.0E-3, from.z);
                 continue;
             }
+            if (trace != null) {
+                trace.accept("Look " + look + " met the world's " + block + " at y " + hit.getBlockPos().getY() + ": not a hull (" + gonePast(look) + ")");
+            }
             start = new Vec3(from.x, Math.max(start.y, hit.getBlockPos().getY() + 1.0) + 1.0E-3, from.z);
         }
+        if (trace != null) {
+            trace.accept(start.y < top.y ? "The look stops: a hull over more than " + HULL_LOOK_PASSES + " blocks is not seen, so open sky"
+                    : "The look reached the top, y " + (int) top.y + ": open sky");
+        }
         return false;
+    }
+
+    /** How the {@code look}th block met stands against {@link #HULL_LOOK_PASSES}, for {@code debug sunlight}. */
+    private static String gonePast(int look) {
+        return look <= HULL_LOOK_PASSES ? "the look goes on past it, " + look + " of " + HULL_LOOK_PASSES
+                : "one more than the " + HULL_LOOK_PASSES + " the look goes past";
     }
 
     /** What {@link #pastShipGlass} gives for a ray that met the ship's hull. */

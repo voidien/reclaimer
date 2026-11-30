@@ -1,0 +1,10 @@
+## Debug tools: `debug sunlight <pos>` says each step of the look for a ship's hull over a block (2026-11-30)
+- **What changed:** a read-only debug command, built from this stretch's idea n1130v-debug-sunlight-look under the standing yes for read-only debug aids (the briefing's third item: the debug tools we would actually use). `debug sunlight <pos>` says the sunlight a block gets (`Sunlight.at`: the sky light, less the time of day) and then, a line each, the look for a ship's hull straight above it: each block met, the world's or a ship's by name, whether the look went past it ("Look 1 met the world's minecraft:glass at y 202: not a hull (the look goes on past it, 1 of 8)"), a ship's glass walked through, and why it stopped: a hull, nothing up to the top, or one block more than the eight it goes past. A block aboard a ship says it reads its plot's own light. L108's two faults in that look (seven blocks for eight, and a stacked block skipped) were found only by reading the code; either would have shown here in one line, and L108's last bound (sixteen of a ship's glass) can be checked with it. `Ships.hullOverhead` gains an overload that takes the trace; the game's calls pass none, and with none it builds no text. Listed in `docs/debug-commands.md`.
+- **Tests:** GameTest `StationGameTests.debugSunlightSaysEachStepOfTheLook` (Aeronautics suite, at 290,000 200 3,000): under a stone ship with a pane of the world's glass between, the lines say the hull answer, the pane gone past and the ship's stone as the hull; beside the ship, no hull, the pane, and open sky last.
+- **Fault checks (`tools/fault.py`, Aeronautics suite):** baseline green; 2 of 2 caught: the world block's line left out, and the hull's line left out (each "the readout under the ship is not the light, the answer and two steps").
+- Not seen in a client: chat lines of a debug command, read by the test.
+- Decided alone (debug aid): page row `n1130v-da-debug-sunlight`.
+- Closes: n1130v-debug-sunlight-look
+
+## Decisions pending (for the owner)
+- None.

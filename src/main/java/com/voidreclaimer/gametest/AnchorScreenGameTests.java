@@ -148,6 +148,11 @@ public final class AnchorScreenGameTests {
     }
 
     /** The lines of {@link AnchorMissed} for {@code owner} as "low" or "out", for a message. */
+    /** The line of {@code debug anchor} on the away owner's line, or what stands in its place. */
+    private static String awayLine(@javax.annotation.Nullable StationAnchorBlockEntity anchor) {
+        return anchor == null ? "no Anchor" : anchor.debugLines().stream().filter(line -> line.startsWith("Away owner's line")).findFirst().orElse("no such line");
+    }
+
     private static List<String> missed(ServerLevel space, java.util.UUID owner) {
         return AnchorMissed.of(space.getServer(), owner).stream().map(line -> (line.ranOut() ? "out" : "low") + " " + line.percent() + "% at "
                 + line.at().pos().toShortString() + " " + line.station()).toList();
@@ -230,7 +235,7 @@ public final class AnchorScreenGameTests {
      * An Anchor that Sable moves (a station assembled, docked, split or set down: Sable copies the block and clears the old place) keeps its
      * away owner's line, and the line goes along to where it stands: a charge there takes it back, and so does a break, even one straight
      * after a move, before the copy has looked (known issue L99: the old place's removal took the line back while the copy, told already,
-     * wrote nothing).
+     * wrote nothing). {@code debug anchor} says where the line was written and whether the ledger holds it, as it goes along and back.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_screen")
     public static void anAnchorSableMovesKeepsItsAwayOwnersLine(GameTestHelper helper) {
@@ -247,11 +252,14 @@ public final class AnchorScreenGameTests {
             BlockPos to = from.east();
             StationAnchorBlockEntity[] moved = new StationAnchorBlockEntity[1];
             List<List<String>> seen = new java.util.ArrayList<>();
+            // What `debug anchor` says of the line at four of those looks (idea n1130c-debug-anchor-told-at).
+            List<String> said = new java.util.ArrayList<>();
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
                     .thenIdle(5)
                     .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> said.add(awayLine(anchor)))
                     .thenExecute(() -> {
                         // As a save from before the Anchor kept where its line was written: it takes it as written where it stands.
                         CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
@@ -264,9 +272,11 @@ public final class AnchorScreenGameTests {
                                 from, to, 0, net.minecraft.world.level.block.Rotation.NONE, space), List.of(from));
                         moved[0] = space.getBlockEntity(to) instanceof StationAnchorBlockEntity copy ? copy : null;
                         seen.add(missed(space, owner));
+                        said.add(awayLine(moved[0]));
                     })
                     .thenIdle(5)
                     .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> said.add(awayLine(moved[0])))
                     .thenExecute(() -> {
                         if (moved[0] != null) {
                             setReserve(space, moved[0], capacity);
@@ -274,6 +284,7 @@ public final class AnchorScreenGameTests {
                     })
                     .thenIdle(5)
                     .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> said.add(awayLine(moved[0])))
                     .thenExecute(() -> {
                         if (moved[0] != null) {
                             setReserve(space, moved[0], lowLine - 1_000);
@@ -305,6 +316,13 @@ public final class AnchorScreenGameTests {
                         helper.assertTrue(seen.get(3).isEmpty(), "charged where it stands now, the moved Anchor kept its line: " + facts);
                         helper.assertTrue(seen.get(4).size() == 1 && seen.get(4).get(0).endsWith(there), "low again, the moved Anchor did not write one line: " + facts);
                         helper.assertTrue(seen.get(5).isEmpty(), "an Anchor moved and broken before it looked kept its line: " + facts);
+                        String dimension = space.dimension().location().toString();
+                        helper.assertTrue(said.equals(List.of(
+                                "Away owner's line: told at " + dimension + " " + from.toShortString() + "; the owner's ledger holds 1, one there, one here",
+                                "Away owner's line: told at " + dimension + " " + from.toShortString() + "; the owner's ledger holds 1, one there, none here",
+                                "Away owner's line: told at " + dimension + " " + to.toShortString() + "; the owner's ledger holds 1, one there, one here",
+                                "Away owner's line: told at nowhere; the owner's ledger holds 0, none here")),
+                                "debug anchor does not say where the line was written and whether the ledger holds it: " + said);
                         helper.succeed();
                     });
         });

@@ -1,0 +1,8 @@
+## Known issues: each block of a stack of the world's blocks counts towards the eight the look for a hull goes past (L108) (2026-11-30)
+- **What changed:** the second half of the L108 triage find, stacked on `hull-look-eight`. Vanilla's clip tests a ray's start nudged a thousandth of the ray's length on (`VoxelShape.clip`), nearly two blocks for the look for a hull from low in deep space to its top (2032), so each long look missed the block it started in: one stacked straight on the last block it went past, or one resting on the block under the look. A stack of the world's glass counted as every other pane, and a stone ship over nine stacked panes still shaded the panel under them. `Ships.hullOverhead` now looks one block on first, and the long look only when that meets nothing (one more short clip per block passed). L108 drops the sentence; it stays open for the sixteen-glass bound. The design doc names the test.
+- **Tests:** GameTest `StationGameTests.stackedBlocksOfTheWorldEachCountTowardsTheEight` (Aeronautics suite, at 289,000 200 3,000): a 5 x 5 stone ship 21 blocks over an empty spot shades it with nothing between, with eight panes of the world's glass stacked straight on the spot, and not with nine.
+- **Fault checks (`tools/fault.py`, Aeronautics suite):** baseline green; 1 of 1 caught: the first look made the long one again (`new ClipContext(start, top, shape` for `near`), as before: "a stone ship over nine stacked blocks of the world's glass still shades: the look skips stacked blocks".
+- Not seen in a client: no text a player reads.
+
+## Decisions pending (for the owner)
+- None.

@@ -126,8 +126,9 @@ public final class OrbitReadout {
             }
         }
         seen.sort(Comparator.comparingDouble(Seen::distance));
-        lines.add(String.format(Locale.ROOT, "Black hole %s at %.0f %.0f %.0f, %.0f blocks from here: edge %.1f, inner band %.0f, working band %.0f, reach %.0f; %d loaded vessels in its reach",
-                hole.kindId(), c.x, c.y, c.z, c.distanceTo(from), edge, hole.innerBand(), hole.workingBand(), hole.reach(), seen.size()));
+        // The region is the black hole's key, as debug blackhole says it, so two Matter Extractors on one hole show it (n1130a-debug-hole-key).
+        lines.add(String.format(Locale.ROOT, "Black hole %s at %.0f %.0f %.0f (region %d %d), %.0f blocks from here: edge %.1f, inner band %.0f, working band %.0f, reach %.0f; %d loaded vessels in its reach",
+                hole.kindId(), c.x, c.y, c.z, hole.spot().regionX(), hole.spot().regionZ(), c.distanceTo(from), edge, hole.innerBand(), hole.workingBand(), hole.reach(), seen.size()));
         for (Seen one : seen) {
             lines.add(vessel(level, hole, one.ship(), one.at(), one.distance()));
         }
