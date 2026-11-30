@@ -134,4 +134,41 @@ class ShipMotionTest {
         motion.forget(100L);
         assertEquals(0, motion.kept());
     }
+
+    /**
+     * A ship moved 600 blocks in one step (a jump, a catch-up) reads its speed as before the move, not the move spread over the window
+     * (known issue ship-move-frame-spike: a 600-block move read about 120 blocks a tick over five ticks).
+     */
+    @Test
+    void aShipMovedInOneStepKeepsItsSpeed() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double x = 0.0;
+        for (long tick = 100L; tick < 120L; tick++) {
+            x += 0.5;
+            ship.moveTo(x);
+            motion.see(ship, tick);
+        }
+        x += 600.5;
+        ship.moveTo(x);
+        assertEquals(0.5, motion.perTick(ship, 120L, POINT).x, 1e-9);
+        x += 0.5;
+        ship.moveTo(x);
+        assertEquals(0.5, motion.perTick(ship, 121L, POINT).x, 1e-9);
+    }
+
+    /** A ship flying fast, 10 blocks a tick, is flying, not moved: its history is kept as it is. */
+    @Test
+    void aFastShipIsNotTakenForAMove() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double x = 0.0;
+        for (long tick = 100L; tick < 110L; tick++) {
+            x += tick < 105L ? 2.0 : 10.0;
+            ship.moveTo(x);
+            motion.see(ship, tick);
+        }
+        assertEquals((10.0 * 5) / 5, motion.perTick(ship, 109L, POINT).x, 1e-9);
+        assertEquals(null, ShipMotion.movedBy(java.util.List.copyOf(motion.see(ship, 109L)).subList(0, 9), 109L, ship.now));
+    }
 }
