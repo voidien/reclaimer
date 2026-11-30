@@ -98,6 +98,14 @@ public final class DatapackChecks {
             found.need(owner, "after", entry.getValue().after().map(ResourceKey::location), "milestone", milestones);
             found.need(owner, "category", entry.getValue().category().map(ResourceKey::location), "codex category", codexCategories);
         }));
+        Set<ResourceLocation> dustKinds = ids(access, VoidReclaimerRegistries.DUST_KIND);
+        access.registry(VoidReclaimerRegistries.BLACK_HOLE_KIND).ifPresent(registry -> registry.entrySet().forEach(entry ->
+                entry.getValue().extractor().ifPresent(extractor -> {
+                    String owner = "Black hole kind " + entry.getKey().location();
+                    found.need(owner, extractor.lootTable().isPresent() ? "extractor.loot_table" : "extractor",
+                            extractor.lootTable(entry.getKey().location()).location(), "loot table", lootTables);
+                    extractor.dustPerMinute().keySet().forEach(dust -> found.need(owner, "extractor.dust_per_minute", dust, "dust kind", dustKinds));
+                })));
         access.registry(VoidReclaimerRegistries.RELIC).ifPresent(registry -> registry.entrySet().forEach(entry -> {
             String owner = "Relic " + entry.getKey().location();
             found.need(owner, "loot", entry.getValue().loot().location(), "loot table", lootTables);
