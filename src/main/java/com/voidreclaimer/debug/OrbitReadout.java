@@ -1,6 +1,7 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.api.blackhole.VesselStanding;
+import com.voidreclaimer.blackhole.BlackHoleOrbits;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.ship.motion.ShipResume;
@@ -34,8 +35,54 @@ public final class OrbitReadout {
     public static List<String> lines(ServerLevel level, Vec3 from) {
         List<String> lines = lines(level);
         lines.addAll(real(level, from));
+        lines.add(String.format(Locale.ROOT, "Remembered speeds in this level: %d rows, %d of them pinned (never evicted for room)",
+                ShipResume.remembered(level), ShipResume.pinnedRows(level)));
         lines.add(wakesAway(level));
         return lines;
+    }
+
+    /**
+     * {@code debug orbit watches} (n1129i-debug-orbit-watches): a line counting the orbit watches of {@code level}, then one a watch, nearest
+     * its black hole first, up to {@code most} ({@link #watchLine}). Every watch, not only those near where it is run. Read only.
+     */
+    public static List<String> watches(ServerLevel level, int most) {
+        List<BlackHoleOrbits.WatchRow> rows = BlackHoleOrbits.watches(level);
+        long now = level.getServer().getTickCount();
+        List<String> lines = new ArrayList<>();
+        lines.add(rows.isEmpty()
+                ? String.format(Locale.ROOT, "No orbit watches in this level%s; %d vessels seen loaded at the last tick",
+                        com.voidreclaimer.Config.BLACK_HOLES.get() ? " (no loaded vessel in a black hole's reach)" : ": black holes are off in the config",
+                        BlackHoleOrbits.seenLoaded(level))
+                : String.format(Locale.ROOT, "Orbit watches in this level: %d, a look every %d ticks; %d vessels seen loaded at the last tick",
+                        rows.size(), BlackHoleOrbits.lookEvery(), BlackHoleOrbits.seenLoaded(level)));
+        for (int i = 0; i < rows.size(); i++) {
+            if (i == most) {
+                lines.add("and " + (rows.size() - most) + " more");
+                break;
+            }
+            lines.add(watchLine(rows.get(i), now));
+        }
+        return lines;
+    }
+
+    /**
+     * One watch's line at server tick {@code now}: the vessel, its standing ("not counted yet" before its first judged look), the run toward
+     * a change, the black hole it is watched round and how far from its centre, how long ago its last look was and whether that look
+     * judged nothing, what it was last told and when, and whether an edge took it since.
+     */
+    public static String watchLine(BlackHoleOrbits.WatchRow row, long now) {
+        String standing = !row.counted() ? "not counted yet" : switch (row.state()) {
+            case ORBIT -> "counted in orbit";
+            case HELD -> "counted held";
+            case NONE -> "counted in neither";
+        };
+        String look = row.unread() ? ", its body unread (the next look takes it as just arrived)"
+                : row.skipped() ? ", which judged nothing (it had just arrived)" : "";
+        String told = row.told() == null ? "told nothing yet"
+                : String.format(Locale.ROOT, "last told it %s %d ticks ago", row.told(), now - row.toldAt());
+        return String.format(Locale.ROOT, "%s: %s, %s; watched round %s at %.0f %.0f, %.1f blocks from its centre; looked at %d ticks ago%s; %s%s",
+                row.name() == null ? row.ship().toString().substring(0, 8) : row.name(), standing, row.progress(), row.hole(), row.centre().x,
+                row.centre().z, row.distance(), now - row.seenAt(), look, told, row.crossed() ? "; taken by an edge since that look" : "");
     }
 
     /**
@@ -163,10 +210,16 @@ public final class OrbitReadout {
                     case NONE -> "counted in neither";
                 })
                 .orElse("not counted yet");
-        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s; comes back with %s",
+        // The watch under that standing: the run toward a change, the black hole it is watched round, and a look that judged nothing.
+        String watch = com.voidreclaimer.blackhole.BlackHoleOrbits.watch(level, ship.getUniqueId())
+                .map(w -> String.format(Locale.ROOT, ", %s, watched round %s at %.0f %.0f%s", w.progress(), w.hole(), w.centre().x, w.centre().z,
+                        w.lastSkipped() ? ", its last look judged nothing (just arrived, or its body unread)" : ""))
+                .orElse(", not watched");
+        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s%s; comes back with %s, %s",
                 ship.getName() == null ? "a vessel" : ship.getName(), distance, distance / edge, band.name().toLowerCase(Locale.ROOT), orbit.speed(), passes,
                 standing, verdict.periapsisMargin(), verdict.leavesReach() && verdict.bound() ? ", its far pass leaves the reach" : "",
-                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, remembered);
+                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, watch, remembered,
+                ShipResume.rowKept(level, ship.getUniqueId()));
     }
 
     /** The test black hole's lines. */
@@ -191,16 +244,17 @@ public final class OrbitReadout {
             }
         }
         seen.sort(Comparator.comparingDouble(Seen::distance));
-        lines.add(String.format(Locale.ROOT, "Test black hole, edge %.0f: %d loaded vessels within %.0f blocks; %d vessels have remembered speeds in this level",
-                attractor.edge(), seen.size(), attractor.reach(), ShipResume.remembered(level)));
+        lines.add(String.format(Locale.ROOT, "Test black hole, edge %.0f: %d loaded vessels within %.0f blocks; %d vessels have remembered speeds in this level, %d of them pinned",
+                attractor.edge(), seen.size(), attractor.reach(), ShipResume.remembered(level), ShipResume.pinnedRows(level)));
         for (Seen one : seen) {
             ServerSubLevel ship = one.ship();
             double speed = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
             double a = OrbitMath.semiMajorAxis(gm, one.distance(), speed);
             String lap = Double.isInfinite(a) ? "not bound: it leaves" : String.format(Locale.ROOT, "a lap of %.1f s, %.1f blocks out on average", OrbitMath.lapSeconds(gm, a), a);
             String remembered = com.voidreclaimer.ship.motion.ShipSpeeds.comesBackWith(ShipResume.remembered(level, ship.getUniqueId()), level.getGameTime());
-            lines.add(String.format(Locale.ROOT, "%s: %.1f blocks out, %.2f b/s (a circle here %.2f), %s; comes back with %s",
-                    ship.getName() == null ? "a vessel" : ship.getName(), one.distance(), speed, OrbitMath.circularSpeed(gm, one.distance()), lap, remembered));
+            lines.add(String.format(Locale.ROOT, "%s: %.1f blocks out, %.2f b/s (a circle here %.2f), %s; comes back with %s, %s",
+                    ship.getName() == null ? "a vessel" : ship.getName(), one.distance(), speed, OrbitMath.circularSpeed(gm, one.distance()), lap, remembered,
+                    ShipResume.rowKept(level, ship.getUniqueId())));
         }
         return lines;
     }

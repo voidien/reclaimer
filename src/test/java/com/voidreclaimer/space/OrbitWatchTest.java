@@ -110,4 +110,32 @@ class OrbitWatchTest {
         assertEquals(new Change(State.NONE, State.ORBIT), quick.feed(IN));
         assertEquals(new Change(State.ORBIT, State.NONE), quick.feed(OUT));
     }
+
+    @Test
+    void itSaysItsRunTowardAChangeAndWhatThatNeeds() {
+        OrbitWatch watch = new OrbitWatch(5, 3);
+        assertEquals("0 of 5 looks in a row toward coming into orbit", watch.progress());
+        watch.feed(IN);
+        watch.feed(IN);
+        assertEquals(2, watch.against());
+        assertEquals(5, watch.needed());
+        assertEquals("2 of 5 looks in a row toward coming into orbit", watch.progress());
+        // A look that disagrees with the run starts it over; one just arrived is skipped and leaves it as it was.
+        watch.feed(OUT);
+        assertEquals("0 of 5 looks in a row toward coming into orbit", watch.progress());
+        watch.feed(IN);
+        watch.feed(ARRIVED_OUT);
+        assertEquals("1 of 5 looks in a row toward coming into orbit", watch.progress());
+
+        OrbitWatch round = inOrbit(5, 3);
+        round.feed(OUT);
+        assertEquals(3, round.needed());
+        assertEquals("1 of 3 looks in a row toward leaving it", round.progress());
+
+        OrbitWatch held = new OrbitWatch(5, 3);
+        held.feed(HELD);
+        assertEquals(State.HELD, held.state());
+        assertEquals(0, held.needed());
+        assertEquals("held: the first look not held lets it go", held.progress());
+    }
 }

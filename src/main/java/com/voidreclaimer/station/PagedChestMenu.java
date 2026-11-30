@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
@@ -289,7 +290,7 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
         return true;
     }
 
-    /** A click with shift sends a stack into the page's open slots, or back to the inventory. */
+    /** A click with shift sends a stack into the page's open slots, then into the chest's other open slots, or back to the inventory. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         if (far != null) {
@@ -302,6 +303,15 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
         boolean moved = index >= PAGE_SLOTS ? moveItemStackTo(stack, 0, PAGE_SLOTS, false) : moveItemStackTo(stack, PAGE_SLOTS, INVENTORY_END, true);
+        if (index >= PAGE_SLOTS && !stack.isEmpty() && host != null) {
+            // What the page shown has no room for goes to the chest's other open slots, as a pipe's would: a closed slot refuses it.
+            // A copy goes in: the handler keeps the very stack it is given, and this one is the slot's, cut down below.
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(host.chest(), stack.copy(), false);
+            if (rest.getCount() < stack.getCount()) {
+                stack.setCount(rest.getCount());
+                moved = true;
+            }
+        }
         if (!moved) {
             return ItemStack.EMPTY;
         }
