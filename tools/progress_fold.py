@@ -64,7 +64,10 @@ KI_LABEL = re.compile(r"^(\s*)(- )?\*\*Known issues?(?:\s*\([^)]*\))?\s*[.:]?\s*
 NOT_AN_ISSUE = re.compile(r"^(- )?(\*\*)?none\b", re.IGNORECASE)
 # A fill-in-later placeholder a note was written with before its results were in: a note that still holds one is refused, by the
 # fold and so by tools/ship.sh's --check, so none lands on main or is copied into PROGRESS.md (the owner's n1129j-ship-refuses-placeholders).
-PLACEHOLDER = re.compile(r"\b(RESULTS_LINE|FAULTS_LINE|CLIENT_LINE)\b|\bto run before the ship\b", re.IGNORECASE)
+# The result and pending forms (faults, review, client) are the ones the stretch of 2026-11-29 to 30 wrote and grepped for by hand
+# (n1130m-fold-result-placeholders).
+PLACEHOLDER = re.compile(r"\b(RESULTS_LINE|FAULTS_LINE|CLIENT_LINE|FAULTS_RESULT|REVIEW_RESULT|CLIENT_PENDING)\b|\bto run before the ship\b",
+                         re.IGNORECASE)
 
 
 def sections(text):

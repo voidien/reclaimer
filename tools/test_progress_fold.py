@@ -321,7 +321,8 @@ class MainTest(unittest.TestCase):
     def test_a_note_still_holding_a_placeholder_is_refused_by_the_check_and_the_fold(self):
         # n1129j-ship-refuses-placeholders: a note written before its results were in never lands with the gap, nor is folded.
         for held in ("- **Fault checks (`tools/fault.py`):** to run before the ship.", "- **Tests:** RESULTS_LINE", "FAULTS_LINE",
-                     "- Client look: CLIENT_LINE"):
+                     "- Client look: CLIENT_LINE", "- **Fault checks (`tools/fault.py`):** FAULTS_RESULT",
+                     "- **Review:** REVIEW_RESULT", "- Client look: CLIENT_PENDING"):
             bad = self.root / "docs" / "progress" / "b.md"
             bad.write_text("## B: done\n- B.\n" + held + "\n")
             said = io.StringIO()
