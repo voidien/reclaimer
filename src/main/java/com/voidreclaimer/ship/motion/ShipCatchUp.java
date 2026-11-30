@@ -191,7 +191,12 @@ public final class ShipCatchUp {
         if (hole != null && seconds > 0) {
             view = new OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(), hole.innerBand(), hole.reach());
             double inset = inset(ship, middle);
-            OrbitPath.Limits height = new OrbitPath.Limits(level.getMinBuildHeight(), level.getMaxBuildHeight(), List.of());
+            // The level's height, its hull's reach above and below its middle and a block in: a path that meets the top or the bottom
+            // stops there (n1129k-wake-clipped) with its whole hull inside, which JumpClear needs of a landing (finding 8: it was refused),
+            // its reach read from the box it has now (box), not Sable's of a tick ago.
+            AABB hull = box(ship);
+            OrbitPath.Limits height = new OrbitPath.Limits(level.getMinBuildHeight() + (middle.y - hull.minY) + 1,
+                    level.getMaxBuildHeight() - (hull.maxY - middle.y) - 1, List.of());
             path = OrbitPath.walk(view, start, seconds, height, inset);
             // Another black hole's reach on the way stops it there, CLIPPED, to fly on loaded (the owner, 2026-11-29: "stops at the other's edge").
             List<OrbitPath.Ball> others = otherReaches(level, hole, path.end().at());
@@ -385,9 +390,34 @@ public final class ShipCatchUp {
         return new Vec3(at.x, at.y, at.z);
     }
 
-    private static AABB box(ServerSubLevel ship) {
-        var b = ship.boundingBox();
-        return new AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+    /**
+     * {@code ship}'s hull's box in the world now: its plot's blocks posed where it is, as Sable makes its own box. Sable's box
+     * ({@code boundingBox()}) is the one it made at its last step, a tick behind a moving vessel (2.5 blocks at 50 b/s), so a height limit,
+     * a landing or the riders read from it would be that far off: a deck rising at 50 b/s stopped its middle above the level's top.
+     */
+    public static AABB box(ServerSubLevel ship) {
+        var plot = ship.getPlot() == null ? null : ship.getPlot().getBoundingBox();
+        if (plot == null) {
+            var b = ship.boundingBox();
+            return new AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+        }
+        var pose = ship.logicalPose();
+        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+        for (int x : new int[] {plot.minX(), plot.maxX() + 1}) {
+            for (int y : new int[] {plot.minY(), plot.maxY() + 1}) {
+                for (int z : new int[] {plot.minZ(), plot.maxZ() + 1}) {
+                    Vec3 at = pose.transformPosition(new Vec3(x, y, z));
+                    minX = Math.min(minX, at.x);
+                    minY = Math.min(minY, at.y);
+                    minZ = Math.min(minZ, at.z);
+                    maxX = Math.max(maxX, at.x);
+                    maxY = Math.max(maxY, at.y);
+                    maxZ = Math.max(maxZ, at.z);
+                }
+            }
+        }
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @SubscribeEvent
