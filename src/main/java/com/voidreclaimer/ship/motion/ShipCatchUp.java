@@ -191,7 +191,11 @@ public final class ShipCatchUp {
         if (hole != null && seconds > 0) {
             view = new OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(), hole.innerBand(), hole.reach());
             double inset = inset(ship, middle);
-            OrbitPath.Limits height = new OrbitPath.Limits(level.getMinBuildHeight(), level.getMaxBuildHeight(), List.of());
+            // The level's height, its hull's reach above and below its middle and a block in: a path that meets the top or the bottom
+            // stops there (n1129k-wake-clipped) with its whole hull inside, which JumpClear needs of a landing (finding 8: it was refused).
+            AABB hull = box(ship);
+            OrbitPath.Limits height = new OrbitPath.Limits(level.getMinBuildHeight() + (middle.y - hull.minY) + 1,
+                    level.getMaxBuildHeight() - (hull.maxY - middle.y) - 1, List.of());
             path = OrbitPath.walk(view, start, seconds, height, inset);
             // Another black hole's reach on the way stops it there, CLIPPED, to fly on loaded (the owner, 2026-11-29: "stops at the other's edge").
             List<OrbitPath.Ball> others = otherReaches(level, hole, path.end().at());
