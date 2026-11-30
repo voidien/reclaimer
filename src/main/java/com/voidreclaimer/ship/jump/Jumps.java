@@ -468,11 +468,28 @@ public final class Jumps {
      * things went with it.
      */
     public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Runnable move) {
+        return carryLoose(level, ship, box, by, Vec3.ZERO, move);
+    }
+
+    /**
+     * As {@link #carryLoose(ServerLevel, ServerSubLevel, AABB, Vec3, Runnable)}, and each loose thing carried also gains {@code kick}
+     * (blocks a second): the orbit catch-up's, whose hull lands at the orbit's speed there rather than the one it woke with, so what rides it
+     * keeps its speed relative to the hull. A player is not kicked: their flight is their client's, and the server holds no speed of theirs
+     * to add to (a motion packet would set the client's speed to the server's stale one plus the kick); that needs a payload that adds a
+     * speed on the client.
+     */
+    public static int carryLoose(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 by, Vec3 kick, Runnable move) {
         List<Entity> riders = level.getEntities((Entity) null, box, entity -> loose(entity, ship));
         List<Vec3> before = riders.stream().map(Entity::position).toList();
         move.run();
+        Vec3 perTick = kick.scale(1 / 20.0);
         for (int i = 0; i < riders.size(); i++) {
-            move(riders.get(i), before.get(i).add(by));
+            Entity rider = riders.get(i);
+            move(rider, before.get(i).add(by));
+            if (perTick.lengthSqr() > 0 && !(rider instanceof ServerPlayer)) {
+                rider.setDeltaMovement(rider.getDeltaMovement().add(perTick));
+                rider.hurtMarked = true;
+            }
         }
         return riders.size();
     }

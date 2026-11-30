@@ -1,0 +1,343 @@
+package com.voidreclaimer.ship.motion;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHolePull;
+import com.voidreclaimer.blackhole.BlackHoleShips;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.debug.DebugAttractor;
+import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.ShipCrash;
+import com.voidreclaimer.ship.jump.JumpClear;
+import com.voidreclaimer.ship.jump.Jumps;
+import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitPath;
+import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.SavedHold;
+import com.voidreclaimer.station.AnchorHold;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * The orbit catch-up's wake (black holes Phase 5, the owner's answers {@code n1129d-bh5-catch-up}, {@code n1129j-*} and
+ * {@code n1129k-wake-*}): a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as
+ * if it had flown on loaded, up to {@code ships.catchUpMaxTicks}. Off until the whole catch-up is built ({@code ships.catchUpOrbits}).
+ *
+ * <p>As it wakes ({@link ShipResume#arrive}, once its speeds are back) a vessel goes on a list, behind by its time away, capped; while it
+ * is behind, its remembered row is stamped that much earlier ({@link #stamp}), so one unloaded again before it caught up still owes the
+ * whole time. At the end of each tick, ahead of the edge ({@code BlackHoleShips} at HIGH), each one behind is planned again from where it
+ * is now plus that fixed time ({@link ShipCatchUpRules#verdict}): one the rules keep where it woke leaves the list. One that goes waits,
+ * up to {@code ships.catchUpWaitTicks}, for its landing to be loaded and ticking (a ticket holds it), the entities in and round its hull
+ * to be loaded, and the bodies waiting to be held in it again to be held; then it is moved there, turned as it was, at the orbit's speed
+ * there, with every loose thing in its hull ({@link Jumps#carryLoose}), each given the hull's change of speed, and what would read the move as
+ * motion forgets it (the crash check, the edge, the G-force meter).
+ *
+ * <p>Built so far: a vessel that stays on its orbit, leaves the black hole's reach or meets a limit on the way, with its landing clear. A
+ * vessel whose path crosses the edge, dips into the inner band or lands against something stays where it woke for now: the edge, tides and
+ * crash PRs carry those out, and the switch stays off until they do. Server thread.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class ShipCatchUp {
+    /**
+     * A vessel woken behind: the ticks it owes (its time away, capped), the game tick it woke, what its row said, and whether the rules
+     * have let it go (only then is its row stamped earlier: one the rules keep where it woke owes nothing).
+     */
+    record Behind(long lag, long woke, ShipCatchUpRules.Row row, boolean going) {}
+
+    /** How a vessel behind fared this tick: still waiting, or done (moved, or left where it woke). */
+    enum Step {
+        WAIT, DONE
+    }
+
+    /** What became of a vessel's catch-up: the fate it was moved by, or why it stays; for a readout and the tests. */
+    public record Outcome(Optional<OrbitPath.Fate> moved, Optional<ShipCatchUpRules.Reason> stayed, String why, long tick) {}
+
+    private static final Map<ServerLevel, Map<UUID, Behind>> BEHIND = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ServerLevel, Map<UUID, Outcome>> LAST = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Holds a vessel's live place and its landing loaded while it waits, and the landing as it settles there. */
+    private static final TicketType<ChunkPos> LANDING = TicketType.create("void_reclaimer_catch_up", Comparator.comparingLong(ChunkPos::toLong), 100);
+    /** Blocks round a hull whose entities must be loaded before it moves: what rides it or stands near it goes with it or stays, whole. */
+    static final double ENTITY_MARGIN = 32.0;
+    /** Blocks round a hull's box that its loose riders are taken from: one, so a body standing on any face of it, or an item lying there, goes. */
+    static final double CARRY_MARGIN = 1.0;
+    /** The most chunks each way round a live place or a landing held loaded: a hull wider than that waits, then wakes where it was. */
+    static final int MOST_CHUNKS = 8;
+
+    private ShipCatchUp() {}
+
+    /**
+     * {@code ship} woke in {@code level} with its remembered {@code row}: back where the row was taken ({@code samePlace}) and with its
+     * resume not cancelled by an addon ({@code cancelled}). With the catch-up on and time owed, it goes on the list. From the step's start,
+     * after its speeds are back.
+     */
+    static void woke(ServerLevel level, ServerSubLevel ship, ShipSpeeds.Speeds row, boolean samePlace, boolean cancelled) {
+        if (!Config.SHIP_CATCH_UP_ORBITS.get()) {
+            return;
+        }
+        long now = level.getGameTime();
+        long away = ShipSpeeds.awayTicks(row, now);
+        long cap = Config.SHIP_CATCH_UP_MAX_TICKS.get();
+        if (away <= 0 || cap <= 0) {
+            return;
+        }
+        BEHIND.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
+                .put(ship.getUniqueId(), new Behind(Math.min(away, cap), now, new ShipCatchUpRules.Row(row.stamped(), samePlace, cancelled), false));
+    }
+
+    /**
+     * For a GameTest: {@code ship} in {@code level}, loaded, wakes as if back now after {@code awayTicks} away, where its row was taken,
+     * its resume {@code cancelled} by an addon or not; the next ticks catch it up as they would a vessel back from an unload.
+     */
+    public static void wokeAfter(ServerLevel level, ServerSubLevel ship, long awayTicks, boolean cancelled) {
+        Vec3 at = middle(ship);
+        ShipSpeeds.Speeds row = new ShipSpeeds.Speeds(0, 0, 0, 0, 0, 0, at.x, at.y, at.z, level.getGameTime() - awayTicks - 1);
+        woke(level, ship, row, true, cancelled);
+    }
+
+    /** The game tick {@code ship}'s row is stamped with now: {@code now}, or as much earlier as it is behind. */
+    static long stamp(ServerLevel level, UUID ship, long now) {
+        Map<UUID, Behind> behind = BEHIND.get(level);
+        Behind one = behind == null ? null : behind.get(ship);
+        return one == null || !one.going() ? now : now - one.lag();
+    }
+
+    /** Whether {@code ship} is behind in {@code level}: woken and not caught up yet. */
+    public static boolean behind(ServerLevel level, UUID ship) {
+        Map<UUID, Behind> behind = BEHIND.get(level);
+        return behind != null && behind.containsKey(ship);
+    }
+
+    /** What became of {@code ship}'s last catch-up in {@code level}, if it had one this session. */
+    public static Optional<Outcome> last(ServerLevel level, UUID ship) {
+        Map<UUID, Outcome> last = LAST.get(level);
+        return Optional.ofNullable(last == null ? null : last.get(ship));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onServerTick(ServerTickEvent.Post event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            Map<UUID, Behind> behind = BEHIND.get(level);
+            if (behind == null || behind.isEmpty()) {
+                continue;
+            }
+            SubLevelContainer container = SubLevelContainer.getContainer(level);
+            for (UUID id : List.copyOf(behind.keySet())) {
+                Behind one = behind.get(id);
+                SubLevel found = container == null ? null : container.getSubLevel(id);
+                if (one == null || !(found instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                    behind.remove(id);
+                    continue;
+                }
+                Step step;
+                try {
+                    step = step(level, ship, one);
+                } catch (RuntimeException e) {
+                    VoidReclaimer.LOGGER.error("The catch-up of vessel {} failed; it stays where it woke", id, e);
+                    step = Step.DONE;
+                }
+                if (step == Step.DONE) {
+                    behind.remove(id);
+                }
+            }
+        }
+    }
+
+    private static Step step(ServerLevel level, ServerSubLevel ship, Behind one) {
+        Vec3 middle = middle(ship);
+        long now = level.getGameTime();
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        if (handle == null || !handle.isValid() || ship.getMassTracker() == null) {
+            // Its body is not ready to be read or moved yet: a velocity read now would plan a fall.
+            return now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get() ? Step.WAIT
+                    : stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "its body was never ready", now);
+        }
+        BlackHoles.Hole hole = BlackHolePull.nearest(level, middle.x, middle.z);
+        Vector3d v = handle.getLinearVelocity(new Vector3d());
+        OrbitMath.Flight start = new OrbitMath.Flight(middle, new Vec3(v.x, v.y, v.z));
+        OrbitPath.Path path = null;
+        OrbitPath.Hole view = null;
+        double lap = Double.POSITIVE_INFINITY;
+        boolean inReach = false;
+        double seconds = ShipCatchUpRules.seconds(one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get());
+        if (hole != null && seconds > 0) {
+            view = new OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(), hole.innerBand(), hole.reach());
+            OrbitPath.Limits limits = new OrbitPath.Limits(level.getMinBuildHeight(), level.getMaxBuildHeight(), List.of());
+            path = OrbitPath.walk(view, start, seconds, limits, inset(ship, middle));
+            inReach = middle.distanceTo(hole.centre()) <= hole.reach();
+            OrbitMath.Elements orbit = OrbitMath.elements(hole.strength(), hole.centre(), middle, start.velocity());
+            lap = orbit.bound() && orbit.period() > 0 ? orbit.period() : Double.POSITIVE_INFINITY;
+        }
+        boolean dragOn = Config.SHIP_CLOUD_DRAG.get() > 0.0 && Config.CLOUD_DRAG.get() > 0.0;
+        DustField field = dragOn ? DustField.of(level) : null;
+        OrbitPath.Hole planned = view;
+        ShipCatchUpRules.Flags flags = new ShipCatchUpRules.Flags(Config.SHIP_CATCH_UP_ORBITS.get(), DebugAttractor.of(level) != null,
+                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship));
+        ShipCatchUpRules.Verdict verdict = ShipCatchUpRules.verdict(one.row(), one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get(), flags, path, inReach,
+                lap, t -> field != null && planned != null
+                        && field.sample(OrbitMath.advance(planned.gm(), planned.centre(), start.at(), start.velocity(), t).at()).density() > 0.0,
+                dragOn);
+        if (verdict instanceof ShipCatchUpRules.Stay stay) {
+            return stayed(level, ship, stay.reason(), "the rules: " + stay.reason(), now);
+        }
+        OrbitPath.Path go = ((ShipCatchUpRules.Go) verdict).path();
+        if (go.fate() == OrbitPath.Fate.LOST || !go.bandWindows().isEmpty()) {
+            // Carried out by the edge and tides PRs; until then it wakes where it was, as before the catch-up.
+            return stayed(level, ship, null, "a path " + (go.fate() == OrbitPath.Fate.LOST ? "across the edge" : "through the inner band") + " is not carried out yet", now);
+        }
+        AABB box = box(ship);
+        Vec3 to = go.end().at();
+        AABB landing = box.move(to.subtract(middle));
+        // Its live place and its landing are held loaded while it waits: a vessel on its orbit goes on flying meanwhile.
+        hold(level, box.inflate(ENTITY_MARGIN));
+        hold(level, landing.inflate(ENTITY_MARGIN));
+        if (!one.going()) {
+            Map<UUID, Behind> list = BEHIND.get(level);
+            if (list != null) {
+                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true));
+            }
+        }
+        if (!ready(level, ship, box, landing)) {
+            if (now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+                return Step.WAIT;
+            }
+            return stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "its landing or the things round it never loaded", now);
+        }
+        if (!JumpClear.clear(level, ship, landing)) {
+            // A landing against something is the crash PR's: until then it wakes where it was.
+            return stayed(level, ship, null, "its landing is not clear, and a blocked landing is not carried out yet", now);
+        }
+        move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), go.end());
+        LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
+                .put(ship.getUniqueId(), new Outcome(Optional.of(go.fate()), Optional.empty(), String.format(java.util.Locale.ROOT,
+                        "%s after %.1f s, %.0f blocks on", go.fate(), go.endsAt(), to.distanceTo(middle)), now));
+        VoidReclaimer.LOGGER.info("The vessel {} ({}) caught up {} s away: {} at {}", ship.getName(), ship.getUniqueId(),
+                String.format(java.util.Locale.ROOT, "%.1f", seconds), go.fate(), to);
+        return Step.DONE;
+    }
+
+    private static Step stayed(ServerLevel level, ServerSubLevel ship, ShipCatchUpRules.Reason reason, String why, long now) {
+        LAST.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
+                .put(ship.getUniqueId(), new Outcome(Optional.empty(), Optional.ofNullable(reason), why, now));
+        VoidReclaimer.LOGGER.debug("The vessel {} stays where it woke: {}", ship.getUniqueId(), why);
+        return Step.DONE;
+    }
+
+    /**
+     * Whether {@code ship} may move now: the entities in and round its hull and round its landing are loaded, its landing's blocks tick,
+     * and no body saved in its frame still waits to be held in it again.
+     */
+    private static boolean ready(ServerLevel level, ServerSubLevel ship, AABB box, AABB landing) {
+        if (!entitiesLoaded(level, box.inflate(ENTITY_MARGIN)) || !entitiesLoaded(level, landing.inflate(ENTITY_MARGIN))) {
+            return false;
+        }
+        if (!JumpClear.ticking(level, landing)) {
+            return false;
+        }
+        for (Entity waiting : Holds.waiting(level).keySet()) {
+            SavedHold saved = waiting.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
+            if (saved != null && ship.getUniqueId().equals(saved.ship())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean entitiesLoaded(ServerLevel level, AABB box) {
+        int x0 = Mth.floor(box.minX) >> 4, x1 = Mth.floor(box.maxX) >> 4, z0 = Mth.floor(box.minZ) >> 4, z1 = Mth.floor(box.maxZ) >> 4;
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if (!level.areEntitiesLoaded(ChunkPos.asLong(x, z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Holds every chunk {@code area} touches loaded, with its entities (a region ticket round its middle, at most {@link #MOST_CHUNKS} out). */
+    private static void hold(ServerLevel level, AABB area) {
+        int x0 = Mth.floor(area.minX) >> 4, x1 = Mth.floor(area.maxX) >> 4, z0 = Mth.floor(area.minZ) >> 4, z1 = Mth.floor(area.maxZ) >> 4;
+        ChunkPos middle = new ChunkPos((x0 + x1) >> 1, (z0 + z1) >> 1);
+        int out = Math.max(Math.max(middle.x - x0, x1 - middle.x), Math.max(middle.z - z0, z1 - middle.z)) + 1;
+        level.getChunkSource().addRegionTicket(LANDING, middle, Math.min(out, MOST_CHUNKS), middle);
+    }
+
+    /**
+     * Moves {@code ship}, whose hull's box is {@code box}, middle {@code from} and speed {@code speed}, to {@code end}: its middle there,
+     * turned as it was, at the orbit's speed there, its spin kept, with every loose thing in the box, each given the hull's change of speed
+     * so it keeps its speed relative to the hull; what reads its motion forgets the move as soon as it is made. The orbit watch is left
+     * alone: its next look judges the vessel at its true speed on the same orbit, and forgetting it would tell addons it was removed.
+     */
+    private static void move(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 speed, OrbitMath.Flight end) {
+        Vec3 to = end.at();
+        UUID id = ship.getUniqueId();
+        // What rides the hull stands on its faces, not in its blocks: a flat deck's box ends at its top face, where a player's feet and an
+        // item resting on it begin, and AABB.intersects is strict. The meter gets the same box, or a rider carried reads the move as G.
+        AABB carry = box.inflate(CARRY_MARGIN);
+        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed), () -> {
+            GForceMeter.carried(level, carry);
+            RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
+            ShipCrash.forget(id);
+            BlackHoleShips.moved(id, to);
+            ShipG.reset(ship);
+        });
+        ShipSpeed.set(ship, end.velocity());
+    }
+
+    /** The hull's farthest block from its middle: the inner band's gate is the hull's box, not its middle. */
+    private static double inset(ServerSubLevel ship, Vec3 middle) {
+        AABB box = box(ship);
+        double inset = 0;
+        for (double x : new double[] {box.minX, box.maxX}) {
+            for (double y : new double[] {box.minY, box.maxY}) {
+                for (double z : new double[] {box.minZ, box.maxZ}) {
+                    inset = Math.max(inset, new Vec3(x, y, z).distanceTo(middle));
+                }
+            }
+        }
+        return inset;
+    }
+
+    private static Vec3 middle(ServerSubLevel ship) {
+        Vector3d at = ship.logicalPose().position();
+        return new Vec3(at.x, at.y, at.z);
+    }
+
+    private static AABB box(ServerSubLevel ship) {
+        var b = ship.boundingBox();
+        return new AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        BEHIND.clear();
+        LAST.clear();
+    }
+}
