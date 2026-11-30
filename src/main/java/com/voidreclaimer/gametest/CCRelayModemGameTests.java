@@ -40,6 +40,7 @@ public final class CCRelayModemGameTests {
 
     private static final int PING_COMPUTER = 5_226_029;
     private static final int PONG_COMPUTER = 5_226_030;
+    private static final int BUSY_COMPUTER = 5_226_031;
 
     /** What a {@code RelayPeripheral} function does, which may throw what a script sees as a Lua error. */
     private interface LuaCall {
@@ -447,5 +448,71 @@ public final class CCRelayModemGameTests {
                 forget(level, pingId, pongId);
             });
         });
+    }
+
+    /**
+     * A real computer that sends all the time still hears every message that comes in meanwhile (cc-rednet-relay-stuck): the relay's
+     * {@code transmit} once waited for the server thread, and while a program waits so, CC's {@code parallel} (the shell beside
+     * {@code rednet.run}) gives it no event but that wait's own, so a message heard during its own send was lost. The computer sends after
+     * every event it pulls; a second relay sends it ten numbered messages, one a tick, and it must hear all ten, in order.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_relay_modem_real")
+    public static void aRealComputerThatSendsAllTheTimeStillHearsEveryMessage(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(613_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos ownAt = computerAt.east();
+            BlockPos otherAt = computerAt.east(6);
+            RelayBlockEntity own = placeCharged(level, ownAt);
+            RelayBlockEntity other = placeCharged(level, otherAt);
+            WritableMount folder;
+            try {
+                WritableMount before = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + BUSY_COMPUTER, 1_000_000L);
+                if (before.exists("open.txt")) {
+                    before.delete("open.txt");
+                }
+                folder = CCRealComputerGameTests.startComputerWith(helper, level, computerAt, BUSY_COMPUTER, wrapped("""
+                        local modem = peripheral.find("modem")
+                        modem.open(7)
+                        local open = fs.open("open.txt", "w") open.close()
+                        local heard = {}
+                        local timer = os.startTimer(10)
+                        while #heard < 10 do
+                          modem.transmit(9, 9, "busy")
+                          local event, a, channel, reply, message = os.pullEvent()
+                          if event == "modem_message" and channel == 7 then heard[#heard + 1] = tostring(message)
+                          elseif event == "timer" and a == timer then break end
+                        end
+                        print("heard " .. table.concat(heard, ","))"""));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            int[] sent = {0};
+            // Run each tick until it passes: one numbered message a tick, once both relays are up and the computer listens.
+            helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
+                if (sent[0] < 10 && ready(level, ownAt, own) && ready(level, otherAt, other) && exists(folder, "open.txt")) {
+                    sent[0]++;
+                    RelayModems.transmit(other, null, 7, 7, "m" + sent[0]);
+                }
+                helper.assertTrue(exists(folder, "out.txt"), "the computer has not finished, with " + sent[0] + " of 10 sent");
+                List<String> printed = CCRealComputerGameTests.printed(helper, folder);
+                helper.assertTrue(printed.equals(List.of("heard m1,m2,m3,m4,m5,m6,m7,m8,m9,m10")),
+                        "the busy computer, sent " + sent[0] + ", printed " + printed);
+                for (BlockPos at : new BlockPos[] {computerAt, ownAt, otherAt}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                forget(level, own.id(), other.id());
+            });
+        });
+    }
+
+    private static boolean exists(WritableMount folder, String name) {
+        try {
+            return folder.exists(name);
+        } catch (IOException e) {
+            return false;
+        }
     }
 }
