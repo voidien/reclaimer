@@ -1,0 +1,10 @@
+## Asteroids: a fragment slab keeps two blocks clear of its pit's walls (2026-11-30)
+- **What changed:** known issue L84, from the owner's work list for the 11-30 stretch ("one block narrower"). A piece that breaks off drilled rock is cut as a slab of blocks with room beside their way out; a block with rock right beside that path stayed behind, so a slab had one block to spare all round, and wedged when the rock turned across the pit as the piece rose (the piece goes on straight while the walls turn in on it). Now a block within two blocks of that rock stays behind (`Fracture.ROOM`), a ring narrower: a pit 11 across gives a slab 7 across, not 9, and a pit under 7 blocks across gives up no piece (it was 5).
+- **Tests:** `FractureCarveTest.aPieceKeepsItsRoomFromThePitsWalls` (the whole slab, uncapped, in a pit 5 either way reaches 3, not 4) and `aPitWithNoRoomToSpareGivesUpNoPiece` now also a pit 5 across. The GameTests that break pieces off (`AeronauticsGameTests.tooMuchDrillingBreaksOffAPieceThatDrifts`, a pit 11 across; `ClickRewindGameTests.aFragmentDrilledAgainBreaksOffAPieceOfItsOwn`, 7 across; the cancelled fracture's flat face) still get a piece.
+- **Faults: 1 of 1 caught, by both tests.** One block of room again (`ROOM` 1): "the piece reaches 4 blocks from the pit's middle, in a pit 5 either way" (expected 3), and "a pit 5 across gave up a piece". The first two runs taught the test two things: cut with the usual cap of 48 blocks, the slab stopped near the pit's middle and read 3 either way, so it is cut whole; and an expectation worked out from `ROOM` moved with the fault, so the 3 is written out.
+- Known issue L84 narrowed, not closed: by the geometry the wider room doubles the turn a piece outlasts (about 3 degrees a second for a pit 3 deep at the slowest push, from 1.5); a faster turn still wedges it. No GameTest across the pit: the push's random speed would make it pass or fail by the roll. `docs/design/machines-and-materials.md`, "Fracturing", says so.
+
+Not seen in a client: no text changed; the slab is read in the unit test.
+
+## Decisions pending (for the owner)
+- None.

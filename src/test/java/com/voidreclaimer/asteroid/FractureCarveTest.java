@@ -46,6 +46,20 @@ class FractureCarveTest {
     @Test
     void aPitWithNoRoomToSpareGivesUpNoPiece() {
         assertTrue(Fracture.carve(new BlockPos(0, 3, 0), Direction.UP, rockWithPit(1), 48, 3, 24).size() < 8);
+        assertTrue(Fracture.carve(new BlockPos(0, 3, 0), Direction.UP, rockWithPit(2), 48, 3, 24).size() < 8, "a pit 5 across gave up a piece");
+    }
+
+    /**
+     * A piece keeps two blocks ({@link Fracture#ROOM}) clear of the pit's walls all round: a rock turning across its pit turns the walls in on a
+     * piece as it rises, and with one block to spare it wedged (L84). Here a pit 11 across gives a slab 7 across, not 9. With no cap on its
+     * size, so the whole slab is cut: at 48 blocks the cut stopped near the middle, short of the edge either way.
+     */
+    @Test
+    void aPieceKeepsItsRoomFromThePitsWalls() {
+        List<BlockPos> piece = Fracture.carve(new BlockPos(0, 3, 0), Direction.UP, rockWithPit(5), 10_000, 3, 24);
+        int widest = piece.stream().mapToInt(pos -> Math.max(Math.abs(pos.getX()), Math.abs(pos.getZ()))).max().orElse(-1);
+        // Two blocks of room: written out, as an expectation worked out from Fracture.ROOM would move with it.
+        assertEquals(3, widest, "the piece reaches " + widest + " blocks from the pit's middle, in a pit 5 either way");
     }
 
     @Test
