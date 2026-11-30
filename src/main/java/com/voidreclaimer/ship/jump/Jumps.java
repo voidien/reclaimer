@@ -78,6 +78,11 @@ public final class Jumps {
     private static final TicketType<ChunkPos> FAR_END = TicketType.create("void_reclaimer_jump", Comparator.comparingLong(ChunkPos::toLong), TICKET_TICKS);
     /** Ticks between a spool's looks: its rules, its ticket, the far end. */
     private static final int LOOK_TICKS = 10;
+    /**
+     * Blocks round a hull's box that a jump takes its loose riders from: one, so a body standing on any face of the hull, or an item
+     * lying against it, goes too ({@code AABB.intersects} is strict, so the hull's own box misses what only touches it from outside).
+     */
+    public static final double CARRY_MARGIN = 1.0;
     /** Every vessel spooling now, by its id, in the order they started. */
     private static final Map<UUID, Spool> SPOOLS = new LinkedHashMap<>();
     /** The game tick each vessel whose spool was cancelled may spool again from: a spool's length after the cancel ({@link JumpRefusal#RESTING}). */
@@ -448,17 +453,23 @@ public final class Jumps {
 
     /**
      * Moves {@code ship} so its middle is at {@code to}, turned and moving as it was, and with it every loose thing inside its hull's
-     * {@code box}: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
+     * {@code box} or within {@link #CARRY_MARGIN} of it: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
      */
     private static int jump(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 to) {
-        int carried = carryLoose(level, ship, box, to.subtract(from), () -> {
-            GForceMeter.carried(level, box);
+        AABB riders = riders(box);
+        int carried = carryLoose(level, ship, riders, to.subtract(from), () -> {
+            GForceMeter.carried(level, riders);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
         });
         flash(level, from);
         flash(level, to);
         holdFarEnd(level, to);
         return carried;
+    }
+
+    /** Where a jump of a vessel whose hull's box is {@code hull} takes its loose riders from: the box and {@link #CARRY_MARGIN} round it. */
+    public static AABB riders(AABB hull) {
+        return hull.inflate(CARRY_MARGIN);
     }
 
     /**
