@@ -240,6 +240,24 @@ public final class OrbitPath {
         return new Path(fate, stop, there, null, windows);
     }
 
+    /**
+     * Where {@code path}, walked from {@code start} round {@code hole}, is {@code t} seconds from its start: on its conic, then, once it
+     * has left the reach (a LEFT tail, or a CLIPPED one met on the tail), on the straight line it leaves on, at the speed it leaves with.
+     * Pure. The catch-up's dust looks follow it (the wake's review, finding 8: they followed the conic past the exit).
+     */
+    public static Vec3 at(Hole hole, OrbitMath.Flight start, Path path, double t) {
+        if (path.exit() != null) {
+            Vec3 v = path.end().velocity();
+            double speed = v.length();
+            // The tail runs straight from the exit to the end, so the exit's second is the end's, less the tail's length at its speed.
+            double out = speed > 0 ? path.endsAt() - path.end().at().distanceTo(path.exit().at()) / speed : path.endsAt();
+            if (t >= out) {
+                return path.exit().at().add(v.scale(t - out));
+            }
+        }
+        return OrbitMath.advance(hole.gm(), hole.centre(), start.at(), start.velocity(), t).at();
+    }
+
     /** The straight tail from {@code from} at second {@code at} to second {@code until}, stopped at the first limit it meets. */
     private static Path tail(OrbitMath.Flight from, double at, double until, Limits limits, OrbitMath.Flight exit, java.util.List<Window> windows) {
         Vec3 v = from.velocity();
