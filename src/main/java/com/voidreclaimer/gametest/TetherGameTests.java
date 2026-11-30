@@ -305,4 +305,42 @@ public final class TetherGameTests {
         net.minecraft.nbt.Tag tether = body.get("tether");
         return tether == null ? null : TetherData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tether).result().orElse(null);
     }
+
+    /**
+     * A free spot is never in fire or lava (L135, narrowed): a core's respawn, a wake and a recall put a player in the first free spot
+     * beside a block, above first. Lava at the head of the spot above, the next side is taken; fire at the feet of that one, the next;
+     * water is free; and with lava in every spot, there is none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aFreeSpotIsNeverInFireOrLava(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(467_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Runnable clear = () -> BlockPos.betweenClosed(pos.offset(-2, -3, -2), pos.offset(2, 3, 2))
+                    .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            clear.run();
+            try {
+                space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos)), "with nothing about the block, its spot is " + Tether.freeSpotNear(space, pos));
+                space.setBlock(pos.above(2), Blocks.LAVA.defaultBlockState(), 3);
+                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos)),
+                        "with lava at the head of the spot above, the spot is " + Tether.freeSpotNear(space, pos) + ", not north");
+                space.setBlock(pos.north().below(), Blocks.STONE.defaultBlockState(), 3);
+                space.setBlock(pos.north(), Blocks.FIRE.defaultBlockState(), 3);
+                helper.assertTrue(space.getBlockState(pos.north()).is(Blocks.FIRE), "the fire went out before the test read it");
+                helper.assertTrue(pos.south().equals(Tether.freeSpotNear(space, pos)),
+                        "with fire at the feet of the spot north, the spot is " + Tether.freeSpotNear(space, pos) + ", not south");
+                space.setBlock(pos.south(), Blocks.WATER.defaultBlockState(), 3);
+                helper.assertTrue(pos.south().equals(Tether.freeSpotNear(space, pos)),
+                        "water at the feet of the spot south is free, but the spot is " + Tether.freeSpotNear(space, pos));
+                for (BlockPos feet : new BlockPos[] {pos.south(), pos.above(), pos.north(), pos.east(), pos.west(), pos.below(2)}) {
+                    space.setBlock(feet, Blocks.LAVA.defaultBlockState(), 3);
+                }
+                helper.assertTrue(Tether.freeSpotNear(space, pos) == null, "with lava in every spot, the spot is " + Tether.freeSpotNear(space, pos));
+                helper.succeed();
+            } finally {
+                clear.run();
+            }
+        });
+    }
 }
