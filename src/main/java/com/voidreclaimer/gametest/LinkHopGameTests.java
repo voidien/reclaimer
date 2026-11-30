@@ -8,6 +8,8 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.HopPicker;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
@@ -17,16 +19,20 @@ import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -88,6 +94,156 @@ public final class LinkHopGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(first.getUUID())).isPresent(), "no link from the seat"));
             test.accept(scene, sequence);
         });
+    }
+
+    /**
+     * A listener of the link's {@code ShellLinkEvent.Pre} breaks a Tether Anchor an outbox's body is clipped to: the clip it freed stays
+     * freed once the link is made, the link writing the list as it is after the event, not as it was read before (known issue
+     * {@code link-stale-state-after-event}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anAnchorALinksListenerBreaksStaysLetGoInTheOutboxes(GameTestHelper helper) {
+        linkWithAnAnchorBroken(helper, new BlockPos(390_400, 80, 7_000), false);
+    }
+
+    /** The same for a link to a helper drone (a drone takeover). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anAnchorADroneLinksListenerBreaksStaysLetGoInTheOutboxes(GameTestHelper helper) {
+        linkWithAnAnchorBroken(helper, new BlockPos(391_800, 80, 7_000), true);
+    }
+
+    private static void linkWithAnAnchorBroken(GameTestHelper helper, BlockPos pos, boolean drone) {
+        NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos anchor = pos.west(3);
+            Vec3 at = player.position().add(0.0, 0.0, 4.0);
+            net.minecraft.world.entity.Entity body = drone ? HelperDrone.spawn(level, at, HelperLinks.EMPTY, player.getUUID())
+                    : BodyHost.spawn(level, at, HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            try {
+                level.setBlock(anchor, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+                LinkState.Outbox boxed = clippedOutbox(level, anchor);
+                player.setData(ModAttachments.LINK, Links.state(player).withOutbox(boxed));
+                breakMidMove(player, level, anchor);
+                Links.Result result = body instanceof HelperDrone flown ? Links.link(player, flown) : Links.link(player, (BodyHost) body);
+                helper.assertTrue(result == Links.Result.LINKED, "no link: " + result);
+                helper.assertTrue(level.getBlockState(anchor).isAir(), "the listener never broke the anchor");
+                TetherData now = tetherOf(Links.state(player).outbox(boxed.shell()).orElseThrow().body());
+                helper.assertTrue(now != null && !now.clipped() && now.anchor().isEmpty(),
+                        "the outbox's body is clipped again to the anchor a " + (drone ? "drone " : "") + "link's listener broke: " + now);
+                helper.succeed();
+            } finally {
+                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
+                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                if (!body.isRemoved()) {
+                    body.discard();
+                }
+                level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+                player.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * The same for a hop: a listener of its {@code ShellLinkEvent.Pre} breaks the anchor the main body's saved tag and an outbox's body
+     * are clipped to, and both stay freed once the player is in the next shell.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void anAnchorAHopsListenerBreaksStaysLetGoInTheMainBodyAndTheOutboxes(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(390_800, 80, 7_000), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            BlockPos anchor = scene.seat().west(3);
+            try {
+                level.setBlock(anchor, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+                LinkState state = Links.state(player);
+                LinkState.Link link = state.link().orElseThrow();
+                LinkState.Outbox boxed = clippedOutbox(level, anchor);
+                player.setData(ModAttachments.LINK, state.withLink(link.withHome(withTether(link.home(), clippedTo(level, anchor)))).withOutbox(boxed));
+                breakMidMove(player, level, anchor);
+                helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.LINKED, "no hop");
+                helper.assertTrue(level.getBlockState(anchor).isAir(), "the listener never broke the anchor");
+                LinkState after = Links.state(player);
+                TetherData home = tetherOf(after.link().orElseThrow().home());
+                helper.assertTrue(home != null && !home.clipped() && home.anchor().isEmpty(), "the main body's saved tag is clipped again to the anchor a hop's listener broke: " + home);
+                TetherData box = tetherOf(after.outbox(boxed.shell()).orElseThrow().body());
+                helper.assertTrue(box != null && !box.clipped() && box.anchor().isEmpty(), "the outbox's body is clipped again to the anchor a hop's listener broke: " + box);
+            } finally {
+                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
+                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+            }
+            scene.finish(helper);
+        }));
+    }
+
+    /**
+     * And for a wake to another level, which asks the travel event: a listener there breaks the anchor the main body's saved tag and an
+     * outbox's body are clipped to, and the main body wakes let go, the outbox's body staying freed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void anAnchorAWakesTravelListenerBreaksStaysLetGoInTheMainBodyWoken(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(391_400, 80, 7_000), false, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            ServerLevel earth = player.server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+            BlockPos anchor = scene.seat().west(3);
+            try {
+                helper.assertTrue(earth != null, "ruined_earth is not loaded");
+                Vec3 there = new Vec3(391_400.5, 150.0, 7_000.5);
+                earth.getChunk(Mth.floor(there.x) >> 4, Mth.floor(there.z) >> 4);
+                level.setBlock(anchor, ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), 3);
+                LinkState state = Links.state(player);
+                LinkState.Link link = state.link().orElseThrow();
+                LinkState.Outbox boxed = clippedOutbox(level, anchor);
+                // The link as one made from Ruined Earth: the wake goes back there, asking the travel event first.
+                LinkState.Link fromEarth = new LinkState.Link(link.shell(), link.epoch(), withTether(link.home(), clippedTo(level, anchor)),
+                        new LinkState.Place(earth.dimension(), there, 0f, 0f));
+                player.setData(ModAttachments.LINK, state.withLink(fromEarth).withOutbox(boxed));
+                breakMidMove(player, level, anchor);
+                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                player.hasChangedDimension();
+                helper.assertTrue(level.getBlockState(anchor).isAir(), "the listener never broke the anchor");
+                helper.assertTrue(player.serverLevel() == earth, "the wake did not go to Ruined Earth");
+                TetherData worn = player.getData(ModAttachments.TETHER);
+                helper.assertTrue(!worn.clipped() && worn.anchor().isEmpty(), "the main body woke clipped to the anchor a travel listener broke: " + worn);
+                TetherData box = tetherOf(Links.state(player).outbox(boxed.shell()).orElseThrow().body());
+                helper.assertTrue(box != null && !box.clipped() && box.anchor().isEmpty(), "the outbox's body is clipped again to the anchor a travel listener broke: " + box);
+            } finally {
+                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
+                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+            }
+            scene.finish(helper);
+        }));
+    }
+
+    private static void breakMidMove(ServerPlayer player, ServerLevel level, BlockPos anchor) {
+        TestEventListeners.BREAK_ANCHOR.put(player.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), anchor));
+        player.addTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
+    }
+
+    private static TetherData clippedTo(ServerLevel level, BlockPos anchor) {
+        return TetherData.NONE.withClip(net.minecraft.core.GlobalPos.of(level.dimension(), anchor));
+    }
+
+    /** The saved copy of a body no longer in the world, its tag holding only a clip to {@code anchor}. */
+    private static LinkState.Outbox clippedOutbox(ServerLevel level, BlockPos anchor) {
+        return new LinkState.Outbox(UUID.randomUUID(), 3L, withTether(new CompoundTag(), clippedTo(level, anchor)),
+                new LinkState.Place(level.dimension(), Vec3.atCenterOf(anchor), 0f, 0f), false);
+    }
+
+    private static CompoundTag withTether(CompoundTag body, TetherData tether) {
+        CompoundTag tag = body.copy();
+        tag.put("tether", TetherData.CODEC.encodeStart(NbtOps.INSTANCE, tether).getOrThrow());
+        return tag;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static TetherData tetherOf(CompoundTag body) {
+        net.minecraft.nbt.Tag tether = body.get("tether");
+        return tether == null ? null : TetherData.CODEC.parse(NbtOps.INSTANCE, tether).result().orElse(null);
     }
 
     static int ingots(BodyHost shell) {

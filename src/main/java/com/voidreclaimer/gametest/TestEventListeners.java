@@ -915,8 +915,32 @@ public final class TestEventListeners {
         COLLISIONS.put(event.getPlayer().getUUID(), event.lost().length());
     }
 
+    /**
+     * A test player with this tag has the Tether Anchor {@link #BREAK_ANCHOR} names broken, once, when a link or a hop asks its
+     * listeners ({@code ShellLinkEvent.Pre}) or a move to another level asks the travel event: an addon's listener that changes the link
+     * state in the middle of a move, as breaking an anchor frees the clips the link's saved copies hold.
+     */
+    public static final String BREAK_ANCHOR_MID_MOVE = "vr_test_break_anchor_mid_move";
+    public static final Map<UUID, net.minecraft.core.GlobalPos> BREAK_ANCHOR = new ConcurrentHashMap<>();
+
+    static void breakAnchorMidMove(net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player && player.getTags().contains(BREAK_ANCHOR_MID_MOVE)) {
+            net.minecraft.core.GlobalPos at = BREAK_ANCHOR.remove(player.getUUID());
+            net.minecraft.server.level.ServerLevel level = at == null ? null : player.server.getLevel(at.dimension());
+            if (level != null) {
+                level.setBlock(at.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        breakAnchorMidMove(event.getEntity());
+    }
+
     @SubscribeEvent
     static void onLinkPre(com.voidreclaimer.api.event.ShellLinkEvent.Pre event) {
+        breakAnchorMidMove(event.getPlayer());
         linkDrone(event, "pre " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_BEFORE_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
