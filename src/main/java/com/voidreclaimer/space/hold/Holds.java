@@ -1746,11 +1746,16 @@ public final class Holds {
      * Whether a held body is on a ladder in its frame: the block its feet are in, in the ship's coordinates, is one a living thing climbs
      * (NeoForge's {@code isLadder}), standing square to the frame's up. Vanilla's own check looks at the world block where the body is
      * drawn, never a ship's. A parked big body climbs none, a player's or a shell's alike: it falls to its deck and rides (a player's
-     * walk never asks for one; a mob's move does, since {@code held-mob-climbs}).
+     * walk never asks for one; a mob's move does, since {@code held-mob-climbs}). A wall climber ({@code #void_reclaimer:held_wall_climbers},
+     * spiders by default) also climbs whatever wall its last move ran into across its frame's up, as vanilla's spider climbs from its
+     * own last move (known issue L38).
      */
     static boolean climbing(LivingEntity entity, Hold hold) {
         if (entity.isSpectator() || hold.big()) {
             return false;
+        }
+        if (entity.horizontalCollision && entity.getType().is(com.voidreclaimer.registry.ModTags.HELD_WALL_CLIMBERS)) {
+            return true;
         }
         BlockPos at = BlockPos.containing(hold.feet.add(fieldUp(hold).scale(1.0E-3)));
         BlockState state = entity.level().getBlockState(at);
