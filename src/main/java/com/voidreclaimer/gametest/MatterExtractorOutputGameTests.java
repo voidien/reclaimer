@@ -40,6 +40,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class MatterExtractorOutputGameTests {
     private static final ResourceLocation TEST = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole");
     private static final ResourceLocation RICH = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole_rich");
+    /** A kind whose dust the rich kind's pass leaves room for (its plasma). */
+    private static final ResourceLocation PLAIN = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole");
     private static final ResourceLocation PLASMA = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "plasma");
     /** A second's power at 200 FE a tick. */
     private static final int SECOND = 4_000;
@@ -133,7 +135,8 @@ public final class MatterExtractorOutputGameTests {
 
     /**
      * A {@code test_hole_rich} pass rolls twenty stacks of cobblestone: nine fill the output and eleven wait, and its dust store fills with
-     * metallic. The next pass finds it full: it says so, draws nothing and makes nothing. Emptied, what waits goes in first; with its
+     * metallic. The next pass finds it full: it says so, draws nothing and makes nothing, and so does a pass of a kind whose dust it has room
+     * for, while anything waits. Emptied, what waits goes in first; with its
      * items out but its dust store still full of the one dust it earns it is full still, and once a Fabricator draws some it works again.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -163,6 +166,14 @@ public final class MatterExtractorOutputGameTests {
                                 + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor));
                 helper.assertTrue(whyKey(extractor).equals("message.void_reclaimer.matter_extractor.why.full"),
                         "a full extractor's line gives as its reason " + whyKey(extractor));
+                // Full of items alone: test_hole's plasma has room in its dust store, and while anything waits it pauses all the same.
+                var dustBefore = new java.util.HashMap<>(extractor.dust().amounts());
+                long plain = extractor.stored() + SECOND;
+                passHeld(level, extractor, PLAIN, 12L);
+                helper.assertTrue(extractor.reading().why() == ExtractorReading.Why.FULL && extractor.stored() == plain
+                        && extractor.dust().amounts().equals(dustBefore) && waiting(extractor) == waited,
+                        "with items waiting and room for plasma, a pass read " + extractor.reading().why() + ", drew " + (plain - extractor.stored())
+                                + " FE, dust " + extractor.dust().amounts() + ", waiting " + waiting(extractor));
                 empty(extractor.items());
                 passHeld(level, extractor, RICH, 12L);
                 String refilled = "output " + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor) + ", read " + extractor.reading().why();
