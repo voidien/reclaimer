@@ -2895,7 +2895,7 @@
   "void_reclaimer.configuration.catchUpMaxTicks": "Catch up max ticks",
   "void_reclaimer.configuration.catchUpMaxTicks.tooltip": "The most time away a vessel is caught up by, in ticks (24,000 is a Minecraft day). A vessel away longer is moved on by this much. 0: no catch-up.\nDefault: 24000",
   "void_reclaimer.configuration.catchUpOrbits": "Catch up orbits",
-  "void_reclaimer.configuration.catchUpOrbits.tooltip": "Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded. Off until the whole catch-up is built: today it carries out only a vessel that stays on its orbit or leaves the reach with a clear landing, and one whose path crosses the edge, dips into the inner band or lands against something wakes where it was.",
+  "void_reclaimer.configuration.catchUpOrbits.tooltip": "Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded: on round its orbit, or out of the reach in a straight line; taken by the edge if its path crossed it; torn by its passes through the inner band; or, if it would land against something, moved only as far as its path is clear and left to meet it as a crash. Off: it wakes where it was.",
   "void_reclaimer.configuration.catchUpWaitTicks": "Catch up wait ticks",
   "void_reclaimer.configuration.catchUpWaitTicks.tooltip": "How many ticks a vessel being caught up waits for its landing to load and tick, for what is in and round its hull to load, and for the bodies held in it to be held again. Past that it wakes where it was.\nDefault: 100",
   "void_reclaimer.configuration.chargeRate": "Charge rate",
