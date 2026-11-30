@@ -62,12 +62,19 @@ LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", r
 KI_HEADING = re.compile(r"^#{2,4}\s+Known issues?\s*[.:]?\s*$", re.IGNORECASE)
 KI_LABEL = re.compile(r"^(\s*)(- )?\*\*Known issues?(?:\s*\([^)]*\))?\s*[.:]?\s*\*\*\s*[.:]?\s*(.*)$", re.IGNORECASE)
 NOT_AN_ISSUE = re.compile(r"^(- )?(\*\*)?none\b", re.IGNORECASE)
+# A fill-in-later placeholder a note was written with before its results were in: a note that still holds one is refused, by the
+# fold and so by tools/ship.sh's --check, so none lands on main or is copied into PROGRESS.md (the owner's n1129j-ship-refuses-placeholders).
+PLACEHOLDER = re.compile(r"\b(RESULTS_LINE|FAULTS_LINE|CLIENT_LINE)\b|\bto run before the ship\b", re.IGNORECASE)
 
 
 def sections(text):
     """Splits a fragment into (heading, body lines) pairs; text before the first heading is an error."""
     found = []
     for line in text.strip().splitlines():
+        held = PLACEHOLDER.search(line)
+        if held:
+            raise ValueError(f"\"{line.strip()[:70]}\" still holds a fill-in-later placeholder (\"{held.group(0)}\"): write in what was found "
+                             "(the results, the fault checks, the client look) before the note lands")
         if LOWER_LIST.match(line):
             raise ValueError(f"\"{line.strip()}\" is a list under a lower heading: the two lists are \"## \" sections, and under \"###\" "
                              "their bullets would stay inside the entry, not go to the lists at the top of PROGRESS.md")
