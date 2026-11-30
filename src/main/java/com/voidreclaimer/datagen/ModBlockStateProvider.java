@@ -220,6 +220,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), cubeAll(ModBlocks.WIRED_HULL_PLATE.get()));
         simpleBlockWithItem(ModBlocks.HULL_BATTERY.get(), cubeAll(ModBlocks.HULL_BATTERY.get()));
         simpleBlockWithItem(ModBlocks.JUMP_DRIVE.get(), cubeAll(ModBlocks.JUMP_DRIVE.get()));
+        var matterExtractor = models().orientable("matter_extractor", modLoc("block/matter_extractor_side"), modLoc("block/matter_extractor_front"),
+                modLoc("block/matter_extractor_top"));
+        horizontalBlock(ModBlocks.MATTER_EXTRACTOR.get(), matterExtractor);
+        simpleBlockItem(ModBlocks.MATTER_EXTRACTOR.get(), matterExtractor);
         wiredConduit();
         storageLinkCable();
         var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));

@@ -1028,6 +1028,14 @@ for _, ore in ipairs(scanner.scan()) do
 end
 ```
 
+## Matter Extractor (`MatterExtractorPeripheral`)
+Draws matter out of a black hole (black holes Phase 6): the controller of a 3 x 3 x 3 casing of frame blocks (`#void_reclaimer:matter_extractor_frame`), in the middle of its near face, formed by a sneak-use. It takes Forge Energy from any side and gives none back. What it is working, its rate and why not come with its server pass.
+
+| Function | Returns |
+|---|---|
+| `isFormed()` | whether its casing is formed |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy it holds, and the most it holds (config `blackHoles.extractorEnergyBuffer`) |
+
 ## Turtle upgrades
 - **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Each block dug burns 1 of the turtle's fuel (the entry's `fuel`; the upgrade type is `void_reclaimer:fuelled_tool`, CC's own tool with a fuel cost): a turtle with less gets `false, "Out of fuel"` from `turtle.dig()` and digs nothing, a dig that breaks nothing costs nothing, and an attack is free. With CC's `need_fuel` off, or on a creative turtle, digging is free. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
 
