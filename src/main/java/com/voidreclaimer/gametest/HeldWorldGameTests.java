@@ -817,6 +817,57 @@ public final class HeldWorldGameTests {
     }
 
     /**
+     * A body held to the world's blocks that stands on a vessel's deck is aboard that vessel, as one held in its frame is (the owner's
+     * answer {@code n1129l-away-world-held-deck}: it rides the vessel, so it goes where the vessel goes; before, neither a black hole's
+     * edge nor the crew-away ledger counted it): a pig held in the world's frame two blocks over a deck is aboard none while it falls, and
+     * aboard the deck's vessel once it stands on it ({@code BlackHoleShips.vesselOf}, which the edge, the ledger, jump marks and the black
+     * hole's pull ask).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyHeldToTheWorldOnADeckIsAboardItsVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(340_000, 230, 4_500);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 2.0, 0.0));
+                Entity pig = EntityType.PIG.create(space);
+                pig.moveTo(world.x, world.y, world.z, 0f, 0f);
+                ((Mob) pig).goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Holds.holdInWorld(pig, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                Runnable tidy = () -> {
+                    Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                };
+                helper.runAfterDelay(1, () -> {
+                    Hold falling = Holds.of(pig);
+                    var inTheAir = com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(pig);
+                    if (falling == null || falling.grounded || inTheAir != null) {
+                        tidy.run();
+                        helper.fail("falling onto the deck, held " + (falling != null) + ", grounded " + (falling != null && falling.grounded)
+                                + ", aboard " + (inTheAir == null ? "none" : inTheAir.getUniqueId()));
+                        return;
+                    }
+                    whenLanded(helper, () -> Holds.of(pig), () -> {}, 60, tidy, () -> helper.runAfterDelay(2, () -> {
+                        var aboard = com.voidreclaimer.blackhole.BlackHoleShips.vesselOf(pig);
+                        Hold standing = Holds.of(pig);
+                        boolean worldHeld = standing != null && Holds.isWorld(standing.ship);
+                        tidy.run();
+                        if (aboard != deck.ship() || !worldHeld) {
+                            helper.fail("standing on the deck held to the world's blocks (" + worldHeld + "), it is aboard "
+                                    + (aboard == null ? "none" : aboard.getUniqueId()) + ", not the deck's vessel " + deck.ship().getUniqueId());
+                            return;
+                        }
+                        helper.succeed();
+                    }));
+                });
+            });
+        });
+    }
+
+    /**
      * An item held to the world's blocks rides a moving deck too (known issue {@code held-rides-deck}: an item or XP orb, which moves in its
      * own tick, {@code Holds.tickLoose}, stayed put and the deck slid away under it): a cobblestone item held in the world's frame with up
      * as its up, a block off the middle of a deck that drifts, rises and turns, then starts fast, keeps its spot on the deck within 0.05
