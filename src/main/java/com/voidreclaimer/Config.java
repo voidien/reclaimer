@@ -356,6 +356,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SURVEY_COOLDOWN;
     public static final ModConfigSpec.BooleanValue BLACK_HOLES;
     public static final ModConfigSpec.IntValue BLACK_HOLE_REGION;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_EXTRACTOR_BUFFER;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
     public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
@@ -1222,6 +1223,7 @@ public final class Config {
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
         SURVEY_PROBE_RANGE = BUILDER.comment("How far from where it lands a Survey Probe finds every black hole, in blocks.").defineInRange("surveyProbeRange", 10_000, 0, 1_000_000);
+        BLACK_HOLE_EXTRACTOR_BUFFER = BUILDER.comment("Forge Energy a Matter Extractor holds.").defineInRange("extractorEnergyBuffer", 100_000, 1_000, 10_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

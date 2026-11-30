@@ -284,6 +284,12 @@ block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('survey_scanner', 'block/survey_scanner.png', 'dark green-grey sensor block with a lime-green ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it.')
+block('matter_extractor_front', 'block/matter_extractor_front.png', 'heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside', tile='no',
+      notes='Placeholder: drawn by hand, a brass-rimmed frame round a teal ring. The face toward the casing it stands in front of.')
+block('matter_extractor_side', 'block/matter_extractor_side.png', 'dark-violet riveted machine casing with a brass band across it', tile='no',
+      notes='Placeholder: drawn by hand, the frame with a brass band.')
+block('matter_extractor_top', 'block/matter_extractor_top.png', 'top plate of the dark-violet machine with a vent grille', tile='no',
+      notes='Placeholder: drawn by hand, the frame with vent slots.')
 block('station_anchor_side', 'block/station_anchor_side.png', 'small brass station core casing, a warmer cousin of the Station Core', tile='no',
       notes='Placeholder: the Station Core side with its colours swapped toward brass.')
 block('station_anchor_top', 'block/station_anchor_top.png', 'top of the small brass station core', tile='no',
