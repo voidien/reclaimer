@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "void_reclaimer:block/matter_extractor",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "void_reclaimer:block/matter_extractor"
+    },
+    "facing=south": {
+      "model": "void_reclaimer:block/matter_extractor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "void_reclaimer:block/matter_extractor",
+      "y": 270
+    }
+  }
+}
