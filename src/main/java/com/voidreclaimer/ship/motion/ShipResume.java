@@ -158,6 +158,18 @@ public final class ShipResume {
         return of(level).isPinned(ship);
     }
 
+    /**
+     * What {@code debug speeds} says of {@code level}'s remembered rows ({@link ShipSpeeds#readout}, read only), up to {@code most} rows,
+     * each ship named by its vessel's name when it is loaded and by the start of its id when not.
+     */
+    public static java.util.List<String> speedsReadout(ServerLevel level, int most) {
+        var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        return of(level).readout(level.getGameTime(), id -> {
+            var ship = ships == null ? null : ships.getSubLevel(id);
+            return ship != null && ship.getName() != null ? ship.getName() : id.toString().substring(0, 8);
+        }, most);
+    }
+
     /** How many ships have woken away from their rows in {@code level} since it was loaded, keeping Sable's 90% ({@link ShipSpeeds#missed}). */
     public static int wakesAway(ServerLevel level) {
         return of(level).misses();

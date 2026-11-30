@@ -125,6 +125,53 @@ public final class ShipSpeeds {
         return speed + ", taken " + ago + (ago == 1 ? " tick ago" : " ticks ago");
     }
 
+    /**
+     * What {@code debug speeds} says of every remembered row (n1129k-debug-speeds, read only), at game tick {@code now}: a line counting
+     * them (evictable, pinned as a station's, pinned for good after a chunk ticket, and how many of their ships are loaded), a line naming
+     * the rows kept for good whose ship is not loaded, then a line a row, the evictable ones first, the one seen longest ago first (the
+     * next to go for room), then the pinned, up to {@code most} rows. {@code name} names a ship by its id. Reading changes nothing: the
+     * rows' order, which says which goes first for room, is left as it was.
+     */
+    public List<String> readout(long now, java.util.function.Function<UUID, String> name, int most) {
+        int stations = 0;
+        int loaded = 0;
+        List<String> orphans = new java.util.ArrayList<>();
+        for (UUID ship : pinned.keySet()) {
+            if (!kept.contains(ship)) {
+                stations++;
+            } else if (!present.contains(ship)) {
+                orphans.add(name.apply(ship));
+            }
+            loaded += present.contains(ship) ? 1 : 0;
+        }
+        for (UUID ship : speeds.keySet()) {
+            loaded += present.contains(ship) ? 1 : 0;
+        }
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add(String.format(java.util.Locale.ROOT,
+                "Remembered speeds: %d rows; %d evictable (past %d, the one seen longest ago goes), %d pinned: %d a station's, %d for good after a chunk ticket; %d of their ships loaded now",
+                size(), speeds.size(), MOST, pinned.size(), stations, pinned.size() - stations, loaded));
+        lines.add(orphans.isEmpty() ? "Kept for good with no loaded ship: none"
+                : "Kept for good with no loaded ship: " + orphans.size() + ": " + String.join(", ", orphans.subList(0, Math.min(10, orphans.size())))
+                        + (orphans.size() > 10 ? ", and " + (orphans.size() - 10) + " more" : ""));
+        int shown = 0;
+        for (Map<UUID, Speeds> rows : List.<Map<UUID, Speeds>>of(speeds, pinned)) {
+            for (Map.Entry<UUID, Speeds> row : rows.entrySet()) {
+                if (shown == most) {
+                    lines.add("and " + (size() - shown) + " more rows");
+                    return lines;
+                }
+                UUID ship = row.getKey();
+                Speeds s = row.getValue();
+                String kind = rows == speeds ? "evictable" : kept.contains(ship) ? "pinned for good (it had a chunk ticket)" : "pinned (a station's)";
+                lines.add(String.format(java.util.Locale.ROOT, "%s: %s, %s, at %.0f %.0f %.0f, comes back with %s", name.apply(ship), kind,
+                        present.contains(ship) ? "loaded" : "not loaded", s.x(), s.y(), s.z(), comesBackWith(Optional.of(s), now)));
+                shown++;
+            }
+        }
+        return lines;
+    }
+
     /** Whether a ship that came back at {@code x, y, z} is where {@code speeds} were taken, so they still fit it. */
     public static boolean samePlace(Speeds speeds, double x, double y, double z) {
         double dx = speeds.x() - x, dy = speeds.y() - y, dz = speeds.z() - z;
