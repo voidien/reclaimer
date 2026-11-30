@@ -967,7 +967,10 @@ public final class CCPeripheralGameTests {
         });
     }
 
-    /** A Matter Extractor reads whether its casing is formed and the energy it holds. */
+    /**
+     * A Matter Extractor reads whether its casing is formed and the energy it holds, and CC's own inventory functions reach its output
+     * (asked of the peripheral a computer really gets, {@link Lookup#whole}).
+     */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theMatterExtractorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_860, 80, 0);
@@ -975,7 +978,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MatterExtractorPeripheral();
             var extractor = place(level, pos, ModBlocks.MATTER_EXTRACTOR.get(), com.voidreclaimer.blackhole.MatterExtractorBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Matter extractor", "isFormed", "getEnergy", "getEnergyCapacity", "getStanding", "getShare",
+            requireMethods(helper, Lookup.whole(level, pos), "Matter extractor", "isFormed", "getEnergy", "getEnergyCapacity", "getStanding", "getShare",
                     "getRate", "getSharing", "getWhyNot", "getDust", "getDustCapacity", "getWaiting", "list", "pushItems");
             helper.assertTrue(!lua.isFormed(extractor) && lua.getEnergy(extractor) == 0, "a new extractor reads formed or charged");
             helper.assertTrue(lua.getStanding(extractor) == null && "not_formed".equals(lua.getWhyNot(extractor)) && lua.getShare(extractor) == 0.0
