@@ -421,8 +421,9 @@ public final class AsteroidTugGameTests {
 
     /**
      * A tug or clamp carried to another level with its blocks' data (a ship through the Atmospheric Portal) lets its rock go as lost: that
-     * level never has the rock's ship (the review of 2026-11-13). One whose rock is in its own level waits for it, as before. Made-up data in
-     * the overworld, as the portal copies it.
+     * level never has the rock's ship (the review of 2026-11-13). A tug in its rock's level but in the world, not on a ship (set down with its
+     * ship's blocks, which copies its data), lets it go too and reads not_on_ship ("The tug must be built into a vessel.") (L115: it waited for a ship it was no longer on); one on
+     * a ship waits ({@link #aTugOnAShipWaitsForARockNotLoaded}). Made-up data in the overworld, as the portal and a set-down copy it.
      */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aRockHolderCarriedToAnotherLevelLetsItsRockGo(GameTestHelper helper) {
@@ -453,9 +454,36 @@ public final class AsteroidTugGameTests {
         helper.assertTrue(away.isHolding() && waiting.isHolding() && clamp.keptRock() != null, "the made-up data didn't load");
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(!away.isHolding() && away.status() == Status.LOST, "a tug in another level than its rock: " + away.status());
-            helper.assertTrue(waiting.isHolding(), "a tug whose rock is in its own level stopped waiting for it: " + waiting.status());
+            helper.assertTrue(!waiting.isHolding() && waiting.status() == Status.NOT_ON_SHIP && !TowedRocks.isTowed(rock),
+                    "a tug set down in its rock's level still waits for a ship: " + waiting.status());
             helper.assertTrue(clamp.keptRock() == null && clamp.status() == DockingClampBlockEntity.Status.LOST, "a clamp in another level than its kept rock: " + clamp.status());
             helper.succeed();
+        });
+    }
+
+    /**
+     * A tug on a ship whose rock's ship is not loaded (made-up data naming a rock that is nowhere) waits for it, still holding, rather than
+     * letting it go: the case {@link #aRockHolderCarriedToAnotherLevelLetsItsRockGo} once held with a tug in the world, which is set down now.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "asteroid_tug")
+    public static void aTugOnAShipWaitsForARockNotLoaded(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = AREA.offset(0, 0, 160);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> {
+            Rig waiting = rig(helper, space, at, "vr_test_tow_waits");
+            net.minecraft.nbt.CompoundTag towed = new net.minecraft.nbt.CompoundTag();
+            towed.putUUID("rock_ship", UUID.randomUUID());
+            towed.putInt("held_blocks", 27);
+            towed.putString("rock_level", space.dimension().location().toString());
+            waiting.tug().loadWithComponents(towed, space.registryAccess());
+            helper.assertTrue(waiting.tug().isHolding(), "the made-up data didn't load");
+            // Eight of its looks (one each 5 ticks) and more, for a ship whose plot's chunks start ticking late.
+            helper.startSequence()
+                    .thenIdle(60)
+                    .thenExecute(() -> helper.assertTrue(waiting.tug().isHolding() && waiting.tug().status() != Status.NOT_ON_SHIP,
+                            "a tug on a ship whose rock is not loaded stopped waiting for it: " + waiting.tug().status()))
+                    .thenSucceed();
         });
     }
 

@@ -213,11 +213,20 @@ public class AsteroidTugBlockEntity extends BlockEntity {
 
     /**
      * After a load, or once the rock's chunk is back: holds it again where it is, if it still touches the tug's face. If it is gone, or
-     * drifted off while one of them was not loaded, the tug has lost it.
+     * drifted off while one of them was not loaded, the tug has lost it; so has a tug set down in the world, its ship's blocks no ship.
      */
     private void holdAgain(ServerLevel server) {
         ServerSubLevel tug = Ships.shipAt(server, worldPosition);
-        if (tug == null || rock == null) {
+        if (rock == null) {
+            return;
+        }
+        if (tug == null) {
+            if (!Ships.inPlots(server, worldPosition)) {
+                // Set down in the world with its ship's blocks (a station's Anchor, Aeronautics' disassembly), which copies its data: it is on
+                // no ship and never will be, so it lets the rock go rather than wait for one (L115).
+                letGo(RockTowEvent.LetGo.Reason.LOST);
+                set(Status.NOT_ON_SHIP);
+            }
             return;
         }
         if (!(SubLevelContainer.getContainer(server).getSubLevel(rock) instanceof ServerSubLevel held) || held.isRemoved()) {
