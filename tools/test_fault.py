@@ -233,6 +233,9 @@ assert fault.baseline(['main', 'aTest'], run_it=returns('error: cannot find symb
 assert fault.baseline(['main', 'aTest'], run_it=returns('', None)) == 3, 'a run that ran out of time'
 assert fault.baseline(['main', 'aTest'], run_it=returns('server ended with no test summary\n', 1)) == 3, 'a run with no test'
 assert fault.baseline(['restart', 'main', 'aTest'], run_it=returns('All 2 required tests passed', 0)) == 0, 'a green restart test'
+# n1130l-filter-term-matches-nothing: a term naming the other suite's test ran nothing while the others passed; tools/gametest.sh says so.
+assert fault.baseline(['main', 'aTest,anAeroTest'], run_it=returns('[x] All 1 required tests passed :)\nthe filter term(s) anAeroTest: matched no test '
+                                                                   'of the main suite (another suite\'s, or misspelled)\n', 3)) == 3, 'a term that picked nothing'
 
 with tempfile.TemporaryDirectory() as root:
     root = pathlib.Path(root)
