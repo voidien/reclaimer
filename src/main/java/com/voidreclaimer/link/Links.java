@@ -627,6 +627,10 @@ public final class Links {
         if (refused(player, shell.getUUID(), false)) {
             return Result.CANCELLED;
         }
+        // A listener that linked the player meanwhile put the main body in that link: this one must not write over it.
+        if (state(player).linked()) {
+            return Result.ALREADY_LINKED;
+        }
         LinkState.Place from = place(player);
         ServerLevel here = player.serverLevel();
         float homeDust = Bodies.stats(player).dustCapacity();
@@ -639,6 +643,11 @@ public final class Links {
         if (!arrive(player, there, shell.position(), shell.getYRot(), shell.getXRot())) {
             return Result.CANNOT_REACH;
         }
+        // Read again: a listener of an event on the way (the travel event, ShellLinkEvent.Pre, the teleport's own) may have changed the
+        // list since, freeing a clip an outbox's body held, and the write below must not undo it (as Docks.part reads again). The
+        // bodies' snapshots were taken before the teleport, so a change the teleport's event makes to them is not read (known issue
+        // link-teleport-second-travel-event).
+        state = state(player);
         // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
         long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
         player.setData(ModAttachments.LINK, state.withoutOutbox(shell.getUUID()).withLink(new LinkState.Link(shell.getUUID(), epoch, homeTag, from, Optional.ofNullable(seat), player.server.overworld().getGameTime()))
@@ -699,6 +708,10 @@ public final class Links {
         if (refused(player, id, true)) {
             return Result.CANCELLED;
         }
+        // As for a shell: a listener that linked the player meanwhile holds the main body in that link.
+        if (state(player).linked()) {
+            return Result.ALREADY_LINKED;
+        }
         LinkState.Place from = place(player);
         ServerLevel here = player.serverLevel();
         float homeDust = Bodies.stats(player).dustCapacity();
@@ -715,6 +728,8 @@ public final class Links {
         if (!arrive(player, there, drone.position(), drone.getYRot(), drone.getXRot())) {
             return Result.CANNOT_REACH;
         }
+        // Read again, as for a shell: a listener on the way may have changed the list since.
+        state = state(player);
         long epoch = Math.max(drone.linkEpoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
         player.setData(ModAttachments.LINK, state.withoutOutbox(id).withLink(new LinkState.Link(id, epoch, homeTag, from, Optional.ofNullable(seat),
                 player.server.overworld().getGameTime(), false, 0L, Optional.of(droneTag))).withKnown(LinkState.KnownShell.drone(id, epoch, at)));
@@ -779,11 +794,11 @@ public final class Links {
         if (found.isEmpty()) {
             return Result.NOT_LINKED;
         }
-        LinkState.Link link = found.get();
-        if (link.shell().equals(id)) {
+        LinkState.Link asked = found.get();
+        if (asked.shell().equals(id)) {
             return Result.SAME_SHELL;
         }
-        if (!mayHop(player.server, link)) {
+        if (!mayHop(player.server, asked)) {
             return Result.NOT_AT_STATION;
         }
         // A wake waiting behind this move is for the shell the player is in now: a lost body's above all, which must not land on the next one.
@@ -811,19 +826,42 @@ public final class Links {
         } else {
             DroneRows.note(drone);
         }
-        if (!Signal.read(player.server, link.from(), place(target)).reachable()) {
+        if (!Signal.read(player.server, asked.from(), place(target)).reachable()) {
             return Result.OUT_OF_RANGE;
         }
         // From a drone body, what else it held goes into the main body in the link. One that can't be read sends it into the shell taken
         // instead (n1117h-stuck-drone-body); to another drone, which has no room for it, the hop is refused here, before anyone is asked
         // or anything changes, as the wake is.
-        Optional<BodySnapshot> homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
-        boolean homeUnread = link.flyingADrone() && homeBody.isEmpty();
+        Optional<BodySnapshot> homeBody = asked.flyingADrone() ? BodySnapshot.load(asked.home(), player.registryAccess()) : Optional.empty();
+        boolean homeUnread = asked.flyingADrone() && homeBody.isEmpty();
         if (homeUnread && shell == null) {
             return Result.HOME_UNREADABLE;
         }
         if (refused(player, id, drone != null)) {
             return Result.CANCELLED;
+        }
+        // Read again, the link with it: a listener of an event on the way may have changed the list since, or freed a clip in the main
+        // body's tag, and the writes below must not undo it (as Docks.part reads again). One that ended or replaced the link refuses the
+        // hop, before anything moves.
+        state = state(player);
+        LinkState.Link link = state.link().filter(now -> now.shell().equals(asked.shell()) && now.epoch() == asked.epoch()).orElse(null);
+        if (link == null) {
+            return Result.CANCELLED;
+        }
+        // And what the listener may have changed of the rest: the seat (broken, its end set) and a wake asked meanwhile (a body it
+        // killed), as at the start.
+        if (!mayHop(player.server, link)) {
+            return Result.NOT_AT_STATION;
+        }
+        if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
+            return Result.WAKING;
+        }
+        if (!link.home().equals(asked.home())) {
+            homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
+            homeUnread = link.flyingADrone() && homeBody.isEmpty();
+            if (homeUnread && shell == null) {
+                return Result.HOME_UNREADABLE;
+            }
         }
         LinkState.Place at = place(player);
         ServerLevel left = player.serverLevel();
@@ -916,14 +954,28 @@ public final class Links {
         if (found.isEmpty()) {
             return Result.NOT_LINKED;
         }
-        LinkState.Link link = found.get();
-        Optional<BodySnapshot> home = BodySnapshot.load(link.home(), player.registryAccess());
+        LinkState.Link asked = found.get();
+        Optional<BodySnapshot> home = BodySnapshot.load(asked.home(), player.registryAccess());
         if (home.isEmpty()) {
             return Result.HOME_UNREADABLE;
         }
-        LinkState.Place point = wakePoint(player, link);
+        LinkState.Place point = wakePoint(player, asked);
         if (point == null) {
             return Result.CANNOT_REACH;
+        }
+        // Read again, the link with it: the travel event a wake to another level asks may have a listener that changed the list, or freed
+        // a clip in the main body's tag, and neither the body worn nor the writes below may undo it (as Docks.part reads again). One that
+        // ended the link has woken the player already; one that replaced it leaves the player where they are.
+        state = state(player);
+        LinkState.Link link = state.link().filter(now -> now.shell().equals(asked.shell()) && now.epoch() == asked.epoch()).orElse(null);
+        if (link == null) {
+            return state.linked() ? Result.FAILED : Result.NOT_LINKED;
+        }
+        if (!link.home().equals(asked.home())) {
+            home = BodySnapshot.load(link.home(), player.registryAccess());
+            if (home.isEmpty()) {
+                return Result.HOME_UNREADABLE;
+            }
         }
         ServerLevel target = player.server.getLevel(point.dimension());
         LinkState.Place at = place(player);

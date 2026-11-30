@@ -87,7 +87,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | Tools & modules | 67 | 53 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
-| Materials | 35 | 10 | 0 | 0 | 25 | 0 |
+| Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
 | Blocks | 156 | 145 | 0 | 3 | 8 | 0 |
@@ -229,7 +229,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | titan_bay_door | `item/titan_bay_door.png` | 16x16 | no | placeholder | large hangar bay door with horizontal panels (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 | titan_sensor_array | `item/titan_sensor_array.png` | 16x16 | no | placeholder | sensor array panel with small lit lenses (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 
-### Materials (35)
+### Materials (36)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -268,6 +268,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | reaction_wheel_gyroscope | `item/reaction_wheel_gyroscope.png` | 16x16 | no | RD art (promoted) | gyroscope with a spinning brass wheel inside a frame |  |
 | atmospheric_catalyst_core | `item/atmospheric_catalyst_core.png` | 16x16 | no | RD art (promoted) | glowing green-blue crystal core inside a metal cage |  |
 | void_alloy | `item/void_alloy.png` | 16x16 | no | placeholder | dark violet-black metal ingot with a faint purple shimmer |  |
+| exotic_matter | `item/exotic_matter.png` | 16x16 | no | placeholder | a small near-black sphere of matter with a swirling core and a bright teal-to-violet rim, as if bent light |  |
 
 ### Unfinished (Sequenced Assembly) (8)
 
