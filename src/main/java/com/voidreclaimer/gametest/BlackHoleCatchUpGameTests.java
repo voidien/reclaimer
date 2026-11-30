@@ -451,16 +451,20 @@ public final class BlackHoleCatchUpGameTests {
                     helper.assertTrue(after[0] != null, "the deck was caught up but never moved: " + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()));
                 })
                 .thenExecute(() -> {
-                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
-                    // The hull's top at the first look after the move, from its middle then and how far the hull reaches above its middle.
-                    double above = flight.deck.ship().boundingBox().maxY() - middle(flight.deck).y;
-                    double hullTop = after[0].y + above;
-                    Vec3 v = speed(flight.deck);
-                    VoidReclaimer.LOGGER.info("CATCHUP top: {}; the hull's top at {} under the level's top {}, its middle at {}, going {}",
-                            outcome.why(), String.format(Locale.ROOT, "%.2f", hullTop), top, after[0], v);
+                    java.util.UUID id = flight.deck.ship().getUniqueId();
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, id).get();
                     helper.assertTrue(outcome.moved().equals(Optional.of(OrbitPath.Fate.CLIPPED)), "the deck was not stopped at the top: " + outcome.why());
-                    // A block under the top as it landed, and up to a tick of its flight on: the move comes between two of this test's looks.
-                    helper.assertTrue(hullTop > top - 1.5 && hullTop < top - 1 + v.y / 20.0 + 0.25,
+                    // The hull's top as it landed: where the catch-up put its middle (the event's to, so no tick of flight after the move is
+                    // in it), and how far the hull reaches above its middle, from its box now (ShipCatchUp.box: Sable's lags a tick).
+                    Vec3 to = TestEventListeners.CAUGHT_UP_TO.remove(id);
+                    helper.assertTrue(to != null, "no ShipCaughtUpEvent was heard for the deck");
+                    double above = ShipCatchUp.box(flight.deck.ship()).maxY - middle(flight.deck).y;
+                    double hullTop = to.y + above;
+                    Vec3 v = speed(flight.deck);
+                    VoidReclaimer.LOGGER.info("CATCHUP top: {}; the hull's top landed at {} under the level's top {}, its middle at {}, going {}",
+                            outcome.why(), String.format(Locale.ROOT, "%.3f", hullTop), top, to, v);
+                    helper.assertTrue(above > 0, "the hull reaches " + above + " above its middle");
+                    helper.assertTrue(Math.abs(hullTop - (top - 1)) < 0.05,
                             "the hull's top was at " + hullTop + " as it landed, not a block under the level's top " + top);
                     helper.assertTrue(v.y > 0 && v.normalize().y > 0.99, "the deck lands going " + v + ", not straight up");
                     flight.end();
