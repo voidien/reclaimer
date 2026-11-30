@@ -7,6 +7,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.registry.ModDamageTypes;
+import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
 import com.voidreclaimer.ship.motion.ShipCatchUpRules;
 import com.voidreclaimer.space.OrbitMath;
@@ -30,6 +31,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,6 +60,8 @@ public final class BlackHoleCatchUpGameTests {
     private static final String OFF = "black_hole_catch_up_off";
     /** The ticks each deck is woken as if away: 10 seconds. */
     private static final long AWAY = 200;
+    /** How far above (or below) their deck's hull the far armed guests stand: well out of the carry box, a block round the hull. */
+    private static final double FAR_GUEST = 20;
 
     private BlackHoleCatchUpGameTests() {}
 
@@ -316,7 +321,7 @@ public final class BlackHoleCatchUpGameTests {
     /**
      * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
      * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
-     * hull stays (n1129o-wake-armed-guest, a default taken alone). The guest is kept on the deck, and armed there, until the move.
+     * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {
@@ -370,6 +375,99 @@ public final class BlackHoleCatchUpGameTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * An armed guest far from their deck's hull, 20 blocks above it, is its crew all the same: an ON catch-up carries them with it wherever
+     * they stand, keeping their place to it, as the edge takes them wherever they stand (the owner, n1129o-wake-armed-guest, 2026-11-30).
+     * Before, only one in the hull or within a block of it went. A second armed guest, 20 blocks below it riding a pig, stays on the pig
+     * where they were: moving a rider alone would break the ride (n1130w-armed-guest-held, a default taken alone). Both are kept there,
+     * and armed, until the move.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void anArmedGuestFarFromTheirDecksHullIsCaughtUpWithItAndOneRidingStays(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-1, 0, 2).normalize(), 11);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[2];
+        Pig[] pig = new Pig[1];
+        Vec3[] offset = new Vec3[1];
+        Vec3[] woke = new Vec3[2];
+        helper.onEachTick(() -> {
+            if (guest[1] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
+                Vec3 at = farGuest(flight, 1);
+                guest[0].teleportTo(at.x, at.y, at.z);
+                guest[0].setDeltaMovement(Vec3.ZERO);
+                CrewAway.arm(guest[0]);
+                CrewAway.arm(guest[1]);
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    UUID deck = flight.deck.ship().getUniqueId();
+                    Vec3 above = farGuest(flight, 1);
+                    Vec3 below = farGuest(flight, -1);
+                    pig[0] = EntityType.PIG.create(space);
+                    pig[0].moveTo(below.x, below.y, below.z);
+                    pig[0].setNoAi(true);
+                    pig[0].setInvulnerable(true);
+                    space.addFreshEntity(pig[0]);
+                    guest[0] = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
+                    guest[1] = TestPlayers.survivalInDeepSpace(helper, below.x, below.y, below.z);
+                    helper.assertTrue(guest[1].startRiding(pig[0], true), "the second guest did not get on the pig");
+                    for (ServerPlayer one : guest) {
+                        one.setDeltaMovement(Vec3.ZERO);
+                        CrewAway.write(server, one.getUUID(), CrewAway.Aboard.at(space.dimension(), deck, Optional.empty(), 0));
+                        CrewAway.arm(one);
+                        helper.assertTrue(CrewAway.armed(one.getUUID()), "a guest is not armed");
+                        helper.assertFalse(Jumps.riders(ShipCatchUp.box(flight.deck.ship())).contains(one.position()),
+                                "a guest stands within the carry box, so this test reads a guest in the hull");
+                    }
+                    woke[0] = middle(flight.deck);
+                    woke[1] = guest[1].position();
+                    offset[0] = guest[0].position().subtract(woke[0]);
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        Vec3 now = middle(flight.deck);
+                        double moved = now.distanceTo(woke[0]);
+                        helper.assertTrue(moved > 4, "the deck moved only " + moved + " blocks");
+                        Vec3 off = guest[0].position().subtract(now);
+                        helper.assertTrue(off.distanceTo(offset[0]) < 1.5, String.format(Locale.ROOT,
+                                "the armed guest %.0f blocks from the deck is %.2f blocks from where they stood to it, and the deck moved %.1f blocks",
+                                offset[0].length(), off.distanceTo(offset[0]), moved));
+                        helper.assertTrue(guest[1].getVehicle() == pig[0], "the armed guest riding a pig is off it");
+                        double went = guest[1].position().distanceTo(woke[1]);
+                        helper.assertTrue(went < 1.5, String.format(Locale.ROOT,
+                                "the armed guest riding a pig went %.1f blocks as the deck moved %.1f blocks", went, moved));
+                    } finally {
+                        for (ServerPlayer one : guest) {
+                            if (one != null) {
+                                one.stopRiding();
+                                TestPlayers.remove(one);
+                                CrewAway.take(server, one.getUUID());
+                            }
+                        }
+                        if (pig[0] != null) {
+                            pig[0].discard();
+                        }
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Where the far test's guest stands: {@link #FAR_GUEST} above the deck's hull ({@code side} 1), or below it (-1). */
+    private static Vec3 farGuest(Flight flight, int side) {
+        return flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0)).add(0, side * FAR_GUEST, 0);
     }
 
     /**
