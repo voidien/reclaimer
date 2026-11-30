@@ -11,7 +11,6 @@ import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
-import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
@@ -208,8 +207,8 @@ public final class BlackHoleShips {
     }
 
     /**
-     * Whether {@code entity} is aboard a vessel here: seated at it, standing on it, riding something that is, or held in its frame, as
-     * {@link #crewOf} counts a crew. The vessel's own crossing decides for all aboard, not their own ({@link BlackHoleEdge},
+     * Whether {@code entity} is aboard a vessel here: seated at it, standing on it, riding something that is, held in its frame, or held
+     * to the world's blocks standing on its deck ({@link Holds#vesselOf}), as {@link #crewOf} counts a crew. The vessel's own crossing decides for all aboard, not their own ({@link BlackHoleEdge},
      * {@link BlackHoleLoose}), so an addon that spares the vessel spares them.
      */
     static boolean aboard(Entity entity) {
@@ -218,7 +217,8 @@ public final class BlackHoleShips {
 
     /**
      * The vessel {@code entity} is aboard, as {@link #aboard} counts it: the one whose Helm it sits at, the one it stands on or rides
-     * something on, or the one whose frame holds it; null when it is aboard none. A Helm's computer hears a black hole its vessel's crew
+     * something on, the one whose frame holds it, or the one whose deck it stands on held to the world's blocks; null when it is aboard
+     * none. A Helm's computer hears a black hole its vessel's crew
      * found ({@code compat/cc/CCEventBridge}).
      */
     @Nullable
@@ -234,8 +234,7 @@ public final class BlackHoleShips {
         if (standing != null && !standing.isRemoved()) {
             return standing;
         }
-        Hold hold = Holds.of(entity);
-        return hold == null ? null : Holds.ship(level, hold.ship);
+        return Holds.vesselOf(entity);
     }
 
     private static AABB box(BoundingBox3dc box) {
@@ -250,19 +249,17 @@ public final class BlackHoleShips {
         if (Sable.HELPER.getTrackingOrVehicleSubLevel(entity) == ship) {
             return true;
         }
-        Hold hold = Holds.of(entity);
-        return hold != null && ship.getUniqueId().equals(hold.ship);
+        return Holds.vesselOf(entity) == ship;
     }
 
     /**
-     * Who goes with {@code ship}: the players seated at it or standing on it, as a portal crossing counts them, and those held in its frame,
-     * whom Sable does not track.
+     * Who goes with {@code ship}: the players seated at it or standing on it, as a portal crossing counts them, and those held in its frame
+     * or held to the world's blocks on its deck ({@link Holds#vesselOf}), whom Sable does not track.
      */
     static List<ServerPlayer> crewOf(ServerLevel level, ServerSubLevel ship) {
         List<ServerPlayer> crew = ShipPortalTravel.crewOf(level, ship);
         for (ServerPlayer player : level.players()) {
-            Hold hold = Holds.of(player);
-            if (hold != null && ship.getUniqueId().equals(hold.ship) && !crew.contains(player)) {
+            if (Holds.vesselOf(player) == ship && !crew.contains(player)) {
                 crew.add(player);
             }
         }

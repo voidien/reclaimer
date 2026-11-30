@@ -1557,6 +1557,23 @@ public final class Holds {
         return ship == null ? null : ship.logicalPose();
     }
 
+    /**
+     * The vessel a held body goes with: its frame's ship, or, held in the world's own frame ({@link #WORLD}), the ship whose deck it
+     * stands on and rides ({@link #rideDeck}; the owner's answer {@code n1129l-away-world-held-deck}: it rides the vessel, so it goes
+     * where the vessel goes). Null when it is held by none, or held to the world off any deck.
+     */
+    @Nullable
+    public static SubLevel vesselOf(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return null;
+        }
+        if (isWorld(hold.ship)) {
+            return hold.deck == null ? null : ship(entity.level(), hold.deck);
+        }
+        return ship(entity.level(), hold.ship);
+    }
+
     /** The ship {@code id} where it is loaded and not removed; null for the world's own frame ({@link #WORLD}) too, which is no ship. */
     @Nullable
     public static SubLevel ship(Level level, UUID id) {
