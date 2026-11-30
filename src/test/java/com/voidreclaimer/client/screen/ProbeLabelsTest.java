@@ -1,10 +1,12 @@
 package com.voidreclaimer.client.screen;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.voidreclaimer.client.hud.HudShortFormsTest;
+import com.voidreclaimer.probe.ProbeMenu;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -24,12 +26,12 @@ class ProbeLabelsTest {
     }
 
     /**
-     * A box draws its text 4 px in from each side, so it shows whole only what fits in its width less 8: X and Z up to "-9999999", past where
-     * the HUD says a body is too far out, and Y down to deep space's floor. At 38 px each, "-268150" showed as "68150".
+     * A box draws its text 4 px in from each side, so it shows whole only what fits in its width less 8: X and Z up to "-29999999", the world
+     * border, and Y down to deep space's floor. At 38 px each, "-268150" showed as "68150"; at 59, "-29999999" lost its sign (L146).
      */
     @Test
     void eachBoxShowsAWholeCoordinate() {
-        String[] longest = {"-9999999", "-2032", "-9999999"};
+        String[] longest = {"-29999999", "-2032", "-29999999"};
         for (int axis = 0; axis < 3; axis++) {
             int room = ProbeScreen.boxWidth(axis) - 8;
             assertTrue(HudShortFormsTest.width(longest[axis]) <= room,
@@ -45,6 +47,15 @@ class ProbeLabelsTest {
         }
         assertTrue(ProbeScreen.boxX(2) + ProbeScreen.boxWidth(2) <= ProbeScreen.WIDTH - ProbeScreen.BOX_X, "the Z box runs past the panel's inner edge");
         assertTrue(ProbeScreen.AIM_BUTTON_Y + 14 <= ProbeScreen.LABEL_Y, "the Aim button reaches down into the boxes' labels");
+    }
+
+    /** The wider panel keeps the player's inventory in its middle, and the button column against its right inner edge. */
+    @Test
+    void theInventoryStandsInTheMiddleAndTheButtonsAtTheRight() {
+        int left = ProbeMenu.INVENTORY_X - 1;
+        int right = ProbeScreen.WIDTH - (left + 9 * ProbeMenu.STEP);
+        assertEquals(left, right, "the inventory stands " + left + " px from the panel's left side and " + right + " px from its right");
+        assertEquals(ProbeScreen.WIDTH - ProbeScreen.BOX_X, ProbeScreen.BUTTON_X + 38, "the button column stops short of the panel's right inner edge");
     }
 
     @Test
