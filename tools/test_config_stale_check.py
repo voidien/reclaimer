@@ -24,6 +24,11 @@ CONFIG = '''public final class Config {
         WEAR_LOOK = BUILDER.defineEnum("look", Look.FANCY);
         toggle("wearSwarm", "The Swarm mends.");
         BUILDER.pop();
+        BUILDER.comment("Air, its comment too long for one line.")
+                .push("air");
+        toggle("air", "Air.");
+        AIR_RATE = BUILDER.defineInRange("airRate", 25, 0, 100);
+        BUILDER.pop();
     }
 }
 '''
@@ -57,7 +62,10 @@ class Parse(unittest.TestCase):
         self.assertEqual('WEAR_ON', paths['wear.enabled'])
         self.assertEqual('WEAR_LOOK', paths['wear.look'])
         self.assertEqual({'STATION_ON', 'WEAR_ON'}, names['enabled'])
-        self.assertNotIn('wear.wearSwarm', paths)
+        self.assertEqual('TOGGLES.get("wearSwarm")', paths['wear.wearSwarm'])
+        self.assertEqual({'TOGGLES.get("wearSwarm")'}, names['wearSwarm'])
+        self.assertEqual('TOGGLES.get("air")', paths['air.air'], 'a section pushed on a line of its own')
+        self.assertEqual('AIR_RATE', paths['air.airRate'])
 
     def test_entries_are_read_from_all_three_lists(self):
         self.assertEqual([('STATION_ON', 'false'), ('CHEST_SLOTS', '27'), ('OTHER', '4_000')], check.entries(STALE))
@@ -86,10 +94,21 @@ class Problems(unittest.TestCase):
         self.assertIn('Config.WEAR_ON', missing[0])
 
     def test_an_option_with_no_field_is_only_warned_about(self):
-        missing, unsure = check.problems(diff('-wear.wearSwarm=false', '+wear.wearSwarm=true'), CONFIG, STALE)
+        missing, unsure = check.problems(diff('-wear.madeElsewhere=false', '+wear.madeElsewhere=true'), CONFIG, STALE)
         self.assertEqual([], missing)
         self.assertEqual(1, len(unsure))
-        self.assertIn('wear.wearSwarm changed from false to true', unsure[0])
+        self.assertIn('wear.madeElsewhere changed from false to true', unsure[0])
+
+    def test_a_toggle_changed_with_no_entry_fails_until_its_entry_is_added(self):
+        # Known issue L218: a feature toggle has no field, so it was only warned about.
+        missing, unsure = check.problems(diff('-wear.wearSwarm=false', '+wear.wearSwarm=true'), CONFIG, STALE)
+        self.assertEqual([], unsure)
+        self.assertEqual(1, len(missing))
+        self.assertIn('new ChangedFlag(Config.TOGGLES.get("wearSwarm"), false, "<today>") to ConfigStale.changedFlags()', missing[0])
+        with_entry = STALE.replace('new ChangedFlag(Config.STATION_ON, false, "2026-11-13")',
+                                   'new ChangedFlag(Config.STATION_ON, false, "2026-11-13"), new ChangedFlag(Config.TOGGLES.get( "wearSwarm" ), false, "2026-11-30")')
+        self.assertEqual(([], []), check.problems(diff('-wear.wearSwarm=false', '+wear.wearSwarm=true'), CONFIG, with_entry))
+        self.assertIn(('TOGGLES.get("wearSwarm")', 'false'), check.entries(with_entry))
 
 
 class TheRealFiles(unittest.TestCase):
