@@ -2,6 +2,64 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-11-30: 55 answers from before 11-23
+
+- `t1122d-scene-arrive-first` Test scenes move you first, then build: **Build it (recommended)** Built by the T14 (scene-arrive-first, 3a89b4680): a scene command moves you first and builds once the chunks are loaded. Its waits are row t1123a-scene-arrive-choices.
+- `t1122c-ring-choices` The spinning-ring test scene: **Add a big ring too, and raise the assembly cap for it** Built by the T14 (big-ring, 9bb9f8cf8): scene bigring, radius 79, the assembly cap at 8,000. Its small choices are row t1123a-bigring-choices.
+- `t1122b-clamp-no-visitor-why` Debug clamp says how far off the nearest vessel is: **Build it (recommended)** Built by the T14 (clamp-no-visitor-why, 25adf05b0): with no visitor, debug clamp says how far off the nearest vessel is.
+- `t1122b-disk-test-counts` Data-core disk tests read their counts from the shipped scripts: **Build it (recommended)** Built by the T14 (disk-test-counts, 17184b6a0): the data-core disk tests read their counts from the list of found scripts.
+- `n1122b-spout-bucket` Liquid Silicon and the Spout: a bucket does nothing: **Let a bucket fill a Spout by hand** Built (spout-bucket, c471b5eba): a full bucket clicked on a Spout pours in, an empty one takes the fluid back. Its small choices are the row n1123a-spout-bucket-choices.
+- `t1122b-fault-baseline` The fault tool runs the test once unbroken first: **Build it (recommended)** Built by the T14 (fault-baseline, d3ccfb9a7). Its choices are the row t1123a-fault-baseline-choices.
+- `t1122b-ci-due-update-tag` The full-test reminder skips a block's client-sync code: **Build it (recommended)** Built by the T14 (ci-due-update-tag, 91f9f07af). Its choices are the row t1123a-ci-sync-choices.
+- `t1122a-block-tooltips-rest` Which block items get a tooltip line: **Add a line for each machine placed by hand (recommended)** Built by the T14 (block-tooltips-rest, fba06bf64): 68 block items now show a line. What is left is the row t1123a-tooltips-left.
+- `n1122b-feed-by-hopper-hint` A hint that nothing falls into a machine out here: **Build it: one hint card at the first Create machine (recommended)** Built (feed-hint, fe599ea93): a one-time card "Nothing falls here" when the first fed machine reaches the inventory. Its small choices are the row n1123a-feed-hint-choices.
+- `t1122d-ship-guards-progress` The ship tool refuses a hand edit of PROGRESS.md: **Build it (recommended)** Built by the T14 (ship-guards-progress, d5ca8e389). Its small choices are the row t1123a-progress-guard-choices.
+- `n1122a-drop-while-flying` Q never drops an item in space: **Right-click a Basin with an item puts the item in (recommended)** Built (basin-click, 9c91ca4ec). Its small choices are the row n1123a-basin-click-choices.
+- `n1122b-spinner-by-hand` The Spinner takes nothing from a hand: **Build it: graphite in by hand, thread out to an empty hand (recommended)** Built (spinner-by-hand, 29cc1d4e8). Its small choices are the row n1123a-spinner-hand-choices.
+- `t1122b-fault-datagen` The fault tool can break code that only data generation reads: **Later (recommended)** Later on the page; brought forward by the briefing of 2026-11-23 for the T14, after its eight answered items.
+- `t1122b-scene-rebuild-settle` Test scenes wait a moment before rebuilding ships: **Later (recommended)** Later on the page; brought forward by the briefing of 2026-11-23 for the T14, after its eight answered items.
+- `t1122b-replicator-what-it-is` A second short description per design: what one block is: **Later (recommended)** Later on the page; brought forward by the briefing of 2026-11-23 for the T14, after its eight answered items.
+- `t1122b-pseudo-lang-check` A test that stretches every text line and lists the ones with no room: **Later (recommended)** Later on the page; brought forward by the briefing of 2026-11-23 for the T14, after its eight answered items.
+- `t1122c-ringturns-choices` The ring scene waits for its ring to load: **Keep, as recommended** Kept as built.
+- `t1122c-crashhint-choices` When the crash hint shows: **Keep, as recommended** Kept as built.
+- `t1122c-anchorlook-choices` What the Anchor debug look finds: **Keep, as recommended** Kept as built.
+- `t1122c-sweepwhy-choices` How debug sweep says its reason: **Keep, as recommended** Kept as built.
+- `t1122c-jumpcheck-choices` What the jump dry run reads: **Keep, as recommended** Kept as built.
+- `t1122c-jumpmarkat-choices` The debug command that seeds jump marks: **Keep, as recommended** Kept as built.
+- `t1122a-short-choices` The eighth broken found script: a string compared with a number: **Keep, as recommended** Kept as built.
+- `t1122a-worth-choices` The seventh broken found script: a typo in a name: **Keep, as recommended** Kept as built.
+- `t1122a-block-tooltip-source` Where a block item's tooltip comes from: **Keep, as recommended** Kept as built.
+- `t1122a-late-goggles-inert` The old Mass Driver blocks say they are inert: **Keep, as recommended** Kept as built.
+- `t1122a-desk-choices` The sixth broken found script: a wrong event name: **Keep, as recommended** Kept as built.
+- `n1122b-collect-hands-choices` Two silent failures from the survival run now say why: **Keep: both as built (recommended)** Kept as built (9bed5516e, 82a6742a3).
+- `n1122b-andesite-pace` Andesite sets the pace from the Mech to the Starship: **Keep: all as it is** Kept as it is: the counts stay and andesite is not made easier to see (a change from the recommended option).
+- `n1121b-asteroid-ice-melt` Asteroid ice melts in a Steam Turbine: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121b-tracker-mk2-look` Tell the Solar Tracker and its Mk II apart: **Build it** Built (tracker-mk2-look, 716d66eaa). Its small choices are the row n1123b-tracker-look-choices.
+- `t1121a-siphon-status-elsewhere` The siphon's status on holo displays and CC: **Build it** Built by the T14 (cc-siphon-status, eec415be4): a computer's `getStatus` and the wall display say the siphon's state (making, no cloud, thin, no power, full) and what it makes.
+- `t1121a-late-machine-goggles` Goggles lines for the Mass Driver Base and Payload Chamber: **Build it** Built by the T14 (late-machine-goggles, c5b155373), with a default taken: both blocks say they are inert since the Launch Complex replaced them (row `t1122a-late-goggles-inert`).
+- `t1121a-seed-vault-line` The Seed Vault gets a line under its name: **Build it** Built by the T14 (seed-vault-line, 50cd09ea7): the Seed Vault says what it is for under its name.
+- `t1121a-block-item-tooltips` Machine and hull block items get a tooltip: **Build it** Built by the T14, first part (block-item-tooltips, df11235e9): 21 machine block items have a one-line tooltip; the other 38 or so follow in a second PR. A default was taken (row `t1122a-block-tooltip-source`).
+- `n1121b-unreadable-home-early` Say early that the main body can't be read: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121b-lost-unreadable-home` What happens to a body lost while the main body can't be read: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121b-empty-drone-hop` Let an empty drone body hop on to another drone: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `t1121a-plural-lint` A lint for counts in the lang file: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121b-homebreak-helper` One test helper to break and mend the main body: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121h-recipe-toast` Vanilla's New Recipes toast on the torso swap: **Build it** Built (recipe-toast, 84bb76c3b). Its small choices are the row n1123b-recipe-toast-choices.
+- `n1121f-mount-letters` Give each empty mount its own letter: **Build it** Built (mount-letters, e2bf6db41). Its small choices are the row n1123a-mount-marks-choices.
+- `n1121e-key-glyphs` Name punctuation keys clearly in hints: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121c-crash-hint` Tell a new body that crashes hurt: **Build it (recommended)** Built by the T14 (crash-hint, 1ee085c2a) and seen in the client: after a crash that costs health a card says "Hull struck: That hit cost me. Slow down before I touch anything." A default was taken (row `t1122c-crashhint-choices`).
+- `n1121b-meter-tenths` The dust meter agrees with First Dust: **Build it (recommended)** Built (meter-tenths, 1146e42b6). Its small choices are the row n1123a-meter-tenths-choices.
+- `n1121b-place-in-space` Say how to build in open space: **Later** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
+- `n1121b-replicator-search` A search box in the Replicator: **Build it (recommended)** Built (replicator-search, 402df2dd7). Its small choices are the row n1123b-replicator-search-choices.
+- `t1121a-i144-body-kept-list` Saved stacks: should the body's own kept lists move onto the shared stack reader? (i144; the note <code>docs/progress/i144-parked.md</code> calls this row <code>t1121-i144-body-kept-list</code>): **Keep: i144 stays Partly done, the body's kept lists keep their own codec (recommended)** Kept as built.
+- `t1121a-playercache-guard-test` Idea: a test that fails when a new per-player map forgets to leave at logout (from the near-sender review): **Build it: a unit test that scans the sources for a <code>static final Map&lt;UUID, ...&gt;</code> with its own <code>PlayerLoggedOutEvent</code> listener** Built (playercache-guard-test, 41089cd20): a unit test fails on a new per-player map with its own logout listener; three older files (Wear, Collectors, ObjectivesSync) are on an allowlist that can only shrink.
+- `t1121a-playercache-readout` Idea: give each per-player memory a name, and a debug command that lists them (from the near-sender review): **Build it: <code>PlayerCache.create(name)</code> and <code>debug playercaches</code>, listed in <code>docs/debug-commands.md</code>** Built (playercache-readout, f473f21b2): each per-player memory has a name, and `debug playercaches` lists them; it also fixed a "3 entrys" plural.
+- `n1121b-packed-ice-water` How much water Packed Ice gives a Steam Turbine: **Keep: Packed Ice gives 1,000 mB, the water of its four shards (recommended)** Kept as built.
+- `n1121b-heater-fan-blasting` A lit Heater heats a fan for blasting: **Keep: a lit Heater blasts for a fan (recommended)** Kept as built.
+- `n1121b-first-iron` Where a new body's first iron comes from: **Iron ingots from Metallic dust in the Fabricator (recommended)** Built (first-iron, 77a0156e3): the Fabricator makes an iron ingot from 4 Metallic dust, open with the Fabricator. Your note, "Is 4 per ingot balanced?": yes for now. It is twice a plate's 2, so a pressed ingot never undercuts a plate; the first tracker and press's dozen ingots cost 48 Metallic, under a minute flying a dense cloud; a drill on ore still wins at scale. A different price is one number.
+- `n1121b-filled-queue` Body tab: the designs offered to queue on a filled socket or mount: **Keep: the other designs that fit, without the one already there (recommended)** Kept as built.
+- `n1121b-first-circuit` Where the first circuits come from: **Withdrawn: not a gap** Withdrawn after the client pass (2026-11-21): the paper trace missed each design's dust-only price. The Dust Sensor, the Backup Core, Core Mk I, the Nanite Swarm and the Matter Harvester can each be made from dust alone (the Dust Sensor 10 Metallic, 15 Silicate and 5 Carbon, which the starter dust covers); a circuit only saves dust. Nothing to decide; written up in `docs/progress/survival-run-check.md` (sun-update-packet).
+
 ## Moved 2026-11-28: 51 answers from before 11-21
 
 - `n1120z-shipg-api` An API hook to reset a vessel's G reading: **Later (recommended)** Kept for later: listed under Later in docs/approved-ideas.md (ideas-answers-1122, b4364a714).
