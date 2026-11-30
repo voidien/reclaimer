@@ -61,6 +61,7 @@ public final class JumpGoGameTests {
     private static final BlockPos LIST = new BlockPos(567_000, 230, 0);
     private static final BlockPos DEBUG = new BlockPos(569_000, 230, 0);
     private static final BlockPos SHORT = new BlockPos(571_000, 230, 0);
+    private static final BlockPos EDGE = new BlockPos(573_000, 230, 0);
 
     private JumpGoGameTests() {}
 
@@ -153,6 +154,52 @@ public final class JumpGoGameTests {
                 });
             });
         }));
+    }
+
+    /**
+     * What touches the vessel's outermost face comes along with a jump: a player standing on the top face of a flat deck and an item
+     * floating flush against its side; an item two blocks off the side stays. The jump took its riders from the hull's own box, and
+     * {@code AABB.intersects} is strict, so something whose box only touches the hull's from outside was left behind (found 2026-11-29).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void whatTouchesTheHullsOuterFaceComesAlongWithAJump(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, EDGE, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, EDGE, 2, new Quaterniond(), (level, at) -> {});
+            helper.runAfterDelay(5, () -> {
+                var hull = deck.ship().boundingBox();
+                AABB box = new AABB(hull.minX(), hull.minY(), hull.minZ(), hull.maxX(), hull.maxY(), hull.maxZ());
+                double midX = (box.minX + box.maxX) / 2;
+                double midY = (box.minY + box.maxY) / 2;
+                double midZ = (box.minZ + box.maxZ) / 2;
+                ServerPlayer crew = TestPlayers.survivalInDeepSpace(helper, midX, box.maxY, midZ);
+                crew.setDeltaMovement(Vec3.ZERO);
+                ItemEntity item = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), new Vec3(box.maxX + 0.125, midY, midZ));
+                item.setNeverPickUp();
+                ItemEntity away = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), new Vec3(box.maxX + 2.5, midY, midZ));
+                away.setNeverPickUp();
+                Vec3 crewBefore = crew.position();
+                Vec3 itemBefore = item.position();
+                Vec3 awayBefore = away.position();
+                int carried = Jumps.carryLoose(space, deck.ship(), Jumps.riders(box), new Vec3(0, 0, 50), () -> {});
+                String seen = String.format(Locale.ROOT,
+                        "hull box %s, player box %s, item box %s, carried %d, player moved %.2f, item moved %.2f, item 2 blocks off moved %.2f",
+                        box, crew.getBoundingBox(), item.getBoundingBox(), carried, crew.position().subtract(crewBefore).z,
+                        item.position().subtract(itemBefore).z, away.position().subtract(awayBefore).z);
+                VoidReclaimer.LOGGER.info("JUMPEDGE: {}", seen);
+                try {
+                    helper.assertTrue(carried == 2 && Math.abs(crew.position().subtract(crewBefore).z - 50) < 0.5
+                            && Math.abs(item.position().subtract(itemBefore).z - 50) < 0.5, "what touches the hull's outer face was left behind: " + seen);
+                    helper.assertTrue(away.position().equals(awayBefore), "an item two blocks off the hull went with the jump: " + seen);
+                    helper.succeed();
+                } finally {
+                    item.discard();
+                    away.discard();
+                    deck.remove(space);
+                    TestPlayers.remove(crew);
+                }
+            });
+        });
     }
 
     /**
