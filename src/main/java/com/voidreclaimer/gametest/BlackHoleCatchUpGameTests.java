@@ -199,7 +199,7 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aDeckWhosePathCrossedTheEdgeIsTakenWithItsArmedGuest(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(0, 0, -1), 7);
+        Flight flight = withCircle(helper, new Vec3(-1, 0, -1).normalize(), 10);
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
@@ -234,7 +234,7 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
     public static void aDeckAnAddonSparesFromTheEdgeStaysWhereItWoke(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(0, 0, 1), 7);
+        Flight flight = withCircle(helper, new Vec3(1, 0, -2).normalize(), 10);
         ServerLevel space = flight.space;
         Vec3[] woke = new Vec3[1];
         helper.startSequence()
@@ -264,11 +264,11 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aGuestStaysArmedWhileTheirVesselWaitsToCatchUp(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(1, 0, 1).normalize(), 7);
+        Flight flight = withCircle(helper, new Vec3(-1, 0, -2).normalize(), 12);
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
-        double r = 7 * flight.hole.edge();
+        double r = 12 * flight.hole.edge();
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
