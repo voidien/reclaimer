@@ -58,7 +58,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         });
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get(),
+                ModBlocks.MATTER_EXTRACTOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get());
@@ -130,13 +131,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(),
-                ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get());
+                ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "industrial_iron_block"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "andesite_casing"));
         // A Spire tower's frame: the same blocks by default, its own tag so a pack can tell them apart.
         tag(ModBlocks.SPIRE_FRAME).addTag(ModBlocks.LAUNCH_FRAME);
+        tag(ModBlocks.MATTER_EXTRACTOR_FRAME).addTag(ModBlocks.LAUNCH_FRAME);
         tag(ModBlocks.PORTAL_FRAMES).add(ModBlocks.PORTAL_FRAME.get());
         tag(ModBlocks.ASTEROID_ORES).add(ModBlocks.ASTEROID_IRON_ORE.get(), ModBlocks.ASTEROID_COPPER_ORE.get(), ModBlocks.ASTEROID_ZINC_ORE.get(), ModBlocks.ASTEROID_GOLD_ORE.get(), ModBlocks.ASTEROID_COAL_ORE.get(), ModBlocks.ASTEROID_LEAD_ORE.get(), ModBlocks.ASTEROID_NICKEL_ORE.get(), ModBlocks.ASTEROID_LITHIUM_ORE.get(), ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), ModBlocks.ASTEROID_REDSTONE_ORE.get(), ModBlocks.ASTEROID_QUARTZ_ORE.get(), ModBlocks.ASTEROID_PLATINUM_ORE.get());
         tag(ModBlocks.RICH_ROCK).add(ModBlocks.RICH_ASTEROID_SILICATE.get(), ModBlocks.RICH_ASTEROID_ICE.get(), ModBlocks.RICH_ASTEROID_CARBON.get(), ModBlocks.RICH_ASTEROID_METALLIC.get());
@@ -162,7 +164,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
                 ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.CARGO_RAILGUN,
                 ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL,
-                ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER, ModBlockEntities.GREENHOUSE, ModBlockEntities.JUMP_DRIVE);
+                ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER, ModBlockEntities.GREENHOUSE, ModBlockEntities.JUMP_DRIVE,
+                ModBlockEntities.MATTER_EXTRACTOR);
         ModBlocks.BLOCKS.getEntries().forEach(entry -> {
             BlockState state = entry.get().defaultBlockState();
             if (stores.stream().anyMatch(type -> type.get().isValid(state))) {

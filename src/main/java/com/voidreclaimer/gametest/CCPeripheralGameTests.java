@@ -967,6 +967,28 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Matter Extractor reads whether its casing is formed and the energy it holds. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theMatterExtractorIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_860, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.MatterExtractorPeripheral();
+            var extractor = place(level, pos, ModBlocks.MATTER_EXTRACTOR.get(), com.voidreclaimer.blackhole.MatterExtractorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Matter extractor", "isFormed", "getEnergy", "getEnergyCapacity");
+            helper.assertTrue(!lua.isFormed(extractor) && lua.getEnergy(extractor) == 0, "a new extractor reads formed or charged");
+            int taken = extractor.energy().receiveEnergy(1_500, false);
+            helper.assertTrue(taken == 1_500 && lua.getEnergy(extractor) == 1_500 && extractor.energy().extractEnergy(100, false) == 0,
+                    "it took " + taken + " and reads " + lua.getEnergy(extractor));
+            helper.assertTrue(lua.getEnergyCapacity(extractor) == com.voidreclaimer.Config.BLACK_HOLE_EXTRACTOR_BUFFER.get(),
+                    "its capacity reads " + lua.getEnergyCapacity(extractor));
+            extractor.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            helper.assertTrue(lua.getEnergy(extractor) == lua.getEnergyCapacity(extractor), "it filled past its buffer: " + lua.getEnergy(extractor));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired conduit is the plate's block entity, so it is the same peripheral: it reads its power as a plate does. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {
