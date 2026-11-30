@@ -208,4 +208,46 @@ public final class MatterExtractorOutputGameTests {
             }
         });
     }
+
+    /**
+     * A {@code MatterExtractedEvent} listener, one pass each, held alone at the inner band's edge of a {@code test_hole}: the first
+     * extractor's pass is cancelled, so it earns no dust and no items, but its power is spent and its thirtieth of a roll carries on; the
+     * second's roll is swapped for three diamonds and its dust taken away. The event names the kind, the black hole and the share.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMatterExtractedListenerCancelsOrChangesWhatAnExtractorEarns(GameTestHelper helper) {
+        BlockPos refusedAt = new BlockPos(465_800, 80, 2_400);
+        BlockPos swappedAt = refusedAt.south(8);
+        NaniteGameTests.inLoadedArea(helper, refusedAt, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            TestEventListeners.EXTRACT_REFUSED.add(refusedAt);
+            TestEventListeners.EXTRACT_SWAPPED.add(swappedAt);
+            TestEventListeners.EXTRACTED.put(refusedAt, new java.util.concurrent.CopyOnWriteArrayList<>());
+            try {
+                MatterExtractorBlockEntity refused = MatterExtractorPassGameTests.formed(level, refusedAt);
+                MatterExtractorBlockEntity swapped = MatterExtractorPassGameTests.formed(level, swappedAt);
+                passHeld(level, refused, TEST, 31L);
+                passHeld(level, swapped, TEST, 32L);
+                List<String> seen = TestEventListeners.EXTRACTED.get(refusedAt);
+                helper.assertTrue(seen.size() == 1 && seen.get(0).startsWith(TEST + " 31 1.0 0 ") && seen.get(0).contains(PLASMA + "=0.5"),
+                        "the event did not name the kind, the black hole, a whole share and the pass's dust: " + seen);
+                String refusedFacts = "dust " + refused.dust().amounts() + ", carried " + refused.carriedRolls() + ", energy "
+                        + refused.energy().getEnergyStored() + ", items " + (count(refused.inventory(), Items.AMETHYST_SHARD) + waiting(refused));
+                helper.assertTrue(refused.dust().amounts().isEmpty() && refused.energy().getEnergyStored() == 0
+                        && Math.abs(refused.carriedRolls() - 1.0 / 30.0) < 1e-9, "a cancelled pass did not earn nothing, spend its power and carry its roll: "
+                        + refusedFacts);
+                String swappedFacts = "diamonds " + count(swapped.inventory(), Items.DIAMOND) + ", shards " + count(swapped.inventory(), Items.AMETHYST_SHARD)
+                        + ", dust " + swapped.dust().amounts() + ", carried " + swapped.carriedRolls();
+                helper.assertTrue(count(swapped.inventory(), Items.DIAMOND) == 3 && count(swapped.inventory(), Items.AMETHYST_SHARD) == 0
+                        && swapped.dust().amounts().isEmpty() && Math.abs(swapped.carriedRolls() - 1.0 / 30.0) < 1e-9,
+                        "a changed pass did not take in what the listener left: " + swappedFacts);
+                helper.succeed();
+            } finally {
+                TestEventListeners.EXTRACT_REFUSED.remove(refusedAt);
+                TestEventListeners.EXTRACT_SWAPPED.remove(swappedAt);
+                TestEventListeners.EXTRACTED.remove(refusedAt);
+                MatterExtractorPassGameTests.clear(level, List.of(refusedAt, swappedAt));
+            }
+        });
+    }
 }

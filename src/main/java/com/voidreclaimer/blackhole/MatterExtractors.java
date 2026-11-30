@@ -6,6 +6,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.blackhole.BlackHoleKind;
 import com.voidreclaimer.api.blackhole.ExtractorYield;
 import com.voidreclaimer.api.blackhole.VesselStanding;
+import com.voidreclaimer.api.event.MatterExtractedEvent;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -34,7 +36,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * held {@code extractorHeldShare}), the power it has, divided among those on the same black hole. It draws the power it used. What it
  * reads is kept on the extractor ({@link MatterExtractorBlockEntity#reading}) for its line and its CC peripheral, and what it earns
  * comes out in it: its kind's loot table rolled the whole times earned ({@link ExtractorRules#pass}, a part of a roll carried on), and
- * its dust. A full extractor pauses and draws nothing. Only loaded extractors work: an extractor's own tick, once a second, puts it in this tick's pass, so
+ * its dust, as a {@link MatterExtractedEvent} listener leaves them. A full extractor pauses and draws nothing. Only loaded extractors work: an extractor's own tick, once a second, puts it in this tick's pass, so
  * one whose chunk is not ticking is not read and does not count against the others (the owner's answer: mines only loaded).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -125,8 +127,14 @@ public final class MatterExtractors {
                     one.standing().hole(), share, sharing, share * one.yield().rollsPerMinute(), one.workingBand()));
             ExtractorRules.Pass earned = ExtractorRules.pass(one.yield().rollsPerMinute(), one.yield().dustPerMinute(), share, PASS_SECONDS,
                     one.extractor().carriedRolls());
-            one.extractor().earn(level, roll(level, one.extractor(), one.yield().lootTable(one.standing().kind()), earned.rolls()), earned.dust(),
-                    earned.carriedRolls());
+            MatterExtractedEvent event = NeoForge.EVENT_BUS.post(new MatterExtractedEvent(level, one.extractor().getBlockPos(),
+                    one.standing().kind(), one.standing().hole(), share,
+                    roll(level, one.extractor(), one.yield().lootTable(one.standing().kind()), earned.rolls()), earned.dust()));
+            if (event.isCanceled()) {
+                one.extractor().earn(level, List.of(), Map.of(), earned.carriedRolls());
+            } else {
+                one.extractor().earn(level, event.getItems(), event.getDust(), earned.carriedRolls());
+            }
         }
     }
 

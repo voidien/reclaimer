@@ -1283,6 +1283,30 @@ public final class TestEventListeners {
         ROCK_KEEPS.add(event);
     }
 
+    /** A Matter Extractor at a place in this set earns nothing ({@code MatterExtractedEvent} cancelled), as an addon's quota would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** One at a place in this set earns three diamonds and no dust instead of what it rolled, as an addon's own yield would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_SWAPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** What each pass at a place in this map's keys was offered, before the sets above changed it: kind, hole, share, items, dust. */
+    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> EXTRACTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onMatterExtracted(com.voidreclaimer.api.event.MatterExtractedEvent event) {
+        java.util.List<String> seen = EXTRACTED.get(event.getPos());
+        if (seen != null) {
+            seen.add(event.getKind() + " " + event.getHole() + " " + event.getShare() + " " + event.getItems().size() + " "
+                    + new java.util.TreeMap<>(event.getDust()));
+        }
+        if (EXTRACT_REFUSED.contains(event.getPos())) {
+            event.setCanceled(true);
+        }
+        if (EXTRACT_SWAPPED.contains(event.getPos())) {
+            event.getItems().clear();
+            event.getItems().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+            event.setDust(null);
+        }
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");
