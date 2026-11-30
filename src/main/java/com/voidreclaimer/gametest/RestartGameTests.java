@@ -1844,6 +1844,8 @@ public final class RestartGameTests {
         // Into deep space first, where black holes are: the take outside it only ends the line.
         player.teleportTo(space, AWAY_GUEST_SPOT.getX() + 500.5, AWAY_GUEST_SPOT.getY(), AWAY_GUEST_SPOT.getZ() + 0.5, 0f, 0f);
         player.hasChangedDimension();
+        // Survival, as the take leaves a creative body alone; the mode is saved with the player.
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
         helper.assertTrue(player.level() == space, "the player is not in deep space before the logout");
         TestPlayers.remove(player);
         long now = server.overworld().getGameTime();
@@ -1864,6 +1866,7 @@ public final class RestartGameTests {
         helper.assertTrue(line.flatMap(com.voidreclaimer.blackhole.CrewAway.Aboard::lost).isPresent(), "the lost line did not outlive the restart: " + line);
         helper.assertTrue(line.get().lost().get().kind().equals(hole.kindId()), "the line names another black hole after the restart: " + line);
         ServerPlayer back = TestPlayers.joinAs(helper, AWAY_LOST_PLAYER, "vr_test_away_lost");
+        helper.assertTrue(!back.isCreative() && !back.isSpectator(), "the player came back in a mode the take leaves alone");
         // A real client acknowledges any move the login makes; until then the black hole's damage cannot reach them.
         helper.onEachTick(back::hasChangedDimension);
         back.doTick();
