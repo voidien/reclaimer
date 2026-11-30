@@ -3,7 +3,9 @@
 # the full-CI line and count from main's HANDOFF.md, this machine's last full CI (tools/ci-local.sh keeps it in its worktree's
 # build/ci-last.txt; p1116-ci-result-file), each worktree's branch and state, the heavy jobs running and the heavy lock. Read only:
 # it fetches origin and changes no checkout. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the lock it reads, as for
-# tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh.
+# tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh. A worktree where tools/fault.py has a fault in (its
+# .fault-backup.json is there; VR_FAULT_FILE names another file, for the test) is always listed, marked FAULT IN PLACE, with a banner
+# naming the files broken on purpose, so nobody reads them as the code (the owner's n1129d-fault-marker).
 #   tools/stretch-status.sh
 set -u
 here=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
@@ -32,16 +34,24 @@ fi
 # Only this worktree and those with work in them (changes, or a commit not on main); the rest are counted.
 echo "worktrees (this one, and any with changes or commits not on main):"
 quiet=0
+fault_file=${VR_FAULT_FILE:-.fault-backup.json}
+faulted=()
 while read -r tree; do
     [ -d "$tree" ] || continue
     branch=$(git -C "$tree" symbolic-ref --short -q HEAD || echo "detached $(git -C "$tree" rev-parse --short HEAD)")
     changed=$(git -C "$tree" status --porcelain 2>/dev/null | wc -l)
     if git -C "$tree" merge-base --is-ancestor HEAD origin/main 2>/dev/null; then on="on main"; else on="NOT on main"; fi
-    if [ "$tree" != "$here" ] && [ "$changed" -eq 0 ] && [ "$on" = "on main" ]; then quiet=$((quiet + 1)); continue; fi
+    fault=""
+    if [ -f "$tree/$fault_file" ]; then fault="  FAULT IN PLACE"; faulted+=("$tree"); fi
+    if [ "$tree" != "$here" ] && [ "$changed" -eq 0 ] && [ "$on" = "on main" ] && [ -z "$fault" ]; then quiet=$((quiet + 1)); continue; fi
     state=$([ "$changed" -eq 0 ] && echo clean || echo "$changed changed")
-    printf '  %-24s %-32s %-12s %s\n' "$(basename "$tree")" "$branch" "$state" "$on"
+    printf '  %-24s %-32s %-12s %s%s\n' "$(basename "$tree")" "$branch" "$state" "$on" "$fault"
 done < <(git -C "$here" worktree list --porcelain | awk '/^worktree /{print $2}')
 echo "  ($quiet more, clean and on main)"
+for tree in "${faulted[@]}"; do
+    files=$(python3 -c 'import json, sys; print(", ".join(sorted({e["path"] for e in json.load(open(sys.argv[1]))})))' "$tree/$fault_file" 2>/dev/null)
+    echo "FAULT IN PLACE in $(basename "$tree"): tools/fault.py has broken ${files:-its files} on purpose. Read them as the code only once it has put them back (tools/fault.py --restore there, if no run is going)."
+done
 
 # The bracket trick keeps pgrep from matching this script's own command line.
 jobs=$(pgrep -af '[G]radleWrapperMain|[d]evlaunch|[B]ootstrapLauncher|tools/(verify|ci-local|gametest|land|ship|restart-test|showcase)[.]sh' || true)
