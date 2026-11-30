@@ -1465,6 +1465,12 @@ public final class ModCommands {
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
                         }))
+                        // Every Matter Extractor loaded in this level, nearest first, read only (black holes Phase 6): power, reading, output, dust.
+                        .then(Commands.literal("extractor").executes(ctx -> {
+                            com.voidreclaimer.debug.ExtractorsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition(), 20)
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("dock")
                                 .executes(ctx -> com.voidreclaimer.debug.DockDebug.approach(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), true)))

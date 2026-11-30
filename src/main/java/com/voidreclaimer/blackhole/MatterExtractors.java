@@ -44,6 +44,8 @@ public final class MatterExtractors {
 
     /** The extractors due in this tick's pass, by level: filled by their ticks, emptied at the level tick's end. Server thread only. */
     private static final Map<ResourceKey<Level>, Set<MatterExtractorBlockEntity>> DUE = new HashMap<>();
+    /** Every extractor seen ticking, per level, held weakly: for {@link #loaded}, so a debug readout walks no chunks. */
+    private static final Map<ResourceKey<Level>, Set<MatterExtractorBlockEntity>> SEEN = new HashMap<>();
 
     private MatterExtractors() {}
 
@@ -71,6 +73,20 @@ public final class MatterExtractors {
     /** Puts {@code extractor} in its level's pass at the end of this tick. */
     static void due(ServerLevel level, MatterExtractorBlockEntity extractor) {
         DUE.computeIfAbsent(level.dimension(), key -> new LinkedHashSet<>()).add(extractor);
+        SEEN.computeIfAbsent(level.dimension(), key -> java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>())).add(extractor);
+    }
+
+    /**
+     * Every extractor in {@code level} whose own tick has run since it loaded, dropping any removed (broken or unloaded) since: what
+     * {@code debug extractor} reads. Server thread only.
+     */
+    public static List<MatterExtractorBlockEntity> loaded(ServerLevel level) {
+        Set<MatterExtractorBlockEntity> seen = SEEN.get(level.dimension());
+        if (seen == null) {
+            return List.of();
+        }
+        seen.removeIf(extractor -> extractor.isRemoved() || extractor.getLevel() != level);
+        return List.copyOf(seen);
     }
 
     @SubscribeEvent
@@ -86,6 +102,7 @@ public final class MatterExtractors {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         DUE.clear();
+        SEEN.clear();
     }
 
     /** One that can work, before it is counted with the others on its black hole. */
