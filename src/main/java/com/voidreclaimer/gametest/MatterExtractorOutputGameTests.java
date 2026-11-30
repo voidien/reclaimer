@@ -209,6 +209,97 @@ public final class MatterExtractorOutputGameTests {
         });
     }
 
+    private static final BlockPos RESTART_SPOT = new BlockPos(465_400, 80, 2_000);
+
+    /** What the restart pair's extractor holds, read the same way before the stop and after the start. */
+    private static String held(MatterExtractorBlockEntity extractor) {
+        return "formed " + extractor.formed() + ", cobblestone " + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor)
+                + ", plasma " + extractor.dust().get(PLASMA) + ", metallic " + extractor.dust().get(DustKinds.METALLIC) + ", carried "
+                + extractor.carriedRolls() + ", energy " + extractor.energy().getEnergyStored();
+    }
+
+    private static boolean holdsWhatWasSaved(MatterExtractorBlockEntity extractor) {
+        return extractor.formed() && count(extractor.inventory(), Items.COBBLESTONE) == 576 && waiting(extractor) == 704
+                && Math.abs(extractor.dust().get(PLASMA) - 0.5f) < 1e-4f && Math.abs(extractor.dust().get(DustKinds.METALLIC) - 1_000f) < 1e-2f
+                && Math.abs(extractor.carriedRolls() - 1.0 / 30.0) < 1e-9 && extractor.energy().getEnergyStored() == 1_234;
+    }
+
+    /**
+     * What an extractor holds outlives a real stop and start, not only a save and load in memory: a {@code test_hole} pass leaves half a
+     * plasma, a quarter of a metallic and a thirtieth of a roll; a {@code test_hole_rich} pass then rolls twenty stacks of cobblestone (nine
+     * in its output, eleven waiting) and fills its store's metallic to a tank's most, 1,000, with the thirtieth still carried; 1,234 FE
+     * more is put in. The chunk is saved by the server's own stop.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMatterExtractorsOutputOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, RESTART_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, RESTART_SPOT);
+            passHeld(level, extractor, TEST, 41L);
+            passHeld(level, extractor, RICH, 42L);
+            extractor.energy().receiveEnergy(1_234, false);
+            helper.assertTrue(holdsWhatWasSaved(extractor), "before the stop it held " + held(extractor));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMatterExtractorsOutputOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        level.getChunk(RESTART_SPOT);
+        if (!(level.getBlockEntity(RESTART_SPOT) instanceof MatterExtractorBlockEntity extractor)) {
+            helper.fail("no Matter Extractor came back at " + RESTART_SPOT + ": " + level.getBlockState(RESTART_SPOT));
+            return;
+        }
+        boolean kept = holdsWhatWasSaved(extractor);
+        String facts = held(extractor);
+        MatterExtractorPassGameTests.clear(level, List.of(RESTART_SPOT));
+        helper.assertTrue(kept, "after the restart it held " + facts);
+        helper.succeed();
+    }
+
+    /**
+     * A {@code MatterExtractedEvent} listener, one pass each, held alone at the inner band's edge of a {@code test_hole}: the first
+     * extractor's pass is cancelled, so it earns no dust and no items, but its power is spent and its thirtieth of a roll carries on; the
+     * second's roll is swapped for three diamonds and its dust taken away. The event names the kind, the black hole and the share.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMatterExtractedListenerCancelsOrChangesWhatAnExtractorEarns(GameTestHelper helper) {
+        BlockPos refusedAt = new BlockPos(465_800, 80, 2_400);
+        BlockPos swappedAt = refusedAt.south(8);
+        NaniteGameTests.inLoadedArea(helper, refusedAt, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            TestEventListeners.EXTRACT_REFUSED.add(refusedAt);
+            TestEventListeners.EXTRACT_SWAPPED.add(swappedAt);
+            TestEventListeners.EXTRACTED.put(refusedAt, new java.util.concurrent.CopyOnWriteArrayList<>());
+            try {
+                MatterExtractorBlockEntity refused = MatterExtractorPassGameTests.formed(level, refusedAt);
+                MatterExtractorBlockEntity swapped = MatterExtractorPassGameTests.formed(level, swappedAt);
+                passHeld(level, refused, TEST, 31L);
+                passHeld(level, swapped, TEST, 32L);
+                List<String> seen = TestEventListeners.EXTRACTED.get(refusedAt);
+                helper.assertTrue(seen.size() == 1 && seen.get(0).startsWith(TEST + " 31 1.0 0 ") && seen.get(0).contains(PLASMA + "=0.5"),
+                        "the event did not name the kind, the black hole, a whole share and the pass's dust: " + seen);
+                String refusedFacts = "dust " + refused.dust().amounts() + ", carried " + refused.carriedRolls() + ", energy "
+                        + refused.energy().getEnergyStored() + ", items " + (count(refused.inventory(), Items.AMETHYST_SHARD) + waiting(refused));
+                helper.assertTrue(refused.dust().amounts().isEmpty() && refused.energy().getEnergyStored() == 0
+                        && Math.abs(refused.carriedRolls() - 1.0 / 30.0) < 1e-9, "a cancelled pass did not earn nothing, spend its power and carry its roll: "
+                        + refusedFacts);
+                String swappedFacts = "diamonds " + count(swapped.inventory(), Items.DIAMOND) + ", shards " + count(swapped.inventory(), Items.AMETHYST_SHARD)
+                        + ", dust " + swapped.dust().amounts() + ", carried " + swapped.carriedRolls();
+                helper.assertTrue(count(swapped.inventory(), Items.DIAMOND) == 3 && count(swapped.inventory(), Items.AMETHYST_SHARD) == 0
+                        && swapped.dust().amounts().isEmpty() && Math.abs(swapped.carriedRolls() - 1.0 / 30.0) < 1e-9,
+                        "a changed pass did not take in what the listener left: " + swappedFacts);
+                helper.succeed();
+            } finally {
+                TestEventListeners.EXTRACT_REFUSED.remove(refusedAt);
+                TestEventListeners.EXTRACT_SWAPPED.remove(swappedAt);
+                TestEventListeners.EXTRACTED.remove(refusedAt);
+                MatterExtractorPassGameTests.clear(level, List.of(refusedAt, swappedAt));
+            }
+        });
+    }
+
     /**
      * {@code debug extractor} lists an extractor once its own tick has run (once a second) and not once it is broken: its list holds only
      * extractors still loaded ({@code MatterExtractors.loaded}).

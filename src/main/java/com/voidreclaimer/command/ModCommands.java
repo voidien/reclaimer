@@ -1485,7 +1485,19 @@ public final class ModCommands {
                                                     com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "seconds"))
                                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                                             return 1;
-                                        }))))
+                                        })))
+                                // Every orbit watch of the level, read only (n1129i-debug-orbit-watches).
+                                .then(Commands.literal("watches").executes(ctx -> {
+                                    com.voidreclaimer.debug.OrbitReadout.watches(ctx.getSource().getLevel(), 40)
+                                            .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return 1;
+                                })))
+                        // Every remembered row of speeds in this level, read only (n1129k-debug-speeds): evictable, pinned or kept for good.
+                        .then(Commands.literal("speeds").executes(ctx -> {
+                            com.voidreclaimer.ship.motion.ShipResume.speedsReadout(ctx.getSource().getLevel(), 40)
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
                                 // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.
