@@ -312,6 +312,33 @@ public final class MatterExtractorOutputGameTests {
     }
 
     /**
+     * {@code debug extractor} lists an extractor once its own tick has run (once a second) and not once it is broken: its list holds only
+     * extractors still loaded ({@code MatterExtractors.loaded}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugExtractorListsAnExtractorOnceItTicksAndNotOnceBroken(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_200, 80, 2_400);
+        String at = "extractor at " + pos.toShortString() + ",";
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MatterExtractorPassGameTests.formed(level, pos);
+            helper.runAfterDelay(45, () -> {
+                try {
+                    List<String> seen = com.voidreclaimer.debug.ExtractorsReadout.lines(level, net.minecraft.world.phys.Vec3.atCenterOf(pos), 20);
+                    helper.assertTrue(seen.stream().anyMatch(line -> line.contains(at) && line.contains(" 0 blocks away, formed")),
+                            "debug extractor did not list the formed extractor after two seconds: " + seen);
+                    MatterExtractorPassGameTests.clear(level, List.of(pos));
+                    List<String> gone = com.voidreclaimer.debug.ExtractorsReadout.lines(level, net.minecraft.world.phys.Vec3.atCenterOf(pos), 20);
+                    helper.assertTrue(gone.stream().noneMatch(line -> line.contains(at)), "debug extractor still lists the broken extractor: " + gone);
+                    helper.succeed();
+                } finally {
+                    MatterExtractorPassGameTests.clear(level, List.of(pos));
+                }
+            });
+        });
+    }
+
+    /**
      * A save made with more output slots than this build's (12 against 9): the first nine stacks fill the output and the other three join
      * what already waited, so nothing is lost.
      */
