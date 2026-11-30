@@ -88,6 +88,7 @@ public final class WarmRuns {
             "com.voidreclaimer.ship.MagClamps",
             "com.voidreclaimer.ship.ShipCrash",
             "com.voidreclaimer.ship.jump.Jumps",
+            "com.voidreclaimer.ship.motion.ShipCatchUp",
             "com.voidreclaimer.ship.motion.ShipSpeedLimit",
             "com.voidreclaimer.ship.motion.ShipSweeper",
             "com.voidreclaimer.station.Stations");

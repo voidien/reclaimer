@@ -305,6 +305,9 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
+    public static final ModConfigSpec.BooleanValue SHIP_CATCH_UP_ORBITS;
+    public static final ModConfigSpec.IntValue SHIP_CATCH_UP_WAIT_TICKS;
+    public static final ModConfigSpec.IntValue SHIP_CATCH_UP_MAX_TICKS;
     public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
@@ -1072,6 +1075,12 @@ public final class Config {
                 .define("keepMoving", true);
         SHIP_RESUME_SPEEDS = BUILDER.comment("Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.")
                 .define("resumeSpeeds", true);
+        SHIP_CATCH_UP_ORBITS = BUILDER.comment("Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded. Off until the whole catch-up is built: today it carries out only a vessel that stays on its orbit or leaves the reach with a clear landing, and one whose path crosses the edge, dips into the inner band or lands against something wakes where it was.")
+                .define("catchUpOrbits", false);
+        SHIP_CATCH_UP_WAIT_TICKS = BUILDER.comment("How many ticks a vessel being caught up waits for its landing to load and tick, for what is in and round its hull to load, and for the bodies held in it to be held again. Past that it wakes where it was.")
+                .defineInRange("catchUpWaitTicks", 100, 1, 1200);
+        SHIP_CATCH_UP_MAX_TICKS = BUILDER.comment("The most time away a vessel is caught up by, in ticks (24,000 is a Minecraft day). A vessel away longer is moved on by this much. 0: no catch-up.")
+                .defineInRange("catchUpMaxTicks", 24_000, 0, 2_400_000);
         SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow vessels and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A vessel is slowed by the density at its centre of mass.")
                 .defineInRange("cloudDrag", 1.0, 0.0, 10.0);
         SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any vessel goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a vessel is then held to 5/6 of a block a physics step, so a thin vessel can't pass through a thin wall (the log says so).")

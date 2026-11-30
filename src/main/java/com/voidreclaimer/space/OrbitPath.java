@@ -6,8 +6,8 @@ import net.minecraft.world.phys.Vec3;
  * The radial timing of an orbit round a pull: when something orbiting reaches a given distance from the middle, going out or coming in,
  * and when it next passes closest (black holes Phase 5, the orbit catch-up, the owner's answers {@code n1129d-bh5-catch-up} and
  * {@code n1129j-catchup-unsafe}: an orbit that was unloaded catches up along its whole path, the edge, the inner band and the reach
- * included). Pure inverse-square, as {@link OrbitMath#advance} is; pure, for unit tests. Nothing calls it yet: the path planner comes
- * next.
+ * included). Pure inverse-square, as {@link OrbitMath#advance} is; pure, for unit tests. The orbit catch-up's wake
+ * ({@code ship/motion/ShipCatchUp}) walks it as a vessel wakes behind.
  */
 public final class OrbitPath {
     private OrbitPath() {}

@@ -1,0 +1,431 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.ship.motion.ShipCatchUp;
+import com.voidreclaimer.ship.motion.ShipCatchUpRules;
+import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * The orbit catch-up's wake ({@code ship/motion/ShipCatchUp}): a deck on a circle round the black hole nearest spawn, woken as if back
+ * after time away ({@link ShipCatchUp#wokeAfter}), is moved on along its circle by that time, capped, and lands on it at the circle's
+ * speed, with what lies loose on it; with the switch off, or its resume cancelled by an addon, it stays where it was. Each batch sets its own config and puts it back
+ * (cloud drag off, so a cloud on the circle does not stop the catch-up); each deck flies its own circle, and its chunks follow it.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlackHoleCatchUpGameTests {
+    private static final String ON = "black_hole_catch_up";
+    private static final String CAPPED = "black_hole_catch_up_capped";
+    private static final String OFF = "black_hole_catch_up_off";
+    /** The ticks each deck is woken as if away: 10 seconds. */
+    private static final long AWAY = 200;
+
+    private BlackHoleCatchUpGameTests() {}
+
+    /** Each flight a test began, for its batch's end to take away what a failed test left. */
+    private static final Set<Flight> FLIGHTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @AfterBatch(batch = ON)
+    public static void afterOn(ServerLevel level) {
+        restore();
+    }
+
+    @AfterBatch(batch = CAPPED)
+    public static void afterCapped(ServerLevel level) {
+        restore();
+    }
+
+    @AfterBatch(batch = OFF)
+    public static void afterOff(ServerLevel level) {
+        restore();
+    }
+
+    private static void restore() {
+        for (Flight flight : java.util.List.copyOf(FLIGHTS)) {
+            flight.end();
+        }
+        Config.SHIP_CATCH_UP_ORBITS.set(false);
+        Config.SHIP_CATCH_UP_MAX_TICKS.set(24_000);
+        Config.SHIP_CLOUD_DRAG.set(1.0);
+    }
+
+    private static void switchOn(int maxTicks) {
+        Config.SHIP_CATCH_UP_ORBITS.set(true);
+        Config.SHIP_CATCH_UP_MAX_TICKS.set(maxTicks);
+        Config.SHIP_CLOUD_DRAG.set(0.0);
+    }
+
+    /**
+     * A deck on a circle 7 edge radii out, woken 10 seconds behind, lands on its circle (within 0.75 blocks of its radius), as far on
+     * along it as 10 seconds of the circle's speed take it (within 2.5 blocks), at the circle's speed there (within 1%) and along it (2%), and is still
+     * loaded and on its circle 60 ticks on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aDeckOnACircleCatchesUpAlongIt(GameTestHelper helper) {
+        switchOn(24_000);
+        caughtUp(helper, new Vec3(1, 0, 0), 7, AWAY, AWAY / 20.0);
+    }
+
+    /** {@code ships.catchUpMaxTicks} at 100: a deck 200 ticks behind is moved on by 100 ticks' worth. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = CAPPED)
+    public static void aCatchUpGoesNoFurtherThanItsMostTicks(GameTestHelper helper) {
+        switchOn(100);
+        caughtUp(helper, new Vec3(0, 0, 1), 7, AWAY, 100 / 20.0);
+    }
+
+    /**
+     * An item lying loose on a deck as it is caught up goes with it ({@code Jumps.carryLoose}): it is as far from the deck's middle, the
+     * same way, after the move as before (within a block, for the ticks between), though the deck was moved on 30 seconds of its circle.
+     * A player floating in the same hull, riding nothing and tracked to no vessel (flying through its hangar), stays where they were: a
+     * catch-up carries a player only riding the vessel (the owner, n1129l-wake-fly-through).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aLooseItemOnADeckIsCaughtUpWithItAndAPlayerFlyingThroughIsNot(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(1, 0, 1).normalize(), 8);
+        ServerLevel space = flight.space;
+        net.minecraft.world.entity.item.ItemEntity[] item = new net.minecraft.world.entity.item.ItemEntity[1];
+        Vec3[] offset = new Vec3[1];
+        Vec3[] woke = new Vec3[1];
+        net.minecraft.server.level.ServerPlayer[] flier = new net.minecraft.server.level.ServerPlayer[1];
+        Vec3[] flierAt = new Vec3[1];
+        // Kept lying on the deck until the move: an item drags in the void, so one left to itself falls behind a deck on its orbit while
+        // the catch-up waits for its landing to load, and is no longer in the hull when it goes.
+        helper.onEachTick(() -> {
+            if (item[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
+                item[0].setPos(flight.deck.world(flight.deck.local(1.0, 0.3, -1.0)));
+                item[0].setDeltaMovement(speed(flight.deck).scale(1 / 20.0));
+                if (flier[0] != null) {
+                    flierAt[0] = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    flier[0].teleportTo(flierAt[0].x, flierAt[0].y, flierAt[0].z);
+                    flier[0].setDeltaMovement(Vec3.ZERO);
+                }
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Vec3 at = flight.deck.world(flight.deck.local(1.0, 0.3, -1.0));
+                    item[0] = JumpGoGameTests.loose(space, new net.minecraft.world.entity.item.ItemEntity(space, 0, 0, 0,
+                            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)), at);
+                    item[0].setDeltaMovement(speed(flight.deck).scale(1 / 20.0));
+                    item[0].setPickUpDelay(32_767);
+                    flierAt[0] = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                    flier[0] = TestPlayers.survivalInDeepSpace(helper, flierAt[0].x, flierAt[0].y, flierAt[0].z);
+                    flier[0].setDeltaMovement(Vec3.ZERO);
+                    woke[0] = middle(flight.deck);
+                    offset[0] = item[0].position().subtract(woke[0]);
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), 3 * AWAY, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                    Vec3 now = middle(flight.deck);
+                    double moved = now.distanceTo(woke[0]);
+                    helper.assertTrue(moved > 4, "the deck moved only " + moved + " blocks");
+                    helper.assertTrue(item[0].isAlive(), "the item is gone");
+                    Vec3 off = item[0].position().subtract(now);
+                    helper.assertTrue(off.distanceTo(offset[0]) < 1.0, String.format(Locale.ROOT,
+                            "the item is %.2f blocks from where it lay on the deck, which moved %.1f blocks", off.distanceTo(offset[0]), moved));
+                    double flierMoved = flier[0].position().distanceTo(flierAt[0]);
+                    helper.assertTrue(flierMoved < 1.0, String.format(Locale.ROOT,
+                            "the player flying through the hull was carried %.1f blocks with the deck, which moved %.1f", flierMoved, moved));
+                    TestPlayers.remove(flier[0]);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    // It goes on with the deck: given the hull's change of speed, not left at the speed it had where the deck woke.
+                    Vec3 deck = speed(flight.deck);
+                    Vec3 itemSpeed = item[0].getDeltaMovement().scale(20);
+                    helper.assertTrue(itemSpeed.distanceTo(deck) < 0.25 * deck.length(), String.format(Locale.ROOT,
+                            "5 ticks after the move the item goes %.2f blocks a second off the deck's speed (%.2f)", itemSpeed.distanceTo(deck), deck.length()));
+                    item[0].discard();
+                    flight.end();
+                })
+                .thenSucceed();
+    }
+
+    /** A deck whose resume an addon cancelled wakes where it was: no catch-up, and the reason says why. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
+    public static void aCancelledResumeIsNotCaughtUp(GameTestHelper helper) {
+        switchOn(24_000);
+        stays(helper, withCircle(helper, new Vec3(-1, 0, 0), 9, false), true, Optional.of(ShipCatchUpRules.Reason.CANCELLED));
+    }
+
+    /**
+     * A deck parked against another vessel, joined to it by no clamp or tug (as a ship resting on a station's pad), stays where it woke
+     * rather than be caught up alone and wake far from it (the owner, n1129l-wake-touching).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
+    public static void aDeckParkedAgainstAnotherVesselStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        stays(helper, withCircle(helper, new Vec3(-1, 0, 1).normalize(), 8, true), false, Optional.of(ShipCatchUpRules.Reason.TOUCHING));
+    }
+
+    /** With {@code ships.catchUpOrbits} off (the default) a deck woken behind is left where it was, as before the catch-up. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = OFF)
+    public static void withTheCatchUpOffADeckWakesWhereItWas(GameTestHelper helper) {
+        stays(helper, withCircle(helper, new Vec3(0, 0, -1), 7, false), false, Optional.empty());
+    }
+
+    /**
+     * A deck {@code out} edge radii from the black hole along {@code from}, on its circle, woken {@code away} ticks behind: it must jump
+     * on along the circle by {@code seconds} of it, land on it at its speed and stay loaded on it.
+     */
+    private static void caughtUp(GameTestHelper helper, Vec3 from, double out, long away, double seconds) {
+        Flight flight = withCircle(helper, from, out);
+        ServerLevel space = flight.space;
+        BlackHoles.Hole hole = flight.hole;
+        {
+            Vec3[] last = new Vec3[1];
+            Vec3[] before = new Vec3[1];
+            Vec3[] after = new Vec3[1];
+            int[] since = {-1};
+            // How far back its rows were stamped while it waited for its landing: the ticks it catches up, the cap's and no more.
+            long[] back = {0};
+            double step = OrbitMath.circularSpeed(hole.strength(), out * hole.edge()) / 20.0;
+            helper.onEachTick(() -> {
+                if (flight.deck == null || flight.deck.ship().isRemoved()) {
+                    return;
+                }
+                long tick = space.getGameTime();
+                back[0] = Math.max(back[0], tick - ShipCatchUp.stamp(space, flight.deck.ship().getUniqueId(), tick));
+                Vec3 now = middle(flight.deck);
+                if (after[0] == null && last[0] != null && now.distanceTo(last[0]) > 10 * step + 2) {
+                    before[0] = last[0];
+                    after[0] = now;
+                    since[0] = 0;
+                } else if (since[0] >= 0) {
+                    since[0]++;
+                }
+                last[0] = now;
+            });
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                    .thenIdle(5)
+                    .thenExecute(() -> ShipCatchUp.wokeAfter(space, flight.deck.ship(), away, false))
+                    .thenWaitUntil(() -> {
+                        helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up");
+                        helper.assertTrue(since[0] >= 0, "the deck was caught up but never moved: "
+                                + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()));
+                    })
+                    .thenExecute(() -> {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        double d = after[0].distanceTo(hole.centre());
+                        double r = out * hole.edge();
+                        double circle = OrbitMath.circularSpeed(hole.strength(), r);
+                        double turned = angle(hole.centre(), before[0], after[0]);
+                        double want = circle * seconds / r;
+                        Vec3 v = speed(flight.deck);
+                        VoidReclaimer.LOGGER.info("CATCHUP wake: {}; {} -> {}, {} r, turned {} rad (want {}), going {} (circle {})", outcome.why(), before[0],
+                                after[0], String.format(Locale.ROOT, "%.3f", d / hole.edge()), String.format(Locale.ROOT, "%.4f", turned),
+                                String.format(Locale.ROOT, "%.4f", want), String.format(Locale.ROOT, "%.3f", v.length()),
+                                String.format(Locale.ROOT, "%.3f", circle));
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        long owed = Math.round(seconds * 20);
+                        helper.assertTrue(back[0] == owed, "while it waited for its landing its rows were stamped " + back[0]
+                                + " ticks back, not the " + owed + " it catches up");
+                        helper.assertTrue(Math.abs(d - r) < 0.75, "the deck landed " + String.format(Locale.ROOT, "%.2f", d - r) + " blocks off its circle");
+                        // One tick of the circle either way: the move comes between two looks of this test's.
+                        helper.assertTrue(Math.abs(turned - want) * r < 2.5 + 2 * step, "the deck landed " + String.format(Locale.ROOT, "%.2f",
+                                (turned - want) * r) + " blocks along its circle from where " + seconds + " s of it would take it");
+                        helper.assertTrue(Math.abs(v.length() - circle) < 0.01 * circle, "the deck lands going " + v.length() + ", not the circle's " + circle);
+                        // And along the circle where it is now, not the way it went where it woke.
+                        Vec3 at = middle(flight.deck).subtract(hole.centre());
+                        Vec3 along = new Vec3(-at.z, 0, at.x).normalize().scale(circle);
+                        helper.assertTrue(v.distanceTo(along) < 0.02 * circle, String.format(Locale.ROOT,
+                                "the deck lands going %s, not along its circle there (%s)", v, along));
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(since[0] >= 60, "60 ticks have not passed"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(!flight.deck.ship().isRemoved() && Holds.ship(space, flight.deck.ship().getUniqueId()) != null,
+                                "the deck is not loaded 60 ticks after its catch-up");
+                        double d = middle(flight.deck).distanceTo(hole.centre());
+                        helper.assertTrue(Math.abs(d - out * hole.edge()) < 1.5, "60 ticks on, the deck is " + (d - out * hole.edge()) + " blocks off its circle");
+                        flight.end();
+                    })
+                    .thenSucceed();
+        }
+    }
+
+    /** A deck woken behind that must stay: it never jumps, and its outcome, if it has one, gives {@code reason}. */
+    private static void stays(GameTestHelper helper, Flight flight, boolean cancelled, Optional<ShipCatchUpRules.Reason> reason) {
+        ServerLevel space = flight.space;
+        {
+            double step = OrbitMath.circularSpeed(flight.hole.strength(), flight.out * flight.hole.edge()) / 20.0;
+            Vec3[] last = new Vec3[1];
+            boolean[] jumped = new boolean[1];
+            helper.onEachTick(() -> {
+                if (flight.deck == null || flight.deck.ship().isRemoved()) {
+                    return;
+                }
+                Vec3 now = middle(flight.deck);
+                jumped[0] |= last[0] != null && now.distanceTo(last[0]) > 10 * step + 2;
+                last[0] = now;
+            });
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                    .thenIdle(5)
+                    .thenExecute(() -> ShipCatchUp.wokeAfter(space, flight.deck.ship(), AWAY, cancelled))
+                    .thenIdle(40)
+                    .thenExecute(() -> {
+                        Optional<ShipCatchUp.Outcome> outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId());
+                        helper.assertTrue(!jumped[0], "the deck was moved on: " + outcome);
+                        helper.assertTrue(!ShipCatchUp.behind(space, flight.deck.ship().getUniqueId()), "the deck is still behind");
+                        helper.assertTrue(outcome.flatMap(ShipCatchUp.Outcome::stayed).equals(reason),
+                                "the deck's outcome is " + outcome + ", not a stay for " + reason);
+                        flight.end();
+                    })
+                    .thenSucceed();
+        }
+    }
+
+    /** The angle round {@code centre}, in the level's plane, from {@code a} to {@code b}, in radians, from -pi to pi: + is +x to +z. */
+    private static double angle(Vec3 centre, Vec3 a, Vec3 b) {
+        double from = Math.atan2(a.z - centre.z, a.x - centre.x);
+        double to = Math.atan2(b.z - centre.z, b.x - centre.x);
+        double turned = to - from;
+        while (turned <= -Math.PI) {
+            turned += 2 * Math.PI;
+        }
+        while (turned > Math.PI) {
+            turned -= 2 * Math.PI;
+        }
+        return turned;
+    }
+
+    private static Vec3 middle(HeldDecks.Deck deck) {
+        Vector3d at = deck.ship().logicalPose().position();
+        return new Vec3(at.x, at.y, at.z);
+    }
+
+    private static Vec3 speed(HeldDecks.Deck deck) {
+        Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** A free deck on a circle round the black hole nearest spawn, and the chunks forced round it as it flies. */
+    private static final class Flight {
+        final Set<Long> forced = new HashSet<>();
+        final ServerLevel space;
+        final BlackHoles.Hole hole;
+        final double out;
+        HeldDecks.Deck deck;
+        /** A second deck parked against the first's +x side, moving with it, or null. */
+        HeldDecks.Deck neighbour;
+
+        Flight(ServerLevel space, BlackHoles.Hole hole, double out) {
+            this.space = space;
+            this.hole = hole;
+            this.out = out;
+        }
+
+        /** Keeps the 3 x 3 chunks round the deck's middle forced, and lets go of any other this flight forced. */
+        void follow() {
+            if (deck == null || deck.ship().isRemoved()) {
+                return;
+            }
+            ChunkPos at = new ChunkPos(BlockPos.containing(middle(deck)));
+            Set<Long> wanted = new HashSet<>();
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    wanted.add(ChunkPos.asLong(at.x + dx, at.z + dz));
+                }
+            }
+            for (long chunk : wanted) {
+                if (forced.add(chunk)) {
+                    space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), true);
+                }
+            }
+            forced.removeIf(chunk -> {
+                if (wanted.contains(chunk)) {
+                    return false;
+                }
+                space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+                return true;
+            });
+        }
+
+        void end() {
+            FLIGHTS.remove(this);
+            for (long chunk : forced) {
+                space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+            forced.clear();
+            if (deck != null && !deck.ship().isRemoved()) {
+                deck.remove(space);
+            }
+            if (neighbour != null && !neighbour.ship().isRemoved()) {
+                neighbour.remove(space);
+            }
+        }
+    }
+
+    /**
+     * A free 5 x 5 deck {@code out} edge radii from the black hole nearest spawn along {@code from} (a unit vector in the level's plane),
+     * given its circle's speed, turning +x to +z, once its chunks tick; its chunks follow it each tick. From the test's top level: the
+     * flight's {@code deck} is null until it is built.
+     */
+    private static Flight withCircle(GameTestHelper helper, Vec3 from, double out) {
+        return withCircle(helper, from, out, false);
+    }
+
+    /** As {@link #withCircle(GameTestHelper, Vec3, double)}, with a second deck parked against the first's +x side if {@code neighbour}. */
+    private static Flight withCircle(GameTestHelper helper, Vec3 from, double out, boolean neighbour) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(from.scale(out * hole.edge())));
+        Flight flight = new Flight(space, hole, out);
+        FLIGHTS.add(flight);
+        helper.onEachTick(flight::follow);
+        // The 3 x 3 inEntityTickingArea forces is the flight's to let go of.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                flight.forced.add(ChunkPos.asLong((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz));
+            }
+        }
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            flight.deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            Vec3 at = middle(flight.deck).subtract(hole.centre());
+            Vec3 along = new Vec3(-at.z, 0, at.x).normalize();
+            double circle = OrbitMath.circularSpeed(hole.strength(), at.length());
+            RigidBodyHandle handle = RigidBodyHandle.of(flight.deck.ship());
+            Vector3d now = handle.getLinearVelocity(new Vector3d());
+            Vector3d turning = handle.getAngularVelocity(new Vector3d());
+            handle.addLinearAndAngularVelocity(new Vector3d(along.x * circle - now.x, -now.y, along.z * circle - now.z), turning.negate());
+            if (neighbour) {
+                // Five blocks on: its 5 x 5 begins where the first's box ends, so their boxes touch, and it flies with it.
+                HeldDecks.Deck next = HeldDecks.build(space, pos.east(5), 2, new Quaterniond(), (level, top) -> {});
+                RigidBodyHandle other = RigidBodyHandle.of(next.ship());
+                Vector3d its = other.getLinearVelocity(new Vector3d());
+                Vector3d spin = other.getAngularVelocity(new Vector3d());
+                other.addLinearAndAngularVelocity(new Vector3d(along.x * circle - its.x, -its.y, along.z * circle - its.z), spin.negate());
+                flight.neighbour = next;
+            }
+        });
+        return flight;
+    }
+}
