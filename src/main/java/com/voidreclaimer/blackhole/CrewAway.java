@@ -2,9 +2,19 @@ package com.voidreclaimer.blackhole;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.SavedHold;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -14,8 +24,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * The players who logged out aboard a vessel, and whether a black hole took the vessel while they were away (the owner's answer
@@ -24,13 +43,37 @@ import net.minecraft.world.phys.Vec3;
  * down, as a player logs out aboard, which vessel they were on; the edge marks the vessel lost as it takes it, the one moment it knows (in
  * live play, a Relay keeping it loaded, or when the orbit catch-up finds it fell in while unloaded); and at the player's next login one
  * whose vessel was lost is taken, as if aboard: the body is lost and they wake at a Backup Core, with nothing to salvage. It is the
- * overworld's and saved with it, since a player's own data cannot be written while they are away. This is the saved data and its pure
- * steps; the writing at logout and the taking at login come in the next PRs.
+ * overworld's and saved with it, since a player's own data cannot be written while they are away.
+ *
+ * <p>A line is written as its player logs out aboard a vessel in deep space, and as the server stops for each player still here (a guest
+ * online when the host stops may never log out); a logout aboard none ends the line, unless {@link #keepAtLogout} keeps it. A vessel
+ * removed another way (a portal crossing, a disassembly) ends the lines not lost aboard it ({@link #init}). A player back whose vessel is
+ * here, stepping, has no line any more: whoever is aboard it is its crew, as the edge counts them. One whose vessel is not loaded yet is
+ * <em>armed</em> ({@link #ARMED}): the line stays while they wait where they came back, for as long as a body waits for its ship
+ * ({@link SavedHold#WAIT_UNLOADED} ticks, no further than {@link Holds#MOST_MOVE} from there, in the same level), and ends once they are
+ * aboard a vessel again or the vessel is loaded, since the wake the vessel has as it loads may be what takes it, when neither a body still
+ * waiting for it nor a pilot whose seat went with the unload counts as crew. A body still waiting for its vessel as it logs out (its saved
+ * hold names it) is written down as aboard it. The taking at login comes in the next PR.
  *
  * @param aboard each player's line: the vessel they logged out aboard, and what took it, if anything did
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public record CrewAway(Map<UUID, Aboard> aboard) {
     public static final CrewAway EMPTY = new CrewAway(Map.of());
+
+    /**
+     * Each player back and armed: the server tick they logged in at, and the level and the place they came back at. Not saved: a player
+     * online when the server stops is written down again then, and armed again at their next login. The server thread's own.
+     */
+    private static final Map<UUID, Armed> ARMED = new HashMap<>();
+
+    /** A player's arm: the server tick they logged in at, and where. */
+    private record Armed(int since, ResourceKey<Level> level, Vec3 at) {
+        /** Whether {@code player} has gone on from where they came back: to another level, or further than a waiting body may move. */
+        boolean left(ServerPlayer player) {
+            return !player.level().dimension().equals(level) || player.position().distanceToSqr(at) > Holds.MOST_MOVE * Holds.MOST_MOVE;
+        }
+    }
 
     /**
      * The black hole that took a vessel, as the edge saw it: its middle, its kind, its edge's radius, its reach (the death marker clears
@@ -179,6 +222,174 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         Optional<Aboard> line = was.of(player);
         set(server, was.without(player));
         return line;
+    }
+
+    /** Whether {@code player} is back and armed: their line stays until they are aboard a vessel again or the wait passes. */
+    public static boolean armed(UUID player) {
+        return ARMED.containsKey(player);
+    }
+
+    /** Called when the mod is constructed: Sable says which vessels are removed for good, which no logout would. */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelAdded(SubLevel ship) {}
+
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        if (reason == SubLevelRemovalReason.REMOVED) {
+                            removed(server, ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * {@code vessel} was removed from {@code level} for good: the lines aboard it not lost end ({@link #removedOtherwise}), and their
+     * players, if back, are armed no more. A black hole marks the lines aboard what it takes before it removes it, so those stay.
+     */
+    static void removed(ServerLevel level, UUID vessel) {
+        MinecraftServer server = level.getServer();
+        if (!server.isSameThread()) {
+            server.execute(() -> removed(level, vessel));
+            return;
+        }
+        CrewAway was = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway now = was.removedOtherwise(level.dimension(), vessel);
+        if (now != was) {
+            for (UUID player : was.aboard().keySet()) {
+                if (!now.aboard().containsKey(player)) {
+                    ARMED.remove(player);
+                }
+            }
+            set(server, now);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) {
+            leaving(player, true);
+        }
+    }
+
+    /**
+     * Each player still here as the server stops is written down as a logout would: a guest's logout may never come (LAN). They stay
+     * armed, so a logout that comes after this one, as a dedicated server's stop sends, gives the same answer; the stop clears the arms.
+     */
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        for (ServerPlayer player : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
+            leaving(player, false);
+        }
+    }
+
+    /**
+     * {@code player} is leaving: aboard a vessel in deep space (where black holes are), their line names it now, as it does for a body
+     * there still waiting for its vessel to load (its saved hold names it) whose line is not lost; aboard none, their line ends unless
+     * {@link #keepAtLogout} keeps it (lost, or armed with its vessel still not loaded). A logout ({@code disarm}) arms them no more.
+     */
+    static void leaving(ServerPlayer player, boolean disarm) {
+        MinecraftServer server = player.getServer();
+        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        UUID id = player.getUUID();
+        Optional<Aboard> had = ledger.of(id);
+        boolean deep = ModDimensions.isDeepSpace(player.level());
+        SubLevel vessel = deep ? BlackHoleShips.vesselOf(player) : null;
+        UUID waitingFor = deep && vessel == null && had.flatMap(Aboard::lost).isEmpty() ? waitingFor(player) : null;
+        long now = server.overworld().getGameTime();
+        if (vessel != null) {
+            Optional<String> name = Optional.ofNullable(vessel.getName()).filter(text -> !text.isEmpty());
+            set(server, ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(), name, now)));
+        } else if (waitingFor != null) {
+            Optional<String> name = had.filter(line -> line.vessel().equals(waitingFor)).flatMap(Aboard::name);
+            set(server, ledger.with(id, Aboard.at(player.level().dimension(), waitingFor, name, now)));
+        } else if (!keepAtLogout(had, ARMED.containsKey(id) && had.filter(line -> !loaded(server, line)).isPresent())) {
+            set(server, ledger.without(id));
+        }
+        if (disarm) {
+            ARMED.remove(id);
+        }
+    }
+
+    /** The vessel {@code player}'s body waits to be held in again ({@code Holds}' wait: a saved hold and no live one), or null. */
+    private static UUID waitingFor(ServerPlayer player) {
+        if (Holds.of(player) != null) {
+            return null;
+        }
+        SavedHold saved = player.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
+        return saved == null ? null : saved.ship();
+    }
+
+    /**
+     * A player back whose line is not lost: if its vessel is here, the line ends, as whoever is aboard it is its crew; if not, they are
+     * armed. A lost line is left for the take.
+     */
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        Optional<Aboard> line = ledger.of(player.getUUID()).filter(found -> found.lost().isEmpty());
+        if (line.isEmpty()) {
+            return;
+        }
+        if (loaded(server, line.get())) {
+            set(server, ledger.without(player.getUUID()));
+        } else {
+            ARMED.put(player.getUUID(), new Armed(server.getTickCount(), player.level().dimension(), player.position()));
+        }
+    }
+
+    /**
+     * Last each tick, after the edge has looked: an armed player aboard a vessel again, whose vessel is loaded (whoever is aboard it now
+     * is its crew), who has gone on from where they came back ({@link Armed#left}), or armed for {@link SavedHold#WAIT_UNLOADED} ticks,
+     * is armed no more and their line ends; so is one whose line was marked lost meanwhile, and that line is left for the take. Not in the
+     * player's own tick, so a player whose tick is late (a test player's never comes unless asked for) ends the same.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onServerTick(ServerTickEvent.Post event) {
+        if (ARMED.isEmpty()) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        for (Iterator<Map.Entry<UUID, Armed>> it = ARMED.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Armed> armed = it.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(armed.getKey());
+            if (player == null) {
+                // Gone without a logout seen here: the line is as their leaving left it.
+                it.remove();
+                continue;
+            }
+            Optional<Aboard> line = ledger.of(armed.getKey()).filter(found -> found.lost().isEmpty());
+            if (line.isPresent() && BlackHoleShips.vesselOf(player) == null && !loaded(server, line.get())
+                    && !armed.getValue().left(player) && server.getTickCount() - armed.getValue().since() < SavedHold.WAIT_UNLOADED) {
+                continue;
+            }
+            it.remove();
+            if (line.isPresent()) {
+                ledger = ledger.without(armed.getKey());
+            }
+        }
+        set(server, ledger);
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        ARMED.clear();
+    }
+
+    /** Whether {@code line}'s vessel is loaded in its level, and so stepping, here. */
+    private static boolean loaded(MinecraftServer server, Aboard line) {
+        ServerLevel level = server.getLevel(line.level());
+        return level != null && Holds.ship(level, line.vessel()) != null;
     }
 
     static void set(MinecraftServer server, CrewAway now) {

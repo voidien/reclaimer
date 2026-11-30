@@ -62,6 +62,7 @@ public final class WarmRuns {
             "com.voidreclaimer.blackhole.BlackHoleOrbits",
             "com.voidreclaimer.blackhole.BlackHoleShips",
             "com.voidreclaimer.blackhole.BlackHoleTides",
+            "com.voidreclaimer.blackhole.CrewAway",
             "com.voidreclaimer.blockwear.ShipGWear",
             "com.voidreclaimer.body.Wear",
             "com.voidreclaimer.compat.cc.CCEventBridge",
