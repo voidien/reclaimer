@@ -3,7 +3,9 @@ package com.voidreclaimer.compat.cc;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.ExtractorReading;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import javax.annotation.Nullable;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
@@ -70,12 +72,36 @@ public final class MatterExtractorPeripheral implements GenericPeripheral {
 
     /**
      * What stopped it at the last pass, as a name ({@code "not_formed"}, {@code "no_vessel"}, {@code "no_black_hole"},
-     * {@code "not_in_orbit_or_held"}, {@code "yields_nothing"}, {@code "out_of_band"}, {@code "unpowered"}); nil while it works.
+     * {@code "not_in_orbit_or_held"}, {@code "yields_nothing"}, {@code "out_of_band"}, {@code "full"}, {@code "unpowered"}); nil while it
+     * works.
      */
     @LuaFunction(mainThread = true)
     @Nullable
     public final String getWhyNot(MatterExtractorBlockEntity extractor) {
         ExtractorReading reading = extractor.reading();
         return reading.working() ? null : reading.why().name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The dust in its store: dust kind id to amount, kinds it holds none of left out. Its items are read and moved by CC's own inventory
+     * methods ({@code list}, {@code pushItems}), on the same peripheral.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Double> getDust(MatterExtractorBlockEntity extractor) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        extractor.dust().amounts().forEach((kind, amount) -> out.put(kind.toString(), (double) amount));
+        return out;
+    }
+
+    /** The most of each dust kind its store holds (a Dust Tank's, {@code dust.tankCapacity}). */
+    @LuaFunction(mainThread = true)
+    public final double getDustCapacity(MatterExtractorBlockEntity extractor) {
+        return MatterExtractorBlockEntity.dustCapacity();
+    }
+
+    /** How many items wait for room in its output: while any wait, it is full. */
+    @LuaFunction(mainThread = true)
+    public final int getWaiting(MatterExtractorBlockEntity extractor) {
+        return extractor.waiting().stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
     }
 }

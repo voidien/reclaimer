@@ -1,0 +1,256 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blackhole.VesselStanding;
+import com.voidreclaimer.api.dust.DustSource;
+import com.voidreclaimer.api.dust.DustSources;
+import com.voidreclaimer.blackhole.ExtractorReading;
+import com.voidreclaimer.blackhole.MatterExtractorBlock;
+import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
+import com.voidreclaimer.dust.DustKinds;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+
+/**
+ * What a working Matter Extractor makes (black holes Phase 6 PR 7): its kind's loot table rolled into its output, its dust into its own
+ * store, both open to automation; full, it pauses until there is room; broken, it drops what it holds. The GameTest pack's two kinds:
+ * {@code test_hole} (2 rolls a minute of 3 amethyst shards; 30 plasma and 15 metallic dust a minute) and {@code test_hole_rich} (1,200
+ * rolls a minute of 64 cobblestone; 600,000 metallic a minute). The standing is handed to the pass, as in
+ * {@link MatterExtractorPassGameTests}.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MatterExtractorOutputGameTests {
+    private static final ResourceLocation TEST = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole");
+    private static final ResourceLocation RICH = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole_rich");
+    /** A kind whose dust the rich kind's pass leaves room for (its plasma). */
+    private static final ResourceLocation PLAIN = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_hole");
+    private static final ResourceLocation PLASMA = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "plasma");
+    /** A second's power at 200 FE a tick. */
+    private static final int SECOND = 4_000;
+
+    private MatterExtractorOutputGameTests() {}
+
+    /** One pass with a second's power, the extractor held at the inner band's edge of {@code kind}'s black hole {@code hole}, alone. */
+    private static void passHeld(ServerLevel level, MatterExtractorBlockEntity extractor, ResourceLocation kind, long hole) {
+        extractor.energy().receiveEnergy(SECOND, false);
+        MatterExtractorPassGameTests.pass(level, Map.of(extractor.getBlockPos(), MatterExtractorPassGameTests.standing(VesselStanding.Standing.HELD, kind, 1.5, hole)),
+                extractor);
+    }
+
+    private static int count(IItemHandler items, net.minecraft.world.item.Item item) {
+        int count = 0;
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            ItemStack stack = items.getStackInSlot(slot);
+            count += stack.is(item) ? stack.getCount() : 0;
+        }
+        return count;
+    }
+
+    private static int waiting(MatterExtractorBlockEntity extractor) {
+        return extractor.waiting().stream().mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** Takes everything out of {@code items}, as a pipe would; how many it took. */
+    private static int empty(IItemHandler items) {
+        int taken = 0;
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            taken += items.extractItem(slot, 64, false).getCount();
+        }
+        return taken;
+    }
+
+    /** The key of what its right-click line says stops it, or "" while it works. */
+    private static String whyKey(MatterExtractorBlockEntity extractor) {
+        Component line = MatterExtractorBlock.line(extractor);
+        Object reason = line.getContents() instanceof TranslatableContents contents && contents.getArgs().length == 3 ? contents.getArgs()[2] : null;
+        return reason instanceof Component said && said.getContents() instanceof TranslatableContents contents ? contents.getKey() : "";
+    }
+
+    /**
+     * Held alone at the inner band's edge of a {@code test_hole}, a second at a time: each pass puts half a plasma and a quarter of a
+     * metallic in its dust store and carries a thirtieth of a roll; the thirtieth pass rolls the table once, three amethyst shards in its
+     * output. A pipe takes them from any side and can put nothing in; a Fabricator's lookup finds its dust and takes it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWorkingMatterExtractorRollsItsKindsLootIntoItsOutputAndItsDustIntoItsStore(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_600, 80, 2_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                passHeld(level, extractor, TEST, 11L);
+                // Read back from its save, as at a restart: the part of a roll carried and the dust stay.
+                extractor.loadWithComponents(extractor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                String first = extractor.reading().why() + ", dust " + extractor.dust().amounts() + ", carried " + extractor.carriedRolls()
+                        + ", shards " + count(extractor.inventory(), Items.AMETHYST_SHARD);
+                helper.assertTrue(extractor.reading().working() && Math.abs(extractor.dust().get(PLASMA) - 0.5f) < 1e-4f
+                        && Math.abs(extractor.dust().get(DustKinds.METALLIC) - 0.25f) < 1e-4f && Math.abs(extractor.carriedRolls() - 1.0 / 30.0) < 1e-9
+                        && count(extractor.inventory(), Items.AMETHYST_SHARD) == 0, "after one second it read " + first);
+                for (int second = 1; second < 30; second++) {
+                    passHeld(level, extractor, TEST, 11L);
+                }
+                int shards = count(extractor.inventory(), Items.AMETHYST_SHARD);
+                String facts = "after thirty seconds: shards " + shards + ", dust " + extractor.dust().amounts() + ", carried " + extractor.carriedRolls()
+                        + " (after one: " + first + ")";
+                helper.assertTrue(shards == 3 && extractor.carriedRolls() < 1e-6, "a minute's thirtieth thirty times did not roll the table once: " + facts);
+                helper.assertTrue(Math.abs(extractor.dust().get(PLASMA) - 15f) < 1e-3f && Math.abs(extractor.dust().get(DustKinds.METALLIC) - 7.5f) < 1e-3f,
+                        "its dust store did not take thirty seconds' dust: " + facts);
+                IItemHandler pipe = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
+                helper.assertTrue(pipe != null, "a pipe finds no items on the Matter Extractor");
+                ItemStack offered = new ItemStack(Items.STONE, 5);
+                boolean refused = true;
+                for (int slot = 0; slot < pipe.getSlots(); slot++) {
+                    refused &= pipe.insertItem(slot, offered.copy(), false).getCount() == 5;
+                }
+                helper.assertTrue(refused && count(extractor.inventory(), Items.STONE) == 0, "a pipe put stone into the Matter Extractor's output");
+                helper.assertTrue(empty(pipe) == 3 && count(extractor.inventory(), Items.AMETHYST_SHARD) == 0, "a pipe could not take the shards out");
+                DustSource source = level.getCapability(DustSources.BLOCK, pos, null);
+                helper.assertTrue(source != null && source.take(Map.of(PLASMA, 15f), false) && extractor.dust().get(PLASMA) < 1e-3f
+                        && !source.take(Map.of(DustKinds.METALLIC, 8f), true),
+                        "a Fabricator could not draw its dust as a dust source: " + extractor.dust().amounts());
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+            }
+        });
+    }
+
+    /**
+     * A {@code test_hole_rich} pass rolls twenty stacks of cobblestone: nine fill the output and eleven wait, and its dust store fills with
+     * metallic. The next pass finds it full: it says so, draws nothing and makes nothing, and so does a pass of a kind whose dust it has room
+     * for, while anything waits. Emptied, what waits goes in first; with its
+     * items out but its dust store still full of the one dust it earns it is full still, and once a Fabricator draws some it works again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFullMatterExtractorPausesUntilItsOutputHasRoom(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_800, 80, 2_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                float most = MatterExtractorBlockEntity.dustCapacity();
+                passHeld(level, extractor, RICH, 12L);
+                int made = count(extractor.inventory(), Items.COBBLESTONE);
+                int waited = waiting(extractor);
+                helper.assertTrue(extractor.reading().working() && made == 9 * 64 && waited == 11 * 64
+                        && Math.abs(extractor.dust().get(DustKinds.METALLIC) - most) < 1e-3f,
+                        "one rich pass read " + extractor.reading().why() + ", output " + made + ", waiting " + waited + ", dust " + extractor.dust().amounts());
+                // Saved and read back, as at a restart: the output, what waits, the dust and the carried part of a roll all stay.
+                String held = count(extractor.inventory(), Items.COBBLESTONE) + "/" + waiting(extractor) + "/" + extractor.dust().amounts() + "/" + extractor.carriedRolls();
+                extractor.loadWithComponents(extractor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                String read = count(extractor.inventory(), Items.COBBLESTONE) + "/" + waiting(extractor) + "/" + extractor.dust().amounts() + "/" + extractor.carriedRolls();
+                helper.assertTrue(read.equals(held), "saved and read back it holds " + read + ", not " + held + " (output/waiting/dust/carried)");
+                long before = extractor.stored() + SECOND;
+                passHeld(level, extractor, RICH, 12L);
+                helper.assertTrue(extractor.reading().why() == ExtractorReading.Why.FULL && extractor.stored() == before
+                        && count(extractor.inventory(), Items.COBBLESTONE) == made && waiting(extractor) == waited,
+                        "full, a pass read " + extractor.reading().why() + ", drew " + (before - extractor.stored()) + " FE and left output "
+                                + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor));
+                helper.assertTrue(whyKey(extractor).equals("message.void_reclaimer.matter_extractor.why.full"),
+                        "a full extractor's line gives as its reason " + whyKey(extractor));
+                // Full of items alone: test_hole's plasma has room in its dust store, and while anything waits it pauses all the same.
+                var dustBefore = new java.util.HashMap<>(extractor.dust().amounts());
+                long plain = extractor.stored() + SECOND;
+                passHeld(level, extractor, PLAIN, 12L);
+                helper.assertTrue(extractor.reading().why() == ExtractorReading.Why.FULL && extractor.stored() == plain
+                        && extractor.dust().amounts().equals(dustBefore) && waiting(extractor) == waited,
+                        "with items waiting and room for plasma, a pass read " + extractor.reading().why() + ", drew " + (plain - extractor.stored())
+                                + " FE, dust " + extractor.dust().amounts() + ", waiting " + waiting(extractor));
+                empty(extractor.items());
+                passHeld(level, extractor, RICH, 12L);
+                String refilled = "output " + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor) + ", read " + extractor.reading().why();
+                helper.assertTrue(count(extractor.inventory(), Items.COBBLESTONE) == 9 * 64 && waiting(extractor) == 2 * 64
+                        && extractor.reading().why() == ExtractorReading.Why.FULL, "emptied once, what waited did not go in first: " + refilled);
+                empty(extractor.items());
+                passHeld(level, extractor, RICH, 12L);
+                String dustFull = "output " + count(extractor.inventory(), Items.COBBLESTONE) + ", waiting " + waiting(extractor) + ", read " + extractor.reading().why()
+                        + ", dust " + extractor.dust().amounts();
+                helper.assertTrue(count(extractor.inventory(), Items.COBBLESTONE) == 2 * 64 && waiting(extractor) == 0
+                        && extractor.reading().why() == ExtractorReading.Why.FULL, "with its dust store full it did not pause: " + dustFull);
+                helper.assertTrue(extractor.dustSource().take(Map.of(DustKinds.METALLIC, most / 2), false), "its dust could not be drawn");
+                passHeld(level, extractor, RICH, 12L);
+                helper.assertTrue(extractor.reading().working() && count(extractor.inventory(), Items.COBBLESTONE) == 9 * 64 && waiting(extractor) > 0,
+                        "with dust drawn off it read " + extractor.reading().why() + ", output " + count(extractor.inventory(), Items.COBBLESTONE)
+                                + " (before: " + dustFull + ")");
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+            }
+        });
+    }
+
+    /** Broken, a Matter Extractor drops its output and what waits, every item once. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBrokenMatterExtractorDropsWhatItHoldsAndWhatWaits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_600, 80, 2_400);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            AABB around = new AABB(pos).inflate(4);
+            try {
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                passHeld(level, extractor, RICH, 13L);
+                int held = count(extractor.inventory(), Items.COBBLESTONE) + waiting(extractor);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                int dropped = level.getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.COBBLESTONE)).stream()
+                        .mapToInt(item -> item.getItem().getCount()).sum();
+                helper.assertTrue(held == 20 * 64 && dropped == held, "it held " + held + " cobblestone and dropped " + dropped);
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        });
+    }
+
+    /**
+     * A save made with more output slots than this build's (12 against 9): the first nine stacks fill the output and the other three join
+     * what already waited, so nothing is lost.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMatterExtractorSavedWithMoreSlotsKeepsTheRestWaiting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_600, 80, 2_800);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                net.minecraft.nbt.CompoundTag saved = extractor.saveWithFullMetadata(level.registryAccess());
+                net.neoforged.neoforge.items.ItemStackHandler bigger = new net.neoforged.neoforge.items.ItemStackHandler(12);
+                for (int slot = 0; slot < 12; slot++) {
+                    bigger.setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, slot + 1));
+                }
+                saved.put("output", bigger.serializeNBT(level.registryAccess()));
+                net.minecraft.nbt.ListTag waited = new net.minecraft.nbt.ListTag();
+                waited.add(new ItemStack(Items.DIAMOND, 2).save(level.registryAccess()));
+                saved.put("waiting", waited);
+                extractor.loadWithComponents(saved, level.registryAccess());
+                int inOutput = count(extractor.inventory(), Items.COBBLESTONE);
+                int cobbleWaiting = extractor.waiting().stream().filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+                int diamondsWaiting = extractor.waiting().stream().filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+                helper.assertTrue(extractor.inventory().getSlots() == 9 && inOutput == 45 && cobbleWaiting == 33 && diamondsWaiting == 2,
+                        "a 12-slot save read as " + extractor.inventory().getSlots() + " slots holding " + inOutput + " cobblestone, with "
+                                + cobbleWaiting + " cobblestone and " + diamondsWaiting + " diamonds waiting");
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+            }
+        });
+    }
+}

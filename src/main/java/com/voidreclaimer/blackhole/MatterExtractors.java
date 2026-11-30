@@ -32,8 +32,9 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * counted by the black hole they work ({@link VesselStanding#hole}), and each earns its share of its kind's yield
  * ({@link ExtractorRules#share}): its depth in the working band, its vessel's standing (orbit {@code blackHoles.extractorOrbitShare},
  * held {@code extractorHeldShare}), the power it has, divided among those on the same black hole. It draws the power it used. What it
- * reads is kept on the extractor ({@link MatterExtractorBlockEntity#reading}) for its line and its CC peripheral; what it earns comes
- * out in the next step of Phase 6. Only loaded extractors work: an extractor's own tick, once a second, puts it in this tick's pass, so
+ * reads is kept on the extractor ({@link MatterExtractorBlockEntity#reading}) for its line and its CC peripheral, and what it earns
+ * comes out in it: its kind's loot table rolled the whole times earned ({@link ExtractorRules#pass}, a part of a roll carried on), and
+ * its dust. A full extractor pauses and draws nothing. Only loaded extractors work: an extractor's own tick, once a second, puts it in this tick's pass, so
  * one whose chunk is not ticking is not read and does not count against the others (the owner's answer: mines only loaded).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -91,6 +92,9 @@ public final class MatterExtractors {
     private record Candidate(MatterExtractorBlockEntity extractor, VesselStanding standing, ExtractorYield yield, double depthShare,
                              double standingShare, double powerShare, long drawn, double workingBand) {}
 
+    /** How many seconds a pass is worth. */
+    private static final double PASS_SECONDS = PASS_TICKS / 20.0;
+
     /**
      * One pass over {@code extractors} in {@code level}, a second's worth, each read where {@code standings} says it stands: every one
      * gets a fresh {@link ExtractorReading}, and those working draw the power they used. Exposed for GameTests, which stand an extractor
@@ -119,7 +123,32 @@ public final class MatterExtractors {
             one.extractor().draw(one.drawn());
             one.extractor().setReading(new ExtractorReading(ExtractorReading.Why.WORKING, one.standing().standing(), one.standing().depth(),
                     one.standing().hole(), share, sharing, share * one.yield().rollsPerMinute(), one.workingBand()));
+            ExtractorRules.Pass earned = ExtractorRules.pass(one.yield().rollsPerMinute(), one.yield().dustPerMinute(), share, PASS_SECONDS,
+                    one.extractor().carriedRolls());
+            one.extractor().earn(level, roll(level, one.extractor(), one.yield().lootTable(one.standing().kind()), earned.rolls()), earned.dust(),
+                    earned.carriedRolls());
         }
+    }
+
+    /**
+     * {@code rolls} rolls of {@code table} for {@code extractor}, as a chest's loot is rolled, at the extractor: nothing for a table that is
+     * not there (a pack that names one it does not have; the server's datapack check says so as it loads).
+     */
+    static List<net.minecraft.world.item.ItemStack> roll(ServerLevel level, MatterExtractorBlockEntity extractor,
+                                                         ResourceKey<net.minecraft.world.level.storage.loot.LootTable> table, int rolls) {
+        if (rolls <= 0) {
+            return List.of();
+        }
+        net.minecraft.world.level.storage.loot.LootTable loot = level.getServer().reloadableRegistries().getLootTable(table);
+        net.minecraft.world.level.storage.loot.LootParams params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        net.minecraft.world.phys.Vec3.atCenterOf(extractor.getBlockPos()))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        List<net.minecraft.world.item.ItemStack> made = new ArrayList<>();
+        for (int roll = 0; roll < rolls; roll++) {
+            made.addAll(loot.getRandomItems(params));
+        }
+        return made;
     }
 
     /** Reads one extractor: a candidate when it can work, otherwise null, its reading set to what stops it. */
@@ -155,6 +184,10 @@ public final class MatterExtractors {
         double depthShare = ExtractorRules.depthShare(standing.depth(), kind.innerBand(), kind.workingBand());
         if (!(depthShare > 0.0)) {
             extractor.setReading(ExtractorReading.stopped(ExtractorReading.Why.OUT_OF_BAND, standing, workingBand));
+            return null;
+        }
+        if (extractor.full(kind.extractor().get())) {
+            extractor.setReading(ExtractorReading.stopped(ExtractorReading.Why.FULL, standing, workingBand));
             return null;
         }
         long drawn = Math.min(Math.max(0L, extractor.stored()), wanted);

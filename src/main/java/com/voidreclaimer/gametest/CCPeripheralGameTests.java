@@ -967,7 +967,10 @@ public final class CCPeripheralGameTests {
         });
     }
 
-    /** A Matter Extractor reads whether its casing is formed and the energy it holds. */
+    /**
+     * A Matter Extractor reads whether its casing is formed and the energy it holds, and CC's own inventory functions reach its output
+     * (asked of the peripheral a computer really gets, {@link Lookup#whole}).
+     */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theMatterExtractorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_860, 80, 0);
@@ -975,8 +978,8 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MatterExtractorPeripheral();
             var extractor = place(level, pos, ModBlocks.MATTER_EXTRACTOR.get(), com.voidreclaimer.blackhole.MatterExtractorBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Matter extractor", "isFormed", "getEnergy", "getEnergyCapacity", "getStanding", "getShare",
-                    "getRate", "getSharing", "getWhyNot");
+            requireMethods(helper, Lookup.whole(level, pos), "Matter extractor", "isFormed", "getEnergy", "getEnergyCapacity", "getStanding", "getShare",
+                    "getRate", "getSharing", "getWhyNot", "getDust", "getDustCapacity", "getWaiting", "list", "pushItems");
             helper.assertTrue(!lua.isFormed(extractor) && lua.getEnergy(extractor) == 0, "a new extractor reads formed or charged");
             helper.assertTrue(lua.getStanding(extractor) == null && "not_formed".equals(lua.getWhyNot(extractor)) && lua.getShare(extractor) == 0.0
                     && lua.getRate(extractor) == 0.0 && lua.getSharing(extractor) == 0,
@@ -988,6 +991,11 @@ public final class CCPeripheralGameTests {
                     "its capacity reads " + lua.getEnergyCapacity(extractor));
             extractor.energy().receiveEnergy(Integer.MAX_VALUE, false);
             helper.assertTrue(lua.getEnergy(extractor) == lua.getEnergyCapacity(extractor), "it filled past its buffer: " + lua.getEnergy(extractor));
+            boolean given = extractor.dustSource().give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 12.5f), false);
+            helper.assertTrue(given && lua.getDust(extractor).equals(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC.toString(), 12.5))
+                    && lua.getDustCapacity(extractor) == com.voidreclaimer.dust.DustTankBlockEntity.capacity() && lua.getWaiting(extractor) == 0,
+                    "its dust reads " + lua.getDust(extractor) + " of " + lua.getDustCapacity(extractor) + ", waiting " + lua.getWaiting(extractor));
+            extractor.clearContent();
             level.removeBlock(pos, false);
             helper.succeed();
         });
