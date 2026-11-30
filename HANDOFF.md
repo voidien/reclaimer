@@ -13,8 +13,8 @@ What comes next is the owner's to place. Black holes Phases 4 to 6 are built: th
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
 - **Black holes Phase 5's one leftover:** a player's kick on a catch-up (a client payload, for an untracked armed guest; a tracked rider may already go at the hull's new speed, so it waits on a client experiment).
-- **The sweep's picks not started** (a triage of 2026-11-30, each still true then, one branch each): L38, a held spider does not climb walls (needs a tag, an extension point); a world-held body let go clears world blocks only (ship-meets-walker, row `n1128o-ship-meets-walker`); L134, a blown-up keeping block loses what it can't read.
-- **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs.
+- **The sweep's picks not started** (a triage of 2026-11-30, each still true then, one branch each): L38, a held spider does not climb walls (needs a tag, an extension point); a world-held body let go clears world blocks only (ship-meets-walker, row `n1128o-ship-meets-walker`). A second triage found two more that touch play or layout: L84 (a fragment slab can wedge; one block narrower makes every piece smaller) and L146 (a Probe Launcher aim box hides the minus sign past 9,999,999; the fix is a wider box).
+- **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs. The Omen's last, `share` (the ninth broken found script, 2026-11-30), was not seen in a client: the T14 checks it when it is back.
 
 **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM): what is left of it is helper drones on ships and across dimensions, the T14's by the owner's audit answer.
 
