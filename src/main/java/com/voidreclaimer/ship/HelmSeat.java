@@ -70,6 +70,19 @@ public class HelmSeat extends Entity {
         return entityData.get(HELM);
     }
 
+    /**
+     * Whether the vessel at this seat's Helm place now is the one the seat was taken on (always, for a seat taken off a ship). A seat
+     * restored from a save into a plot Sable has since given another vessel is not that vessel's Helm's, even before its own tick drops it
+     * ({@link #follow}): known issue restored-seat-reused-plot.
+     */
+    boolean onItsVessel() {
+        if (ship == null) {
+            return true;
+        }
+        dev.ryanhcode.sable.sublevel.SubLevel now = Ships.shipAt(level(), helmPos());
+        return now != null && ship.equals(now.getUniqueId());
+    }
+
     /** The Helm has moved to {@code helm} on {@code to}, by docking or being released: the pilot stays in the chair. */
     public void moveTo(BlockPos helm, dev.ryanhcode.sable.sublevel.SubLevel to) {
         entityData.set(HELM, helm.immutable());
@@ -132,12 +145,9 @@ public class HelmSeat extends Entity {
             discard();
             return;
         }
-        if (ship != null) {
-            dev.ryanhcode.sable.sublevel.SubLevel now = Ships.shipAt(level(), helmPos());
-            if (now == null || !ship.equals(now.getUniqueId())) {
-                discard();
-                return;
-            }
+        if (!onItsVessel()) {
+            discard();
+            return;
         }
         // Ride the ship: Sable carries entities that stand on a ship, but not one with no physics, so the seat keeps
         // itself at the Helm (and vanilla keeps the pilot on the seat). A Helm whose ship is gone has no place in the
