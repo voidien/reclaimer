@@ -20,10 +20,10 @@ import net.minecraft.world.inventory.Slot;
 public class MatterExtractorScreen extends AbstractContainerScreen<MatterExtractorMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
     /** At GUI scale 3 a 720p window is 240 tall: the panel keeps under it, with the frame's band inside when there is no room round it. */
-    private static final int HEIGHT = 230;
+    static final int HEIGHT = 230;
     private static final int TEXT_X = 8;
-    private static final int TEXT_Y = 18;
-    private static final int LINE = 10;
+    static final int TEXT_Y = 18;
+    static final int LINE = 10;
     /** The rows of text between the title and the output's grid. */
     static final int ROWS = (MatterExtractorMenu.GRID_Y - 2 - TEXT_Y) / LINE;
     private static final int ROOM = WIDTH - 2 * TEXT_X;
