@@ -133,8 +133,8 @@ public final class LinkHopGameTests {
                         "the outbox's body is clipped again to the anchor a " + (drone ? "drone " : "") + "link's listener broke: " + now);
                 helper.succeed();
             } finally {
-                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
-                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                player.removeTag(TestEventListeners.MID_MOVE_TAG);
+                TestEventListeners.MID_MOVE.remove(player.getUUID());
                 if (!body.isRemoved()) {
                     body.discard();
                 }
@@ -170,8 +170,8 @@ public final class LinkHopGameTests {
                 TetherData box = tetherOf(after.outbox(boxed.shell()).orElseThrow().body());
                 helper.assertTrue(box != null && !box.clipped() && box.anchor().isEmpty(), "the outbox's body is clipped again to the anchor a hop's listener broke: " + box);
             } finally {
-                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
-                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                player.removeTag(TestEventListeners.MID_MOVE_TAG);
+                TestEventListeners.MID_MOVE.remove(player.getUUID());
                 level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
             }
             scene.finish(helper);
@@ -211,8 +211,8 @@ public final class LinkHopGameTests {
                 TetherData box = tetherOf(Links.state(player).outbox(boxed.shell()).orElseThrow().body());
                 helper.assertTrue(box != null && !box.clipped() && box.anchor().isEmpty(), "the outbox's body is clipped again to the anchor a travel listener broke: " + box);
             } finally {
-                player.removeTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
-                TestEventListeners.BREAK_ANCHOR.remove(player.getUUID());
+                player.removeTag(TestEventListeners.MID_MOVE_TAG);
+                TestEventListeners.MID_MOVE.remove(player.getUUID());
                 level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
             }
             scene.finish(helper);
@@ -220,8 +220,70 @@ public final class LinkHopGameTests {
     }
 
     private static void breakMidMove(ServerPlayer player, ServerLevel level, BlockPos anchor) {
-        TestEventListeners.BREAK_ANCHOR.put(player.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), anchor));
-        player.addTag(TestEventListeners.BREAK_ANCHOR_MID_MOVE);
+        midMove(player, mid -> level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3));
+    }
+
+    private static void midMove(ServerPlayer player, java.util.function.Consumer<ServerPlayer> action) {
+        TestEventListeners.MID_MOVE.put(player.getUUID(), action);
+        player.addTag(TestEventListeners.MID_MOVE_TAG);
+    }
+
+    /**
+     * A listener of a hop's {@code ShellLinkEvent.Pre} that wakes the player has the hop refused, before anything moves: the player stays
+     * woken in the main body, the shell they were in back in the world and the next one left standing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopWhoseListenerWakesThePlayerIsRefused(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(392_200, 80, 7_000), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            try {
+                midMove(player, mid -> Links.wake(mid));
+                Links.Result result = Links.hop(player, scene.nextShell());
+                helper.assertTrue(result == Links.Result.CANCELLED, "a hop whose listener woke the player gave " + result);
+                helper.assertTrue(!Links.state(player).linked(), "the player is linked again: " + Links.state(player).link());
+                helper.assertTrue(scene.level().getEntity(scene.first()) != null, "the shell the player woke from is not back in the world");
+                helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "the refused hop took the next shell");
+            } finally {
+                player.removeTag(TestEventListeners.MID_MOVE_TAG);
+                TestEventListeners.MID_MOVE.remove(player.getUUID());
+            }
+            scene.finish(helper);
+        }));
+    }
+
+    /**
+     * A listener of a link's {@code ShellLinkEvent.Pre} that links the player to another shell has the first link refused: the main body
+     * stays in the listener's link, and the first shell stays in the world.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLinkWhoseListenerLinksThePlayerElsewhereIsRefused(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(392_600, 80, 7_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BodyHost asked = BodyHost.spawn(level, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            BodyHost elsewhere = BodyHost.spawn(level, player.position().add(0.0, 0.0, -4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            UUID other = elsewhere.getUUID();
+            try {
+                midMove(player, mid -> Links.link(mid, elsewhere));
+                Links.Result result = Links.link(player, asked);
+                helper.assertTrue(result == Links.Result.ALREADY_LINKED, "a link whose listener linked the player elsewhere gave " + result);
+                helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(other)).isPresent(),
+                        "the player is not in the listener's link: " + Links.state(player).link());
+                helper.assertTrue(!asked.isRemoved(), "the refused link took its shell");
+                helper.succeed();
+            } finally {
+                player.removeTag(TestEventListeners.MID_MOVE_TAG);
+                TestEventListeners.MID_MOVE.remove(player.getUUID());
+                for (BodyHost shell : java.util.List.of(asked, elsewhere)) {
+                    if (!shell.isRemoved()) {
+                        shell.discard();
+                    }
+                }
+                player.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(player);
+            }
+        });
     }
 
     private static TetherData clippedTo(ServerLevel level, BlockPos anchor) {

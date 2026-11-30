@@ -627,6 +627,10 @@ public final class Links {
         if (refused(player, shell.getUUID(), false)) {
             return Result.CANCELLED;
         }
+        // A listener that linked the player meanwhile put the main body in that link: this one must not write over it.
+        if (state(player).linked()) {
+            return Result.ALREADY_LINKED;
+        }
         LinkState.Place from = place(player);
         ServerLevel here = player.serverLevel();
         float homeDust = Bodies.stats(player).dustCapacity();
@@ -640,7 +644,9 @@ public final class Links {
             return Result.CANNOT_REACH;
         }
         // Read again: a listener of an event on the way (the travel event, ShellLinkEvent.Pre, the teleport's own) may have changed the
-        // list since, freeing a clip an outbox's body held, and the write below must not undo it (as Docks.part reads again).
+        // list since, freeing a clip an outbox's body held, and the write below must not undo it (as Docks.part reads again). The
+        // bodies' snapshots were taken before the teleport, so a change the teleport's event makes to them is not read (known issue
+        // link-teleport-second-travel-event).
         state = state(player);
         // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
         long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
@@ -701,6 +707,10 @@ public final class Links {
         UUID id = drone.getUUID();
         if (refused(player, id, true)) {
             return Result.CANCELLED;
+        }
+        // As for a shell: a listener that linked the player meanwhile holds the main body in that link.
+        if (state(player).linked()) {
+            return Result.ALREADY_LINKED;
         }
         LinkState.Place from = place(player);
         ServerLevel here = player.serverLevel();
@@ -837,6 +847,14 @@ public final class Links {
         LinkState.Link link = state.link().filter(now -> now.shell().equals(asked.shell()) && now.epoch() == asked.epoch()).orElse(null);
         if (link == null) {
             return Result.CANCELLED;
+        }
+        // And what the listener may have changed of the rest: the seat (broken, its end set) and a wake asked meanwhile (a body it
+        // killed), as at the start.
+        if (!mayHop(player.server, link)) {
+            return Result.NOT_AT_STATION;
+        }
+        if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
+            return Result.WAKING;
         }
         if (!link.home().equals(asked.home())) {
             homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
