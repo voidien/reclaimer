@@ -673,6 +673,47 @@ public final class StationGameTests {
     }
 
     /**
+     * The look for a hull walks through up to sixteen of one ship's glass blocks in a row, and more count as its hull
+     * ({@code Ships.SHIP_GLASS_STEPS}, L108, read from the code until 2026-11-30): under a ship of glass alone, a column sixteen panes
+     * tall lets the sun through, and the column beside it, seventeen tall, shades the block under it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLookWalksThroughSixteenOfAShipsGlassAndNoMore(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos base = pos.above(4);
+        BlockPos top = base.above(16);
+        Vec3 underSixteen = new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+        Vec3 underSeventeen = underSixteen.add(1.0, 0.0, 0.0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.clearArea(server, space, top);
+            AeronauticsGameTests.command(server, space, pos, "fill " + base.getX() + " " + base.getY() + " " + base.getZ() + " "
+                    + base.getX() + " " + (base.getY() + 15) + " " + base.getZ() + " minecraft:glass");
+            AeronauticsGameTests.command(server, space, pos, "fill " + (base.getX() + 1) + " " + base.getY() + " " + base.getZ() + " "
+                    + (base.getX() + 1) + " " + top.getY() + " " + base.getZ() + " minecraft:glass");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + base.getX() + " " + base.getY() + " " + base.getZ());
+                AeronauticsGameTests.nameShip(server, space, base);
+                helper.runAfterDelay(20, () -> {
+                    boolean sixteen = com.voidreclaimer.ship.Ships.hullOverhead(space, underSixteen);
+                    boolean seventeen = com.voidreclaimer.ship.Ships.hullOverhead(space, underSeventeen);
+                    boolean assembled = AeronauticsGameTests.shipNamed(space, base) != null;
+                    AeronauticsGameTests.removeShip(server, space, base);
+                    AeronauticsGameTests.clearArea(server, space, pos);
+                    AeronauticsGameTests.clearArea(server, space, top);
+                    helper.assertTrue(assembled, "the two columns of glass did not become a ship, so this test proves nothing");
+                    helper.assertTrue(!sixteen, "a column of sixteen of a ship's glass blocks reads as its hull: the look walks through fewer than sixteen");
+                    helper.assertTrue(seventeen, "a column of seventeen of a ship's glass blocks lets the sun through: the look walks through more than sixteen");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * The look for a hull goes past up to eight of the world's own blocks, as {@code Ships.HULL_LOOK_PASSES} and the design doc say
      * (L108): a stone ship over eight panes of the world's glass shades the block under them, and over nine reads as open sky. Before
      * (fixed 2026-11-30) the look stopped after the eighth block, so a hull over exactly eight read as open sky. The panes stand one
