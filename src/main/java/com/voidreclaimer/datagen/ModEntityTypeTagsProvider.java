@@ -22,6 +22,8 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         tag(ModTags.PULLED_BY_GRAVITY_FIELDS).add(EntityType.ITEM, EntityType.EXPERIENCE_ORB, EntityType.FALLING_BLOCK);
         // Nothing is kept out by default: a pack adds what its own movement code must keep.
         tag(ModTags.NEVER_HELD);
+        // What climbs any wall it walks into while held in a frame, as vanilla's spiders climb the world's (known issue L38).
+        tag(ModTags.HELD_WALL_CLIMBERS).add(EntityType.SPIDER, EntityType.CAVE_SPIDER);
         // What feels G-force besides living things (the owner's answer of 2026-11-13: bodies, shells, mobs and helper drones).
         tag(ModTags.FEELS_G_FORCE).add(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get());
         // What a black hole pulls besides bodies and vessels: loose items and storm rocks (the owner's answer of 2026-11-08), with XP and
