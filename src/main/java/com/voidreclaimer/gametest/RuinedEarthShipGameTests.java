@@ -870,41 +870,57 @@ public final class RuinedEarthShipGameTests {
                         return;
                     }
                     roof.setName("vr_test_" + plate.getX());
-                    Vec3 centre = Ships.worldCentre(earth, onVessel);
-                    int worldHeight = centre == null ? Integer.MAX_VALUE
-                            : earth.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(centre.x), Mth.floor(centre.z));
-                    int ashoreHeight = earth.getHeight(Heightmap.Types.MOTION_BLOCKING, ashore.getX(), ashore.getZ());
-                    var plateBox = roof.getPlot().getBoundingBox();
-                    Vec3 plateAt = Ships.worldCentre(earth, new BlockPos((plateBox.minX() + plateBox.maxX()) / 2, (plateBox.minY() + plateBox.maxY()) / 2,
-                            (plateBox.minZ() + plateBox.maxZ()) / 2));
-                    int openStage = BlockWearStage.of(earth.getBlockState(onVessel));
-                    int ashoreOpenStage = BlockWearStage.of(earth.getBlockState(ashore));
-                    boolean underWore = BlockWeather.weather(earth.getBlockState(onVessel), earth, onVessel, 0.0, 1e9);
-                    boolean ashoreUnderWore = BlockWeather.weather(earth.getBlockState(ashore), earth, ashore, 0.0, 1e9);
-                    int underStage = BlockWearStage.of(earth.getBlockState(onVessel));
-                    int ashoreUnderStage = BlockWearStage.of(earth.getBlockState(ashore));
-                    // Clean up first: a failed assert leaves nothing in the world for the next test.
-                    removeShip(server, earth, plate);
-                    removeShip(server, earth, pos);
-                    earth.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
-                    String seen = "the vessel's hull block " + onVessel + " is at " + centre + " in the world (world column height " + worldHeight
-                            + "), the control at " + ashore + " (column height " + ashoreHeight + "), the plate's middle at " + plateAt;
-                    if (!unrestored || !drizzleOn) {
-                        helper.fail("the test needs an unrestored planet and Acid Drizzle on: " + unrestored + ", " + drizzleOn);
-                    } else if (!openWore || openStage != BlockWearStage.WORN || !ashoreOpenWore || ashoreOpenStage != BlockWearStage.WORN) {
-                        helper.fail("with nothing over them they did not weather a stage: the vessel's " + openStage + ", the control's " + ashoreOpenStage + "; " + seen);
-                    } else if (centre == null || plateAt == null || worldHeight > Mth.floor(centre.y) + 1 || ashoreHeight > ashore.getY() + 1 || plateAt.y < centre.y + 2) {
-                        helper.fail("the setup is not two blocks open in the world's columns under a vessel over them: " + seen);
-                    } else if (underWore || underStage != BlockWearStage.WORN) {
-                        helper.fail("the vessel's hull block under the other vessel weathered (stage " + underStage + "): " + seen);
-                    } else if (ashoreUnderWore || ashoreUnderStage != BlockWearStage.WORN) {
-                        helper.fail("the world's hull block under the vessel weathered (stage " + ashoreUnderStage + "): " + seen);
-                    } else {
-                        helper.succeed();
-                    }
+                    // A new vessel is seen by a look up only once Sable has it in place, a few ticks under load: wait for that, not a number of ticks.
+                    helper.startSequence()
+                            .thenWaitUntil(() -> helper.assertTrue(hullOver(earth, onVessel) && hullOver(earth, ashore), "no look up sees the plate over the blocks yet"))
+                            .thenExecute(() -> {
+                                Vec3 centre = Ships.worldCentre(earth, onVessel);
+                                int worldHeight = centre == null ? Integer.MAX_VALUE
+                                        : earth.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(centre.x), Mth.floor(centre.z));
+                                int ashoreHeight = earth.getHeight(Heightmap.Types.MOTION_BLOCKING, ashore.getX(), ashore.getZ());
+                                var plateBox = roof.getPlot().getBoundingBox();
+                                Vec3 plateAt = Ships.worldCentre(earth, new BlockPos((plateBox.minX() + plateBox.maxX()) / 2, (plateBox.minY() + plateBox.maxY()) / 2,
+                                        (plateBox.minZ() + plateBox.maxZ()) / 2));
+                                int openStage = BlockWearStage.of(earth.getBlockState(onVessel));
+                                int ashoreOpenStage = BlockWearStage.of(earth.getBlockState(ashore));
+                                boolean underWore = BlockWeather.weather(earth.getBlockState(onVessel), earth, onVessel, 0.0, 1e9);
+                                boolean ashoreUnderWore = BlockWeather.weather(earth.getBlockState(ashore), earth, ashore, 0.0, 1e9);
+                                int underStage = BlockWearStage.of(earth.getBlockState(onVessel));
+                                int ashoreUnderStage = BlockWearStage.of(earth.getBlockState(ashore));
+                                // Clean up first: a failed assert leaves nothing in the world for the next test.
+                                removeShip(server, earth, plate);
+                                removeShip(server, earth, pos);
+                                earth.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
+                                String seen = "the vessel's hull block " + onVessel + " is at " + centre + " in the world (world column height " + worldHeight
+                                        + "), the control at " + ashore + " (column height " + ashoreHeight + "), the plate's middle at " + plateAt;
+                                if (!unrestored || !drizzleOn) {
+                                    helper.fail("the test needs an unrestored planet and Acid Drizzle on: " + unrestored + ", " + drizzleOn);
+                                } else if (!openWore || openStage != BlockWearStage.WORN || !ashoreOpenWore || ashoreOpenStage != BlockWearStage.WORN) {
+                                    helper.fail("with nothing over them they did not weather a stage: the vessel's " + openStage + ", the control's " + ashoreOpenStage + "; " + seen);
+                                } else if (centre == null || plateAt == null || worldHeight > Mth.floor(centre.y) + 1 || ashoreHeight > ashore.getY() + 1 || plateAt.y < centre.y + 2) {
+                                    helper.fail("the setup is not two blocks open in the world's columns under a vessel over them: " + seen);
+                                } else if (underWore || underStage != BlockWearStage.WORN) {
+                                    helper.fail("the vessel's hull block under the other vessel weathered (stage " + underStage + "): " + seen);
+                                } else if (ashoreUnderWore || ashoreUnderStage != BlockWearStage.WORN) {
+                                    helper.fail("the world's hull block under the vessel weathered (stage " + ashoreUnderStage + "): " + seen);
+                                } else {
+                                    helper.succeed();
+                                }
+                            });
                 });
             });
         });
+    }
+
+    /** Whether a look straight up in the world, from just over the block at {@code pos} (aboard or not), meets a vessel's or the world's block. */
+    private static boolean hullOver(ServerLevel level, BlockPos pos) {
+        Vec3 at = Ships.worldCentre(level, pos);
+        if (at == null) {
+            return false;
+        }
+        Vec3 from = at.add(0, 0.9, 0);
+        return level.clip(new net.minecraft.world.level.ClipContext(from, new Vec3(at.x, level.getMaxBuildHeight(), at.z), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() != net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     /** How far a driven rover rolls along its wheels in {@link #SAMPLE_TICKS} at the least: at {@link #ROVER_RPM} it rolls about three. */
