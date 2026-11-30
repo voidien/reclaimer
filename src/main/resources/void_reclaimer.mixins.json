@@ -28,6 +28,7 @@
     "GameTestRegistryMixin",
     "GameTestShuffleMixin",
     "GameTestBatchCheckMixin",
+    "GameTestStepThrowsMixin",
     "GameTestFilterCheckMixin",
     "GameTestHoldersMixin",
     "GameTestBatchChunkMixin",
