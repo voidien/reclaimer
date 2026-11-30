@@ -1,0 +1,24 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 300.0,
+    "void_reclaimer:ice": 200.0,
+    "void_reclaimer:metallic": 400.0,
+    "void_reclaimer:silicate": 300.0
+  },
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:dyson_tier_2",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:matter_extractor"
+  },
+  "ticks": 3600
+}

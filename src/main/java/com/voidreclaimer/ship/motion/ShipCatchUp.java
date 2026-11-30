@@ -55,7 +55,7 @@ import org.joml.Vector3d;
 /**
  * The orbit catch-up's wake (black holes Phase 5, the owner's answers {@code n1129d-bh5-catch-up}, {@code n1129j-*} and
  * {@code n1129k-wake-*}): a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as
- * if it had flown on loaded, up to {@code ships.catchUpMaxTicks}. Off until the whole catch-up is built ({@code ships.catchUpOrbits}).
+ * if it had flown on loaded, up to {@code ships.catchUpMaxTicks}. On by default since the whole catch-up was built ({@code ships.catchUpOrbits}).
  *
  * <p>As it wakes ({@link ShipResume#arrive}, once its speeds are back) a vessel goes on a list, behind by its time away, capped; while it
  * is behind, its remembered row is stamped that much earlier ({@link #stamp}), so one unloaded again before it caught up still owes the

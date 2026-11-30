@@ -2,6 +2,9 @@ package com.voidreclaimer.gametest;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,6 +22,23 @@ class GameTestFilterTest {
     void commaSeparatedTermsAreAlternatives() {
         assertTrue(GameTestFilter.matches("flight, zerog", "ZeroGMiningGameTests", "handMining"));
         assertFalse(GameTestFilter.matches(" , ", "ZeroGMiningGameTests", "handMining"));
+    }
+
+    @Test
+    void aTermThatPicksNoTestOfThisSuiteIsNamed() {
+        // n1130l-filter-term-matches-nothing: the Aeronautics suite's test named in a main run was skipped without a word.
+        List<Map.Entry<String, String>> main = List.of(
+                Map.entry("ZeroGMiningGameTests", "handmining"),
+                Map.entry("RestartGameTests", "alinkoutlivesacrashafterrestart"),
+                Map.entry("ShipCostGameTests", "yawbench"));
+        assertEquals(List.of(), GameTestFilter.unmatched(null, main), "a full run");
+        assertEquals(List.of(), GameTestFilter.unmatched(" , ", main), "empty terms");
+        assertEquals(List.of(), GameTestFilter.unmatched("zerog, HANDMINING", main), "by class and by method, ignoring case");
+        assertEquals(List.of("everyBlockThatHoldsItemsKeepsThemOnceAboardAStation"),
+                GameTestFilter.unmatched("handMining, everyBlockThatHoldsItemsKeepsThemOnceAboardAStation", main), "the other suite's test");
+        assertEquals(List.of(), GameTestFilter.unmatched("aLinkOutlivesACrashAfterRestart,bench", main), "a restart phase and a bench, by name");
+        assertEquals(List.of("AfterRestart", "yaw"), GameTestFilter.unmatched("AfterRestart,yaw", main),
+                "a restart phase or a bench only runs named whole, so a part of its name picks nothing");
     }
 
     @Test

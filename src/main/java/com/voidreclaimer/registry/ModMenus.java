@@ -38,5 +38,9 @@ public final class ModMenus {
     public static final Supplier<MenuType<com.voidreclaimer.station.StationCoreMenu>> STATION_CORE = MENUS.register("station_core",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.StationCoreMenu::new));
 
+    /** A Matter Extractor: its output, taken from by hand (black holes Phase 6, step 9b). */
+    public static final Supplier<MenuType<com.voidreclaimer.blackhole.MatterExtractorMenu>> MATTER_EXTRACTOR = MENUS.register("matter_extractor",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.blackhole.MatterExtractorMenu::new));
+
     private ModMenus() {}
 }

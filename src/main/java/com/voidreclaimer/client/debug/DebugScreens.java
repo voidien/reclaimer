@@ -127,6 +127,10 @@ public final class DebugScreens {
             new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
+            new Entry("matter_extractor", "a Matter Extractor working in orbit at 42% of full output, two kinds of dust in its store and three stacks in its output",
+                    mc -> matterExtractor(mc, false),
+                    List.of(new State("full", "full: its four kinds of dust at their most and 704 items waiting, nine stacks out; more lines than its rows, so the last is cut",
+                            mc -> matterExtractor(mc, true)))),
             new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", mc -> backupCore(mc, null),
                     List.of(new State("dark", "no sky light reaches it: the line that says why the bar is still", mc -> backupCore(mc, BACKUP_CORE_DARK_SKY)),
                             new State("sunlit", "full sky light on it: no such line", mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY)),
@@ -641,6 +645,30 @@ public final class DebugScreens {
         mass.loadWithComponents(tag, registries);
         ArtificialMassMenu menu = new ArtificialMassMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         return ArtificialMassScreen.picture(menu, mc.player.getInventory(), ModBlocks.ARTIFICIAL_MASS.get().getName(), mass);
+    }
+
+    /**
+     * A made-up Matter Extractor at the origin, loaded from what a client is sent ({@code MatterExtractorBlockEntity.shownTag}): working in
+     * orbit, or full with every dust at its most and items waiting. Its level is the client's, as a real one's, so the waiting count shown is
+     * the one sent. The output's slots are the client menu's own, filled here.
+     */
+    private static Screen matterExtractor(Minecraft mc, boolean full) {
+        var extractor = new com.voidreclaimer.blackhole.MatterExtractorBlockEntity(BlockPos.ZERO, ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState());
+        extractor.setLevel(mc.level);
+        float most = com.voidreclaimer.blackhole.MatterExtractorBlockEntity.dustCapacity();
+        var dust = full ? com.voidreclaimer.dust.DustData.of(most, most, most, most)
+                : com.voidreclaimer.dust.DustData.EMPTY.with(com.voidreclaimer.dust.DustKinds.METALLIC, 120.5f).with(com.voidreclaimer.dust.DustKinds.ICE, 40f);
+        var why = full ? com.voidreclaimer.blackhole.ExtractorReading.Why.FULL : com.voidreclaimer.blackhole.ExtractorReading.Why.WORKING;
+        var reading = new com.voidreclaimer.blackhole.ExtractorReading(why, com.voidreclaimer.api.blackhole.VesselStanding.Standing.ORBIT, 1.4, 7L,
+                full ? 0.0 : 0.42, 2, 4.0, 2.5);
+        extractor.loadWithComponents(com.voidreclaimer.blackhole.MatterExtractorBlockEntity.shownTag(true, 64_000L, dust, reading, full ? 704 : 0),
+                mc.level.registryAccess());
+        var menu = new com.voidreclaimer.blackhole.MatterExtractorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        net.minecraft.world.item.Item[] made = {net.minecraft.world.item.Items.RAW_IRON, net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.AMETHYST_SHARD};
+        for (int slot = 0; slot < (full ? com.voidreclaimer.blackhole.MatterExtractorBlockEntity.OUTPUT_SLOTS : 3); slot++) {
+            menu.getSlot(slot).set(new net.minecraft.world.item.ItemStack(made[slot % made.length], full ? 64 : 12 + slot * 7));
+        }
+        return com.voidreclaimer.client.screen.MatterExtractorScreen.picture(menu, mc.player.getInventory(), ModBlocks.MATTER_EXTRACTOR.get().getName(), extractor);
     }
 
     /** The body inventory over the player's own slots: a menu of the client's, as the others, so its break-down button reaches no real one. */

@@ -356,6 +356,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue SURVEY_COOLDOWN;
     public static final ModConfigSpec.BooleanValue BLACK_HOLES;
     public static final ModConfigSpec.IntValue BLACK_HOLE_REGION;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_EXTRACTOR_BUFFER;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_EXTRACTOR_ENERGY;
+    public static final ModConfigSpec.DoubleValue BLACK_HOLE_EXTRACTOR_ORBIT_SHARE;
+    public static final ModConfigSpec.DoubleValue BLACK_HOLE_EXTRACTOR_HELD_SHARE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
     public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
@@ -1075,8 +1079,8 @@ public final class Config {
                 .define("keepMoving", true);
         SHIP_RESUME_SPEEDS = BUILDER.comment("Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.")
                 .define("resumeSpeeds", true);
-        SHIP_CATCH_UP_ORBITS = BUILDER.comment("Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded. Off until the whole catch-up is built: today it carries out only a vessel that stays on its orbit or leaves the reach with a clear landing, and one whose path crosses the edge, dips into the inner band or lands against something wakes where it was.")
-                .define("catchUpOrbits", false);
+        SHIP_CATCH_UP_ORBITS = BUILDER.comment("Whether a vessel back after time away in a black hole's reach is moved on along its orbit by the time it was away, as if it had flown on loaded: on round its orbit, or out of the reach in a straight line; taken by the edge if its path crossed it; torn by its passes through the inner band; or, if it would land against something, moved only as far as its path is clear and left to meet it as a crash. Off: it wakes where it was.")
+                .define("catchUpOrbits", true);
         SHIP_CATCH_UP_WAIT_TICKS = BUILDER.comment("How many ticks a vessel being caught up waits for its landing to load and tick, for what is in and round its hull to load, and for the bodies held in it to be held again. Past that it wakes where it was.")
                 .defineInRange("catchUpWaitTicks", 100, 1, 1200);
         SHIP_CATCH_UP_MAX_TICKS = BUILDER.comment("The most time away a vessel is caught up by, in ticks (24,000 is a Minecraft day). A vessel away longer is moved on by this much. 0: no catch-up.")
@@ -1222,6 +1226,13 @@ public final class Config {
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
         SURVEY_PROBE_RANGE = BUILDER.comment("How far from where it lands a Survey Probe finds every black hole, in blocks.").defineInRange("surveyProbeRange", 10_000, 0, 1_000_000);
+        BLACK_HOLE_EXTRACTOR_BUFFER = BUILDER.comment("Forge Energy a Matter Extractor holds.").defineInRange("extractorEnergyBuffer", 100_000, 1_000, 10_000_000);
+        BLACK_HOLE_EXTRACTOR_ENERGY = BUILDER.comment("Forge Energy a Matter Extractor draws a tick while it works; with less it works at the share it has, and with none it stops.")
+                .defineInRange("extractorEnergyPerTick", 200, 0, 100_000);
+        BLACK_HOLE_EXTRACTOR_ORBIT_SHARE = BUILDER.comment("How much of its black hole kind's yield a Matter Extractor earns in orbit at the inner band's edge, alone on that black hole: 1 is what the kind's data says.")
+                .defineInRange("extractorOrbitShare", 2.0, 0.0, 10.0);
+        BLACK_HOLE_EXTRACTOR_HELD_SHARE = BUILDER.comment("The same for a Matter Extractor on a station its Station Anchor holds still.")
+                .defineInRange("extractorHeldShare", 1.0, 0.0, 10.0);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

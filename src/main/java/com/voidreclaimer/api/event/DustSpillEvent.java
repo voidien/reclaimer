@@ -10,9 +10,10 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 
 /**
- * A Dust Tank holding dust has been broken, and its dust is about to spill as a small saved puff where it stood, for a body to gather
- * as it would a cloud's; on the game bus and the server side. Change the dust that spills ({@link #setDust}), or cancel to spill none:
- * the tank is emptied either way, so dust a listener keeps out of the puff is lost unless it puts it somewhere itself.
+ * A block holding dust has been broken (a Dust Tank, or a Matter Extractor's dust store), and its dust is about to spill as a small saved
+ * puff where it stood, for a body to gather as it would a cloud's; on the game bus and the server side. Change the dust that spills
+ * ({@link #setDust}), or cancel to spill none: the block is emptied either way, so dust a listener keeps out of the puff is lost unless it
+ * puts it somewhere itself. Tell the two apart by the block at {@link #getPos} (it is still there as the event is posted).
  */
 public class DustSpillEvent extends Event implements ICancellableEvent {
     private final ServerLevel level;
@@ -31,13 +32,13 @@ public class DustSpillEvent extends Event implements ICancellableEvent {
         return level;
     }
 
-    /** Where the tank stood, in its own coordinates: in a ship's plot when it was aboard one. */
+    /** Where the block stood, in its own coordinates: in a ship's plot when it was aboard one. */
     public BlockPos getPos() {
         return pos;
     }
 
     /**
-     * Where the dust spills in the world: the tank's middle, carried out of the plot when it was aboard a ship. A new puff's middle is
+     * Where the dust spills in the world: the block's middle, carried out of the plot when it was aboard a ship. A new puff's middle is
      * here; dust spilled inside a puff already there joins it, and that puff keeps its own middle, up to {@code dust.spillRadius} away.
      */
     public Vec3 getAt() {

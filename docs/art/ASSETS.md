@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 156 | 145 | 0 | 3 | 8 | 0 |
+| Blocks | 159 | 148 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -295,7 +295,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (156)
+### Blocks (159)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -309,6 +309,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
 | sky_sensor | `block/sky_sensor.png` | 16x16 | no | placeholder | blue-grey steel sensor block with a cyan glass lens ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it. |
 | survey_scanner | `block/survey_scanner.png` | 16x16 | no | placeholder | dark green-grey sensor block with a lime-green ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it. |
+| matter_extractor_front | `block/matter_extractor_front.png` | 16x16 | no | placeholder | heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside | Placeholder: drawn by hand, a brass-rimmed frame round a teal ring. The face toward the casing it stands in front of. |
+| matter_extractor_side | `block/matter_extractor_side.png` | 16x16 | no | placeholder | dark-violet riveted machine casing with a brass band across it | Placeholder: drawn by hand, the frame with a brass band. |
+| matter_extractor_top | `block/matter_extractor_top.png` | 16x16 | no | placeholder | top plate of the dark-violet machine with a vent grille | Placeholder: drawn by hand, the frame with vent slots. |
 | station_anchor_side | `block/station_anchor_side.png` | 16x16 | no | placeholder | small brass station core casing, a warmer cousin of the Station Core | Placeholder: the Station Core side with its colours swapped toward brass. |
 | station_anchor_top | `block/station_anchor_top.png` | 16x16 | no | placeholder | top of the small brass station core | Placeholder: the Station Core top with its colours swapped toward brass. |
 | station_anchor_bottom | `block/station_anchor_bottom.png` | 16x16 | no | placeholder | bottom of the small brass station core | Placeholder: the Station Core bottom with its colours swapped toward brass. |

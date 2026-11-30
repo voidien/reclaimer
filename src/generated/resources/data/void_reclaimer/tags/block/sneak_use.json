@@ -8,6 +8,7 @@
     "void_reclaimer:docking_clamp",
     "void_reclaimer:dust_tank",
     "void_reclaimer:asteroid_tug",
-    "void_reclaimer:blueprint_printer"
+    "void_reclaimer:blueprint_printer",
+    "void_reclaimer:matter_extractor"
   ]
 }

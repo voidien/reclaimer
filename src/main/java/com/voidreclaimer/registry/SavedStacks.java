@@ -267,6 +267,14 @@ public final class SavedStacks {
         tag.put(ITEMS, items);
     }
 
+    /**
+     * The entries of {@code list} that hold something, copied, all kept as saved: what a block loads beside a loot table not yet rolled
+     * (the Relic Locker, L134), to be read once it loads without one. As {@link #fill}, an entry that holds nothing is not kept.
+     */
+    public static List<CompoundTag> keptAsSaved(ListTag list) {
+        return entries(list).stream().filter(entry -> !holdsNothing(entry)).map(CompoundTag::copy).toList();
+    }
+
     /** The compound entries of {@code list}. */
     public static List<CompoundTag> entries(ListTag list) {
         List<CompoundTag> entries = new ArrayList<>(list.size());

@@ -733,6 +733,9 @@ public final class Holds {
         if (knocked(outside)) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
+        // Held to the world's blocks on a ship's deck, it rides the deck as a mob does (known issue held-rides-deck: it stayed put, and
+        // the client's copy, which rides, jumped back at each correction).
+        rideDeck(entity, hold, true);
         Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         if (hold.grounded) {
@@ -740,6 +743,7 @@ public final class Holds {
             velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
         }
         hold.velocity = sweep(entity, hold, velocity, 0.0, true);
+        noteDeck(entity, hold, true);
         place(entity, pose, hold, true);
         hold.movedThisTick = true;
     }
@@ -1555,6 +1559,23 @@ public final class Holds {
         }
         SubLevel ship = ship(level, id);
         return ship == null ? null : ship.logicalPose();
+    }
+
+    /**
+     * The vessel a held body goes with: its frame's ship, or, held in the world's own frame ({@link #WORLD}), the ship whose deck it
+     * stands on and rides ({@link #rideDeck}; the owner's answer {@code n1129l-away-world-held-deck}: it rides the vessel, so it goes
+     * where the vessel goes). Null when it is held by none, or held to the world off any deck.
+     */
+    @Nullable
+    public static SubLevel vesselOf(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return null;
+        }
+        if (isWorld(hold.ship)) {
+            return hold.deck == null ? null : ship(entity.level(), hold.deck);
+        }
+        return ship(entity.level(), hold.ship);
     }
 
     /** The ship {@code id} where it is loaded and not removed; null for the world's own frame ({@link #WORLD}) too, which is no ship. */
