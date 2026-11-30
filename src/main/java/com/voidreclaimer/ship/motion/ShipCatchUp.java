@@ -6,6 +6,7 @@ import com.voidreclaimer.api.event.ShipCaughtUpEvent;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.dust.DustField;
@@ -32,6 +33,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -355,8 +357,12 @@ public final class ShipCatchUp {
         // item resting on it begin, and AABB.intersects is strict. The meter gets the same box, or a rider carried reads the move as G.
         AABB carry = Jumps.riders(box);
         // A player is carried only riding the vessel (Sable tracks them to it): one flying through its hangar as it moves is not taken
-        // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29).
-        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed), entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship), () -> {
+        // hundreds of blocks, as a jump is a pilot's choice and a catch-up is not (the owner, n1129l-wake-fly-through, 2026-11-29). One
+        // back from a logout aboard it and armed for it (a pilot whose seat went with the unload) is its crew, as the edge counts them,
+        // and goes with it from its hull rather than wake alone far from it (a default taken alone, n1129d-wake-armed-guest).
+        List<ServerPlayer> crew = CrewAway.armedFor(level, id);
+        Jumps.carryLoose(level, ship, carry, to.subtract(from), end.velocity().subtract(speed),
+                entity -> !(entity instanceof Player) || Jumps.aboard(entity, ship) || crew.contains(entity), () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);
