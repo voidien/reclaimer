@@ -204,8 +204,11 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aPlayerSableTracksToADeckIsCaughtUpWithIt(GameTestHelper helper) {
         switchOn(24_000);
-        // A spot of its own in the batch: on (1, 0, 1) at 8 it was built on the loose item's deck, and both read TOUCHING.
-        Flight flight = withCircle(helper, new Vec3(1, 0, 2).normalize(), 9);
+        // A spot of its own in the batch: on (1, 0, 1) at 8 it was built on the loose item's deck, and both read TOUCHING; on (1, 0, 2) at
+        // 9 it woke 46 blocks from where aDeckOnACircleCatchesUpAlongIt lands, and its player and the chunks it held kept that landing
+        // loaded, so that deck sometimes landed without waiting (failed 2026-11-30). Here it starts 270 blocks from that landing and
+        // lands 80 or more from every other deck in the batch, where each starts and where each lands.
+        Flight flight = withCircle(helper, new Vec3(-2, 0, 1).normalize(), 10);
         ServerLevel space = flight.space;
         ServerPlayer[] rider = new ServerPlayer[1];
         Vec3[] offset = new Vec3[1];
@@ -847,8 +850,10 @@ public final class BlackHoleCatchUpGameTests {
                         helper.assertTrue(heard.size() == 1 && heard.get(0).startsWith(String.format(Locale.ROOT, "%.1f s, ", seconds)),
                                 "an addon heard the catch-up as " + heard + ", not once for " + seconds + " s");
                         long owed = Math.round(seconds * 20);
+                        // 0 is a deck that never waited: its landing was loaded already, by another deck's test player or held chunks near it.
                         helper.assertTrue(back[0] == owed, "while it waited for its landing its rows were stamped " + back[0]
-                                + " ticks back, not the " + owed + " it catches up");
+                                + " ticks back, not the " + owed + " it catches up" + (back[0] == 0
+                                ? " (it never waited: something near its landing, another test's deck or player, had it loaded already)" : ""));
                         helper.assertTrue(Math.abs(d - r) < 0.75, "the deck landed " + String.format(Locale.ROOT, "%.2f", d - r) + " blocks off its circle");
                         // One tick of the circle either way: the move comes between two looks of this test's.
                         helper.assertTrue(Math.abs(turned - want) * r < 2.5 + 2 * step, "the deck landed " + String.format(Locale.ROOT, "%.2f",
