@@ -243,7 +243,8 @@ public final class AnchorScreenGameTests {
             int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
             setReserve(space, anchor, capacity);
             BlockPos from = anchor.getBlockPos();
-            BlockPos to = from.above();
+            // Along the deck, so it stays aboard: lifted off it, Sable splits it into a sub-level of its own and moves it a second time.
+            BlockPos to = from.east();
             StationAnchorBlockEntity[] moved = new StationAnchorBlockEntity[1];
             List<List<String>> seen = new java.util.ArrayList<>();
             helper.startSequence()
