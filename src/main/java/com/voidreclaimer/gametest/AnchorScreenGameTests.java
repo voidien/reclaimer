@@ -228,8 +228,9 @@ public final class AnchorScreenGameTests {
 
     /**
      * An Anchor that Sable moves (a station assembled, docked, split or set down: Sable copies the block and clears the old place) keeps its
-     * away owner's line, and the line goes along to where it stands: a charge there takes it back, and so does a break there (known issue
-     * L99: the old place's removal took the line back while the copy, told already, wrote nothing).
+     * away owner's line, and the line goes along to where it stands: a charge there takes it back, and so does a break, even one straight
+     * after a move, before the copy has looked (known issue L99: the old place's removal took the line back while the copy, told already,
+     * wrote nothing).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_screen")
     public static void anAnchorSableMovesKeepsItsAwayOwnersLine(GameTestHelper helper) {
@@ -250,6 +251,13 @@ public final class AnchorScreenGameTests {
                     .thenExecute(() -> setReserve(space, anchor, lowLine - 1_000))
                     .thenIdle(5)
                     .thenExecute(() -> seen.add(missed(space, owner)))
+                    .thenExecute(() -> {
+                        // As a save from before the Anchor kept where its line was written: it takes it as written where it stands.
+                        CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
+                        saved.remove("told_at");
+                        anchor.loadWithComponents(saved, space.registryAccess());
+                    })
+                    .thenIdle(2)
                     .thenExecute(() -> {
                         dev.ryanhcode.sable.api.SubLevelAssemblyHelper.moveBlocks(space, new dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform(
                                 from, to, 0, net.minecraft.world.level.block.Rotation.NONE, space), List.of(from));
@@ -272,7 +280,12 @@ public final class AnchorScreenGameTests {
                     })
                     .thenIdle(5)
                     .thenExecute(() -> seen.add(missed(space, owner)))
-                    .thenExecute(() -> space.setBlock(to, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3))
+                    .thenExecute(() -> {
+                        // Moved again and broken in the same tick: the copy has not looked, and its line is still said of where it stood.
+                        dev.ryanhcode.sable.api.SubLevelAssemblyHelper.moveBlocks(space, new dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform(
+                                to, to.above(), 0, net.minecraft.world.level.block.Rotation.NONE, space), List.of(to));
+                        space.setBlock(to.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    })
                     .thenExecute(() -> seen.add(missed(space, owner)))
                     .thenExecute(() -> {
                         boolean oldPlaceEmpty = space.getBlockState(from).isAir();
@@ -290,7 +303,7 @@ public final class AnchorScreenGameTests {
                                 "the line did not go along to where the Anchor stands: " + facts);
                         helper.assertTrue(seen.get(3).isEmpty(), "charged where it stands now, the moved Anchor kept its line: " + facts);
                         helper.assertTrue(seen.get(4).size() == 1 && seen.get(4).get(0).endsWith(there), "low again, the moved Anchor did not write one line: " + facts);
-                        helper.assertTrue(seen.get(5).isEmpty(), "a moved Anchor that was broken kept its line: " + facts);
+                        helper.assertTrue(seen.get(5).isEmpty(), "an Anchor moved and broken before it looked kept its line: " + facts);
                         helper.succeed();
                     });
         });

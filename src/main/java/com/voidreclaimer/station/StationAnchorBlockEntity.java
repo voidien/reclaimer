@@ -395,8 +395,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * keeping the line) is said of where it stands now, so the owner is told of it once and a charge here takes it back.
      */
     private void followLine(net.minecraft.server.level.ServerLevel server) {
+        if (toldAt == null) {
+            if (toldLow || toldEmpty) {
+                // Told before a build that kept where: its line, if any, was written where it stands now (nothing moves it before a tick).
+                toldAt = here(server);
+                setChanged();
+            }
+            return;
+        }
         GlobalPos here = here(server);
-        if (toldAt == null || toldAt.equals(here)) {
+        if (toldAt.equals(here)) {
             return;
         }
         // Gone already when its owner came back and was told, or with no owner to tell: nothing to take along.
