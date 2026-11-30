@@ -51,6 +51,11 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
             this(at, station, ranOut, percent, false);
         }
 
+        /** The same line, said of the Anchor at {@code place}. */
+        public Line at(GlobalPos place) {
+            return new Line(place, station, ranOut, percent, losing);
+        }
+
         /** How much a line says: ran out, then losing to a pull, then low. */
         int rank() {
             return ranOut ? 2 : losing ? 1 : 0;
@@ -99,6 +104,29 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
         return lines.removeIf(line -> line.at().equals(at)) ? with(owner, lines) : this;
     }
 
+    /**
+     * This ledger with {@code owner}'s line for the Anchor at {@code from} said of {@code to}, where Sable set it down, in its place in the
+     * order; one already at {@code to} is kept or replaced as {@link #plus} would. The same ledger if there is no line at {@code from}.
+     */
+    public AnchorMissed moved(UUID owner, GlobalPos from, GlobalPos to) {
+        List<Line> lines = new ArrayList<>(of(owner));
+        int index = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).at().equals(from)) {
+                index = i;
+            }
+        }
+        if (index < 0 || from.equals(to)) {
+            return this;
+        }
+        Line line = lines.get(index).at(to);
+        if (lines.stream().anyMatch(other -> other.at().equals(to))) {
+            return without(owner, from).plus(owner, line);
+        }
+        lines.set(index, line);
+        return with(owner, lines);
+    }
+
     /** This ledger without anything for {@code owner}. */
     public AnchorMissed without(UUID owner) {
         if (!missed.containsKey(owner)) {
@@ -137,6 +165,18 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
         if (now != was) {
             ledger.setData(ModAttachments.ANCHOR_MISSED, now);
         }
+    }
+
+    /** Says {@code owner}'s line for the Anchor at {@code from} of {@code to}, where Sable set it down; whether there was one to move. */
+    static boolean move(MinecraftServer server, UUID owner, GlobalPos from, GlobalPos to) {
+        var ledger = server.overworld();
+        AnchorMissed was = ledger.getData(ModAttachments.ANCHOR_MISSED);
+        AnchorMissed now = was.moved(owner, from, to);
+        if (now == was) {
+            return false;
+        }
+        ledger.setData(ModAttachments.ANCHOR_MISSED, now);
+        return true;
     }
 
     /** Takes {@code owner}'s line for the Anchor at {@code at} back, if there is one. */

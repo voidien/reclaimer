@@ -53,6 +53,12 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private boolean toldLow;
     private boolean toldEmpty;
     /**
+     * Where its owner's line in {@link AnchorMissed} was written: the place it stood then; null with no line written. Saved, so a copy
+     * that Sable sets down elsewhere (a station assembled, docked, split or set down) finds the line and takes it along (known issue L99).
+     */
+    @Nullable
+    private GlobalPos toldAt;
+    /**
      * Its owner was told its hold is losing to a black hole's pull (this Anchor speaks for its station); ready again once a second passes with no
      * stop near it paid in part as the station drifts in. Not saved, as what it is told of is not: after a load it may be told once more.
      */
@@ -289,6 +295,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * second after the last such stop, and not silenced by a share of 0.
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
+        followLine(server);
         boolean assembled = station() != null;
         boolean empty = assembled && hold && stored <= 0;
         boolean ranOut = empty && hadCharge;
@@ -305,7 +312,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             // Off, or back above the line: ready to warn again, and an owner who was away and has not come back need not hear of it
             // (unless it is still losing to a pull: that keeps its line).
             if ((toldLow || toldEmpty) && !losing && owner != null) {
-                AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
+                eraseLine(server);
             }
             toldLow = false;
             toldEmpty = false;
@@ -325,7 +332,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (!losing) {
             // Held again, off or set down: ready to warn again, and an away owner's line goes unless it ran low or out meanwhile.
             if (toldLosing && !toldLow && !toldEmpty && owner != null) {
-                AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
+                eraseLine(server);
             }
             toldLosing = false;
         } else if (!toldLosing) {
@@ -373,15 +380,46 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (player != null) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.NoticePayload(getDisplayName(), line, true));
         } else {
-            AnchorMissed.write(server.getServer(), owner,
-                    new AnchorMissed.Line(GlobalPos.of(server.dimension(), worldPosition), stationName(), ranOut, ranOut ? 0 : reservePercent(), losing));
+            AnchorMissed.write(server.getServer(), owner, new AnchorMissed.Line(here(server), stationName(), ranOut, ranOut ? 0 : reservePercent(), losing));
+            toldAt = here(server);
+            setChanged();
         }
     }
 
-    /** An Anchor that is broken has nothing left to tell its owner. */
+    private GlobalPos here(net.minecraft.server.level.ServerLevel server) {
+        return GlobalPos.of(server.dimension(), worldPosition);
+    }
+
+    /**
+     * A line written where it stood before Sable moved it (it copies the block and clears the old place, {@link StationAnchorBlock#onRemove}
+     * keeping the line) is said of where it stands now, so the owner is told of it once and a charge here takes it back.
+     */
+    private void followLine(net.minecraft.server.level.ServerLevel server) {
+        GlobalPos here = here(server);
+        if (toldAt == null || toldAt.equals(here)) {
+            return;
+        }
+        // Gone already when its owner came back and was told, or with no owner to tell: nothing to take along.
+        toldAt = owner != null && AnchorMissed.move(server.getServer(), owner, toldAt, here) ? here : null;
+        setChanged();
+    }
+
+    /** Takes its owner's line back: the reserve is above the line again, or it is off. */
+    private void eraseLine(net.minecraft.server.level.ServerLevel server) {
+        AnchorMissed.erase(server.getServer(), owner, here(server));
+        if (toldAt != null) {
+            toldAt = null;
+            setChanged();
+        }
+    }
+
+    /** An Anchor that is broken has nothing left to tell its owner: its line goes, here or where it stood when it was written. */
     void forgetMissed(net.minecraft.server.level.ServerLevel server) {
         if (owner != null) {
-            AnchorMissed.erase(server.getServer(), owner, GlobalPos.of(server.dimension(), worldPosition));
+            AnchorMissed.erase(server.getServer(), owner, here(server));
+            if (toldAt != null) {
+                AnchorMissed.erase(server.getServer(), owner, toldAt);
+            }
         }
     }
 
@@ -672,6 +710,8 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
         toldLow = tag.getBoolean("told_low");
         toldEmpty = tag.getBoolean("told_empty");
+        // Missing from a save made before it was kept: the line is said of the place the Anchor stands, as it was then.
+        toldAt = tag.contains("told_at") ? GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("told_at")).result().orElse(null) : null;
         if (tag.contains("anchor_state")) {
             seenState = tag.getInt("anchor_state");
             seenPercent = tag.getInt("anchor_percent");
@@ -697,6 +737,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         tag.put("chest", chest.serializeNBT(registries));
         tag.putBoolean("told_low", toldLow);
         tag.putBoolean("told_empty", toldEmpty);
+        if (toldAt != null) {
+            GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, toldAt).result().ifPresent(at -> tag.put("told_at", at));
+        }
     }
 
     /** Takes energy up to the configured reserve; gives none back. */
