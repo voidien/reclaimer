@@ -25,6 +25,7 @@
     "void_reclaimer:wired_conduit",
     "void_reclaimer:hull_battery",
     "void_reclaimer:jump_drive",
+    "void_reclaimer:matter_extractor",
     "void_reclaimer:electrolyzer",
     "void_reclaimer:cloud_siphon",
     "void_reclaimer:solar_panel",
