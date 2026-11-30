@@ -21,12 +21,20 @@ public class MatterExtractorScreen extends AbstractContainerScreen<MatterExtract
     private static final int WIDTH = 176;
     /** At GUI scale 3 a 720p window is 240 tall: the panel keeps under it, with the frame's band inside when there is no room round it. */
     static final int HEIGHT = 230;
-    private static final int TEXT_X = 8;
+    static final int TEXT_X = 8;
     static final int TEXT_Y = 18;
     static final int LINE = 10;
     /** The rows of text between the title and the output's grid. */
     static final int ROWS = (MatterExtractorMenu.GRID_Y - 2 - TEXT_Y) / LINE;
-    private static final int ROOM = WIDTH - 2 * TEXT_X;
+    static final int ROOM = WIDTH - 2 * TEXT_X;
+    /**
+     * The box behind the title and the text, inside the panel: where the screen is tight (a 720p window at GUI scale 3), the frame's
+     * circuit band reaches in under the text's first and last letters, so they get the kit's plain plum to sit on.
+     */
+    static final int BOX_LEFT = 4;
+    static final int BOX_TOP = 3;
+    static final int BOX_RIGHT = WIDTH - 4;
+    static final int BOX_BOTTOM = MatterExtractorMenu.GRID_Y - 3;
 
     /** For a picture ({@code /vrphoto screen matter_extractor}): the made-up extractor it shows, which stands at no real place. */
     @javax.annotation.Nullable
@@ -90,6 +98,7 @@ public class MatterExtractorScreen extends AbstractContainerScreen<MatterExtract
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.inset(graphics, leftPos + BOX_LEFT, topPos + BOX_TOP, leftPos + BOX_RIGHT, topPos + BOX_BOTTOM);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
