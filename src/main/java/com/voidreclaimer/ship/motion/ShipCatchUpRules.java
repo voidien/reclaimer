@@ -6,7 +6,7 @@ import java.util.function.DoublePredicate;
 /**
  * Whether a vessel that was unloaded catches up when it wakes, and how far (black holes Phase 5, the orbit catch-up's verdict, the
  * owner's answers n1129d-bh5-catch-up, n1129j-catchup-* and n1129k-wake-*). Pure: the wake gathers the facts and the path
- * ({@link OrbitPath#walk}) and asks here; nothing calls it yet.
+ * ({@link OrbitPath#walk}) and asks here: {@link ShipCatchUp} does, as a vessel wakes behind.
  */
 public final class ShipCatchUpRules {
     private ShipCatchUpRules() {}
@@ -20,8 +20,8 @@ public final class ShipCatchUpRules {
      * lies buried with no point to meet as a crash (n1129k-wake-buried), or an addon spared it from the edge (n1129k-wake-spared).
      */
     public enum Reason {
-        NO_STAMP, NO_TIME, OFF, AWAY_FROM_ROW, CANCELLED, ATTRACTOR, ANCHOR_HOLDS, JOINED, NO_HOLE, OUT_OF_REACH, DUST, BAD_PLAN, NOT_READY,
-        BURIED, SPARED
+        NO_STAMP, NO_TIME, OFF, AWAY_FROM_ROW, CANCELLED, ATTRACTOR, ANCHOR_HOLDS, JOINED, TOUCHING, NO_HOLE, OUT_OF_REACH, DUST, BAD_PLAN,
+        NOT_READY, BURIED, SPARED
     }
 
     /**
@@ -33,9 +33,10 @@ public final class ShipCatchUpRules {
     /**
      * The live facts: the catch-up is switched on (config, n1129j-catchup-switch), the level has the test attractor (its scene stays
      * frozen, 2026-11-08), an Anchor aboard holds the vessel (it stays, as held: n1129k-wake-anchor-short), and it is joined to another
-     * vessel by a clamp or a tow (n1129j-catchup-joined).
+     * vessel by a clamp or a tow (n1129j-catchup-joined), or it touches another loaded vessel joined to it by nothing, as a ship parked on a
+     * station's pad (it stays where it woke: the owner, n1129l-wake-touching, 2026-11-29).
      */
-    public record Flags(boolean on, boolean attractor, boolean anchorHolds, boolean joined) {}
+    public record Flags(boolean on, boolean attractor, boolean anchorHolds, boolean joined, boolean touching) {}
 
     /** The verdict: go along {@code path}, or stay where it woke for {@code reason}. */
     public sealed interface Verdict permits Go, Stay {}
@@ -88,6 +89,9 @@ public final class ShipCatchUpRules {
         }
         if (flags.joined()) {
             return new Stay(Reason.JOINED);
+        }
+        if (flags.touching()) {
+            return new Stay(Reason.TOUCHING);
         }
         if (path == null) {
             return new Stay(Reason.NO_HOLE);

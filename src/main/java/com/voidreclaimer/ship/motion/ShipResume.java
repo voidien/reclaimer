@@ -85,7 +85,8 @@ public final class ShipResume {
 
     /**
      * Before a step: a ship that was away, and has speeds remembered from where it is now, gets them back. Asked again after the step
-     * for a ship whose body wasn't ready before it; it never gets them twice.
+     * for a ship whose body wasn't ready before it; it never gets them twice. Each way it wakes with its row, the catch-up hears of it
+     * ({@link ShipCatchUp#woke}); with {@code resumeSpeeds} off there is none, as its speeds are Sable's.
      */
     static void arrive(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
         var back = of(level).arrived(ship.getUniqueId());
@@ -100,6 +101,7 @@ public final class ShipResume {
             of(level).missed(ship.getUniqueId(), off);
             com.voidreclaimer.VoidReclaimer.LOGGER.info("Ship {} woke {} blocks from where its speeds were taken, so it keeps the speed Sable woke it with",
                     ship.getUniqueId(), String.format(java.util.Locale.ROOT, "%.2f", off));
+            ShipCatchUp.woke(level, ship, speeds, false, false);
             return;
         }
         Vec3 wantLinear = new Vec3(speeds.vx(), speeds.vy(), speeds.vz());
@@ -110,12 +112,14 @@ public final class ShipResume {
             event = new ShipResumeEvent(level, ship.getUniqueId(), wantLinear, wantAngular);
         }
         if (event.isCanceled()) {
+            ShipCatchUp.woke(level, ship, speeds, true, true);
             return;
         }
         Vector3d linear = handle.getLinearVelocity(new Vector3d());
         Vector3d angular = handle.getAngularVelocity(new Vector3d());
         handle.addLinearAndAngularVelocity(new Vector3d(event.getLinear().x, event.getLinear().y, event.getLinear().z).sub(linear),
                 new Vector3d(event.getAngular().x, event.getAngular().y, event.getAngular().z).sub(angular));
+        ShipCatchUp.woke(level, ship, speeds, true, false);
     }
 
     /** Last in a step: what the ship goes on with, and where it is. */
@@ -123,9 +127,10 @@ public final class ShipResume {
         Vector3d linear = handle.getLinearVelocity(new Vector3d());
         Vector3d angular = handle.getAngularVelocity(new Vector3d());
         Vector3d at = ship.logicalPose().position();
-        // Stamped with the game tick, for the catch-up (n1129d-bh5-catch-up); nothing reads the stamp for play yet.
+        // Stamped with the game tick, for the catch-up (n1129d-bh5-catch-up): one still behind is stamped as much earlier, so if it
+        // unloads again before it caught up, the whole time is owed when it comes back.
         ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z,
-                level.getGameTime());
+                ShipCatchUp.stamp(level, ship.getUniqueId(), level.getGameTime()));
         if (ShipSpeeds.finite(speeds)) {
             // A station's row is pinned: never evicted for room, however long it is away (n1129d-bh5-pin-speeds).
             of(level).seen(ship.getUniqueId(), speeds, com.voidreclaimer.station.StationAssembly.isStation(ship));
