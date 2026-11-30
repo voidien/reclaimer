@@ -44,6 +44,8 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 final class TestPlayers {
     private static final int SPAWN_PROTECTION_TICKS = 60;
     private static final AtomicInteger COUNTER = new AtomicInteger();
+    /** The test that joined each test player still online, for {@link LeftPlayers}' line after a batch. */
+    private static final Map<UUID, String> MADE_BY = new ConcurrentHashMap<>();
 
     private TestPlayers() {}
 
@@ -51,6 +53,11 @@ final class TestPlayers {
     /** Uses what is in {@code hand} as a click does, with vanilla's last step, which is what keeps or empties the hand. */
     static net.minecraft.world.InteractionResult use(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
         return player.gameMode.useItem(player, player.level(), player.getItemInHand(hand), hand);
+    }
+
+    /** The test that joined {@code player}, or null for one no test here joined. */
+    static String madeBy(ServerPlayer player) {
+        return MADE_BY.get(player.getUUID());
     }
 
     static ServerPlayer join(GameTestHelper helper) {
@@ -99,6 +106,7 @@ final class TestPlayers {
         // other mods' (Create sends its own on login). Internal NeoForge API, used only by tests.
         ChannelAttributes.getOrCreateAdHocChannels(connection).addAll(playPayloadIds());
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        MADE_BY.put(id, helper.testInfo.getTestName());
         // Awakening grants the starter dust. A Dyson tier change checks every online player's milestones, so a player who had
         // not reached it would get dust at a moment set by whichever test changes the tier: that made exact dust checks flaky.
         com.voidreclaimer.replicator.Replicator.store(player,
@@ -275,6 +283,7 @@ final class TestPlayers {
 
     static void remove(ServerPlayer player) {
         stopRecording(player);
+        MADE_BY.remove(player.getUUID());
         player.getServer().getPlayerList().remove(player);
     }
 }
