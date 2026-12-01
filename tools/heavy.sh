@@ -29,6 +29,7 @@ set -u
 lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
 queue="$lock.queue"
 ticket_max_minutes=${VR_HEAVY_TICKET_MAX_MINUTES:-720}
+proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
 usage() {
     echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine" >&2
     echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it" >&2
@@ -92,15 +93,32 @@ job() {
 
 # The lock's lines in the kernel's table of locks, read so that the lock is never taken to find out: "held PID" for its holder and
 # "waits PID" for each process at the flock. A line of /proc/locks reads "1: FLOCK  ADVISORY  WRITE PID 00:3a:1025820 0 EOF" (the
-# device's numbers in hex, then the inode), a waiter's with "->" after the number. Fails when there is no table to read; prints
-# nothing when the lock file is not there yet.
+# device's numbers in hex, then the inode), a waiter's with "->" after the number. The device there is not trusted: on btrfs (whose
+# subvolumes stat gives a device of their own) and on overlayfs, stat's device is not the one the table prints, and a held lock read
+# as free (review of 2026-12-01). So a line is matched on the inode alone, and kept only when its process has the lock file open:
+# `test -ef` stats both sides the same way, so the device's quirk cancels out, and the same inode on another file system is not taken
+# for the lock. When that process's open files cannot be read (another user's, or a process gone: tools/showcase.sh's lock was taken
+# by a flock that has ended), the line is kept only when its device is stat's too, as before. Fails when there is no table to read;
+# prints nothing when the lock file is not there yet. VR_HEAVY_PROC_LOCKS reads another table, for a test.
 lock_table() {
-    local dev inode
-    [ -r /proc/locks ] || return 1
+    local dev inode key state pid match f
+    [ -r "$proc_locks" ] || return 1
     read -r dev inode < <(stat -L -c '%d %i' "$lock" 2>/dev/null) || return 0
     # The device number split into major and minor as the C library does (gnu_dev_major and gnu_dev_minor), so no newer stat is needed.
-    awk -v key="$(printf '%02x:%02x:%s' $((((dev >> 8) & 0xfff) | ((dev >> 32) & ~0xfff))) $(((dev & 0xff) | ((dev >> 12) & ~0xff))) "$inode")" '
-        { for (i = 3; i <= NF; i++) if ($i == key) print ($2 == "->" ? "waits " : "held ") $(i - 1) }' /proc/locks
+    key=$(printf '%02x:%02x:%s' $((((dev >> 8) & 0xfff) | ((dev >> 32) & ~0xfff))) $(((dev & 0xff) | ((dev >> 12) & ~0xff))) "$inode")
+    while read -r state pid match; do
+        if [ -r "/proc/$pid/fd" ]; then
+            for f in "/proc/$pid/fd"/*; do
+                if [ "$f" -ef "$lock" ]; then
+                    echo "$state $pid"
+                    break
+                fi
+            done
+        elif [ "$match" = key ]; then
+            echo "$state $pid"
+        fi
+    done < <(awk -v inode="$inode" -v key="$key" '
+        { for (i = 3; i <= NF; i++) if ($i ~ ("^[0-9a-f]+:[0-9a-f]+:" inode "$")) { print ($2 == "->" ? "waits" : "held"), $(i - 1), ($i == key ? "key" : "-"); break } }' "$proc_locks")
 }
 
 # tools/heavy.sh --queue. Read only: no ticket is made, none is dropped (oldest() drops, so it is not called), the lock is not taken.
@@ -108,7 +126,7 @@ show_queue() {
     local table holder child took now_ns t pid ns mtime why line tickets="" pids=" " n=0 live=0 dropped=0 loose=0 loose_lines=""
     now_ns=$(date +%s%N)
     if ! table=$(lock_table); then
-        echo "lock:   cannot tell, with no /proc/locks to read ($lock)"
+        echo "lock:   cannot tell, with no $proc_locks to read ($lock)"
         table=""
     else
         holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")

@@ -127,6 +127,31 @@ check "it adds no ticket" "$before" "$(ls "$tmp/heavy.lock.queue")"
 wait
 check "the jobs behind it then run in their order" "waiter-one waiter-two" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
 
+# The table's device is not trusted (review of 2026-12-01): on btrfs and overlayfs stat gives a device that is not the one /proc/locks
+# prints, and a held lock read as free. A table of our own (VR_HEAVY_PROC_LOCKS) stands in for that kernel's: the holder's line on
+# another device still names it, through the lock file its process has open; a line on the lock's inode whose process does not have
+# the file open (the same inode on another file system) is taken neither for the holder nor for a waiter; and a line whose process
+# cannot be read (gone) counts only when its device is stat's own, as before.
+hold 4
+holder=$!
+inode=$(stat -L -c %i "$VR_HEAVY_LOCK")
+key=$(printf '%02x:%02x:%s' $(stat -L -c '%Hd %Ld' "$VR_HEAVY_LOCK") "$inode")
+sleep 60 &
+stranger=$!
+printf '%s\n' "1: FLOCK  ADVISORY  WRITE $stranger fe:ef:$inode 0 EOF" "2: FLOCK  ADVISORY  WRITE $holder fe:ef:$inode 0 EOF" \
+    "2: -> FLOCK  ADVISORY  WRITE $stranger fe:ef:$inode 0 EOF" > "$tmp/locks"
+out=$(VR_HEAVY_PROC_LOCKS=$tmp/locks bash "$heavy" --queue 2>&1)
+check "a holder the table puts on another device is still found" 1 "$(grep -cE "^lock: +HELD .* by pid $holder for [0-9]+s, in [^:]+: bash -c touch " <<< "$out")"
+check "a process on the lock's inode without the file open is neither holder nor waiter" 0 "$(grep -cE "pid $stranger([^0-9]|$)" <<< "$out")"
+echo "1: FLOCK  ADVISORY  WRITE 999999999 $key 0 EOF" > "$tmp/locks"
+out=$(VR_HEAVY_PROC_LOCKS=$tmp/locks bash "$heavy" --queue 2>&1)
+check "a holder that cannot be read is found by the device and inode" 1 "$(grep -c '^lock: *HELD .* by pid 999999999, a process this shell cannot see' <<< "$out")"
+echo "1: FLOCK  ADVISORY  WRITE 999999999 fe:ef:$inode 0 EOF" > "$tmp/locks"
+out=$(VR_HEAVY_PROC_LOCKS=$tmp/locks bash "$heavy" --queue 2>&1)
+check "but not by the inode alone" 1 "$(grep -c '^lock: *free ' <<< "$out")"
+kill "$stranger" 2>/dev/null
+wait
+
 # A dead ticket (a process id no process can have) is listed as dead and left where it is: dropping it is a waiting job's work.
 mkdir -p "$tmp/heavy.lock.queue"
 dead=$tmp/heavy.lock.queue/1000000000000000004-999999999
