@@ -1,19 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(gh pr merge:*)",
-      "Bash(gh pr view:*)",
-      "Bash(gh pr checks:*)",
-      "Bash(gh pr diff:*)",
-      "Bash(gh pr list:*)",
-      "Bash(gh run view:*)",
-      "Bash(gh run list:*)",
       "Bash(./gradlew:*)",
       "Bash(tools/gametest.sh:*)",
       "Bash(tools/restart-test.sh:*)",
       "Bash(tools/client-test/quick.sh:*)",
       "Bash(tools/mcsrc.sh:*)",
-      "Bash(tools/pr.sh:*)",
       "Bash(tools/land.sh:*)",
       "Bash(git status:*)",
       "Bash(git log:*)",
@@ -25,7 +17,7 @@
   },
   "enabledPlugins": {
     "jdtls-lsp@claude-plugins-official": true,
-    "commit-commands@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,

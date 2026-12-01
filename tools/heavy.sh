@@ -65,6 +65,13 @@ if mkdir -p "$queue" 2>/dev/null; then
     fi
 fi
 
+# Prune the Gradle daemon's own logs older than 7 days (the owner's answer n1201a-k-debug-console: they filled 17 GB by 2026-11-30;
+# nothing else removes them). VR_HEAVY_DAEMON_LOGS moves the folder, for a test; an empty value skips it. Never fails the job.
+daemon_logs=${VR_HEAVY_DAEMON_LOGS-${GRADLE_USER_HOME:-$HOME/.gradle}/daemon}
+if [ -n "$daemon_logs" ] && [ -d "$daemon_logs" ]; then
+    find "$daemon_logs" -mindepth 2 -maxdepth 2 -type f -name 'daemon-*.out.log' -mtime +7 -delete 2>/dev/null || true
+fi
+
 # Say so when another job holds the lock, so a wait is not taken for a hang (the check and the wait can race; it only words).
 if ! flock -n "$lock" true 2>/dev/null; then
     echo "heavy.sh: waiting for another heavy job to finish" >&2
