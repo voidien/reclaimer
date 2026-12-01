@@ -518,30 +518,6 @@ public final class AsteroidGameTests {
         });
     }
 
-    /**
-     * The extension point {@code ToolModuleType.grindsRock} and {@code energyPerBreak} (n1201a-x-addon-drill): an addon's tool that grinds
-     * digs asteroid rock, grinds it to its dust as our drill does, and spends its own energy for the block, not the drill's.
-     */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void anAddonToolGrindsRockForItsOwnEnergy(GameTestHelper helper) {
-        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
-        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
-        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.GRINDER);
-        withRock(helper, tool, rock -> {
-            ServerPlayer player = rock.player();
-            helper.assertTrue(com.voidreclaimer.asteroid.Drilling.canDig(player), "an addon's grinding tool can't dig");
-            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
-            float energyBefore = player.getData(ModAttachments.ENERGY).energy();
-            helper.assertTrue(rock.breakIt().isCanceled(), "the addon's grinder let the rock drop whole");
-            helper.assertTrue(rock.state().isAir(), "the rock is still there");
-            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
-            helper.assertTrue(Math.abs(gained - Config.DRILL_DUST_YIELD.get()) < 1e-3, "the grinder gave " + gained + " dust, not the drill's");
-            float spent = energyBefore - player.getData(ModAttachments.ENERGY).energy();
-            helper.assertTrue(Math.abs(spent - GameTestPack.GRINDER_ENERGY) < 0.01, "the grinder spent " + spent + ", not its own " + GameTestPack.GRINDER_ENERGY);
-            helper.succeed();
-        });
-    }
-
     /** A block a pack tags as ore is ground like any other, though it isn't our rock and has no dust to give. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aPacksOreDoesNotDropForAHarvester(GameTestHelper helper) {
@@ -573,6 +549,30 @@ public final class AsteroidGameTests {
             rock.player().setData(ModAttachments.ENERGY, new EnergyData(0f, energy.capacity(), true));
             helper.assertTrue(rock.speed() == 0f, "powered-down drill still digs");
             helper.assertTrue(rock.breakIt().isCanceled() && !rock.state().isAir(), "powered-down drill broke the rock");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The extension point {@code ToolModuleType.grindsRock} and {@code energyPerBreak} (n1201a-x-addon-drill): an addon's tool that grinds
+     * digs asteroid rock, grinds it to its dust as our drill does, and spends its own energy for the block, not the drill's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anAddonToolGrindsRockForItsOwnEnergy(GameTestHelper helper) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
+        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.GRINDER);
+        withRock(helper, tool, rock -> {
+            ServerPlayer player = rock.player();
+            helper.assertTrue(com.voidreclaimer.asteroid.Drilling.canDig(player), "an addon's grinding tool can't dig");
+            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            float energyBefore = player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(rock.breakIt().isCanceled(), "the addon's grinder let the rock drop whole");
+            helper.assertTrue(rock.state().isAir(), "the rock is still there");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
+            helper.assertTrue(Math.abs(gained - Config.DRILL_DUST_YIELD.get()) < 1e-3, "the grinder gave " + gained + " dust, not the drill's");
+            float spent = energyBefore - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - GameTestPack.GRINDER_ENERGY) < 0.01, "the grinder spent " + spent + ", not its own " + GameTestPack.GRINDER_ENERGY);
             helper.succeed();
         });
     }
