@@ -80,6 +80,10 @@ public class MonolithBlock extends BaseEntityBlock {
                 Monoliths.forget(server, pos);
             }
             if (level.getBlockEntity(pos) instanceof MonolithBlockEntity monolith) {
+                if (!level.isClientSide) {
+                    // What it kept as saved and can read now drops with its slots; what it can't read goes with its item (the loot table, L134).
+                    monolith.dropKept(level);
+                }
                 for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
                     Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), monolith.tributes().getStackInSlot(slot));
                 }

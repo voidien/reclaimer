@@ -1,5 +1,5 @@
 ## Saves: the Cloud Siphon, the Spinner, the Steam Turbine, the Heater and the Payload Chamber keep a removed mod's items as saved (2026-12-01)
-Answers n1201a-x-machine-unread ("Fix it next: the Anchor chest first, then the other nine"). The last branch: the five machines of `machine/`. The Station Anchor's chest was the first (`anchor-chest-unread`), the Data Monolith, the Terraforming Spire, the Probe Launcher and the Launch Controller the second (`machines-keep-unread`).
+Answers n1201a-x-machine-unread ("Fix it next: the Anchor chest first, then the other nine"). The last branch, stacked on `machines-keep-unread`: the five machines of `machine/`. With it all nine are done, so the known issue `anchor-chest-unread` is deleted (`docs/known-issues/anchor-chest-unread.md`, and its line in the list). The Station Anchor's chest was the first (`anchor-chest-unread`), the Data Monolith, the Terraforming Spire, the Probe Launcher and the Launch Controller the second (`machines-keep-unread`).
 - **The bug:** each loaded its slots with NeoForge's `ItemStackHandler.deserializeNBT`, which skips a stack it can't read whole (an unknown item id, or a component from a removed mod), so the next save lost it, against extensibility rule 9. With `machines-keep-unread`, no block entity of ours loads an item handler that way but the Fabricator's output, which keeps what it can't read by a list of its own.
 - **The fix, as the Anchor's:** each machine loads its slots with `SavedStacks.loadHandler` and saves them with `SavedStacks.saveHandler`. A stack it can't read is kept as saved, with its slot, and written back after the slots' own in the same `Items` list. Each is a keeping block (`KeepsUnread`, one list, under the key its slots are saved by: `inventory`, or `fuel` for the Heater), so `debug unreadable` lists what it keeps. When it breaks, a kept stack that can be read now drops with its slots, and the machine's item carries the rest (`kept_unread`): the five loot tables now copy that component and drop the item even when the machine is blown up while it keeps one (`dropSelfCarryingUnread`). Set down from that item, the machine keeps those stacks again. Emptied (Sable copies it into a ship and clears the old one), it keeps nothing, because the copy has it all.
 - **Never sent to a client:** the Cloud Siphon, the Spinner and the Steam Turbine load inside Create's `read(tag, registries, clientPacket)` and send their slots to a client; what they keep is read and written only for a save (`!clientPacket`). The Heater and the Payload Chamber send their save as their update tag; it now carries their slots alone.
@@ -25,8 +25,6 @@ Seen to fail (`tools/fault.py`, one chain after the green run above, 13 of 13 ca
 - The Heater's update tag sending its whole save: the same, under `fuel`.
 - The Heater's loot table copying `custom_name` instead of `kept_unread`: "broken by a player, its item carries {}".
 
-## Left
-- The four of `machines-keep-unread` until that branch lands (`docs/known-issues/anchor-chest-unread.md` names them; whichever of the two lands second deletes it).
 
 ## Decisions pending (for the owner)
 - None.
