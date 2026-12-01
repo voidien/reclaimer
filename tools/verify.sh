@@ -147,6 +147,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
     run run-log python3 tools/test_run_log.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(bench|test_bench_report)'; then
+    run bench-report python3 tools/test_bench_report.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
 fi

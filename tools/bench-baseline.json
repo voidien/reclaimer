@@ -1,11 +1,27 @@
 {
-  "note": "The T14 (Ryzen 5 PRO 5650U, 12 threads, flat-out tick rate), main at 4228bb49b, 2026-11-24: the median of three runs of tools/bench.sh's six cases. Times are milliseconds a server tick. Another machine has its own numbers: compare runs of one machine. It replaces the numbers of main at 24147733, 2026-11-13 (in git history), which every full CI since read as \"look: layer_mean\": a bisect (2026-11-24) put the rise of the ship layer's cost, about half again, at the merge d2a5a9f5a (black-hole-pull: ShipLayer calls BlackHolePull.pull for each ship each step, a nearest-hole search), flat since; the baseline commit read its own old numbers on the same machine that day.",
-  "cases": {
-    "quiet":     {"ships": 0, "blocks": 0, "tick_mean": 0.42, "tick_max": 1.24, "physics_mean": 0.13, "physics_max": 0.53, "layer_mean": 0.01},
-    "station":   {"ships": 1, "blocks": 5736, "tick_mean": 0.57, "tick_max": 2.53, "physics_mean": 0.13, "physics_max": 1.08, "layer_mean": 0.038},
-    "shuttle":   {"ships": 1, "blocks": 176, "tick_mean": 0.76, "tick_max": 3.18, "physics_mean": 0.2, "physics_max": 2.44, "layer_mean": 0.048},
-    "machines":  {"ships": 1, "blocks": 173, "tick_mean": 1.12, "tick_max": 2.83, "physics_mean": 0.18, "physics_max": 1.77, "layer_mean": 0.083},
-    "rocks":     {"ships": 40, "blocks": 1080, "tick_mean": 2.26, "tick_max": 4.65, "physics_mean": 1.03, "physics_max": 3.24, "layer_mean": 0.373},
-    "all":       {"ships": 43, "blocks": 7165, "tick_mean": 3.62, "tick_max": 6.11, "physics_mean": 1.14, "physics_max": 2.84, "layer_mean": 0.504}
+  "note": "One baseline for each machine, under its host name as the run log names it (tools/run_log.py, socket.gethostname()); tools/bench_report.py compares a run with its own machine's numbers only, and says so when a machine has none. Times are milliseconds a server tick. The runs themselves go to void-reclaimer-bench.jsonl in the git common directory (tools/bench_report.py --history).",
+  "machines": {
+    "reclaimer-t14": {
+      "note": "The T14 (Ryzen 5 PRO 5650U, 12 threads, flat-out tick rate), main at 4228bb49b, 2026-11-24: the median of three runs of tools/bench.sh's six cases. It replaces the numbers of main at 24147733, 2026-11-13 (in git history), which every full CI since read as \"look: layer_mean\": a bisect (2026-11-24) put the rise of the ship layer's cost, about half again, at the merge d2a5a9f5a (black-hole-pull: ShipLayer calls BlackHolePull.pull for each ship each step, a nearest-hole search), flat since; the baseline commit read its own old numbers on the same machine that day. The key is the T14's ssh name; if its host name differs, the report says it has no baseline and names this key: rename the key then.",
+      "cases": {
+        "quiet":     {"ships": 0, "blocks": 0, "tick_mean": 0.42, "tick_max": 1.24, "physics_mean": 0.13, "physics_max": 0.53, "layer_mean": 0.01},
+        "station":   {"ships": 1, "blocks": 5736, "tick_mean": 0.57, "tick_max": 2.53, "physics_mean": 0.13, "physics_max": 1.08, "layer_mean": 0.038},
+        "shuttle":   {"ships": 1, "blocks": 176, "tick_mean": 0.76, "tick_max": 3.18, "physics_mean": 0.2, "physics_max": 2.44, "layer_mean": 0.048},
+        "machines":  {"ships": 1, "blocks": 173, "tick_mean": 1.12, "tick_max": 2.83, "physics_mean": 0.18, "physics_max": 1.77, "layer_mean": 0.083},
+        "rocks":     {"ships": 40, "blocks": 1080, "tick_mean": 2.26, "tick_max": 4.65, "physics_mean": 1.03, "physics_max": 3.24, "layer_mean": 0.373},
+        "all":       {"ships": 43, "blocks": 7165, "tick_mean": 3.62, "tick_max": 6.11, "physics_mean": 1.14, "physics_max": 2.84, "layer_mean": 0.504}
+      }
+    },
+    "omen-cachyos": {
+      "note": "The Omen, 2026-11-30: the median of the bench reports of its eight full CI runs that day (tools/ci-local.sh on main at a61b56a0c, 0aa049409, 6519f4691, 63abacd4b, a36bc86cf, 4d59f5380, 40fce9a9d and ca5082a40), read from the saved CI output. A report prints only the means, so the maxima are not here: they are only printed, never compared.",
+      "cases": {
+        "quiet":     {"ships": 0, "blocks": 0, "tick_mean": 0.22, "physics_mean": 0.09, "layer_mean": 0.006},
+        "station":   {"ships": 1, "blocks": 5736, "tick_mean": 0.35, "physics_mean": 0.09, "layer_mean": 0.027},
+        "shuttle":   {"ships": 1, "blocks": 176, "tick_mean": 0.50, "physics_mean": 0.13, "layer_mean": 0.031},
+        "machines":  {"ships": 1, "blocks": 173, "tick_mean": 0.74, "physics_mean": 0.14, "layer_mean": 0.044},
+        "rocks":     {"ships": 40, "blocks": 1080, "tick_mean": 1.39, "physics_mean": 0.71, "layer_mean": 0.226},
+        "all":       {"ships": 43, "blocks": 7165, "tick_mean": 2.09, "physics_mean": 0.82, "layer_mean": 0.352}
+      }
+    }
   }
 }
