@@ -6,16 +6,21 @@ import com.voidreclaimer.mixin.ServerChunkCacheInvoker;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector2i;
@@ -80,6 +85,61 @@ public final class LookupTrapGameTests {
             LookupTrap.arm(false);
             LookupTrap.clear();
             ((ServerChunkCacheInvoker) space.getChunkSource()).void_reclaimer$clearCache();
+        }
+        helper.succeed();
+    }
+
+    /** The lookup through the chunk's future, from a method of its own so that the caller is named. */
+    private static CompletableFuture<ChunkResult<ChunkAccess>> lookAhead(ServerLevel level, ChunkPos at) {
+        return level.getChunkSource().getChunkFuture(at.x, at.z, ChunkStatus.FULL, false);
+    }
+
+    /** How often the trap recorded a caller whose name starts with {@code caller}, as missing. */
+    private static int missing(String caller) {
+        return LookupTrap.hits().stream().filter(hit -> hit.caller().startsWith(caller) && hit.kind() == LookupTrap.Kind.MISSING)
+                .mapToInt(LookupTrap.Hit::count).sum();
+    }
+
+    /**
+     * A lookup through the chunk's future ({@code getChunkFuture}) is caught too (L213). Asked on the main thread, the answer is in when
+     * the lookup returns; asked on another thread, the main thread answers later, as one of its chunk tasks, and the method of the thread
+     * that asked is still the one named.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLookupThroughTheChunksFutureIsCaughtFromEitherThread(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ChunkPos spot = unheldPlotChunk(helper, space);
+        String caller = LookupTrapGameTests.class.getName() + ".lookAhead:";
+        try {
+            LookupTrap.clear();
+            LookupTrap.arm(true);
+            CompletableFuture<ChunkResult<ChunkAccess>> here = lookAhead(space, spot);
+            helper.assertTrue(here.isDone() && here.join().orElse(null) instanceof EmptyLevelChunk,
+                    "the main thread's lookup of an unheld plot chunk through its future was not Sable's empty chunk");
+            helper.assertTrue(missing(caller) == 1, "the main thread's lookup through the future was recorded as " + LookupTrap.hits());
+
+            AtomicReference<CompletableFuture<ChunkResult<ChunkAccess>>> there = new AtomicReference<>();
+            Thread asker = new Thread(() -> there.set(lookAhead(space, spot)), "void_reclaimer lookup trap test");
+            asker.start();
+            try {
+                asker.join(10_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            CompletableFuture<ChunkResult<ChunkAccess>> answer = there.get();
+            helper.assertTrue(answer != null, "the other thread's lookup through the future did not return");
+            // The main thread answers another thread's lookup as one of its chunk tasks, as getChunk does while it waits.
+            while (!answer.isDone() && space.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+            helper.assertTrue(answer.isDone() && answer.join().orElse(null) instanceof EmptyLevelChunk,
+                    "the other thread's lookup of an unheld plot chunk through its future was not answered with Sable's empty chunk");
+            helper.assertTrue(missing(caller) == 2, "the other thread's lookup through the future was recorded as " + LookupTrap.hits());
+            LookupTrap.Hit hit = LookupTrap.hits().stream().filter(one -> one.caller().startsWith(caller)).findFirst().orElseThrow();
+            helper.assertTrue(hit.chunkX() == spot.x && hit.chunkZ() == spot.z, "the chunk was recorded as " + hit.chunkX() + " " + hit.chunkZ());
+        } finally {
+            LookupTrap.arm(false);
+            LookupTrap.clear();
         }
         helper.succeed();
     }
