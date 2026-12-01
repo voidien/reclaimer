@@ -2,12 +2,20 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
+<!-- count -->
+
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
 - **A new known issue** goes in the PR's progress note as before, and also as a file `docs/known-issues/<slug>.md` (a second in one PR: `<slug>-2.md`): its first line `area: ` and its area's heading as `docs/known-issues/_layout.md` has it, a blank line, then the issue as one paragraph, ending as every line does with `(<slug>, <date>)`.
 - Each line ends with where it came from: the entry's title or slug and its date. "(not rechecked)" means it was not checked against the code or git in the triage below and may already be gone (none is left since 2026-11-23: each was read against the code and now says what it showed). "(accepted)" means the source says it was left as built on purpose; it stays listed so nobody takes it for a new bug.
 
-**How this file was made.** Triaged on 2026-11-18 (`b1116-known-issues`) from `PROGRESS.md`: its 209 `## Known issues` sections, its 13 `### Known issues` sections, the `**Known issues:**` bullets inside entries from 2026-11-06 on, its closing "Known issues" list after "Phases", and the unfolded notes in `docs/progress/` (block wear, 2026-11-18). About 560 source bullets were read. Each was checked against the code, git and later entries where a couple of greps could settle it. Result: **189 open** (168 issues by area, and 21 things still to look at in a running game), **119 fixed since** (listed at the end), and about 250 dropped as noise: "None", a record that something was checked or fixed, a duplicate, a note on how a test was written, or behaviour as designed. The archive (`docs/history/progress-*.md`, entries to 2026-11-06) is not in this pass; that is a later pass.
+**How this file was made.** Triaged on 2026-11-18 (`b1116-known-issues`) from `PROGRESS.md`: its 209 `## Known issues` sections, its 13 `### Known issues` sections, the `**Known issues:**` bullets inside entries from 2026-11-06 on, its closing "Known issues" list after "Phases", and the unfolded notes in `docs/progress/` (block wear, 2026-11-18). About 560 source bullets were read. Each was checked against the code, git and later entries where a couple of greps could settle it. Result that day (the count at the top is today's): 189 open (168 issues by area, and 21 things still to look at in a running game), 119 fixed since (listed at the end), and about 250 dropped as noise: "None", a record that something was checked or fixed, a duplicate, a note on how a test was written, or behaviour as designed. The archive (`docs/history/progress-*.md`, entries to 2026-11-06) is not in this pass; that is a later pass.
+
+## Can strand a player or lose items (any area)
+
+The few issues that can leave a player stuck with no way out, or lose items, kept at the top on the owner's answer of 2026-12-01 (n1201a-p-ki-tidy). Each starts with its own area. Every one already has an answer on a page (a hint, a HUD line, Later or Keep), so this group keeps them in view; it is not a to-do list.
+
+<!-- issues -->
 
 ## World, flight and dust
 

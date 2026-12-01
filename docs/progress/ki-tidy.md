@@ -1,0 +1,11 @@
+## Tools: the known-issues list writes its real count, puts the issues that strand a player or lose items at the top, and L136 closes (2026-12-01)
+Answers n1201a-p-ki-tidy (the owner's ticks: "Fix the stale \"189 open\" line so the build writes the real count" and "Put the few issues that can strand a player or lose items in a group at the top") and n1201a-p-l136-close ("Close it: not seen again in a month").
+- **The count:** `docs/known-issues.md`'s header said "**189 open**", the 11-18 triage's count, while 154 were open. `tools/known_issues.py` now writes a line at a `<!-- count -->` mark in `_layout.md`: how many are open now, split into issues and things still to look at in a running game, and how many fixed ones the record at the end keeps. It is built like the rest of the list, so `--check` fails a list whose count a fix left behind. The triage paragraph's old count stays as history ("Result that day ... 189 open"), no longer in bold.
+  - Today: 153 open now (150 issues and 3 things to look at), 135 fixed ones kept as the record.
+- **The top group:** a new area, "Can strand a player or lose items (any area)", comes first. Its eight issues moved there from their areas, each starting with its old area in bold: L22, L27, L28, L32, L33, L123, L134 and L181 (the list the audit page's "Settled" line names). Every one already has an answer on a page (a hint, a HUD line, Later or Keep), and the group's opening line says so: it keeps them in view, it is not a to-do list. A new issue can be filed under it with `--new`.
+- **L136 closed:** "Once, queueing a kit did nothing ... Watch for it", from 2026-10-29. It was never seen again, the 11-23 check could not tell the cause from the code, and two GameTests queue kits fine. Its file is deleted; if it happens again it gets a new one.
+- **Tests:** `tools/test_known_issues.py` gained two tests: the count line says how many are open by kind and `--check` fails when a fix leaves it stale; two count marks are refused.
+  - Faults (`tools/fault.py`, tool runs), 2 of 2 caught: counting "still to look at" issues as plain issues failed `test_the_count_line_says_how_many_are_open_now_by_kind` ("**3 open now** ... 2 issues, and 1 things ..." not found); letting a second count mark through failed `test_two_count_lines_are_refused` (1 != 0).
+
+## Decisions pending (for the owner)
+- None.

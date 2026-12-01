@@ -29,6 +29,9 @@ FOLDER = os.path.join(ROOT, 'docs', 'known-issues')
 LAYOUT = os.path.join(FOLDER, '_layout.md')
 OUT = os.path.join(ROOT, 'docs', 'known-issues.md')
 MARK = '<!-- issues -->'
+# Where the build writes how many issues are open now (the owner's answer n1201a-p-ki-tidy: the header's "189 open" was the 11-18
+# triage's count and went stale).
+COUNT = '<!-- count -->'
 HEADING = re.compile(r'^(#{2,3}) (.+)$')
 NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*\.md$')
 
@@ -93,7 +96,15 @@ def build():
     out = []
     area = None
     fixed = False
+    counted = {'open': 0, 'look': 0, 'fixed': 0}
+    count_at = None
     for line in layout:
+        if line.strip() == COUNT:
+            if count_at is not None:
+                raise Bad(f'docs/known-issues/_layout.md: two "{COUNT}" lines')
+            count_at = len(out)
+            out.append(line)
+            continue
         heading = HEADING.match(line)
         if heading:
             area = (heading.group(2) or "").strip()
@@ -108,7 +119,9 @@ def build():
             if area in marked:
                 raise Bad(f'docs/known-issues/_layout.md: two "{MARK}" lines under "{area}"')
             marked.add(area)
-            for name, text in found.pop(area, []):
+            listed = found.pop(area, [])
+            counted['fixed' if fixed else 'look' if area.startswith('Still to look at') else 'open'] += len(listed)
+            for name, text in listed:
                 # What was fixed by the split's day is kept as it was; a fix since deletes its issue's file, so nothing new goes there.
                 if fixed and not re.match(r'^L\d+$', name):
                     raise Bad(f'docs/known-issues/{name}.md: its area "{area}" is under "Fixed since", the record kept from the split; '
@@ -120,6 +133,10 @@ def build():
         names = ', '.join(f'{name} ("{area}")' for area, listed in found.items() for name, _ in listed)
         raise Bad(f'no heading of docs/known-issues/_layout.md with a "{MARK}" line is the area of: {names}. The areas are: '
                   + '; '.join(areas))
+    if count_at is not None:
+        out[count_at] = (f"**{counted['open'] + counted['look']} open now** (written by the build): {counted['open']} issues, and "
+                         f"{counted['look']} things still to look at in a running game; {counted['fixed']} fixed ones are kept as a "
+                         "record at the end.")
     return '\n'.join(out)
 
 

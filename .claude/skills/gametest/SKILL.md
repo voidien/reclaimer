@@ -28,7 +28,7 @@ The rules for tests are in `CLAUDE.md`, "Testing": every phase adds GameTests, e
 - `./gradlew runGameTestAeronautics` (or `tools/gametest.sh aero`): the Aeronautics suite, separate world in `run-aero/`, own CI job.
 - `-PgametestMaxSeconds=N` on either run: the server halts itself after N seconds with a thread dump (a `VR_WATCHDOG` line in the log, exit status 124; default 1800, `tools/gametest.sh` passes its own bound plus 300 s, 0 is none, a warm server has none). A stopped wrapper no longer leaves a JVM running. `docs/testing.md`, "CI".
 - `./gradlew runData`: commit the output in `src/generated/resources`. CI fails if it's stale.
-- For a GameTest failure, grep the log for `failed at` and the message. The line after it, `failed in game tick N`, gives the game tick, to set against other log lines (`TickReporter`). A ship joining or leaving a level logs `[ships] ship 1a2b3c4d added to|unloaded from|removed from LEVEL in game tick N` (`ship/ShipLog`, at debug level).
+- For a GameTest failure, grep the log for `failed at` and the message. The line after it, `failed in game tick N`, gives the game tick, to set against other log lines (`TickReporter`). A ship joining or leaving a level logs `[ships] ship 1a2b3c4d added to|unloaded from|removed from LEVEL in game tick N` (`ship/ShipLog`, at debug level: since 2026-12-01 the console and `build/gametest-*.log` show INFO and up, so read it in `run/logs/debug.log` (`run-aero/` for the Aeronautics suite), or run with `-PdebugLog` to bring DEBUG back to the console).
 
 ## Writing GameTests
 - **Kinetic block entities:** Create resets the speed of a block with no source, so a test sets the speed before every tick (`MachineGameTests.tick`). Call `tick()` once first so the block settles onto the network.
