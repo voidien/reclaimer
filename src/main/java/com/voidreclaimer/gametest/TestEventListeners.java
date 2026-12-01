@@ -70,6 +70,11 @@ public final class TestEventListeners {
 
     /** A body carrying this tag is refused by {@code BodyHoldEvent.Enter}: the extension test of the hold event. */
     public static final String REFUSE_HOLD = "vr_test_refuse_hold";
+    /** A body carrying this tag has {@code BodyHoldEvent.Enter} throw: an addon's listener gone wrong, which an Uplink's wake must outlive. */
+    public static final String THROW_HOLD = "vr_test_throw_hold";
+    /** A player carrying this tag is listed in {@link #ENDED_LINKS} when its link ends ({@code ShellLinkEvent.Ended}). */
+    public static final String NOTE_ENDED = "vr_test_note_ended";
+    public static final java.util.List<java.util.UUID> ENDED_LINKS = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** A body carrying this tag counts its hold events in its persistent data, under {@link #ENTERS} and {@link #LEAVES}. */
     public static final String COUNT_HOLD = "vr_test_count_hold";
     public static final String ENTERS = "vr_test_enters";
@@ -228,6 +233,16 @@ public final class TestEventListeners {
     static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
         if (event.getEntity().getTags().contains(REFUSE_HOLD)) {
             event.setCanceled(true);
+        }
+        if (event.getEntity().getTags().contains(THROW_HOLD)) {
+            throw new IllegalStateException(THROW_HOLD + ": a hold listener that throws, on purpose");
+        }
+    }
+
+    @SubscribeEvent
+    static void noteEnded(com.voidreclaimer.api.event.ShellLinkEvent.Ended event) {
+        if (event.getPlayer().getTags().contains(NOTE_ENDED)) {
+            ENDED_LINKS.add(event.getPlayer().getUUID());
         }
     }
 
