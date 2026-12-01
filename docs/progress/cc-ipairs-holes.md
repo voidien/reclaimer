@@ -10,5 +10,10 @@
 - **Docs.** `docs/CC_PERIPHERALS.md` (a row for `stock`), `docs/design/ships-and-stations.md` (item 11: the tenth broken one) and `docs/approved-ideas.md` (`n1113v`: ten built).
 - Not seen in a client: the text a computer prints (the list, the slots line and the last line) and the script's comments. A real CC computer printed the lines in the GameTest beside a real chest and the test reads them there; no player has read them on a computer's screen in a client.
 
+## Ideas for the owner
+- (n1201c-found-scripts-index) **A generated table of the found scripts** (kind, log, name, broken or not, the kind of bug), checked by a test: the ninth and the tenth each had to be written by hand into three docs, and the bug kinds are listed in prose in about four places.
+- (n1201c-stock-since) **`stock` could later say what changed since its last count**, a smaller cousin of `ledger`.
+
 ## Decisions pending (for the owner)
 - **Taken alone (the T14's CC lane, with the owner away): the kind of bug, the log and the story of `stock`.** The kind is an `ipairs` over CC's `list()`, which stops at the first empty slot, with `pairs` as the mend. The log is mind log 2, "Handover", beside `roll-call`. It is the first broken script on the mind kind, since every ship log already has one. The story is the mind's last-year stock-take for the one after it, which fell faster than anything was taken out. Keep it as built (recommended), or name another kind, log or story.
+- Running page row: n1201c-stock-choices.
