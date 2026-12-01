@@ -33,6 +33,11 @@ import org.joml.Vector3d;
 @PrefixGameTestTemplate(false)
 public final class MagClampGameTests {
     private static final BlockPos AREA = new BlockPos(3_400, 230, 3_500);
+    /**
+     * The slow pull's spot, 200 blocks east of {@link #AREA}: just past the reach of {@link #afterMagClamp}'s sweep, whose ships it
+     * never took (both of the slow pull's ships were left loaded for the rest of the run until 2026-11-30).
+     */
+    private static final BlockPos SLOW_SPOT = AREA.offset(200, 0, 0);
 
     private static final BlockPos RESTART_SPOT = new BlockPos(391_000, 200, 3_000);
     private static final java.util.UUID RESTART_HOLDER = new java.util.UUID(1L, 41L);
@@ -458,7 +463,7 @@ public final class MagClampGameTests {
         ShipSpeedLimitGameTests.sweepSetup();
         Config.MAG_CLAMP_CLOSE_SPEED.set(0.2);
         ServerLevel space = TestPlayers.deepSpace(helper);
-        twoShips(helper, space, AREA.offset(200, 0, 0), 2, (ship, other, clamp) -> {
+        twoShips(helper, space, SLOW_SPOT, 2, (ship, other, clamp) -> {
             int full = clamp.energyCapacity();
             clamp.energy().receiveEnergy(full, false);
             Vec3 from = onShip(ship, other);
@@ -474,7 +479,10 @@ public final class MagClampGameTests {
                     helper.assertTrue(clamp.storedEnergy() < full, "the pull took no energy: " + said);
                 } finally {
                     Config.MAG_CLAMP_CLOSE_SPEED.set(Config.MAG_CLAMP_CLOSE_SPEED.getDefault());
+                    removeNear(space, SLOW_SPOT);
                 }
+                List<ServerSubLevel> left = shipsNear(space, SLOW_SPOT);
+                helper.assertTrue(left.isEmpty(), "the slow pull left " + left.size() + " ship(s) loaded at its spot");
                 helper.succeed();
             });
         });
@@ -484,6 +492,29 @@ public final class MagClampGameTests {
     public static void afterSlowClamp(ServerLevel level) {
         Config.MAG_CLAMP_CLOSE_SPEED.set(Config.MAG_CLAMP_CLOSE_SPEED.getDefault());
         afterMagClamp(level);
+        // The sweep above reaches 200 blocks from AREA and no further, so the slow pull's ships, if its test failed first, go here.
+        removeNear(level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE), SLOW_SPOT);
+    }
+
+    /** Every ship still loaded within 24 blocks of {@code spot}, so a piece broken off a test's ship is one too. */
+    private static List<ServerSubLevel> shipsNear(ServerLevel space, BlockPos spot) {
+        List<ServerSubLevel> near = new java.util.ArrayList<>();
+        Vec3 centre = Vec3.atCenterOf(spot);
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            var at = ship.logicalPose().position();
+            if (!ship.isRemoved() && centre.distanceToSqr(at.x(), at.y(), at.z()) < 24.0 * 24.0) {
+                near.add(ship);
+            }
+        }
+        return near;
+    }
+
+    /** Removes every ship within 24 blocks of {@code spot}. */
+    private static void removeNear(ServerLevel space, BlockPos spot) {
+        var ships = SubLevelContainer.getContainer(space);
+        for (ServerSubLevel ship : shipsNear(space, spot)) {
+            ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+        }
     }
 
     /**
