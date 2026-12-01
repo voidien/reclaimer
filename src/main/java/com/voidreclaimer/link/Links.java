@@ -1055,6 +1055,8 @@ public final class Links {
         }
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
+        // At rest first: a hold takes the speed the body has as its own in the frame.
+        BodyUplink.standAboard(player, link);
         saveNow(player.server);
         tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone, link.flyingADrone()));
         return Result.WOKEN;

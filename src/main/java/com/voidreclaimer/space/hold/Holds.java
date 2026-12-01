@@ -1116,6 +1116,80 @@ public final class Holds {
         return true;
     }
 
+    /**
+     * Stands {@code entity}, put at its feet on {@code ship}'s face {@code up}, on that face as the face is now: a body woken where it was
+     * left on a deck that has rolled or pitched since (an Uplink's wake, {@code link/BodyUplink}), whose box standing upright as the world
+     * is would be in the hull. Held by the rule as {@link #decide} takes a body that may be held there (a big one parked only where it fits
+     * whole, {@link #parkLift}), and the rule is asked at once whether it keeps it: it does where a field, its Mag Boots or the ship's spin
+     * holds it, and lets it go when that ends, as any it took. Where nothing does (no field, a body that flies, {@code gravity.holdBodies}
+     * off, an addon that refuses the hold), it is not held and is set down clear of the ship's blocks ({@link #setDownClear}). True when it
+     * is held. Server only; a body held already is left as it is.
+     */
+    public static boolean standOn(Entity entity, SubLevel ship, Direction up) {
+        Level level = entity.level();
+        if (level.isClientSide() || isHeld(entity)) {
+            return isHeld(entity);
+        }
+        UUID id = ship.getUniqueId();
+        Pose3dc pose = pose(level, id);
+        if (pose == null) {
+            return false;
+        }
+        boolean may = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level) && eligible(entity);
+        boolean big = may && hasBoxes(entity);
+        double lift = may ? 0.0 : Double.NaN;
+        if (big) {
+            // Asked as the rule asks, among the fields that reach its middle as it would stand on that face: centre for a held body.
+            Vec3 feet = pose.transformPositionInverse(entity.position());
+            Vec3 middle = pose.transformPosition(feet.add(HoldRule.axis(up).scale(entity.getBbHeight() / 2.0)));
+            lift = parkLift(entity, new HoldRule.Frame(id, up, com.voidreclaimer.space.GravityField.NORMAL),
+                    com.voidreclaimer.space.GravityFields.at(level, middle));
+        }
+        if (Double.isNaN(lift) || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, id, up)).isCanceled()) {
+            setDownClear(entity, pose, up);
+            return false;
+        }
+        if (lift > 0.0) {
+            entity.setPos(entity.position().add(pose.transformNormal(HoldRule.axis(up)).normalize().scale(lift)));
+        }
+        hold(entity, id, pose, up, com.voidreclaimer.space.GravityField.NORMAL, HoldRule.axis(up), big).byRule = true;
+        // The rule's own word, this tick: it keeps the body, takes it into a frame that pulls clearly harder, or lets it go, telling so.
+        decide(entity);
+        if (isHeld(entity)) {
+            return true;
+        }
+        setDownClear(entity, pose, up);
+        return false;
+    }
+
+    /**
+     * Sets {@code entity}, which no frame holds, down clear of the blocks of the ship whose pose is {@code pose}: moved along that ship's
+     * face {@code up} until every box it has meets none of them, with the gap on top: its own at the heading it points
+     * ({@link com.voidreclaimer.body.BoxCollision#footprint}, a big body's hit boxes) and its real box, upright, which vanilla's move and
+     * Sable's collision go by. Left where it is when it needs no move, or can't be cleared within the reach of its boxes along that up.
+     * A player is told where it now is: a teleport.
+     */
+    private static void setDownClear(Entity entity, Pose3dc pose, Direction up) {
+        Vec3 along = pose.transformNormal(HoldRule.axis(up)).normalize();
+        List<BodyBoxes.Box> boxes = new ArrayList<>(entity instanceof LivingEntity body ? com.voidreclaimer.body.BoxCollision.footprint(body) : List.of());
+        boxes.add(BodyBoxes.Box.of(EntityDimensions.fixed(entity.getBbWidth(), entity.getBbHeight()).makeBoundingBox(entity.position())));
+        double low = Double.MAX_VALUE;
+        double high = -Double.MAX_VALUE;
+        for (BodyBoxes.Box box : boxes) {
+            for (Vec3 corner : BodyBoxes.corners(box)) {
+                low = Math.min(low, corner.dot(along));
+                high = Math.max(high, corner.dot(along));
+            }
+        }
+        double most = Math.max(MOST_LIFT, high - low + LIFT_GAP);
+        Lift found = lift(boxes, shipBlocks(entity.level(), pose, boxes, along.scale(most + LIFT_GAP)), along, false, most);
+        if (found.clear() && found.lift() > 0.0) {
+            Vec3 at = entity.position().add(along.scale(found.lift() + found.gap()));
+            entity.teleportTo(at.x, at.y, at.z);
+        }
+    }
+
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
     private static void bootsCost(Entity entity, @Nullable HoldRule.Pull boots) {
         if (boots != null && entity instanceof net.minecraft.server.level.ServerPlayer player) {

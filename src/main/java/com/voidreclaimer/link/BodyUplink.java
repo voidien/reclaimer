@@ -50,6 +50,20 @@ public final class BodyUplink {
     /** How far the body's spot on a ship must move, in blocks, before the link and the mirror are carried after it. */
     private static final double CARRIED = 1.0e-3;
     /**
+     * How far off its spot on the ship, in blocks, a woken body may be and still have woken there: the ride keeps the link's place within
+     * {@link #CARRIED} of the spot, and a body woken anywhere else (a Backup Core, the spawn, its last spot outside a black hole's pull while
+     * the ship went on) is far from it.
+     */
+    private static final double ON_SPOT = 0.05;
+    /**
+     * The cosine of how far a ship's up may be off the world's, 30°, with a body woken on its deck still standing upright as the world is.
+     * Within it the body's upright box at its spot is out of the deck but for a corner (under a fifth of a block for a player's box, 0.6
+     * wide, at 30°), and its middle is over the deck, where a field reaches it and the rule takes it on its next tick, as it takes any body
+     * that lands on a tilted deck: so the wake on a deck near level stays what it was. Past it the corner goes deeper, and on a ship turned
+     * over the whole box is in the hull. A limit of the code, not a number to tune.
+     */
+    private static final double UPRIGHT_WAKE = Math.cos(Math.toRadians(30.0));
+    /**
      * Under this speed where the body stands, in blocks a second, its ship is parked and a link from it is allowed: Sable's own rest
      * line ({@link ShipKinematics#HELD_SPEED}), under which a held ship comes to rest and sleeps.
      */
@@ -237,6 +251,26 @@ public final class BodyUplink {
                 mirror.setYHeadRot(facing[0]);
             }
         }
+    }
+
+    /**
+     * The main body just woken where it was left on a ship ({@link LinkState.Link#aboard}) stands on that ship's deck as the deck is now,
+     * once the ship has rolled or pitched more than 30° ({@link #UPRIGHT_WAKE}) since it was left: woken upright as the world is, its box
+     * would be in the hull, all of it on a ship turned over, whose deck is then over the body's head. It is held in the ship's frame as the
+     * hold rule would hold it there, or set down clear of the hull where nothing would ({@link Holds#standOn}). Only on its spot, as the
+     * ride keeps it ({@link #ON_SPOT}); a ship that isn't here leaves the body as it woke.
+     */
+    static void standAboard(ServerPlayer player, LinkState.Link link) {
+        LinkState.Aboard aboard = link.aboard().orElse(null);
+        if (aboard == null || link.seat().filter(player.getUUID()::equals).isEmpty()) {
+            return;
+        }
+        SubLevel ship = Holds.ship(player.serverLevel(), aboard.ship());
+        if (ship == null || ship.logicalPose().transformPosition(aboard.local()).distanceToSqr(player.position()) > ON_SPOT * ON_SPOT
+                || ship.logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize().y >= UPRIGHT_WAKE) {
+            return;
+        }
+        Holds.standOn(player, ship, net.minecraft.core.Direction.UP);
     }
 
     /** Every tick, ahead of the link's own ({@code Links.onServerTick}), which may wake a body this tick. */
