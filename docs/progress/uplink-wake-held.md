@@ -11,7 +11,17 @@
   - `aBodyLeftOnAShipTurnedOverWithNoFieldWakesClearOfItsHull`: no field: not held, moved along the deck's up from its spot until clear, none of its boxes in the hull.
   - `aWalkerLeftOnAShipTurnedOverWithNoFieldIsLetGoClearOfItsHull`: a Colossus (a walker, held as one box) with no field: the hold the wake takes is let go at once by the rule, and it is set down clear.
   - `aBodyWokenOffItsSpotOnAShipTurnedOverIsLeftAsItWoke`: the link's place a block off the spot in the tick of the wake (as a black hole's pull leaves it): not held, at that place.
-- FAULTS_LINE
+  - `aBodyLeftALittleLowOnAShipTurnedOverIsLiftedOntoItsDeck`: a Frigate whose spot is a tenth of a block into the deck (the link rewritten in the tick of the wake): lifted the least that fits before it is parked, none of its boxes in the hull.
+- **Faults (`tools/fault.py`, cold, on all of `UplinkModuleGameTests`, its baseline green; 8 of 9 caught):**
+  - The wake not calling `standAboard`: three tests fail (the held one "is not held to it: null"; both with no field "was not set down along the deck's up").
+  - The 30° limit made 5°: `aBodyLeftOnAShipTurnedALittleWakesUprightAsBefore` ("the wake held a body on a deck turned only 10°").
+  - The on-spot check off: `aBodyWokenOffItsSpotOnAShipTurnedOverIsLeftAsItWoke` ("the wake held a body woken off its spot").
+  - No set-down where the rule may not hold the body (no field for a big one, or `Enter` cancelled): `aBodyLeftOnAShipTurnedOverWithNoFieldWakesClearOfItsHull`.
+  - The rule not asked at once (`decide` left out): the walker's test ("the rule kept a walker no field, boots or spin holds").
+  - No set-down after the rule lets the body go: the walker's test.
+  - The park lift not applied: `aBodyLeftALittleLowOnAShipTurnedOverIsLiftedOntoItsDeck` ("it was not lifted"). Not caught at first: that test was added for it.
+  - The set-down going the wrong way along the deck's up: both tests with no field.
+  - **Not caught:** the set-down sweeping only the body's real box, not its hit boxes too. In these tests no fitted hit box of a preset Frigate or Colossus was still in the hull once the real box was clear, on a flat deck. The hit boxes count where a hull piece stands under one that sticks out past the real box. They are kept in the sweep, since the set-down must never leave a box in the hull, but that case is not tested.
 - **Known issues:** L126 narrowed (its file edited, not deleted): a ship not loaded in the tick of the wake is not found, so the body still wakes upright in a ship turned over; and the mirror shown while the player is away still stands upright as the world is. The rest of L126 stands as it was.
 - Not seen in a client: no text a player reads; the wake is checked in GameTests only.
 
