@@ -50,7 +50,7 @@ import org.slf4j.Logger;
  *
  * <p>An undock is the split: the frame goes into the outbox before it is put back in the world, under its own id, list row and picker
  * number at a newer link number, so any older copy on disk stays a stale one. It takes the inventory rows the docked body does not open, and
- * its charge back; the docked body takes its health back.
+ * its charge back; the docked body takes its health back. Where the two stood parked on a deck, the frame is parked there in their place.
  *
  * <p>A death is an undock too, the escape pod ({@link #onDeath}): the frame is left a wreck where the two died, and the docked body flies on.
  */
@@ -277,6 +277,8 @@ public final class Docks {
                 // The wreck as made, in the outbox at a newer link number, as after a scrap: a crash brings it back as it is, issued parts
                 // and all, where the shell's copy above would come back with them left out, as a main body's wreck has them.
                 Links.salvaged(host);
+            } else {
+                parkInTheirPlace(player, host);
             }
         }, () -> Outboxes.lookAgain(id));
         for (int slot : leaving) {
@@ -298,6 +300,19 @@ public final class Docks {
         Links.saveNow(player.server);
         Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
         return true;
+    }
+
+    /**
+     * A frame put back where the two stood parked on a deck is parked there in their place, as a dock parks the two in the frame's (known
+     * issue L76): the same frame and face, pointing the same way in it, going on over the deck as the two went. Before, it was put back free:
+     * it stood still in the world while a moving deck went on, and the hold rule took it a tick later at the deck's own speed backwards, so
+     * it slid. Before the player wears the docked body, whose hold this is. Where the frame would not fit there, it is put back free still.
+     */
+    private static void parkInTheirPlace(ServerPlayer player, BodyHost frame) {
+        Vec3 spot = Holds.parkSpotFor(player, Bodies.view(frame));
+        if (spot != null) {
+            Holds.parkInPlaceOf(frame, player, spot);
+        }
     }
 
     /**
