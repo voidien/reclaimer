@@ -15,7 +15,12 @@
   - `aNaNEnergyCostSpendsNothing` (new). The GameTest pack's `void_reclaimer_test:nan_grinder` returns NaN. It still grinds, and the body's energy is unchanged.
   - `drillGrindsRockToDustOfItsKind` and `harvesterLetsTheBlockDropWhole` now check that the drill and the Harvester spend exactly `asteroids.drillEnergy`. Before, they checked only for more than `drillEnergy - 0.5`, which is anything above 0 at the defaults.
   - `MiningLaserGameTests.aLaserGrindsRockSlowerThanADrillAndForMoreEnergy` already checks the laser's own energy.
-FAULTS_RESULT
+- **Faults (`tools/fault.py`, all caught):**
+  - `Drilling.grinds` checking for our drill and laser again fails `anAddonToolGrindsRockForItsOwnEnergy` ("can't dig").
+  - `Drilling` spending the drill's energy for every tool fails it too ("spent 0.5, not its own 3.25").
+  - Passing the cost unguarded fails `aNaNEnergyCostSpendsNothing` ("left the body's energy at NaN, not 100.0").
+  - Halving every break's cost fails `drillGrindsRockToDustOfItsKind` and `harvesterLetsTheBlockDropWhole` ("spent 0.25, not 0.5"). The old check, more than `drillEnergy - 0.5`, passed it.
+  - Checked with link-readers-tag and addon-drill-api merged in on top of main 1aacdbe17: fastTest green, and the asteroid, mining-laser and cable GameTest classes passed (38 tests).
 
 ## Decisions pending (for the owner)
 - None.
