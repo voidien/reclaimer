@@ -189,7 +189,10 @@ neoForge {
 
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
+            // The console, and so build/gametest-*.log and the Gradle daemon's own log, gets INFO; run/logs/debug.log keeps every DEBUG
+            // line (NeoForge's log4j2 file appender). -PdebugLog brings DEBUG back to the console (owner's answer n1201a-k-debug-console:
+            // 86% of a daemon log's lines were DEBUG lines, and the daemon logs filled 17 GB by 2026-11-30).
+            logLevel = project.hasProperty('debugLog') ? org.slf4j.event.Level.DEBUG : org.slf4j.event.Level.INFO
         }
     }
 
@@ -420,9 +423,14 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The licence and its written permissions go in both jars (the owner's answer n1201a-r-licence: All Rights Reserved, plus a written yes
+// for modpacks and addons).
+tasks.named('jar', Jar) { from('LICENSE') }
+
 // The api jar: com.voidreclaimer.api alone, what an addon builds against (docs/design/extension-points.md, "The api jar").
 def apiJar = tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
+    from('LICENSE')
     from(sourceSets.main.output) { include 'com/voidreclaimer/api/**' }
 }
 def apiSourcesJar = tasks.register('apiSourcesJar', Jar) {

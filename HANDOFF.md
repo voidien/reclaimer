@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-11-30.
+Last updated 2026-12-01.
 
 ## Where things stand (2026-11-30): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -10,7 +10,7 @@ What comes next is the owner's to place. Black holes Phases 4 to 6 are built: th
 
 **The Next list:**
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
-- `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
+- `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - **A LAN look owed (the stretch of 2026-11-30):** an orbit catch-up sends every player it carries the hull's change of speed (`AddSpeedPayload`, bh5-catchup-kick). What it rested on is now settled: Sable does not carry a flyer with a vessel, measured in the test client (2026-11-30b, `docs/design/ships-and-stations.md`, "The ship layer"), its hook on the client's teleport handler sets no speed, and a move the server makes of a flying player no longer reads as G-force on their client (client-teleport-no-g). What is left is to see a real catch-up's kick in a client, best a LAN guest's (known issue bh5-catchup-on): `debug flight`'s added-speed line against the photo facts' `Client: added speed`.
 - **The known-issues sweep** goes on from `docs/known-issues.md`: the stretch of 2026-11-30b fixed ship-move-frame-spike, restored-seat-reused-plot, test-players-left-online, extractor-output-unread, kept-unread-other-keys and catchup-short-g, narrowed L135 (a respawn spot is never in fire or lava) and bh5-catchup-on, and a held fall now lands on the block under it (row `n1130y-held-fall-block`). Two triages that day found no more small, safe fixes: what is left is accepted, waits on the owner, is in the T14's lane, or needs a measurement first (L117) or Sable's carry of a tilted ship's crew (held-crew-tilted-ship-turned-after).
 - **While the T14 is down** the Omen takes its lane (`CLAUDE.md`, the owner's standing rules, "The T14"): CC item 11's programs. The Omen's last, `share` (the ninth broken found script, 2026-11-30), was not seen in a client: the T14 checks it when it is back.
@@ -27,7 +27,8 @@ What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02
 
 ## Waiting on the owner (do not decide alone)
 - **Swap the agents to their own Forgejo user** (row `n1128c-forge-agent-user` on the Running Decisions page; the five steps: `docs/machine.md`). Open until the owner has done it: name it in every close.
-- Everything under "Decisions pending (for the owner)" at the top of `PROGRESS.md`: the unattended defaults of hover flight, the Cloud Siphon's power numbers, the RCS block, the Helm, Earth's wind, the stations, the docking clamp, the portal crossing, the launch complex, the renderer and the helper drones.
+- **The open rows on the owner's pages** are the questions (owner, 2026-11-13): the Running Decisions page above, and the 11-30 audit page while it has open rows (https://claude.ai/artifact/Mrz4mZH6uvA3py87zA8MiC). `PROGRESS.md`'s "Decisions pending" keeps the bullets of rows not yet answered; the old unattended defaults it once listed (hover flight, the RCS block, Earth's wind and the rest) were accepted and moved to `docs/history/decisions-accepted.md` on 2026-11-08.
+- **Two reports are owed:** the decide-and-log trial ends on 2026-12-04 (how many rows were logged and undone, by kind, and whether the rule stays), and the away-work terms end on 2026-12-05 (`CLAUDE.md`, the owner's standing rules).
 - Hazards: the level of danger is settled (`docs/design/plans.md`, "Danger"), but each hazard needs its own interview before it is built.
 - The owner has no time to playtest: do not wait for feedback, but list what to look at.
 

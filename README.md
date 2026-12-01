@@ -40,4 +40,10 @@ Sodium, ModernFix, FerriteCore and ImmediatelyFast are supported, and every deve
 Java 21. `./gradlew build` builds and runs the unit tests; `./gradlew runClient` starts a development client. The toolchain, the exact versions and the other Gradle tasks are in `docs/toolchain.md`; how the project is worked on is in `CLAUDE.md`.
 
 ## Licence
-All Rights Reserved. The mod depends on, and never bundles, the mods above, each under its own licence.
+All Rights Reserved: the full terms are in [`LICENSE`](LICENSE), which also goes in the mod's jar and its api jar. The mod depends on, and never bundles, the mods above, each under its own licence.
+
+## Permissions
+A short form of the written permissions in `LICENSE`:
+- **Modpacks:** yes, with the unchanged jar as released, a credit and a link to where the mod is published, and no charge for the pack.
+- **Addons:** yes. An addon may depend on the mod, compile against and call its public API (`com.voidreclaimer.api`, the `void_reclaimer-api` jar) and be released as its own jar, as long as it includes none of the mod's own code, art or files. `docs/design/extension-points.md` lists what the API offers.
+- **Not allowed:** reuploading the mod, releasing a changed copy or a fork, and reusing its code, art, models, sounds or text elsewhere.
