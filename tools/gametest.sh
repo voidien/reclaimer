@@ -109,6 +109,8 @@ args=()
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
 [ -n "$lane" ] && args+=(-PgametestLane="$lane")
+# The console shows INFO and up since 2026-12-01; VR_DEBUG_LOG=1 brings the DEBUG lines back into this run's log (build.gradle, -PdebugLog).
+[ -n "${VR_DEBUG_LOG:-}" ] && args+=(-PdebugLog)
 if [ -n "$shuffle" ]; then
   [ "$shuffle" = new ] && shuffle=$(( (RANDOM << 15) | RANDOM ))
   case "$shuffle" in ''|*[!0-9-]*) echo "--shuffle wants a whole number or new, not $shuffle" >&2; exit 2 ;; esac
