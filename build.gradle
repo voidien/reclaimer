@@ -418,6 +418,42 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The build stamp (BuildStamp.java): the jar's manifest names the commit it was built from, the short hash with "-dirty" when tracked
+// files had changes, or "unknown" when git can't be asked (no git, or a source zip with no .git). The shown version stays mod_version.
+// A ValueSource rather than providers.exec, because a missing git binary throws there even with ignoreExitValue. Nothing reads it while
+// configuring, so the configuration cache keeps no copy: git runs only when the jar task's inputs are checked, and a new commit or a
+// dirty tree rebuilds only the jar.
+abstract class GitCommitStamp implements ValueSource<String, GitCommitStamp.Params> {
+    interface Params extends ValueSourceParameters {
+        Property<String> getRoot()
+    }
+
+    @javax.inject.Inject
+    abstract ExecOperations getExecOperations()
+
+    @Override
+    String obtain() {
+        try {
+            def out = new ByteArrayOutputStream()
+            def root = parameters.root.get()
+            def result = execOperations.exec { ExecSpec spec ->
+                spec.commandLine 'git', '-C', root, 'describe', '--always', '--dirty', '--exclude=*'
+                spec.standardOutput = out
+                spec.errorOutput = OutputStream.nullOutputStream()
+                spec.ignoreExitValue = true
+            }
+            def text = out.toString().trim()
+            return result.exitValue == 0 && !text.isEmpty() ? text : 'unknown'
+        } catch (Exception ignored) {
+            return 'unknown'
+        }
+    }
+}
+def buildCommit = providers.of(GitCommitStamp) { parameters.root = layout.projectDirectory.asFile.absolutePath }
+tasks.named('jar', Jar) {
+    manifest.attributes('Implementation-Commit': buildCommit)
+}
+
 // The api jar: com.voidreclaimer.api alone, what an addon builds against (docs/design/extension-points.md, "The api jar").
 def apiJar = tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
