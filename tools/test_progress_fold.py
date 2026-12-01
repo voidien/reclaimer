@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import add_to_approved, answer_kind, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
+from progress_fold import add_to_approved, answer_kind, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -777,6 +777,114 @@ class PruneIdeasMain(unittest.TestCase):
         self.assertEqual(2, self.run_main(["--prune-ideas", str(self.root / "nowhere")])[0])
         self.assertEqual(2, self.run_main(["--prune-ideas", "--built", str(self.root / "nowhere.tsv")])[0])
         self.assertEqual(IDEAS_LIST, (self.root / "PROGRESS.md").read_text())
+
+
+DATED = """# Progress
+
+## Ideas for the owner
+- An idea.
+
+## Decisions pending (for the owner)
+- A decision.
+
+## Fix: one (2026-11-07)
+- One.
+
+## Known issues
+- Of one.
+
+## 2026-11-10: two, answered 2026-11-02
+- Two.
+
+## Three (2026-11-17, three)
+- Three.
+
+## Late but old (2026-11-09, late)
+- Late.
+
+## Phases
+1. One.
+"""
+
+
+class Archive(unittest.TestCase):
+    """Folded entries older than two weeks leave PROGRESS.md for docs/history/, word for word (n1201a-n-progress-growth)."""
+
+    def test_an_entry_s_date_is_its_heading_s_last_and_a_section_with_none_goes_with_the_one_before(self):
+        lines = DATED.splitlines()
+        self.assertEqual(["2026-11-07", "2026-11-07", "2026-11-10", "2026-11-17", "2026-11-09"],
+                         [date for _, _, date in entry_dates(lines)])
+
+    def test_entries_before_the_day_go_in_their_order_and_the_rest_stay(self):
+        lines = DATED.splitlines()
+        taken = archive_old(lines, "2026-11-17")
+        self.assertEqual(["## Fix: one (2026-11-07)", "- One.", "", "## Known issues", "- Of one.", "",
+                          "## 2026-11-10: two, answered 2026-11-02", "- Two.", "", "## Late but old (2026-11-09, late)", "- Late.", ""],
+                         taken)
+        self.assertIn("## Decisions pending (for the owner)\n- A decision.\n\n## Three (2026-11-17, three)\n- Three.\n\n## Phases",
+                      "\n".join(lines))
+
+    def test_nothing_old_changes_nothing(self):
+        lines = DATED.splitlines()
+        self.assertEqual([], archive_old(lines, "2026-11-01"))
+        self.assertEqual(DATED, "\n".join(lines) + "\n")
+
+
+class ArchiveMain(unittest.TestCase):
+    """--archive-before DAY, and the regular fold's own move of what is older than two weeks."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "PROGRESS.md").write_text(DATED)
+
+    def run_main(self, args, today):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+            status = main(args, self.root, today=today)
+        return status, said.getvalue()
+
+    def test_archive_before_moves_the_old_entries_and_leaves_a_line_naming_the_file(self):
+        status, said = self.run_main(["--archive-before", "2026-11-17"], "2026-12-01")
+        self.assertEqual(0, status)
+        self.assertIn("moved 4 section(s) dated 2026-11-07 to 2026-11-10 from PROGRESS.md to docs/history/progress-2026-11-07-to-10.md",
+                      said)
+        kept = (self.root / "docs" / "history" / "progress-2026-11-07-to-10.md").read_text()
+        self.assertTrue(kept.startswith("# Progress archive: 2026-11-07 to 2026-11-10\n\nMoved out of `PROGRESS.md` word for word on "
+                                        "2026-12-01"))
+        self.assertIn("\n\n## Fix: one (2026-11-07)\n- One.\n\n## Known issues\n- Of one.\n\n## 2026-11-10: two, answered 2026-11-02\n"
+                      "- Two.\n\n## Late but old (2026-11-09, late)\n- Late.\n", kept)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("- A decision.\n\n## Archived entries\nEntries older than two weeks leave this file", progress)
+        self.assertIn("\n- Entries dated 2026-11-07 to 2026-11-10 (4 sections) moved word for word to "
+                      "`docs/history/progress-2026-11-07-to-10.md` on 2026-12-01.\n\n## Three (2026-11-17, three)", progress)
+        self.assertNotIn("- Late.", progress)
+
+    def test_a_second_archive_adds_its_line_and_never_moves_the_archived_section(self):
+        self.run_main(["--archive-before", "2026-11-17"], "2026-12-01")
+        self.run_main(["--archive-before", "2026-11-18"], "2026-12-02")
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("on 2026-12-01.\n- Entries dated 2026-11-17 to 2026-11-17 (1 sections) moved word for word to "
+                      "`docs/history/progress-2026-11-17.md` on 2026-12-02.\n\n## Phases", progress)
+        self.assertEqual(1, progress.count("## Archived entries"))
+
+    def test_archive_before_refuses_anything_but_a_day(self):
+        self.assertEqual(2, self.run_main(["--archive-before", "soon"], "2026-12-01")[0])
+        self.assertEqual(2, self.run_main(["--archive-before"], "2026-12-01")[0])
+        self.assertEqual(DATED, (self.root / "PROGRESS.md").read_text())
+
+    def test_the_fold_moves_what_is_older_than_two_weeks(self):
+        (self.root / "docs" / "progress" / "a.md").write_text("## A: done (2026-12-01, a)\n- A.\n")
+        status, said = self.run_main([], "2026-11-24")
+        self.assertEqual(0, status)
+        self.assertIn("moved 3 section(s) dated 2026-11-07 to 2026-11-09", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertNotIn("## Fix: one", progress)
+        self.assertIn("## 2026-11-10: two, answered 2026-11-02", progress)
+        self.assertIn("## Three (2026-11-17, three)", progress)
+        self.assertIn("## A: done (2026-12-01, a)", progress)
 
 
 if __name__ == "__main__":
