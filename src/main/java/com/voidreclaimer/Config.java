@@ -1160,7 +1160,7 @@ public final class Config {
                 .defineInRange("driftFastest", 1.0, 0.0, 10.0);
         DRIFT_MOST_TUMBLE = BUILDER.comment("The fastest a drifting rock tumbles, in turns a minute.").defineInRange("driftMostTumble", 1.0, 0.0, 60.0);
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
-        DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block by the Mechanical Drill, of the block's own kind.")
+        DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block ground (asteroid rock by a drill or laser, ore and rich rock by any tool that grinds them), times the yield of the block's rock_dust entry, of the kind it names. A block with no entry gives none.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);

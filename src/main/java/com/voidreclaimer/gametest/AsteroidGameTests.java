@@ -518,13 +518,86 @@ public final class AsteroidGameTests {
         });
     }
 
-    /** A block a pack tags as ore is ground like any other, though it isn't our rock and has no dust to give. */
+    /**
+     * The extension point {@code void_reclaimer:rock_dust} (n1201a-x-pack-ore-dust): a block a pack tags as ore is ground like any other, and
+     * gives the dust its data map entry names. The test pack gives dried kelp blocks carbon at twice the usual yield.
+     */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aPacksOreDoesNotDropForAHarvester(GameTestHelper helper) {
+    public static void aPacksOreGrindsToTheDustItsEntryNames(GameTestHelper helper) {
         withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
             rock.player().serverLevel().setBlock(rock.pos(), Blocks.DRIED_KELP_BLOCK.defaultBlockState(), 3);
+            float before = rock.player().getData(ModAttachments.DUST).get(DustKinds.CARBON);
             helper.assertTrue(rock.breakIt().isCanceled(), "the pack's ore dropped");
             helper.assertTrue(rock.state().isAir(), "the pack's ore is still there");
+            float gained = rock.player().getData(ModAttachments.DUST).get(DustKinds.CARBON) - before;
+            float meant = 2f * Config.DRILL_DUST_YIELD.get().floatValue();
+            helper.assertTrue(Math.abs(gained - meant) < 1e-3, "the pack's ore gave " + gained + " carbon dust, not its entry's " + meant);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Nothing changed in play when the dust kind moved into data (n1201a-x-pack-ore-dust): every asteroid block of ours has a
+     * {@code rock_dust} entry of its own kind, at the usual yield.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void everyAsteroidBlockGrindsToItsOwnKind(GameTestHelper helper) {
+        int rocks = 0;
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock asteroid) {
+                rocks++;
+                var entry = block.builtInRegistryHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
+                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == 1f,
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at 1");
+                // The tag decides that it is ground at all, as the AsteroidBlock class did before the map.
+                helper.assertTrue(block.defaultBlockState().is(ModBlocks.ASTEROID_BLOCKS),
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " is not in #void_reclaimer:asteroid_blocks, so no drill grinds it");
+            }
+        }
+        helper.assertTrue(rocks > 30, "only " + rocks + " asteroid blocks were found");
+        helper.succeed();
+    }
+
+    /**
+     * The tags decide whether a block is ground, and the map only what dust it gives (n1201a-x-pack-ore-dust, row
+     * n1201d-rock-dust-no-fallback): the GameTest pack's Packed Mud is asteroid rock with no entry, so the drill grinds it for no dust.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDrillGrindsAsteroidRockWithNoEntry(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), Blocks.PACKED_MUD.defaultBlockState(), 3);
+            float before = rock.player().getData(ModAttachments.DUST).total();
+            helper.assertTrue(rock.breakIt().isCanceled() && rock.state().isAir(), "the drill let asteroid rock with no rock_dust entry drop whole");
+            helper.assertTrue(rock.player().getData(ModAttachments.DUST).total() == before, "rock with no rock_dust entry gave dust");
+            helper.succeed();
+        });
+    }
+
+    /** As {@link #aDrillGrindsAsteroidRockWithNoEntry}: the pack's Mud Bricks are rich rock with no entry, so the Harvester grinds them for no dust. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterGrindsRichRockWithNoEntry(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), Blocks.MUD_BRICKS.defaultBlockState(), 3);
+            float before = rock.player().getData(ModAttachments.DUST).total();
+            helper.assertTrue(rock.breakIt().isCanceled() && rock.state().isAir(), "the Harvester let rich rock with no rock_dust entry drop whole");
+            helper.assertTrue(rock.player().getData(ModAttachments.DUST).total() == before, "rich rock with no rock_dust entry gave dust");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A {@code rock_dust} kind no pack registers (the GameTest pack's Honeycomb Block names {@code void_reclaimer_test:no_such_dust}) is
+     * never granted, so it can't count toward a {@code dust_kinds_held} milestone: the block is ground for no dust.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDustKindNoPackRegistersIsNotGranted(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), Blocks.HONEYCOMB_BLOCK.defaultBlockState(), 3);
+            var before = rock.player().getData(ModAttachments.DUST);
+            helper.assertTrue(rock.breakIt().isCanceled() && rock.state().isAir(), "the drill did not grind the pack's rock");
+            var after = rock.player().getData(ModAttachments.DUST);
+            helper.assertTrue(after.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "no_such_dust")) == 0f
+                    && after.kindsHeld() == before.kindsHeld(), "an unregistered dust kind was granted: " + after);
             helper.succeed();
         });
     }
