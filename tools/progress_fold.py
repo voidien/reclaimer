@@ -25,6 +25,11 @@ row and an idea with no id stay. FILE names ideas a person has checked are built
 idea's first line after "- " (it must start exactly one idea, or nothing moves) and why; `python3 tools/ideas_built.py` lists
 the candidates. It prints what went where.
 
+Every fold also moves the entries older than two weeks (by the date in each entry's heading; a "## Known issues" with none goes
+with the entry before it) word for word to docs/history/progress-FIRST-to-LAST.md, and adds a line naming the file under
+"## Archived entries", the section before the first entry (the owner, 2026-11-30, n1201a-n-progress-growth). python3
+tools/progress_fold.py --archive-before YYYY-MM-DD does that move alone, folding nothing, for the entries dated before that day.
+
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
@@ -732,6 +737,84 @@ def prune_and_say(root, answered, built, today):
     return 0
 
 
+ARCHIVED = "## Archived entries"
+ARCHIVE_DAYS = 14
+DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+
+
+def entry_dates(lines):
+    """[(start, end, date)] for each "## " section between the two lists and "## Phases" (less ARCHIVED): the date its heading
+    starts with ("## 2026-11-17: a thing"), else the last date in its closing bracket ("## A thing (2026-11-23, slug)"), else its
+    last date; for a heading with none ("## Known issues"), the date of the section before it, as it belongs to that entry; None
+    before any dated one."""
+    at = lines.index(PENDING) + 1
+    while at < len(lines) and not lines[at].startswith("## "):
+        at += 1
+    phases = lines.index(PHASES)
+    found, date = [], None
+    while at < phases:
+        end = at + 1
+        while end < phases and not lines[end].startswith("## "):
+            end += 1
+        if lines[at].strip() != ARCHIVED:
+            lead = re.match(r"## (\d{4}-\d{2}-\d{2})\b", lines[at])
+            tail = re.search(r"\(([^()]*)\)\s*$", lines[at])
+            dates = DATE.findall(tail.group(1)) if tail and DATE.search(tail.group(1)) else DATE.findall(lines[at])
+            date = lead.group(1) if lead else dates[-1] if dates else date
+            found.append((at, end, date))
+        at = end
+    return found
+
+
+def archive_old(lines, before):
+    """Takes out of lines each entry (entry_dates()) dated before the day before (YYYY-MM-DD), in its order, word for word, and
+    returns its lines (none: [])."""
+    taken = []
+    for start, end, date in reversed(entry_dates(lines)):
+        if date is not None and date < before:
+            taken[:0] = lines[start:end]
+            del lines[start:end]
+    return taken
+
+
+def archive_and_say(root, target, before, today):
+    """Moves the entries of PROGRESS.md at target dated before the day before to docs/history/progress-FIRST-to-LAST.md (the
+    first and last dates moved; one date alone when they are the same), at its end if it is there, and leaves a line naming it in
+    the section ARCHIVED, which it starts before the first entry if need be (the owner, 2026-11-30, n1201a-n-progress-growth).
+    Returns how many sections moved."""
+    lines = target.read_text().splitlines()
+    dates = sorted(date for _, _, date in entry_dates(lines) if date is not None and date < before)
+    taken = archive_old(lines, before)
+    if not taken:
+        return 0
+    span = dates[0] if dates[0] == dates[-1] else f"{dates[0]}-to-{dates[-1][8:] if dates[0][:7] == dates[-1][:7] else dates[-1]}"
+    name = f"progress-{span}.md"
+    path = pathlib.Path(root) / "docs" / "history" / name
+    count = sum(1 for line in taken if line.startswith("## "))
+    if path.is_file():
+        path.write_text(path.read_text().rstrip("\n") + "\n\n" + "\n".join(taken).rstrip("\n") + "\n")
+    else:
+        head = (f"# Progress archive: {dates[0]} to {dates[-1]}\n\n"
+                f"Moved out of `PROGRESS.md` word for word on {today} by `tools/progress_fold.py`, which moves the entries older than "
+                f"two weeks at each fold (the owner, 2026-11-30, n1201a-n-progress-growth). Entries are in the order they were folded; "
+                "a section with no date in its heading (\"## Known issues\") goes with the entry before it. Their \"Known issues\" "
+                "were true when written; the open ones are in `docs/known-issues.md`, so grep here as well as in `PROGRESS.md`.\n\n")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(head + "\n".join(taken).rstrip("\n") + "\n")
+    pointer = (f"- Entries dated {dates[0]} to {dates[-1]} ({count} sections) moved word for word to `docs/history/{name}` on {today}.")
+    if ARCHIVED not in lines:
+        first = entry_dates(lines)[0][0] if entry_dates(lines) else lines.index(PHASES)
+        lines[first:first] = [ARCHIVED, "Entries older than two weeks leave this file at each fold, word for word, for "
+                              "`docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.", ""]
+    at = lines.index(ARCHIVED) + 1
+    while at < len(lines) and lines[at].strip() and not lines[at].startswith("## "):
+        at += 1
+    lines[at:at] = [pointer]
+    target.write_text("\n".join(lines) + "\n")
+    print(f"moved {count} section(s) dated {dates[0]} to {dates[-1]} from PROGRESS.md to docs/history/{name}")
+    return count
+
+
 def check(paths):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
@@ -777,6 +860,13 @@ def main(argv=None, root=None, today=None):
         if not move_and_say(root, root / "PROGRESS.md", answered_ids(root, dump), today):
             print(f"nothing to move: no bullet in \"{PENDING[3:]}\" has all its rows answered")
         return 0
+    if args[:1] == ["--archive-before"]:
+        if len(args) != 2 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args[1]):
+            print("progress_fold: --archive-before takes one day, YYYY-MM-DD", file=sys.stderr)
+            return 2
+        if not archive_and_say(root, root / "PROGRESS.md", args[1], today):
+            print(f"nothing to move: no entry is dated before {args[1]}")
+        return 0
     if args[:1] == ["--prune-ideas"]:
         rest, built = args[1:], []
         if "--built" in rest:
@@ -791,8 +881,8 @@ def main(argv=None, root=None, today=None):
             return 2
         return prune_and_say(root, answers(root, pathlib.Path(rest[0]) if rest else None), built, today)
     if args:
-        print(f"progress_fold.py takes no arguments but --check NOTE..., --move-answered [ANSWERS_DIR] or --prune-ideas [ANSWERS_DIR] "
-              f"[--built FILE] (got {' '.join(args)}); "
+        print(f"progress_fold.py takes no arguments but --check NOTE..., --move-answered [ANSWERS_DIR], --prune-ideas [ANSWERS_DIR] "
+              f"[--built FILE] or --archive-before YYYY-MM-DD (got {' '.join(args)}); "
               "-h prints how it works", file=sys.stderr)
         return 2
     files = sorted(f for f in (root / "docs" / "progress").glob("*.md") if f.name != "README.md")
@@ -814,6 +904,9 @@ def main(argv=None, root=None, today=None):
     target.write_text(fold(target.read_text(), texts))
     # The list cannot drift from the answers again: each fold also moves the bullets whose rows the archive has answered.
     move_and_say(root, target, answered_ids(root), today)
+    # PROGRESS.md grew about 200 KB a day: each fold also moves the entries older than two weeks to docs/history/.
+    before = (datetime.date.fromisoformat(today) - datetime.timedelta(days=ARCHIVE_DAYS)).isoformat()
+    archive_and_say(root, target, before, today)
     approved = root / "docs" / "approved-ideas.md"
     if approved.is_file():
         built = [(ident, note_date(text) or today, f.stem) for f, text in zip(files, texts) for ident in closings(text)]
