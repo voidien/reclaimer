@@ -167,6 +167,35 @@ public class FabricatorCableGameTests {
         });
     }
 
+    /**
+     * The extension point {@code #void_reclaimer:reads_storage_links} (n1201a-x-link-readers): a block a pack puts in it (the test pack names a
+     * smithing table) reads a run as our Fabricator does. The cable touching it draws an arm toward it, a look at the run lists it among the
+     * run's readers, and the storage at the run's far end is what it reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockAPackAddsToTheReaderTagReadsTheRun(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(286_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            helper.assertTrue(StorageLinks.readsRuns(ModBlocks.FABRICATOR.get().defaultBlockState())
+                    && StorageLinks.readsRuns(ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState()),
+                    "the Fabricator and the Blueprint Printer should read runs");
+            helper.assertTrue(!StorageLinks.readsRuns(Blocks.FURNACE.defaultBlockState()), "a furnace should not read a run");
+            space.setBlock(pos.east(1), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 3);
+            cables(space, pos.east(1), Direction.EAST, 1);
+            put(space, pos.east(3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+            space.setBlock(pos, Blocks.SMITHING_TABLE.defaultBlockState(), 3);
+            helper.assertTrue(space.getBlockState(pos.east(1)).getValue(StorageLinkCableBlock.side(Direction.WEST)),
+                    "the cable should draw an arm toward a pack's reader");
+            var reach = StorageLinks.reach(space, pos.east(1));
+            helper.assertTrue(reach.readers().equals(List.of(pos)), "the run's readers should be the pack's block alone: " + reach.readers());
+            List<ItemStack> stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3, "the pack's reader should read the chest at the run's end: " + stored);
+            clear(space, pos, 4);
+            helper.succeed();
+        });
+    }
+
     /** A cable that touches nothing it links has no arm; it grows one toward a Fabricator, a container and another cable, and not a furnace. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCableDrawsAnArmTowardWhatItLinks(GameTestHelper helper) {
