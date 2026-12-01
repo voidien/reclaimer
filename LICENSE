@@ -1,0 +1,23 @@
+Void Reclaimer
+Copyright (c) 2026 voidien. All Rights Reserved.
+
+Void Reclaimer (its code, art, models, sounds, text and data) is All Rights Reserved. No part of it may be copied,
+changed, redistributed or reused except as the written permissions below allow. The mods and libraries it depends on
+are not part of it: each keeps its own licence.
+
+WRITTEN PERMISSIONS
+
+1. Modpacks. A modpack may include the unchanged Void Reclaimer jar, as the author released it, provided that:
+   - the jar is not changed in any way;
+   - the modpack credits Void Reclaimer and links to where the author publishes it;
+   - nothing is charged for the modpack or for access to it.
+
+2. Addons. An addon may depend on Void Reclaimer, compile against and call its public API (the package
+   com.voidreclaimer.api, published as the void_reclaimer-api jar), and be released as its own jar, provided that
+   it does not include any of Void Reclaimer's own code, art or other files.
+
+NOT PERMITTED (unless the author gives a further written yes)
+
+- Reuploading Void Reclaimer or its jar anywhere, including mirrors and download sites.
+- Releasing a changed copy of Void Reclaimer, or a fork of it.
+- Reusing any of its code, art, models, sounds or text in another project.
