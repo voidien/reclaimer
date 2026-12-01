@@ -147,10 +147,16 @@ public final class Holds {
         hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, frame, pose);
         // A player's speed is its client's to tell, in its first claim (acceptMove). Taken again on the frame it left under two seconds
-        // ago, it brings in no more than it did then (BroughtIn): the speed its last field gave it pulled the deck as hard.
-        hold.mostBrought = BroughtIn.most(entity, frame);
-        hold.enteredDown = entity instanceof net.minecraft.world.entity.player.Player ? -1.0
-                : Math.min(hold.mostBrought, Math.max(0.0, -hold.velocity.dot(fieldUp(hold))));
+        // ago, it brings in what that hold brought and what changed since, not the speed its last field gave it, which pulled the deck as
+        // hard (BroughtIn).
+        hold.earlier = BroughtIn.earlier(entity, frame);
+        if (entity instanceof net.minecraft.world.entity.player.Player) {
+            hold.brought = null;
+            hold.enteredDown = -1.0;
+        } else {
+            hold.brought = hold.earlier == null ? hold.velocity : hold.earlier.brought(hold.velocity);
+            hold.enteredDown = Math.max(0.0, Math.min(-hold.brought.dot(fieldUp(hold)), -hold.velocity.dot(fieldUp(hold))));
+        }
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -2046,8 +2052,12 @@ public final class Holds {
             // Its first claim in this hold: less the tick of pull already in it, no more than its body could fly at, and no more than
             // the claim itself moved it down, so a body that claims a speed it isn't moving at brings nothing.
             double down = Math.min(-hold.velocity.dot(fieldUp(hold)) - hold.pull, Math.max(0.0, -claimed.dot(fieldUp(hold))) + hold.pull);
-            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5),
-                    hold.mostBrought)) : 0.0;
+            // What it brought in, less that tick of pull: its speed, or taken again on the frame it left under two seconds ago, what that
+            // hold brought and what changed since (BroughtIn).
+            Vec3 brought = (hold.earlier == null ? hold.velocity : hold.earlier.brought(hold.velocity)).add(fieldUp(hold).scale(hold.pull));
+            hold.brought = Double.isFinite(brought.lengthSqr()) ? brought : Vec3.ZERO;
+            down = Math.min(down, -hold.brought.dot(fieldUp(hold)));
+            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5)) : 0.0;
         }
         Vec3 moved = hold.feet.subtract(feetBefore);
         if (!hold.grounded && isWorld(hold.ship)) {
@@ -2425,6 +2435,7 @@ public final class Holds {
             }
             hold.airSince = -1L;
             hold.enteredDown = 0.0;
+            hold.brought = Vec3.ZERO;
             hold.localFall = 0.0;
             hold.walked += moved.subtract(up.scale(along)).length();
             if (hold.walked >= hold.nextStep) {
