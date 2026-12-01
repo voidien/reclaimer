@@ -348,8 +348,8 @@ class ShipMotionTest {
     }
 
     /**
-     * Whatever a ship does (steady speeds, speeding up and slowing down, dead stops and sudden starts, a client's slips and stalls,
-     * jitter, ticks no body read), what a body reads lies within the slowest and fastest of the window's own steps, each pose's place
+     * Whatever a ship does (steady speeds, speeding up and slowing down, dead stops and sudden starts, a client's slips, stalls and
+     * freezes, jitter, ticks no body read), what a body reads lies within the slowest and fastest of the window's own steps, each pose's place
      * less the one before over the ticks between: the fit never reads past what the ship did.
      */
     @Test
@@ -363,6 +363,8 @@ class ShipMotionTest {
             double jitter = random.nextInt(3) == 0 ? random.nextDouble(0.0, 0.1) : 0.0;
             double x = 0.0;
             double slipped = 0.0;
+            int frozen = 0;
+            double shown = 0.0;
             java.util.List<Long> ticks = new java.util.ArrayList<>();
             java.util.List<Double> places = new java.util.ArrayList<>();
             for (long tick = 100L; tick <= 180L; tick++) {
@@ -371,11 +373,14 @@ class ShipMotionTest {
                     case 1 -> speed = random.nextDouble(-3.0, 3.0);
                     case 2 -> slipped += random.nextBoolean() ? speed : -speed;
                     case 3 -> speedingUp = -speedingUp;
+                    case 4 -> frozen = random.nextInt(2, 10);
                     default -> { }
                 }
                 speed = Math.clamp(speed + speedingUp, -4.0, 4.0);
                 x += speed;
-                double place = x + slipped + (jitter > 0.0 ? random.nextGaussian() * jitter : 0.0);
+                // A client's pose that freezes (a hitch) stays where it was, then catches up in one step.
+                double place = frozen-- > 0 ? shown : x + slipped + (jitter > 0.0 ? random.nextGaussian() * jitter : 0.0);
+                shown = place;
                 ship.moveTo(place);
                 if (random.nextInt(8) == 0) {
                     continue;
@@ -395,6 +400,56 @@ class ShipMotionTest {
                             + ", the window's steps from " + slowest + " to " + fastest);
                 }
             }
+        }
+    }
+
+    /**
+     * A client's pose that freezes and then catches up in one step (a hitch on the server of 200 ms or more) reads, until it catches up,
+     * as a dead stop would, since nothing tells the two apart before then: the trade known issue L154 keeps. At 29 blocks a second
+     * (1.45 a tick), three frozen poses read the plain average; from the fourth the fit takes part, and by the seventh it reads nothing
+     * where the average still reads 0.94. After the catch-up, and through a freeze of any length, it never reads under nothing or over
+     * the average, and once the catch-up is in it reads the plain average again.
+     */
+    @Test
+    void aFrozenClientPoseReadsAsAStopUntilItCatchesUp() {
+        for (int frozen : new int[] {3, 7}) {
+            Ship ship = new Ship();
+            ShipMotion motion = new ShipMotion();
+            double[] places = new double[91];
+            for (int i = 0; i <= 90; i++) {
+                places[i] = 1.45 * (i > 50 && i <= 50 + frozen ? 50 : i);
+                ship.moveTo(places[i]);
+                double seen = motion.steadyPerTick(ship, 100L + i, POINT).x;
+                int oldest = Math.max(0, i - 20);
+                double average = i == 0 ? seen : (places[i] - places[oldest]) / (i - oldest);
+                String at = frozen + " frozen poses, " + (i - 50) + " ticks after the last fresh one: read " + seen + ", the plain average " + average;
+                if (frozen == 3 || i > 50 + frozen || i <= 53) {
+                    assertEquals(average, seen, 1e-9, at);
+                } else {
+                    assertTrue(seen >= -1e-9 && seen <= average + 1e-9, at);
+                }
+                if (frozen == 7 && i == 57) {
+                    assertEquals(0.0, seen, 1e-9, at);
+                }
+            }
+        }
+    }
+
+    /**
+     * A pose that is not a number, or is endless, reads without throwing (Math.clamp throws on such a bound, and the frame is read on
+     * every player tick), and once it has left the window the ship reads its speed again.
+     */
+    @Test
+    void aPoseThatIsNotANumberReadsWithoutThrowing() {
+        for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY}) {
+            Ship ship = new Ship();
+            ShipMotion motion = new ShipMotion();
+            double seen = 0.0;
+            for (long tick = 100L; tick <= 150L; tick++) {
+                ship.moveTo(tick == 125L ? bad : 0.2 * (tick - 100L));
+                seen = motion.steadyPerTick(ship, tick, POINT).x;
+            }
+            assertEquals(0.2, seen, 1e-9, "after a pose of " + bad);
         }
     }
 

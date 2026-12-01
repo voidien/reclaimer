@@ -39,9 +39,11 @@ public final class ShipMotion {
     /**
      * How many standard errors the fit's speeding up must stand clear of the way the places scatter round its curve before any of the
      * fit is taken ({@code FIT_FROM}), and from how many it is taken whole ({@code FIT_WHOLE}); between, a share, so the reading does not
-     * jump. A client's ship that slips a tick's travel ahead or back and stays there, or stalls for up to 7 ticks and catches up, stands
-     * at most 4.8 clear wherever in the window it happens, at any speed and for a slip of any size, so such a window reads the plain
-     * average as it always did. A ship a black hole speeds up, seen on the server, stands thousands of millions clear.
+     * jump. A client's ship that slips a tick's travel ahead or back and stays there, or runs a tick's travel behind for up to 7 ticks and
+     * catches up, stands at most 4.8 clear wherever in the window it happens, at any speed and for a slip of any size, so such a window
+     * reads the plain average as it always did. A pose that freezes for 4 ticks or more (a hitch) stands clear, and reads as the dead stop
+     * it looks like until it catches up (known issue L154). A ship a black hole speeds up, seen on the server, stands thousands of
+     * millions clear.
      */
     private static final double FIT_FROM = 5.0;
     private static final double FIT_WHOLE = 8.0;
@@ -169,7 +171,8 @@ public final class ShipMotion {
         double clear = Math.abs(curve);
         double share = clear >= FIT_WHOLE * error ? 1.0 : clear <= FIT_FROM * error ? 0.0 : (clear - FIT_FROM * error) / ((FIT_WHOLE - FIT_FROM) * error);
         share *= Math.min(1.0, (span - (FIT_POSES - 2)) / (FIT_SPAN - (FIT_POSES - 2)));
-        return average + share * (Math.clamp(speed, slowest, fastest) - average);
+        // Not Math.clamp, which throws on a bound that is not a number: a pose that is not a number reads as one here, as it always did.
+        return average + share * (Math.max(slowest, Math.min(fastest, speed)) - average);
     }
 
     /**
