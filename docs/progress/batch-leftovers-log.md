@@ -1,0 +1,31 @@
+## Test infrastructure: a log line after each GameTest batch for the chunk tickets, ships and lit portal panes it left (2026-11-30)
+- **Why:** the owner's answer to row n1201a-i-tests ("Build: log the chunks and ships a test leaves behind, after each batch"). A scene test left 144 lit portal panes on 11-29 and every later batch got slower (portal-scan); nothing in the log said so.
+- **What changed:**
+  - `gametest/LeftBehind` notes what every level holds as each batch starts, and after the batch logs one line a kind for what was not there before:
+    - `VR_LEFT_CHUNKS`: chunks held by a chunk ticket that never runs out, with each chunk's level, north-west block and ticket type. A forced chunk does not count: vanilla frees the runner level's after each batch, and `GameTestBatchChunkMixin` every level's as the next starts. Nor does a player's ticket (`VR_LEFT_PLAYERS` has those), nor one with a timeout.
+    - `VR_LEFT_SHIPS`: Sable ships still loaded, with each one's name, id, level and place, and how many are loaded in all.
+    - `VR_LEFT_PORTAL_PANES`: panes new on a level's lit portal list (`ModAttachments.PORTAL_PANES`), and how many are listed in all.
+  - Each line names five and counts the rest. It only logs: it never fails a batch and takes nothing away. An error while reading is logged, and the batch goes on.
+  - `GameTestBatchCheckMixin` runs it before each batch's own before-batch step and after `LeftPlayers`. The tickets are read through a new accessor, `mixin/DistanceManagerAccessor`.
+  - `tools/gametest.sh` counts each kind's lines and prints the first three at the end of a run, as it did for `VR_LEFT_PLAYERS`. `docs/debug-commands.md` lists the lines.
+  - The start snapshot is reset as a warm run begins (`WarmRuns.onBegin`; `GameTestStaticsTest` asked for it).
+- **Tests:**
+  - Unit test `LeftBehindTest` (6): no line when nothing is new; only what the batch added counts (a ship by its id, wherever it has moved); which ticket types count; each line's words; five named and the rest counted.
+  - GameTest `LeftBehindGameTests.aShipAChunkTicketAndAPaneABatchLeavesEachGetALine`: between two looks at the server, in one tick, it makes and names a ship, puts a ticket that never runs out on a chunk 40 chunks away and puts a pane on deep space's list. It wants each kind's line naming it, the chunks line naming that chunk alone (not the test's own forced chunk), and no line between a look and itself. All three are taken away before the checks.
+  - `tools/fault.py`: 8 of 9 caught, each failure read. The one missed was a bad fault (a no-op for seven panes), replaced by a sharper one that was caught.
+    - ticket filter turned around: "no chunks line names the kept chunk alone";
+    - ships read only when removed: "no ships line names the ship";
+    - the pane list's null check turned around: a `NullPointerException` on `listed`, so a pane fault was added: the pane left off gives "no panes line names the pane";
+    - `added` keeping everything: the GameTest's "nothing new still gave lines", and the unit test `onlyWhatTheBatchAddedCounts`;
+    - a forced ticket counted: `onlyATicketThatNeverRunsOutAndIsNotFreedCounts`;
+    - the "and N more" cut moved to eight: `thePanesLineNamesTheFirstFiveAndCountsTheRest`.
+  - Not covered by a test: the mixin's wiring (a batch's own lines). The full run below shows it works.
+  - `./gradlew fastTest` passes. The whole main suite: all 2033 required tests passed, and no read error was logged.
+- **What the whole main suite left behind (one run, the usual order):**
+  - Portal panes: `portal_swept:0` left 72 on ruined_earth's list, and `scene_portal:0` left 144 on deep space's (216 in all afterwards; portal-scan's "still to do").
+  - Ships: `scene_frames:0` and `scene_frames_box:0` (3 each: Frames cube, deck and spinner), `asteroid_tug:0` (6, among them `vr_test_tow_keep_broken` and a `void_reclaimer:towed_rock`), `mag_clamp_slow:0` (2 unnamed), `defaultBatch:25` (Held deck 153300) and `cc_vessel_sensor:0` (3 Held decks at 521394 to 521412). Each batch's "in all" equals its new count, so none of them was still loaded when the next leftover was logged.
+  - Chunks: `relay_on_a_ship:0` left one chunk held by a `sable_sub_level_loaded` ticket, at 177888 2992 in deep space.
+  - Players: 24 batches, as before (`VR_LEFT_PLAYERS`).
+
+## Decisions pending (for the owner)
+- None.
