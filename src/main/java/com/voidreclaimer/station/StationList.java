@@ -77,7 +77,7 @@ public record StationList(List<Entry> stations) {
         }
     }
 
-    /** A station that cannot be read is dropped alone, and the next refresh lists it again if its heart is still there. */
+    /** A station that cannot be read is dropped alone; its heart lists it again once the heart's chunk loads. */
     public static final Codec<StationList> CODEC = ModCodecs.eachOnItsOwn(Entry.CODEC, "A station on the station list")
             .xmap(StationList::new, StationList::stations);
     public static final StreamCodec<ByteBuf, StationList> STREAM_CODEC =
