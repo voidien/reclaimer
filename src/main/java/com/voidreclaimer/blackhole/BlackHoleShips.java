@@ -67,6 +67,12 @@ public final class BlackHoleShips {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.BLACK_HOLE_SHIPS, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         Map<UUID, Vec3> seen = new HashMap<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             ServerSubLevelContainer container = ModDimensions.isDeepSpace(level) ? SubLevelContainer.getContainer(level) : null;

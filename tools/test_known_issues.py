@@ -81,6 +81,30 @@ class KnownIssuesTest(unittest.TestCase):
                                   '### Ships, fixed\n\n- Fixed once. (d, 2026-11-04) ([L7](known-issues/L7.md))\n'),
                          self.listed())
 
+    def test_the_count_line_says_how_many_are_open_now_by_kind(self):
+        # The owner's answer n1201a-p-ki-tidy: the header's "189 open" was one day's count and went stale; the build writes it now.
+        self.write('_layout.md', LAYOUT.replace('The header.\n', 'The header.\n\n<!-- count -->\n')
+                   .replace('## Fixed since', '## Still to look at in a running game\n\n<!-- issues -->\n\n## Fixed since'))
+        self.write('L1.md', 'area: World\n\nOne. (a, 2026-11-01)\n')
+        self.write('L2.md', 'area: Held bodies\n\nTwo. (b, 2026-11-01)\n')
+        self.write('L3.md', 'area: Still to look at in a running game\n\nA look. (c, 2026-11-01)\n')
+        self.write('L4.md', 'area: Ships, fixed\n\nFixed once. (d, 2026-11-01)\n')
+        self.write('L5.md', 'area: Ships, fixed\n\nFixed twice. (e, 2026-11-01)\n')
+        self.assertEqual((0, ''), self.run_tool())
+        self.assertIn('The header.\n\n**3 open now** (written by the build): 2 issues, and 1 things still to look at in a running game; '
+                      '2 fixed ones are kept as a record at the end.\n', self.listed())
+        self.assertNotIn('<!-- count -->', self.listed())
+        os.remove(os.path.join(self.root, 'docs', 'known-issues', 'L2.md'))
+        self.assertEqual(1, self.run_tool('--check')[0], 'a fix that left the count as it was')
+        self.assertEqual(0, self.run_tool()[0])
+        self.assertIn('**2 open now**', self.listed())
+
+    def test_two_count_lines_are_refused(self):
+        self.write('_layout.md', LAYOUT.replace('The header.\n', '<!-- count -->\nThe header.\n<!-- count -->\n'))
+        code, said = self.run_tool()
+        self.assertEqual(1, code)
+        self.assertIn('two "<!-- count -->" lines', said)
+
     def test_the_check_passes_the_built_list_and_fails_a_hand_edit_a_stale_list_or_none(self):
         self.write('L1.md', 'area: World\n\nOne. (a, 2026-11-01)\n')
         code, said = self.run_tool('--check')
