@@ -1,0 +1,9 @@
+## Tests: the frames scene tests take their three ships down when they end (2026-11-30)
+- **What changed:** `TestScenesGameTests.theFramesSceneHoldsItsPigs` (batch `scene_frames`) and `theFramesSceneCanMakeABoxFieldOnItsTurnedDeck` (batch `scene_frames_box`) built the Frames scene and never took it down. Nothing in game code was missed: `FrameScenes.remove` finds every ship named "Frames ..." and every tagged pig, but only the scene's next build (or the `scene_pileup` and `scene_settle` tests) called it. So each batch left the scene's cube, deck and spinner loaded, in the scene's forced chunks, for the rest of the run, with their pigs and their eight always-full gravity generators. Each test now ends with `takeDownFrames`, which calls `FrameScenes.remove` and checks that no Frames ship and no tagged pig is left. An `@AfterBatch` on each of the two batches takes the scene down too and puts `HOLD_BODIES` back, so a failed check does not leave the ships either (the tests set `HOLD_BODIES` and, before this, put it back only when they passed).
+- **Tests:** test only.
+  - `tools/gametest.sh main theFramesScene`: both pass, and the run prints no `VR_LEFT_*` line.
+  - Before, with every part of the cleanup taken out (a `tools/fault.py` run that passed, as expected), each batch left 3 ships: `VR_LEFT_SHIPS after batch scene_frames:0: 3 new still loaded (3 in all): Frames cube (e4544d7c) in void_reclaimer:deep_space at 23585 205 20001; Frames deck (84333f22) ... at 23625 201 20001; Frames spinner (cdd41c3f) ... at 23681 201 20001`, and the same line for `scene_frames_box:0`.
+  - `tools/fault.py` with the `FrameScenes.remove` call in `takeDownFrames` taken out: caught, both tests fail on "the frames scene left 3 ships: [Frames cube, Frames deck, Frames spinner]", and that run's log has no `VR_LEFT_*` line either, which shows the `@AfterBatch` cleans up after a failure.
+
+## Decisions pending (for the owner)
+- None.
