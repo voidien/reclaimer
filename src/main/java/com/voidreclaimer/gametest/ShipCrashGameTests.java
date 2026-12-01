@@ -249,6 +249,44 @@ public final class ShipCrashGameTests {
     }
 
     /**
+     * A ship's crash breaks nothing where its pilot may not build (the owner's answer n1201a-g-crash-protect): the crash of {@link
+     * #aSlowRealCrashStillBreaks}, with a pilot in adventure mode at a Helm on the deck, leaves the whole wall. With nobody at a Helm the
+     * same crash breaks some of it, as that test shows.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aCrashBreaksNothingWhereItsPilotMayNotBuild(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 6_400), new Quaterniond(), 1, dz -> Blocks.GLASS.defaultBlockState(),
+                (level, top) -> level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3), (space, deck, wall) -> {
+                    com.voidreclaimer.ship.HelmBlockEntity helm = null;
+                    for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
+                        if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                            helm = found;
+                        }
+                    }
+                    Vec3 seat = deck.world(deck.top());
+                    net.minecraft.server.level.ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+                    boolean seated = helm != null && helm.seat(pilot);
+                    if (!seated || !ShipCrash.pilots(space, deck.ship()).contains(pilot)) {
+                        TestPlayers.remove(pilot);
+                        deck.remove(space);
+                        helper.fail(helm == null ? "no Helm aboard" : seated ? "the crash does not see the seated pilot" : "the pilot could not sit at the Helm");
+                        return;
+                    }
+                    // Nothing at the Helm slows the deck: no key held, the dampener off (and there is no thruster to brake with).
+                    pilot.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS,
+                            com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
+                    pilot.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
+                    pilot.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+                    ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
+                    helper.runAfterDelay(20, () -> {
+                        TestPlayers.remove(pilot);
+                        end(helper, space, deck, wall, "a crash with its pilot in adventure mode", false);
+                    });
+                });
+    }
+
+    /**
      * A deck turned 10 degrees hits the wall corner first at 12: its centre keeps much of its speed and turns, but the corner stopped, so
      * it still breaks some of the wall.
      */
@@ -444,10 +482,17 @@ public final class ShipCrashGameTests {
     /** The same with a wall of {@code block}, by its place along the wall (-6 to 6). */
     private static void byAWall(GameTestHelper helper, BlockPos pos, Quaterniond turn, int gap,
             java.util.function.IntFunction<net.minecraft.world.level.block.state.BlockState> block, ByAWall then) {
+        byAWall(helper, pos, turn, gap, block, (level, top) -> {}, then);
+    }
+
+    /** The same with whatever {@code extra} lays on the deck's top before it is assembled ({@link HeldDecks#build}). */
+    private static void byAWall(GameTestHelper helper, BlockPos pos, Quaterniond turn, int gap,
+            java.util.function.IntFunction<net.minecraft.world.level.block.state.BlockState> block,
+            java.util.function.BiConsumer<ServerLevel, BlockPos> extra, ByAWall then) {
         ServerLevel space = ShipSpeedLimitGameTests.space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             clear(space, pos);
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, turn, (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, turn, extra);
             helper.runAfterDelay(10, () -> {
                 int x = (int) Math.ceil(edge(deck) - 1.0E-6) + gap;
                 List<BlockPos> wall = new ArrayList<>();

@@ -91,4 +91,18 @@ class HintDataTest {
         HintData.STREAM_CODEC.encode(buf, data);
         return buf;
     }
+
+    @Test
+    void anEntryThatCannotBeReadCostsOnlyItselfAndTheOthersKeepTheirTimes() {
+        HintData badId = read("{\"seen\": [\"flight\", \"Not An Id!\", \"some_pack:gone\"], \"times\": [10, 20, 30]}");
+        assertEquals(List.of(FLIGHT, GONE), List.copyOf(badId.seen()), "the good ids stay, in order");
+        assertEquals(10L, badId.time(FLIGHT));
+        assertEquals(30L, badId.time(GONE), "an id after the bad one keeps its own time, not the bad one's");
+        HintData badTime = read("{\"seen\": [\"flight\", \"some_pack:gone\"], \"times\": [\"soon\", 30]}");
+        assertEquals(List.of(FLIGHT, GONE), List.copyOf(badTime.seen()), "a time that cannot be read costs no hint");
+        assertEquals(HintData.UNKNOWN, badTime.time(FLIGHT), "its hint's time is unknown");
+        assertEquals(30L, badTime.time(GONE));
+        assertEquals("{\"seen\":[\"void_reclaimer:flight\",\"some_pack:gone\"],\"times\":[10,30]}",
+                HintData.CODEC.encodeStart(JsonOps.INSTANCE, badId).getOrThrow().toString(), "saved as the two plain lists always were");
+    }
 }

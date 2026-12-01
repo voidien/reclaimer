@@ -6,11 +6,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
 
 /**
  * {@code debug lookups}: says who asks the server's chunk lookup for a Sable plot chunk and is answered with Sable's shared empty chunk
@@ -130,12 +134,46 @@ public final class LookupTrap {
 
     /** Called by the mixin when a lookup of chunk {@code (chunkX, chunkZ)} was answered with the empty chunk. */
     public static void caught(ServerLevel level, int chunkX, int chunkZ) {
-        List<Frame> frames = StackWalker.getInstance().walk(stack -> stack.limit(DEPTH)
-                .map(frame -> new Frame(frame.getClassName(), frame.getMethodName(), frame.getLineNumber())).toList());
-        String caller = caller(frames);
-        if (caller == null) {
+        String caller = caller(frames());
+        if (caller != null) {
+            record(level, caller, chunkX, chunkZ);
+        }
+    }
+
+    /**
+     * Called by the mixin when a lookup of chunk {@code (chunkX, chunkZ)} through its future ({@code getChunkFuture}) returns, with that
+     * future (L213). When the main thread asked, the answer is in already and is looked at now, as {@code getChunk}'s is. When another
+     * thread asked, the main thread answers later: the caller is read now, from the asking thread's stack, and recorded if the answer that
+     * comes is the empty chunk.
+     */
+    public static void caughtFuture(ServerLevel level, int chunkX, int chunkZ, CompletableFuture<ChunkResult<ChunkAccess>> answer) {
+        if (answer.isDone()) {
+            if (!answer.isCompletedExceptionally() && empty(answer.join())) {
+                caught(level, chunkX, chunkZ);
+            }
             return;
         }
+        String asker = caller(frames());
+        if (asker != null) {
+            answer.thenAccept(result -> {
+                if (empty(result)) {
+                    record(level, asker, chunkX, chunkZ);
+                }
+            });
+        }
+    }
+
+    private static boolean empty(@Nullable ChunkResult<ChunkAccess> answer) {
+        return answer != null && answer.orElse(null) instanceof EmptyLevelChunk;
+    }
+
+    /** The stack of the thread that asked, newest frame first. */
+    private static List<Frame> frames() {
+        return StackWalker.getInstance().walk(stack -> stack.limit(DEPTH)
+                .map(frame -> new Frame(frame.getClassName(), frame.getMethodName(), frame.getLineNumber())).toList());
+    }
+
+    private static void record(ServerLevel level, String caller, int chunkX, int chunkZ) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         TABLE.add(caller, kind(container != null && container.getChunk(new ChunkPos(chunkX, chunkZ)) != null), chunkX, chunkZ);
     }

@@ -1,0 +1,14 @@
+{
+  "biome": "minecraft:plains",
+  "swaps": [
+    {
+      "from": "void_reclaimer:ashen_slag",
+      "to": {"Name": "minecraft:dirt"},
+      "surface": {"Name": "minecraft:grass_block", "Properties": {"snowy": "false"}}
+    },
+    {
+      "from": "minecraft:dried_kelp_block",
+      "to": {"Name": "minecraft:moss_block"}
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 
+import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.registry.ModBlocks;
@@ -10,10 +11,19 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.DockingClampBlock;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,6 +48,8 @@ import org.joml.Vector3d;
 public final class ShipPortalGameTests {
     private static final int WIDTH = 12, HEIGHT = 6;
     private static final int CROSS_TICKS = 80;
+    /** {@code ShipPortalTravel.COOLDOWN_TAG}: a ship turned back (or through) carries it in its user data. */
+    private static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
 
     private ShipPortalGameTests() {}
 
@@ -788,6 +800,91 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /**
+     * A ship whose Docking Clamp keeps a rock stays behind, as a jump would refuse it, and so does the rock: the joint's far end would stay in
+     * deep space and the far clamp would let the rock go as lost (known issue L115). Nothing is lost: the clamp still keeps the rock, joined,
+     * and tells no let-go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aShipWhoseClampKeepsARockStaysBehindWithItsRock(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            // The ship: a hull block with a clamp north of it, its face north, away from the pane; the rock, one block, before the face.
+            BlockPos hull = origin.east(WIDTH / 2).above(1).north(5);
+            String name = "vr_test_" + hull.getX();
+            space.setBlock(hull, Blocks.STONE.defaultBlockState(), 2);
+            space.setBlock(hull.north(), ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.NORTH), 2);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(hull, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, hull, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the ship was not made");
+            ship.setName(name);
+            // Placed after the ship is made, so the ship doesn't take it in.
+            BlockPos at = hull.north(2);
+            space.setBlock(at, ModBlocks.ASTEROID_METALLIC.get().defaultBlockState(), 2);
+            ServerSubLevel rock = SubLevelAssemblyHelper.assembleBlocks(space, at, List.of(at), new BoundingBox3i(at, at));
+            helper.assertTrue(rock != null, "the rock was not made");
+            rock.setName(AsteroidTugBlockEntity.ROCK_NAME);
+            DockingClampBlockEntity clamp = null;
+            for (BlockPos p : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(p) instanceof DockingClampBlockEntity found) {
+                    clamp = found;
+                }
+            }
+            helper.assertTrue(clamp != null, "no clamp aboard the ship");
+            DockingClampBlockEntity keeper = clamp;
+            keeper.setKeepRocks(true);
+            int toldBefore = TestEventListeners.ROCK_KEEPS.size();
+            DockingClampBlockEntity.Status kept = keeper.dock();
+            UUID id = rock.getUniqueId();
+            helper.assertTrue(kept == DockingClampBlockEntity.Status.KEPT && id.equals(keeper.keptRock()) && !keeper.isDocked(), "the clamp did not keep the rock: " + kept);
+            // A few ticks for the joint to settle in before a push (a speed given in the tick the joint is made is lost).
+            helper.runAfterDelay(5, () -> {
+                RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                RigidBodyHandle.of(rock).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                helper.runAfterDelay(CROSS_TICKS, () -> {
+                    ServerSubLevel left = StationGameTests.shipNamed(space, name);
+                    ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                    boolean shipTurnedBack = left != null && left.getUserDataTag() != null && left.getUserDataTag().contains(COOLDOWN_TAG);
+                    boolean rockHere = !rock.isRemoved();
+                    boolean rockTurnedBack = rockHere && rock.getUserDataTag() != null && rock.getUserDataTag().contains(COOLDOWN_TAG);
+                    boolean stillKept = left != null && id.equals(keeper.keptRock()) && keeper.rockJointHolds() && keeper.status() == DockingClampBlockEntity.Status.KEPT;
+                    long letGo = TestEventListeners.ROCK_KEEPS.subList(toldBefore, TestEventListeners.ROCK_KEEPS.size()).stream()
+                            .filter(event -> event instanceof com.voidreclaimer.api.event.RockKeptEvent.LetGo && id.equals(event.getRock())).count();
+                    String facts = "left=" + (left != null) + " arrived=" + (arrived != null) + " shipTurnedBack=" + shipTurnedBack + " rockHere=" + rockHere
+                            + " rockTurnedBack=" + rockTurnedBack + " stillKept=" + stillKept + " status=" + keeper.status() + " letGo=" + letGo;
+                    if (left != null) {
+                        keeper.release();
+                    }
+                    var spaceShips = SubLevelContainer.getContainer(space);
+                    var earthShips = SubLevelContainer.getContainer(earth);
+                    for (ServerSubLevel gone : List.of(ship, rock)) {
+                        if (!gone.isRemoved()) {
+                            spaceShips.removeSubLevel(gone, SubLevelRemovalReason.REMOVED);
+                        }
+                    }
+                    // What came through, if anything did: this ship, or a rock (no other test sends a rock through).
+                    for (ServerSubLevel through : List.copyOf(earthShips.getAllSubLevels())) {
+                        if (!through.isRemoved() && (name.equals(through.getName()) || AsteroidTugBlockEntity.ROCK_NAME.equals(through.getName()))) {
+                            earthShips.removeSubLevel(through, SubLevelRemovalReason.REMOVED);
+                        }
+                    }
+                    takeDownFrame(server, space, origin);
+                    helper.assertTrue(left != null && arrived == null && shipTurnedBack, "a ship whose clamp keeps a rock was not turned back: " + facts);
+                    helper.assertTrue(rockHere && rockTurnedBack, "the kept rock was not turned back with its ship: " + facts);
+                    helper.assertTrue(stillKept && letGo == 0, "the turned-back ship's clamp lost its rock: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** A ship wider than the gate bumps and stays in deep space. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aShipTooWideForTheGateStaysBehind(GameTestHelper helper) {
@@ -876,6 +973,15 @@ public final class ShipPortalGameTests {
                 space.setChunkForced((origin.getX() >> 4) + cx, (origin.getZ() >> 4) + cz, true);
             }
         }
+    }
+
+    /**
+     * Takes down the frame {@link #buildFrame} put up at {@code origin}, its panes with it: a pane left lit stays on the level's portal list,
+     * which every ship's look reads.
+     */
+    private static void takeDownFrame(MinecraftServer server, ServerLevel level, BlockPos origin) {
+        command(server, level, origin, "fill " + (origin.getX() - 1) + " " + (origin.getY() - 1) + " " + origin.getZ() + " "
+                + (origin.getX() + WIDTH) + " " + (origin.getY() + HEIGHT) + " " + origin.getZ() + " minecraft:air");
     }
 
     /** A ring of portal frame around a WIDTH x HEIGHT opening whose bottom-left pane is {@code origin}, width along X. */

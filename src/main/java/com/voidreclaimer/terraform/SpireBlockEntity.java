@@ -60,7 +60,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the wave leaves, so nothing is spent on a charge that does not finish. Automation only puts things in ({@link #items()},
  * {@link #fluids()}).
  */
-public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
+public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable,
+        com.voidreclaimer.registry.KeepsUnread {
     public enum Start {
         STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION,
         /** Another tower in the same sector is charging or pulsing: one tower at work per sector, so one pays for it. */
@@ -80,6 +81,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     /** Particle points along each ring: the corners and the edge middles. */
     private static final int[][] RING_POINTS = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
 
+    /** The key its catalyst slot is saved under, and what it kept as saved there is carried under (L134). */
+    private static final String CATALYST = "catalyst";
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ItemStackHandler catalyst = new ItemStackHandler(1) {
         @Override
@@ -92,6 +95,11 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             setChanged();
         }
     };
+    /**
+     * The catalyst slot's saved stacks it can't read whole (a gone mod's item or component), kept as saved and written back after the
+     * slot's own, never dropped (extensibility rule 9, n1201a-x-machine-unread). Never sent to a client.
+     */
+    private java.util.List<CompoundTag> keptCatalyst = java.util.List.of();
     private final FluidTank water = tank(ModTags.SPIRE_WATER);
     private final FluidTank slurry = tank(ModTags.SPIRE_SLURRY);
     /** Oxygen, any fluid of {@code #void_reclaimer:spire/oxygen} (the Oxygen Calls page, 2026-11-19: the Greenhouse's and the Electrolyzer's alike). */
@@ -250,6 +258,33 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         for (int slot = 0; slot < catalyst.getSlots(); slot++) {
             catalyst.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
         }
+        // The copy has what it kept as saved too.
+        keptCatalyst = java.util.List.of();
+    }
+
+    /** Its one list, under the key its catalyst slot is saved by: the entries it can't read, each with its slot, as the slot saves them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(CATALYST, entry -> entry, () -> keptCatalyst, list -> keptCatalyst = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its catalysts drop; the rest stays for its item (L134). */
+    void dropKept(net.minecraft.world.level.Level level) {
+        keptCatalyst = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptCatalyst, entry -> entry, "A Terraforming Spire");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken Spire, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     public FluidTank waterTank() {
@@ -688,7 +723,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             tag.putInt("oxygenAmount", oxygen.getFluidAmount());
         }
         if (!clientPacket) {
-            tag.put("catalyst", catalyst.serializeNBT(registries));
+            tag.put(CATALYST, com.voidreclaimer.registry.SavedStacks.saveHandler(catalyst, keptCatalyst, registries));
             tag.put("water", water.writeToNBT(registries, new CompoundTag()));
             tag.put("slurry", slurry.writeToNBT(registries, new CompoundTag()));
             tag.put("oxygen", oxygen.writeToNBT(registries, new CompoundTag()));
@@ -716,8 +751,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             oxygenSeen = tag.getInt("oxygenAmount");
         }
         if (!clientPacket) {
-            if (tag.contains("catalyst")) {
-                catalyst.deserializeNBT(registries, tag.getCompound("catalyst"));
+            if (tag.contains(CATALYST)) {
+                // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9).
+                keptCatalyst = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(CATALYST), catalyst, registries, "A Terraforming Spire's catalysts");
             }
             water.readFromNBT(registries, tag.getCompound("water"));
             slurry.readFromNBT(registries, tag.getCompound("slurry"));

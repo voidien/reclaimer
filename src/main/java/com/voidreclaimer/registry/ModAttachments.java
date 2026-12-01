@@ -41,6 +41,13 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, EnergyData.STREAM_CODEC)
                     .build());
 
+    /**
+     * The body's last look at the sun, which its charging reads for a second ({@link com.voidreclaimer.energy.SunLook}). Transient,
+     * neither saved nor synced: a body that loads or respawns looks on its first tick.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.energy.SunLook>> SUN_LOOK = ATTACHMENT_TYPES.register("sun_look",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.energy.SunLook.NONE).build());
+
     /** Where a big body points while it flies, on the client that flies it. Not saved: a body that lands points at its view again. */
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.State>> BODY_TURN = ATTACHMENT_TYPES.register("body_turn",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.State.NONE).build());
@@ -180,7 +187,8 @@ public final class ModAttachments {
                     .sync(DysonSphereData.STREAM_CODEC)
                     .build());
 
-    /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Not saved: rebuilt on load. */
+    /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Saved with the level, so a
+     * station whose chunk is unloaded stays on the list where it was last seen. */
     public static final Supplier<AttachmentType<com.voidreclaimer.station.StationList>> STATIONS = ATTACHMENT_TYPES.register("stations",
             () -> AttachmentType.builder(() -> com.voidreclaimer.station.StationList.EMPTY)
                     .serialize(com.voidreclaimer.station.StationList.CODEC)

@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test;
  * first, the current state alone in the second (the owner, 2026-11-28; until then each had 17,000 and the standing rules were in
  * {@code HANDOFF.md}, so the two caps together are about what they were). Reference
  * goes to {@code docs/}, how-to into skills, and an area's invariants into that area's own {@code CLAUDE.md}, which loads only when work
- * is there, so those stay short too. A file over its size fails with its biggest sections, the ones to move.
+ * is there, so those stay short too. A file over its size fails with its biggest sections, the ones to move. The two lists at the
+ * top of {@code PROGRESS.md} have caps of their own.
  */
 class ContextSizeTest {
     /** About 10.6k tokens at the 2.55 characters a token measured for {@code CLAUDE.md}: the rules, and the owner's standing rules. */
@@ -29,6 +30,13 @@ class ContextSizeTest {
     static final int HANDOFF_MOST = 8_000;
     /** About 1.2k tokens: an area's rules and pointers to its design doc. */
     static final int AREA_MOST = 3_000;
+    /**
+     * {@code PROGRESS.md}'s "Ideas for the owner": 120,703 characters after the prune of 2026-12-01, so room for about 70 more ideas
+     * before the next prune (the owner, 2026-11-30, n1201a-n-progress-growth: a cap like {@code CLAUDE.md}'s).
+     */
+    static final int IDEAS_MOST = 140_000;
+    /** {@code PROGRESS.md}'s "Decisions pending (for the owner)": 20,110 characters after the move of 2026-12-01. */
+    static final int PENDING_MOST = 30_000;
     private static final Path ROOT = root();
 
     private static Path root() {
@@ -68,6 +76,39 @@ class ContextSizeTest {
     void theFilesEverySessionReadsStayShort() throws IOException {
         within(ROOT.resolve("CLAUDE.md"), ROOT_MOST);
         within(ROOT.resolve("HANDOFF.md"), HANDOFF_MOST);
+    }
+
+    /** The text of {@code text}'s section under {@code heading}, from the heading to the next "## " heading or the end. */
+    static String section(String text, String heading) {
+        int start = text.indexOf(heading + "\n");
+        assertTrue(start >= 0, "PROGRESS.md has no \"" + heading + "\" section");
+        int end = text.indexOf("\n## ", start + heading.length());
+        return text.substring(start, end < 0 ? text.length() : end + 1);
+    }
+
+    /**
+     * The two lists at the top of {@code PROGRESS.md}, which a session reads when its task calls for them, stay short too: each
+     * leaves its answered and built entries by the fold tool (n1201a-n-pending-move, n1201a-n-ideas-prune), and a list over its cap
+     * says which to run. The rest of the file is grepped, and entries older than two weeks leave it at each fold.
+     */
+    @Test
+    void theTwoListsAtTheTopOfProgressStayShort() throws IOException {
+        String progress = Files.readString(ROOT.resolve("PROGRESS.md"));
+        String ideas = section(progress, "## Ideas for the owner");
+        assertTrue(ideas.length() <= IDEAS_MOST, "PROGRESS.md's \"Ideas for the owner\" is " + ideas.length() + " characters, over "
+                + IDEAS_MOST + ": prune it with python3 tools/progress_fold.py --prune-ideas ANSWERS_DIR (the Running page's answers, saved"
+                + " with ArtifactData), and close built ideas with a Closes: line (docs/progress/README.md)");
+        String pending = section(progress, "## Decisions pending (for the owner)");
+        assertTrue(pending.length() <= PENDING_MOST, "PROGRESS.md's \"Decisions pending\" is " + pending.length() + " characters, over "
+                + PENDING_MOST + ": move the answered rows' bullets with python3 tools/progress_fold.py --move-answered ANSWERS_DIR,"
+                + " and put a default taken alone on the Running page as a row, its id in the bullet (docs/progress/README.md)");
+    }
+
+    @Test
+    void sectionIsTheTextUnderItsHeadingToTheNext() {
+        String text = "# P\n\n## Ideas for the owner\n- One.\n\n## Decisions pending (for the owner)\n- Two.\n";
+        assertEquals("## Ideas for the owner\n- One.\n\n", section(text, "## Ideas for the owner"));
+        assertEquals("## Decisions pending (for the owner)\n- Two.\n", section(text, "## Decisions pending (for the owner)"));
     }
 
     @Test
