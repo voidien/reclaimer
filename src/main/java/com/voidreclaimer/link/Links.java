@@ -1057,6 +1057,8 @@ public final class Links {
         settle(player);
         saveNow(player.server);
         tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone, link.flyingADrone()));
+        // Last: it asks the hold event, and a listener that throws must not stop the save or the end being told. A hold writes no level data.
+        BodyUplink.standAboard(player, link);
         return Result.WOKEN;
     }
 
