@@ -154,7 +154,9 @@ public final class Drilling {
             return;
         }
         ToolModuleType type = Modules.activeType(player);
-        com.voidreclaimer.body.Modules.spend(player, type.energyPerBreak(Config.DRILL_ENERGY.get().floatValue()));
+        float cost = type.energyPerBreak(Config.DRILL_ENERGY.get().floatValue());
+        // An addon's cost below 0, or NaN, costs nothing (NaN > 0 is false): a NaN would otherwise become the body's energy.
+        com.voidreclaimer.body.Modules.spend(player, cost > 0f ? cost : 0f);
         Wear.onToolUse(player);
         boolean ore = state.is(ModBlocks.ASTEROID_ORES);
         if (ore && type.takesOreWhole()) {

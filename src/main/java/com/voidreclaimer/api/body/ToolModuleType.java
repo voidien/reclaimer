@@ -78,7 +78,8 @@ public interface ToolModuleType {
 
     /**
      * The energy this tool spends for each block of asteroid rock it breaks (n1201a-x-addon-drill). {@code drillEnergy} is the
-     * Mechanical Drill's, the config {@code asteroids.drillEnergy}, and the default keeps it; the Mining Laser returns its own.
+     * Mechanical Drill's, the config {@code asteroids.drillEnergy}, and the default keeps it; the Mining Laser returns its own. A value
+     * below 0, or NaN, is taken as 0: the break costs nothing.
      */
     default float energyPerBreak(float drillEnergy) {
         return drillEnergy;
