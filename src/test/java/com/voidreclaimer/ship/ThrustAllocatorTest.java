@@ -488,6 +488,12 @@ class ThrustAllocatorTest {
         // Turned round, over the cap, its drift behind it: the brake over the cap opens both engines against the drift.
         Vector3d behind = new Vector3d(0, 0, 103);
         assertTrue(ThrustAllocator.brakes(engines, new Vector3d(behind).normalize()), "turned round, the engines brake");
+        // A jet that pushes only a little against the drift is a brake once that is more than DEAD_ZONE of its push: 4% is not, 6% is.
+        Vector3d forward = new Vector3d(0, 0, -1);
+        assertTrue(!ThrustAllocator.brakes(List.of(new Thruster(new Vector3d(), new Vector3d(Math.sqrt(1 - 0.04 * 0.04), 0, 0.04), 1)), forward),
+                "a jet 4% against the drift is no brake");
+        assertTrue(ThrustAllocator.brakes(List.of(new Thruster(new Vector3d(), new Vector3d(Math.sqrt(1 - 0.06 * 0.06), 0, 0.06), 1)), forward),
+                "a jet 6% against the drift is a brake");
         double[] braking = ThrustAllocator.capped(engines, FRAME, new Vector3d(), NO_TURN, List.of(ThrustAllocator.overCap(behind, 100, 1)), behind, 100, 1);
         assertArrayEquals(new double[] {1, 1}, braking, EPS, "both engines brake it back down to the cap");
         assertTrue(ThrustAllocator.along(engines, braking, new Vector3d(behind).normalize()) < 0.0, "the push is against the drift");
