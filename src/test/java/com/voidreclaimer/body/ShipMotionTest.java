@@ -157,6 +157,106 @@ class ShipMotionTest {
         assertEquals(0.5, motion.perTick(ship, 121L, POINT).x, 1e-9);
     }
 
+    /**
+     * A ship speeding up by a hundredth of a block a tick, every tick, as one a black hole pulls does, reads its speed now from the long
+     * window (known issue L154): the plain average over 20 ticks read 0.105, its speed 10 ticks before, and a body floating inside with
+     * the dampener on drifted toward a wall at that difference. Sable's way of moving, speed first and then the place, is kept.
+     */
+    @Test
+    void aShipSpeedingUpReadsItsSpeedNow() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double speed = 0.0;
+        double x = 0.0;
+        double seen = 0.0;
+        for (long tick = 100L; tick <= 120L; tick++) {
+            if (tick > 100L) {
+                speed += 0.01;
+                x += speed;
+                ship.moveTo(x);
+            }
+            seen = motion.steadyPerTick(ship, tick, POINT).x;
+        }
+        assertEquals(0.2, speed, 1e-9);
+        assertEquals(speed, seen, 0.01, "the speed after 20 ticks of speeding up; the plain average read " + x / 20);
+    }
+
+    /** A ship at a steady speed reads it exactly, from the tick it is first seen, while the window fills and after: as before the fit. */
+    @Test
+    void aShipAtASteadySpeedReadsAsBefore() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double x = 0.0;
+        for (long tick = 100L; tick <= 130L; tick++) {
+            x += 0.2;
+            ship.moveTo(x);
+            assertEquals(0.2, motion.steadyPerTick(ship, tick, POINT).x, 1e-9, "at tick " + tick);
+        }
+    }
+
+    /**
+     * One stalled pose in the long window, and the catch-up after it, moves the reading by under 0.015 of a block a tick at any tick
+     * while it crosses the window (a fit puts 0.07 of a pose's error into the reading at most; the plain average 0.05), and by nothing
+     * once it has left.
+     */
+    @Test
+    void oneBadTickHardlyMovesTheFrameSpeed() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double seen = 0.0;
+        for (long tick = 100L; tick <= 160L; tick++) {
+            double x = 0.2 * (tick - 100L);
+            ship.moveTo(tick == 130L ? x - 0.2 : x);
+            seen = motion.steadyPerTick(ship, tick, POINT).x;
+            if (tick >= 130L) {
+                assertEquals(0.2, seen, 0.015, "the stalled pose of tick 130, at tick " + tick);
+            }
+        }
+        assertEquals(0.2, seen, 1e-9);
+    }
+
+    /**
+     * A ship speeding up and moved 600 blocks in one step keeps its speed in the long window too. The move is taken out by the plain
+     * average's speed ({@code movedBy}), which lags the speeding up by 10 ticks, so the fit reads up to about 0.015 low for a few ticks.
+     */
+    @Test
+    void aShipSpeedingUpMovedInOneStepKeepsItsSpeed() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double speed = 0.0;
+        double x = 0.0;
+        for (long tick = 100L; tick <= 130L; tick++) {
+            if (tick > 100L) {
+                speed += 0.01;
+                x += speed + (tick == 121L ? 600.0 : 0.0);
+                ship.moveTo(x);
+            }
+            double seen = motion.steadyPerTick(ship, tick, POINT).x;
+            if (tick >= 120L) {
+                assertEquals(speed, seen, 0.02, "at tick " + tick);
+            }
+        }
+    }
+
+    /** Whatever the times, gaps and all, the fit's weights read a shift as nothing, a steady speed as itself and steady speeding up as nothing. */
+    @Test
+    void theFitsWeightsLeaveNothingOfSpeedingUp() {
+        double[] times = {-20, -17, -16, -11, -9, -8, -7, -3, -2, -1, 0};
+        double[] weights = ShipMotion.fitWeights(times);
+        double sum = 0.0;
+        double byTime = 0.0;
+        double bySquare = 0.0;
+        for (int i = 0; i < times.length; i++) {
+            sum += weights[i];
+            byTime += weights[i] * times[i];
+            bySquare += weights[i] * times[i] * times[i];
+        }
+        assertEquals(0.0, sum, 1e-12);
+        assertEquals(1.0, byTime, 1e-12);
+        assertEquals(0.0, bySquare, 1e-12);
+        assertEquals(null, ShipMotion.fitWeights(new double[] {-1, -1, 0, 0}), "two different times fix no curve");
+    }
+
     /** A ship flying fast, 10 blocks a tick, is flying, not moved: its history is kept as it is. */
     @Test
     void aFastShipIsNotTakenForAMove() {

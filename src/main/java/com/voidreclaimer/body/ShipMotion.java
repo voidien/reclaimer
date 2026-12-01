@@ -26,6 +26,12 @@ public final class ShipMotion {
      */
     private static final int LONG_TICKS = 20;
     /**
+     * The fewest poses {@link #speedAt} fits a curve through ({@link #fitWeights}): half its window. With fewer it takes the plain average,
+     * as it always did. On few poses a fit leans hard on the newest one: its weight there is 0.22 with 11 poses and 0.59 with 6, against
+     * 0.07 with the full 21 and the 0.2 of the {@link #TICKS} average that read a client's jumps as 12 blocks a second.
+     */
+    private static final int FIT_POSES = LONG_TICKS / 2 + 1;
+    /**
      * How far from a body a ship is kept track of, in blocks. A ship needs {@link #TICKS} of history by the time a box touches it: far enough
      * for a Titan's length plus those ticks at the top closing speed.
      */
@@ -62,9 +68,82 @@ public final class ShipMotion {
         return seen == null || seen.isEmpty() ? 0 : (int) Math.min(TICKS, seen.peekLast().tick() - seen.peekFirst().tick());
     }
 
-    /** How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick. */
+    /**
+     * How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick, as of now: {@link #steadyPerTick}, which a
+     * ship speeding up does not leave behind.
+     */
     public static Vec3 speedAt(Level level, SubLevelAccess ship, Vec3 at) {
-        return of(level).perTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at), LONG_TICKS);
+        return of(level).steadyPerTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at));
+    }
+
+    /**
+     * How far {@code point}, in the ship's own coordinates, goes in a tick as of game tick {@code tick}, read over the last
+     * {@link #LONG_TICKS} ticks: the speed at this tick of the curve of steady speeding up that best fits the point's places in the poses
+     * seen ({@link #fitWeights}). The plain average over the window is the speed half a window ago, so a ship that speeds up all the time,
+     * as one a black hole pulls or one in orbit does, read 10 ticks of its speeding up behind: a body floating inside with the dampener
+     * on drifted toward a wall at about 5 blocks a second (known issue L154). With fewer than {@link #FIT_POSES} poses, the plain average.
+     */
+    Vec3 steadyPerTick(SubLevelAccess ship, long tick, Vec3 point) {
+        List<Seen> window = see(ship, tick).stream().filter(seen -> seen.tick() >= tick - LONG_TICKS).toList();
+        double[] times = new double[window.size()];
+        for (int i = 0; i < times.length; i++) {
+            times[i] = window.get(i).tick() - tick;
+        }
+        double[] weights = window.size() < FIT_POSES ? null : fitWeights(times);
+        if (weights == null) {
+            return perTick(ship, tick, point, LONG_TICKS);
+        }
+        // Places are taken from where the point is now, so the sums stay small; the weights add to nothing, so this changes no result.
+        Vec3 now = ship.logicalPose().transformPosition(point);
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+        for (int i = 0; i < weights.length; i++) {
+            Seen seen = window.get(i);
+            Vec3 from = (seen.tick() == tick ? now : seen.pose().transformPosition(point)).subtract(now);
+            x += weights[i] * from.x;
+            y += weights[i] * from.y;
+            z += weights[i] * from.z;
+        }
+        return new Vec3(x, y, z);
+    }
+
+    /**
+     * The weights that give, from places seen at {@code times} (in ticks, the newest at 0 and the rest before it), the speed at time 0
+     * of the curve p = p0 + v t + a t² / 2 that fits them best by least squares: v is the sum of each weight times its place, one axis at
+     * a time. The curve's three numbers solve the 3 x 3 normal equations, whose entries are the sums of 1, t, t², t³ and t⁴ over the
+     * times; v is the middle one, so weight i is (c0 + c1 t + c2 t²) / det, with (c0, c1, c2) the middle row of that matrix's cofactors
+     * and det its determinant. Whatever the times, the weights add to 0 (a shift of every place reads as nothing), the weights times t
+     * add to 1 (a steady speed reads as itself) and the weights times t² add to 0 (steady speeding up leaves nothing behind). With 21
+     * times a tick apart no weight is over 0.07, the newest's; the plain average puts 0.05 on each end and nothing between. Null for
+     * fewer than three different times, which fix no curve. Pure, for unit tests.
+     */
+    static double[] fitWeights(double[] times) {
+        double s0 = 0.0;
+        double s1 = 0.0;
+        double s2 = 0.0;
+        double s3 = 0.0;
+        double s4 = 0.0;
+        for (double t : times) {
+            s0 += 1.0;
+            s1 += t;
+            s2 += t * t;
+            s3 += t * t * t;
+            s4 += t * t * t * t;
+        }
+        double det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s2 * s3) + s2 * (s1 * s3 - s2 * s2);
+        // Three different times make the matrix positive definite, so det > 0; fewer make it 0 (or rounding's dust of it).
+        if (!(det > 1.0e-9 * Math.max(1.0, s0 * s2 * s4))) {
+            return null;
+        }
+        double c0 = s2 * s3 - s1 * s4;
+        double c1 = s0 * s4 - s2 * s2;
+        double c2 = s1 * s2 - s0 * s3;
+        double[] weights = new double[times.length];
+        for (int i = 0; i < times.length; i++) {
+            weights[i] = (c0 + c1 * times[i] + c2 * times[i] * times[i]) / det;
+        }
+        return weights;
     }
 
     /**
