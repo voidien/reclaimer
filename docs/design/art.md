@@ -14,4 +14,6 @@ Before the drop:
 Programmer art for now: simple placeholder textures and models, and vanilla sounds as stand-ins behind our own sound events. Every placeholder is listed in `PROGRESS.md` so real assets can replace it without code changes.
 
 
+**Stand-in for modules with no model (2026-12-01, row n1201a-p-prices-art):** a fitted module or tool with no `geo/module/<item>.geo.json` draws a plain box in its icon's average colour (`client/render/body/ModuleStandIn`), so it shows on the body until its art comes. It is placeholder art: 36 of the 54 module and tool items draw it today (all but the 18 with a model). Adding a model replaces it with no code change.
+
 **Drawn in code, not art:** black holes (`client/render/BlackHoleFar`, `BlackHoleLook`, black holes Phase 4, 2026-11-28) are plain quads built in code each frame: the far disc, the full look's shadow, accretion disk, bent arcs and photon ring. No textures, models or particles, so nothing there is a placeholder (the page's default `n1128q-bh4-models`).
