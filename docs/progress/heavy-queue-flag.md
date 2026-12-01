@@ -30,6 +30,7 @@
 - (n1201d-wait-line-names-job) **The waiting line names the job ahead.** A waiting job's "heavy.sh: 5 in the queue, behind 1796145868177424456-1221856" names a raw ticket. It could give that job's folder and command, as `--queue` does, so a session's log says what it is waiting for.
 - (n1201d-queue-android-wait) **`--queue` says when the holder waits for the Android build.** A holder still in heavy.sh's Android-build loop holds the lock but has not started its command. The holder line could say so (its child is the inner shell, not the command yet), so a long hold is not taken for a slow job.
 - (n1201d-heavy-test-real-btrfs) **`tools/test_heavy.sh` also runs on a real btrfs lock.** Its btrfs check is a stand-in table; the real kernel's split between `stat` and `/proc/locks` was seen only by hand (`TMPDIR` on `build/`). The test could repeat its held-lock check with a lock under the checkout's `build/` when that folder's file system is not `/tmp`'s, so a machine with btrfs or overlayfs tests the real thing every run.
+- (n1201d-heavy-refuse-dash-args) **`tools/heavy.sh` refuses any first argument starting with `-`** with the usage text: a near miss such as `--queu`, `--status`, `-q` or `--queue=1` still joins the real queue as a job and waits behind every heavy job. (The checkers of heavy-queue-flag.)
 
 ## Decisions pending (for the owner)
 - None.
