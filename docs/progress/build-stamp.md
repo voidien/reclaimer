@@ -15,6 +15,11 @@
     - The startup line without "(commit ...)": `theStartupLineNamesVersionAndCommit` fails, "but was: <Void Reclaimer 0.1.0 0e214ce62>".
   - Not seen: the startup line in a real game log. The jar path (`getSecureJar().moduleDataProvider().getManifest()`) compiles and falls back to "dev" on any error, but no run loaded the built jar.
   - `./gradlew fastTest` passes.
+- **Also:** the `build.gradle` comment on the Sable and Aeronautics run-time lines no longer says our code doesn't compile against them (stale since Sable's compileOnly line; n1201a-d-stale-design left it for the next `build.gradle` PR).
+
+## Ideas for the owner
+- (n1201c-ci-jar-commit) **The full CI checks the built jar names a commit:** one line in `tools/ci-local.sh` that reads `META-INF/MANIFEST.MF` from the jar and fails on a missing or "unknown" `Implementation-Commit`; the stamp fell back to "unknown" once while this was built, with nothing failing.
+- (n1201c-debug-commit) **The crash report and a debug readout name the commit too**, so a bug report names its build without anyone reading the log.
 
 ## Decisions pending (for the owner)
 - None.

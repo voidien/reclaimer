@@ -274,7 +274,7 @@ dependencies {
         include '*.jar'
     }
 
-    // Create Aeronautics (required) and its physics engine Sable. Runtime only: our code doesn't compile against them yet.
+    // Create Aeronautics (required) and its physics engine Sable, at run time. Compiling against Sable is set up above (compileOnly).
     localRuntime "maven.modrinth:sable:${sable_version}"
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     // The unit-test runtime only sees implementation/testRuntimeOnly, and loading our mod needs its required mods.
