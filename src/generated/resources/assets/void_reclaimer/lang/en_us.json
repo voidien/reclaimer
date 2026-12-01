@@ -1454,6 +1454,7 @@
   "message.void_reclaimer.black_hole_marks_shown": "Black hole marks shown",
   "message.void_reclaimer.blueprint.applied": "Blueprint built: nothing missing.",
   "message.void_reclaimer.blueprint.count": "%s× %s",
+  "message.void_reclaimer.blueprint.gone": "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s",
   "message.void_reclaimer.blueprint.missing": "Blueprint built where possible. Missing: %s",
   "message.void_reclaimer.blueprint.queued": "Queued %s Replicator jobs for missing parts.",
   "message.void_reclaimer.blueprint.refused": "These wouldn't fit this body, so they stayed in the pack: %s",

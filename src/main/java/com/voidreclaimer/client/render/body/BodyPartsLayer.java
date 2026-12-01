@@ -176,10 +176,17 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         return GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/" + folder + "/" + path(stack) + ".geo.json"));
     }
 
-    /** Draws one part's model with the paint of the section in {@code paintSocket}; nothing when the art has no model for the item. */
+    /**
+     * Draws one part's model with the paint of the section in {@code paintSocket}. A module the art has no model for yet draws
+     * a plain box in its icon's colour ({@link ModuleStandIn}); a section without a model draws nothing.
+     */
     private void drawPart(String folder, ItemStack stack, String paintSocket, boolean ghost, BodyRenderer.Frame frame, PoseStack poseStack,
                           MultiBufferSource bufferSource, BodyAnimatable animatable, float partialTick, int light, int overlay) {
         BakedGeoModel model = model(folder, stack);
+        if (ModuleStandIn.wanted(folder, model != null)) {
+            drawStandIn(stack, ghost, poseStack, bufferSource, light, overlay);
+            return;
+        }
         if (model == null) {
             return;
         }
@@ -204,6 +211,24 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             renderer.reRender(model, poseStack, bufferSource, animatable, accent, bufferSource.getBuffer(accent), partialTick,
                     LightTexture.FULL_BRIGHT, overlay, 0xFF000000 | accent(frame, cosmetics.accent(paintSocket), partialTick));
         }
+    }
+
+    /** The stand-in box of a module with no model: see-through when previewed, wear-tinted when the wear view is on. */
+    private static void drawStandIn(ItemStack stack, boolean ghost, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay) {
+        int colour = ModuleStandIn.INSTANCE.colour(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        if (ghost) {
+            RenderType glass = BodyRenderer.ghostType(ModuleStandIn.TEXTURE);
+            ModuleStandIn.draw(poseStack, bufferSource.getBuffer(glass), ModuleStandIn.multiply(colour, BodyRenderer.ghostColor(GHOST)),
+                    LightTexture.FULL_BRIGHT, overlay);
+            return;
+        }
+        if (com.voidreclaimer.client.camera.PhotoDebug.paint() == com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT) {
+            return;
+        }
+        if (BodyRenderer.showWear()) {
+            colour = ModuleStandIn.multiply(colour, com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)));
+        }
+        ModuleStandIn.draw(poseStack, bufferSource.getBuffer(RenderType.entityCutoutNoCull(ModuleStandIn.TEXTURE)), colour, light, overlay);
     }
 
     /** {@code colour} as it is now: blinking, if the body has Running Lights; a fast pattern held at its brightest when the player asked for less flashing. */
