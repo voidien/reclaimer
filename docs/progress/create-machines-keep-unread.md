@@ -33,7 +33,15 @@ Seen to fail (`tools/fault.py`, one chain after the green run above, 13 of 13 ca
   - `HoldsItems.clearContent` empties a keeping machine's lists itself (`KeepsUnread`), so the three machines no longer do it by hand; the Matter Extractor's break path, which keeps its lists for its item, now empties only its slots (`emptySlots`).
   - Docs: `unread-other-recipes` says the Fabricator's Steam Turbine takes a Heater and the Fabricator refuses one that carries kept stacks; `debug unreadable` in `docs/debug-commands.md` names all sixteen keeping blocks.
 - **A downgrade, noted, not fixed:** an older build loading a save made now reads each handler with `deserializeNBT`, which reads a kept stack it can read stripped (a known item with a gone mod's component), and that one, written after the live stack for the same slot, takes the slot over it. The Station Anchor's chest on main already saves the same way.
-REVIEW_FAULTS
+- After the review, merged with main: `fastTest` passed; `MachineKeptItemsGameTests`, `CreateMachineKeptItemsGameTests`, `KeptItemsGameTests`, `UnreadNotSpentGameTests` and `HeaterGameTests` all 54 passed; the Aeronautics suite's `StationGameTests` all 50 passed.
+
+Seen to fail after the review (`tools/fault.py`, one chain after the green run above, 6 of 6 caught):
+- The Payload Chamber's update tag sending empty slots: "a client was sent inventory as []".
+- `keepsAny` counting a kept stack it can read: "keeping only a stack it can read, the block counts as keeping one it can't" (the Spinner and the Steam Turbine).
+- `HoldsItems.clearContent` leaving a machine's kept lists: "emptied first, the broken block dropped 0 sticks and 1 diamonds" (the Siphon, the Spinner and the Turbine).
+- The Matter Extractor's break path emptying by `clearContent` again: "broken by a player, its item carries {}, not [gone_mod:part, minecraft:iron_ingot]".
+- The Heater's `clearContent` leaving its fuel: "lifting it dropped 5 nuggets".
+- The Heater saving without what it kept: "aboard, the blocks keep station core=1, ..., matter extractor=1, heater=0".
 
 ## Decisions pending (for the owner)
 - None.
