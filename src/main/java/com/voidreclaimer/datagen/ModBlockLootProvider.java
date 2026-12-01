@@ -43,7 +43,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.GYROSCOPE.get());
         dropSelf(ModBlocks.HELM.get());
         dropSelfCarryingUnread(ModBlocks.STATION_CORE.get());
-        dropSelf(ModBlocks.STATION_ANCHOR.get());
+        dropSelfCarryingUnread(ModBlocks.STATION_ANCHOR.get());
         dropSelf(ModBlocks.DOCKING_CLAMP.get());
         dropSelf(ModBlocks.MAG_CLAMP.get());
         dropSelf(ModBlocks.ASTEROID_TUG.get());
