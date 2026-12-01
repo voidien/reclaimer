@@ -144,10 +144,16 @@ public final class Holds {
 
     /** {@code yaw}: the yaw in the frame it parks at, or NaN for the way it points now ({@link #parkedYaw}). */
     private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked, float yaw) {
+        return hold(entity, frame, pose, up, pull, exact, parked, yaw, null);
+    }
+
+    /** {@code velocity}: its speed in the frame, in the frame's coordinates, or null for the one it brings ({@link #relativeSpeed}). */
+    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked, float yaw,
+            @Nullable Vec3 velocity) {
         Hold hold = new Hold(frame, up, pull, pose.transformPositionInverse(entity.position()));
         hold.yaw = !parked ? Float.NaN : Float.isNaN(yaw) ? parkedYaw(entity, pose, up) : yaw;
         hold.exactUp = HoldRule.unitOr(exact, up);
-        hold.velocity = relativeSpeed(entity, frame, pose);
+        hold.velocity = velocity != null ? velocity : relativeSpeed(entity, frame, pose);
         // A player's speed is its client's to tell, in its first claim (acceptMove). Taken again on the frame it left under two seconds
         // ago, it brings in what that hold brought and what changed since, not the speed its last field gave it, which pulled the deck as
         // hard (BroughtIn).
@@ -1157,18 +1163,21 @@ public final class Holds {
             return null;
         }
         HoldRule.Frame frame = new HoldRule.Frame(hold.ship, hold.up, hold.pull);
-        Vec3 feet = pose.transformPositionInverse(parked.position());
+        // Its feet in the frame, which are exact: its place in the world is put right once a tick, after the ships move, so mid-tick on a
+        // moving deck it is a tick behind (L76).
+        Vec3 feet = hold.feet;
         double lift = parkLift(level, pose, frame, com.voidreclaimer.space.GravityFields.at(level, centre(parked)), whole, feet, hold.yaw);
         return Double.isNaN(lift) ? null : pose.transformPosition(feet.add(HoldRule.axis(hold.up).scale(lift)));
     }
 
     /**
      * Parks {@code entity} at {@code spot} ({@link #parkSpotFor}) in {@code parked}'s hold: the same frame and face, pointing the same
-     * way in it, taken as the rule's own, so that the rule lets it go. Any hold of its own ends first, its
-     * leaving told. False, holding nothing, where {@code parked} isn't a parked big body whose frame is here, or an addon refuses the hold;
-     * it is moved to {@code spot} all the same.
+     * way in it, and going on over the deck as {@code parked} went, no faster than {@code most} blocks a tick, taken as the rule's own, so
+     * that the rule lets it go. Any hold of its own ends first, its leaving told. False, holding nothing, where {@code parked} isn't a
+     * parked big body whose frame is here, or an addon refuses the hold; it is moved to {@code spot} all the same. An addon's listener that
+     * throws is the caller's to contain.
      */
-    public static boolean parkInPlaceOf(Entity entity, Entity parked, Vec3 spot) {
+    public static boolean parkInPlaceOf(Entity entity, Entity parked, Vec3 spot, double most) {
         Hold like = of(parked);
         Hold own = of(entity);
         if (own != null) {
@@ -1185,7 +1194,17 @@ public final class Holds {
                 new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, like.ship, like.up)).isCanceled()) {
             return false;
         }
-        Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw);
+        // The parked one's speed over the deck, not the one it brings: put here at rest in the world, it would take a moving deck's own
+        // speed backwards and slide across it (known issue L76, a frame put back on a moving deck). A player's is its client's claim, up
+        // to MOST_MOVE: no faster than the two could have docked at.
+        Vec3 speed = like.velocity.length() > most ? like.velocity.normalize().scale(most) : like.velocity;
+        Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw, speed);
+        if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
+            // It brings in what the parked one brought, not the speed the field has given it since, which pulled the deck as hard: its
+            // landing pushes the deck by that alone (BroughtIn). A player's own client tells its own.
+            taken.brought = like.brought == null ? Vec3.ZERO : like.brought;
+            taken.enteredDown = Math.max(0.0, like.enteredDown);
+        }
         // The rule's, whoever held the half: the rule lets it go when its thrusters go on or the field ends.
         taken.byRule = true;
         return true;

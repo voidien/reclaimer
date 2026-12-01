@@ -2030,7 +2030,7 @@ public final class HeldPlayerGameTests {
         });
     }
 
-    private static void tick(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
+    static void tick(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
         if (at >= ticks) {
             done.run();
             return;
