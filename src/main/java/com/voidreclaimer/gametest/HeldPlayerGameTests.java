@@ -984,6 +984,203 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player let go and taken again on the same deck within two seconds brings in only what its first hold did (known issue L62,
+     * the owner's answers of 2026-12-01): held at rest ten blocks over a sleeping deck, it falls for six ticks, to about half a block a tick,
+     * is let go and is taken again at once at that speed, as across a gap between two fields; its hard landing pushes nothing. The same
+     * fall begun at 10 b/s by a player with no hold before it pushes, so the test can see a push.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_player_gap")
+    public static void aPlayerTakenAgainOnTheSameDeckBringsInOnlyWhatItFirstDid(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(345_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                landOn(helper, deck, 10.0, 1, 0.0, true, () -> {
+                    double again = speedAlong(deck, down);
+                    landOn(helper, deck, 10.0, 1, 0.5, () -> {
+                        double fresh = speedAlong(deck, down);
+                        deck.remove(space);
+                        String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s after a 10-block fall from rest by a "
+                                + "player let go and taken again after six ticks of it, %.4f after a fall begun at 10 b/s by one with no hold before it", again, fresh);
+                        helper.assertTrue(Math.abs(again) < 1.0e-4, "a player taken again on the same deck pushed it with speed it did not bring in: " + facts);
+                        helper.assertTrue(fresh - again > 0.01, "a fresh hold's hard landing did not push the deck, so the test shows nothing: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The record of what a body brought in is the server's body's own (the review of ledge-drive-hold): an entity's {@code equals} compares
+     * its id, and a singleplayer host's own client player has its server player's id, so a record kept by {@code equals} was written over
+     * by the client's copy letting go of its hold. Here a second cow with the first one's id stands in for that copy: held and let go at
+     * rest in the world's own frame, it starts from nothing, as the copy's hold (made from the server's word) does. The first cow is held at
+     * rest eight blocks over a deck, falls for eight ticks and is let go; the copy is held and let go; the first cow is then taken again at
+     * the speed it fell at. Going on from its own hold it brings in nothing and its landing pushes nothing; with the copy's record in place of
+     * its own, it would bring in all of its fall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_brought_twin")
+    public static void aBodysRecordIsItsOwnNotItsTwinsWithTheSameId(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(345_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                TestEventListeners.SHIP_PUSH_LOG.clear();
+                var cow = net.minecraft.world.entity.EntityType.COW.create(space);
+                cow.setInvulnerable(true);
+                cow.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                HeldDecks.heldAt(space, deck, cow, deck.local(0.5, 8.0, 0.5));
+                helper.runAfterDelay(8, () -> {
+                    double fell = -Holds.of(cow).velocity.y;
+                    Holds.release(cow);
+                    var twin = net.minecraft.world.entity.EntityType.COW.create(space);
+                    twin.setId(cow.getId());
+                    twin.moveTo(cow.getX(), cow.getY(), cow.getZ(), 0f, 0f);
+                    twin.setDeltaMovement(Vec3.ZERO);
+                    Holds.holdInWorld(twin, Direction.UP, HeldDecks.PULL, new Vec3(0.0, 1.0, 0.0));
+                    Holds.release(twin);
+                    Holds.hold(cow, deck.ship(), Direction.UP, HeldDecks.PULL);
+                    helper.runAfterDelay(60, () -> {
+                        boolean landed = Holds.of(cow) != null && Holds.of(cow).grounded;
+                        List<double[]> pushes = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                        Holds.release(cow);
+                        cow.discard();
+                        deck.remove(space);
+                        String facts = String.format(Locale.ROOT, "fell at %.3f b/t before it was let go; its landing posted %s", fell,
+                                pushes.stream().map(java.util.Arrays::toString).toList());
+                        helper.assertTrue(landed && fell > 0.3, "the cow did not fall and land, so the test shows nothing: " + facts);
+                        helper.assertTrue(pushes.stream().allMatch(each -> each[0] < 1.0e-6),
+                                "the cow went on from its twin's record and brought in the fall its first hold gave it: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Kept as a velocity, what a body brought in counts along the new hold's down exactly (the owner's answer of 2026-12-01, "Keep it as a
+     * velocity"; the review of ledge-drive-hold): a cow held at rest a block over a deck (it brings in nothing) is let go, sent east at half
+     * a block a tick, as a thrust would, and taken at once by the wall that stands on the deck's east edge, whose down is east. All of that
+     * speed is its own, brought in along the wall's down, and its landing on the wall pushes. Kept as a number along the deck's down, it
+     * brought in nothing and pushed nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_brought_wall")
+    public static void aBodyThatThrustsOntoAWallOfTheSameShipBringsInItsThrust(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(345_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                for (int up = 0; up < 4; up++) {
+                    for (int across = -2; across <= 2; across++) {
+                        level.setBlock(top.offset(2, up, across), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(20, () -> {
+                TestEventListeners.SHIP_PUSH_LOG.clear();
+                var cow = net.minecraft.world.entity.EntityType.COW.create(space);
+                cow.setInvulnerable(true);
+                cow.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                cow.setDeltaMovement(Vec3.ZERO);
+                HeldDecks.heldAt(space, deck, cow, deck.local(-1.0, 1.0, 0.0));
+                Holds.release(cow);
+                // The deck is not turned, so east in the world is east in its frame.
+                cow.setDeltaMovement(0.5, 0.0, 0.0);
+                Holds.hold(cow, deck.ship(), Direction.WEST, HeldDecks.PULL);
+                helper.runAfterDelay(40, () -> {
+                    var hold = Holds.of(cow);
+                    boolean landed = hold != null && hold.grounded && hold.up == Direction.WEST;
+                    List<double[]> pushes = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                    Holds.release(cow);
+                    cow.discard();
+                    deck.remove(space);
+                    String facts = "its landing on the wall posted " + pushes.stream().map(java.util.Arrays::toString).toList();
+                    helper.assertTrue(landed, "the cow did not land on the wall, so the test shows nothing: " + facts);
+                    helper.assertTrue(pushes.stream().anyMatch(each -> each[0] > 0.3),
+                            "the cow's own thrust onto the wall was not brought in: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A body that has stood brings in nothing when taken again (the review of ledge-drive-hold): a cow comes into a deck's field at half a
+     * block a tick and lands on a step four blocks high, which pushes the deck; once it stands it walks east off the step's edge, and a
+     * block and a half down it is let go and taken again at once, as across a gap between two fields. What its first hold brought in ended
+     * when it stood, so its second landing pushes nothing; kept, it would push by the speed it first came in with.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_brought_stood")
+    public static void aBodyThatStoodBringsInNothingWhenTakenAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(346_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                for (int x = -2; x <= 0; x++) {
+                    for (int up = 0; up < STEP; up++) {
+                        for (int z = -2; z <= 2; z++) {
+                            level.setBlock(top.offset(x, up, z), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        }
+                    }
+                }
+            });
+            helper.runAfterDelay(20, () -> {
+                TestEventListeners.SHIP_PUSH_LOG.clear();
+                var cow = net.minecraft.world.entity.EntityType.COW.create(space);
+                cow.setInvulnerable(true);
+                cow.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                cow.setDeltaMovement(deck.ship().logicalPose().transformNormal(new Vec3(0, -0.5, 0)));
+                HeldDecks.heldAt(space, deck, cow, deck.local(-1.0, STEP + 4.0, 0.0));
+                helper.runAfterDelay(40, () -> {
+                    boolean stood = Holds.of(cow) != null && Holds.of(cow).grounded;
+                    List<double[]> first = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                    TestEventListeners.SHIP_PUSH_LOG.clear();
+                    Holds.walk(cow, new Vec3(0.15, 0.0, 0.0));
+                    offTheStep(helper, cow, deck, 40, () -> helper.runAfterDelay(40, () -> {
+                        boolean landed = Holds.of(cow) != null && Holds.of(cow).grounded && deck.above(cow) < 0.1;
+                        List<double[]> second = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                        Holds.release(cow);
+                        cow.discard();
+                        deck.remove(space);
+                        String facts = "its landing on the step posted " + first.stream().map(java.util.Arrays::toString).toList() + ", its landing on the deck "
+                                + second.stream().map(java.util.Arrays::toString).toList() + "; stood on the step " + stood + ", landed on the deck " + landed;
+                        helper.assertTrue(stood && landed && first.stream().anyMatch(each -> each[0] > 0.3),
+                                "the cow did not land hard on the step and then on the deck, so the test shows nothing: " + facts);
+                        helper.assertTrue(second.stream().allMatch(each -> each[0] < 1.0e-6),
+                                "the cow brought in again the speed it came onto the step with, after it had stood: " + facts);
+                        helper.succeed();
+                    }));
+                });
+            });
+        });
+    }
+
+    /** How high {@link #aBodyThatStoodBringsInNothingWhenTakenAgain}'s step is, in blocks. */
+    private static final int STEP = 4;
+
+    /**
+     * Once {@code cow} has walked off the step and fallen a block and a half, lets it go and takes it again at once, then runs {@code then};
+     * checks once a tick for {@code ticks} ticks.
+     */
+    private static void offTheStep(GameTestHelper helper, net.minecraft.world.entity.Entity cow, HeldDecks.Deck deck, int ticks, Runnable then) {
+        Hold hold = Holds.of(cow);
+        if (hold != null && !hold.grounded && deck.above(cow) < STEP - 1.5) {
+            Holds.release(cow);
+            Holds.hold(cow, deck.ship(), Direction.UP, HeldDecks.PULL);
+            then.run();
+        } else if (ticks <= 0) {
+            helper.fail("the cow never walked off the step");
+        } else {
+            helper.runAfterDelay(1, () -> offTheStep(helper, cow, deck, ticks - 1, then));
+        }
+    }
+
+    /**
      * Climbing and dropping back, over and over, drives no ship (the reviewer agent's idea of 2026-11-11, p1116-debug-batch): a held
      * player dropped from rest eight times from 2 to 9 blocks above a sleeping deck, inside its field, pushes it by nothing in all, so no
      * small push adds up into a drive. Each drop is a hard landing that wakes the deck; its speed along its own down and how far it has
@@ -1191,18 +1388,39 @@ public final class HeldPlayerGameTests {
      * claims, already going down at {@code entry} blocks a tick as it is held, and is taken away; {@code then} runs three ticks later, once Sable has stepped.
      */
     private static void landOn(GameTestHelper helper, HeldDecks.Deck deck, double height, int aTick, double entry, Runnable then) {
+        landOn(helper, deck, height, aTick, entry, false, then);
+    }
+
+    /**
+     * {@link #landOn(GameTestHelper, HeldDecks.Deck, double, int, double, Runnable)}; with {@code heldBefore} the player falls for its first
+     * {@link #FIRST_FIELD_TICKS} claims and is then let go and held again where it is, at the speed it has, as a gap between two fields of one
+     * ship does.
+     */
+    private static void landOn(GameTestHelper helper, HeldDecks.Deck deck, double height, int aTick, double entry, boolean heldBefore, Runnable then) {
         ServerPlayer player = playerAt(helper, deck, deck.local(0.5, height, 0.5));
         TestPlayers.endSpawnProtection(player);
         player.setInvulnerable(true);
         Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
         Vec3[] fall = {deck.local(0.5, height, 0.5), new Vec3(0.0, -entry, 0.0)};
-        claims(helper, deck, player, fall, 60, aTick, () -> {
+        Runnable land = () -> claims(helper, deck, player, fall, 60, aTick, () -> {
             helper.assertTrue(Holds.of(player) != null && Holds.of(player).grounded, "the test's body did not land from " + height);
             Holds.release(player);
             TestPlayers.remove(player);
             helper.runAfterDelay(3, then);
         });
+        if (heldBefore) {
+            claims(helper, deck, player, fall, FIRST_FIELD_TICKS, aTick, () -> {
+                Holds.release(player);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                land.run();
+            });
+        } else {
+            land.run();
+        }
     }
+
+    /** How many claims a player taken again ({@code landOn}'s {@code heldBefore}) falls for in its first hold: about half a block a tick by then. */
+    private static final int FIRST_FIELD_TICKS = 6;
 
     private static void claims(GameTestHelper helper, HeldDecks.Deck deck, ServerPlayer player, Vec3[] fall, int left, int aTick, Runnable then) {
         Vec3 up = new Vec3(0, 1, 0);
