@@ -592,7 +592,7 @@ public final class BlackHoleOrbitGameTests {
 
     /**
      * A held station whose watch is forgotten, as at a load, is not counted for its first look and then counted held: at no tick between
-     * is it counted in neither (n1129d-bh5-save-state; an Anchor's first tick after a load can misread, L100).
+     * is it counted in neither (n1129d-bh5-save-state; an Anchor's first tick after a load could misread before L100's load grace).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aHeldStationForgottenAsAtALoadIsNeverCountedFalling(GameTestHelper helper) {
