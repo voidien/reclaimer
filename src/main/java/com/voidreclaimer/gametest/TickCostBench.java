@@ -89,8 +89,8 @@ public final class TickCostBench {
 
     /** Half the plated ship's width: a deck 33 blocks square. */
     private static final int PLATED_HALF = 16;
-    /** Times the plated ship's Helm tick is called in a row for its direct timing. */
-    private static final int HELM_CALLS = 200;
+    /** Times the plated ship's Helm tick, and each walk, is called in a row for its direct timing. */
+    private static final int HELM_CALLS = 1000;
 
     private TickCostBench() {}
 
@@ -448,9 +448,11 @@ public final class TickCostBench {
      * The 2026-12-01 perf sweep's {@code helm-walks-ship-block-entities-thrice}: each tick it flies, a Helm walked every block entity of its
      * ship to find its thrusters and gyroscopes, three times. A deck {@value #PLATED_HALF} * 2 + 1 blocks square with two layers of Wired
      * Hull Plates over its iron (2,178 block entities), six RCS Thrusters, two Gyroscopes, two Create Propulsion creative thrusters and a
-     * Helm, flown by a script that holds it still. Logs the block entities aboard, the Helm's tick called {@value #HELM_CALLS} times in a row
-     * on one game tick (one with no look-up of the vessel's name, which comes once a second), then the window's tick costs
-     * ({@code ship/HelmBlockEntity} is every Helm's own tick).
+     * Helm, flown by a script that holds it still. Logs the block entities aboard and the window's tick costs ({@code ship/HelmBlockEntity}
+     * is every Helm's own tick); then, warm, the Helm's tick called {@value #HELM_CALLS} times in a row on one game tick (one with no
+     * look-up of the vessel's name, which comes once a second), and as many of each walk: the three by place the Helm made before
+     * ({@link com.voidreclaimer.ship.Ships#thrustersOf}, Propulsion's by place, {@link com.voidreclaimer.ship.Ships#gyroscopesOf}) and the
+     * one it makes now ({@link com.voidreclaimer.ship.Ships#partsOf}).
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_helm")
     public static void aPlatedShipFlownByAScriptBench(GameTestHelper helper) {
@@ -502,7 +504,7 @@ public final class TickCostBench {
             keepFlying(helper, flown, computer, done);
             // The script takes the Helm, and the vessel settles under its holds.
             int count = aboard;
-            helper.runAfterDelay(20, () -> timeHelm(helper, space, name, flown, count, () -> window(helper, space, name, () -> {
+            helper.runAfterDelay(20, () -> window(helper, space, name, () -> timeHelm(helper, space, name, flown, count, () -> {
                 done[0] = true;
                 tidy.run();
                 helper.succeed();
@@ -522,6 +524,24 @@ public final class TickCostBench {
         double[] tick = time(HELM_CALLS, () -> com.voidreclaimer.ship.HelmBlockEntity.serverTick(space, helm.getBlockPos(), helm.getBlockState(), helm));
         log(name, String.format(Locale.ROOT, "the Helm's tick, %d calls on game tick %d: %.4f ms mean, %.4f ms worst (%.1f ns a block entity aboard)",
                 HELM_CALLS, space.getGameTime(), tick[0], tick[1], tick[0] * 1.0E6 / aboard));
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(space, helm.getBlockPos());
+        int[] found = new int[2];
+        double[] byPlace = time(HELM_CALLS, () -> {
+            found[0] = com.voidreclaimer.ship.Ships.thrustersOf(space, ship).size();
+            for (BlockPos pos : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity thruster
+                        && thruster.isController()) {
+                    found[0]++;
+                }
+            }
+            found[0] += com.voidreclaimer.ship.Ships.gyroscopesOf(space, ship).size();
+        });
+        double[] once = time(HELM_CALLS, () -> {
+            com.voidreclaimer.ship.Ships.Parts parts = com.voidreclaimer.ship.Ships.partsOf(space, ship);
+            found[1] = parts.thrusters().size() + parts.propulsion().size() + parts.gyroscopes().size();
+        });
+        log(name, String.format(Locale.ROOT, "the three walks by place: %.4f ms mean, %.4f ms worst; the one walk: %.4f ms mean, %.4f ms worst (%d and %d parts found)",
+                byPlace[0], byPlace[1], once[0], once[1], found[0], found[1]));
         then.run();
     }
 
