@@ -4,6 +4,8 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.api.dust.DustSources;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.ExtractorMilestone;
 import com.voidreclaimer.blackhole.ExtractorReading;
 import com.voidreclaimer.blackhole.MatterExtractorBlock;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
@@ -26,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -90,7 +93,8 @@ public final class MatterExtractorOutputGameTests {
     /**
      * Held alone at the inner band's edge of a {@code test_hole}, a second at a time: each pass puts half a plasma and a quarter of a
      * metallic in its dust store and carries a thirtieth of a roll; the thirtieth pass rolls the table once, three amethyst shards in its
-     * output. A pipe takes them from any side and can put nothing in; a Fabricator's lookup finds its dust and takes it.
+     * output. A pipe takes them from any side and can put nothing in; a Fabricator's lookup finds its dust and takes it. Its first pass gives
+     * Drawn from the Dark to a player beside it and not to one far off and outside any black hole's pull.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aWorkingMatterExtractorRollsItsKindsLootIntoItsOutputAndItsDustIntoItsStore(GameTestHelper helper) {
@@ -98,12 +102,21 @@ public final class MatterExtractorOutputGameTests {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer online = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4, pos.getZ() + 0.5);
+            ServerPlayer far = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4, pos.getZ() + 64.5);
             try {
+                Vec3 farAt = far.position();
+                BlackHoles.Hole nearestFar = BlackHoles.nearest(level, farAt, 1);
+                helper.assertTrue(farAt.distanceTo(Vec3.atCenterOf(pos)) > ExtractorMilestone.NEAR
+                        && (nearestFar == null || farAt.distanceTo(nearestFar.centre()) > nearestFar.reach()),
+                        "the far player is near the extractor or within a black hole's pull, at " + farAt);
                 MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
                 passHeld(level, extractor, TEST, 11L);
-                // Drawn from the Dark (row n1130a-bh6-milestone): a pass that draws anything gives it to every player online.
+                // Drawn from the Dark (rows n1130a-bh6-milestone, n1130w-first-draw-who): a pass that draws anything gives it to a player
+                // near the extractor, and not to one far off and outside its black hole's pull.
                 helper.assertTrue(Replicator.data(online).isUnlocked(Milestones.FIRST_DRAW),
-                        "a pass that drew dust did not give a player online Drawn from the Dark");
+                        "a pass that drew dust did not give a player beside it Drawn from the Dark");
+                helper.assertTrue(!Replicator.data(far).isUnlocked(Milestones.FIRST_DRAW),
+                        "a pass gave Drawn from the Dark to a player 64 blocks off and outside any black hole's pull");
                 // Read back from its save, as at a restart: the part of a roll carried and the dust stay.
                 extractor.loadWithComponents(extractor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
                 String first = extractor.reading().why() + ", dust " + extractor.dust().amounts() + ", carried " + extractor.carriedRolls()
@@ -137,6 +150,55 @@ public final class MatterExtractorOutputGameTests {
             } finally {
                 MatterExtractorPassGameTests.clear(level, List.of(pos));
                 TestPlayers.remove(online);
+                TestPlayers.remove(far);
+            }
+        });
+    }
+
+    /**
+     * A player within the pull of the black hole an extractor works is given Drawn from the Dark by its pass however far off the extractor is,
+     * as Event Horizon is given there (the owner's answer on row {@code n1130w-first-draw-who}); a pass that works another black hole does
+     * not give it to them, and one just beyond the pull does not get it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPlayerWithinThePullOfTheBlackHoleAnExtractorWorksIsGivenDrawnFromTheDark(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(465_200, 80, 2_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlackHoles.Hole found = null;
+            for (int regions = 61; regions <= 69 && found == null; regions += 2) {
+                found = BlackHoleKnownGameTests.eastOfSpawn(level, regions);
+            }
+            helper.assertTrue(found != null, "no black hole 61 to 69 regions east of spawn");
+            BlackHoles.Hole hole = found;
+            BlackHoles.forget(level, hole.spot());
+            Vec3 inside = hole.centre().add(0.5 * hole.reach(), 0, 0);
+            Vec3 outside = hole.centre().add(1.2 * hole.reach(), 0, 0);
+            ServerPlayer pulled = TestPlayers.survivalInDeepSpace(helper, inside.x, inside.y, inside.z);
+            ServerPlayer beyond = TestPlayers.survivalInDeepSpace(helper, outside.x, outside.y, outside.z);
+            try {
+                helper.assertTrue(inside.distanceTo(Vec3.atCenterOf(pos)) > ExtractorMilestone.NEAR
+                        && ExtractorMilestone.inPull(level, pulled.position(), hole.spot().key()),
+                        "the player is near the extractor or outside the black hole's pull, at " + pulled.position());
+                BlackHoles.Hole nearestBeyond = BlackHoles.nearest(level, beyond.position(), 1);
+                helper.assertTrue(outside.distanceTo(Vec3.atCenterOf(pos)) > ExtractorMilestone.NEAR && nearestBeyond != null
+                        && nearestBeyond.spot().key() == hole.spot().key() && !ExtractorMilestone.inPull(level, beyond.position(), hole.spot().key()),
+                        "the player beyond is near the extractor, nearer another black hole or within this one's pull, at " + beyond.position());
+                MatterExtractorBlockEntity extractor = MatterExtractorPassGameTests.formed(level, pos);
+                passHeld(level, extractor, TEST, hole.spot().key() + 1);
+                helper.assertTrue(!Replicator.data(pulled).isUnlocked(Milestones.FIRST_DRAW),
+                        "a pass that worked another black hole gave Drawn from the Dark to a player within this one's pull");
+                passHeld(level, extractor, TEST, hole.spot().key());
+                helper.assertTrue(Replicator.data(pulled).isUnlocked(Milestones.FIRST_DRAW),
+                        "a pass did not give Drawn from the Dark to a player within the pull of the black hole it worked");
+                helper.assertTrue(!Replicator.data(beyond).isUnlocked(Milestones.FIRST_DRAW),
+                        "a pass gave Drawn from the Dark to a player just beyond the pull of the black hole it worked, far from the extractor");
+                helper.succeed();
+            } finally {
+                MatterExtractorPassGameTests.clear(level, List.of(pos));
+                TestPlayers.remove(pulled);
+                TestPlayers.remove(beyond);
+                BlackHoles.forget(level, hole.spot());
             }
         });
     }
