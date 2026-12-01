@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 32 | 0 | 32 | 0 | 0 | 0 |
+| Missing module models | 36 | 0 | 36 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
@@ -589,7 +589,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (32)
+### Missing module models (36)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -601,6 +601,10 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | gravimeter | `geo/module/gravimeter.geo.json` | 64x64 tex | missing | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | minds_eye | `geo/module/minds_eye.geo.json` | 64x64 tex | missing | a single round dark lens in a brass ring, a faint blue point at its centre; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| repair_arm | `geo/module/repair_arm.geo.json` | 64x64 tex | missing | jointed brass arm ending in a small welding tip with a cyan spark; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| mining_laser | `geo/module/mining_laser.geo.json` | 64x64 tex | missing | long andesite barrel on a brass mount with a red glow at the muzzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| tractor_beam | `geo/module/tractor_beam.geo.json` | 64x64 tex | missing | short brass emitter with a ring of coils and a faint cyan glow at its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| cutting_torch | `geo/module/cutting_torch.geo.json` | 64x64 tex | missing | a long industrial cutting torch with a blue flame tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | wide grey steel intake funnel narrowing to a short brass spout; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk4 | `geo/module/core_mk4.geo.json` | 64x64 tex | missing | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

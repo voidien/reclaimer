@@ -580,7 +580,8 @@ for f in sorted(os.listdir(T + 'entity/body')):
 # ---------- models that are missing ----------
 G = 'Missing module models'
 import re
-modules = re.findall(r'\bmodule\("([a-z0-9_]+)"', open('src/main/java/com/voidreclaimer/registry/ModItems.java').read())
+# every module item made by module(...) or tool(...): the tools are modules too, and draw nothing without a model
+modules = re.findall(r'DeferredItem<ModuleItem>\s+\w+\s*=\s*\w+\(\s*"([a-z0-9_]+)"', open('src/main/java/com/voidreclaimer/registry/ModItems.java').read())
 for m in modules:
     if os.path.exists(A + '/geo/module/%s.geo.json' % m):
         continue  # already modelled: listed under Body models
