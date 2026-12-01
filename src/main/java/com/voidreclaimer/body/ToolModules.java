@@ -173,7 +173,7 @@ public final class ToolModules {
     static boolean strip(ServerPlayer player, BlockHitResult hit) {
         net.minecraft.world.level.Level level = player.level();
         net.minecraft.core.BlockPos pos = hit.getBlockPos();
-        if (!level.mayInteract(player, pos) || !player.mayBuild()) {
+        if (!MayBuild.at(player, level, pos)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
