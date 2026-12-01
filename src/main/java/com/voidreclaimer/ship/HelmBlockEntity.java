@@ -1177,30 +1177,25 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroEnergy);
         }
         double cap = Config.HELM_SPEED_CAP.get();
-        // The holds and the brake first: what the keys may add at the cap depends on what these already give.
-        double[] others = new double[thrusters.size()];
+        // The holds and the brake: what the keys and the turn may add at the cap depends on what these already give.
+        List<Vector3d> holds = new ArrayList<>(2);
         if (settings.dampener()) {
-            Vector3d[] hold = ThrustAllocator.holdRequest(frame, input, drift, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP);
-            others = ThrustAllocator.throttles(model, frame, hold[0], turn);
+            holds.add(ThrustAllocator.holdRequest(frame, input, drift, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP)[0]);
         }
         // The cap holds with the dampener off too. Only a Helm has one: a redstone throttle answers to nobody.
         if (velocity.length() > cap) {
-            double[] slowing = ThrustAllocator.throttles(model, frame, ThrustAllocator.overCap(velocity, cap, HOLD_RAMP), turn);
-            for (int i = 0; i < others.length; i++) {
-                others[i] = Math.max(others[i], slowing[i]);
-            }
+            holds.add(ThrustAllocator.overCap(velocity, cap, HOLD_RAMP));
         }
         double[] throttles;
         if (ship.getMassTracker() == null) {
             throttles = ThrustAllocator.throttles(model, frame, input);
+            double[] others = ThrustAllocator.holding(model, frame, holds, turn, ThrustAllocator.TurnHold.NONE);
+            for (int i = 0; i < throttles.length; i++) {
+                throttles[i] = Math.max(throttles[i], others[i]);
+            }
         } else {
-            // At the cap the keys only turn the drift: whatever of their push the thrusters could only give as more speed is left out.
-            Vector3d keys = ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap, HOLD_RAMP);
-            keys.mul(ThrustAllocator.capShare(model, frame, keys, turn, others, velocity, cap));
-            throttles = ThrustAllocator.throttles(model, frame, keys, turn);
-        }
-        for (int i = 0; i < throttles.length; i++) {
-            throttles[i] = Math.max(throttles[i], others[i]);
+            // At the cap the keys only turn the drift, and the turn adds no speed either (L87): what the thrusters could only give as more speed is left out.
+            throttles = ThrustAllocator.capped(model, frame, ThrustAllocator.keyForce(frame, input), turn, holds, velocity, cap, HOLD_RAMP);
         }
         for (int i = 0; i < thrusters.size(); i++) {
             thrusters.get(i).setCommandedThrottle(throttles[i]);
