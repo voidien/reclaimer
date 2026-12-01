@@ -28,6 +28,12 @@ public final class EnergyTicker {
 
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        playerTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.ENERGY, started);
+    }
+
+    private static void playerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
