@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -25,27 +27,42 @@ import net.minecraft.world.item.Items;
  * part alone: the design still loads, its id is written back as it was saved, and the part comes back when its mod does
  * (extensibility rule 9). Building, the missing list and the markers pass over a part they can't look up. The saved text is
  * what the strict item codec wrote before: {@code "sections": {"socket": "mod:item"}} and {@code "modules": [{"mount": ..., "item": "mod:item"}]},
- * with a bare id now read as ours.
+ * with a bare id now read as ours. An id the item registry knows under another name (a mod renamed the item and left an alias, as
+ * {@code ModItems} does for the old frames) is read as the item's current name, so the design is written back under it, as the strict
+ * codec did; an id no mod knows is kept exactly as saved.
  */
 public record Blueprint(String coreSocket, Map<String, ResourceLocation> sections, Map<BodyData.Mount, ResourceLocation> modules,
                         Cosmetics cosmetics) {
     private record ModuleEntry(BodyData.Mount mount, ResourceLocation item) {
-        static final Codec<ModuleEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                BodyData.Mount.CODEC.fieldOf("mount").forGetter(ModuleEntry::mount),
-                ModCodecs.ID.fieldOf("item").forGetter(ModuleEntry::item)
-        ).apply(instance, ModuleEntry::new));
+        static Codec<ModuleEntry> codec(Codec<ResourceLocation> itemId) {
+            return RecordCodecBuilder.create(instance -> instance.group(
+                    BodyData.Mount.CODEC.fieldOf("mount").forGetter(ModuleEntry::mount),
+                    itemId.fieldOf("item").forGetter(ModuleEntry::item)
+            ).apply(instance, ModuleEntry::new));
+        }
+
         static final StreamCodec<RegistryFriendlyByteBuf, ModuleEntry> STREAM_CODEC = StreamCodec.composite(
                 BodyData.Mount.STREAM_CODEC, ModuleEntry::mount,
                 ResourceLocation.STREAM_CODEC, ModuleEntry::item,
                 ModuleEntry::new);
     }
 
-    public static final Codec<Blueprint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.STRING.fieldOf("core_socket").forGetter(Blueprint::coreSocket),
-            Codec.unboundedMap(Codec.STRING, ModCodecs.ID).fieldOf("sections").forGetter(Blueprint::sections),
-            ModuleEntry.CODEC.listOf().fieldOf("modules").forGetter(Blueprint::moduleEntries),
-            Cosmetics.CODEC.optionalFieldOf("cosmetics", Cosmetics.DEFAULT).forGetter(Blueprint::cosmetics)
-    ).apply(instance, (core, sections, modules, looks) -> new Blueprint(core, sections, toMap(modules), looks)));
+    /** The saved design, its item ids read as the items' current names ({@link #codec}). */
+    public static final Codec<Blueprint> CODEC = codec(id -> BuiltInRegistries.ITEM.resolve(id));
+
+    /**
+     * The saved design, with {@code currentName} giving an item id's current name: the item registry follows a mod's aliases and
+     * gives back an id it doesn't know unchanged. A stand-in in the unit tests, which run without the game's registries.
+     */
+    static Codec<Blueprint> codec(UnaryOperator<ResourceLocation> currentName) {
+        Codec<ResourceLocation> itemId = ModCodecs.ID.xmap(currentName, id -> id);
+        return RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("core_socket").forGetter(Blueprint::coreSocket),
+                Codec.unboundedMap(Codec.STRING, itemId).fieldOf("sections").forGetter(Blueprint::sections),
+                ModuleEntry.codec(itemId).listOf().fieldOf("modules").forGetter(Blueprint::moduleEntries),
+                Cosmetics.CODEC.optionalFieldOf("cosmetics", Cosmetics.DEFAULT).forGetter(Blueprint::cosmetics)
+        ).apply(instance, (core, sections, modules, looks) -> new Blueprint(core, sections, toMap(modules), looks)));
+    }
 
     /** Ids, not registry numbers, so a client never meets a number it can't look up. */
     public static final StreamCodec<RegistryFriendlyByteBuf, Blueprint> STREAM_CODEC = StreamCodec.composite(
@@ -95,6 +112,18 @@ public record Blueprint(String coreSocket, Map<String, ResourceLocation> section
         return items;
     }
 
+    /**
+     * The parts no loaded mod registers (their mod has gone), by id, with how many: the sections in the design's order (the core's among
+     * them), then the modules. Building passes over them and the design keeps them.
+     */
+    public Map<ResourceLocation, Integer> goneParts() {
+        Map<ResourceLocation, Integer> gone = new LinkedHashMap<>();
+        Stream.concat(sections.values().stream(), modules.values().stream())
+                .filter(id -> BuiltInRegistries.ITEM.getOptional(id).isEmpty())
+                .forEach(id -> gone.merge(id, 1, Integer::sum));
+        return gone;
+    }
+
     private List<ModuleEntry> moduleEntries() {
         return modules.entrySet().stream().map(e -> new ModuleEntry(e.getKey(), e.getValue())).toList();
     }
@@ -112,17 +141,18 @@ public record Blueprint(String coreSocket, Map<String, ResourceLocation> section
 
     /** The sockets whose section, or a module on them, differs from this design. A part that can't be looked up is passed over. */
     public java.util.Set<String> differsFrom(com.voidreclaimer.body.BodyData body) {
+        // The assembly view asks this every frame, so it looks the parts up in place rather than building the maps of sectionItems().
         java.util.Set<String> sockets = new java.util.LinkedHashSet<>();
-        sectionItems().forEach((socket, item) -> {
+        sections.forEach((socket, id) -> item(id).ifPresent(item -> {
             if (!wants(item, socket.equals(coreSocket) ? body.core() : body.section(socket))) {
                 sockets.add(socket);
             }
-        });
-        moduleItems().forEach((mount, item) -> {
+        }));
+        modules.forEach((mount, id) -> item(id).ifPresent(item -> {
             if (!wants(item, body.module(mount))) {
                 sockets.add(mount.socket());
             }
-        });
+        }));
         return sockets;
     }
 }

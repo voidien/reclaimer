@@ -12,9 +12,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -49,8 +51,8 @@ public final class Blueprints {
 
     /**
      * Builds the design with what's in the inventory: the core section first (which may switch the layout), then the
-     * other sections, each after the one it hangs off, then modules, then the looks. Parts that are already right stay. Tells the player what was missing and what
-     * wouldn't fit, and only says it was built when neither.
+     * other sections, each after the one it hangs off, then modules, then the looks. Parts that are already right stay. Tells the player what was missing, what
+     * wouldn't fit and which parts need a mod that isn't loaded, and only says it was built when none of these.
      */
     public static Built build(ServerPlayer player, Blueprint blueprint) {
         Built built = new Built(new LinkedHashMap<>(), new LinkedHashMap<>());
@@ -73,7 +75,8 @@ public final class Blueprints {
             }
         });
         Bodies.setCosmetics(player, blueprint.cosmetics());
-        if (built.missing().isEmpty() && built.refused().isEmpty()) {
+        Map<ResourceLocation, Integer> gone = blueprint.goneParts();
+        if (built.missing().isEmpty() && built.refused().isEmpty() && gone.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.applied").withStyle(ChatFormatting.AQUA), false);
         }
         if (!built.missing().isEmpty()) {
@@ -81,6 +84,11 @@ public final class Blueprints {
         }
         if (!built.refused().isEmpty()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.refused", list(built.refused())).withStyle(ChatFormatting.GOLD), false);
+        }
+        if (!gone.isEmpty()) {
+            // Named by id, as no loaded mod gives them a name.
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.gone",
+                    list(gone, id -> Component.literal(id.toString()))).withStyle(ChatFormatting.GOLD), false);
         }
         return built;
     }
@@ -180,14 +188,19 @@ public final class Blueprints {
 
     /** "2× Rotor Arm, 1× Thruster". */
     private static Component list(Map<Item, Integer> counts) {
+        return list(counts, Item::getDescription);
+    }
+
+    /** The same, each named by {@code name}. */
+    private static <T> Component list(Map<T, Integer> counts, Function<T, Component> name) {
         MutableComponent list = Component.empty();
-        List<Map.Entry<Item, Integer>> entries = new ArrayList<>(counts.entrySet());
+        List<Map.Entry<T, Integer>> entries = new ArrayList<>(counts.entrySet());
         for (int i = 0; i < entries.size(); i++) {
             if (i > 0) {
                 list.append(", ");
             }
             list.append(Component.translatable("message.void_reclaimer.blueprint.count", entries.get(i).getValue(),
-                    entries.get(i).getKey().getDescription()));
+                    name.apply(entries.get(i).getKey())));
         }
         return list;
     }
