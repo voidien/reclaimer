@@ -77,6 +77,31 @@ public final class ModCodecs {
     }
 
     /**
+     * A list read as {@link #eachOnItsOwn} does, but where an entry that cannot be read stays in its place as an empty one, for a list
+     * whose entries pair by place with another list's: dropping it would shift every later entry onto the wrong partner. It writes the
+     * entries that are there, as a plain list does.
+     */
+    public static <T> Codec<List<Optional<T>>> eachInItsPlace(Codec<T> entry, String what) {
+        Codec<List<T>> whole = entry.listOf();
+        return new Codec<>() {
+            @Override
+            public <O> DataResult<Pair<List<Optional<T>>, O>> decode(DynamicOps<O> ops, O input) {
+                return ops.getStream(input).map(items -> {
+                    List<Optional<T>> read = new ArrayList<>();
+                    items.forEach(item -> read.add(entry.parse(ops, item)
+                            .resultOrPartial(error -> LOGGER.error("{} cannot be read and is dropped: {}", what, error))));
+                    return Pair.of(List.copyOf(read), ops.empty());
+                });
+            }
+
+            @Override
+            public <O> DataResult<O> encode(List<Optional<T>> input, DynamicOps<O> ops, O prefix) {
+                return whole.encode(input.stream().flatMap(Optional::stream).toList(), ops, prefix);
+            }
+        };
+    }
+
+    /**
      * A map where an entry whose key or value cannot be read costs that entry alone, and says so, as {@link #eachOnItsOwn} does for a
      * list. Plain {@code unboundedMap} fails the whole map at one bad entry, and with it whatever holds the map.
      */

@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.serialization.JsonOps;
 import org.junit.jupiter.api.Test;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import java.util.List;
 
 class RelicsClearedTest {
     @Test
@@ -28,5 +31,15 @@ class RelicsClearedTest {
         RelicsCleared cleared = RelicsCleared.NONE.with(3, -7).with(-1, -1);
         var saved = RelicsCleared.CODEC.encodeStart(JsonOps.INSTANCE, cleared).getOrThrow();
         assertEquals(cleared, RelicsCleared.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+    }
+
+    @Test
+    void aRegionThatCannotBeReadCostsOnlyItselfAndTheSaveLooksAsBefore() {
+        RelicsCleared read = RelicsCleared.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("[5, \"not a region\", 7]")).getOrThrow();
+        assertEquals(List.of(5L, 7L), read.regions(), "the good regions stay dark");
+        Codec<RelicsCleared> before = Codec.LONG.listOf().xmap(RelicsCleared::new, RelicsCleared::regions);
+        RelicsCleared cleared = RelicsCleared.NONE.with(3, -7).with(-1, -1);
+        assertEquals(before.encodeStart(JsonOps.INSTANCE, cleared).getOrThrow(), RelicsCleared.CODEC.encodeStart(JsonOps.INSTANCE, cleared).getOrThrow(),
+                "saved as the plain list always was");
     }
 }

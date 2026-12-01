@@ -2,6 +2,7 @@ package com.voidreclaimer.station;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.registry.ModCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.Comparator;
 import java.util.List;
@@ -76,7 +77,9 @@ public record StationList(List<Entry> stations) {
         }
     }
 
-    public static final Codec<StationList> CODEC = Entry.CODEC.listOf().xmap(StationList::new, StationList::stations);
+    /** A station that cannot be read is dropped alone, and the next refresh lists it again if its heart is still there. */
+    public static final Codec<StationList> CODEC = ModCodecs.eachOnItsOwn(Entry.CODEC, "A station on the station list")
+            .xmap(StationList::new, StationList::stations);
     public static final StreamCodec<ByteBuf, StationList> STREAM_CODEC =
             Entry.STREAM_CODEC.apply(ByteBufCodecs.list()).map(StationList::new, StationList::stations);
 

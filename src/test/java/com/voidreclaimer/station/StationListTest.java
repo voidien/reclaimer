@@ -12,6 +12,8 @@ import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import com.google.gson.JsonArray;
+import com.mojang.serialization.Codec;
 
 class StationListTest {
     private static final UUID A = UUID.nameUUIDFromBytes("a".getBytes()), B = UUID.nameUUIDFromBytes("b".getBytes()), C = UUID.nameUUIDFromBytes("c".getBytes());
@@ -74,5 +76,15 @@ class StationListTest {
         ByteBuf buf = Unpooled.buffer();
         StationList.STREAM_CODEC.encode(buf, LIST);
         assertEquals(LIST, StationList.STREAM_CODEC.decode(buf));
+    }
+
+    @Test
+    void aStationThatCannotBeReadCostsOnlyItselfAndTheSaveLooksAsBefore() {
+        Codec<StationList> before = StationList.Entry.CODEC.listOf().xmap(StationList::new, StationList::stations);
+        JsonArray saved = before.encodeStart(JsonOps.INSTANCE, LIST).getOrThrow().getAsJsonArray();
+        assertEquals(saved, StationList.CODEC.encodeStart(JsonOps.INSTANCE, LIST).getOrThrow(), "saved as the plain list always was");
+        saved.get(1).getAsJsonObject().remove("id");
+        StationList read = StationList.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(List.of("Alpha", "Gamma"), read.stations().stream().map(StationList.Entry::name).toList(), "the stations around it stay listed");
     }
 }
