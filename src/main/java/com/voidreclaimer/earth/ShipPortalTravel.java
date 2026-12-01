@@ -85,11 +85,12 @@ public final class ShipPortalTravel {
             if (container == null || container.getAllSubLevels().isEmpty()) {
                 continue;
             }
-            List<PortalShape.Rect> rects = rects(level);
+            List<ServerSubLevel> ships = new ArrayList<>(container.getAllSubLevels());
+            List<PortalShape.Rect> rects = rects(level, pane -> nearAny(ships, pane));
             if (rects.isEmpty()) {
                 continue;
             }
-            for (ServerSubLevel ship : new ArrayList<>(container.getAllSubLevels())) {
+            for (ServerSubLevel ship : ships) {
                 if (ship.isRemoved() || coolingDown(ship, level.getGameTime())) {
                     continue;
                 }
@@ -105,15 +106,47 @@ public final class ShipPortalTravel {
     }
 
     /**
+     * How far (blocks, on each axis) a pane can be from a ship's bounds and still belong to a portal the ship is at: the pane may sit at
+     * one end of the widest portal, and the ship counts as at its plane from {@link #REACH} (and a held body's {@link #HELD_NEAR}) off.
+     */
+    static final double PANE_REACH = PortalShape.MAX_SIZE + REACH + ShipPortalTravel.HELD_NEAR + 1.0;
+
+    /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds. */
+    static boolean nearAny(List<ServerSubLevel> ships, BlockPos pane) {
+        for (ServerSubLevel ship : ships) {
+            BoundingBox3dc bounds = ship.boundingBox();
+            if (bounds != null
+                    && pane.getX() + 1 > bounds.minX() - PANE_REACH && pane.getX() < bounds.maxX() + PANE_REACH
+                    && pane.getY() + 1 > bounds.minY() - PANE_REACH && pane.getY() < bounds.maxY() + PANE_REACH
+                    && pane.getZ() + 1 > bounds.minZ() - PANE_REACH && pane.getZ() < bounds.maxZ() + PANE_REACH) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * The distinct portal rectangles of the level: its registered panes, plus Earth's own gate from the portal links
      * (its panes may date from before panes were registered), as long as it is still lit.
      */
-    static List<PortalShape.Rect> rects(ServerLevel level) {
+    public static List<PortalShape.Rect> rects(ServerLevel level) {
+        return rects(level, pane -> true);
+    }
+
+    /**
+     * {@link #rects(ServerLevel)} from the panes {@code near} keeps. Only panes in loaded chunks are read, since reading a block in an
+     * unloaded chunk loads it, and a portal's frame is found once, from the first of its panes, not again from each of the others: a
+     * far portal left lit (a debug scene's) cost every later tick 144 frame searches and a chunk load while any ship existed.
+     */
+    public static List<PortalShape.Rect> rects(ServerLevel level, java.util.function.Predicate<BlockPos> near) {
         List<PortalShape.Rect> rects = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         PortalPanes panes = level.getExistingDataOrNull(ModAttachments.PORTAL_PANES);
         if (panes != null) {
             for (BlockPos pane : panes.panes()) {
+                if (rects.stream().anyMatch(rect -> rect.contains(pane)) || !near.test(pane) || !level.isLoaded(pane)) {
+                    continue;
+                }
                 Optional<PortalShape.Rect> rect = AtmosphericPortals.rectAround(level, pane);
                 if (rect.isPresent() && seen.add(rect.get().bottomLeft())) {
                     rects.add(rect.get());
@@ -124,7 +157,9 @@ public final class ShipPortalTravel {
             PortalLinks links = level.getExistingDataOrNull(ModAttachments.PORTAL_LINKS);
             if (links != null && links.gate().isPresent()) {
                 PortalShape.Rect gate = links.gate().get().rect();
-                if (seen.add(gate.bottomLeft()) && level.getBlockState(gate.at(gate.width() / 2, gate.height() / 2)).is(com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get())) {
+                BlockPos middle = gate.at(gate.width() / 2, gate.height() / 2);
+                if (seen.add(gate.bottomLeft()) && near.test(middle) && level.isLoaded(middle)
+                        && level.getBlockState(middle).is(com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get())) {
                     rects.add(gate);
                 }
             }

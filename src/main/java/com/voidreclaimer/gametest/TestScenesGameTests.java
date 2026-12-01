@@ -640,7 +640,7 @@ public final class TestScenesGameTests {
      * The portal scenes (known issue L227): built twice, {@code portal_loose} has one ship, named for the far side to leave loose, at its
      * place north of a lit portal, still while there is time to be held to its deck and then drifting south into it at the scene's speed;
      * {@code portal} built after it takes that ship away and leaves one that crosses whole. Both ships are taken away long before they reach
-     * the portal.
+     * the portal, and both portals are taken down at the end, their panes off the level's list.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_portal")
     public static void thePortalScenesDriftAShipAtALitPortal(GameTestHelper helper) {
@@ -666,6 +666,18 @@ public final class TestScenesGameTests {
         });
     }
 
+    /** Takes down a portal scene's portal, {@code origin} its lower west inside corner: each pane goes, and off the level's list with it. */
+    private static void unlight(ServerLevel space, BlockPos origin) {
+        com.voidreclaimer.earth.AtmosphericPortals.rectAround(space, origin).ifPresent(rect -> rect.forEach(pane -> space.setBlock(pane,
+                Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL)));
+    }
+
+    /** Whether {@code pane} is in the opening of the portal scene's portal whose lower west inside corner is {@code origin}. */
+    private static boolean inScenePortal(BlockPos origin, BlockPos pane) {
+        return pane.getZ() == origin.getZ() && pane.getX() >= origin.getX() && pane.getX() < origin.getX() + com.voidreclaimer.debug.PortalScene.WIDTH
+                && pane.getY() >= origin.getY() && pane.getY() < origin.getY() + com.voidreclaimer.debug.PortalScene.HEIGHT;
+    }
+
     private static void portalDrifts(GameTestHelper helper, ServerLevel space, BlockPos loose, double waiting) {
         var ships = com.voidreclaimer.debug.PortalScene.ships(space);
         var ship = ships.size() == 1 ? ships.get(0) : null;
@@ -685,6 +697,14 @@ public final class TestScenesGameTests {
         var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
         com.voidreclaimer.debug.PortalScene.ships(space).forEach(s -> container.removeSubLevel(s, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
         com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(com.voidreclaimer.debug.PortalScene.LOOSE_NAME);
+        // The two lit portals go too, so their 144 panes leave the level's list: left lit, they were looked at for ships on every later
+        // tick of the run, which made every batch after this one slower (the 11-29 verify slowdown, docs/progress/portal-scan.md).
+        BlockPos whole = TestScenes.origin(TestScenes.Scene.PORTAL);
+        unlight(space, loose);
+        unlight(space, whole);
+        long leftListed = space.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_PANES).panes().stream()
+                .filter(pane -> inScenePortal(loose, pane) || inScenePortal(whole, pane)).count();
+        helper.assertTrue(leftListed == 0, "the portal scenes left " + leftListed + " of their panes on the level's list");
         helper.assertTrue(ship != null && com.voidreclaimer.debug.PortalScene.LOOSE_NAME.equals(ship.getName()), "the loose scene built twice: " + looseFacts);
         helper.assertTrue(lit, "the loose scene's portal is not lit: " + looseFacts);
         helper.assertTrue(marked, "the loose scene's ship is not left loose on the far side: " + looseFacts);
