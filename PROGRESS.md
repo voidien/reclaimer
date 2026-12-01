@@ -889,6 +889,7 @@ Known issues: what the guard still does not read, and the text it refuses that b
 - **A held fall follows the landed-on block (n1130y-held-fall-block):** taken as a bug fix, since a held body stands "as under gravity": hay, beds, slime, dripstone and farmland act on a deck as on the ground. Undo: back to plain fall damage on any block.
 - **A ship moved in one step is seen in its poses, not told:** each side moves its pose history with a step of more than 16 blocks a tick, rather than each mover forgetting the history and a payload telling the client. Row `n1130y-moved-ship-seen` on the Running Decisions page.
 - **The check after each batch logs and does not fail:** row `n1130y-da-left-players-logs` on the Running Decisions page (decided alone, yours to undo).
+- **How near counts as there for Drawn from the Dark** (row `n1130z-first-draw-near`, a number, so a question in the trial): default taken alone, 32 blocks from the extractor's middle (`ExtractorMilestone.NEAR`), about two chunks: a player working at the machine is always in, one passing a long way off is not. Other picks: 16 blocks, 64 blocks.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -22434,6 +22435,15 @@ Not seen in a client: a test aid only.
 - **Known issue fixed:** `test-players-left-online` (file deleted).
 
 Not seen in a client: a test aid only.
+
+## Black holes: Drawn from the Dark goes to the players there (2026-11-30)
+- **What changed:** the owner's answer on row `n1130w-first-draw-who` ("Only players near the extractor or within the black hole's pull, as Event Horizon"; it was "every player online", built with Phase 6). A Matter Extractor's pass that draws anything now gives Drawn from the Dark only to a player in its own level who is within 32 blocks of the extractor's middle (`ExtractorMilestone.NEAR`) or within the reach of the black hole the pass worked, read as Event Horizon reads it: that black hole is the one nearest the player, and the player is within its reach (`ExtractorMilestone.inPull`, as `BlackHoleWatch.watch`). One who comes later gets it at the next drawing pass while there. Pure rule in `ExtractorMilestone.gets`.
+- **Tests:** unit test `ExtractorMilestoneTest` (near, at the edge of near, in the pull however far, neither). GameTests: `MatterExtractorOutputGameTests.aWorkingMatterExtractorRollsItsKindsLootIntoItsOutputAndItsDustIntoItsStore` now also has a player 64 blocks off and outside any black hole's pull, who must not get it (both preconditions asserted); new `aPlayerWithinThePullOfTheBlackHoleAnExtractorWorksIsGivenDrawnFromTheDark` (a black hole 61 to 69 regions east of spawn, a player at half its reach, far from the extractor: a pass that works another black hole gives nothing, one that works this one gives it, and a player at 1.2 times its reach, still nearest it, gets nothing).
+- **Fault checks** (`tools/fault.py`, baseline green, 6 of 6 caught): `gets` always true (the far player got it; so did the player in the pull of a pass that worked another black hole); the `inPull` call made false (the player in the pull did not get it); `inPull` without its key check (another black hole's pass gave it); `inPull` without its reach check (caught by the precondition that the player at 1.2 times the reach is outside the pull, which reads `inPull`); and, in the unit test, `gets` without its near branch and with `<` for `<=` (near players, at the edge, did not get it).
+- **Docs:** `docs/progression.md`, Drawn from the Dark's row.
+- Also: the Running Decisions page's answers from before 2026-11-24 moved to `docs/history/running-decisions-answered.md` (117 lines, word for word), a week's answers kept on the page.
+
+Not seen in a client: no text changes; the hint ("Draw matter from a black hole with a Matter Extractor") still holds.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
