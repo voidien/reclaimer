@@ -268,9 +268,11 @@ public final class BodyUplink {
             return;
         }
         Vec3 at = ship.logicalPose().transformPosition(aboard.local());
-        // The spot's own travel in the ship's last step, which a wake after the step and before the ride trails by: not a speed read over
-        // a second, which a ship turned or moved by a teleport in that second makes as long as the jump.
-        double trail = at.distanceTo(ship.lastPose().transformPosition(aboard.local()));
+        // A tick's travel of the spot at the ship's own speed (Sable's, which a teleport does not change), which a wake after the ship's
+        // step and before the ride trails by: not ShipMotion's speed read over a second, which a teleport in that second makes as long
+        // as the jump.
+        Vec3 real = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(level, aboard.ship(), at).scale(1.0 / 20.0);
+        double trail = real.length();
         Vec3 from = link.from().position();
         if (player.position().distanceToSqr(from) > ON_SPOT * ON_SPOT || at.distanceTo(from) > trail + ON_SPOT || inPull(level, at)) {
             return;
@@ -284,7 +286,10 @@ public final class BodyUplink {
         }
         // The speed a hold takes as the ship's there (Holds.relativeSpeed): so the body stands at rest in the frame.
         player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(level, ship, at));
-        Holds.standOn(player, ship, net.minecraft.core.Direction.UP);
+        if (!Holds.standOn(player, ship, net.minecraft.core.Direction.UP)) {
+            // Set down, not held: it goes on at the ship's own speed there.
+            player.setDeltaMovement(real);
+        }
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
     }
 

@@ -575,9 +575,12 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
         wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), (player, link, deck) -> {
-            Vec3 before = deck.ship().lastPose().transformPosition(link.aboard().orElseThrow().local());
-            helper.assertTrue(before.distanceTo(link.from().position()) > 0.1, "the deck did not move in its last step: the link is not a step behind");
-            return placed(link, before, link.aboard());
+            Vec3 at = link.from().position();
+            Vec3 step = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), at).scale(1.0 / 20.0);
+            Vec3 frame = com.voidreclaimer.body.ShipMotion.speedAt(deck.ship().getLevel(), deck.ship(), at);
+            // Both speeds the wake goes by: the hold's (read over a second) and Sable's own, a tick of the drift each.
+            helper.assertTrue(step.length() > 0.1 && frame.length() > 0.1, "the deck is not drifting at the wake: " + step + " a step, " + frame + " a tick as read");
+            return placed(link, at.subtract(step), link.aboard());
         }, (space, player, deck, spot) -> {
             Hold hold = Holds.of(player);
             helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the body woken on a moving ship is not held to it: " + hold);
@@ -749,6 +752,14 @@ public final class UplinkModuleGameTests {
                         // Long enough for the ship's speed read over a second to be the drift's alone, not the turn's.
                         .thenIdle(drift.lengthSqr() > 0.0 ? 25 : 1)
                         .thenWaitUntil(() -> {
+                            if (drift.lengthSqr() > 0.0) {
+                                // Read each tick, as bodies near a ship have it read (ShipMotion.watch), until it reads the drift.
+                                Vec3 read = com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), deck.world(spot));
+                                helper.assertTrue(Math.abs(read.length() - drift.length() / 20.0) < drift.length() / 100.0,
+                                        "the deck's speed reads " + read + " a tick, not its drift");
+                            }
+                        })
+                        .thenWaitUntil(() -> {
                             Vec3 from = Links.state(player).link().orElseThrow().from().position();
                             helper.assertTrue(from.distanceTo(deck.world(spot)) < trail, "the link is at " + from + ", not at the spot " + deck.world(spot));
                         })
@@ -799,11 +810,17 @@ public final class UplinkModuleGameTests {
         String in = inHull(space, deck, player);
         helper.assertTrue(in == null, "the body woken on a ship turned over is in its hull: " + in);
         Vec3 at = player.position();
-        Vec3 shorter = at.subtract(deck.ship().logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.13));
-        player.setPos(shorter.x, shorter.y, shorter.z);
-        String nearer = inHull(space, deck, player);
+        Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize();
+        double meets = Double.NaN;
+        for (double back = 0.01; back < 1.0 && Double.isNaN(meets); back += 0.01) {
+            Vec3 shorter = at.subtract(up.scale(back));
+            player.setPos(shorter.x, shorter.y, shorter.z);
+            if (inHull(space, deck, player) != null) {
+                meets = back;
+            }
+        }
         player.setPos(at.x, at.y, at.z);
-        helper.assertTrue(nearer != null, "it was set down further than it had to be: 0.13 blocks short of where it is, all of it is clear already");
+        helper.assertTrue(meets <= 0.13, "it was set down further than it had to be: it first meets the hull " + meets + " blocks short of where it is");
     }
 
     /**
