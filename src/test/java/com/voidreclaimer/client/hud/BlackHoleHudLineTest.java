@@ -75,6 +75,69 @@ class BlackHoleHudLineTest {
         assertEquals(2, BlackHoleHudLine.state(1.5 * EDGE, EDGE, REACH, drone), "the pilot's row warns of the band from the vessel's standing");
     }
 
+    @Test
+    void theBandRowShowsExactlyWhereTheServerWears() {
+        double[] points = {BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH),
+                BlackHoleHudLine.noReturn(GM, 4 * OrbitMath.ESCAPE_THRUST, EDGE, REACH), REACH};
+        for (double noReturn : points) {
+            for (double d = EDGE; d <= REACH; d += 0.25) {
+                assertEquals(OrbitMath.depth(d, EDGE, BAND) > 0, BlackHoleHudLine.state(d, EDGE, BAND, REACH, noReturn) == 3,
+                        "at " + d + " b, its point at " + noReturn + " b, the row and the wear disagree");
+            }
+            assertEquals(OrbitMath.depth(BAND, EDGE, BAND) > 0, BlackHoleHudLine.state(BAND, EDGE, BAND, REACH, noReturn) == 3, "at the band");
+        }
+    }
+
+    @Test
+    void inTheBandTheRowSaysPartsWearAndKeepsThePointWhileOutsideIt() {
+        double strong = BlackHoleHudLine.noReturn(GM, 4 * OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        double at = strong + 10;
+        assertTrue(at < BAND, "10 b outside a strong body's point is in the band");
+        java.util.List<net.minecraft.network.chat.Component> outside = BlackHoleHudLine.forms(3, at, EDGE, strong);
+        assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_band_return", "hud.void_reclaimer.black_hole_band",
+                "hud.void_reclaimer.black_hole_band.mid", "hud.void_reclaimer.black_hole_band.short"}, keys(outside));
+        assertArrayEquals(new Object[] {PilotHudLayer.compact(at - EDGE), PilotHudLayer.compact(10)}, contents(outside.get(0)).getArgs(),
+                "the widest form keeps the distance to the edge and to the point of no return");
+        double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_band", "hud.void_reclaimer.black_hole_band.mid",
+                "hud.void_reclaimer.black_hole_band.short"}, keys(BlackHoleHudLine.forms(3, 1.5 * EDGE, EDGE, drone)),
+                "past its point there is no distance to it to keep");
+        assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_past", "hud.void_reclaimer.black_hole_past.mid",
+                "hud.void_reclaimer.black_hole_past.short"}, keys(BlackHoleHudLine.forms(2, 2.5 * EDGE, EDGE, drone)));
+        assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole", "hud.void_reclaimer.black_hole.mid",
+                "hud.void_reclaimer.black_hole.short"}, keys(BlackHoleHudLine.forms(1, 4 * EDGE, EDGE, drone)));
+    }
+
+    @Test
+    void aBodyTheBandLeavesAloneIsNotToldItWears() {
+        assertEquals(BAND, BlackHoleHudLine.band(BAND, false));
+        assertEquals(0.0, BlackHoleHudLine.band(BAND, true), "creative and spectating bodies are not worn");
+        double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertEquals(2, BlackHoleHudLine.state(1.5 * EDGE, EDGE, BlackHoleHudLine.band(BAND, true), REACH, drone));
+    }
+
+    @Test
+    void thePilotsRowTurnsRedWhileThePilotsOwnBodyWears() {
+        OrbitReadout orbit = standing(VesselStanding.Standing.ORBIT, 3.44, 5.0, 33.1, true);
+        BlackHoleHudLine.PilotRow calm = BlackHoleHudLine.pilotRow(orbit, 1, "96", false);
+        BlackHoleHudLine.PilotRow worn = BlackHoleHudLine.pilotRow(orbit, 1, "96", true);
+        assertFalse(calm.warns(), "a vessel in orbit, its pilot clear of the band: amber");
+        assertTrue(worn.warns(), "the pilot's own body in the band: red");
+        assertEquals(calm.key(), worn.key(), "the words stay the vessel's");
+        assertArrayEquals(calm.args(), worn.args());
+        assertTrue(BlackHoleHudLine.pilotRow(null, 1, "340", true).warns(), "not yet judged, the body still wears");
+        assertTrue(BlackHoleHudLine.pilotRow(null, 2, "40", false).warns(), "red as before past the vessel's point");
+        assertTrue(BlackHoleHudLine.inBand(BAND - 0.01, BAND) && !BlackHoleHudLine.inBand(BAND, BAND), "the band's outer side wears nothing");
+    }
+
+    private static TranslatableContents contents(net.minecraft.network.chat.Component form) {
+        return (TranslatableContents) form.getContents();
+    }
+
+    private static String[] keys(java.util.List<net.minecraft.network.chat.Component> forms) {
+        return forms.stream().map(form -> contents(form).getKey()).toArray(String[]::new);
+    }
+
     /** A readout 5 r out round a medium black hole (inner band 2 r, reach 20 r). */
     private static OrbitReadout standing(VesselStanding.Standing standing, double closest, double farthest, double lap, boolean bound) {
         return new OrbitReadout(standing, 5.0, closest, farthest, lap, 2.0, 20.0, bound);
