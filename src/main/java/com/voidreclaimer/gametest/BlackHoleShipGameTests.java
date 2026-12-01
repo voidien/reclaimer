@@ -61,7 +61,8 @@ import org.joml.Vector3dc;
  * A black hole's edge takes a vessel that crosses it, blocks and all (black holes Phase 2, {@link BlackHoleShips}), by the black hole
  * nearest spawn. The pull's batch, so the mass test never changes the black hole's edge under these; each test's vessel lies on its own
  * side of the middle, apart from the pull test's and from one another: the falling one on -x, the crewed beam on -z, the spared one on +x, the skipping and
- * jumping ones above, and the one moved on purpose above them on +z; those {@code takeNow} is given lie three edges out on -x and +z.
+ * jumping ones above, and the one moved on purpose above them on +z; those {@code takeNow} is given lie three edges out on -x and +z, and
+ * the one whose speed is read three edges straight above.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -689,6 +690,58 @@ public final class BlackHoleShipGameTests {
                         helper.assertTrue(centre(ship).distanceTo(hole.centre()) > r + 1.0, "the vessel did not land outside the edge: "
                                 + centre(ship).distanceTo(hole.centre()) + " blocks from the middle");
                         SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * A body reads a vessel the pull speeds up at its speed now, not at its speed half a second before (known issue L154). Three edges out
+     * the pull speeds a vessel up by about 0.03 of a block a tick every tick, and {@code body.ShipMotion.speedAt}, the speed a body flies
+     * by aboard, was the plain average over 20 ticks: the speed 10 ticks before, about 6 blocks a second slow, so a body floating inside
+     * with the dampener on drifted toward a wall at that. Read each tick as a body aboard would, from the deck's first tick to its 22nd,
+     * the reading is held within a block a second of Sable's own speed at the same point. What it is off by is mostly the pull growing
+     * as the deck falls in (about 0.015 a tick by then), which a vessel on a steady orbit hardly has. Straight above the middle the deck
+     * falls within its own chunks, about 10 blocks, far outside the inner band.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void aVesselThePullSpeedsUpIsReadAtItsSpeedNow(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(0, 3 * hole.edge(), 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            // Cleared 16 blocks round, the way down included, so nothing the world holds there meets the deck as it falls.
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, 14, new Quaterniond(), (level, top) -> {});
+            ServerSubLevel ship = deck.ship();
+            ship.setName("vr_test_speeding_up");
+            long start = space.getGameTime();
+            String[] facts = {"not read yet"};
+            double[] off = {Double.NaN};
+            double[] speedingUp = {0.0};
+            double[] growing = {0.0};
+            Vec3[] before = {null};
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        Vec3 point = deck.world(deck.local(0.0, 0.0, 0.0));
+                        Vec3 lastStep = before[0] == null ? Vec3.ZERO : point.subtract(before[0]);
+                        before[0] = point;
+                        Vec3 read = com.voidreclaimer.body.ShipMotion.speedAt(space, ship, point);
+                        Vec3 sable = com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, ship.getUniqueId(), point).scale(1.0 / 20.0);
+                        double speedingUpNow = com.voidreclaimer.api.ship.ShipMotion.acceleration(space, ship.getUniqueId()).length() / 400.0;
+                        growing[0] = speedingUpNow - speedingUp[0];
+                        speedingUp[0] = speedingUpNow;
+                        off[0] = read.distanceTo(sable);
+                        facts[0] = String.format(java.util.Locale.ROOT, "%d ticks in, %.1f blocks from the middle (edge %.1f): read %s a tick, Sable's %s,"
+                                + " %.4f off, the deck's last step %s; speeding up by %.4f a tick each tick, and that by %.5f more each tick",
+                                space.getGameTime() - start, point.distanceTo(hole.centre()), hole.edge(), read, sable, off[0], lastStep, speedingUp[0],
+                                growing[0]);
+                        helper.assertTrue(space.getGameTime() - start >= 22, "still falling: " + facts[0]);
+                    })
+                    .thenExecute(() -> {
+                        deck.remove(space);
+                        VoidReclaimer.LOGGER.info("BLACK HOLE speeding up: {}", facts[0]);
+                        helper.assertTrue(speedingUp[0] > 0.01, "the pull did not speed the deck up enough to test anything: " + facts[0]);
+                        helper.assertTrue(off[0] < 0.05, "a body reads the deck's speed more than a block a second off Sable's: " + facts[0]);
                         helper.succeed();
                     });
         });
