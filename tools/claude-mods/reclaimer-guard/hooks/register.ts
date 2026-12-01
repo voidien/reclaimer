@@ -577,7 +577,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     if (callsGitHub(text)) {
       return {
         rule: 'github',
-        reason: 'GitHub suspended the account on 2026-11-03, so nothing may call GitHub (HANDOFF.md). The code lives on the forge: the `origin` remote.',
+        reason: 'GitHub suspended the account on 2026-11-03, so nothing may call GitHub (docs/machine.md). The code lives on the forge: the `origin` remote.',
       }
     }
 
@@ -599,7 +599,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
       return {
         rule: 'pkill -f',
         reason:
-          'a `pkill -f` pattern also matches the shell running this command, so it kills that shell (HANDOFF.md). Find the PID first (`pgrep -af PATTERN`) and kill that PID, or write the pattern as `[g]ameTest` so it cannot match itself.',
+          'a `pkill -f` pattern also matches the shell running this command, so it kills that shell (docs/machine.md). Find the PID first (`pgrep -af PATTERN`) and kill that PID, or write the pattern as `[g]ameTest` so it cannot match itself.',
       }
     }
 
@@ -610,7 +610,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     if (tree !== null && tree === settings.primary && heavy.isHeavy && !isCiLocal) {
       return {
         rule: 'primary checkout',
-        reason: `${settings.primary} is the primary checkout: Claude Code starts there and reads its CLAUDE.md, so it stays on a current main and nothing builds there (HANDOFF.md). Build and test in ${settings.primary}-main.`,
+        reason: `${settings.primary} is the primary checkout: Claude Code starts there and reads its CLAUDE.md, so it stays on a current main and nothing builds there (docs/machine.md). Build and test in ${settings.primary}-main.`,
       }
     }
 
@@ -634,8 +634,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
         return {
           rule: 'one heavy job',
           reason: heavy.isWrapped
-            ? `a heavy job is running outside tools/heavy.sh (${what}), so the lock is free and heavy.sh would not wait for it. Two at once ran this machine out of memory on 2026-11-02 (HANDOFF.md). Wait for that job to end first.`
-            : `another heavy job is running (${what}). Two at once ran this machine out of memory on 2026-11-02 (HANDOFF.md). Run it as \`tools/heavy.sh ${shorten(heavy.inner, 60)}\`, in the background, so it waits for the lock.`,
+            ? `a heavy job is running outside tools/heavy.sh (${what}), so the lock is free and heavy.sh would not wait for it. Two at once ran this machine out of memory on 2026-11-02 (docs/machine.md). Wait for that job to end first.`
+            : `another heavy job is running (${what}). Two at once ran this machine out of memory on 2026-11-02 (docs/machine.md). Run it as \`tools/heavy.sh ${shorten(heavy.inner, 60)}\`, in the background, so it waits for the lock.`,
         }
       }
     }
@@ -645,7 +645,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
       if (change !== null) {
         return {
           rule: 'primary checkout: git',
-          reason: `${settings.primary} is the primary checkout: it stays on a current main and nothing is changed there (HANDOFF.md). A git ${change} there moves it off main or changes its files. Do it in a worktree (${settings.primary}-wN); only a fast-forward to origin/main keeps the primary current.`,
+          reason: `${settings.primary} is the primary checkout: it stays on a current main and nothing is changed there (docs/machine.md). A git ${change} there moves it off main or changes its files. Do it in a worktree (${settings.primary}-wN); only a fast-forward to origin/main keeps the primary current.`,
         }
       }
     }
@@ -653,7 +653,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     if (written !== undefined) {
       return {
         rule: 'primary checkout: write',
-        reason: `${written} is in the primary checkout, where nothing is edited (HANDOFF.md): it stays a clean copy of main. Write it in a worktree (${settings.primary}-wN), or in the scratchpad if it is a log or a temporary file.`,
+        reason: `${written} is in the primary checkout, where nothing is edited (docs/machine.md): it stays a clean copy of main. Write it in a worktree (${settings.primary}-wN), or in the scratchpad if it is a log or a temporary file.`,
       }
     }
 
@@ -663,7 +663,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
       if (there.length > 0) {
         return {
           rule: 'git under a build',
-          reason: `a build is running in ${tree} (${describe(there)}). A git ${verb} there now changes the files under it and corrupts that run (HANDOFF.md). Wait for it to finish, or do this in another worktree such as ${settings.primary}-ci.`,
+          reason: `a build is running in ${tree} (${describe(there)}). A git ${verb} there now changes the files under it and corrupts that run (docs/machine.md). Wait for it to finish, or do this in another worktree such as ${settings.primary}-ci.`,
         }
       }
     }
@@ -705,7 +705,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     return {
       rule: 'kill by pgrep -f',
       reason:
-        'a `pgrep -f` pattern also matches the shell running this command, so this kills that shell (HANDOFF.md). Run `pgrep -af PATTERN` first and kill the PIDs it prints, or write the pattern as `[g]ameTest` so it cannot match itself.',
+        'a `pgrep -f` pattern also matches the shell running this command, so this kills that shell (docs/machine.md). Run `pgrep -af PATTERN` first and kill the PIDs it prints, or write the pattern as `[g]ameTest` so it cannot match itself.',
     }
   }
 
@@ -789,7 +789,7 @@ async function refuseEdit($: Engine, tool: string, path: string, settings: Setti
   $.ui.log(`reclaimer-guard refused (primary checkout: edit): ${tool} ${shorten(path)}`)
 
   return {
-    deny: `reclaimer-guard: ${path} is in the primary checkout, where nothing is edited (HANDOFF.md): it stays a clean copy of main. Make the change in a worktree (${settings.primary}-wN) and ship it from there. ${ASIDE}`,
+    deny: `reclaimer-guard: ${path} is in the primary checkout, where nothing is edited (docs/machine.md): it stays a clean copy of main. Make the change in a worktree (${settings.primary}-wN) and ship it from there. ${ASIDE}`,
   }
 }
 

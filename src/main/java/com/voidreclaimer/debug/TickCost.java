@@ -1,0 +1,243 @@
+package com.voidreclaimer.debug;
+
+import com.voidreclaimer.VoidReclaimer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Times our own tick handlers over a number of server ticks, for {@code /void_reclaimer debug tickcost}: each one's mean and worst time a
+ * tick, the largest first. Read only: it changes no save, sends nothing and changes no rule.
+ *
+ * <p>A covered handler calls {@link #start()} first and {@link #end} last. With no measurement running, {@link #start()} reads one
+ * field and returns, and {@link #end} returns at once: nothing is timed and nothing is kept. Only the server thread is timed, so a handler
+ * that also runs on the client (ZeroGravity) is not counted twice in singleplayer. A measurement starts at the next tick, so every tick it
+ * counts is whole, and a tick's times are closed when the next one starts, so a handler at the lowest priority of the tick's end is still
+ * in its own tick. The handlers covered are {@link #COVERED}: the ones the 2026-11-30 audit named, not every one the mod has.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class TickCost {
+    /** Ticks a measurement runs when none are given: five seconds. */
+    public static final int DEFAULT_TICKS = 100;
+    /** The most ticks one measurement may run: a minute. */
+    public static final int MAX_TICKS = 1200;
+    /** What {@link #start()} returns when nothing is timed. */
+    static final long OFF = Long.MIN_VALUE;
+
+    public static final String ENERGY = "energy/EnergyTicker";
+    public static final String ZERO_GRAVITY = "space/ZeroGravity";
+    public static final String RELAYS = "link/Relays";
+    public static final String RELAY_MODEMS = "compat/cc/RelayModems";
+    public static final String GHOSTS = "blockwear/Ghosts";
+    public static final String GHOST_SYNC = "blockwear/GhostSync";
+    public static final String JUMP_VISITS = "ship/jump/JumpVisits";
+    public static final String BLACK_HOLE_WATCH = "blackhole/BlackHoleWatch";
+    public static final String BLACK_HOLE_ORBITS = "blackhole/BlackHoleOrbits";
+    public static final String BLACK_HOLE_ROCK = "blackhole/BlackHoleRock";
+    public static final String BLACK_HOLE_SIGHT = "blackhole/BlackHoleSight";
+    public static final String BLACK_HOLE_BODY_TIDES = "blackhole/BlackHoleBodyTides";
+    public static final String BLACK_HOLE_TIDES = "blackhole/BlackHoleTides";
+    public static final String CATCH_UP_TIDES = "blackhole/CatchUpTides";
+    public static final String CREW_AWAY_ARM = "blackhole/CrewAway arm";
+    public static final String CREW_AWAY_TAKE = "blackhole/CrewAway take";
+    public static final String GRAVIMETER = "blackhole/Gravimeter";
+    public static final String MATTER_EXTRACTORS = "blackhole/MatterExtractors";
+    public static final String BLACK_HOLE_SHIPS = "blackhole/BlackHoleShips";
+
+    /** Every handler that is timed, as the report names it. */
+    public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
+            BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
+            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS);
+
+    /** One handler's line: milliseconds a tick, the mean over every tick measured and the worst single tick, and its calls a tick. */
+    public record Row(String name, double meanMs, double worstMs, double callsPerTick) {}
+
+    /** The sums of one measurement, as pure numbers so the report can be unit tested. */
+    public static final class Tally {
+        /** For each handler: {total nanos, nanos this tick, worst tick's nanos, calls}. */
+        private final Map<String, long[]> handlers = new HashMap<>();
+        private int ticks;
+        private long wholeTotal;
+        private long wholeWorst;
+
+        public void add(String handler, long nanos) {
+            long[] sums = handlers.computeIfAbsent(handler, name -> new long[4]);
+            sums[1] += nanos;
+            sums[3]++;
+        }
+
+        /** Closes a tick: each handler's time in it joins its total and may be its worst; {@code wholeNanos} is the whole tick's. */
+        public void endTick(long wholeNanos) {
+            for (long[] sums : handlers.values()) {
+                sums[0] += sums[1];
+                sums[2] = Math.max(sums[2], sums[1]);
+                sums[1] = 0;
+            }
+            ticks++;
+            wholeTotal += wholeNanos;
+            wholeWorst = Math.max(wholeWorst, wholeNanos);
+        }
+
+        public int ticks() {
+            return ticks;
+        }
+
+        /** Every handler that ran, the largest mean first, then the worst tick, then by name. */
+        public List<Row> rows() {
+            List<Row> rows = new ArrayList<>();
+            int over = Math.max(1, ticks);
+            handlers.forEach((name, sums) -> rows.add(new Row(name, sums[0] / 1.0E6 / over, sums[2] / 1.0E6, sums[3] / (double) over)));
+            rows.sort(Comparator.comparingDouble(Row::meanMs).reversed().thenComparing(Comparator.comparingDouble(Row::worstMs).reversed())
+                    .thenComparing(Row::name));
+            return rows;
+        }
+
+        /** The report: the whole tick, each handler that ran, and the covered ones that did not. */
+        public List<String> lines(Collection<String> covered) {
+            List<Row> rows = rows();
+            int over = Math.max(1, ticks);
+            double sum = 0.0;
+            for (Row row : rows) {
+                sum += row.meanMs();
+            }
+            List<String> out = new ArrayList<>();
+            out.add(String.format(Locale.ROOT, "Tick cost over %d ticks: the whole tick %.3f ms mean, %.3f ms worst; the %d handlers timed %.3f ms mean",
+                    ticks, wholeTotal / 1.0E6 / over, wholeWorst / 1.0E6, rows.size(), sum));
+            for (Row row : rows) {
+                out.add(String.format(Locale.ROOT, "  %s: %.3f ms mean, %.3f ms worst, %.1f calls a tick", row.name(), row.meanMs(), row.worstMs(), row.callsPerTick()));
+            }
+            List<String> idle = new ArrayList<>();
+            for (String name : covered) {
+                if (!handlers.containsKey(name)) {
+                    idle.add(name);
+                }
+            }
+            if (!idle.isEmpty()) {
+                out.add("Not run in these ticks: " + String.join(", ", idle));
+            }
+            return out;
+        }
+    }
+
+    /** A measurement: on whose server and thread, for how many ticks, where its report goes. */
+    private static final class Run {
+        final MinecraftServer server;
+        final Thread thread;
+        final int ticks;
+        final Consumer<List<String>> report;
+        final Tally tally = new Tally();
+        long tickStart;
+        long wholeThisTick;
+
+        Run(MinecraftServer server, int ticks, Consumer<List<String>> report) {
+            this.server = server;
+            this.thread = server.getRunningThread();
+            this.ticks = ticks;
+            this.report = report;
+        }
+    }
+
+    /** The measurement being taken, or null; read by every covered handler, so it is the only thing they touch when none runs. */
+    private static volatile Run current;
+    /** One asked for, which starts with the next tick. */
+    private static Run pending;
+    /** Calls timed since the server started, for the test that none are timed between measurements. Server thread only. */
+    private static long timed;
+
+    private TickCost() {}
+
+    /** The time to hand to {@link #end}, or {@link #OFF} when no measurement runs on this thread. */
+    public static long start() {
+        Run run = current;
+        if (run == null || Thread.currentThread() != run.thread) {
+            return OFF;
+        }
+        return System.nanoTime();
+    }
+
+    /** Adds the time since {@code started} to {@code handler}'s, if {@link #start()} gave one. */
+    public static void end(String handler, long started) {
+        if (started == OFF) {
+            return;
+        }
+        Run run = current;
+        if (run != null) {
+            run.tally.add(handler, System.nanoTime() - started);
+            timed++;
+        }
+    }
+
+    /**
+     * Starts a measurement of {@code ticks} ticks (clamped to 1 to {@link #MAX_TICKS}), from the next tick; {@code report} gets its lines
+     * when it ends. Returns null, or why it can't start: only one runs at a time.
+     */
+    public static String begin(MinecraftServer server, int ticks, Consumer<List<String>> report) {
+        Run run = current != null ? current : pending;
+        if (run != null) {
+            return String.format(Locale.ROOT, "A tick cost measurement is already running: %d of %d ticks left", run.ticks - run.tally.ticks(), run.ticks);
+        }
+        pending = new Run(server, Math.max(1, Math.min(MAX_TICKS, ticks)), report);
+        return null;
+    }
+
+    /** Whether a measurement is asked for or running. */
+    public static boolean running() {
+        return current != null || pending != null;
+    }
+
+    /** Calls timed since the server started. */
+    public static long timed() {
+        return timed;
+    }
+
+    /** First of every handler: closes the last tick, ends the measurement once it has its ticks, and starts one asked for. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onTickStart(ServerTickEvent.Pre event) {
+        Run run = current;
+        if (run != null) {
+            run.tally.endTick(run.wholeThisTick);
+            if (run.tally.ticks() >= run.ticks) {
+                current = null;
+                List<String> lines = run.tally.lines(COVERED);
+                lines.forEach(VoidReclaimer.LOGGER::info);
+                run.report.accept(lines);
+            }
+        }
+        if (current == null && pending != null && pending.server == event.getServer()) {
+            current = pending;
+            pending = null;
+        }
+        run = current;
+        if (run != null) {
+            run.tickStart = System.nanoTime();
+        }
+    }
+
+    /** Last of every handler: the whole tick's time. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onTickEnd(ServerTickEvent.Post event) {
+        Run run = current;
+        if (run != null) {
+            run.wholeThisTick = System.nanoTime() - run.tickStart;
+        }
+    }
+
+    /** A stopping server takes its measurement with it, unreported. */
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        current = null;
+        pending = null;
+        timed = 0;
+    }
+}

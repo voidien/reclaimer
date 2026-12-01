@@ -78,10 +78,10 @@ public final class HoloPeripheral implements GenericPeripheral {
         return holo.display().scale();
     }
 
-    /** Size of the picture, 0.25 to 4 (held to that range). */
+    /** Size of the picture, 0.25 to 4 (held to that range). Not a number ({@code 0/0}) is refused, as the Helm refuses it. */
     @LuaFunction(mainThread = true)
-    public final void setScale(HoloProjectorBlockEntity holo, double scale) {
-        holo.setScale((float) scale);
+    public final void setScale(HoloProjectorBlockEntity holo, double scale) throws LuaException {
+        holo.setScale((float) number(scale));
     }
 
     @LuaFunction(mainThread = true)
@@ -89,10 +89,21 @@ public final class HoloPeripheral implements GenericPeripheral {
         return holo.display().height();
     }
 
-    /** Blocks above the projector, 0 to 4 (held to that range). */
+    /** Blocks above the projector, 0 to 4 (held to that range). Not a number ({@code 0/0}) is refused, as the Helm refuses it. */
     @LuaFunction(mainThread = true)
-    public final void setHeight(HoloProjectorBlockEntity holo, double height) {
-        holo.setHeight((float) height);
+    public final void setHeight(HoloProjectorBlockEntity holo, double height) throws LuaException {
+        holo.setHeight((float) number(height));
+    }
+
+    /**
+     * The number as given, or CC's own error for not a number: the range only holds a real number, and a NaN would be saved, synced and
+     * leave the picture nowhere to be drawn.
+     */
+    private static double number(double value) throws LuaException {
+        if (Double.isNaN(value)) {
+            throw new LuaException("bad argument #1 (number expected, got nan)");
+        }
+        return value;
     }
 
     /** Whether the picture turns to face the viewer. */
