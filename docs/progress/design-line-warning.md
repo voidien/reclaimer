@@ -16,4 +16,4 @@
   - `./gradlew fastTest` passes (`DebugCommandsListedTest`, `ToolTestsListedTest` among it); `tools/test_verify_order.py` passes.
 
 ## Decisions pending (for the owner)
-- Decided alone (layout / tools), under the trial's rule for tools: the warning names only the design docs a branch changed (all of them on `tools/verify.sh all`), so a branch that does not touch them sees nothing; and its wording. Answers n1201a-d-big-docs.
+- Decided alone (layout / tools), under the trial's rule for tools: the warning names only the design docs a branch changed (all of them on `tools/verify.sh all`), so a branch that does not touch them sees nothing; and its wording. Answers n1201a-d-big-docs. Running page row n1201c-da-long-lines-warning.
