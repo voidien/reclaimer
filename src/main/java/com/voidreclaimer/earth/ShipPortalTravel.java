@@ -100,7 +100,7 @@ public final class ShipPortalTravel {
                 continue;
             }
             List<ServerSubLevel> ships = new ArrayList<>(container.getAllSubLevels());
-            List<PortalShape.Rect> rects = rects(level, pane -> nearAny(ships, pane));
+            List<PortalShape.Rect> rects = rectsNear(level, ships);
             if (rects.isEmpty()) {
                 continue;
             }
@@ -125,18 +125,44 @@ public final class ShipPortalTravel {
      */
     static final double PANE_REACH = PortalShape.MAX_SIZE + REACH + ShipPortalTravel.HELD_NEAR + 1.0;
 
-    /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds. */
+    /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds ({@link PaneBoxes#near}). */
     static boolean nearAny(List<ServerSubLevel> ships, BlockPos pane) {
         for (ServerSubLevel ship : ships) {
             BoundingBox3dc bounds = ship.boundingBox();
-            if (bounds != null
-                    && pane.getX() + 1 > bounds.minX() - PANE_REACH && pane.getX() < bounds.maxX() + PANE_REACH
-                    && pane.getY() + 1 > bounds.minY() - PANE_REACH && pane.getY() < bounds.maxY() + PANE_REACH
-                    && pane.getZ() + 1 > bounds.minZ() - PANE_REACH && pane.getZ() < bounds.maxZ() + PANE_REACH) {
+            if (bounds != null && PaneBoxes.near(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
+                    pane.getX(), pane.getY(), pane.getZ(), pane.getX(), pane.getY(), pane.getZ())) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Each level's panes in groups with their boxes ({@link PaneBoxes}), kept while the level holds the same list of panes. Server thread. */
+    private static final java.util.Map<ServerLevel, PaneBoxes> PANE_BOXES = new java.util.WeakHashMap<>();
+
+    /**
+     * {@link #rects(ServerLevel, java.util.function.Predicate)} for the ships' look: the panes near any of {@code ships} ({@link #nearAny}).
+     * Each ship is tested against the boxes round the level's groups of panes first ({@link PaneBoxes}), and only the panes of a box a ship
+     * is near are tested and read: the same panes, so the same rects, without a test of every pane against every ship while no ship is
+     * near any portal (2026-12-01, {@code portal-travel-panes-x-ships}).
+     */
+    static List<PortalShape.Rect> rectsNear(ServerLevel level, List<ServerSubLevel> ships) {
+        PortalPanes panes = level.getExistingDataOrNull(ModAttachments.PORTAL_PANES);
+        PaneBoxes boxes = null;
+        boolean[] nearBoxes = null;
+        if (panes != null) {
+            boxes = PaneBoxes.kept(PANE_BOXES.get(level), panes.panes());
+            PANE_BOXES.put(level, boxes);
+            List<double[]> bounds = new ArrayList<>(ships.size());
+            for (ServerSubLevel ship : ships) {
+                BoundingBox3dc box = ship.boundingBox();
+                if (box != null) {
+                    bounds.add(new double[] {box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()});
+                }
+            }
+            nearBoxes = boxes.nearBounds(bounds);
+        }
+        return rects(level, panes, pane -> nearAny(ships, pane), boxes, nearBoxes);
     }
 
     /**
@@ -153,12 +179,23 @@ public final class ShipPortalTravel {
      * far portal left lit (a debug scene's) cost every later tick 144 frame searches and a chunk load while any ship existed.
      */
     public static List<PortalShape.Rect> rects(ServerLevel level, java.util.function.Predicate<BlockPos> near) {
+        return rects(level, level.getExistingDataOrNull(ModAttachments.PORTAL_PANES), near, null, null);
+    }
+
+    /**
+     * The rects from {@code panes}, the level's, with a pane passed over at once when its box ({@code boxes}) is not among those
+     * {@code nearBoxes} marks: none of the ships {@code near} asks about is near it. Null boxes test every pane; null marks with boxes, no
+     * ship near any box, read none.
+     */
+    private static List<PortalShape.Rect> rects(ServerLevel level, @Nullable PortalPanes panes, java.util.function.Predicate<BlockPos> near,
+                                                 @Nullable PaneBoxes boxes, @Nullable boolean[] nearBoxes) {
         List<PortalShape.Rect> rects = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
-        PortalPanes panes = level.getExistingDataOrNull(ModAttachments.PORTAL_PANES);
-        if (panes != null) {
-            for (BlockPos pane : panes.panes()) {
-                if (rects.stream().anyMatch(rect -> rect.contains(pane)) || !near.test(pane) || !level.isLoaded(pane)) {
+        if (panes != null && (boxes == null || nearBoxes != null)) {
+            List<BlockPos> list = panes.panes();
+            for (int i = 0; i < list.size(); i++) {
+                BlockPos pane = list.get(i);
+                if (boxes != null && !nearBoxes[boxes.boxOf(i)] || within(rects, pane) || !near.test(pane) || !level.isLoaded(pane)) {
                     continue;
                 }
                 Optional<PortalShape.Rect> rect = AtmosphericPortals.rectAround(level, pane);
@@ -179,6 +216,16 @@ public final class ShipPortalTravel {
             }
         }
         return rects;
+    }
+
+    /** Whether one of {@code rects} holds {@code pane}. */
+    private static boolean within(List<PortalShape.Rect> rects, BlockPos pane) {
+        for (PortalShape.Rect rect : rects) {
+            if (rect.contains(pane)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
