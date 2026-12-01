@@ -1,0 +1,6 @@
+{
+  "color": 16766720,
+  "order": 10,
+  "name": {"text": "Comet"},
+  "requires": "void_reclaimer_test:plasma_hoarder"
+}
