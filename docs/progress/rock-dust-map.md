@@ -9,7 +9,11 @@
 - **Tests:**
   - `AsteroidGameTests.aPacksOreGrindsToTheDustItsEntryNames` replaces `aPacksOreDoesNotDropForAHarvester`. The GameTest pack gives its dried-kelp ore carbon at yield 2. The Harvester grinds that ore and the player gains twice the drill's dust yield in carbon.
   - `AsteroidGameTests.everyAsteroidBlockGrindsToItsOwnKind` (new) checks that every asteroid block has an entry of its own kind at yield 1.
-- FAULTS_RESULT
+- **Faults (`tools/fault.py`, all 3 caught):**
+  - `Drilling` reading `AsteroidBlock.dustKind()` in place of the map fails `aPacksOreGrindsToTheDustItsEntryNames` (0 carbon, not 2).
+  - Dropping the entry's `yield` fails it too (1 carbon, not 2).
+  - Bauxite's generated entry set to silicate fails `everyAsteroidBlockGrindsToItsOwnKind`.
+  - Checked with the other two branches merged in on top of main 522994021: fastTest green, and the asteroid, mining-laser and cable GameTest classes passed (34 tests).
 
 ## Decisions pending (for the owner)
 - I took one default alone. The map is the only place a dust kind is read from: there is no fall-back to the block's own kind when an entry is missing. A pack can therefore remove an entry to make one of our rocks give no dust, which a fall-back would have undone. Datagen writes every rock's entry, and `everyAsteroidBlockGrindsToItsOwnKind` fails if one is missing. To undo it, `Drilling` would read `AsteroidBlock.dustKind()` when a block has no entry.
