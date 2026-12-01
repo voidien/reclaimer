@@ -20,4 +20,4 @@ Answers n1201a-p-prices-art: the stand-in half. The other half, one balance page
 - **Left:** the real models for the 36 modules stay the art drop i181 (Later). A box inside the torso can be hidden by the section around it.
 
 ## Decisions pending (for the owner)
-- The stand-in's look was chosen alone. It is a 3 x 3 pixel box in the icon's average colour, with no glow. This is screen layout and art, which the trial lets me decide alone, and it is undone by deleting `ModuleStandIn` and its call. If you'd rather have something else, there are two other choices: a generic grey "module" model, or the item icon drawn flat on the mount.
+- The stand-in's look was chosen alone. It is a 3 x 3 pixel box in the icon's average colour, with no glow. This is screen layout and art, which the trial lets me decide alone, and it is undone by deleting `ModuleStandIn` and its call. If you'd rather have something else, there are two other choices: a generic grey "module" model, or the item icon drawn flat on the mount. Running row: n1201c-da-standin-look.
