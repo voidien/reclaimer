@@ -15,12 +15,18 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -167,6 +173,35 @@ public class FabricatorCableGameTests {
         });
     }
 
+    /**
+     * The extension point {@code #void_reclaimer:reads_storage_links} (n1201a-x-link-readers): a block a pack puts in it (the test pack names a
+     * smithing table) reads a run as our Fabricator does. The cable touching it draws an arm toward it, a look at the run lists it among the
+     * run's readers, and the storage at the run's far end is what it reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockAPackAddsToTheReaderTagReadsTheRun(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(286_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            helper.assertTrue(StorageLinks.readsRuns(ModBlocks.FABRICATOR.get().defaultBlockState())
+                    && StorageLinks.readsRuns(ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState()),
+                    "the Fabricator and the Blueprint Printer should read runs");
+            helper.assertTrue(!StorageLinks.readsRuns(Blocks.FURNACE.defaultBlockState()), "a furnace should not read a run");
+            space.setBlock(pos.east(1), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 3);
+            cables(space, pos.east(1), Direction.EAST, 1);
+            put(space, pos.east(3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+            space.setBlock(pos, Blocks.SMITHING_TABLE.defaultBlockState(), 3);
+            helper.assertTrue(space.getBlockState(pos.east(1)).getValue(StorageLinkCableBlock.side(Direction.WEST)),
+                    "the cable should draw an arm toward a pack's reader");
+            var reach = StorageLinks.reach(space, pos.east(1));
+            helper.assertTrue(reach.readers().equals(List.of(pos)), "the run's readers should be the pack's block alone: " + reach.readers());
+            List<ItemStack> stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3, "the pack's reader should read the chest at the run's end: " + stored);
+            clear(space, pos, 4);
+            helper.succeed();
+        });
+    }
+
     /** A cable that touches nothing it links has no arm; it grows one toward a Fabricator, a container and another cable, and not a furnace. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCableDrawsAnArmTowardWhatItLinks(GameTestHelper helper) {
@@ -193,5 +228,45 @@ public class FabricatorCableGameTests {
             clear(space, pos, 3);
             helper.succeed();
         });
+    }
+
+    /**
+     * A cable placed in a water source keeps the water and grows its arms as a dry one does, and keeps both when a neighbour comes later
+     * (cable-waterlogged, 2026-12-01: it took the water's place before); one placed in air holds no water.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCablePlacedInWaterKeepsTheWater(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(284_900, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            clear(space, pos, 2);
+            ItemStack item = new ItemStack(ModBlocks.STORAGE_LINK_CABLE.get());
+            BlockState dry = placed(space, pos, item);
+            helper.assertTrue(!dry.getValue(StorageLinkCableBlock.WATERLOGGED), "a cable placed in air is waterlogged");
+            space.setBlock(pos.west(), ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.north(), Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
+            BlockState wet = placed(space, pos, item);
+            helper.assertTrue(wet.getValue(StorageLinkCableBlock.WATERLOGGED), "a cable placed in a water source is not waterlogged: " + wet);
+            space.setBlock(pos, wet, 3);
+            helper.assertTrue(space.getFluidState(pos).isSource() && space.getFluidState(pos).getType() == Fluids.WATER,
+                    "a cable placed in a water source holds no water: " + space.getFluidState(pos));
+            BlockState state = space.getBlockState(pos);
+            helper.assertTrue(state.getValue(StorageLinkCableBlock.side(Direction.WEST)) && state.getValue(StorageLinkCableBlock.side(Direction.NORTH)),
+                    "a cable placed in water has no arm toward the Fabricator or the chest: " + state);
+            space.setBlock(pos.east(), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 3);
+            state = space.getBlockState(pos);
+            helper.assertTrue(state.getValue(StorageLinkCableBlock.side(Direction.EAST)) && state.getValue(StorageLinkCableBlock.WATERLOGGED)
+                    && space.getFluidState(pos).isSource(), "a waterlogged cable lost its water or grew no arm toward the next cable: " + state);
+            clear(space, pos, 2);
+            helper.succeed();
+        });
+    }
+
+    /** The state a player would place the cable in at {@code pos}, as the block itself decides it. */
+    private static BlockState placed(ServerLevel level, BlockPos pos, ItemStack item) {
+        BlockPlaceContext context = new BlockPlaceContext(level, null, InteractionHand.MAIN_HAND, item,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        return ModBlocks.STORAGE_LINK_CABLE.get().getStateForPlacement(context);
     }
 }
