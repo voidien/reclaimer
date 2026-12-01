@@ -135,7 +135,7 @@ public final class Docks {
         Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
         if (spot != null) {
             // Before the frame goes, whose hold it takes; and before the save, so the player file has the two where they stand.
-            Holds.parkInPlaceOf(player, frame, spot);
+            Links.parkInPlaceOf(player, frame, spot);
         } else {
             Links.arrive(player, (ServerLevel) frame.level(), frame.position(), frame.getYRot(), frame.getXRot());
         }
@@ -306,12 +306,13 @@ public final class Docks {
      * A frame put back where the two stood parked on a deck is parked there in their place, as a dock parks the two in the frame's (known
      * issue L76): the same frame and face, pointing the same way in it, going on over the deck as the two went. Before, it was put back free:
      * it stood still in the world while a moving deck went on, and the hold rule took it a tick later at the deck's own speed backwards, so
-     * it slid. Before the player wears the docked body, whose hold this is. Where the frame would not fit there, it is put back free still.
+     * it slid. Before the player wears the docked body, whose hold this is. Where the frame would not fit there, or an addon's hold listener
+     * refuses it or throws, it is put back free still.
      */
     private static void parkInTheirPlace(ServerPlayer player, BodyHost frame) {
         Vec3 spot = Holds.parkSpotFor(player, Bodies.view(frame));
         if (spot != null) {
-            Holds.parkInPlaceOf(frame, player, spot);
+            Links.parkInPlaceOf(frame, player, spot);
         }
     }
 

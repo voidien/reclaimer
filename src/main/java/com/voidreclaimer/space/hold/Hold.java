@@ -145,6 +145,17 @@ public final class Hold {
      */
     @javax.annotation.Nullable
     Vec3 brought = Vec3.ZERO;
+    /** {@link #enteredDown}, for a test to read. */
+    public double enteredDown() {
+        return enteredDown;
+    }
+
+    /** {@link #brought}, for a test to read. */
+    @javax.annotation.Nullable
+    public Vec3 brought() {
+        return brought;
+    }
+
     /** The hold this one goes on from ({@link BroughtIn#earlier}), or null: a player's first claim needs it. */
     @javax.annotation.Nullable
     BroughtIn.Ended earlier;

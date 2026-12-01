@@ -72,6 +72,8 @@ public final class TestEventListeners {
     public static final String REFUSE_HOLD = "vr_test_refuse_hold";
     /** A body carrying this tag has {@code BodyHoldEvent.Enter} throw: an addon's listener gone wrong, which an Uplink's wake must outlive. */
     public static final String THROW_HOLD = "vr_test_throw_hold";
+    /** A player carrying this tag has {@code BodyHoldEvent.Enter} throw for its own shells: a frame an undock parks on a deck (L76). */
+    public static final String THROW_SHELL_HOLD = "vr_test_throw_shell_hold";
     /** A player carrying this tag is listed in {@link #ENDED_LINKS} when its link ends ({@code ShellLinkEvent.Ended}). */
     public static final String NOTE_ENDED = "vr_test_note_ended";
     public static final java.util.List<java.util.UUID> ENDED_LINKS = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -236,6 +238,11 @@ public final class TestEventListeners {
         }
         if (event.getEntity().getTags().contains(THROW_HOLD)) {
             throw new IllegalStateException(THROW_HOLD + ": a hold listener that throws, on purpose");
+        }
+        if (event.getEntity() instanceof com.voidreclaimer.link.BodyHost shell && shell.owner() != null
+                && shell.level().getPlayerByUUID(shell.owner()) instanceof net.minecraft.world.entity.player.Player owner
+                && owner.getTags().contains(THROW_SHELL_HOLD)) {
+            throw new IllegalStateException(THROW_SHELL_HOLD + ": a hold listener that throws for a shell, on purpose");
         }
     }
 
