@@ -474,7 +474,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAShipTurnedOverWakesHeldOnItsDeck(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 3_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, UplinkModuleGameTests::countHolds,
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 3_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, false, UplinkModuleGameTests::countHolds,
                 (space, player, deck, spot) -> {
             Hold hold = Holds.of(player);
             helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the body woken on a ship turned over is not held to it: " + hold);
@@ -494,7 +494,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAShipTurnedALittleWakesUprightAsBefore(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 4_000), BuiltinBodies.SHIP, turnedX(-10.0), true, Vec3.ZERO, (player, link, deck) -> link,
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 4_000), BuiltinBodies.SHIP, turnedX(-10.0), true, Vec3.ZERO, false, (player, link, deck) -> link,
                 (space, player, deck, spot) -> {
             helper.assertTrue(!Holds.isHeld(player), "the wake held a body on a deck turned only 10°: " + Holds.of(player));
             helper.assertTrue(player.position().distanceTo(deck.world(spot)) < 0.01, "it woke at " + player.position() + ", not at its spot " + deck.world(spot));
@@ -509,7 +509,7 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAShipRolledUnderItsWingWithNoFieldWakesClearOfItsHull(GameTestHelper helper) {
         wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 8_200), BuiltinBodies.SHIP, new Quaterniond().rotateZ(Math.toRadians(-25.0)), false,
-                Vec3.ZERO, (player, link, deck) -> link, (space, player, deck, spot) -> {
+                Vec3.ZERO, false, (player, link, deck) -> link, (space, player, deck, spot) -> {
             helper.assertTrue(!Holds.isHeld(player), "a body no field holds was held: " + Holds.of(player));
             assertSetDownClear(helper, space, deck, player, spot);
         });
@@ -558,7 +558,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aWalkerLeftOnAShipTurnedOverWithNoFieldIsLetGoClearOfItsHull(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_200), BuiltinBodies.COLOSSUS, turnedX(180.0), false, Vec3.ZERO, UplinkModuleGameTests::countHolds,
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_200), BuiltinBodies.COLOSSUS, turnedX(180.0), false, Vec3.ZERO, false, UplinkModuleGameTests::countHolds,
                 (space, player, deck, spot) -> {
             helper.assertTrue(!Holds.isHeld(player), "the rule kept a walker no field, boots or spin holds: " + Holds.of(player));
             assertSetDownClear(helper, space, deck, player, spot);
@@ -574,7 +574,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), (player, link, deck) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), true, (player, link, deck) -> {
             // Where the spot is now: the link may already trail it by the step the ship took since the ride.
             Vec3 at = deck.world(link.aboard().orElseThrow().local());
             Vec3 step = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), at).scale(1.0 / 20.0);
@@ -591,12 +591,27 @@ public final class UplinkModuleGameTests {
     }
 
     /**
+     * The same drifting deck with no field and nobody near it to read its speed: the Frigate is set down clear of the hull, not held, and
+     * goes on at the ship's own speed there (Sable's), not left at rest for the deck to drift away from.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodySetDownOffAMovingShipGoesOnWithIt(GameTestHelper helper) {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 10_000), BuiltinBodies.SHIP, turnedX(180.0), false, new Vec3(0.0, 0.0, 3.0), false,
+                (player, link, deck) -> link, (space, player, deck, spot) -> {
+            helper.assertTrue(!Holds.isHeld(player), "a body no field holds was held: " + Holds.of(player));
+            Vec3 ship = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), deck.world(spot)).scale(1.0 / 20.0);
+            helper.assertTrue(ship.length() > 0.1, "the deck is not drifting: " + ship + " a tick");
+            helper.assertTrue(player.getDeltaMovement().distanceTo(ship) < 0.01, "it goes on at " + player.getDeltaMovement() + " a tick, not the ship's " + ship);
+        });
+    }
+
+    /**
      * An addon that refuses the hold at the wake ({@code BodyHoldEvent.Enter} cancelled, a test listener) leaves the Frigate not held,
      * though a field is over the deck: it is set down clear of the hull, as where nothing would hold it.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aWakeWhoseHoldIsRefusedSetsTheBodyDownClearOfItsHull(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 8_800), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, (player, link, deck) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 8_800), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, false, (player, link, deck) -> {
             player.addTag(TestEventListeners.REFUSE_HOLD);
             return link;
         }, (space, player, deck, spot) -> {
@@ -611,7 +626,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aHoldListenerThatThrowsAtTheWakeComesAfterTheLinksEnd(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 9_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, (player, link, deck) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 9_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, false, (player, link, deck) -> {
             player.addTag(TestEventListeners.THROW_HOLD);
             player.addTag(TestEventListeners.NOTE_ENDED);
             TestEventListeners.ENDED_LINKS.remove(player.getUUID());
@@ -630,7 +645,7 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyWokenOffItsSpotOnAShipTurnedOverIsLeftAsItWoke(GameTestHelper helper) {
         Vec3 off = new Vec3(1.0, 0.0, 0.0);
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_800), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO,
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_800), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, false,
                 (player, link, deck) -> placed(link, link.from().position().add(off), link.aboard()), (space, player, deck, spot) -> {
             helper.assertTrue(!Holds.isHeld(player), "the wake held a body woken off its spot: " + Holds.of(player));
             Vec3 at = deck.world(spot).add(off);
@@ -645,7 +660,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftALittleLowOnAShipTurnedOverIsLiftedOntoItsDeck(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 6_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, (player, link, deck) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 6_400), BuiltinBodies.SHIP, turnedX(180.0), true, Vec3.ZERO, false, (player, link, deck) -> {
             LinkState.Aboard aboard = link.aboard().orElseThrow();
             // The spot is 0.5 over the deck's top: 0.6 lower is a tenth into it.
             Vec3 low = aboard.local().subtract(0.0, 0.6, 0.0);
@@ -697,20 +712,22 @@ public final class UplinkModuleGameTests {
     /** {@link #wakeOnTurnedShip(GameTestHelper, BlockPos, net.minecraft.resources.ResourceKey, Quaterniond, boolean, Vec3, AtWake, TurnedWake)}, turned {@code degrees} about the world's x and still. */
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
                                          double degrees, boolean field, TurnedWake check) {
-        wakeOnTurnedShip(helper, pos, chassis, turnedX(degrees), field, Vec3.ZERO, (player, link, deck) -> link, check);
+        wakeOnTurnedShip(helper, pos, chassis, turnedX(degrees), field, Vec3.ZERO, false, (player, link, deck) -> link, check);
     }
 
     /**
      * Leaves a body of {@code chassis} with an Uplink on a parked deck at {@code pos}, 17 blocks square, with a running field over it when
      * {@code field}; a body that doesn't walk has its thrusters switched off, as a Frigate is to park on a field (a walker keeps them, so
      * its Mag Boots stay off on the iron deck). Once the link is made the ship turns by {@code turn}, and then drifts at {@code drift} blocks
-     * a second for a second and more when that is not zero; once the link has followed the body's spot, {@code atWake} rewrites the link in
+     * a second for a second and more when that is not zero, its speed read each tick until it reads the drift when {@code readSpeed} (as
+     * bodies near a ship have it read, {@code ShipMotion.watch}; unread, the speed a hold goes by has nothing to go on); once the link has
+     * followed the body's spot, {@code atWake} rewrites the link in
      * the tick of the wake, before the ride can carry it back (the body wakes where that puts it), the body wakes, and {@code check} gets
      * it, the deck and the spot it was left at in the ship's coordinates. The wake's time goes to the log as {@code VR_WAKE_TIME}. Then it
      * all goes.
      */
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
-                                         Quaterniond turn, boolean field, Vec3 drift, AtWake atWake, TurnedWake check) {
+                                         Quaterniond turn, boolean field, Vec3 drift, boolean readSpeed, AtWake atWake, TurnedWake check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         double degrees = Math.toDegrees(turn.angle());
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
@@ -753,7 +770,7 @@ public final class UplinkModuleGameTests {
                         // Long enough for the ship's speed read over a second to be the drift's alone, not the turn's.
                         .thenIdle(drift.lengthSqr() > 0.0 ? 25 : 1)
                         .thenWaitUntil(() -> {
-                            if (drift.lengthSqr() > 0.0) {
+                            if (readSpeed) {
                                 // Read each tick, as bodies near a ship have it read (ShipMotion.watch), until it reads the drift.
                                 Vec3 read = com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), deck.world(spot));
                                 helper.assertTrue(Math.abs(read.length() - drift.length() / 20.0) < drift.length() / 100.0,
