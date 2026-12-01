@@ -675,6 +675,23 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
+    /**
+     * Its station {@code ship} is being removed for good, whole, with this block still aboard (a black hole's edge takes it;
+     * {@link AnchorHold#takenWhole}): it lets go, since this block entity only unloads with the station and will not tick again to say so
+     * (known issue L96). Told once this tick is over, with the station gone: Sable is in the middle of removing it, no place for an addon
+     * to change the world.
+     */
+    void letGoTaken(net.minecraft.server.level.ServerLevel server, UUID ship) {
+        if (ship.equals(held)) {
+            UUID was = held;
+            BlockPos at = worldPosition;
+            held = null;
+            var game = server.getServer();
+            game.tell(new net.minecraft.server.TickTask(game.getTickCount(), () -> com.voidreclaimer.ship.motion.ShipEvents.ask(
+                    new com.voidreclaimer.api.event.ShipLetGoEvent(server, was, at, false), "the Anchor has let go all the same")));
+        }
+    }
+
     @Override
     public void setRemoved() {
         super.setRemoved();
