@@ -5,17 +5,20 @@ import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.VesselSensorPeripheral;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +39,30 @@ import org.joml.Quaterniond;
 @PrefixGameTestTemplate(false)
 public final class CCVesselSensorGameTests {
     private CCVesselSensorGameTests() {}
+
+    /** Where {@link #aVesselSensorListsTheVesselsAroundItNearestFirst} lays its sensor, with its three decks around it. */
+    private static final BlockPos LISTING_SPOT = new BlockPos(521_400, 80, 0);
+    /** Where {@link #aListeningVesselSensorTellsOfVesselsComingAndGoing} lays its sensor, with its two decks around it. */
+    private static final BlockPos COMING_SPOT = new BlockPos(526_000, 80, 0);
+    /** How far from its sensor a test of this class looks for the decks it left: its farthest deck is 24 blocks away. */
+    private static final double DECKS_REACH = 40;
+
+    /**
+     * Removes the decks a test of the batch did not get to remove, after a failure: left loaded, they stayed for the rest of the run
+     * (three "Held deck" ships in the 11-30 batch log).
+     */
+    @AfterBatch(batch = "cc_vessel_sensor")
+    public static void afterVesselSensors(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        HeldDecks.removeShipsNear(space, LISTING_SPOT, DECKS_REACH);
+        HeldDecks.removeShipsNear(space, COMING_SPOT, DECKS_REACH);
+    }
+
+    /** Fails the test if a ship is still loaded within {@link #DECKS_REACH} of {@code sensorPos}, naming each one. */
+    private static void assertNoDecksLeft(GameTestHelper helper, ServerLevel level, BlockPos sensorPos) {
+        var left = HeldDecks.shipsNear(level, sensorPos, DECKS_REACH);
+        helper.assertTrue(left.isEmpty(), "the test left " + left.size() + " ships by its sensor: " + left.stream().map(ServerSubLevel::getName).toList());
+    }
 
     private static Map<String, Object> contact(List<Map<String, Object>> scan, String id) {
         return scan.stream().filter(table -> id.equals(table.get("id"))).findFirst().orElse(null);
@@ -67,7 +94,7 @@ public final class CCVesselSensorGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
     public static void aVesselSensorListsTheVesselsAroundItNearestFirst(GameTestHelper helper) {
-        BlockPos sensorPos = new BlockPos(521_400, 80, 0);
+        BlockPos sensorPos = LISTING_SPOT;
         NaniteGameTests.inEntityTickingArea(helper, sensorPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             // Three small decks: one 6 blocks west with a sensor of its own on top, one 12 east, one 24 south.
@@ -128,6 +155,10 @@ public final class CCVesselSensorGameTests {
                         "from aboard, the near deck is " + nearSeen + ", not at " + (nearAt.x() - aboardFrom.x) + " east and first: " + seen);
 
                 level.removeBlock(sensorPos, false);
+                for (HeldDecks.Deck deck : new HeldDecks.Deck[] {own, nearDeck, farDeck}) {
+                    deck.remove(level);
+                }
+                assertNoDecksLeft(helper, level, sensorPos);
                 helper.succeed();
             });
         });
@@ -202,7 +233,7 @@ public final class CCVesselSensorGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
     public static void aListeningVesselSensorTellsOfVesselsComingAndGoing(GameTestHelper helper) {
-        BlockPos sensorPos = new BlockPos(526_000, 80, 0);
+        BlockPos sensorPos = COMING_SPOT;
         NaniteGameTests.inEntityTickingArea(helper, sensorPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HeldDecks.Deck there = HeldDecks.build(level, sensorPos.west(8), 1, new Quaterniond(), (l, top) -> {});
@@ -257,6 +288,7 @@ public final class CCVesselSensorGameTests {
                             empty.stopListening(starved);
                             level.removeBlock(sensorPos, false);
                             level.removeBlock(emptyPos, false);
+                            assertNoDecksLeft(helper, level, sensorPos);
                             helper.succeed();
                         });
                     });
