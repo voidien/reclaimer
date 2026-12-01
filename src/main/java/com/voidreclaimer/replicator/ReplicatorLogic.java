@@ -134,6 +134,23 @@ public final class ReplicatorLogic {
         return id;
     }
 
+    /**
+     * {@code jobs} with no id given twice (L132): a job whose id a job before it already has is given the first id from 1 up that no job in
+     * the list has, so a cancel or move names one job and not whichever comes first ({@link #named}). Queueing never gives an id twice
+     * ({@link #freshId}): only an edited or damaged save does, so the load calls this. Every job is kept, in its place; a job saved before
+     * ids keeps {@link ReplicatorJob#NO_ID}, as it is named by its place and recipe.
+     */
+    public static List<ReplicatorJob> distinctIds(List<ReplicatorJob> jobs) {
+        List<ReplicatorJob> out = new ArrayList<>(jobs);
+        for (int i = 1; i < out.size(); i++) {
+            int id = out.get(i).id();
+            if (id != ReplicatorJob.NO_ID && has(out.subList(0, i), id)) {
+                out.set(i, out.get(i).withId(freshId(out, 1)));
+            }
+        }
+        return out;
+    }
+
     private static boolean has(List<ReplicatorJob> jobs, int id) {
         for (ReplicatorJob job : jobs) {
             if (job.id() == id) {

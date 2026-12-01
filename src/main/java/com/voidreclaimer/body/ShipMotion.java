@@ -26,6 +26,28 @@ public final class ShipMotion {
      */
     private static final int LONG_TICKS = 20;
     /**
+     * The fewest poses {@link #speedAt} fits a curve through ({@link #fit}): three quarters of its window. With fewer it takes the plain
+     * average, as it always did. On few poses a fit leans hard on the newest one: its weight there is 0.11 with 16 poses and 0.22 with
+     * 11, against 0.07 with the full 21 and the 0.2 of the {@link #TICKS} average that read a client's jumps as 12 blocks a second.
+     */
+    private static final int FIT_POSES = 16;
+    /**
+     * How many ticks the poses must span before the fit counts whole: from the {@code FIT_POSES - 1} they span when it starts, its share
+     * grows by a quarter a tick, so a ship speeding up seen from its first tick is not read 7 ticks of its speeding up faster in one.
+     */
+    private static final int FIT_SPAN = LONG_TICKS - 2;
+    /**
+     * How many standard errors the fit's speeding up must stand clear of the way the places scatter round its curve before any of the
+     * fit is taken ({@code FIT_FROM}), and from how many it is taken whole ({@code FIT_WHOLE}); between, a share, so the reading does not
+     * jump. A client's ship that slips a tick's travel ahead or back and stays there, or runs a tick's travel behind for up to 7 ticks and
+     * catches up, stands at most 4.8 clear wherever in the window it happens, at any speed and for a slip of any size, so such a window
+     * reads the plain average as it always did. A pose that freezes for 4 ticks or more (a hitch) stands clear, and reads as the dead stop
+     * it looks like until it catches up (known issue L154). A ship a black hole speeds up, seen on the server, stands thousands of
+     * millions clear.
+     */
+    private static final double FIT_FROM = 5.0;
+    private static final double FIT_WHOLE = 8.0;
+    /**
      * How far from a body a ship is kept track of, in blocks. A ship needs {@link #TICKS} of history by the time a box touches it: far enough
      * for a Titan's length plus those ticks at the top closing speed.
      */
@@ -62,9 +84,148 @@ public final class ShipMotion {
         return seen == null || seen.isEmpty() ? 0 : (int) Math.min(TICKS, seen.peekLast().tick() - seen.peekFirst().tick());
     }
 
-    /** How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick. */
+    /**
+     * How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick, as of now: {@link #steadyPerTick}, which a
+     * ship speeding up does not leave behind.
+     */
     public static Vec3 speedAt(Level level, SubLevelAccess ship, Vec3 at) {
-        return of(level).perTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at), LONG_TICKS);
+        return of(level).steadyPerTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at));
+    }
+
+    /**
+     * How far {@code point}, in the ship's own coordinates, goes in a tick as of game tick {@code tick}, read over the last
+     * {@link #LONG_TICKS} ticks, one axis at a time ({@link #steadyAxis}). The plain average over the window is the speed half a window
+     * ago, so a ship that speeds up all the time, as one a black hole pulls or one in orbit does, read 10 ticks of its speeding up
+     * behind: a body floating inside with the dampener on drifted toward a wall at about 5 blocks a second (known issue L154). Where the
+     * poses show steady speeding up clearly, the reading is the speed now of the curve that fits them best; otherwise, and with fewer than
+     * {@link #FIT_POSES} poses, the plain average.
+     */
+    Vec3 steadyPerTick(SubLevelAccess ship, long tick, Vec3 point) {
+        List<Seen> window = see(ship, tick).stream().filter(seen -> seen.tick() >= tick - LONG_TICKS).toList();
+        double[] times = new double[window.size()];
+        for (int i = 0; i < times.length; i++) {
+            times[i] = window.get(i).tick() - tick;
+        }
+        Fit fit = window.size() < FIT_POSES ? null : fit(times);
+        if (fit == null) {
+            return perTick(ship, tick, point, LONG_TICKS);
+        }
+        // Places are taken from where the point is now, so the sums stay small; every reading below is the same for places all shifted alike.
+        Vec3 now = ship.logicalPose().transformPosition(point);
+        double[] x = new double[times.length];
+        double[] y = new double[times.length];
+        double[] z = new double[times.length];
+        for (int i = 0; i < times.length; i++) {
+            Seen seen = window.get(i);
+            Vec3 from = (seen.tick() == tick ? now : seen.pose().transformPosition(point)).subtract(now);
+            x[i] = from.x;
+            y[i] = from.y;
+            z[i] = from.z;
+        }
+        return new Vec3(steadyAxis(fit, times, x), steadyAxis(fit, times, y), steadyAxis(fit, times, z));
+    }
+
+    /**
+     * How far one axis of a point goes in a tick, as of time 0, from its {@code places} at {@code times} (in ticks, oldest first, the newest
+     * at 0; at least {@link #FIT_POSES} of them, as {@code fit} was made for). It starts from the plain average, (newest place - oldest) /
+     * the ticks between, and moves toward the fit's speed now by the fit's share:
+     * <ul>
+     * <li>The fit's speed is held within the slowest and fastest of the window's own steps, each pose's place less the one before over
+     * the ticks between. A fit of a smooth curve overshoots a sudden change: after a dead stop from v it read about -0.48 v some 8 to 19
+     * ticks later, so a crew member taking off 12 ticks after a ship rammed rock at 40 blocks a second flew off backwards at about 19
+     * while the hull stood still; after a sudden start, up to 1.48 v. Held, a stop reads nothing at worst and a start v. Steady speeding
+     * up reads its last step, which on a ship Sable moves (speed first, then place) is its speed now: the fit alone read half a tick's
+     * speeding up over it.</li>
+     * <li>Its share is nothing until the fit's speeding up stands {@link #FIT_FROM} standard errors clear of the places' scatter round the
+     * curve, and whole from {@link #FIT_WHOLE}, so a client's slips and stalls read as the plain average. That share is then taken a quarter
+     * for each tick the poses span over {@code FIT_POSES - 2}: a quarter at 15, whole from {@link #FIT_SPAN}.</li>
+     * </ul>
+     * Every reading lies within the window's slowest and fastest steps. Pure, for unit tests.
+     */
+    static double steadyAxis(Fit fit, double[] times, double[] places) {
+        int last = times.length - 1;
+        double span = times[last] - times[0];
+        double average = (places[last] - places[0]) / span;
+        double slowest = Double.POSITIVE_INFINITY;
+        double fastest = Double.NEGATIVE_INFINITY;
+        for (int i = 1; i <= last; i++) {
+            double step = (places[i] - places[i - 1]) / (times[i] - times[i - 1]);
+            slowest = Math.min(slowest, step);
+            fastest = Math.max(fastest, step);
+        }
+        double start = 0.0;
+        double speed = 0.0;
+        double curve = 0.0;
+        for (int i = 0; i <= last; i++) {
+            start += fit.start()[i] * places[i];
+            speed += fit.speed()[i] * places[i];
+            curve += fit.curve()[i] * places[i];
+        }
+        double scatter = 0.0;
+        for (int i = 0; i <= last; i++) {
+            double off = places[i] - (start + speed * times[i] + curve * times[i] * times[i]);
+            scatter += off * off;
+        }
+        // The standard error of the curve's number: the places' scatter round the curve, as the fit's three numbers leave it free.
+        double error = Math.sqrt(scatter / (times.length - 3) * fit.curveSpread());
+        double clear = Math.abs(curve);
+        double share = clear >= FIT_WHOLE * error ? 1.0 : clear <= FIT_FROM * error ? 0.0 : (clear - FIT_FROM * error) / ((FIT_WHOLE - FIT_FROM) * error);
+        share *= Math.min(1.0, (span - (FIT_POSES - 2)) / (FIT_SPAN - (FIT_POSES - 2)));
+        // Not Math.clamp, which throws on a bound that is not a number: a pose that is not a number reads as one here, as it always did.
+        return average + share * (Math.max(slowest, Math.min(fastest, speed)) - average);
+    }
+
+    /**
+     * The least-squares fit of p = p0 + v t + c t² to places seen at given times: the weights of each of its three numbers (the number
+     * is the sum of each weight times its place, one axis at a time), and {@code curveSpread}, which times the places' scatter round the
+     * curve is the square of c's standard error.
+     */
+    record Fit(double[] start, double[] speed, double[] curve, double curveSpread) {}
+
+    /**
+     * The fit of a curve of steady speeding up, p = p0 + v t + c t² (c is half the speeding up), to places seen at {@code times} (in
+     * ticks, the newest at 0 and the rest before it): v is the speed at time 0. The three numbers solve the 3 x 3 normal equations, whose
+     * matrix M holds the sums of 1, t, t², t³ and t⁴ over the times; M's inverse is its cofactors over its determinant (M is symmetric,
+     * so they are too), so each number's weight i is a row of cofactors dotted with (1, t, t²), over det. Whatever the times, the speed's
+     * weights add to 0 (a shift of every place reads as nothing), its weights times t to 1 (a steady speed reads as itself) and its
+     * weights times t² to 0 (steady speeding up leaves nothing behind); the curve's weights times t² add to 1. With 21 times a tick apart
+     * no speed weight is over 0.07, the newest's; the plain average puts 0.05 on each end and nothing between. Null for fewer than three
+     * different times, which fix no curve. Pure, for unit tests.
+     */
+    static Fit fit(double[] times) {
+        double s0 = 0.0;
+        double s1 = 0.0;
+        double s2 = 0.0;
+        double s3 = 0.0;
+        double s4 = 0.0;
+        for (double t : times) {
+            s0 += 1.0;
+            s1 += t;
+            s2 += t * t;
+            s3 += t * t * t;
+            s4 += t * t * t * t;
+        }
+        double det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s2 * s3) + s2 * (s1 * s3 - s2 * s2);
+        // Three different times make the matrix positive definite, so det > 0; fewer make it 0 (or rounding's dust of it).
+        if (!(det > 1.0e-9 * Math.max(1.0, s0 * s2 * s4))) {
+            return null;
+        }
+        double c00 = s2 * s4 - s3 * s3;
+        double c01 = s2 * s3 - s1 * s4;
+        double c02 = s1 * s3 - s2 * s2;
+        double c11 = s0 * s4 - s2 * s2;
+        double c12 = s1 * s2 - s0 * s3;
+        double c22 = s0 * s2 - s1 * s1;
+        double[] start = new double[times.length];
+        double[] speed = new double[times.length];
+        double[] curve = new double[times.length];
+        for (int i = 0; i < times.length; i++) {
+            double t = times[i];
+            start[i] = (c00 + c01 * t + c02 * t * t) / det;
+            speed[i] = (c01 + c11 * t + c12 * t * t) / det;
+            curve[i] = (c02 + c12 * t + c22 * t * t) / det;
+        }
+        return new Fit(start, speed, curve, c22 / det);
     }
 
     /**
