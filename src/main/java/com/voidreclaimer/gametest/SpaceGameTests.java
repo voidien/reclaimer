@@ -165,6 +165,94 @@ public final class SpaceGameTests {
     }
 
     /**
+     * A falling block let loose where a block already is goes in the free spot beside it nearest the entity, in zero gravity
+     * (falling-block-spot, 2026-12-01): a falling block summoned into stone drifted off before and dropped as an item 30 seconds later.
+     * Its middle is a little east of the stone's, so east is nearest; below, the first side in the game's order, stays empty.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void aBlockLetLooseIntoATakenSpotGoesBesideIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos spot = new BlockPos(10_000, 64, 144);
+        space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+            clearAround(space, spot);
+            space.setBlock(spot, Blocks.STONE.defaultBlockState(), 3);
+            space.addFreshEntity(looseBlock(space, Blocks.GRAVEL.defaultBlockState(), new Vec3(spot.getX() + 0.8, spot.getY(), spot.getZ() + 0.5)));
+            helper.runAfterDelay(10, () -> {
+                try {
+                    helper.assertTrue(ZeroGravity.isZeroG(space, spot), "the spot in deep space is not zero-G");
+                    helper.assertTrue(space.getBlockState(spot).is(Blocks.STONE), "the stone in the taken spot is gone: " + space.getBlockState(spot));
+                    helper.assertTrue(space.getBlockState(spot.east()).is(Blocks.GRAVEL),
+                            "a falling block let loose into a taken spot was not put in the free spot nearest it, east: " + space.getBlockState(spot.east())
+                                    + ", below " + space.getBlockState(spot.below()));
+                    for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                        helper.assertTrue(side == net.minecraft.core.Direction.EAST || space.getBlockState(spot.relative(side)).isAir(),
+                                "the falling block was put " + side + " of the taken spot as well: " + space.getBlockState(spot.relative(side)));
+                    }
+                    helper.assertTrue(space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(spot).inflate(8)).isEmpty(),
+                            "a falling block entity let loose into a taken spot drifts in zero-G");
+                    helper.succeed();
+                } finally {
+                    space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+                    clearAround(space, spot);
+                    space.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+                    space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, false);
+                }
+            });
+        });
+    }
+
+    /**
+     * A falling block read from disk in zero gravity is put back as its block too (falling-block-spot, 2026-12-01), on the level's next
+     * tick rather than as it is read, when its chunk may not be whole yet. {@code ServerLevel.addLegacyChunkEntities} adds it the way a
+     * chunk's saved entities are added, so NeoForge says it was loaded from disk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void aLooseBlockReadFromDiskIsPutBackInZeroG(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos spot = new BlockPos(10_000, 64, 192);
+        space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+            space.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+            FallingBlockEntity falling = looseBlock(space, Blocks.GRAVEL.defaultBlockState(), Vec3.atBottomCenterOf(spot));
+            space.addLegacyChunkEntities(java.util.stream.Stream.of(falling));
+            helper.runAfterDelay(10, () -> {
+                try {
+                    helper.assertTrue(ZeroGravity.isZeroG(space, spot), "the spot in deep space is not zero-G");
+                    helper.assertTrue(space.getBlockState(spot).is(Blocks.GRAVEL),
+                            "a falling block read from disk in zero-G was not put back: " + space.getBlockState(spot));
+                    helper.assertTrue(falling.isRemoved() && space.getEntitiesOfClass(FallingBlockEntity.class, new AABB(spot).inflate(8)).isEmpty(),
+                            "a falling block entity read from disk drifts in zero-G");
+                    helper.succeed();
+                } finally {
+                    space.getEntitiesOfClass(Entity.class, new AABB(spot).inflate(8)).forEach(Entity::discard);
+                    space.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+                    space.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, false);
+                }
+            });
+        });
+    }
+
+    /** A falling block entity carrying {@code state} at {@code at}, made from its saved form as {@code /summon} makes one, not yet added. */
+    private static FallingBlockEntity looseBlock(ServerLevel level, BlockState state, Vec3 at) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "minecraft:falling_block");
+        tag.put("BlockState", net.minecraft.nbt.NbtUtils.writeBlockState(state));
+        tag.putInt("Time", 1);
+        FallingBlockEntity falling = (FallingBlockEntity) EntityType.create(tag, level).orElseThrow();
+        falling.setPos(at);
+        return falling;
+    }
+
+    private static void clearAround(ServerLevel level, BlockPos spot) {
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            level.setBlock(spot.relative(side), Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /**
      * A block let loose aboard a ship in zero gravity goes back on the ship, not into the world where its hull is (2026-11-28): Sable moves
      * a falling block entity out of a ship's plot as it is added, before {@code HeldFalling} sees it, so the block was put back in the
      * world, inside the turned hull. The deck is turned so the plot and the world differ on every axis.
