@@ -10,6 +10,7 @@ trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$tmp"' EXIT
 fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_HEAVY_LOCK=$tmp/heavy.lock
+export VR_HEAVY_DAEMON_LOGS=""  # never prune the machine's own daemon logs from a test; the prune has its own check below
 unset VR_HEAVY_HELD VR_HEAVY_TICKET
 
 # A job that holds the lock for a while, and is known to hold it before the others ask.
@@ -81,6 +82,17 @@ mkdir -p "$tmp/heavy.lock.queue"
 touch -d '3 days ago' "$tmp/heavy.lock.queue/1000000000000000000-1"
 check "a very old ticket does not hold the queue" "ran" "$(bash "$heavy" bash -c 'echo ran' 2>/dev/null)"
 check "and is cleared" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+
+# Each job prunes the Gradle daemon's logs older than 7 days, and only those (n1201a-k-debug-console).
+mkdir -p "$tmp/daemon/9.2.1"
+: > "$tmp/daemon/9.2.1/daemon-1.out.log"; touch -d '8 days ago' "$tmp/daemon/9.2.1/daemon-1.out.log"
+: > "$tmp/daemon/9.2.1/daemon-2.out.log"; touch -d '2 days ago' "$tmp/daemon/9.2.1/daemon-2.out.log"
+: > "$tmp/daemon/9.2.1/registry.bin"; touch -d '30 days ago' "$tmp/daemon/9.2.1/registry.bin"
+VR_HEAVY_DAEMON_LOGS=$tmp/daemon bash "$heavy" true 2>/dev/null
+check "a daemon log older than 7 days is pruned" "no" "$([ -e "$tmp/daemon/9.2.1/daemon-1.out.log" ] && echo yes || echo no)"
+check "a newer daemon log stays" "yes" "$([ -e "$tmp/daemon/9.2.1/daemon-2.out.log" ] && echo yes || echo no)"
+check "the daemon's registry stays, however old" "yes" "$([ -e "$tmp/daemon/9.2.1/registry.bin" ] && echo yes || echo no)"
+check "a missing daemon folder does not fail the job" "ran" "$(VR_HEAVY_DAEMON_LOGS=$tmp/nothing-here bash "$heavy" bash -c 'echo ran' 2>/dev/null)"
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
