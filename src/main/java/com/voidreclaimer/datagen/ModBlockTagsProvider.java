@@ -187,5 +187,6 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         tag(com.voidreclaimer.registry.ModTags.NOT_LINKED);
         tag(com.voidreclaimer.registry.ModTags.STORAGE_LINK_CABLES).add(ModBlocks.STORAGE_LINK_CABLE.get());
+        tag(com.voidreclaimer.registry.ModTags.READS_STORAGE_LINKS).add(ModBlocks.FABRICATOR.get(), ModBlocks.BLUEPRINT_PRINTER.get());
     }
 }
