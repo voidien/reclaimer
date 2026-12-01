@@ -424,6 +424,7 @@ public final class RelayGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(row(space, id[0]).filter(RelayList.Entry::lit).isPresent(), "the Relay did not light up again"))
                     .thenExecuteAfter(22, () -> {
                         ship[0] = shipOf(space, id[0]);
+                        helper.assertTrue(sableHolds(space, pos), "Sable does not hold the chunk a held ship is in, so the check after its removal sees nothing");
                         space.setBlock(row(space, id[0]).orElseThrow().block(), Blocks.AIR.defaultBlockState(), 3);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(row(space, id[0]).isEmpty(), "a Relay broken aboard stayed on the list"))
@@ -443,10 +444,32 @@ public final class RelayGameTests {
                     .thenExecuteAfter(5, () -> {
                         helper.assertTrue(!com.voidreclaimer.ship.motion.ShipResume.pinned(space, gone[0])
                                 && com.voidreclaimer.ship.motion.ShipResume.remembered(space, gone[0]).isEmpty(), "a ship removed for good kept its pinned row");
-                        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                     })
+                    // Sable keeps the chunks a held ship is in loaded with a ticket of its own, and lets them go 20 ticks after it last
+                    // saw a held ship there. The test waits for that, so the batch does not end with the chunk still held.
+                    .thenExecuteAfter(25, () -> helper.assertTrue(!sableHolds(space, pos),
+                            "the chunk the held ship was in is still held by Sable 30 ticks after the ship was removed"))
+                    .thenExecute(() -> space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false))
                     .thenSucceed();
         });
+    }
+
+    /**
+     * Whether Sable holds the chunk at {@code pos} for a ship in it: it does so for a ship that a ticket keeps loaded, and lets the chunk
+     * go 20 ticks after it last saw such a ship there.
+     */
+    private static boolean sableHolds(ServerLevel level, BlockPos pos) {
+        var tickets = ((com.voidreclaimer.mixin.DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets()
+                .get(net.minecraft.world.level.ChunkPos.asLong(pos));
+        if (tickets == null) {
+            return false;
+        }
+        for (net.minecraft.server.level.Ticket<?> each : tickets) {
+            if (each.getType() == dev.ryanhcode.sable.sublevel.system.ticket.PhysicsChunkTicketManager.SUB_LEVEL_LOADED_TICKET_TYPE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static dev.ryanhcode.sable.sublevel.ServerSubLevel shipOf(ServerLevel level, UUID relay) {
