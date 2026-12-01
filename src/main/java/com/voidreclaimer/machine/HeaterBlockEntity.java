@@ -22,7 +22,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * A Heater: one slot of fuel ({@code #void_reclaimer:heater_fuel}, Carbon Flakes) and a Forge Energy buffer, run by {@link HeaterRules}
  * each tick. The heat lives in the block state, where a Basin reads it, so it is right for every machine above it at once.
  */
-public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
+        com.voidreclaimer.registry.KeepsUnread, net.minecraft.world.Clearable {
     private static final String FUEL = "fuel";
     private static final String ENERGY = "energy";
     private static final String BURNING = "burning";
@@ -40,6 +41,11 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
             setChanged();
         }
     };
+    /**
+     * The fuel slot's saved stacks it can't read whole (a gone mod's item or component), kept as saved and written back after the slot's own,
+     * never dropped (extensibility rule 9, n1201a-x-machine-unread). Never sent to a client.
+     */
+    private java.util.List<CompoundTag> keptFuel = java.util.List.of();
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int burning;
@@ -69,6 +75,41 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     /** Its fuel slot: fuel only, for hands, funnels and hoppers. */
     public ItemStackHandler fuel() {
         return fuel;
+    }
+
+    /**
+     * Empties it without dropping anything, what it kept as saved too. Sable calls this on the old block once it has copied it into a ship,
+     * or out of one, and then removes the block: without it, the fuel of a break would drop as well as the copy keep it.
+     */
+    @Override
+    public void clearContent() {
+        fuel.setStackInSlot(0, ItemStack.EMPTY);
+        keptFuel = java.util.List.of();
+    }
+
+    /** Its one list, under the key its fuel slot is saved by: the entries it can't read, each with its slot, as the slot saves them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(FUEL, entry -> entry, () -> keptFuel, list -> keptFuel = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its fuel drops; the rest stays for its item (L134). */
+    void dropKept(Level level) {
+        keptFuel = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptFuel, entry -> entry, "A Heater");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken Heater, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     /** Forge Energy input; nothing can be taken out. */
@@ -217,6 +258,8 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
+        // Its fuel, never what it kept as saved.
+        tag.put(FUEL, fuel.serializeNBT(registries));
         tag.putInt(INCOME, income);
         return tag;
     }
@@ -229,7 +272,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put(FUEL, fuel.serializeNBT(registries));
+        tag.put(FUEL, com.voidreclaimer.registry.SavedStacks.saveHandler(fuel, keptFuel, registries));
         tag.putInt(ENERGY, stored);
         tag.putInt(BURNING, burning);
     }
@@ -237,7 +280,9 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        fuel.deserializeNBT(registries, tag.getCompound(FUEL));
+        // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9). What a
+        // client is sent holds none, so a client keeps none.
+        keptFuel = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(FUEL), fuel, registries, "A Heater's fuel");
         stored = Math.max(0, tag.getInt(ENERGY));
         burning = Math.max(0, tag.getInt(BURNING));
         if (tag.contains(INCOME)) {

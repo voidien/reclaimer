@@ -19,8 +19,9 @@ public final class BlackHoleWatchGameTests {
     private BlackHoleWatchGameTests() {}
 
     /**
-     * A player is told of the black hole nearest them, its middle, edge, pull and reach, from 1.5 times its reach in; beyond that, and
-     * anywhere but deep space, of none. The batch of the pull's test, so the mass test never changes the black hole under it.
+     * A player is told of the black hole nearest them, its middle, edge, pull and reach, and how far out its inner band wears a body
+     * (known issue L163), from 1.5 times its reach in; beyond that, and anywhere but deep space, of none. The batch of the pull's test, so
+     * the mass test never changes the black hole under it.
      */
     @GameTest(template = "empty", batch = "black_hole_pull")
     public static void aPlayerNearABlackHoleIsToldOfIt(GameTestHelper helper) {
@@ -31,6 +32,8 @@ public final class BlackHoleWatchGameTests {
         BlackHoleNearPayload inReach = BlackHoleWatch.near(space, centre.add(hole.reach(), 0, 0));
         helper.assertTrue(inReach.near() && inReach.edge() == hole.edge() && inReach.strength() == hole.strength() && inReach.reach() == hole.reach()
                 && new Vec3(inReach.x(), inReach.y(), inReach.z()).equals(centre), "at its reach, told " + inReach + " of " + hole);
+        helper.assertTrue(inReach.band() == hole.innerBand() && inReach.band() > hole.edge(), "told of its inner band as " + inReach.band()
+                + ", not " + hole.innerBand() + " (bodyWearPerSecond " + Config.BLACK_HOLE_BODY_WEAR.get() + ")");
         helper.assertTrue(BlackHoleWatch.near(space, centre.add(0, 0, -1.45 * hole.reach())).near(), "not told at 1.45 times its reach");
         BlackHoleNearPayload beyond = BlackHoleWatch.near(space, centre.add(0, 0, -1.55 * hole.reach()));
         helper.assertTrue(!beyond.near() && beyond.equals(BlackHoleNearPayload.NONE), "told of it from 1.55 times its reach: " + beyond);

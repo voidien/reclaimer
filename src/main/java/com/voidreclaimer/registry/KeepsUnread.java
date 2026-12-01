@@ -22,22 +22,31 @@ public interface KeepsUnread {
     List<KeptList> keptLists();
 
     /**
-     * Whether {@code blockEntity} keeps any stack it can't read: such a block is never taken apart for its dust, which would leave no item
+     * Whether {@code blockEntity} keeps any stack it can't read now (one it can read drops as it breaks, so a block keeping only such is
+     * taken apart as any other, n1201a-x-machine-unread's review): such a block is never taken apart for its dust, which would leave no item
      * to carry them (the Salvage Tool, the Salvage Turtle); it breaks as any block and drops itself carrying them (the owner's answer of
      * 2026-11-28, {@code n1128q-ingredient-carrying}). What its item carried and it left untaken, in its own components (a printer's
      * schematic, a key it has no list for: {@code SavedStacks.keepOtherKeys}), counts too.
      */
     static boolean keepsAny(@javax.annotation.Nullable Object blockEntity) {
-        return blockEntity instanceof KeepsUnread keeps && (keeps.keptLists().stream().anyMatch(list -> !list.kept().get().isEmpty())
-                || blockEntity instanceof net.minecraft.world.level.block.entity.BlockEntity block
-                && block.components().has(ModDataComponents.KEPT_UNREAD.get()));
+        if (!(blockEntity instanceof KeepsUnread keeps)) {
+            return false;
+        }
+        net.minecraft.world.level.block.entity.BlockEntity block = blockEntity instanceof net.minecraft.world.level.block.entity.BlockEntity be ? be : null;
+        net.minecraft.core.HolderLookup.Provider registries = block == null || block.getLevel() == null ? null : block.getLevel().registryAccess();
+        // A stack it kept that can be read now (kept for want of room, or its mod back) drops as the block breaks, so it does not count;
+        // with no level to read by, every stack it kept does.
+        return keeps.keptLists().stream().anyMatch(list -> registries == null ? !list.kept().get().isEmpty()
+                        : !SavedStacks.unreadable(list.kept().get(), list.stackOf(), registries).isEmpty())
+                || block != null && block.components().has(ModDataComponents.KEPT_UNREAD.get());
     }
 
     /**
      * One list it keeps: the key it is saved and carried under, where the stack is in an entry (the entry itself, or a part of it), and
      * the block's own field, read and set. {@code keep} is called only as {@link SavedStacks#keepCarried} sets the block down, and only
      * where the block's own call allows it: the Blueprint Printer calls it only while it holds and keeps no schematic, so its {@code keep}
-     * never stands a kept one beside a held one.
+     * never stands a kept one beside a held one. A machine that holds items ({@code machine.HoldsItems}) also empties each list with it as
+     * it is cleared.
      */
     record KeptList(String key, Function<CompoundTag, Tag> stackOf, Supplier<List<CompoundTag>> kept, Consumer<List<CompoundTag>> keep) {
     }

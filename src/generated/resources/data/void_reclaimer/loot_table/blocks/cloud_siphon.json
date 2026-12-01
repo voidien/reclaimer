@@ -5,12 +5,29 @@
       "bonus_rolls": 0.0,
       "conditions": [
         {
-          "condition": "minecraft:survives_explosion"
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "condition": "minecraft:survives_explosion"
+            },
+            {
+              "condition": "void_reclaimer:keeps_unread"
+            }
+          ]
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "void_reclaimer:kept_unread"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "void_reclaimer:cloud_siphon"
         }
       ],

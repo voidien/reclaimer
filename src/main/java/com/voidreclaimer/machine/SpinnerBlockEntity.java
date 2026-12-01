@@ -16,13 +16,22 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * The Spinner: spun by a shaft, it draws High-Purity Graphite from its input slot and spins it into Carbon Thread in its
  * output slot. Hoppers, funnels, belts and a player's hand ({@link HandFed}) see {@link #items()}: graphite goes in, thread comes out.
  */
-public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems, HandFed {
+public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems, HandFed,
+        com.voidreclaimer.registry.KeepsUnread {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     private static final int INPUT = 0;
     private static final int OUTPUT = 1;
 
     private final ItemStackHandler inventory = new ItemStackHandler(2);
+    /**
+     * The inventory's saved stacks it can't read whole (a gone mod's item or component), kept as saved, each with its slot, and written back
+     * after the inventory's own, never dropped (extensibility rule 9, n1201a-x-machine-unread). Never sent to a client. Its input and output
+     * keep their places: a stack saved for a slot it can't have is kept, not moved into the other.
+     */
+    private java.util.List<CompoundTag> keptInventory = java.util.List.of();
+    /** The key its inventory is saved under, and what it kept as saved there is carried under (L134). */
+    private static final String INVENTORY = "inventory";
     private final IItemHandler handler = new Handler();
     private float progress;
 
@@ -50,6 +59,32 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
     @Override
     public ItemStackHandler inventory() {
         return inventory;
+    }
+
+    /** Its one list, under the key its inventory is saved by: the entries it can't read, each with its slot, as the inventory saves them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(INVENTORY, entry -> entry, () -> keptInventory, list -> keptInventory = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its slots drop; the rest stays for its item (L134). */
+    @Override
+    public void dropKeptAsItBreaks(net.minecraft.world.level.Level level) {
+        keptInventory = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptInventory, entry -> entry, "A Spinner");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken Spinner, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     private static ItemStack thread(int count) {
@@ -109,14 +144,20 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
-        tag.put("inventory", inventory.serializeNBT(registries));
+        // A client is sent the slots alone, never what they kept as saved.
+        tag.put(INVENTORY, com.voidreclaimer.registry.SavedStacks.saveHandler(inventory, clientPacket ? java.util.List.of() : keptInventory, registries));
         tag.putFloat("progress", progress);
     }
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9). A client
+        // is sent the slots alone, so only a save sets what it keeps.
+        java.util.List<CompoundTag> kept = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(INVENTORY), inventory, registries, "A Spinner's slots", false);
+        if (!clientPacket) {
+            keptInventory = kept;
+        }
         progress = tag.getFloat("progress");
     }
 

@@ -196,14 +196,19 @@ public final class Docks {
         }
     }
 
-    /** The escape pod's undock: as {@link #undock}, asking no one (a death is not an addon's to call off here), and the frame is left a wreck. */
+    /**
+     * The escape pod's undock: as {@link #undock}, and the frame is left a wreck. Addons are told first, with an {@link BodyDockEvent.Undock}
+     * that can't be cancelled ({@code isEscape}): a death is not an addon's to call off here, but its own death listener's (known issue L75).
+     */
     static boolean escape(ServerPlayer player) {
         LinkState state = Links.state(player);
         Optional<LinkState.Dock> dock = innermost(state);
         if (dock.isEmpty()) {
             LOGGER.warn("{}'s docked body has no dock on the list, so its frame is left a wreck as a new shell", player.getScoreboardName());
         }
-        boolean out = part(player, state, dock, dock.map(LinkState.Dock::frame).orElseGet(UUID::randomUUID), true);
+        UUID id = dock.map(LinkState.Dock::frame).orElseGet(UUID::randomUUID);
+        Links.tell(new BodyDockEvent.Undock(player, id, true));
+        boolean out = part(player, state, dock, id, true);
         if (out) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.body.escaped"), false);
         }
