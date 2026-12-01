@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import closings, fold, known_issues, main, note_date, sections, strike, unread
+from progress_fold import add_to_approved, answer_kind, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -223,6 +223,47 @@ class Reports(unittest.TestCase):
         self.assertIn("no entry", said[0])
 
 
+class Strays(unittest.TestCase):
+    """A paragraph that is not a bullet, written in one of the two lists, goes to the note's entry (n1201a-n-fold-stray-lines)."""
+
+    def test_known_issues_and_mods_row_lines_after_the_decisions_go_to_the_entry(self):
+        note = ("## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n\nMods row: n1128d-da-x\n\n"
+                "Known issues: none.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
+        self.assertIn("## New work: done\n- New.\n\nMods row: n1128d-da-x\n\nKnown issues: none.\n\n## Phases", out)
+
+    def test_a_label_straight_under_a_bullet_is_taken_too(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n"
+                              "Known issues: it drifts.\n- Second decision.\n"])
+        self.assertIn("- Old decision.\n- New decision.\n- Second decision.\n\n## Old work", out)
+        self.assertIn("- New.\n\nKnown issues: it drifts.\n\n## Phases", out)
+
+    def test_a_plain_paragraph_goes_and_the_bullets_after_it_stay(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Ideas for the owner\nThese came up while testing:\n- New idea.\n"])
+        self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
+        self.assertIn("- New.\n\nThese came up while testing:\n\n## Phases", out)
+
+    def test_a_bare_known_issues_label_takes_its_bullets(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n\n"
+                              "Known issues:\n- One.\n- Two.\n"])
+        self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
+        self.assertIn("- New.\n\nKnown issues:\n- One.\n- Two.\n\n## Phases", out)
+
+    def test_a_bullet_s_own_lines_stay(self):
+        note = ("## New work: done\n- New.\n\n## Ideas for the owner\n- New idea,\nwhich goes on here.\n\n"
+                "  And an indented paragraph of it.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old idea.\n- New idea,\nwhich goes on here.\n\n  And an indented paragraph of it.\n\n## Decisions", out)
+
+    def test_a_note_with_no_entry_keeps_a_stray_line_and_says_so(self):
+        said = []
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- A decision.\n\nKnown issues: none.\n"], said.append)
+        self.assertIn("- A decision.\n\nKnown issues: none.\n", out)
+        self.assertEqual(1, len(said))
+        self.assertIn("no entry", said[0])
+
+
 class KnownIssues(unittest.TestCase):
     """A note's known issues, as the fold counts them against docs/known-issues.md (n1118c-ki-fold-feeds)."""
 
@@ -240,6 +281,16 @@ class KnownIssues(unittest.TestCase):
         self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- **Known issues:**\n  - One.\n  - Two.\n- Not one.\n"))
         self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\n**Known issues.**\n- One.\n- Two.\n\n- Not one.\n"))
         self.assertEqual([], known_issues("## A: done\n- **Known issues:** none.\n- **Known issues:** None known.\n"))
+
+    def test_a_plain_label_paragraph_counts_its_text_or_each_bullet_under_it(self):
+        self.assertEqual(["Known issues: it drifts."], known_issues("## A: done\n- A.\n\nKnown issues: it drifts.\n"))
+        self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\nKnown issues:\n- One.\n- Two.\n\n- Not one.\n"))
+        self.assertEqual(["Known issues (in `docs/known-issues.md`): one."],
+                         known_issues("## A: done\n\nKnown issues (in `docs/known-issues.md`): one.\n"))
+        self.assertEqual([], known_issues("## A: done\n\nKnown issues: none.\n\nKnown issues: none new. A note.\n"))
+
+    def test_a_closed_or_older_issue_written_plain_is_not_one(self):
+        self.assertEqual([], known_issues("## A: done\n\nKnown issue closed: it drifted.\n\nKnown issue since 1.9: it drifted.\n"))
 
     def test_a_plain_mention_is_not_an_issue(self):
         self.assertEqual([], known_issues("## A: done\n- Known issue: a body is never struck yet (`docs/known-issues.md`).\n"
@@ -384,6 +435,456 @@ class MainTest(unittest.TestCase):
         self.assertEqual(0, main([], self.root))
         self.assertFalse(self.note.exists())
         self.assertIn("## A: done", (self.root / "PROGRESS.md").read_text())
+
+
+PENDING_LIST = """# Progress
+
+## Ideas for the owner
+- (n1-idea) An idea, answered, which stays.
+
+## Decisions pending (for the owner)
+Choices taken alone. The intro stays.
+- (n1128a-done) **Answered.** Default taken: one.
+  - Its own sub-line.
+- **`n1128b-open`:** still open, though it names n1128a-done.
+- A bullet with no row id, or only a family like `n1129j-catchup-*`.
+- Row `n1128c-also` and row `n1128a-done`, both answered,
+which goes on here.
+
+  And an indented paragraph of it.
+
+Known issues: none.
+- (n1128d-fourth) **Answered too.**
+
+Mods row: n1128e-da-x
+
+## Old work: done
+- Old.
+
+## Phases
+1. One.
+"""
+ARCHIVE = """# Running Decisions: answered, archived
+
+## Moved 2026-11-30: 2 answers
+
+- `n1128a-done` Answered?: **Keep** Kept, and n1128b-open is only named here.
+- `n1-idea` An idea: **Later**
+"""
+
+
+class MoveAnswered(unittest.TestCase):
+    """Bullets of answered rows leave "Decisions pending" for docs/history/, word for word (n1201a-n-pending-move)."""
+
+    def moved(self, answered):
+        lines = PENDING_LIST.splitlines()
+        bullets, others = move_answered(lines, answered)
+        return "\n".join(lines) + "\n", bullets, others
+
+    def test_a_bullet_whose_rows_are_all_answered_goes_with_its_own_lines(self):
+        out, bullets, others = self.moved({"n1128a-done", "n1128c-also", "n1128d-fourth"})
+        self.assertEqual([["- (n1128a-done) **Answered.** Default taken: one.", "  - Its own sub-line."],
+                          ["- Row `n1128c-also` and row `n1128a-done`, both answered,", "which goes on here.", "",
+                           "  And an indented paragraph of it."],
+                          ["- (n1128d-fourth) **Answered too.**"]], bullets)
+        self.assertIn("## Decisions pending (for the owner)\nChoices taken alone. The intro stays.\n"
+                      "- **`n1128b-open`:** still open, though it names n1128a-done.\n"
+                      "- A bullet with no row id, or only a family like `n1129j-catchup-*`.\n\n## Old work", out)
+        self.assertIn("- (n1-idea) An idea, answered, which stays.", out)
+
+    def test_lines_that_are_not_decisions_go_too(self):
+        out, _, others = self.moved(set())
+        self.assertEqual([["Known issues: none."], ["Mods row: n1128e-da-x"]], others)
+        self.assertNotIn("Known issues: none.", out)
+        self.assertNotIn("Mods row", out)
+
+    def test_a_bullet_with_one_row_open_stays_and_so_does_one_with_none(self):
+        out, bullets, _ = self.moved({"n1128a-done", "n1128c-also"})
+        self.assertIn("- (n1128d-fourth) **Answered too.**\n", out)
+        self.assertIn("still open", out)
+        self.assertEqual(2, len(bullets))
+
+    def test_a_family_written_with_a_star_names_no_row(self):
+        from progress_fold import ROW_ID
+        self.assertEqual([], ROW_ID.findall("the `n1129j-catchup-*` rows"))
+        self.assertEqual(["n1128a-done"], ROW_ID.findall("rows `n1128a-done` and `n1129j-catchup-*`"))
+        out, _, _ = self.moved({"n1129j-catchup"})
+        self.assertIn("- A bullet with no row id, or only a family like `n1129j-catchup-*`.", out)
+
+    def test_nothing_answered_and_nothing_stray_changes_nothing(self):
+        lines = PROGRESS.splitlines()
+        self.assertEqual(([], []), move_answered(lines, {"n9-x"}))
+        self.assertEqual(PROGRESS, "\n".join(lines) + "\n")
+
+    def test_the_answered_ids_are_the_archive_s_leading_ids_and_the_dump_s_files(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / "docs" / "history").mkdir(parents=True)
+        (root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (root / "dump").mkdir()
+        (root / "dump" / "n1128d-fourth.json").write_text('{"picks": ["Keep"], "note": ""}')
+        self.assertEqual({"n1128a-done", "n1-idea"}, answered_ids(root))
+        self.assertEqual({"n1128a-done", "n1-idea", "n1128d-fourth"}, answered_ids(root, root / "dump"))
+        self.assertEqual(set(), answered_ids(root / "nowhere"))
+
+
+class MoveAnsweredMain(unittest.TestCase):
+    """--move-answered [DUMP] on a scratch repository, and the regular fold's own move from the archive."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (self.root / "PROGRESS.md").write_text(PENDING_LIST)
+        self.dump = self.root / "dump"
+        self.dump.mkdir()
+        for ident in ("n1128c-also", "n1128d-fourth"):
+            (self.dump / (ident + ".json")).write_text('{"picks": ["Keep"], "note": ""}')
+        self.history = self.root / "docs" / "history" / "decisions-pending-answered.md"
+
+    def run_main(self, args, today):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+            status = main(args, self.root, today=today)
+        return status, said.getvalue()
+
+    def test_move_answered_with_a_dump_moves_and_keeps_each_move_newest_first(self):
+        status, said = self.run_main(["--move-answered", str(self.dump)], "2026-12-01")
+        self.assertEqual(0, status)
+        self.assertIn("moved 3 answered bullet(s) and 2 line(s)", said)
+        self.assertIn("n1128a-done, n1128c-also, n1128d-fourth", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertNotIn("n1128d-fourth", progress)
+        self.assertIn("n1128b-open", progress)
+        kept = self.history.read_text()
+        self.assertTrue(kept.startswith("# Decisions pending: answered, moved\n"))
+        self.assertIn("## Moved 2026-12-01: 3 bullet(s) of answered rows, 2 line(s) that were not decisions\n\n### Answered rows\n\n"
+                      "- (n1128a-done) **Answered.** Default taken: one.\n  - Its own sub-line.\n", kept)
+        self.assertIn("### Lines that were not decisions\n\nKnown issues: none.\n\nMods row: n1128e-da-x\n", kept)
+        (self.dump / "n1128b-open.json").write_text('{"picks": ["Keep"], "note": ""}')
+        self.run_main(["--move-answered", str(self.dump)], "2026-12-02")
+        kept = self.history.read_text()
+        self.assertLess(kept.index("## Moved 2026-12-02: 1 bullet(s)"), kept.index("## Moved 2026-12-01"))
+        self.assertEqual(1, kept.count("# Decisions pending: answered, moved"))
+
+    def test_move_answered_without_a_dump_reads_the_archive_alone(self):
+        self.run_main(["--move-answered"], "2026-12-01")
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertNotIn("(n1128a-done)", progress)
+        self.assertIn("(n1128d-fourth)", progress)
+
+    def test_move_answered_refuses_a_missing_folder_and_moves_nothing(self):
+        status, _ = self.run_main(["--move-answered", str(self.root / "nowhere")], "2026-12-01")
+        self.assertEqual(2, status)
+        self.assertEqual(PENDING_LIST, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse(self.history.exists())
+
+    def test_the_fold_moves_what_the_archive_has_answered_and_says_so(self):
+        (self.root / "docs" / "progress" / "a.md").write_text("## A: done\n- A.\n")
+        status, said = self.run_main([], "2026-12-01")
+        self.assertEqual(0, status)
+        self.assertIn("moved 1 answered bullet(s) and 2 line(s)", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertNotIn("(n1128a-done)", progress)
+        self.assertIn("## A: done", progress)
+        self.assertIn("(n1128a-done)", self.history.read_text())
+
+
+IDEAS_LIST = """# Progress
+
+## Ideas for the owner
+The intro stays.
+- (n1124a-said-no) **A thing the owner said no to.** Words.
+  - Its own sub-line.
+- (n1124b-later-debug) **A `debug later` readout.** Later.
+- (n1124c-later-odd) **Something with no topic.** Later.
+- (n1124d-build) **Build this.** Yes.
+- (n1124e-built-since) **Built since.** A commit names it.
+- (n1124f-listed) **On the approved list.** Already.
+- (n1124g-kept) **Kept as it is.**
+- (n1124h-note-only) **Only a note came back.**
+- `n1124i-archived`: **An older one, answered in the archive and built.**
+- (n1124j-open) **Not answered.**
+- **No id (2026-11-07):** a `debug issued` command.
+- **No id and no date.**
+
+## Decisions pending (for the owner)
+- None open.
+
+## Phases
+1. One.
+"""
+IDEA_ANSWERS = {"n1124a-said-no": "**No**", "n1124b-later-debug": "**Later (recommended)**", "n1124c-later-odd": "**Later**",
+                "n1124d-build": "**Build it**", "n1124e-built-since": "**Build it (recommended)**", "n1124f-listed": "**Build it**",
+                "n1124g-kept": "**Keep: as built (recommended)**", "n1124h-note-only": "**** Note: can we do it another way?",
+                "n1124i-archived": "Build one?: **Build it (recommended)** Built (abc1234)."}
+IDEA_APPROVED = """# Approved ideas
+
+## Build it
+
+### Debug tools
+
+- (n1124f-listed) **On the approved list.**
+
+## Waiting on the owner
+
+## Later
+
+### Debug tools
+
+- (n0-old) Old later.
+
+### Tests and CI
+
+## Build it,Later,No
+"""
+
+
+class PruneIdeas(unittest.TestCase):
+    """Answered and built ideas leave "Ideas for the owner", word for word (n1201a-n-ideas-prune)."""
+
+    def prune(self, built=()):
+        lines = IDEAS_LIST.splitlines()
+        named = {"n1124e-built-since": "abc1234 Merge built-since: built-since: it is built"}.get
+        taken = prune_ideas(lines, IDEA_ANSWERS, IDEA_APPROVED, built, named)
+        return "\n".join(lines) + "\n", taken
+
+    def ids(self, taken, kind):
+        return [idea_id(idea[0]) or idea[0][2:20] for idea, _ in taken.get(kind, [])]
+
+    def test_each_answered_idea_goes_by_its_answer(self):
+        _, taken = self.prune()
+        self.assertEqual(["n1124a-said-no"], self.ids(taken, "no"))
+        self.assertEqual(["n1124b-later-debug", "n1124c-later-odd"], self.ids(taken, "later"))
+        self.assertEqual(["n1124d-build"], self.ids(taken, "build"))
+        self.assertEqual(["n1124e-built-since", "n1124i-archived"], self.ids(taken, "built"))
+        self.assertEqual(["n1124f-listed"], self.ids(taken, "listed"))
+        self.assertEqual(["n1124g-kept"], self.ids(taken, "other"))
+        self.assertIn("named in abc1234 Merge built-since", taken["built"][0][1])
+
+    def test_open_ideas_a_note_only_answer_and_ideas_with_no_id_stay_with_the_intro(self):
+        out, taken = self.prune()
+        self.assertIn("## Ideas for the owner\nThe intro stays.\n- (n1124h-note-only) **Only a note came back.**\n"
+                      "- (n1124j-open) **Not answered.**\n- **No id (2026-11-07):** a `debug issued` command.\n"
+                      "- **No id and no date.**\n\n## Decisions pending", out)
+        self.assertEqual(["- (n1124a-said-no) **A thing the owner said no to.** Words.", "  - Its own sub-line."], taken["no"][0][0])
+
+    def test_an_idea_a_person_names_as_built_goes_too(self):
+        out, taken = self.prune([("**No id (2026-11-07):**", "built: debug issued")])
+        self.assertNotIn("No id (2026", out)
+        self.assertIn(("built: debug issued"), [why for idea, why in taken["built"] if idea[0].startswith("- **No id (")])
+
+    def test_later_ideas_go_under_their_topic_or_a_heading_of_the_day_and_build_ones_to_build_it(self):
+        _, taken = self.prune()
+        text = add_to_approved(IDEA_APPROVED, taken, "2026-12-01")
+        later = text[text.index("## Later"):text.index("## Build it,Later,No")]
+        self.assertIn("### Debug tools\n\n- (n0-old) Old later.\n- (n1124b-later-debug) **A `debug later` readout.** Later.\n"
+                      "  - *Moved 2026-12-01 from \"Ideas for the owner\":* the owner's answer", later)
+        self.assertIn("### Tests and CI\n\n### Moved from \"Ideas for the owner\" on 2026-12-01\n\n"
+                      "- (n1124c-later-odd) **Something with no topic.** Later.\n", later)
+        build = text[text.index("## Build it\n"):text.index("## Waiting on the owner")]
+        self.assertIn("- (n1124f-listed) **On the approved list.**\n\n### Moved from \"Ideas for the owner\" on 2026-12-01\n\n"
+                      "- (n1124d-build) **Build this.** Yes.\n", build)
+        self.assertTrue(build.endswith("\n\n"))
+
+    def test_an_idea_s_id_is_its_leading_bracket_s_or_its_leading_bare_id(self):
+        self.assertEqual("n1116z-x", idea_id("- (n1116z-x) **A.**"))
+        self.assertEqual("n1116z-x", idea_id("- (i113, n1116z-x) **A.**"))
+        self.assertEqual("n1120z-y", idea_id("- `n1120z-y`: a thing"))
+        self.assertEqual("n1117k-z", idea_id("- n1117k-z: a thing"))
+        self.assertIsNone(idea_id("- **A thing** (n1116z-x)"))
+        self.assertIsNone(idea_id("- (the reviewer) **A thing**"))
+
+    def test_an_answer_s_kind_is_what_came_of_it_or_its_pick(self):
+        self.assertEqual("built", answer_kind("Q?: **Later** Built since (abc)."))
+        self.assertEqual("build", answer_kind("**Build it: 80 seconds**"))
+        self.assertEqual("later", answer_kind("**Later (recommended)**"))
+        self.assertEqual("no", answer_kind("**No: leave it**"))
+        self.assertEqual("other", answer_kind("**Not now** Kept."))
+        self.assertEqual("note", answer_kind("**** Note: why?"))
+
+    def test_the_answers_are_the_dump_s_picks_and_notes_and_the_archive_s_lines(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / "docs" / "history").mkdir(parents=True)
+        (root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (root / "dump").mkdir()
+        (root / "dump" / "n1-x.json").write_text('{"picks": ["Later", "Also"], "note": "soon"}')
+        (root / "dump" / "n1128a-done.json").write_text('{"picks": ["Keep"], "note": ""}')
+        found = answers(root, root / "dump")
+        self.assertEqual("**Later; Also** Note: soon", found["n1-x"])
+        self.assertEqual("Answered?: **Keep** Kept, and n1128b-open is only named here.", found["n1128a-done"])
+
+
+class PruneIdeasMain(unittest.TestCase):
+    """--prune-ideas on a scratch repository (no git there, so no commit names an id)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "PROGRESS.md").write_text(IDEAS_LIST)
+        (self.root / "docs" / "approved-ideas.md").write_text(IDEA_APPROVED)
+        self.dump = self.root / "dump"
+        self.dump.mkdir()
+        for ident in ("n1124a-said-no", "n1124c-later-odd"):
+            (self.dump / (ident + ".json")).write_text('{"picks": ["%s"], "note": ""}' % ("No" if "no" in ident else "Later"))
+        self.history = self.root / "docs" / "history" / "ideas-answered-and-built.md"
+
+    def run_main(self, args):
+        said, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(err):
+            status = main(args, self.root, today="2026-12-01")
+        return status, said.getvalue() + err.getvalue()
+
+    def test_prune_ideas_moves_each_kind_where_it_goes_and_says_so(self):
+        built = self.root / "built.tsv"
+        built.write_text("# checked by hand\n**No id (2026-11-07):**\tbuilt: debug issued\n")
+        status, said = self.run_main(["--prune-ideas", str(self.dump), "--built", str(built)])
+        self.assertEqual(0, status)
+        self.assertIn("moved 1 idea(s), No: n1124a-said-no", said)
+        self.assertIn("moved 1 idea(s), Later, to the approved list: n1124c-later-odd", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        for gone in ("n1124a-said-no", "n1124c-later-odd", "No id (2026"):
+            self.assertNotIn(gone, progress)
+        self.assertIn("(n1124b-later-debug)", progress)
+        kept = self.history.read_text()
+        self.assertTrue(kept.startswith("# Ideas for the owner: answered or built, moved\n"))
+        self.assertIn("## Moved 2026-12-01: 2 idea(s)\n\n### Answered No\n\n- (n1124a-said-no) **A thing the owner said no to.** Words.\n"
+                      "  - Its own sub-line.\n  - *Moved 2026-12-01 from \"Ideas for the owner\":* the owner's answer on the Running page "
+                      "(`n1124a-said-no`): **No**\n", kept)
+        self.assertIn("### Built\n\n- **No id (2026-11-07):** a `debug issued` command.\n", kept)
+        self.assertIn("- (n1124c-later-odd)", (self.root / "docs" / "approved-ideas.md").read_text())
+
+    def test_a_built_line_that_starts_no_idea_or_two_stops_everything(self):
+        built = self.root / "built.tsv"
+        built.write_text("**Nothing like it**\tbuilt\n")
+        status, said = self.run_main(["--prune-ideas", str(self.dump), "--built", str(built)])
+        self.assertEqual(1, status)
+        self.assertIn("starts 0 ideas", said)
+        built.write_text("**No id\tbuilt\n")
+        self.assertEqual(1, self.run_main(["--prune-ideas", "--built", str(built)])[0])
+        self.assertEqual(IDEAS_LIST, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse(self.history.exists())
+
+    def test_prune_ideas_refuses_a_missing_folder_or_file(self):
+        self.assertEqual(2, self.run_main(["--prune-ideas", str(self.root / "nowhere")])[0])
+        self.assertEqual(2, self.run_main(["--prune-ideas", "--built", str(self.root / "nowhere.tsv")])[0])
+        self.assertEqual(IDEAS_LIST, (self.root / "PROGRESS.md").read_text())
+
+
+DATED = """# Progress
+
+## Ideas for the owner
+- An idea.
+
+## Decisions pending (for the owner)
+- A decision.
+
+## Fix: one (2026-11-07)
+- One.
+
+## Known issues
+- Of one.
+
+## 2026-11-10: two, answered 2026-11-02
+- Two.
+
+## Three (2026-11-17, three)
+- Three.
+
+## Late but old (2026-11-09, late)
+- Late.
+
+## Phases
+1. One.
+"""
+
+
+class Archive(unittest.TestCase):
+    """Folded entries older than two weeks leave PROGRESS.md for docs/history/, word for word (n1201a-n-progress-growth)."""
+
+    def test_an_entry_s_date_is_its_heading_s_last_and_a_section_with_none_goes_with_the_one_before(self):
+        lines = DATED.splitlines()
+        self.assertEqual(["2026-11-07", "2026-11-07", "2026-11-10", "2026-11-17", "2026-11-09"],
+                         [date for _, _, date in entry_dates(lines)])
+
+    def test_entries_before_the_day_go_in_their_order_and_the_rest_stay(self):
+        lines = DATED.splitlines()
+        taken = archive_old(lines, "2026-11-17")
+        self.assertEqual(["## Fix: one (2026-11-07)", "- One.", "", "## Known issues", "- Of one.", "",
+                          "## 2026-11-10: two, answered 2026-11-02", "- Two.", "", "## Late but old (2026-11-09, late)", "- Late.", ""],
+                         taken)
+        self.assertIn("## Decisions pending (for the owner)\n- A decision.\n\n## Three (2026-11-17, three)\n- Three.\n\n## Phases",
+                      "\n".join(lines))
+
+    def test_nothing_old_changes_nothing(self):
+        lines = DATED.splitlines()
+        self.assertEqual([], archive_old(lines, "2026-11-01"))
+        self.assertEqual(DATED, "\n".join(lines) + "\n")
+
+
+class ArchiveMain(unittest.TestCase):
+    """--archive-before DAY, and the regular fold's own move of what is older than two weeks."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "PROGRESS.md").write_text(DATED)
+
+    def run_main(self, args, today):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+            status = main(args, self.root, today=today)
+        return status, said.getvalue()
+
+    def test_archive_before_moves_the_old_entries_and_leaves_a_line_naming_the_file(self):
+        status, said = self.run_main(["--archive-before", "2026-11-17"], "2026-12-01")
+        self.assertEqual(0, status)
+        self.assertIn("moved 4 section(s) dated 2026-11-07 to 2026-11-10 from PROGRESS.md to docs/history/progress-2026-11-07-to-10.md",
+                      said)
+        kept = (self.root / "docs" / "history" / "progress-2026-11-07-to-10.md").read_text()
+        self.assertTrue(kept.startswith("# Progress archive: 2026-11-07 to 2026-11-10\n\nMoved out of `PROGRESS.md` word for word on "
+                                        "2026-12-01"))
+        self.assertIn("\n\n## Fix: one (2026-11-07)\n- One.\n\n## Known issues\n- Of one.\n\n## 2026-11-10: two, answered 2026-11-02\n"
+                      "- Two.\n\n## Late but old (2026-11-09, late)\n- Late.\n", kept)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("- A decision.\n\n## Archived entries\nEntries older than two weeks leave this file", progress)
+        self.assertIn("\n- Entries dated 2026-11-07 to 2026-11-10 (4 sections) moved word for word to "
+                      "`docs/history/progress-2026-11-07-to-10.md` on 2026-12-01.\n\n## Three (2026-11-17, three)", progress)
+        self.assertNotIn("- Late.", progress)
+
+    def test_a_second_archive_adds_its_line_and_never_moves_the_archived_section(self):
+        self.run_main(["--archive-before", "2026-11-17"], "2026-12-01")
+        self.run_main(["--archive-before", "2026-11-18"], "2026-12-02")
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("on 2026-12-01.\n- Entries dated 2026-11-17 to 2026-11-17 (1 sections) moved word for word to "
+                      "`docs/history/progress-2026-11-17.md` on 2026-12-02.\n\n## Phases", progress)
+        self.assertEqual(1, progress.count("## Archived entries"))
+
+    def test_archive_before_refuses_anything_but_a_day(self):
+        self.assertEqual(2, self.run_main(["--archive-before", "soon"], "2026-12-01")[0])
+        self.assertEqual(2, self.run_main(["--archive-before"], "2026-12-01")[0])
+        self.assertEqual(DATED, (self.root / "PROGRESS.md").read_text())
+
+    def test_the_fold_moves_what_is_older_than_two_weeks(self):
+        (self.root / "docs" / "progress" / "a.md").write_text("## A: done (2026-12-01, a)\n- A.\n")
+        status, said = self.run_main([], "2026-11-24")
+        self.assertEqual(0, status)
+        self.assertIn("moved 3 section(s) dated 2026-11-07 to 2026-11-09", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertNotIn("## Fix: one", progress)
+        self.assertIn("## 2026-11-10: two, answered 2026-11-02", progress)
+        self.assertIn("## Three (2026-11-17, three)", progress)
+        self.assertIn("## A: done (2026-12-01, a)", progress)
 
 
 if __name__ == "__main__":
