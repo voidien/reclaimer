@@ -1,6 +1,7 @@
 package com.voidreclaimer.body;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
@@ -178,7 +179,8 @@ class ShipMotionTest {
             seen = motion.steadyPerTick(ship, tick, POINT).x;
         }
         assertEquals(0.2, speed, 1e-9);
-        assertEquals(speed, seen, 0.01, "the speed after 20 ticks of speeding up; the plain average read " + x / 20);
+        // Exactly: the fit alone read 0.205, half a tick's speeding up over the last step, which a ship Sable moves goes at now.
+        assertEquals(speed, seen, 1e-9, "the speed after 20 ticks of speeding up; the plain average read " + x / 20);
     }
 
     /** A ship at a steady speed reads it exactly, from the tick it is first seen, while the window fills and after: as before the fit. */
@@ -238,23 +240,162 @@ class ShipMotionTest {
         }
     }
 
-    /** Whatever the times, gaps and all, the fit's weights read a shift as nothing, a steady speed as itself and steady speeding up as nothing. */
+    /**
+     * Whatever the times, gaps and all, the fit's speed weights read a shift as nothing, a steady speed as itself and steady speeding up
+     * as nothing, and its curve weights read steady speeding up (c t²) as itself and nothing else.
+     */
     @Test
     void theFitsWeightsLeaveNothingOfSpeedingUp() {
         double[] times = {-20, -17, -16, -11, -9, -8, -7, -3, -2, -1, 0};
-        double[] weights = ShipMotion.fitWeights(times);
-        double sum = 0.0;
-        double byTime = 0.0;
-        double bySquare = 0.0;
+        ShipMotion.Fit fit = ShipMotion.fit(times);
+        double[][] sums = new double[3][3];
         for (int i = 0; i < times.length; i++) {
-            sum += weights[i];
-            byTime += weights[i] * times[i];
-            bySquare += weights[i] * times[i] * times[i];
+            for (int power = 0; power < 3; power++) {
+                double t = Math.pow(times[i], power);
+                sums[0][power] += fit.start()[i] * t;
+                sums[1][power] += fit.speed()[i] * t;
+                sums[2][power] += fit.curve()[i] * t;
+            }
         }
-        assertEquals(0.0, sum, 1e-12);
-        assertEquals(1.0, byTime, 1e-12);
-        assertEquals(0.0, bySquare, 1e-12);
-        assertEquals(null, ShipMotion.fitWeights(new double[] {-1, -1, 0, 0}), "two different times fix no curve");
+        for (int number = 0; number < 3; number++) {
+            for (int power = 0; power < 3; power++) {
+                assertEquals(number == power ? 1.0 : 0.0, sums[number][power], 1e-12, "number " + number + " against t to the " + power);
+            }
+        }
+        assertEquals(null, ShipMotion.fit(new double[] {-1, -1, 0, 0}), "two different times fix no curve");
+    }
+
+    /**
+     * A ship going 0.2 a tick that stops dead never reads as going backwards: a fit of a smooth curve read about -0.1 some 8 to 19 ticks
+     * after (a crew member who took off then flew backwards while the hull stood still), and the reading is held within the window's own
+     * steps. Once the stop has filled the window it reads nothing at all.
+     */
+    @Test
+    void aDeadStopNeverReadsBackwards() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        for (long tick = 100L; tick <= 170L; tick++) {
+            ship.moveTo(0.2 * (Math.min(tick, 130L) - 100L));
+            double seen = motion.steadyPerTick(ship, tick, POINT).x;
+            assertTrue(seen >= -1e-9 && seen <= 0.2 + 1e-9, "at tick " + tick + ", 0.2 a tick until 130 and then nothing: " + seen);
+            if (tick > 150L) {
+                assertEquals(0.0, seen, 1e-9, "at tick " + tick);
+            }
+        }
+    }
+
+    /** A ship that sets off at 0.2 a tick all at once never reads faster than that: a fit of a smooth curve read up to 0.3. */
+    @Test
+    void aSuddenStartNeverReadsOverItsSpeed() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        for (long tick = 100L; tick <= 170L; tick++) {
+            ship.moveTo(0.2 * Math.max(0L, tick - 130L));
+            double seen = motion.steadyPerTick(ship, tick, POINT).x;
+            assertTrue(seen >= -1e-9 && seen <= 0.2 + 1e-9, "at tick " + tick + ", nothing until 130 and then 0.2 a tick: " + seen);
+        }
+    }
+
+    /**
+     * A ship a client shows at 3 blocks a tick (60 a second) whose pose slips a whole tick's travel ahead, or back, and stays there, or
+     * stalls for a tick and catches up, reads no worse than the plain average at every tick: the window was made 20 ticks long to read
+     * such a slip as 3 blocks a second, and a fit alone read it as up to 11.
+     */
+    @Test
+    void aClientsSlipReadsNoWorseThanThePlainAverage() {
+        for (double slip : new double[] {3.0, -3.0}) {
+            for (boolean stays : new boolean[] {true, false}) {
+                Ship ship = new Ship();
+                ShipMotion motion = new ShipMotion();
+                double[] places = new double[71];
+                for (int i = 0; i <= 70; i++) {
+                    long tick = 100L + i;
+                    places[i] = 3.0 * i + (i == 30 || stays && i > 30 ? slip : 0.0);
+                    ship.moveTo(places[i]);
+                    double seen = motion.steadyPerTick(ship, tick, POINT).x;
+                    int oldest = Math.max(0, i - 20);
+                    double average = i == 0 ? seen : (places[i] - places[oldest]) / (i - oldest);
+                    assertTrue(Math.abs(seen - 3.0) <= Math.abs(average - 3.0) + 1e-9, "a slip of " + slip + (stays ? " that stays" : " for a tick")
+                            + ", at tick " + tick + ": read " + seen + ", the plain average " + average);
+                }
+            }
+        }
+    }
+
+    /**
+     * A ship speeding up by 0.01 a tick every tick, seen from its first tick, never reads more than 3.5 ticks of its speeding up faster
+     * from one tick to the next: the fit takes over from the plain average, which lags it 7 ticks by then, a quarter a tick, where all at
+     * once it jumped 7.5.
+     */
+    @Test
+    void aShipSpeedingUpSeenFromItsFirstTickReadsWithoutAJump() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double speed = 0.0;
+        double x = 0.0;
+        double before = 0.0;
+        for (long tick = 100L; tick <= 140L; tick++) {
+            if (tick > 100L) {
+                speed += 0.01;
+                x += speed;
+                ship.moveTo(x);
+            }
+            double seen = motion.steadyPerTick(ship, tick, POINT).x;
+            assertTrue(Math.abs(seen - before) <= 0.035 + 1e-9, "at tick " + tick + ": from " + before + " to " + seen);
+            before = seen;
+        }
+        assertEquals(speed, before, 1e-9);
+    }
+
+    /**
+     * Whatever a ship does (steady speeds, speeding up and slowing down, dead stops and sudden starts, a client's slips and stalls,
+     * jitter, ticks no body read), what a body reads lies within the slowest and fastest of the window's own steps, each pose's place
+     * less the one before over the ticks between: the fit never reads past what the ship did.
+     */
+    @Test
+    void theReadingStaysWithinTheWindowsOwnSteps() {
+        java.util.Random random = new java.util.Random(0);
+        for (int run = 0; run < 400; run++) {
+            Ship ship = new Ship();
+            ShipMotion motion = new ShipMotion();
+            double speed = random.nextDouble(-3.0, 3.0);
+            double speedingUp = random.nextInt(3) == 0 ? 0.0 : random.nextDouble(-0.05, 0.05);
+            double jitter = random.nextInt(3) == 0 ? random.nextDouble(0.0, 0.1) : 0.0;
+            double x = 0.0;
+            double slipped = 0.0;
+            java.util.List<Long> ticks = new java.util.ArrayList<>();
+            java.util.List<Double> places = new java.util.ArrayList<>();
+            for (long tick = 100L; tick <= 180L; tick++) {
+                switch (random.nextInt(40)) {
+                    case 0 -> speed = 0.0;
+                    case 1 -> speed = random.nextDouble(-3.0, 3.0);
+                    case 2 -> slipped += random.nextBoolean() ? speed : -speed;
+                    case 3 -> speedingUp = -speedingUp;
+                    default -> { }
+                }
+                speed = Math.clamp(speed + speedingUp, -4.0, 4.0);
+                x += speed;
+                double place = x + slipped + (jitter > 0.0 ? random.nextGaussian() * jitter : 0.0);
+                ship.moveTo(place);
+                if (random.nextInt(8) == 0) {
+                    continue;
+                }
+                double seen = motion.steadyPerTick(ship, tick, POINT).x;
+                ticks.add(tick);
+                places.add(place);
+                double slowest = Double.POSITIVE_INFINITY;
+                double fastest = Double.NEGATIVE_INFINITY;
+                for (int i = places.size() - 1; i > 0 && ticks.get(i - 1) >= tick - 20L; i--) {
+                    double step = (places.get(i) - places.get(i - 1)) / (ticks.get(i) - ticks.get(i - 1));
+                    slowest = Math.min(slowest, step);
+                    fastest = Math.max(fastest, step);
+                }
+                if (places.size() > 1 && ticks.get(places.size() - 2) >= tick - 20L) {
+                    assertTrue(seen >= slowest - 1e-9 && seen <= fastest + 1e-9, "run " + run + ", tick " + tick + ": read " + seen
+                            + ", the window's steps from " + slowest + " to " + fastest);
+                }
+            }
+        }
     }
 
     /** A ship flying fast, 10 blocks a tick, is flying, not moved: its history is kept as it is. */
