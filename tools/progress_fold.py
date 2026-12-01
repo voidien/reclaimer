@@ -30,12 +30,15 @@ the end of the note's own entry instead, as it reports on the PR rather than ask
 p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as a bullet: "Seen to fail", "Faults caught",
 "Faults seen to fail", "Faults (", "Reviewer" or "Review (" (not "The reviewer asked ...", which is an idea). A bullet takes its
 lines up to the next bullet or blank line; a bare label line takes everything up to the next blank line. A note with no entry
-keeps the paragraph where it was, said on stderr.
+keeps the paragraph where it was, said on stderr. So does a paragraph in a list that is not a bullet (one at the list's start or after
+a blank line, neither a bullet nor indented, or a "Known issues:" or "Mods row:" line anywhere, as "Known issues: none." written
+after the lists): it is not a decision or an idea, and goes to the entry, up to the next bullet or blank line (a bare
+"Known issues:" takes its bullets too; n1201a-n-fold-stray-lines).
 
 A note's known issues each also get a line in docs/known-issues.md ending with the note's slug, its file name less ".md" (rule 6):
 a file docs/known-issues/<slug>.md that tools/known_issues.py builds the list from.
 The fold and --check count a note's known issues (the bullets under a "## Known issues" heading, or a bold "**Known issue:**"
-label's text or bullets, less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
+label's text or bullets, or the same label written plain as a paragraph, "Known issues: ...", less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
 slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-feeds).
 """
 import datetime
@@ -61,7 +64,17 @@ LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", r
 # "**Known issue:** ..." or "**Known issues.**", as a bullet or a paragraph, with the bullets under it (n1118c-ki-fold-feeds).
 KI_HEADING = re.compile(r"^#{2,4}\s+Known issues?\s*[.:]?\s*$", re.IGNORECASE)
 KI_LABEL = re.compile(r"^(\s*)(- )?\*\*Known issues?(?:\s*\([^)]*\))?\s*[.:]?\s*\*\*\s*[.:]?\s*(.*)$", re.IGNORECASE)
+# The same label written plain, as a paragraph of its own: "Known issues: it drifts." or "Known issues:" with bullets under it
+# (n1201a-n-fold-stray-lines: 19 such lines were never counted). Not as a bullet ("- Known issue: ..."), which is a mention,
+# and not "Known issue closed: ..." or "Known issue since ...", which report one gone. Its groups line up with KI_LABEL's.
+KI_PLAIN = re.compile(r"^()()Known issues?(?:\s*\([^)]*\))?\s*[:.]\s*(.*)$")
 NOT_AN_ISSUE = re.compile(r"^(- )?(\*\*)?none\b", re.IGNORECASE)
+# A line that is not a bullet has no place in the two lists (n1201a-n-fold-stray-lines): "Known issues: none." and "Mods row: ID"
+# written after a note's lists were folded into "Decisions pending" as if they were decisions. The fold moves such a paragraph to
+# the note's entry, as it does a report. These two labels are taken even straight under a bullet, where another line would be
+# that bullet's own.
+STRAY_LABEL = re.compile(r"^(Known issues?(?:\s*\([^)]*\))?\s*[:.]|Mods row:)")
+BULLETS = ("- ", "* ")
 # A fill-in-later placeholder a note was written with before its results were in: a note that still holds one is refused, by the
 # fold and so by tools/ship.sh's --check, so none lands on main or is copied into PROGRESS.md (the owner's n1129j-ship-refuses-placeholders).
 # The result and pending forms (faults, review, client) are the ones the stretch of 2026-11-29 to 30 wrote and grepped for by hand
@@ -142,20 +155,43 @@ def close_ideas(lines, body, warn):
     return out
 
 
+def stray(body, at):
+    """Whether body[at] starts a paragraph that is not a bullet: a line at the section's start or after a blank line that is
+    neither a bullet nor indented (an indented line goes on the bullet above), or a "Known issues" or "Mods row" label anywhere.
+    A bare "None." is not one: the fold drops it."""
+    line = body[at]
+    if not line.strip() or line.strip() in NONE or line.startswith(BULLETS) or line[:1] in (" ", "\t"):
+        return False
+    return bool(STRAY_LABEL.match(line)) or at == 0 or not body[at - 1].strip()
+
+
 def take_reports(body):
-    """Splits a list section's lines into (the lines that stay, the report paragraphs taken out of it)."""
+    """Splits a list section's lines into (the lines that stay, the paragraphs taken out of it): the report paragraphs, and the
+    paragraphs that are not bullets (stray())."""
     kept, taken = [], []
     at = 0
     while at < len(body):
         line = body[at]
-        if not REPORT.match(line):
+        report = REPORT.match(line)
+        if not report and not stray(body, at):
             kept.append(line)
             at += 1
             continue
-        bullet = line.startswith("- ")
         end = at + 1
-        while end < len(body) and body[end].strip() and not (bullet and body[end].startswith("- ")):
-            end += 1
+        if report:
+            bullet = line.startswith("- ")
+            while end < len(body) and body[end].strip() and not (bullet and body[end].startswith("- ")):
+                end += 1
+        else:
+            # A paragraph stops at the next bullet, which is the list's again, unless it is a bare "Known issues:" whose bullets
+            # are the issues.
+            plain = KI_PLAIN.match(line)
+            issues_under = bool(plain) and not plain.group(3).strip()
+            while end < len(body) and body[end].strip() and (issues_under or not body[end].startswith(BULLETS)):
+                end += 1
+            # A paragraph is set apart from what was taken before it by a blank line, as it was in the note.
+            if taken:
+                taken.append("")
         taken.extend(body[at:end])
         at = end
         # One blank line where the paragraph was, not two.
@@ -165,7 +201,8 @@ def take_reports(body):
 
 
 def move_reports(found, warn):
-    """Moves each list section's report paragraphs to the end of the fragment's first entry, if it has one."""
+    """Moves each list section's report paragraphs, and its paragraphs that are not bullets, to the end of the fragment's first
+    entry, if it has one."""
     entry = next((body for heading, body in found if heading not in LISTS), None)
     for heading, body in found:
         if heading not in LISTS:
@@ -264,7 +301,7 @@ def known_issues(text):
             found.extend(entry.strip() for entry in (bullets or body[:1]) if not NOT_AN_ISSUE.match(entry.strip()))
             at = end
             continue
-        label = KI_LABEL.match(line)
+        label = KI_LABEL.match(line) or KI_PLAIN.match(line)
         if label:
             indent, bullet, rest = label.group(1), label.group(2), label.group(3) or ""
             end = at + 1
