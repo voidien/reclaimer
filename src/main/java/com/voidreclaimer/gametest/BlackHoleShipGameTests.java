@@ -719,9 +719,12 @@ public final class BlackHoleShipGameTests {
             double[] off = {Double.NaN};
             double[] speedingUp = {0.0};
             double[] growing = {0.0};
+            Vec3[] before = {null};
             helper.startSequence()
                     .thenWaitUntil(() -> {
                         Vec3 point = deck.world(deck.local(0.0, 0.0, 0.0));
+                        Vec3 lastStep = before[0] == null ? Vec3.ZERO : point.subtract(before[0]);
+                        before[0] = point;
                         Vec3 read = com.voidreclaimer.body.ShipMotion.speedAt(space, ship, point);
                         Vec3 sable = com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, ship.getUniqueId(), point).scale(1.0 / 20.0);
                         double speedingUpNow = com.voidreclaimer.api.ship.ShipMotion.acceleration(space, ship.getUniqueId()).length() / 400.0;
@@ -729,8 +732,9 @@ public final class BlackHoleShipGameTests {
                         speedingUp[0] = speedingUpNow;
                         off[0] = read.distanceTo(sable);
                         facts[0] = String.format(java.util.Locale.ROOT, "%d ticks in, %.1f blocks from the middle (edge %.1f): read %s a tick, Sable's %s,"
-                                + " %.4f off; speeding up by %.4f a tick each tick, and that by %.5f more each tick", space.getGameTime() - start,
-                                point.distanceTo(hole.centre()), hole.edge(), read, sable, off[0], speedingUp[0], growing[0]);
+                                + " %.4f off, the deck's last step %s; speeding up by %.4f a tick each tick, and that by %.5f more each tick",
+                                space.getGameTime() - start, point.distanceTo(hole.centre()), hole.edge(), read, sable, off[0], lastStep, speedingUp[0],
+                                growing[0]);
                         helper.assertTrue(space.getGameTime() - start >= 22, "still falling: " + facts[0]);
                     })
                     .thenExecute(() -> {
