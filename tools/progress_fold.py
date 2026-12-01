@@ -5,6 +5,15 @@ python3 tools/progress_fold.py --check NOTE... reads the notes named as the fold
 the notes a branch adds or changes, so a heading the fold would refuse stops the ship, not a fold hours or days later (the owner,
 2026-11-19, n1119o-notes-at-ship).
 
+python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
+each bullet whose row ids are all answered, word for word, to the top of docs/history/decisions-pending-answered.md under a dated
+heading, and prints what it moved (the owner, 2026-11-30, n1201a-n-pending-move). The answers are the ids leading the lines of
+docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the Running page's answers as ArtifactData saves them
+(one ID.json per answered row; `ArtifactData` with `out_dir`, collection `answers`). A row id is a page's (`n1128d-da-x`,
+`t1123b-y`); a bullet with none stays, and so does one that names any row not answered. Lines between the bullets that are not
+bullets ("Known issues: none.", "Mods row: ...") go too; the paragraph before the first bullet, the list's own intro, stays. Every
+fold does the same move from the archive alone, after folding, so the list cannot drift from the answers again.
+
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
@@ -342,6 +351,130 @@ def unread(note, text):
             f"{issues[0][:80]}")
 
 
+PENDING = LISTS[1]
+# A row id of the decision pages: the machine's letter, the day, the batch letter and a slug ("n1128d-da-guard-pointer",
+# "t1123b-goggles-claim"). Not a family written with a star ("n1129j-catchup-*"), which names no one row.
+ROW_ID = re.compile(r"(?<![\w-])([a-z]\d{2,4}[a-z]?-[a-z0-9]+(?:-[a-z0-9]+)*)(?![\w]|-\*)")
+ANSWERED_ARCHIVE = pathlib.Path("docs") / "history" / "running-decisions-answered.md"
+PENDING_HISTORY = pathlib.Path("docs") / "history" / "decisions-pending-answered.md"
+PENDING_HISTORY_HEAD = """# Decisions pending: answered, moved
+
+Bullets of "Decisions pending (for the owner)" in `PROGRESS.md` whose rows the owner has answered, moved here word for word by
+`tools/progress_fold.py` (the owner, 2026-11-30, n1201a-n-pending-move; the list's rule of 2026-11-13: an answered row's bullets
+leave it for `docs/history/`), newest move first. So are the lines earlier folds let into the list that were not decisions
+("Known issues: none.", "Mods row: ..."; n1201a-n-fold-stray-lines). The answers themselves are on the Running Decisions page
+and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
+a row's id.
+"""
+
+
+def answered_ids(root, dump=None):
+    """The row ids the owner has answered: each id that leads a line of docs/history/running-decisions-answered.md ("- `id` ..."),
+    and, given a folder of the Running page's answers as ArtifactData saves them (one ID.json per answered row), each file's name."""
+    found = set()
+    archive = pathlib.Path(root) / ANSWERED_ARCHIVE
+    if archive.is_file():
+        found.update(re.findall(r"^- `([^`]+)`", archive.read_text(), re.MULTILINE))
+    if dump is not None:
+        found.update(f.stem for f in pathlib.Path(dump).glob("*.json"))
+    return found
+
+
+def bullet_end(lines, at, end):
+    """Where the bullet at lines[at] ends, before end: its lines up to the next bullet, heading, blank line or "Known issues" or
+    "Mods row" label, and a paragraph after a blank line that is indented, which is still the bullet's."""
+    stop = at + 1
+    while stop < end:
+        line = lines[stop]
+        if line.startswith(BULLETS) or line.startswith("## ") or STRAY_LABEL.match(line):
+            break
+        if not line.strip():
+            after = stop
+            while after < end and not lines[after].strip():
+                after += 1
+            if after < end and lines[after][:1] in (" ", "\t"):
+                stop = after
+                continue
+            break
+        stop += 1
+    return stop
+
+
+def move_answered(lines, answered):
+    """Takes out of "Decisions pending" each bullet whose row ids are all in answered (a bullet with no row id stays), and each
+    paragraph after its first bullet that is not a bullet (stray()). Returns (the bullets taken, the other lines taken), each a
+    list of line lists, word for word; lines is changed in place."""
+    start = lines.index(PENDING)
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("## "):
+        end += 1
+    body = lines[start + 1:end]
+    first = next((at for at, line in enumerate(body) if line.startswith(BULLETS)), len(body))
+    kept, bullets, others = body[:first], [], []
+    at = first
+    while at < len(body):
+        line = body[at]
+        if line.startswith(BULLETS):
+            stop = bullet_end(body, at, len(body))
+            ids = ROW_ID.findall(" ".join(body[at:stop]))
+            if ids and all(ident in answered for ident in ids):
+                bullets.append(body[at:stop])
+            else:
+                kept.extend(body[at:stop])
+            at = stop
+        elif stray(body, at):
+            stop = at + 1
+            while stop < len(body) and body[stop].strip() and not body[stop].startswith(BULLETS):
+                stop += 1
+            others.append(body[at:stop])
+            at = stop
+        else:
+            kept.append(line)
+            at += 1
+    if not bullets and not others:
+        return [], []
+    # No run of blank lines where the moved ones were.
+    tidy = []
+    for line in kept:
+        if line.strip() or (tidy and tidy[-1].strip()):
+            tidy.append(line)
+    while tidy and not tidy[-1].strip():
+        tidy.pop()
+    lines[start + 1:end] = tidy + [""]
+    return bullets, others
+
+
+def keep_moved(root, bullets, others, today):
+    """Puts what move_answered() took at the top of docs/history/decisions-pending-answered.md, under a heading with the day."""
+    path = pathlib.Path(root) / PENDING_HISTORY
+    old = path.read_text() if path.is_file() else PENDING_HISTORY_HEAD
+    block = [f"## Moved {today}: {len(bullets)} bullet(s) of answered rows, {len(others)} line(s) that were not decisions", ""]
+    if bullets:
+        block += ["### Answered rows", ""] + [line for bullet in bullets for line in bullet] + [""]
+    if others:
+        block += ["### Lines that were not decisions", ""]
+        for paragraph in others:
+            block += paragraph + [""]
+    at = old.find("\n## ")
+    head, rest = (old, "") if at < 0 else (old[:at + 1], old[at + 1:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head.rstrip("\n") + "\n\n" + "\n".join(block) + ("\n" + rest if rest else ""))
+
+
+def move_and_say(root, target, answered, today):
+    """Runs move_answered() on PROGRESS.md at target, keeps what it took, and says it. Returns how many bullets moved."""
+    lines = target.read_text().splitlines()
+    bullets, others = move_answered(lines, answered)
+    if not bullets and not others:
+        return 0
+    target.write_text("\n".join(lines) + "\n")
+    keep_moved(root, bullets, others, today)
+    ids = sorted({ident for bullet in bullets for ident in ROW_ID.findall(" ".join(bullet))})
+    print(f"moved {len(bullets)} answered bullet(s) and {len(others)} line(s) that were not decisions from \"{PENDING[3:]}\" to "
+          f"{PENDING_HISTORY}" + (f"; their rows: {', '.join(ids)}" if ids else ""))
+    return len(bullets)
+
+
 def check(paths):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
@@ -368,7 +501,8 @@ def check(paths):
 
 def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
-    NOTE... reads notes without folding (check()), and anything else is refused before a file is touched, as a fold run by mistake
+    NOTE... reads notes without folding (check()), --move-answered [ANSWERS_DIR] moves answered bullets without folding
+    (move_and_say()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
     if args in (["-h"], ["--help"]):
@@ -376,10 +510,20 @@ def main(argv=None, root=None, today=None):
         return 0
     if args[:1] == ["--check"]:
         return check(args[1:])
-    if args:
-        print(f"progress_fold.py takes no arguments (got {' '.join(args)}); -h prints how it works", file=sys.stderr)
-        return 2
     root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
+    today = today or datetime.date.today().isoformat()
+    if args[:1] == ["--move-answered"] and len(args) <= 2:
+        dump = pathlib.Path(args[1]) if len(args) == 2 else None
+        if dump is not None and not dump.is_dir():
+            print(f"progress_fold: {dump}: no such folder of answers", file=sys.stderr)
+            return 2
+        if not move_and_say(root, root / "PROGRESS.md", answered_ids(root, dump), today):
+            print(f"nothing to move: no bullet in \"{PENDING[3:]}\" has all its rows answered")
+        return 0
+    if args:
+        print(f"progress_fold.py takes no arguments but --check NOTE... or --move-answered [ANSWERS_DIR] (got {' '.join(args)}); "
+              "-h prints how it works", file=sys.stderr)
+        return 2
     files = sorted(f for f in (root / "docs" / "progress").glob("*.md") if f.name != "README.md")
     if not files:
         print("nothing to fold")
@@ -397,9 +541,10 @@ def main(argv=None, root=None, today=None):
         if warning:
             print(warning, file=sys.stderr)
     target.write_text(fold(target.read_text(), texts))
+    # The list cannot drift from the answers again: each fold also moves the bullets whose rows the archive has answered.
+    move_and_say(root, target, answered_ids(root), today)
     approved = root / "docs" / "approved-ideas.md"
     if approved.is_file():
-        today = today or datetime.date.today().isoformat()
         built = [(ident, note_date(text) or today, f.stem) for f, text in zip(files, texts) for ident in closings(text)]
         text, struck = strike(approved.read_text(), built)
         if struck:
