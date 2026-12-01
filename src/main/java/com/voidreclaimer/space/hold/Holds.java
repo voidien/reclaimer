@@ -2291,7 +2291,7 @@ public final class Holds {
                 probe = hold.restProbe.swept;
             } else {
                 probe = TurnedSweep.sweep(along, big, parts(entity.level(), near), worldNear(entity, hold, near), down);
-                // Kept only while its move rests too ({@link #bigSweep}): a body on the move would only gather the blocks again.
+                // Kept only while its move rests too (bigSweep): for a body on the move it would be gathered again for nothing.
                 hold.restProbe = pose != null && hold.rest != null ? RestSweep.of(entity.level(), big, down, false, pose, near, near, probe) : null;
             }
             hold.ground = probe.ground();
@@ -2323,7 +2323,7 @@ public final class Holds {
     private static void pushFromWorld(Entity entity, Hold hold, Vec3 up) {
         List<BodyBoxes.Box> body = boxes(entity, hold, up);
         AABB reach = bounds(body).inflate(BodyBoxes.MOST_PUSH + 0.1);
-        // A parked big body at rest was pushed nowhere last time, by the same blocks: nowhere again ({@link RestSweep}).
+        // A parked big body at rest was pushed nowhere last time, by the same blocks: nowhere again (RestSweep).
         Pose3dc pose = hold.big() ? restPose(entity, hold) : null;
         if (pose != null && hold.restPush != null && hold.restPush.holds(entity.level(), body, Vec3.ZERO, false, pose)) {
             return;
