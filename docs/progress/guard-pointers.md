@@ -4,7 +4,7 @@ Answers n1201a-d-guard-pointers ("Fix it next").
 - **What changed:** the ten pointers now say "(docs/machine.md)". Every refusal stays exactly as it was: only the text after the reason's rule changed. The guard goes to 0.6.1.
 - **The T14:** its copy of the guard needs the same patch when it is back (the T14's mod sync, by patch over SendMessage).
 - **Tests:** the guard's own tests (`claude plugin test`), run by `tools/verify.sh` for a change under `tools/claude-mods/`.
-- Mods row: n1201b-da-guard-pointers
+Mods row: n1201b-da-guard-pointers
 
 ## Decisions pending (for the owner)
 - None.
