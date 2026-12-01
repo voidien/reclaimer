@@ -368,18 +368,26 @@ class ShipMotionTest {
             java.util.List<Long> ticks = new java.util.ArrayList<>();
             java.util.List<Double> places = new java.util.ArrayList<>();
             for (long tick = 100L; tick <= 180L; tick++) {
-                switch (random.nextInt(40)) {
+                // Nothing else happens while a pose is frozen, so its catch-up stays under the 16 blocks a tick taken as a move, which
+                // shifts the history (movedBy) in a way this test does not follow.
+                switch (frozen > 0 ? -1 : random.nextInt(40)) {
                     case 0 -> speed = 0.0;
                     case 1 -> speed = random.nextDouble(-3.0, 3.0);
                     case 2 -> slipped += random.nextBoolean() ? speed : -speed;
                     case 3 -> speedingUp = -speedingUp;
-                    case 4 -> frozen = random.nextInt(2, 10);
+                    case 4 -> frozen = Math.min(random.nextInt(2, 10), (int) (10.0 / Math.max(Math.abs(speed), 0.5)) - 1);
                     default -> { }
                 }
                 speed = Math.clamp(speed + speedingUp, -4.0, 4.0);
                 x += speed;
                 // A client's pose that freezes (a hitch) stays where it was, then catches up in one step.
-                double place = frozen-- > 0 ? shown : x + slipped + (jitter > 0.0 ? random.nextGaussian() * jitter : 0.0);
+                double place;
+                if (frozen > 0) {
+                    frozen--;
+                    place = shown;
+                } else {
+                    place = x + slipped + (jitter > 0.0 ? random.nextGaussian() * jitter : 0.0);
+                }
                 shown = place;
                 ship.moveTo(place);
                 if (random.nextInt(8) == 0) {
