@@ -548,14 +548,51 @@ public final class Holds {
 
     /** {@link #lift(List, List, Vec3, boolean)}, a step at a time up to {@code most} rather than {@link #MOST_LIFT}. */
     static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big, double most) {
-        for (double lift = 0.0; lift <= most; lift += LIFT_STEP) {
-            if (!meets(moved(boxes, up.scale(lift)), blocks)) {
-                // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
-                double gap = (lift > 0.0 || big) && !meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks) ? LIFT_GAP : 0.0;
-                return new Lift(lift, gap, true);
+        return lift(boxes, blocks, up, big, most, LIFT_STEP);
+    }
+
+    /**
+     * {@link #lift(List, List, Vec3, boolean, double)}, going {@code coarse} at a time to the first lift that clears, then back over the
+     * stretch before it {@link #LIFT_STEP} at a time, so a long sweep (a Titan's whole height, {@link #setDownClear}) asks a few dozen lifts
+     * rather than hundreds. With {@code coarse} a whole number of fine steps, it finds the lift stepping finely all the way would, but
+     * where a gap between blocks narrower than {@code coarse} would clear sooner: that it steps over, to where the boxes are clear past it.
+     * {@code coarse} of {@link #LIFT_STEP} or less steps finely all the way, as a let-go does.
+     */
+    static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big, double most,
+                     double coarse) {
+        AABB[] near = blockBounds(blocks);
+        double from = 0.0;
+        double to = most;
+        if (coarse > LIFT_STEP) {
+            double clear = Double.NaN;
+            for (double lift = 0.0; Double.isNaN(clear) && lift < most + coarse; lift += coarse) {
+                // The last coarse lift is the most itself, so a sweep that clears only near its end is not missed.
+                double tried = Math.min(lift, most);
+                if (!meets(moved(boxes, up.scale(tried)), blocks, near)) {
+                    clear = tried;
+                }
+            }
+            if (Double.isNaN(clear)) {
+                return new Lift(0.0, 0.0, false);
+            }
+            from = Math.max(0.0, clear - coarse + LIFT_STEP);
+            to = clear;
+        }
+        for (double lift = from; lift <= to; lift += LIFT_STEP) {
+            if (!meets(moved(boxes, up.scale(lift)), blocks, near)) {
+                return cleared(boxes, blocks, near, up, big, lift);
             }
         }
-        return new Lift(0.0, 0.0, false);
+        // Coarse: the fine steps fell between the last that met and the coarse lift that cleared, which is clear.
+        return coarse > LIFT_STEP ? cleared(boxes, blocks, near, up, big, to) : new Lift(0.0, 0.0, false);
+    }
+
+    /** {@code boxes} clear of {@code blocks} lifted {@code lift}, with the gap on top where there is room. */
+    private static Lift cleared(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, AABB[] near, Vec3 up,
+                                boolean big, double lift) {
+        // A hair's clearance is not clear: where there is room, a real gap, so the deck's contact cannot reach the boxes.
+        double gap = (lift > 0.0 || big) && !meets(moved(boxes, up.scale(lift + LIFT_GAP)), blocks, near) ? LIFT_GAP : 0.0;
+        return new Lift(lift, gap, true);
     }
 
     /** The lift letting {@code entity} go now would give it, by every box it will have ({@link #letGoBoxes}); null when not held. Read only. */
@@ -677,18 +714,40 @@ public final class Holds {
         return parts(level, plot).stream().map(part -> com.voidreclaimer.body.BoxCollision.onShip(pose, part)).toList();
     }
 
-    /** Whether any of {@code boxes} overlaps any of {@code blocks}. Touching is not overlapping: each box is taken a hair smaller. */
-    private static boolean meets(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks) {
+    /**
+     * Whether any of {@code boxes} overlaps any of {@code blocks}, whose bounds in the world are {@code near} (in the same order,
+     * {@link #blockBounds}). Touching is not overlapping: each box is taken a hair smaller. A pair whose bounds are clearly apart is passed
+     * without the full test of turned boxes: most of a long hull's blocks are nowhere near a given box.
+     */
+    private static boolean meets(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, AABB[] near) {
         for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
             com.voidreclaimer.body.BodyBoxes.Box shrunk = new com.voidreclaimer.body.BodyBoxes.Box(box.socket(), box.middle(),
                     new org.joml.Vector3d(box.half()).sub(1.0E-4, 1.0E-4, 1.0E-4).max(new org.joml.Vector3d()), box.turn());
-            for (com.voidreclaimer.body.BodyBoxes.Box block : blocks) {
-                if (com.voidreclaimer.body.BodyBoxes.push(shrunk, block).isPresent()) {
+            AABB reach = shrunk.bounds();
+            for (int at = 0; at < near.length; at++) {
+                if (!apart(reach, near[at]) && com.voidreclaimer.body.BodyBoxes.push(shrunk, blocks.get(at)).isPresent()) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /** The bounds in the world of each of {@code boxes}, in order: worked out once for all the lifts a sweep asks. */
+    private static AABB[] blockBounds(List<com.voidreclaimer.body.BodyBoxes.Box> boxes) {
+        AABB[] out = new AABB[boxes.size()];
+        for (int at = 0; at < out.length; at++) {
+            out[at] = boxes.get(at).bounds();
+        }
+        return out;
+    }
+
+    /** How far apart two bounds must be for {@link #meets} to pass them untested: well past rounding, so no pair that could meet is passed. */
+    private static final double APART = 1.0E-3;
+
+    private static boolean apart(AABB a, AABB b) {
+        return a.maxX + APART < b.minX || b.maxX + APART < a.minX || a.maxY + APART < b.minY || b.maxY + APART < a.minY
+                || a.maxZ + APART < b.minZ || b.maxZ + APART < a.minZ;
     }
 
     /** Sets a held body's speed relative to its ship, in the ship's coordinates: a test's push. */
@@ -1125,6 +1184,117 @@ public final class Holds {
         // The rule's, whoever held the half: the rule lets it go when its thrusters go on or the field ends.
         taken.byRule = true;
         return true;
+    }
+
+    /**
+     * Stands {@code entity}, put at its feet on {@code ship}'s face {@code up}, on that face as the face is now: a body woken where it was
+     * left on a deck that has rolled or pitched since (an Uplink's wake, {@code link/BodyUplink}), whose box standing upright as the world
+     * is would be in the hull. Held by the rule as {@link #decide} takes a body that may be held there (a big one parked only where it fits
+     * whole, {@link #parkLift}), and the rule is asked at once whether it keeps it: it does where a field, its Mag Boots or the ship's spin
+     * holds it, and lets it go when that ends, as any it took. Where nothing does (no field, a body that flies, {@code gravity.holdBodies}
+     * off, an addon that refuses the hold), it is not held and is set down clear of the ship's blocks ({@link #setDownClear}). True when it
+     * is held. A hold takes the speed the body has, less the ship's there, as its own in the frame: a caller gives it the ship's speed at
+     * its spot first, so it stands at rest on a deck that moves. Server only; a body held already is left as it is.
+     */
+    public static boolean standOn(Entity entity, SubLevel ship, Direction up) {
+        Level level = entity.level();
+        if (level.isClientSide() || isHeld(entity)) {
+            return isHeld(entity);
+        }
+        UUID id = ship.getUniqueId();
+        Pose3dc pose = pose(level, id);
+        if (pose == null) {
+            return false;
+        }
+        boolean may = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level) && eligible(entity);
+        boolean big = may && hasBoxes(entity);
+        double lift = may ? 0.0 : Double.NaN;
+        if (big) {
+            // Asked as the rule asks, among the fields that reach its middle as it would stand on that face: centre for a held body.
+            Vec3 feet = pose.transformPositionInverse(entity.position());
+            Vec3 middle = pose.transformPosition(feet.add(HoldRule.axis(up).scale(entity.getBbHeight() / 2.0)));
+            lift = parkLift(entity, new HoldRule.Frame(id, up, com.voidreclaimer.space.GravityField.NORMAL),
+                    com.voidreclaimer.space.GravityFields.at(level, middle));
+        }
+        if (Double.isNaN(lift) || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, id, up)).isCanceled()) {
+            setDownClear(entity, pose, up);
+            return false;
+        }
+        if (lift > 0.0) {
+            entity.setPos(entity.position().add(pose.transformNormal(HoldRule.axis(up)).normalize().scale(lift)));
+        }
+        Hold taken = hold(entity, id, pose, up, com.voidreclaimer.space.GravityField.NORMAL, HoldRule.axis(up), big);
+        taken.byRule = true;
+        // Its real speed in the world, which only a placing sets: the rule's switch to another face or ship, or its let-go, gives the body
+        // that, and a fresh hold's is none, so a body woken on a ship that moves would be taken into the next frame at the ship's speed less.
+        taken.worldSpeed = entity.getDeltaMovement();
+        // The rule's own word, this tick: it keeps the body, takes it into a frame that pulls clearly harder, or lets it go, telling so.
+        decide(entity);
+        if (isHeld(entity)) {
+            // Its box turned with the frame from now, not the upright one in the hull it had (makeBoundingBox, as release rebuilds it).
+            entity.setPos(entity.getX(), entity.getY(), entity.getZ());
+            return true;
+        }
+        setDownClear(entity, pose, up);
+        return false;
+    }
+
+    /**
+     * Whether any box {@code entity} has standing as it is, not held ({@link #uprightBoxes}), is in a block of {@code ship}: a body woken
+     * on a deck that has turned since it was left ({@code link/BodyUplink}). Touching is not in. Read only; false where the ship's pose is
+     * not here.
+     */
+    public static boolean inShip(Entity entity, SubLevel ship) {
+        Pose3dc pose = pose(entity.level(), ship.getUniqueId());
+        if (pose == null) {
+            return false;
+        }
+        List<BodyBoxes.Box> boxes = uprightBoxes(entity);
+        List<BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, Vec3.ZERO);
+        return meets(boxes, blocks, blockBounds(blocks));
+    }
+
+    /**
+     * The boxes {@code entity}, held in no frame, has where it is: its own at the heading it points
+     * ({@link com.voidreclaimer.body.BoxCollision#footprint}, a big body's hit boxes) and its real box, upright, which vanilla's move and
+     * Sable's collision go by.
+     */
+    private static List<BodyBoxes.Box> uprightBoxes(Entity entity) {
+        List<BodyBoxes.Box> boxes = new ArrayList<>(entity instanceof LivingEntity body ? com.voidreclaimer.body.BoxCollision.footprint(body) : List.of());
+        boxes.add(BodyBoxes.Box.of(EntityDimensions.fixed(entity.getBbWidth(), entity.getBbHeight()).makeBoundingBox(entity.position())));
+        return boxes;
+    }
+
+    /**
+     * How far at a time {@link #setDownClear} sweeps before it steps back finely ({@link #lift(List, List, Vec3, boolean, double, double)}):
+     * a Titan's sweep runs its whole height, 18 blocks and more, which the fine step alone took about 900 lifts over.
+     */
+    private static final double SET_DOWN_STEP = 12 * LIFT_STEP;
+
+    /**
+     * Sets {@code entity}, which no frame holds, down clear of the blocks of the ship whose pose is {@code pose}: moved along that ship's
+     * face {@code up} until every box it has ({@link #uprightBoxes}) meets none of them, with the gap on top. Left where it is when it
+     * needs no move, or can't be cleared within the reach of its boxes along that up. Only this ship's blocks: a world block or another
+     * ship there is not looked at. A player is told where it now is: a teleport.
+     */
+    private static void setDownClear(Entity entity, Pose3dc pose, Direction up) {
+        Vec3 along = pose.transformNormal(HoldRule.axis(up)).normalize();
+        List<BodyBoxes.Box> boxes = uprightBoxes(entity);
+        double low = Double.MAX_VALUE;
+        double high = -Double.MAX_VALUE;
+        for (BodyBoxes.Box box : boxes) {
+            for (Vec3 corner : BodyBoxes.corners(box)) {
+                low = Math.min(low, corner.dot(along));
+                high = Math.max(high, corner.dot(along));
+            }
+        }
+        double most = Math.max(MOST_LIFT, high - low + LIFT_GAP);
+        Lift found = lift(boxes, shipBlocks(entity.level(), pose, boxes, along.scale(most + LIFT_GAP)), along, false, most, SET_DOWN_STEP);
+        if (found.clear() && found.lift() > 0.0) {
+            Vec3 at = entity.position().add(along.scale(found.lift() + found.gap()));
+            entity.teleportTo(at.x, at.y, at.z);
+        }
     }
 
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
