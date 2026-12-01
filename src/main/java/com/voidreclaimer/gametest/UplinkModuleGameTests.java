@@ -520,6 +520,21 @@ public final class UplinkModuleGameTests {
         });
     }
 
+    /**
+     * A body that wakes off its spot on the ship (here a block away, where a black hole's pull, which the link does not follow into,
+     * would have left it waiting) is left as it woke, though the ship is turned over and a field is over its deck: only a body on its spot
+     * is stood on the deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyWokenOffItsSpotOnAShipTurnedOverIsLeftAsItWoke(GameTestHelper helper) {
+        Vec3 off = new Vec3(1.0, 0.0, 0.0);
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_800), BuiltinBodies.SHIP, 180.0, true, off, (space, player, deck, spot) -> {
+            helper.assertTrue(!Holds.isHeld(player), "the wake held a body woken off its spot: " + Holds.of(player));
+            Vec3 at = deck.world(spot).add(off);
+            helper.assertTrue(player.position().distanceTo(at) < 0.01, "it woke at " + player.position() + ", not where its link was, " + at);
+        });
+    }
+
     /** What a test of a wake on a turned ship checks, once the body has woken. */
     private interface TurnedWake {
         void check(ServerLevel space, ServerPlayer player, HeldDecks.Deck deck, Vec3 spot);
@@ -533,6 +548,15 @@ public final class UplinkModuleGameTests {
      */
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
                                          double degrees, boolean field, TurnedWake check) {
+        wakeOnTurnedShip(helper, pos, chassis, degrees, field, Vec3.ZERO, check);
+    }
+
+    /**
+     * As above, with the link's place moved {@code off} (in the world) from the spot in the tick of the wake, before the ride can carry
+     * it back: the body wakes there.
+     */
+    private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
+                                         double degrees, boolean field, Vec3 off, TurnedWake check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             // The field reaches all of a Frigate parked at the spot (its wings 17 blocks across), and not the shell 40 blocks up.
@@ -566,6 +590,13 @@ public final class UplinkModuleGameTests {
                         })
                         .thenExecute(() -> {
                             try {
+                                if (off.lengthSqr() > 0.0) {
+                                    LinkState.Link link = Links.state(player).link().orElseThrow();
+                                    LinkState.Place from = link.from();
+                                    LinkState.Place moved = new LinkState.Place(from.dimension(), from.position().add(off), from.yaw(), from.pitch());
+                                    player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(link.shell(), link.epoch(), link.home(),
+                                            moved, link.seat(), link.since(), link.shielded(), link.seatEnd(), link.drone(), link.aboard())));
+                                }
                                 helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
                                 check.check(space, player, deck, spot);
                             } finally {
