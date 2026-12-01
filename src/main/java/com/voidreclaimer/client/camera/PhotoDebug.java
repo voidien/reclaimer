@@ -436,6 +436,8 @@ public final class PhotoDebug {
                 mc.player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(mc.player)).length() * 20.0));
         // What changed the body's speed between its own flight steps (finding 69's storm would have shown here).
         lines.add("Client: " + com.voidreclaimer.flight.OutsidePush.line(mc.player).replaceFirst("^P", "p"));
+        // The last speed the server added to the body's own (a catch-up's kick); `debug flight` says when it was sent.
+        lines.add(com.voidreclaimer.client.input.ClientFlightController.addedSpeedLine());
         // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
         lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);

@@ -220,18 +220,28 @@ public final class Tether {
         return true;
     }
 
-    /** A two-block-tall free spot next to {@code pos}: above first, then the sides, then below. */
+    /**
+     * A two-block-tall free spot next to {@code pos}: above first, then the sides, then below. A spot in fire, or in any fluid but water
+     * (lava, a mod's oil), is not free: a core's respawn, a wake and a recall put a player there (L135, narrowed).
+     */
     @Nullable
     public static BlockPos freeSpotNear(Level level, BlockPos pos) {
         Direction[] order = {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
         for (Direction direction : order) {
             BlockPos feet = direction == Direction.DOWN ? pos.below(2) : pos.relative(direction);
-            if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+            if (free(level, feet) && free(level, feet.above())) {
                 return feet;
             }
         }
         return null;
+    }
+
+    /** Whether a player may be put in the block at {@code pos}: nothing to collide with, no fire, and no fluid but water. */
+    static boolean free(Level level, BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
+        return state.getCollisionShape(level, pos).isEmpty() && !state.is(net.minecraft.tags.BlockTags.FIRE)
+                && (fluid.isEmpty() || fluid.is(net.minecraft.tags.FluidTags.WATER));
     }
 
     /** Drops a stale anchor (removed while nobody was around) and unclips across dimensions. */
