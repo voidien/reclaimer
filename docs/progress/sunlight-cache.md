@@ -10,7 +10,10 @@
 - **Tests:**
   - Unit: `energy/SunLookTest`: a look holds for 19 ticks and is stale at 20; a clock that went back looks again; no look yet means the first tick looks; the second is 20 ticks.
   - GameTest: `StationGameTests.aShipsHullShadesABodyFromTheSun` (aero) now also reads `bodySun`: in the open it gives sun, and once the hull shades the body (the direct look reads 0), `bodySun` reads 0 within 20 ticks.
-  - RESULTS_LINE
+  - `fastTest` passed. `tools/fault.py`, one chain, both baselines green (the unit test and the aero GameTest), 3 of 3 caught:
+    - `due` taking `>` for `>=` (a look holding 21 ticks): `SunLookTest` fails on "a look held past its second".
+    - The energy tick never looking again after its first look: the GameTest fails on "the body still charges under a hull".
+    - `LOOK_TICKS` 60: the GameTest fails on "the body charged on the open sky for 59 ticks under a hull, more than a second".
 
 ## Decisions pending (for the owner)
 - None.
