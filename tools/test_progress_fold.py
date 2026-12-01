@@ -223,6 +223,47 @@ class Reports(unittest.TestCase):
         self.assertIn("no entry", said[0])
 
 
+class Strays(unittest.TestCase):
+    """A paragraph that is not a bullet, written in one of the two lists, goes to the note's entry (n1201a-n-fold-stray-lines)."""
+
+    def test_known_issues_and_mods_row_lines_after_the_decisions_go_to_the_entry(self):
+        note = ("## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n\nMods row: n1128d-da-x\n\n"
+                "Known issues: none.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
+        self.assertIn("## New work: done\n- New.\n\nMods row: n1128d-da-x\n\nKnown issues: none.\n\n## Phases", out)
+
+    def test_a_label_straight_under_a_bullet_is_taken_too(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n"
+                              "Known issues: it drifts.\n- Second decision.\n"])
+        self.assertIn("- Old decision.\n- New decision.\n- Second decision.\n\n## Old work", out)
+        self.assertIn("- New.\n\nKnown issues: it drifts.\n\n## Phases", out)
+
+    def test_a_plain_paragraph_goes_and_the_bullets_after_it_stay(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Ideas for the owner\nThese came up while testing:\n- New idea.\n"])
+        self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
+        self.assertIn("- New.\n\nThese came up while testing:\n\n## Phases", out)
+
+    def test_a_bare_known_issues_label_takes_its_bullets(self):
+        out = fold(PROGRESS, ["## New work: done\n- New.\n\n## Decisions pending (for the owner)\n- New decision.\n\n"
+                              "Known issues:\n- One.\n- Two.\n"])
+        self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
+        self.assertIn("- New.\n\nKnown issues:\n- One.\n- Two.\n\n## Phases", out)
+
+    def test_a_bullet_s_own_lines_stay(self):
+        note = ("## New work: done\n- New.\n\n## Ideas for the owner\n- New idea,\nwhich goes on here.\n\n"
+                "  And an indented paragraph of it.\n")
+        out = fold(PROGRESS, [note])
+        self.assertIn("- Old idea.\n- New idea,\nwhich goes on here.\n\n  And an indented paragraph of it.\n\n## Decisions", out)
+
+    def test_a_note_with_no_entry_keeps_a_stray_line_and_says_so(self):
+        said = []
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- A decision.\n\nKnown issues: none.\n"], said.append)
+        self.assertIn("- A decision.\n\nKnown issues: none.\n", out)
+        self.assertEqual(1, len(said))
+        self.assertIn("no entry", said[0])
+
+
 class KnownIssues(unittest.TestCase):
     """A note's known issues, as the fold counts them against docs/known-issues.md (n1118c-ki-fold-feeds)."""
 
@@ -240,6 +281,16 @@ class KnownIssues(unittest.TestCase):
         self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- **Known issues:**\n  - One.\n  - Two.\n- Not one.\n"))
         self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\n**Known issues.**\n- One.\n- Two.\n\n- Not one.\n"))
         self.assertEqual([], known_issues("## A: done\n- **Known issues:** none.\n- **Known issues:** None known.\n"))
+
+    def test_a_plain_label_paragraph_counts_its_text_or_each_bullet_under_it(self):
+        self.assertEqual(["Known issues: it drifts."], known_issues("## A: done\n- A.\n\nKnown issues: it drifts.\n"))
+        self.assertEqual(["- One.", "- Two."], known_issues("## A: done\n- A.\n\nKnown issues:\n- One.\n- Two.\n\n- Not one.\n"))
+        self.assertEqual(["Known issues (in `docs/known-issues.md`): one."],
+                         known_issues("## A: done\n\nKnown issues (in `docs/known-issues.md`): one.\n"))
+        self.assertEqual([], known_issues("## A: done\n\nKnown issues: none.\n\nKnown issues: none new. A note.\n"))
+
+    def test_a_closed_or_older_issue_written_plain_is_not_one(self):
+        self.assertEqual([], known_issues("## A: done\n\nKnown issue closed: it drifted.\n\nKnown issue since 1.9: it drifted.\n"))
 
     def test_a_plain_mention_is_not_an_issue(self):
         self.assertEqual([], known_issues("## A: done\n- Known issue: a body is never struck yet (`docs/known-issues.md`).\n"
