@@ -337,10 +337,9 @@ class ThrustAllocatorTest {
     @Test
     void atTheCapTheKeysAddNothingToWhatAYawTurnAlreadyPushesAlongTheDrift() {
         // Two stern engines a block either side of the middle: either one yaws the ship as it pushes forward, so a yaw turn alone opens
-        // one of them and with it pushes along a forward drift (the Helm cap line in docs/known-issues.md: the turn is not held back).
-        // What the cap does promise, with a turn asked, is that the keys on top of it lengthen the drift no further.
-        List<Thruster> ship = List.of(new Thruster(new Vector3d(2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10), new Thruster(new Vector3d(-2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10),
-                new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(0, 0, 1), 1));
+        // one of them and with it pushes along a forward drift. The share alone promises that the keys on top of the turn lengthen the
+        // drift no further; holding the turn itself back is turnHold's (the tests after this one).
+        List<Thruster> ship = sternEnginesAndBowBrake();
         Vector3d velocity = new Vector3d(80, 0, -60);
         Vector3d drift = new Vector3d(velocity).normalize();
         Vector3d keys = ThrustAllocator.underCap(new Vector3d(0, 0, -1), velocity, 100, 1);
@@ -355,6 +354,149 @@ class ThrustAllocatorTest {
             assertTrue(turnAlone > 0.0, "the turn alone does push along the drift here: " + turnAlone);
             assertTrue(withKeys <= turnAlone + 1e-6, "the keys added to the turn's push along the drift at yaw " + yaw + ": " + withKeys + " over " + turnAlone);
         }
+    }
+
+    /** Two stern engines two blocks either side of the middle, pushing forward, ten times a bow engine pushing back. */
+    private static List<Thruster> sternEnginesAndBowBrake() {
+        return List.of(new Thruster(new Vector3d(2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10), new Thruster(new Vector3d(-2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10),
+                new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(0, 0, 1), 1));
+    }
+
+    /**
+     * {@link #sternEnginesAndBowBrake} with a yaw pair of jets across the engines: one at the bow pushing east, one at the stern pushing west.
+     * Their order: the starboard and port engines, the two jets, the bow engine.
+     */
+    private static List<Thruster> sternEnginesAndYawJets() {
+        return List.of(new Thruster(new Vector3d(2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10), new Thruster(new Vector3d(-2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10),
+                new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(1, 0, 0), 1), new Thruster(new Vector3d(0, 0, 3), ThrustAllocator.unit(-1, 0, 0), 1),
+                new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(0, 0, 1), 1));
+    }
+
+    /** The two stern engines of {@link #sternEnginesAndBowBrake} and nothing else: no jet against a forward drift, and no gyroscope. */
+    private static List<Thruster> sternEnginesOnly() {
+        return List.of(new Thruster(new Vector3d(2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10), new Thruster(new Vector3d(-2, 0, 3), ThrustAllocator.unit(0, 0, -1), 10));
+    }
+
+    private static final Vector3d YAW_RIGHT = new Vector3d(0, -1, 0);
+
+    @Test
+    void atTheCapATurnWithTheMainEnginesAddsNoSpeed() {
+        // The Helm cap line L87: a yaw at the cap opened one stern engine, and the ship gained speed over the cap as it turned.
+        List<Thruster> ship = sternEnginesAndBowBrake();
+        Vector3d forward = new Vector3d(0, 0, -1);
+        for (Vector3d velocity : new Vector3d[] {new Vector3d(0, 0, -100), new Vector3d(80, 0, -60), new Vector3d(0, 0, -103)}) {
+            Vector3d drift = new Vector3d(velocity).normalize();
+            List<Vector3d> holds = velocity.length() > 100 ? List.of(ThrustAllocator.overCap(velocity, 100, 1)) : List.of();
+            double held = ThrustAllocator.along(ship, ThrustAllocator.holding(ship, FRAME, holds, NO_TURN, ThrustAllocator.TurnHold.NONE), drift);
+            for (double yaw : new double[] {0.3, 1.0, -1.0}) {
+                for (Vector3d key : new Vector3d[] {new Vector3d(), forward}) {
+                    double[] throttles = ThrustAllocator.capped(ship, FRAME, key, new Vector3d(0, yaw, 0), holds, velocity, 100, 1);
+                    double along = ThrustAllocator.along(ship, throttles, drift);
+                    assertTrue(along <= held + 1e-6, "at " + velocity + " the yaw " + yaw + " pushes " + along + " along the drift, over the " + held
+                            + " of the holds alone");
+                }
+            }
+        }
+        // Over the last block a second up to the cap the engine fades out, as the keys do: half way up, half its push.
+        double[] halfWay = ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -99.5), 100, 1);
+        assertEquals(5.0, ThrustAllocator.along(ship, halfWay, forward), 1e-3, "half way up the ramp");
+        // A hair under the cap the forward key asks a hair of push, under what opens an engine, and the turn held to the edge of that
+        // must not tip the engine open with it: the turn is held against the keys and the holds together.
+        Vector3d hair = new Vector3d(0, 0, -99.9999);
+        double keysAlone = ThrustAllocator.along(ship, ThrustAllocator.capped(ship, FRAME, forward, NO_TURN, List.of(), hair, 100, 1), forward);
+        double keysAndTurn = ThrustAllocator.along(ship, ThrustAllocator.capped(ship, FRAME, forward, YAW_RIGHT, List.of(), hair, 100, 1), forward);
+        assertTrue(keysAndTurn <= keysAlone + 10 * 1e-4 + 1e-6, "a hair under the cap the turn added " + (keysAndTurn - keysAlone) + " to the key's push");
+        // Under the cap the turn opens its engine as before.
+        assertArrayEquals(ThrustAllocator.throttles(ship, FRAME, new Vector3d(), YAW_RIGHT),
+                ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -50), 100, 1), EPS);
+        assertEquals(1.0, ThrustAllocator.throttles(ship, FRAME, new Vector3d(), YAW_RIGHT)[1], EPS, "the port engine yaws the ship right");
+    }
+
+    @Test
+    void atTheCapTheJetsAcrossTheDriftStillTurnTheShipInFull() {
+        // A yaw right opens the port engine and both jets under the cap; at it, the engine would add speed and the jets would not.
+        List<Thruster> ship = sternEnginesAndYawJets();
+        assertArrayEquals(new double[] {0, 1, 1, 1, 0}, ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -50), 100, 1), EPS,
+                "under the cap");
+        assertArrayEquals(new double[] {0, 0, 1, 1, 0}, ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -100), 100, 1), EPS,
+                "at the cap the engine is held back, the jets are not");
+        // With the dampener's hold asking nothing more along a drift straight ahead, the same.
+        assertArrayEquals(new double[] {0, 0, 1, 1, 0}, ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(new Vector3d()), new Vector3d(0, 0, -100), 100, 1),
+                EPS, "with the dampener on");
+    }
+
+    /**
+     * Flies {@code ship} (mass 1, turning inertia 100) for {@code ticks} ticks from {@code cap} straight ahead, the pilot holding yaw right
+     * with the dampener off, as the Helm does each tick; returns {the fastest it went, how far it turned in radians}. No forward key: a key
+     * held across the drift just under the cap may still open an engine for a tick (the keys' share looks only at the cap and over it).
+     */
+    private static double[] flyTurningAtTheCap(List<Thruster> ship, double cap, int ticks) {
+        double tick = 1.0 / 20.0;
+        Vector3d velocity = new Vector3d(0, 0, -cap);
+        double heading = 0.0;
+        double spin = 0.0;
+        double fastest = cap;
+        for (int i = 0; i < ticks; i++) {
+            org.joml.Quaterniond toWorld = new org.joml.Quaterniond().rotateY(heading);
+            Vector3d inShip = new org.joml.Quaterniond(toWorld).conjugate().transform(new Vector3d(velocity));
+            List<Vector3d> holds = inShip.length() > cap ? List.of(ThrustAllocator.overCap(inShip, cap, 1)) : List.of();
+            double[] throttles = ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, holds, inShip, cap, 1);
+            Vector3d force = new Vector3d();
+            Vector3d torque = new Vector3d();
+            for (int t = 0; t < ship.size(); t++) {
+                Vector3d push = new Vector3d(ship.get(t).push()).mul(throttles[t] * ship.get(t).maxForce());
+                force.add(push);
+                torque.add(new Vector3d(ship.get(t).at()).cross(push));
+            }
+            velocity.add(toWorld.transform(force).mul(tick));
+            spin += torque.y / 100.0 * tick;
+            heading += spin * tick;
+            fastest = Math.max(fastest, velocity.length());
+        }
+        return new double[] {fastest, heading};
+    }
+
+    @Test
+    void aShipAtItsCapTurningWithItsMainEnginesDoesNotGoOverIt() {
+        // Engines and a bow engine to brake with: the turn could only come from a stern engine, which would push along the drift, so at the
+        // cap it does not turn (it can brake to get under the cap first; a ship that cannot is the next test's).
+        double[] engines = flyTurningAtTheCap(sternEnginesAndBowBrake(), 100, 200);
+        assertTrue(engines[0] <= 100.0 + 1e-6, "ten seconds of yaw at the cap took the ship to " + engines[0]);
+        // With yaw jets as well it turns on the jets, half way round and more, and its engine joins in only across the drift: a hundredth of
+        // a block a second over is what a push straight across a drift adds, tick by tick, to its length.
+        double[] jets = flyTurningAtTheCap(sternEnginesAndYawJets(), 100, 200);
+        assertTrue(jets[0] <= 100.05, "ten seconds of yaw at the cap took the ship with jets to " + jets[0]);
+        assertTrue(jets[1] < -3.0, "the jets turned the ship only " + jets[1] + " radians");
+    }
+
+    @Test
+    void aShipWithNothingToBrakeItStillTurnsAtTheCapAndItsEnginesBringItBack() {
+        // The owner's answer of 2026-12-01 ("Let the turn through"): held at the cap, a ship whose only thrusters push along its drift
+        // could never turn again, and nothing could slow it either. So its turn is let through, and once turned round its engines brake.
+        List<Thruster> engines = sternEnginesOnly();
+        Vector3d ahead = new Vector3d(0, 0, -100);
+        assertTrue(!ThrustAllocator.brakes(engines, new Vector3d(ahead).normalize()), "two stern engines cannot brake a forward drift");
+        assertArrayEquals(new double[] {0, 1}, ThrustAllocator.capped(engines, FRAME, new Vector3d(), YAW_RIGHT, List.of(), ahead, 100, 1), EPS,
+                "at the cap the port engine still yaws the ship");
+        // A brake that is dry is no brake: the same.
+        List<Thruster> dryBrake = List.of(engines.get(0), engines.get(1), new Thruster(new Vector3d(0, 0, -3), ThrustAllocator.unit(0, 0, 1), 0));
+        assertArrayEquals(new double[] {0, 1, 0}, ThrustAllocator.capped(dryBrake, FRAME, new Vector3d(), YAW_RIGHT, List.of(), ahead, 100, 1), EPS,
+                "a dry bow engine brakes nothing");
+        // A working one holds the turn as before.
+        assertArrayEquals(new double[] {0, 0, 0}, ThrustAllocator.capped(sternEnginesAndBowBrake(), FRAME, new Vector3d(), YAW_RIGHT, List.of(), ahead, 100, 1), EPS,
+                "a ship with a brake is held");
+        // Turned round, over the cap, its drift behind it: the brake over the cap opens both engines against the drift.
+        Vector3d behind = new Vector3d(0, 0, 103);
+        assertTrue(ThrustAllocator.brakes(engines, new Vector3d(behind).normalize()), "turned round, the engines brake");
+        // A jet that pushes only a little against the drift is a brake once that is more than DEAD_ZONE of its push: 4% is not, 6% is.
+        Vector3d forward = new Vector3d(0, 0, -1);
+        assertTrue(!ThrustAllocator.brakes(List.of(new Thruster(new Vector3d(), new Vector3d(Math.sqrt(1 - 0.04 * 0.04), 0, 0.04), 1)), forward),
+                "a jet 4% against the drift is no brake");
+        assertTrue(ThrustAllocator.brakes(List.of(new Thruster(new Vector3d(), new Vector3d(Math.sqrt(1 - 0.06 * 0.06), 0, 0.06), 1)), forward),
+                "a jet 6% against the drift is a brake");
+        double[] braking = ThrustAllocator.capped(engines, FRAME, new Vector3d(), NO_TURN, List.of(ThrustAllocator.overCap(behind, 100, 1)), behind, 100, 1);
+        assertArrayEquals(new double[] {1, 1}, braking, EPS, "both engines brake it back down to the cap");
+        assertTrue(ThrustAllocator.along(engines, braking, new Vector3d(behind).normalize()) < 0.0, "the push is against the drift");
     }
 
     @Test
