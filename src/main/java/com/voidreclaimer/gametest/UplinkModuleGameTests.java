@@ -569,15 +569,20 @@ public final class UplinkModuleGameTests {
     /**
      * A Frigate left on a deck turned over that still drifts at three blocks a second when the body wakes (flown from its Helm through the
      * shell, say) wakes held at rest on the deck: the hold's speed in the ship's frame is nothing, not the deck's speed the other way, which
-     * would slide it along the deck or ram it into whatever is ahead.
+     * would slide it along the deck or ram it into whatever is ahead. The wake comes a step behind the ride here (the link where the spot was
+     * before the ship's last step, as a wake between that step and the ride finds it), and the body is carried to its spot first.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0),
-                (player, link, deck) -> link, (space, player, deck, spot) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), (player, link, deck) -> {
+            Vec3 before = deck.ship().lastPose().transformPosition(link.aboard().orElseThrow().local());
+            helper.assertTrue(before.distanceTo(link.from().position()) > 0.1, "the deck did not move in its last step: the link is not a step behind");
+            return placed(link, before, link.aboard());
+        }, (space, player, deck, spot) -> {
             Hold hold = Holds.of(player);
             helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the body woken on a moving ship is not held to it: " + hold);
             helper.assertTrue(hold.velocity.length() < 0.01, "it was held moving at " + hold.velocity + " blocks a tick in the ship's frame, not at rest on the deck");
+            helper.assertTrue(hold.feet.distanceTo(spot) < 0.02, "it is held at " + hold.feet + " in the ship, not carried to its spot " + spot);
         });
     }
 
@@ -783,13 +788,22 @@ public final class UplinkModuleGameTests {
         });
     }
 
-    /** {@code player}, not held, was set down from its spot along the deck's up, as far as it took to have none of its boxes in the hull. */
+    /**
+     * {@code player}, not held, was set down from its spot along the deck's up, as far as it took to have none of its boxes in the hull
+     * and no further: 0.13 blocks short of where it is (the gap of 0.1 put on top, and more than the sweep's fine step), a box is still in.
+     */
     private static void assertSetDownClear(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, ServerPlayer player, Vec3 spot) {
         Vec3 local = deck.ship().logicalPose().transformPositionInverse(player.position());
         helper.assertTrue(Math.abs(local.x - spot.x) < 0.01 && Math.abs(local.z - spot.z) < 0.01 && local.y > spot.y + 1.0,
                 "it was not set down along the deck's up from its spot " + spot + ": it is at " + local + " in the ship");
         String in = inHull(space, deck, player);
         helper.assertTrue(in == null, "the body woken on a ship turned over is in its hull: " + in);
+        Vec3 at = player.position();
+        Vec3 shorter = at.subtract(deck.ship().logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.13));
+        player.setPos(shorter.x, shorter.y, shorter.z);
+        String nearer = inHull(space, deck, player);
+        player.setPos(at.x, at.y, at.z);
+        helper.assertTrue(nearer != null, "it was set down further than it had to be: 0.13 blocks short of where it is, all of it is clear already");
     }
 
     /**
