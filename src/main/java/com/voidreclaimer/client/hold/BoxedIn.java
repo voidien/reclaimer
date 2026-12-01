@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hold;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
 import javax.annotation.Nullable;
@@ -40,6 +41,12 @@ public final class BoxedIn {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.BOXED_IN_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) {
             return;

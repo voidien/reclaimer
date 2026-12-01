@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,6 +66,12 @@ public class GravityPreviewRenderer implements BlockEntityRenderer<GravityGenera
 
     @Override
     public void render(GravityGeneratorBlockEntity generator, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        long started = FrameCost.start();
+        renderTimed(generator, partialTick, pose, buffers, light, overlay);
+        FrameCost.end(FrameCost.GRAVITY_PREVIEW, started);
+    }
+
+    private void renderTimed(GravityGeneratorBlockEntity generator, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (!shown(generator)) {
             return;
         }

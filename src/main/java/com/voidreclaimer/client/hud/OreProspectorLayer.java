@@ -5,6 +5,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.OreProspector;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.OreProspectorPayload;
 import com.voidreclaimer.registry.ModSounds;
 import java.util.Comparator;
@@ -119,6 +120,12 @@ public final class OreProspectorLayer {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.ORE_PROSPECTOR_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (ModKeyMappings.PROSPECTOR_ORE.consumeClick()) {
             if (showing(mc)) {

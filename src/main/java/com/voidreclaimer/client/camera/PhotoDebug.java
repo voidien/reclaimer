@@ -7,6 +7,7 @@ import com.voidreclaimer.client.render.body.BoneProbe;
 import com.voidreclaimer.debug.DebugReadout;
 import com.voidreclaimer.debug.DebugShapes;
 import com.voidreclaimer.debug.DebugTime;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.debug.LogisticsOverlay;
 import com.voidreclaimer.debug.ShipGap;
 import com.voidreclaimer.debug.ShipOverlay;
@@ -260,6 +261,12 @@ public final class PhotoDebug {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.PHOTO_DEBUG_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!(on || overlay) || !PhotoMode.active() || age++ % REFRESH_TICKS != 0) {
             return;
@@ -270,6 +277,12 @@ public final class PhotoDebug {
     /** The outline on what the camera looks at. */
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderLevel(event);
+        FrameCost.end(FrameCost.PHOTO_DEBUG_STAGE, started);
+    }
+
+    private static void renderLevel(RenderLevelStageEvent event) {
         if (!PhotoMode.active() || event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             return;
         }

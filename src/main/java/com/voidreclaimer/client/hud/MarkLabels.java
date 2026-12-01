@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -64,6 +65,12 @@ public final class MarkLabels {
     /** A frame in which this layer did not draw (the HUD hidden part-way) leaves nothing for the next. */
     @SubscribeEvent
     static void onFrame(RenderGuiEvent.Pre event) {
+        long started = FrameCost.start();
+        frame(event);
+        FrameCost.end(FrameCost.MARK_LABELS_START, started);
+    }
+
+    private static void frame(RenderGuiEvent.Pre event) {
         MARKS.clear();
     }
 }

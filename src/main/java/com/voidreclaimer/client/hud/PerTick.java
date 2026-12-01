@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.function.Supplier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -47,6 +48,12 @@ public final class PerTick<T> {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Pre event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.PER_TICK_TICK_START, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Pre event) {
         ticks++;
     }
 }

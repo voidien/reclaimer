@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
@@ -27,6 +28,12 @@ public final class GogglesFit {
     /** Last of all, and never for a layer something hid: a pose pushed here is always popped in {@link #after}. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void before(RenderGuiLayerEvent.Pre event) {
+        long started = FrameCost.start();
+        beforeWork(event);
+        FrameCost.end(FrameCost.GOGGLES_FIT_BEFORE_LAYER, started);
+    }
+
+    private static void beforeWork(RenderGuiLayerEvent.Pre event) {
         if (!HiddenLayers.GOGGLE_INFO.equals(event.getName())) {
             return;
         }
@@ -47,6 +54,12 @@ public final class GogglesFit {
 
     @SubscribeEvent
     static void after(RenderGuiLayerEvent.Post event) {
+        long started = FrameCost.start();
+        afterWork(event);
+        FrameCost.end(FrameCost.GOGGLES_FIT_AFTER_LAYER, started);
+    }
+
+    private static void afterWork(RenderGuiLayerEvent.Post event) {
         if (scaled && HiddenLayers.GOGGLE_INFO.equals(event.getName())) {
             scaled = false;
             event.getGuiGraphics().pose().popPose();

@@ -3,7 +3,9 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.helper.HelperDrone;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
@@ -23,5 +25,12 @@ public class HelperDroneRenderer extends GeoEntityRenderer<HelperDrone> {
         super.applyRotations(drone, poseStack, ageInTicks, Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot()), partialTick, nativeScale);
         // The probe model's nose is its +Z, so without this it flies tail first (the Drone's rig spec has the same turn).
         poseStack.mulPose(Axis.YP.rotationDegrees(180f));
+    }
+
+    @Override
+    public void render(HelperDrone drone, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        long started = FrameCost.start();
+        super.render(drone, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        FrameCost.end(FrameCost.HELPER_DRONE, started);
     }
 }

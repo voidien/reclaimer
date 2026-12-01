@@ -5,6 +5,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.Trail;
 import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.OrderedRegistry;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.client.screen.ModuleWheelScreen;
@@ -36,6 +37,12 @@ public final class ClientBodyController {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.BODY_CONTROLLER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) {
@@ -88,6 +95,12 @@ public final class ClientBodyController {
 
     @SubscribeEvent
     static void onContainerBackground(ContainerScreenEvent.Render.Background event) {
+        long started = FrameCost.start();
+        containerBackground(event);
+        FrameCost.end(FrameCost.BODY_CONTAINER_BACKGROUND, started);
+    }
+
+    private static void containerBackground(ContainerScreenEvent.Render.Background event) {
         AbstractContainerScreen<?> screen = event.getContainerScreen();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {

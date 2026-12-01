@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoleDisk;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.BlackHoleSightPayload;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.List;
@@ -217,6 +218,12 @@ public final class BlackHoleFar {
     /** Last of all, so everything else in the stage is drawn for the depth test to see. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.BLACK_HOLE_FAR_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
                 || !mc.level.dimension().equals(ModDimensions.DEEP_SPACE)) {

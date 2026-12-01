@@ -2,6 +2,7 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.ship.ShipCameraMath;
 import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
@@ -54,6 +55,12 @@ public final class HeldCamera {
 
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.HELD_CAMERA_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         Hold hold = player == null ? null : Holds.of(player);

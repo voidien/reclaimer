@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.FlightPhysics;
 import com.voidreclaimer.flight.ThrusterFlight;
 import net.minecraft.client.Minecraft;
@@ -37,6 +38,12 @@ public final class CameraSway {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.CAMERA_SWAY_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
         prevRoll = roll;
         prevPitch = pitch;
@@ -60,6 +67,12 @@ public final class CameraSway {
 
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.CAMERA_SWAY_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (roll == 0f && pitch == 0f && prevRoll == 0f && prevPitch == 0f) {
             return;
         }

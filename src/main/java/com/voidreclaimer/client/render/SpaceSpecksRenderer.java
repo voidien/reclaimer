@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.space.ModDimensions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,12 @@ public final class SpaceSpecksRenderer {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.SPACE_SPECKS_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || !ClientConfig.SPECKS_ENABLED.get()) {
             return;
         }

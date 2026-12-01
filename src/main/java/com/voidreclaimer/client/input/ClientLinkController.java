@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.UnlinkPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,12 @@ public final class ClientLinkController {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.LINK_CONTROLLER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
         while (ModKeyMappings.OPEN_UPLINK.consumeClick()) {
             if (player != null) {
