@@ -8,9 +8,9 @@ import net.neoforged.bus.api.ICancellableEvent;
 /**
  * A body docks into a bigger frame of its own as its core, or leaves it (the modular body; the Modular Body page, rows
  * {@code n1119k-body-*}), on the game bus and the server side. {@link Dock} and {@link Undock} come before anything changes: cancel one and
- * nothing does. {@link Docked} and {@link Undocked} come after, once it is saved; a death with a body docked is an
- * {@link Undocked} alone, its frame left a wreck. {@link #getFrame} is the frame's entity id, which it keeps
- * through a dock and an undock: its shell's id, list row and picker number.
+ * nothing does. {@link Docked} and {@link Undocked} come after, once it is saved. A death with a body docked (the escape pod) is an
+ * {@link Undock} that can't be cancelled ({@link Undock#isEscape}), then an {@link Undocked}, its frame left a wreck. {@link #getFrame} is
+ * the frame's entity id, which it keeps through a dock and an undock: its shell's id, list row and picker number.
  */
 public abstract class BodyDockEvent extends Event {
     private final ServerPlayer player;
@@ -45,16 +45,41 @@ public abstract class BodyDockEvent extends Event {
         }
     }
 
-    /** {@link #getPlayer}'s docked body is about to leave its frame {@link #getFrame}. Cancel it and nothing changes. */
+    /**
+     * {@link #getPlayer}'s docked body is about to leave its frame {@link #getFrame}. Cancel it and nothing changes, unless it is the escape
+     * pod's ({@link #isEscape}): the two died, and the docked body is about to get out alive and be thrown clear while the frame is left a
+     * wreck. That one can't be cancelled: {@link #setCanceled} does nothing, so every listener hears it. To stop an escape, call off the death
+     * itself ({@code LivingDeathEvent}, at the highest priority).
+     */
     public static final class Undock extends BodyDockEvent implements ICancellableEvent {
+        private final boolean escape;
+
         public Undock(ServerPlayer player, UUID frame) {
+            this(player, frame, false);
+        }
+
+        public Undock(ServerPlayer player, UUID frame, boolean escape) {
             super(player, frame);
+            this.escape = escape;
+        }
+
+        /** Whether this is the escape pod's undock, after a death: it can't be cancelled. */
+        public boolean isEscape() {
+            return escape;
+        }
+
+        /** Cancels the undock; does nothing on an escape ({@link #isEscape}), which a cancel does not stop. */
+        @Override
+        public void setCanceled(boolean canceled) {
+            if (!escape) {
+                ICancellableEvent.super.setCanceled(canceled);
+            }
         }
     }
 
     /**
      * {@link #getPlayer}'s body has left its frame {@link #getFrame}, which is a parked shell again, or a wreck when the two died and the docked
-     * body got out (the escape pod, {@link #isWrecked}). An escape comes with no {@link Undock} before it: a death is not called off there.
+     * body got out (the escape pod, {@link #isWrecked}). An escape's {@link Undock} came before it, one that can't be cancelled.
      */
     public static final class Undocked extends BodyDockEvent {
         private final boolean wrecked;
