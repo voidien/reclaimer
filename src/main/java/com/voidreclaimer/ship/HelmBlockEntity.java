@@ -1045,9 +1045,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 return;
             }
         }
-        List<ThrusterLike> thrusters = new ArrayList<>(Ships.thrustersOf(server, ship));
+        // One walk through the ship's block entities finds its thrusters and gyroscopes together: it was three, each by place.
+        Ships.Parts parts = Ships.partsOf(server, ship);
+        List<ThrusterLike> thrusters = new ArrayList<>(parts.thrusters());
         // Create Propulsion's thrusters fly with ours: taken from redstone while the Helm flies, given back when it stops.
-        if (PropulsionThrusters.take(server, ship, pos, helm.facing(), helm.propulsion, thrusters)) {
+        if (PropulsionThrusters.take(server, parts.propulsion(), pos, helm.facing(), helm.propulsion, thrusters)) {
             helm.setChanged();
         }
         // The six axes the steering works from: the pilot's keys, each -1, 0 or 1, or the script's, anywhere between.
@@ -1075,6 +1077,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         Vector3d wantedShip = null;
         // Whether Mag Clamps are pulling the vessel in (ship/MagClampPull): it is not coming to rest.
         boolean pulled = false;
+        // Whether the game bus was told this tick that the script's command ended: a listener may have changed the ship's blocks.
+        boolean toldOfEnd = false;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
@@ -1108,6 +1112,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 CommandLog.End end = helm.commands.end(0, command.name(), ended, false);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended,
                         null, end.serial(), end.own()));
+                toldOfEnd = true;
             }
             if (vessel != null) {
                 // A clamp that takes the vessel takes this Helm with it, under any command: what tells of that end must know of the
@@ -1174,7 +1179,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // Force and turn go through the allocator together, so a turn can throttle back the engines the keys opened: a ship that
         // steers with its main engines still turns under full thrust. The steering carries the turn keys and stops a spin; the
         // holds keep the force. A key always wins on its axis.
-        List<GyroscopeBlockEntity> gyroscopes = Ships.gyroscopesOf(server, ship);
+        // The gyroscopes the walk above found, unless a listener told of a command's end has been at the ship since: then they are
+        // looked for again here, where they always were.
+        List<GyroscopeBlockEntity> gyroscopes = toldOfEnd ? Ships.gyroscopesOf(server, ship) : parts.gyroscopes();
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
         Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing, levelTo);
@@ -1286,8 +1293,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         String own = ship.getName() == null ? "" : ship.getName();
         DockingClampBlockEntity holder = null;
         int count = 0;
-        for (BlockPos at : Ships.blocksOf(server, ship)) {
-            BlockEntity entity = server.getBlockEntity(at);
+        for (BlockEntity entity : Ships.entitiesOf(server, ship)) {
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;

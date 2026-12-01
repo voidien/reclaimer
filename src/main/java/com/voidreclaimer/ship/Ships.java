@@ -1,5 +1,6 @@
 package com.voidreclaimer.ship;
 
+import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -276,6 +277,74 @@ public final class Ships {
             }
         }
         return out;
+    }
+
+    /**
+     * The ship's block entities, in the order {@link #blocksOf} gives their places: at each place, what {@code level.getBlockEntity} finds
+     * there. Read from the chunks' own maps instead of looked up place by place, unless a chunk still lists one that was removed: that
+     * lookup then takes it off the map and makes the block's new one, so the walk is made by place, as it always was. Server thread only,
+     * as that lookup is.
+     */
+    public static List<BlockEntity> entitiesOf(ServerLevel level, ServerSubLevel ship) {
+        int count = 0;
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            LevelChunk chunk = holder.getChunk();
+            if (chunk != null) {
+                count += chunk.getBlockEntities().size();
+            }
+        }
+        List<BlockEntity> out = new ArrayList<>(count);
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            LevelChunk chunk = holder.getChunk();
+            if (chunk != null) {
+                for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (entity.isRemoved()) {
+                        return byPlace(level, ship);
+                    }
+                    out.add(entity);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** {@link #entitiesOf} by place: each place's block entity looked up. */
+    private static List<BlockEntity> byPlace(ServerLevel level, ServerSubLevel ship) {
+        List<BlockEntity> out = new ArrayList<>();
+        for (BlockPos pos : blocksOf(level, ship)) {
+            BlockEntity entity = level.getBlockEntity(pos);
+            if (entity != null) {
+                out.add(entity);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What a Helm flies with on a ship: what {@link #thrustersOf} and {@link #gyroscopesOf} find, and the Create Propulsion thrusters that
+     * push ({@link PropulsionThrusters#pushes}), each in the order {@link #blocksOf} gives their places.
+     */
+    public record Parts(List<ThrusterLike> thrusters, List<AbstractThrusterBlockEntity> propulsion, List<GyroscopeBlockEntity> gyroscopes) {}
+
+    /**
+     * The ship's {@link Parts}, from one walk through its block entities ({@link #entitiesOf}). A Helm in flight walked the ship by place
+     * three times a tick for them (the 2026-12-01 perf sweep): on a hull of thousands of plates, lights and batteries that was most of its
+     * tick. Server thread only.
+     */
+    public static Parts partsOf(ServerLevel level, ServerSubLevel ship) {
+        Parts parts = new Parts(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (BlockEntity entity : entitiesOf(level, ship)) {
+            if (entity instanceof ThrusterLike thruster) {
+                parts.thrusters().add(thruster);
+            }
+            if (entity instanceof AbstractThrusterBlockEntity other && PropulsionThrusters.pushes(other)) {
+                parts.propulsion().add(other);
+            }
+            if (entity instanceof GyroscopeBlockEntity gyroscope) {
+                parts.gyroscopes().add(gyroscope);
+            }
+        }
+        return parts;
     }
 
     /** Every thruster block entity of {@code ship}. */
