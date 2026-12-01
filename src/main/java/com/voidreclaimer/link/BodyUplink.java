@@ -253,7 +253,7 @@ public final class BodyUplink {
      * body's head. It is held in the ship's frame as the hold rule would hold it there, or set down clear of the hull where nothing would
      * ({@link Holds#standOn}), moving with the ship: it takes the ship's speed at its spot first, and its client is told. A deck it stands
      * on clear of, level or not, leaves the wake as it was. Only where it woke on its spot, as the ride keeps it ({@link #ON_SPOT}), and
-     * carried the last tick's travel of a ship that moves; a ship that isn't here, or a spot within a black hole's pull (the link waits
+     * carried the last step's travel of a ship that moves; a ship that isn't here, or a spot within a black hole's pull (the link waits
      * outside it), leaves the body as it woke. Called last in the wake, after the player is saved and the link's end is told: an addon's
      * hold listener can stop only this.
      */
@@ -268,9 +268,11 @@ public final class BodyUplink {
             return;
         }
         Vec3 at = ship.logicalPose().transformPosition(aboard.local());
-        Vec3 speed = com.voidreclaimer.body.ShipMotion.speedAt(level, ship, at);
+        // The spot's own travel in the ship's last step, which a wake after the step and before the ride trails by: not a speed read over
+        // a second, which a ship turned or moved by a teleport in that second makes as long as the jump.
+        double trail = at.distanceTo(ship.lastPose().transformPosition(aboard.local()));
         Vec3 from = link.from().position();
-        if (player.position().distanceToSqr(from) > ON_SPOT * ON_SPOT || at.distanceTo(from) > speed.length() + ON_SPOT || inPull(level, at)) {
+        if (player.position().distanceToSqr(from) > ON_SPOT * ON_SPOT || at.distanceTo(from) > trail + ON_SPOT || inPull(level, at)) {
             return;
         }
         if (at.distanceToSqr(player.position()) > CARRIED * CARRIED) {
@@ -280,7 +282,8 @@ public final class BodyUplink {
         if (!Holds.inShip(player, ship)) {
             return;
         }
-        player.setDeltaMovement(speed);
+        // The speed a hold takes as the ship's there (Holds.relativeSpeed): so the body stands at rest in the frame.
+        player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(level, ship, at));
         Holds.standOn(player, ship, net.minecraft.core.Direction.UP);
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
     }

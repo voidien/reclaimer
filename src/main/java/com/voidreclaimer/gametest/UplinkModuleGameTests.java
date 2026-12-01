@@ -539,6 +539,15 @@ public final class UplinkModuleGameTests {
             assertSetDownClear(helper, space, deck, player, spot);
             Vec3 local = deck.ship().logicalPose().transformPositionInverse(player.position());
             helper.assertTrue(local.y > spot.y + 15.0, "the Titan was set down only " + (local.y - spot.y) + " along the deck's up: its saucer reaches 17.5");
+            // The stand alone, warm, three times over: put back on its spot and stood again (the wake's time above has the save in it).
+            for (int run = 0; run < 3; run++) {
+                Vec3 back = deck.world(spot);
+                player.teleportTo(back.x, back.y, back.z);
+                long began = System.nanoTime();
+                Holds.standOn(player, deck.ship(), Direction.UP);
+                com.voidreclaimer.VoidReclaimer.LOGGER.info("VR_TITAN_STAND {} ms", String.format(java.util.Locale.ROOT, "%.2f", (System.nanoTime() - began) / 1.0e6));
+            }
+            assertSetDownClear(helper, space, deck, player, spot);
         });
     }
 
