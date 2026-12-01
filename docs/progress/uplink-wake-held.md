@@ -39,7 +39,7 @@
   - The stand back before the save and `Ended`: the throwing listener's test ("the link's end was not told before the hold event was asked").
   - `Enter` not posted: three tests ("the wake posted 0 Enter and 0 Leave, not 1 and 0"; the refused one held; the walker "0 Enter and 1 Leave").
   - The held body's box not rebuilt: two tests ("its own box ... in its hull").
-  - The fresh hold's speed in the world left at none: the wall-field test (FILL_SWITCH).
+  - The fresh hold's speed in the world left at none: the wall-field test ("it was taken to the east face moving at (0.0, 0.0, 0.15) blocks a tick in the ship's frame, not at rest").
   - Not fault-checked: the motion packet sent before the hold's word, since no client runs in a GameTest.
   - The wake not calling `standAboard`: nine tests. `decide` left out: the walker's ("the rule kept a walker"). The set-down reversed: five tests ("it was not set down along the deck's up").
 - **Timing (the GameTest server, cold JVM):** the Titan's whole wake 60 to 80 ms, most of it the player's save (a Frigate's wake with no stand is 10 to 40 ms); its stand alone, put back on its spot and stood again, 8 to 13 ms. With the old sweep (fine steps all the way, no bounds check; run as a fault), its stand took 275 to 300 ms and its wake 343 ms.
