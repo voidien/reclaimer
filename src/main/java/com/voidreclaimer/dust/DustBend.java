@@ -34,6 +34,15 @@ public final class DustBend {
         /** The black hole whose reach holds {@code at}, or null. */
         @Nullable
         Hole at(Vec3 at);
+
+        /**
+         * What {@link #at} answers by now: while two calls give equal states, it answers alike for every point, so what was worked out
+         * from its answers may be kept (the scanner's cloud outlines). A source that answers as {@link #NONE} does may give {@code NONE}.
+         * By default a new object each call, equal to no other, so nothing is kept; {@code NONE}'s own is itself.
+         */
+        default Object state() {
+            return this == NONE ? NONE : new Object();
+        }
     }
 
     private DustBend() {}

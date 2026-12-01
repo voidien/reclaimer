@@ -131,6 +131,14 @@ public final class DustField {
         return bend.at(at);
     }
 
+    /**
+     * What the bend answers by now ({@link DustBend.Source#state}): while it stays equal, {@link #shown} and {@link #read} answer alike
+     * for every point.
+     */
+    public Object bendState() {
+        return bend.state();
+    }
+
     /** The point of the field's own space the dust at {@code at} is read at: {@code at} itself away from black holes. */
     public Vec3 read(Vec3 at) {
         return DustBend.read(bend.at(at), at);
