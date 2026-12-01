@@ -409,11 +409,23 @@ public final class TestEventListeners {
         dockEvent(event, "docked");
     }
 
+    /**
+     * What each player's last escape pod undock found as it was told: whether the body was still docked, whether the player was moving yet
+     * (over 0.1 blocks a tick; the throw is 0.25), and whether the event read cancelled after this listener's cancel for a player tagged
+     * {@link #REFUSE_DOCK}.
+     */
+    static final Map<UUID, String> ESCAPE_UNDOCKS = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onUndock(com.voidreclaimer.api.event.BodyDockEvent.Undock event) {
-        dockEvent(event, "undock");
-        if (event.getPlayer().getTags().contains(REFUSE_DOCK)) {
+        net.minecraft.server.level.ServerPlayer player = event.getPlayer();
+        dockEvent(event, event.isEscape() ? "undock-escape" : "undock");
+        if (player.getTags().contains(REFUSE_DOCK)) {
             event.setCanceled(true);
+        }
+        if (event.isEscape()) {
+            ESCAPE_UNDOCKS.put(player.getUUID(), "docked " + (com.voidreclaimer.body.Bodies.data(player).docked() != null)
+                    + ", moving " + (player.getDeltaMovement().length() > 0.1) + ", cancelled " + event.isCanceled());
         }
     }
 

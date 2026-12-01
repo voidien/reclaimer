@@ -394,11 +394,15 @@ public final class StationGameTests {
             new Holder("blueprint printer", com.voidreclaimer.registry.ModBlocks.BLUEPRINT_PRINTER::get, new BlockPos(0, 1, 4),
                     be -> ((com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity) be).slot()),
             new Holder("matter extractor", com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR::get, new BlockPos(1, 0, 5),
-                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            new Holder("heater", com.voidreclaimer.registry.ModBlocks.HEATER::get, new BlockPos(-1, 0, 5),
+                    be -> ((com.voidreclaimer.machine.HeaterBlockEntity) be).fuel()));
 
     /**
      * Every block of ours that drops its items when broken keeps them once, aboard a station and set down again: Sable copies a block and
-     * then removes the old one, so each must be Clearable, or its items come twice. A new block that holds items belongs in HOLDERS.
+     * then removes the old one, so each must be Clearable, or its items come twice. A new block that holds items belongs in HOLDERS. Each
+     * that keeps stacks it can't read ({@code KeepsUnread}) is given a gone mod's item to keep too, which goes there and back with it
+     * (n1201a-x-machine-unread's review).
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void everyBlockThatHoldsItemsKeepsThemOnceAboardAStation(GameTestHelper helper) {
@@ -415,6 +419,7 @@ public final class StationGameTests {
                 }
             }
             hull(server, space, pos);
+            List<String> planted = new java.util.ArrayList<>();
             for (Holder holder : HOLDERS) {
                 if (!holder.offset().equals(BlockPos.ZERO)) {
                     space.setBlock(pos.offset(holder.offset()), holder.block().get().defaultBlockState(), 3);
@@ -423,6 +428,12 @@ public final class StationGameTests {
                 // The Core's go in its last slot, the 512th: past what a plain container's save holds, so it is saved in the Core's own list.
                 slots.setStackInSlot(holder.offset().equals(BlockPos.ZERO) ? slots.getSlots() - 1 : 0,
                         new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+                if (keeps(space.getBlockEntity(pos.offset(holder.offset()))) instanceof com.voidreclaimer.registry.KeepsUnread keeps) {
+                    net.minecraft.nbt.CompoundTag gone = KeptItemsGameTests.gone("gone_mod:part");
+                    gone.putInt("Slot", 1);
+                    keeps.keptLists().get(0).keep().accept(List.of(gone));
+                    planted.add(holder.name() + "=1");
+                }
             }
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Holders");
@@ -439,6 +450,8 @@ public final class StationGameTests {
                 BlockPos plot = aboard.get(0);
                 helper.assertTrue(nuggetsAround(space, pos) == 0, "lifting it dropped " + nuggetsAround(space, pos) + " nuggets; aboard: " + lifted);
                 helper.assertTrue(lifted.equals(allFive()), "aboard, the blocks hold " + lifted);
+                String keptAboard = kept(space, aboard);
+                helper.assertTrue(keptAboard.equals(String.join(", ", planted)), "aboard, the blocks keep " + keptAboard);
                 helper.assertTrue(StationAssembly.disassemble(coreOf(space, "Holders")) == StationAssembly.Result.DISASSEMBLED, "setting down failed");
                 helper.runAfterDelay(5, () -> {
                     List<BlockPos> around = new java.util.ArrayList<>();
@@ -447,6 +460,8 @@ public final class StationGameTests {
                     helper.assertTrue(nuggetsAround(space, pos) == 0 && nuggetsAround(space, plot) == 0,
                             "setting it down dropped " + nuggetsAround(space, pos) + " nuggets here and " + nuggetsAround(space, plot) + " in the plot");
                     helper.assertTrue(down.equals(allFive()), "set down, the blocks hold " + down);
+                    String keptDown = kept(space, around);
+                    helper.assertTrue(keptDown.equals(String.join(", ", planted)), "set down, the blocks keep " + keptDown);
                     for (BlockPos p : around) {
                         if (space.getBlockEntity(p) instanceof net.minecraft.world.Clearable clearable) {
                             clearable.clearContent();
@@ -994,6 +1009,30 @@ public final class StationGameTests {
                 }
             }
             out.add(holder.name() + "=" + count);
+        }
+        return String.join(", ", out);
+    }
+
+    /**
+     * The block entity, when it keeps stacks it can't read in a first list of the stacks themselves: every such block but the Blueprint
+     * Printer, which keeps one only while it holds none.
+     */
+    private static Object keeps(net.minecraft.world.level.block.entity.BlockEntity be) {
+        return be instanceof com.voidreclaimer.registry.KeepsUnread && !(be instanceof com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity) ? be : null;
+    }
+
+    /** How many gone mod's items each keeping holder among {@code places} keeps in its first list, as "name=count" in HOLDERS' order. */
+    private static String kept(ServerLevel space, List<BlockPos> places) {
+        List<String> out = new java.util.ArrayList<>();
+        for (Holder holder : HOLDERS) {
+            for (BlockPos p : places) {
+                if (space.getBlockState(p).is(holder.block().get()) && keeps(space.getBlockEntity(p)) instanceof com.voidreclaimer.registry.KeepsUnread keeps) {
+                    var list = keeps.keptLists().get(0);
+                    long gone = list.kept().get().stream().filter(entry -> list.stackOf().apply(entry) instanceof net.minecraft.nbt.CompoundTag item
+                            && item.getString("id").equals("gone_mod:part")).count();
+                    out.add(holder.name() + "=" + gone);
+                }
+            }
         }
         return String.join(", ", out);
     }

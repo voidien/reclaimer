@@ -40,6 +40,7 @@ public class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.black_hole_close.short", new Object[] {"999"}),
             Map.entry("hud.void_reclaimer.black_hole.short", new Object[] {"1.3k"}),
             Map.entry("hud.void_reclaimer.black_hole_past.short", new Object[] {"1.3k"}),
+            Map.entry("hud.void_reclaimer.black_hole_band.short", new Object[] {"1.3k"}),
             Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}),
@@ -81,7 +82,7 @@ public class HudShortFormsTest {
         JsonObject lang = lang();
         int room = HudSlots.rightOfHotbarRoom(480);
         for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.black_hole.mid", new Object[] {"1.3k"},
-                "hud.void_reclaimer.black_hole_past", new Object[] {"999"}).entrySet()) {
+                "hud.void_reclaimer.black_hole_past", new Object[] {"999"}, "hud.void_reclaimer.black_hole_band.mid", new Object[] {"1.3k"}).entrySet()) {
             String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
             assertTrue(width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px at GUI 480");
         }

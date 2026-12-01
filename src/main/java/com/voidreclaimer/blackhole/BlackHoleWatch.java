@@ -1,5 +1,6 @@
 package com.voidreclaimer.blackhole;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
@@ -100,7 +101,8 @@ public final class BlackHoleWatch {
             return BlackHoleNearPayload.NONE;
         }
         Vec3 centre = hole.centre();
-        return new BlackHoleNearPayload(centre.x, centre.y, centre.z, hole.edge(), hole.strength(), hole.reach());
+        return new BlackHoleNearPayload(centre.x, centre.y, centre.z, hole.edge(), hole.strength(), hole.reach(),
+                BlackHoleBodyTides.band(hole.innerBand(), Config.BLACK_HOLE_BODY_WEAR.get()));
     }
 
     @SubscribeEvent

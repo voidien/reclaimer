@@ -441,6 +441,9 @@ public final class DockingGameTests {
     /**
      * The escape pod: a Drone docked in its Mech dies, and gets out alive with its own health, charge and rows, while the Mech is a wreck
      * where the two died, under its own id and row, with the row the Drone does not open and every part of the Mech. No new starter body.
+     * Addons are told with an {@code Undock} first, while the Drone is still docked and before it is thrown clear, and a listener that
+     * cancels it (the test listener, for a player tagged {@code vr_test_refuse_dock}) neither stops the escape nor makes it read cancelled
+     * (known issue L75).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDockedBodyGetsOutAliveAndLeavesItsFrameAWreck(GameTestHelper helper) {
@@ -462,6 +465,9 @@ public final class DockingGameTests {
             Bodies.store(player, whole.withPending(List.of()));
             player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
             player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
+            // An addon that would keep the body docked: an escape is not its to call off.
+            player.addTag(TestEventListeners.REFUSE_DOCK);
+            TestEventListeners.ESCAPE_UNDOCKS.remove(player.getUUID());
 
             TestPlayers.endSpawnProtection(player);
             player.hurt(level.damageSources().generic(), Float.MAX_VALUE);
@@ -481,7 +487,9 @@ public final class DockingGameTests {
             helper.assertTrue(state.outbox(id).filter(outbox -> outbox.made() && outbox.epoch() == wreck.epoch()).isPresent(), "the outbox does not hold the wreck as made");
             helper.assertTrue(player.getDeltaMovement().length() > 0.2, "the Drone was not thrown clear: " + player.getDeltaMovement());
             helper.assertTrue(TestEventListeners.DOCK_EVENTS.getOrDefault(player.getUUID(), List.of())
-                    .equals(List.of("dock " + id, "docked " + id, "escaped " + id)), "the events: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
+                    .equals(List.of("dock " + id, "docked " + id, "undock-escape " + id, "escaped " + id)), "the events: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
+            helper.assertTrue("docked true, moving false, cancelled false".equals(TestEventListeners.ESCAPE_UNDOCKS.get(player.getUUID())),
+                    "the escape's undock was not told before anything changed, or read cancelled: " + TestEventListeners.ESCAPE_UNDOCKS.get(player.getUUID()));
             wreck.discard();
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);

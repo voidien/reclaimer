@@ -164,8 +164,12 @@ public final class PilotHudLayer {
                     BlackHoleHudLine.noReturn(hole.strength(), readout.acceleration(), hole.edge(), hole.reach()));
             int farOut = farOut(player.getX(), player.getY(), player.getZ(), ClientConfig.HELM_FAR_OUT_NOTE.get(), ClientConfig.HELM_FAR_OUT_WARNING.get());
             if (near > 0) {
-                // With the vessel's standing: in orbit, held, or falling into the inner band (bh5-pilot-hud-orbit).
-                BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(readout.orbit(), near, compact(Math.max(0.0, distance - hole.edge())));
+                // With the vessel's standing: in orbit, held, or falling into the inner band (bh5-pilot-hud-orbit); red too while the
+                // pilot's own body lies in the band, measured from its box's middle as the server's wear measures it (BlackHoleBodyTides).
+                double body = player.getBoundingBox().getCenter().distanceTo(new net.minecraft.world.phys.Vec3(hole.x(), hole.y(), hole.z()));
+                boolean bodyWears = BlackHoleHudLine.inBand(body, BlackHoleHudLine.band(hole.band(), BlackHoleHudLine.leftAlone(player)));
+                BlackHoleHudLine.PilotRow row = BlackHoleHudLine.pilotRow(readout.orbit(), near, compact(Math.max(0.0, distance - hole.edge())),
+                        bodyWears);
                 out.add(HudPiece.fitted(room, row.warns() ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(row.key(), row.args()),
                         Component.translatable(row.key() + ".short", row.args())));
             } else if (farOut > 0) {

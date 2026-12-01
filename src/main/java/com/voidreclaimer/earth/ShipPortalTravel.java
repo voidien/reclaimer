@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
 import com.voidreclaimer.station.DockingClampBlockEntity;
@@ -47,8 +48,9 @@ import org.joml.Vector3d;
  * pane is rebuilt on the far side: its blocks (with their block entities) are copied into the world just beyond the
  * matching gate, turned so it comes out the way it went in, assembled with Sable's own assembler, then turned to its
  * exact orientation and given its velocity back; the seated pilot and anyone standing on it are brought along to their
- * spots. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear and nothing is docked to
- * it; otherwise it bumps and the crew is told why. The old ship is removed once the new one stands.
+ * spots. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear, nothing is docked to
+ * it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it bumps and the crew is
+ * told why. The old ship is removed once the new one stands.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
@@ -270,6 +272,13 @@ public final class ShipPortalTravel {
                 bump(ship, crew, now, "message.void_reclaimer.ship_portal.docked");
                 return;
             }
+        }
+        // A joint the crossing would stretch, as a jump would (the same rule): a clamp or tug aboard holding something, a rock a clamp keeps
+        // among them, or a clamp or tug holding this vessel. Its other end stays in this level, and the far clamp would let a kept rock go as
+        // lost while the rock stayed here (known issue L115).
+        if (Jumps.joined(from, ship)) {
+            bump(ship, crew, now, "message.void_reclaimer.ship_portal.holding");
+            return;
         }
         int turns = Math.floorMod(StationMath.quarterTurns(ship.logicalPose().orientation()) + delta, 4);
         BlockPos centreBlock = ship.getPlot().getCenterBlock();

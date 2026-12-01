@@ -33,6 +33,13 @@ class BlackHoleBodyTidesTest {
     }
 
     @Test
+    void aBodysClientIsToldTheBandOnlyWhereItWears() {
+        assertEquals(48.0, BlackHoleBodyTides.band(48.0, 0.05));
+        assertEquals(0.0, BlackHoleBodyTides.band(48.0, 0.0), "switched off: no row says parts wear");
+        assertEquals(0.0, BlackHoleBodyTides.band(48.0, Double.NaN));
+    }
+
+    @Test
     void neverMoreThanTheEdgesDepth() {
         assertEquals(0.05f, BlackHoleBodyTides.amount(0.05, 3.0, 1.0), 1e-6f);
     }

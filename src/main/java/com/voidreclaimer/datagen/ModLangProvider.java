@@ -37,6 +37,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.black_hole_past", "PAST NO RETURN: EDGE %s b");
         add("hud.void_reclaimer.black_hole_past.mid", "NO RETURN: EDGE %s b");
         add("hud.void_reclaimer.black_hole_past.short", "HOLE %s b");
+        add("hud.void_reclaimer.black_hole_band", "INNER BAND: PARTS WEAR, EDGE %s b");
+        add("hud.void_reclaimer.black_hole_band.mid", "PARTS WEAR: EDGE %s b");
+        add("hud.void_reclaimer.black_hole_band.short", "WEAR %s b");
+        add("hud.void_reclaimer.black_hole_band_return", "PARTS WEAR: EDGE %s b, NO RETURN IN %s b");
         add("hud.void_reclaimer.g_force", "G-FORCE %s g");
         add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
@@ -683,6 +687,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
+        add("message.void_reclaimer.ship_portal.holding", "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.");
         add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the vessel.");
         add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a vessel.");
         add("message.void_reclaimer.clamp.docked", "Docked.");

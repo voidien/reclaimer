@@ -107,8 +107,18 @@ public final class SavedStacks {
      */
     public static List<CompoundTag> loadHandler(CompoundTag saved, net.neoforged.neoforge.items.ItemStackHandler handler,
                                                 HolderLookup.Provider registries, String what) {
+        return loadHandler(saved, handler, registries, what, true);
+    }
+
+    /**
+     * As {@link #loadHandler(CompoundTag, net.neoforged.neoforge.items.ItemStackHandler, HolderLookup.Provider, String)}; without
+     * {@code overflow}, a stack read whole whose own slot is taken, or past the handler's end, is kept as saved rather than moved, for slots
+     * whose place means something, such as a machine's input and output: it drops when the block breaks.
+     */
+    public static List<CompoundTag> loadHandler(CompoundTag saved, net.neoforged.neoforge.items.ItemStackHandler handler,
+                                                HolderLookup.Provider registries, String what, boolean overflow) {
         List<ItemStack> slots = net.minecraft.core.NonNullList.withSize(handler.getSlots(), ItemStack.EMPTY);
-        List<CompoundTag> kept = loadItems(saved, slots, registries, what);
+        List<CompoundTag> kept = loadItems(saved, slots, registries, what, overflow);
         ListTag items = new ListTag();
         for (int slot = 0; slot < slots.size(); slot++) {
             if (!slots.get(slot).isEmpty()) {
