@@ -116,6 +116,22 @@ class ReplicatorLogicTest {
     }
 
     @Test
+    void jobsSavedWithOneIdAreToldApartAsTheyLoad() {
+        // L132: two jobs saved with one id (an edited or damaged save) both answer to it, and a cancel or move would name the first.
+        ReplicatorData loaded = ReplicatorData.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"jobs": [{"recipe": "void_reclaimer:replicator/a", "id": 7}, {"recipe": "void_reclaimer:replicator/a", "id": 7},
+                          {"recipe": "void_reclaimer:replicator/b", "id": 1}, {"recipe": "void_reclaimer:replicator/c", "id": 2},
+                          {"recipe": "void_reclaimer:replicator/d"}, {"recipe": "void_reclaimer:replicator/d"}]}""")).getOrThrow();
+        assertEquals(List.of(recipe("a"), recipe("a"), recipe("b"), recipe("c"), recipe("d"), recipe("d")),
+                loaded.jobs().stream().map(ReplicatorJob::recipe).toList(), "every job is kept, in its place");
+        assertEquals(List.of(7, 3, 1, 2, ReplicatorJob.NO_ID, ReplicatorJob.NO_ID), ids(loaded),
+                "the second 7 gets the first id no job has, a later job's too; jobs saved before ids keep none");
+        assertEquals(1, ReplicatorLogic.named(loaded.jobs(), 1, recipe("a"), 3), "a click names the second job by its new id");
+        List<ReplicatorJob> apart = List.of(job("a").withId(5), job("b").withId(6), job("c"));
+        assertEquals(apart, ReplicatorLogic.distinctIds(apart), "a queue whose ids are its own is left as it is");
+    }
+
+    @Test
     void aDragThatSpansASyncCountsTheQueueMovingOnce() {
         ReplicatorJob a = job("a").withId(1), b = job("b").withId(2), c = job("c").withId(3), d = job("d").withId(4), e = job("e").withId(5);
         // The player grabs C at 2 in [A,B,C,D,E]; A finishes during the drag, so the screen holds [B,C,D,E] when C is dropped below E (3).
