@@ -23,6 +23,8 @@ run() { # name command...
     shift
     if "$@" > "build/verify-$name.log" 2>&1 8>&-; then
         echo "ok    $name $((SECONDS - at))s"
+        # A warning, never a failure, when the main suite ran 20% over its week's median here, asked before this run's own line is in.
+        [ "$name" != main ] || python3 tools/run_log.py slow main "$((SECONDS - at))"
         python3 tools/run_log.py append verify "$name" ok "$((SECONDS - at))" "build/verify-$name.log"
     else
         echo "FAIL  $name $((SECONDS - at))s, see build/verify-$name.log"
@@ -146,6 +148,12 @@ if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; 
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
     run run-log python3 tools/test_run_log.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(bench|test_bench_report)'; then
+    run bench-report python3 tools/test_bench_report.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
+    run stretch-status python3 tools/test_stretch_status.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
