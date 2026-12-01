@@ -97,6 +97,8 @@ public class LaunchControllerBlock extends HorizontalKineticBlock implements IBE
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof LaunchControllerBlockEntity controller) {
             LaunchComplex.disassemble(controller);
+            // What it kept as saved and can read now drops with its payloads; what it can't read goes with its item (the loot table, L134).
+            controller.dropKept(level);
             for (int i = 0; i < LaunchControllerBlockEntity.SLOTS; i++) {
                 ItemStack stack = controller.inventory().getStackInSlot(i);
                 if (!stack.isEmpty()) {

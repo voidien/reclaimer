@@ -53,7 +53,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelfCarryingUnread(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.CHARGING_PAD.get());
         dropSelfCarryingUnread(ModBlocks.BLUEPRINT_PRINTER.get());
-        dropSelf(ModBlocks.HEATER.get());
+        dropSelfCarryingUnread(ModBlocks.HEATER.get());
         dropSelf(ModBlocks.FABRICATOR.get());
         dropSelf(ModBlocks.STORAGE_LINK_CABLE.get());
         // Not its dust: broken, the tank lets that out where it stood (dust/DustSpills). Copied here too, an explosion or a drill, which make
@@ -88,18 +88,18 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.LIGHT_STRIP.get());
         dropSelf(ModBlocks.CARGO_RAILGUN.get());
         dropSelf(ModBlocks.RAILGUN_CATCHER.get());
-        dropSelf(ModBlocks.DATA_MONOLITH.get());
+        dropSelfCarryingUnread(ModBlocks.DATA_MONOLITH.get());
         dropSelf(ModBlocks.MONOLITH_STONE.get());
         dropSelf(ModBlocks.SHIELD_PYLON.get());
         dropSelf(ModBlocks.PYLON_STONE.get());
-        dropSelf(ModBlocks.PROBE_LAUNCHER.get());
+        dropSelfCarryingUnread(ModBlocks.PROBE_LAUNCHER.get());
         dropSelf(ModBlocks.RELIC_HULL.get());
         dropSelf(ModBlocks.RELIC_SEAT.get());
         dropSelf(ModBlocks.RELIC_CASING.get());
         dropSelf(ModBlocks.RELIC_ARRAY.get());
         dropSelfCarryingUnread(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
-        dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
+        dropSelfCarryingUnread(ModBlocks.TERRAFORMING_SPIRE.get());
         dropSelf(ModBlocks.VESSEL_SENSOR.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
         dropSelf(ModBlocks.SKY_SENSOR.get());
@@ -119,16 +119,16 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
                                         .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()))))));
-        dropSelf(ModBlocks.SPINNER.get());
-        dropSelf(ModBlocks.CLOUD_SIPHON.get());
+        dropSelfCarryingUnread(ModBlocks.SPINNER.get());
+        dropSelfCarryingUnread(ModBlocks.CLOUD_SIPHON.get());
         dropSelf(ModBlocks.KINETIC_DRIVE_BASE.get());
-        dropSelf(ModBlocks.LAUNCH_CONTROLLER.get());
-        dropSelf(ModBlocks.PAYLOAD_CHAMBER.get());
+        dropSelfCarryingUnread(ModBlocks.LAUNCH_CONTROLLER.get());
+        dropSelfCarryingUnread(ModBlocks.PAYLOAD_CHAMBER.get());
         dropSelf(ModBlocks.MAGNETIC_BARREL_NOZZLE.get());
         dropSelf(ModBlocks.QUANTUM_RECEIVER.get());
         dropSelf(ModBlocks.SOLAR_TRACKER.get());
         dropSelf(ModBlocks.SOLAR_TRACKER_MK2.get());
-        dropSelf(ModBlocks.STEAM_TURBINE.get());
+        dropSelfCarryingUnread(ModBlocks.STEAM_TURBINE.get());
         dropSelf(ModBlocks.SOLAR_PANEL.get());
         // What the Matter Harvester takes out whole; the Mechanical Drill grinds the block to dust instead.
         dropSelf(ModBlocks.ASTEROID_SILICATE.get());

@@ -71,6 +71,10 @@ public class ProbeLauncherBlock extends HorizontalKineticBlock implements IBE<Pr
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
         if (!state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
+            if (!level.isClientSide) {
+                // What it kept as saved and can read now drops with its slots; what it can't read goes with its item (the loot table, L134).
+                launcher.dropKept(level);
+            }
             for (IItemHandler items : java.util.List.of(launcher.payload(), launcher.casings(), launcher.coils())) {
                 for (int slot = 0; slot < items.getSlots(); slot++) {
                     ItemStack stack = items.getStackInSlot(slot);

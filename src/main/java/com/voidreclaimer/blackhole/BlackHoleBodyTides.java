@@ -72,6 +72,15 @@ public final class BlackHoleBodyTides {
         }
     }
 
+    /**
+     * How far out, in blocks, a black hole whose inner band reaches {@code innerBand} blocks wears the bodies in it, at {@code perSecond}
+     * a second ({@code blackHoles.bodyWearPerSecond}): the band's outer side, or 0 when none wears. What a body's client is told
+     * ({@code BlackHoleNearPayload#band}), so its HUD says parts wear only where they do. Pure, for unit tests.
+     */
+    public static double band(double innerBand, double perSecond) {
+        return perSecond > 0 ? innerBand : 0.0;
+    }
+
     /** The wear over {@code seconds} at {@code depth} in the band, {@code perSecond} a second at the edge. Pure, for unit tests. */
     static float amount(double perSecond, double depth, double seconds) {
         if (!(perSecond > 0) || !(depth > 0) || !(seconds > 0)) {

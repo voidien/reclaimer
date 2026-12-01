@@ -39,7 +39,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What a Probe Launcher holds and knows: one payload, a stack of casings, its coils, its Forge Energy, and where it is aimed. */
-public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, com.voidreclaimer.api.link.FarScreenHost, MachineGoggles.Readout, net.minecraft.world.Clearable {
+public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, com.voidreclaimer.api.link.FarScreenHost, MachineGoggles.Readout, net.minecraft.world.Clearable,
+        com.voidreclaimer.registry.KeepsUnread {
     public static final int COIL_SLOTS = 12;
     private static final String PAYLOAD = "payload";
     private static final String CASINGS = "casings";
@@ -99,6 +100,14 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             setChanged();
         }
     };
+    /**
+     * The saved stacks of its payload, casing and coil slots that it can't read whole (a gone mod's item or component), kept as saved, each
+     * with its slot, and written back after the slots' own, never dropped (extensibility rule 9, n1201a-x-machine-unread). Never sent to a
+     * client.
+     */
+    private java.util.List<CompoundTag> keptPayload = java.util.List.of();
+    private java.util.List<CompoundTag> keptCasings = java.util.List.of();
+    private java.util.List<CompoundTag> keptCoils = java.util.List.of();
     private final IEnergyStorage energy = new Buffer();
     private int stored;
     @Nullable
@@ -170,6 +179,40 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         for (int slot = 0; slot < coils.getSlots(); slot++) {
             coils.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
         }
+        // The copy has what it kept as saved too.
+        keptPayload = java.util.List.of();
+        keptCasings = java.util.List.of();
+        keptCoils = java.util.List.of();
+    }
+
+    /** Its three lists, each under the key its slots are saved by: the entries it can't read, each with its slot, as the slots save them. */
+    @Override
+    public List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return List.of(
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(PAYLOAD, entry -> entry, () -> keptPayload, list -> keptPayload = list),
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(CASINGS, entry -> entry, () -> keptCasings, list -> keptCasings = list),
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(COILS, entry -> entry, () -> keptCoils, list -> keptCoils = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its slots drop; the rest stays for its item (L134). */
+    void dropKept(net.minecraft.world.level.Level level) {
+        keptPayload = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptPayload, entry -> entry, "A Probe Launcher");
+        keptCasings = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptCasings, entry -> entry, "A Probe Launcher");
+        keptCoils = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptCoils, entry -> entry, "A Probe Launcher");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken launcher, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     public IEnergyStorage energy() {
@@ -412,9 +455,10 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             tag.putInt("status", status());
         }
         tag.putInt(ENERGY, stored);
-        tag.put(PAYLOAD, payload.serializeNBT(registries));
-        tag.put(CASINGS, casings.serializeNBT(registries));
-        tag.put(COILS, coils.serializeNBT(registries));
+        // A client is sent the slots alone, never what they kept as saved.
+        tag.put(PAYLOAD, com.voidreclaimer.registry.SavedStacks.saveHandler(payload, clientPacket ? List.of() : keptPayload, registries));
+        tag.put(CASINGS, com.voidreclaimer.registry.SavedStacks.saveHandler(casings, clientPacket ? List.of() : keptCasings, registries));
+        tag.put(COILS, com.voidreclaimer.registry.SavedStacks.saveHandler(coils, clientPacket ? List.of() : keptCoils, registries));
         if (target != null) {
             tag.put(TARGET, NbtUtils.writeBlockPos(target));
         }
@@ -428,14 +472,25 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         stored = Math.max(0, tag.getInt(ENERGY));
+        // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9). A client is
+        // sent the slots alone, so only a save sets what each keeps; each is reset only with its slots, so a partial load leaves it.
         if (tag.contains(PAYLOAD)) {
-            payload.deserializeNBT(registries, tag.getCompound(PAYLOAD));
+            List<CompoundTag> kept = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(PAYLOAD), payload, registries, "A Probe Launcher's payload");
+            if (!clientPacket) {
+                keptPayload = kept;
+            }
         }
         if (tag.contains(CASINGS)) {
-            casings.deserializeNBT(registries, tag.getCompound(CASINGS));
+            List<CompoundTag> kept = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(CASINGS), casings, registries, "A Probe Launcher's casings");
+            if (!clientPacket) {
+                keptCasings = kept;
+            }
         }
         if (tag.contains(COILS)) {
-            coils.deserializeNBT(registries, tag.getCompound(COILS));
+            List<CompoundTag> kept = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(COILS), coils, registries, "A Probe Launcher's coils");
+            if (!clientPacket) {
+                keptCoils = kept;
+            }
         }
         target = NbtUtils.readBlockPos(tag, TARGET).orElse(null);
         owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
