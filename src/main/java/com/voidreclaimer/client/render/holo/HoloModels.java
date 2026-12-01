@@ -3,7 +3,6 @@ package com.voidreclaimer.client.render.holo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.client.render.body.BodyBounds;
 import javax.annotation.Nullable;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -34,10 +33,6 @@ final class HoloModels {
         return id.withPath(path -> "geo/" + path + ".geo.json");
     }
 
-    static ResourceLocation textureFile(ResourceLocation id) {
-        return id.withPath(path -> "textures/" + path + ".png");
-    }
-
     /** The baked model of an id, or null when no such model is loaded. */
     @Nullable
     static BakedGeoModel baked(ResourceLocation id) {
@@ -48,8 +43,7 @@ final class HoloModels {
     static void draw(PoseStack pose, MultiBufferSource buffers, ResourceLocation id, BakedGeoModel baked, float size, float alpha, float partialTick) {
         float[] box = BodyBounds.box(baked);
         HoloTransform.Fit fit = HoloTransform.fit(box, size);
-        boolean textured = Minecraft.getInstance().getResourceManager().getResource(textureFile(id)).isPresent();
-        MODEL.show(id, textured ? textureFile(id) : HoloStyle.GLOW);
+        MODEL.show(id, HoloModelTextures.of(id, HoloStyle.GLOW));
         pose.pushPose();
         pose.scale(fit.scale(), fit.scale(), fit.scale());
         pose.translate(-fit.centerX(), -fit.centerY(), -fit.centerZ());
