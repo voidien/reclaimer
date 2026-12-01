@@ -6,9 +6,12 @@ import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,6 +64,8 @@ public final class HeldFalling {
         final Set<Long> blocks = new LinkedHashSet<>();
         /** Blocks let loose and put back that fall by no {@link FallingBlock} tick (scaffolding, a Potato Cannon's block), with the block. */
         final Map<Long, Block> loose = new LinkedHashMap<>();
+        /** Falling block entities read from disk, put back on the level's next tick ({@link #onEntityJoinLevel} says why not at once). */
+        final List<FallingBlockEntity> read = new ArrayList<>();
         boolean sweep;
     }
 
@@ -171,6 +176,30 @@ public final class HeldFalling {
                 && !state.canSurvive(level, pos);
     }
 
+    /** Puts back the falling blocks read from disk since the last tick, before any of them has ticked as an entity. */
+    @SubscribeEvent
+    static void onLevelTickPre(LevelTickEvent.Pre event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            Held held = LEVELS.get(level);
+            if (held == null || held.read.isEmpty()) {
+                return;
+            }
+            List<FallingBlockEntity> read = new ArrayList<>(held.read);
+            held.read.clear();
+            for (FallingBlockEntity falling : read) {
+                if (falling.isRemoved() || falling.level() != level) {
+                    continue;
+                }
+                if (!level.isLoaded(falling.blockPosition())) {
+                    // Its chunk is not whole yet: asked again on the next tick, until the entity goes with its chunk.
+                    held.read.add(falling);
+                } else if (putBack(level, falling)) {
+                    falling.discard();
+                }
+            }
+        }
+    }
+
     @SubscribeEvent
     static void onLevelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
@@ -186,23 +215,44 @@ public final class HeldFalling {
      * Create's Potato Cannon, a mod's own falling block) would drift off in zero-G as an entity and drop as an item after 30 seconds: it is
      * put back where it starts, as the block it carries, as {@code FallingBlockMixin} holds a falling block (2026-11-28). A block that
      * falls by its own tick would come loose again at once, so the tick its placing scheduled is cleared, and it is noted ({@link #holdLoose}):
-     * a field that lights over it gives the tick back. One read from disk is left as it was.
+     * a field that lights over it gives the tick back.
+     *
+     * <p>One read from disk (saved while it drifted, from before this was here or when every spot by it was taken) is put back too, but on
+     * the level's next tick (falling-block-spot, 2026-12-01): NeoForge may send this event before the chunk it is read into is whole, and
+     * setting a block then can stall the chunk's loading, so nothing in the world is read or set until the tick.
      */
     @SubscribeEvent
     static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() || !(event.getEntity() instanceof FallingBlockEntity falling) || !(event.getLevel() instanceof ServerLevel level)) {
+        if (!(event.getEntity() instanceof FallingBlockEntity falling) || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos pos = spot(level, falling);
+        if (event.loadedFromDisk()) {
+            LEVELS.computeIfAbsent(level, key -> new Held()).read.add(falling);
+        } else if (putBack(level, falling)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Puts the block {@code falling} carries back where it is, if that is zero-G: in its own spot, or, when that is taken, in the free
+     * neighbour of it nearest the entity (falling-block-spot, 2026-12-01: a falling block summoned into a wall drifted off before).
+     *
+     * @return whether it was put back, so the entity is to go
+     */
+    static boolean putBack(ServerLevel level, FallingBlockEntity falling) {
         BlockState state = falling.getBlockState();
-        if (state.isAir() || !ZeroGravity.isZeroG(level, pos) || !level.getBlockState(pos).canBeReplaced()) {
-            return;
+        BlockPos own = spot(level, falling);
+        if (state.isAir() || !ZeroGravity.isZeroG(level, own)) {
+            return false;
+        }
+        BlockPos pos = free(level, own, falling);
+        if (pos == null) {
+            return false;
         }
         // Letting go of a waterlogged block leaves its water behind (FallingBlockEntity.fall), so it takes the water back.
         if (state.hasProperty(BlockStateProperties.WATERLOGGED) && level.getFluidState(pos).isSourceOfType(Fluids.WATER)) {
             state = state.setValue(BlockStateProperties.WATERLOGGED, true);
         }
-        event.setCanceled(true);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         CompoundTag data = falling.blockData;
         BlockEntity entity = data == null ? null : level.getBlockEntity(pos);
@@ -217,6 +267,30 @@ public final class HeldFalling {
             level.getBlockTicks().clearArea(new BoundingBox(pos));
             holdLoose(level, pos, state.getBlock());
         }
+        return true;
+    }
+
+    /**
+     * Where the block goes: {@code own} if it is free, else the loaded, zero-G, free one of its six neighbours whose middle is nearest the
+     * entity's, or none. A spot aboard a ship is only ever named when it is free ({@link #spot}), so the neighbours are only looked for in
+     * the world, where the entity is.
+     */
+    private static BlockPos free(ServerLevel level, BlockPos own, FallingBlockEntity falling) {
+        if (level.getBlockState(own).canBeReplaced()) {
+            return own;
+        }
+        Vec3 middle = falling.position().add(0.0, falling.getBbHeight() / 2.0, 0.0);
+        List<BlockPos> beside = new ArrayList<>(6);
+        for (Direction side : Direction.values()) {
+            beside.add(own.relative(side));
+        }
+        beside.sort(Comparator.comparingDouble(next -> next.getCenter().distanceToSqr(middle)));
+        for (BlockPos next : beside) {
+            if (level.isLoaded(next) && level.getBlockState(next).canBeReplaced() && ZeroGravity.isZeroG(level, next)) {
+                return next;
+            }
+        }
+        return null;
     }
 
     /**

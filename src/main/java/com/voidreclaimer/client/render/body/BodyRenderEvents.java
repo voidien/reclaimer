@@ -55,6 +55,7 @@ public final class BodyRenderEvents {
         @SubscribeEvent
         static void onReloadListeners(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener(BodyTextures.INSTANCE);
+            event.registerReloadListener(ModuleStandIn.INSTANCE);
             event.registerReloadListener(BodyRigSpec.Loader.INSTANCE);
         }
     }
