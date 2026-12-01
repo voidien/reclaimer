@@ -6,5 +6,9 @@
   - Faults (`tools/fault.py`, 3 of 3 caught): no neighbour ever counted as free (`if (false && level.isLoaded(next) ...`): "a falling block let loose into a taken spot was not put in the free spot nearest it, east: Block{minecraft:air}"; the neighbours not sorted by distance (the sort removed, so below comes first): the same line, east still air; a block read from disk not noted (the `read.add` removed): "a falling block read from disk in zero-G was not put back: Block{minecraft:air}".
 - Narrows L17 (its file is edited, not deleted). Still open: a block whose spot and all six neighbours are taken floats and drops as an item after 30 s, and the note that gives a put-back block its tick back is kept in memory only, so after a restart a put-back scaffolding waits for the next change beside it.
 
+## Ideas for the owner
+- (n1201d-gametest-restart-filter) **`tools/gametest.sh` names the restart tests a filter matched** when it exits 3, and points to `tools/restart-test.sh`: a filter naming a restart-test pair exited 3 though every test it ran passed. (The helper of falling-block-spot.)
+- (n1201d-fault-full-line) **A `tools/fault.py` flag that prints the whole failure line**: the excerpts are cut short, so two faults whose messages differ only at the end could not be told apart from the excerpt. (The same helper.)
+
 ## Decisions pending (for the owner)
 - None.
