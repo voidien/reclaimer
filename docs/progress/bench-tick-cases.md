@@ -7,7 +7,7 @@
 - **Docs:** `docs/debug-commands.md`, the `tools/gametest.sh main bench` row, names the three cases.
 - **Tests:**
   - `fastTest` passed. The four cases (`quietSpaceBench` with the three) passed together, with no ship left loaded after any batch.
-  - BENCH_NUMBERS
+  - The numbers on the Omen (main 522994021 with `sunlight-cache` merged in), the tick's mean and worst over 200 ticks: `quiet` 0.32 ms and 1.31 ms; `loose 300 items 50 rocks` 2.14 ms and 15.38 ms, with Sable at 0.10 ms, so nearly all of it is the entities; `relays 200` 0.98 ms and 3.84 ms, with no ship; `ghosts 20` 1.43 ms and 4.01 ms, of which Sable takes 0.31 ms and the ship layer 0.25 ms for the 20 ships themselves. So the loose things cost the most, about 1.8 ms over a quiet tick, and the 200 Relays about 0.7 ms. `debug tickcost` can now split those between our handlers.
   - `tools/fault.py`, 1 of 1 caught: the chess board stepping three blocks, not two, failed `twentyGhostedShipsBench` with "the decks were left 960 ghosts, not 1440".
 
 ## Decisions pending (for the owner)
