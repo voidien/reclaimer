@@ -418,9 +418,14 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The licence and its written permissions go in both jars (the owner's answer n1201a-r-licence: All Rights Reserved, plus a written yes
+// for modpacks and addons).
+tasks.named('jar', Jar) { from('LICENSE') }
+
 // The api jar: com.voidreclaimer.api alone, what an addon builds against (docs/design/extension-points.md, "The api jar").
 def apiJar = tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
+    from('LICENSE')
     from(sourceSets.main.output) { include 'com/voidreclaimer/api/**' }
 }
 def apiSourcesJar = tasks.register('apiSourcesJar', Jar) {
