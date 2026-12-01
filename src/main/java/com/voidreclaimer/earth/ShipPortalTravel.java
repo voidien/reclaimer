@@ -87,6 +87,13 @@ public final class ShipPortalTravel {
         if (server.getTickCount() % LOOK_TICKS != 0) {
             return;
         }
+        long started = com.voidreclaimer.debug.TickCost.start();
+        look(server);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.SHIP_PORTAL_TRAVEL, started);
+    }
+
+    /** The look at every level's ships near its portals, every {@link #LOOK_TICKS}: a ship at a portal's plane, moving through it, crosses. */
+    private static void look(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
             if (container == null || container.getAllSubLevels().isEmpty()) {
