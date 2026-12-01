@@ -1045,6 +1045,16 @@ Draws matter out of a black hole (black holes Phase 6): the controller of a 3 x 
 | `getDust()`, `getDustCapacity()` | the dust in its store, dust kind id to amount (kinds it holds none of left out), and the most of each kind it holds (a Dust Tank's, config `dust.tankCapacity`) |
 | `getWaiting()` | how many items its last rolls made that wait for room in its output: while any wait it is full and pauses, and they go in first |
 
+## Blocks with no peripheral
+Every block of ours that keeps state has a peripheral on this page, or a line here saying why it has none (the owner's answer of
+2026-11-30, n1201a-x-core-peripherals). `EveryBlockEntityHasAPeripheralOrAReasonTest` reads this list: a block entity type with neither
+a peripheral nor a line here fails it, and so does a line here for a block that has a peripheral after all. Each line names the block
+entity type's id.
+
+- **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
+- **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
+- **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
+
 ## Turtle upgrades
 - **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Each block dug burns 1 of the turtle's fuel (the entry's `fuel`; the upgrade type is `void_reclaimer:fuelled_tool`, CC's own tool with a fuel cost): a turtle with less gets `false, "Out of fuel"` from `turtle.dig()` and digs nothing, a dig that breaks nothing costs nothing, and an attack is free. With CC's `need_fuel` off, or on a creative turtle, digging is free. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
 
