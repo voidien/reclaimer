@@ -47,6 +47,21 @@ jobs:
           python3 tools/test_fresh_world.py
           python3 tools/test_quick_idle.py
           python3 tools/test_ideas_built.py
+          python3 tools/test_stretch_status.py
+          python3 tools/test_ci_due.py
+          python3 tools/test_ci_reset.py
+          python3 tools/test_config_stale_check.py
+          python3 tools/test_datagen_cache.py
+          python3 tools/test_fault.py
+          python3 tools/test_known_issues.py
+          python3 tools/test_mods_refusals.py
+          python3 tools/test_progression.py
+          python3 tools/test_pseudo_locale.py
+          python3 tools/test_quick_gui.py
+          python3 tools/test_reachability.py
+          python3 tools/test_run_log.py
+          python3 tools/test_verify_order.py
+          python3 tools/decision-page/test_build.py
           python3 tools/progression.py --check
           python3 tools/known_issues.py --check
 

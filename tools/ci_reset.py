@@ -12,7 +12,10 @@
     WHAT      optional: what the run was for, such as "the run owed after greenhouse (a7c645743)"
 
 It rewrites HANDOFF.md's "**Full CI** last ran green on HASH ..." sentence with this run, and puts the run in front of
-docs/testing.md's record of runs. Then ship the two lines as a PR of their own (tools/ship.sh). That hash is where the count of
+docs/testing.md's record of runs. That record keeps the last five runs; the one that falls off its end moves word for word to the
+front of docs/history/full-ci-record.md, which keeps the older runs newest first (the owner's answer n1201a-t-tool-gaps,
+2026-11-30: the record had grown to one line of 16,000 characters that every reader of docs/testing.md paid for). Then ship the
+three files as a PR of their own (tools/ship.sh). That hash is where the count of
 game-code merges starts (tools/ci_due.py reads it and counts from git), so the count is set back the moment this lands; it prints
 the count for the reader, and writes no number. Before this, the setting back rode in an end-of-stretch PR, and for hours
 tools/ship.sh kept adding to main's old number (it read 32 when the true count was 10).
@@ -36,6 +39,10 @@ LAST_HASH = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
 LAST = re.compile(r"\*\*Full CI\*\* last ran green on [^\n]*?(?=When it runs, who runs it)")
 RECORD_HEAD = "keeps the last run and the count):** "
 RECORD_RUN = "**Full CI** last ran on "
+RECORD_NEXT = "; the run before, on "
+HISTORY = pathlib.Path("docs/history/full-ci-record.md")
+RECORD_END = ". The older runs, newest first: `" + str(HISTORY) + "`."
+KEEP = 5
 
 
 def git(*args):
@@ -50,15 +57,29 @@ def handoff_text(text, short, day, machine, seconds, what):
     return text[:found.start()] + said + text[found.end():]
 
 
-def testing_text(text, short, day, machine, seconds, what):
+def testing_text(text, history, short, day, machine, seconds, what):
+    """docs/testing.md and the history file with this run in front of the record, and the runs past the last KEEP moved to the
+    front of the history file's list. In the record the runs are joined by "; the run before, on "; in the
+    history file each is a bullet of its own, its words as the record had them."""
     at = text.find(RECORD_HEAD)
     if at < 0 or not text.startswith(RECORD_RUN, at + len(RECORD_HEAD)):
         raise SystemExit("docs/testing.md has no record of runs starting \"" + RECORD_HEAD + RECORD_RUN + "\"")
-    start = at + len(RECORD_HEAD)
-    if text.startswith(f"{RECORD_RUN}{short},", start):
+    start = at + len(RECORD_HEAD) + len(RECORD_RUN)
+    end = text.find(RECORD_END, start)
+    if end < 0 or "\n" in text[start:end]:
+        raise SystemExit("docs/testing.md's record of runs does not end with \"" + RECORD_END + "\" on its own line")
+    if text.startswith(f"{short},", start):
         raise SystemExit(f"docs/testing.md already starts its record with {short}")
-    said = f"{RECORD_RUN}{short}, green in {seconds} s ({day}, on {machine}{', ' + what if what else ''}); the run before, on "
-    return text[:start] + said + text[start + len(RECORD_RUN):]
+    said = f"{short}, green in {seconds} s ({day}, on {machine}{', ' + what if what else ''})"
+    runs = [said] + text[start:end].split(RECORD_NEXT)
+    kept, older = runs[:KEEP], runs[KEEP:]
+    if older:
+        lines = history.split("\n")
+        first = next((i for i, line in enumerate(lines) if line.startswith("- ")), len(lines))
+        if first == len(lines) and lines[-1] == "":
+            first -= 1
+        history = "\n".join(lines[:first] + ["- " + run for run in older] + lines[first:])
+    return text[:start] + RECORD_NEXT.join(kept) + text[end:], history
 
 
 def main(argv):
@@ -92,10 +113,15 @@ def main(argv):
     day = datetime.date.today().isoformat()
     count = ci_due.merges_since(full)
     handoff = handoff_text(HANDOFF.read_text(), short, day, machine, seconds, what)
-    testing = testing_text(TESTING.read_text(), short, day, machine, seconds, what)
+    if not HISTORY.exists():
+        print(f"{HISTORY} is missing: the record's older runs go there. Check the checkout", file=sys.stderr)
+        return 2
+    testing, history = testing_text(TESTING.read_text(), HISTORY.read_text(), short, day, machine, seconds, what)
     HANDOFF.write_text(handoff)
     TESTING.write_text(testing)
-    print(f"Wrote {short}, green in {seconds} s on {machine}; code merges since: {count}. Ship HANDOFF.md and docs/testing.md as a PR of their own.")
+    HISTORY.write_text(history)
+    print(f"Wrote {short}, green in {seconds} s on {machine}; code merges since: {count}. Ship HANDOFF.md, docs/testing.md and "
+          f"{HISTORY} as a PR of their own.")
     return 0
 
 
