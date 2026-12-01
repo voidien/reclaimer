@@ -549,7 +549,7 @@ public final class Holds {
      */
     static Lift lift(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, Vec3 up, boolean big, double most,
                      double coarse) {
-        AABB[] near = bounds(blocks);
+        AABB[] near = blockBounds(blocks);
         double from = 0.0;
         double to = most;
         if (coarse > LIFT_STEP) {
@@ -705,7 +705,7 @@ public final class Holds {
 
     /**
      * Whether any of {@code boxes} overlaps any of {@code blocks}, whose bounds in the world are {@code near} (in the same order,
-     * {@link #bounds}). Touching is not overlapping: each box is taken a hair smaller. A pair whose bounds are clearly apart is passed
+     * {@link #blockBounds}). Touching is not overlapping: each box is taken a hair smaller. A pair whose bounds are clearly apart is passed
      * without the full test of turned boxes: most of a long hull's blocks are nowhere near a given box.
      */
     private static boolean meets(List<com.voidreclaimer.body.BodyBoxes.Box> boxes, List<com.voidreclaimer.body.BodyBoxes.Box> blocks, AABB[] near) {
@@ -723,7 +723,7 @@ public final class Holds {
     }
 
     /** The bounds in the world of each of {@code boxes}, in order: worked out once for all the lifts a sweep asks. */
-    private static AABB[] bounds(List<com.voidreclaimer.body.BodyBoxes.Box> boxes) {
+    private static AABB[] blockBounds(List<com.voidreclaimer.body.BodyBoxes.Box> boxes) {
         AABB[] out = new AABB[boxes.size()];
         for (int at = 0; at < out.length; at++) {
             out[at] = boxes.get(at).bounds();
@@ -1235,7 +1235,7 @@ public final class Holds {
         }
         List<BodyBoxes.Box> boxes = uprightBoxes(entity);
         List<BodyBoxes.Box> blocks = shipBlocks(entity.level(), pose, boxes, Vec3.ZERO);
-        return meets(boxes, blocks, bounds(blocks));
+        return meets(boxes, blocks, blockBounds(blocks));
     }
 
     /**
