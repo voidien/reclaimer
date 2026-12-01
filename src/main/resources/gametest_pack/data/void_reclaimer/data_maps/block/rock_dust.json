@@ -1,0 +1,8 @@
+{
+  "values": {
+    "minecraft:dried_kelp_block": {
+      "kind": "carbon",
+      "yield": 2.0
+    }
+  }
+}

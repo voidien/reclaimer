@@ -3,6 +3,7 @@ package com.voidreclaimer.asteroid;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ToolModuleType;
+import com.voidreclaimer.api.dust.RockDust;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.ToolModules;
@@ -31,8 +32,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Asteroid rock only breaks to a powered Mechanical Drill, Mining Laser or Matter Harvester (active tool module, empty hand).
- * The drill and the laser remove the block and refund a little dust of its kind; the harvester lets the block drop as an item, except
- * ore and rich rock, which it grinds to dust as they do.
+ * The drill and the laser remove the block and refund a little dust of its kind (the data map {@code void_reclaimer:rock_dust}); the
+ * harvester lets the block drop as an item, except ore and rich rock, which it grinds to dust as they do.
  * The laser does it from further off, slower and for more energy.
  * A fake player (a turtle's) digs with the tool module in its hand, and the rock comes out whole.
  * A powered digging tool is also the right tool for any block's drops ({@link #onHarvestCheck}): a body has no pickaxe hand, and a
@@ -159,7 +160,8 @@ public final class Drilling {
         if (ore && type.takesOreWhole()) {
             return;
         }
-        AsteroidBlock rock = state.getBlock() instanceof AsteroidBlock found ? found : null;
+        // What the block grinds to is data (n1201a-x-pack-ore-dust): our rocks are all in the map, and a pack's ore or rock with an entry gives its dust too.
+        RockDust rock = state.getBlockHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
         // Rich rock is ground by the Harvester as ore is (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): its worth is the dust.
         boolean rich = rock != null && state.is(ModBlocks.RICH_ROCK);
         if (ore || rich || (grinds(type) && rock != null)) {
@@ -170,10 +172,10 @@ public final class Drilling {
             Fracture.drilled(level, event.getPos());
             if (rock != null) {
                 DustData dust = player.getData(ModAttachments.DUST);
-                float yield = Config.DRILL_DUST_YIELD.get().floatValue() * (state.is(ModBlocks.RICH_ROCK) ? Config.RICH_ROCK_DUST.get().floatValue() : 1f);
-                DustData gained = dust.add(rock.dustKind(), yield, DustData.capacity(player));
+                float yield = Config.DRILL_DUST_YIELD.get().floatValue() * rock.yield() * (rich ? Config.RICH_ROCK_DUST.get().floatValue() : 1f);
+                DustData gained = dust.add(rock.kind(), yield, DustData.capacity(player));
                 player.setData(ModAttachments.DUST, gained);
-                com.voidreclaimer.dust.DustLedger.record(player, rock.dustKind(), gained.get(rock.dustKind()) - dust.get(rock.dustKind()));
+                com.voidreclaimer.dust.DustLedger.record(player, rock.kind(), gained.get(rock.kind()) - dust.get(rock.kind()));
                 player.syncData(ModAttachments.DUST);
             }
         }

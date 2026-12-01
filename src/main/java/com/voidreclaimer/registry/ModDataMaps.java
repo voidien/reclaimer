@@ -27,7 +27,15 @@ public final class ModDataMaps {
     public static final DataMapType<net.minecraft.world.item.Item, Integer> STEAM_WATER =
             DataMapType.builder(VoidReclaimer.id("steam_water"), Registries.ITEM, net.minecraft.util.ExtraCodecs.POSITIVE_INT).build();
 
+    /**
+     * What each block of rock grinds to under a drill: its dust kind and how much (n1201a-x-pack-ore-dust). Ours are all here, from each
+     * asteroid block's own kind; a pack adds its ore and rock. A block with no entry gives no dust. Server side only: drilling is the server's.
+     */
+    public static final DataMapType<net.minecraft.world.level.block.Block, com.voidreclaimer.api.dust.RockDust> ROCK_DUST =
+            DataMapType.builder(VoidReclaimer.id("rock_dust"), Registries.BLOCK, com.voidreclaimer.api.dust.RockDust.CODEC).build();
+
     public static void register(RegisterDataMapTypesEvent event) {
+        event.register(ROCK_DUST);
         event.register(SALVAGE_VALUE);
         event.register(STEAM_WATER);
         event.register(THRUSTER_FUEL);

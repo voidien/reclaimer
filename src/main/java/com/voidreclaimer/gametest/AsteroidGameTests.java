@@ -518,15 +518,41 @@ public final class AsteroidGameTests {
         });
     }
 
-    /** A block a pack tags as ore is ground like any other, though it isn't our rock and has no dust to give. */
+    /**
+     * The extension point {@code void_reclaimer:rock_dust} (n1201a-x-pack-ore-dust): a block a pack tags as ore is ground like any other, and
+     * gives the dust its data map entry names. The test pack gives dried kelp blocks carbon at twice the usual yield.
+     */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aPacksOreDoesNotDropForAHarvester(GameTestHelper helper) {
+    public static void aPacksOreGrindsToTheDustItsEntryNames(GameTestHelper helper) {
         withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
             rock.player().serverLevel().setBlock(rock.pos(), Blocks.DRIED_KELP_BLOCK.defaultBlockState(), 3);
+            float before = rock.player().getData(ModAttachments.DUST).get(DustKinds.CARBON);
             helper.assertTrue(rock.breakIt().isCanceled(), "the pack's ore dropped");
             helper.assertTrue(rock.state().isAir(), "the pack's ore is still there");
+            float gained = rock.player().getData(ModAttachments.DUST).get(DustKinds.CARBON) - before;
+            float meant = 2f * Config.DRILL_DUST_YIELD.get().floatValue();
+            helper.assertTrue(Math.abs(gained - meant) < 1e-3, "the pack's ore gave " + gained + " carbon dust, not its entry's " + meant);
             helper.succeed();
         });
+    }
+
+    /**
+     * Nothing changed in play when the dust kind moved into data (n1201a-x-pack-ore-dust): every asteroid block of ours has a
+     * {@code rock_dust} entry of its own kind, at the usual yield.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void everyAsteroidBlockGrindsToItsOwnKind(GameTestHelper helper) {
+        int rocks = 0;
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock asteroid) {
+                rocks++;
+                var entry = block.builtInRegistryHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
+                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == 1f,
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at 1");
+            }
+        }
+        helper.assertTrue(rocks > 30, "only " + rocks + " asteroid blocks were found");
+        helper.succeed();
     }
 
     private static void oreIsGround(GameTestHelper helper, ItemStack tool) {
