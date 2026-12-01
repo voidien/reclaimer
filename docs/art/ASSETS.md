@@ -85,23 +85,23 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 67 | 53 | 0 | 12 | 2 | 0 |
+| Tools & modules | 72 | 58 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 159 | 148 | 0 | 3 | 8 | 0 |
+| Blocks | 166 | 155 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 32 | 0 | 32 | 0 | 0 | 0 |
+| Missing module models | 36 | 0 | 36 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (67)
+### Tools & modules (72)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -172,6 +172,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | core_mk4 | `item/core_mk4.png` | 16x16 | no | placeholder | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona |  |
 | helper_drone | `item/helper_drone.png` | 16x16 | no | placeholder | small cargo drone with four rotors and a claw underneath, andesite and brass |  |
 | helm | `item/helm.png` | 16x16 | no | placeholder | ship helm console: brass control panel with two levers and a small cyan screen | Icon of the Helm block; the block itself is the GeckoLib model block/helm. |
+| cloud_collector | `item/cloud_collector.png` | 16x16 | no | placeholder | wide grey steel intake funnel narrowing to a short brass spout |  |
+| gravimeter | `item/gravimeter.png` | 16x16 | no | placeholder | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass |  |
+| mag_boots | `item/mag_boots.png` | 16x16 | no | placeholder | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band |  |
+| cortex | `item/cortex.png` | 16x16 | no | placeholder | square computer chip: dark green board with a glowing pale-cyan core and pins on every side | The AI's own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade. |
+| survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
 ### Body sections (51)
 
@@ -295,7 +300,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (159)
+### Blocks (166)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -416,6 +421,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ion_thruster_side | `block/ion_thruster_side.png` | 16x16 | no | placeholder | slim andesite thruster casing with a violet coil band |  |
 | ion_thruster_back | `block/ion_thruster_back.png` | 16x16 | no | placeholder | andesite back plate with a cable socket |  |
 | ion_thruster_nozzle | `block/ion_thruster_nozzle.png` | 16x16 | no | placeholder | narrow ion nozzle seen end on with a violet glow |  |
+| rcs_thruster_side | `block/rcs_thruster_side.png` | 16x16 | no | placeholder | small grey steel casing crossed by two brass braces, a brass rivet in the middle |  |
+| rcs_thruster_back | `block/rcs_thruster_back.png` | 16x16 | no | placeholder | small grey steel back plate crossed by two brass braces |  |
+| rcs_thruster_nozzle | `block/rcs_thruster_nozzle.png` | 16x16 | no | placeholder | small dark square jet nozzle seen end on, set in a grey steel plate with brass corners |  |
 | cloud_siphon_side | `block/cloud_siphon_side.png` | 16x16 | no | placeholder | brass casing with a small dust gauge window |  |
 | cloud_siphon_end | `block/cloud_siphon_end.png` | 16x16 | no | placeholder | wide intake grille with a faint cyan glow behind it |  |
 | docking_clamp_face | `block/docking_clamp_face.png` | 16x16 | no | placeholder | docking clamp face: square steel collar with four yellow and black clamp jaws |  |
@@ -454,6 +462,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
+| helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
+| wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | placeholder | one short thin dark crack, on a transparent background | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
+| wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | placeholder | a branching dark crack across the face, on a transparent background | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
+| wear_crack_3 | `block/wear_crack_3.png` | 16x16 | no | placeholder | many dark cracks spread over the whole face, about to break, on a transparent background | Wear stage 3 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
 | ashen_slag | `block/ashen_slag.png` | 16x16 | yes | placeholder | grey-black ashen slag ground with cinders | The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil. |
 | portal_frame | `block/portal_frame.png` | 16x16 | no | placeholder | brass and andesite portal frame block with a pale-blue inlay | Built into a flat rectangle (up to 32 x 32 inside) around the Atmospheric Portal. |
 | atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
@@ -577,7 +589,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (32)
+### Missing module models (36)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -587,9 +599,13 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | wreck_finder | `geo/module/wreck_finder.geo.json` | 64x64 tex | missing | small brass compass with an amber needle in a dark casing; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ore_prospector | `geo/module/ore_prospector.geo.json` | 64x64 tex | missing | stubby brass probe with a dark grip and a pale teal crystal set in its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| gravimeter | `geo/module/gravimeter.geo.json` | 64x64 tex | missing | gravimeter; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| gravimeter | `geo/module/gravimeter.geo.json` | 64x64 tex | missing | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | minds_eye | `geo/module/minds_eye.geo.json` | 64x64 tex | missing | a single round dark lens in a brass ring, a faint blue point at its centre; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | cloud_collector; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| repair_arm | `geo/module/repair_arm.geo.json` | 64x64 tex | missing | jointed brass arm ending in a small welding tip with a cyan spark; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| mining_laser | `geo/module/mining_laser.geo.json` | 64x64 tex | missing | long andesite barrel on a brass mount with a red glow at the muzzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| tractor_beam | `geo/module/tractor_beam.geo.json` | 64x64 tex | missing | short brass emitter with a ring of coils and a faint cyan glow at its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| cutting_torch | `geo/module/cutting_torch.geo.json` | 64x64 tex | missing | a long industrial cutting torch with a blue flame tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | wide grey steel intake funnel narrowing to a short brass spout; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk4 | `geo/module/core_mk4.geo.json` | 64x64 tex | missing | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ion_drive | `geo/module/ion_drive.geo.json` | 64x64 tex | missing | slim andesite drive with a violet glow at a narrow nozzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
@@ -606,7 +622,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | hull_plating_mk3 | `geo/module/hull_plating_mk3.geo.json` | 64x64 tex | missing | thick dark layered armour plate with cyan seams; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | afterburner | `geo/module/afterburner.geo.json` | 64x64 tex | missing | short flared brass nozzle with an orange glow in its throat; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | uplink_module | `geo/module/uplink_module.geo.json` | 64x64 tex | missing | squat andesite box with a small brass dish on top and one cyan signal lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| mag_boots | `geo/module/mag_boots.geo.json` | 64x64 tex | missing | mag_boots; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| mag_boots | `geo/module/mag_boots.geo.json` | 64x64 tex | missing | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | deflector | `geo/module/deflector.geo.json` | 64x64 tex | missing | small dished steel emitter with a cyan ring and a faint shield glow; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | toxic_air_filter | `geo/module/toxic_air_filter.geo.json` | 64x64 tex | missing | small brass respirator housing with a slotted grille and a green-tinted glass eye; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

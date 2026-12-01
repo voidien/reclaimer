@@ -107,6 +107,12 @@ public final class CatchUpTides {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.CATCH_UP_TIDES, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (REPLAYS.isEmpty()) {
             return;
         }

@@ -439,6 +439,12 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.CREW_AWAY_ARM, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (ARMED.isEmpty()) {
             return;
         }
@@ -476,6 +482,12 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onServerTickTake(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTickTake(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.CREW_AWAY_TAKE, started);
+    }
+
+    private static void serverTickTake(ServerTickEvent.Post event) {
         if (BACK.isEmpty()) {
             return;
         }
