@@ -28,7 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost {
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost,
+        com.voidreclaimer.registry.KeepsUnread {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -78,6 +79,8 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
     /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
     public static final int CHEST_LIMIT = 128;
+    /** The key its chest is saved under, and what it kept as saved there is carried under (L134). */
+    private static final String CHEST = "chest";
     private final OpenSlots open = new OpenSlots();
     /**
      * The chest. Every slot is always there, so nothing is lost when the station shrinks or the config changes: a closed slot takes
@@ -94,6 +97,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             setChanged();
         }
     };
+    /**
+     * The chest's saved stacks it can't read whole (a gone mod's item or component), kept as saved and written back after the chest's own,
+     * never dropped (extensibility rule 9, n1201a-x-machine-unread).
+     */
+    private java.util.List<CompoundTag> keptChest = java.util.List.of();
 
     public StationAnchorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_ANCHOR.get(), pos, state);
@@ -152,6 +160,24 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public net.neoforged.neoforge.items.ItemStackHandler inventory() {
         return chest;
+    }
+
+    /** Its one list: the chest's entries it can't read, each with its slot, as the chest saves them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(CHEST, entry -> entry, () -> keptChest, list -> keptChest = list));
+    }
+
+    /** Emptied (Sable copies it into a ship and clears the old one: the copy has it all), it keeps nothing as saved either. */
+    @Override
+    public void clearContent() {
+        com.voidreclaimer.machine.HoldsItems.super.clearContent();
+        keptChest = java.util.List.of();
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its chest drops; the rest stays for its item (L134). */
+    void dropKept(net.minecraft.world.level.Level level) {
+        keptChest = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptChest, entry -> entry, "A Station Anchor");
     }
 
     /**
@@ -701,15 +727,18 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (custom != null) {
             stationName = custom.getString().strip();
         }
+        // Set down from the item of a broken anchor, it keeps again what that anchor could not read (L134).
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
-    /** Breaking the anchor keeps the station's name on the item. */
+    /** Breaking the anchor keeps the station's name on the item, and what it kept and can't read (L134). */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         if (!stationName.isBlank()) {
             components.set(DataComponents.CUSTOM_NAME, Component.literal(stationName));
         }
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
 
     @Override
@@ -723,19 +752,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         stored = Math.max(0, tag.getInt("energy"));
         hold = !tag.contains("hold") || tag.getBoolean("hold");
         held = tag.hasUUID("held") ? tag.getUUID("held") : null;
-        if (tag.contains("chest")) {
-            chest.deserializeNBT(registries, tag.getCompound("chest"));
-            // A save made under a larger limit: keep to this build's size (the handler takes its size from the tag).
-            if (chest.getSlots() != CHEST_LIMIT) {
-                net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> kept = net.minecraft.core.NonNullList.withSize(CHEST_LIMIT, net.minecraft.world.item.ItemStack.EMPTY);
-                for (int slot = 0; slot < Math.min(CHEST_LIMIT, chest.getSlots()); slot++) {
-                    kept.set(slot, chest.getStackInSlot(slot));
-                }
-                chest.setSize(CHEST_LIMIT);
-                for (int slot = 0; slot < CHEST_LIMIT; slot++) {
-                    chest.setStackInSlot(slot, kept.get(slot));
-                }
-            }
+        keptChest = java.util.List.of();
+        if (tag.contains(CHEST)) {
+            // Read strictly, at this build's size: a stack that can't be read whole is kept as saved and written back, never dropped
+            // (extensibility rule 9); one saved past the last slot (a save made under a larger limit) goes into a free one.
+            keptChest = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(CHEST), chest, registries, "A Station Anchor's chest");
         }
         toldLow = tag.getBoolean("told_low");
         toldEmpty = tag.getBoolean("told_empty");
@@ -763,7 +784,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (held != null) {
             tag.putUUID("held", held);
         }
-        tag.put("chest", chest.serializeNBT(registries));
+        tag.put(CHEST, com.voidreclaimer.registry.SavedStacks.saveHandler(chest, keptChest, registries));
         tag.putBoolean("told_low", toldLow);
         tag.putBoolean("told_empty", toldEmpty);
         if (toldAt != null) {

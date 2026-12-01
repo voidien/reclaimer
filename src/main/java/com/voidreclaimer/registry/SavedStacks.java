@@ -98,6 +98,37 @@ public final class SavedStacks {
     }
 
     /**
+     * Reads {@code saved}, as {@link net.neoforged.neoforge.items.ItemStackHandler#serializeNBT} writes it, into {@code handler} strictly,
+     * where its {@code deserializeNBT} would skip a stack it can't read and lose it at the next save. The handler keeps its own size (a saved
+     * {@code Size} is not read): a stack saved past its end goes into the first free slot. Returns what it keeps as saved ({@link #fill}),
+     * for {@link #saveHandler} to write back.
+     */
+    public static List<CompoundTag> loadHandler(CompoundTag saved, net.neoforged.neoforge.items.ItemStackHandler handler,
+                                                HolderLookup.Provider registries, String what) {
+        List<ItemStack> slots = net.minecraft.core.NonNullList.withSize(handler.getSlots(), ItemStack.EMPTY);
+        List<CompoundTag> kept = loadItems(saved, slots, registries, what);
+        // Emptied at its own size, then filled: only the slots that hold something are set.
+        handler.setSize(slots.size());
+        for (int slot = 0; slot < slots.size(); slot++) {
+            if (!slots.get(slot).isEmpty()) {
+                handler.setStackInSlot(slot, slots.get(slot));
+            }
+        }
+        return List.copyOf(kept);
+    }
+
+    /** {@code handler} as its {@code serializeNBT} writes it, with {@code kept} after its stacks, as saved ({@link #loadHandler}). */
+    public static CompoundTag saveHandler(net.neoforged.neoforge.items.ItemStackHandler handler, List<CompoundTag> kept, HolderLookup.Provider registries) {
+        CompoundTag tag = handler.serializeNBT(registries);
+        if (!kept.isEmpty()) {
+            ListTag items = tag.getList(ITEMS, Tag.TAG_COMPOUND);
+            kept.forEach(entry -> items.add(entry.copy()));
+            tag.put(ITEMS, items);
+        }
+        return tag;
+    }
+
+    /**
      * What a block that is breaking kept as saved, as stacks to drop: those that can be read whole now (kept for want of room, or their mod
      * back). The rest can't become an item and go with the block; that is logged, with how many.
      *

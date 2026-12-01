@@ -1,0 +1,20 @@
+## Saves: the Station Anchor's chest keeps a removed mod's items as saved (2026-12-01)
+Answers n1201a-x-machine-unread ("Fix it next: the Anchor chest first, then the other nine"). This is the first branch: the Anchor's chest only.
+- **The bug:** the Anchor loaded its 128-slot chest with NeoForge's `ItemStackHandler.deserializeNBT`, which skips a stack it can't read (an unknown item id, or a component from a removed mod), so the next save lost it. That broke extensibility rule 9.
+- **The fix:** `StationAnchorBlockEntity` now loads the chest strictly with a new `SavedStacks.loadHandler` and saves it with `SavedStacks.saveHandler`. A stack it can't read is kept as saved, with its slot, and written back after the chest's own stacks in the same `chest.Items` list. The Anchor is now a keeping block (`KeepsUnread`, one list under the key `chest`). So `debug unreadable` lists what it keeps. When it breaks, a kept stack that can be read now drops with the chest. The Anchor's own item carries the rest (`kept_unread`), and its loot table now copies that component and drops the item even when the Anchor is blown up while it keeps one, as the other keeping blocks do. When the Anchor is set down from that item, it keeps those stacks again. When it is emptied (Sable copies it into a ship and clears the old one), it keeps nothing, because the copy has it all.
+- **The save, before and after:** before, `chest` was `{Size: 128, Items: [{Slot: int, id, count, components?}, ...]}`, holding only the stacks it could read. After, the shape is the same, and a stack it can't read is written back as it was saved, with its own `Slot`, after the stacks it can read. Old saves load unchanged. A save made under a larger chest limit used to lose the stacks past slot 127. Now such a stack goes into a free slot, or is kept as saved if the chest is full.
+- **For the next nine:** `loadHandler(saved, handler, registries, what)` and `saveHandler(handler, kept, registries)` turn any `ItemStackHandler` load and save into one line each. The block still needs its `KeepsUnread` list, its `dropKept` call in `onRemove`, `carryUnread` and `keepCarried`, and the `dropSelfCarryingUnread` loot.
+- **Tests:** three new GameTests in `KeptItemsGameTests`. `aStationAnchorKeepsWhatItsChestCantRead` checks that a gone mod's item and an iron pickaxe with a gone mod's component are kept and written back whole, with their slots, after the chest's own stacks; that `debug unreadable` lists them; that they survive a second save and load with an apple put into one's slot; and that a diamond saved for a taken slot moves to a free one. `aBrokenStationAnchorDropsWhatItKeptThatCanBeRead` checks that, saved full, the Anchor drops its 128 sticks and the diamond it had no room for, and its item carries the part; emptied first, it drops none and carries none. `aStationAnchorItemCarriesWhatItsChestCantReadAndSetDownKeepsIt` breaks it by a player, sets it down from the item, and breaks it by the world. `brokenFull` now empties a block as Sable does (`Clearable`) rather than only a `Container`.
+- `fastTest` passed. GameTests `KeptItemsGameTests`, `AnchorChestGameTests` and `StationAnchorGameTests`: all 41 passed.
+
+Seen to fail (`tools/fault.py`, baseline green, 7 of 7 caught):
+- The chest loaded by `deserializeNBT` again: "the chest read as [1 minecraft:diamond, 0 minecraft:air, 1 minecraft:iron_pickaxe, ...]". The plain loader read the pickaxe stripped of its gone component and lost the part.
+- The chest saved by `serializeNBT` alone: "the chest was written back as {Items:[stick, diamond], Size:128}".
+- No `dropKept` in `onRemove`: "the broken block dropped 128 sticks and 0 diamonds".
+- `clearContent` keeping its list: "emptied first, the broken block dropped 0 sticks and 1 diamonds".
+- No `carryUnread`: "broken by a player, its item carries {}".
+- No `keepCarried`: "set down, the block keeps []".
+- The loot table copying `custom_name` instead of `kept_unread`: "broken by a player, its item carries {}".
+
+## Decisions pending (for the owner)
+- None.
