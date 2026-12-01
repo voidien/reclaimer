@@ -32,8 +32,8 @@ public final class AttachmentSyncGameTests {
 
     /**
      * The client holds the body's energy as the server does at the end of every tick, while the charge stands full, drains, empties into
-     * low power and charges again: each change is sent as it is set, and an energy that has not changed is sent again only once a second
-     * (2026-12-01, {@code setdata-autosync-defeats-throttles}: it was sent every tick, and a change twice).
+     * low power and charges again: each change is set and sent as it comes (the drain shows), and an energy that has not changed is sent
+     * again only once a second (2026-12-01, {@code setdata-autosync-defeats-throttles}: it was sent every tick, and a change twice).
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theClientHoldsTheBodysEnergyEveryTickAndAnUnchangedChargeGoesOnceASecond(GameTestHelper helper) {
@@ -78,6 +78,12 @@ public final class AttachmentSyncGameTests {
             TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
             helper.fail("at tick " + tick + " the server holds " + server + " and the client was last sent " + client);
+            return;
+        }
+        if (tick == FULL + DRAIN - 1 && server.energy() > capacity * 0.8f) {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+            helper.fail("after " + DRAIN + " ticks drained of 2% each the body holds " + server.energy() + " of " + capacity + ": a change was dropped");
             return;
         }
         counts[2] += sent;
