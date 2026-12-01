@@ -2026,7 +2026,7 @@ public final class AeronauticsGameTests {
     /** A ship's history starts when a body comes near, not when it touches: a body back on a hull after a gap has the hull's real speed at once. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
     public static void aBodyKeepsTrackOfAShipBeforeTouchingIt(GameTestHelper helper) {
-        bodyAtAShip(helper, new BlockPos(186_400, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+        bodyAtAShip(helper, new BlockPos(187_600, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
             player.setPos(player.getX(), player.getY(), player.getZ() - 40.0);
             int before = com.voidreclaimer.body.ShipMotion.history(player.level(), ship);
             helper.assertTrue(before == 0, "the test needs a ship with no history yet, and it had " + before);
