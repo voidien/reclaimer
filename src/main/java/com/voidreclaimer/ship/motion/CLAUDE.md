@@ -2,7 +2,7 @@
 
 Read `docs/design/ships-and-stations.md`, "The ship layer", before changing anything here. The rules reviews caught being broken:
 
-- **Sable's public API only.** Sable's AGENTS.md is an unconditional no-AI policy: never read, write, build or debug Sable's code or its forks. Use `javap` signatures and measured behaviour, and report nothing to Sable.
+- **Sable: use it, never copy or edit it (owner, 2026-11-28; n1201a-r-sable-boundary).** Our code may use and hook Sable's internal classes (`ServerSubLevel`, `LevelPlotMixin`), tied to the pinned 2.0.x range. Reading its code for interop is fine (names, `javap`, a published sources jar). Never copy it into ours, never write, build or debug Sable's own code or its forks (its AGENTS.md no-AI policy), and report nothing to Sable.
 - **`ShipLayer` is the only subscriber to Sable's physics events**, and it sets the order (`docs/design/ships-and-stations.md`, "The ship layer", the step's order). A new step goes into that order, never into a subscriber of its own.
 - **The sweep never moves a ship.** It only slows one, by its share of the step, and gives the speed back after.
 - **A stop is the stop rules' (`ShipStops`).** Change a rule only with `ShipStopsTest`'s fuzz passing. Before landing, raise its counts to a million on fresh seeds, then put them back. A hand-built GameTest misses what the fuzz finds in seconds.

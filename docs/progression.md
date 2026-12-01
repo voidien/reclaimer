@@ -9,7 +9,7 @@ The record of how the game unlocks, for the owner, every session and every agent
 `docs/ponder-catalog.md` tracks Ponder scenes and rigs. The Progression Map is the same data as a page: https://claude.ai/artifact/SQg5xtaspgjtRoVzaJ4CcE. Rebuild it with `python3 tools/progression.py --page <file>` and publish that file to the URL. The owner's picks are saved there, in the `picks` collection.
 
 ## Where survival stops
-Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` reaches all four Starship items, the three dust payloads and 437 Create items in today's game. Until then survival stopped at Expansion. Each hole below stopped it alone; a played run is still to come.
+Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` reaches all four Starship items, the three dust payloads and 438 Create items in today's game. Until then survival stopped at Expansion. Each hole below stopped it alone; a played run is still to come.
 
 | Hole | What's missing | Status |
 |---|---|---|
@@ -105,7 +105,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 - **Place 10 blocks:** why are players building? Scaffold is the only block so far, and there's no reason to build yet. Answered above: a first base.
 
 ## Proposed build order
-Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (the table above says what of each). Step 3, the Fabricator as a storage system, is step 5 of the build order (`docs/design/plans.md`, "Build order").
+Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (the table above says what of each). Step 3, the Fabricator as a storage system, is step 5 of the build order, built too (`docs/design/plans.md`, "Build order").
 
 1. **Rule changes, no new blocks:** Diversified at two kinds, Expansion at 200 gathered of one kind, Starship requiring Expansion, the Launch Controller at Starship, no Monolith log gate, the two press routes as Basin compacting, the Packed Ice recipe, the portal at Dyson tier 2, the Cargo Railgun and Solar Core Mk III at tier 2, pylons checking for a Receiver, and the Pylon Stone route.
 2. **The blocks that open survival:** the Fabricator, starting with a crafting grid on body energy, then the heater, the sunlight block, new asteroid rock and ores, and Planks and logs in the Replicator.
@@ -113,7 +113,7 @@ Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (th
 4. **Player help:** the Objectives panel, the Jade plugin and goggle tooltips, and the pack test.
 5. **Ponders:** turn the rigs into scenes.
 
-**The asteroid tug,** the last of the owner's launcher, railgun and tug answers: the Asteroid Tug block is in the Replicator at Starship (tug PR 1, 2026-11-13; it grabs and tows). No mining while towed and anchoring with a clamp are not built yet.
+**The asteroid tug,** the last of the owner's launcher, railgun and tug answers: the Asteroid Tug block is in the Replicator at Starship (tug PR 1, 2026-11-13; it grabs and tows). No mining while towed (`asteroid/TowedRocks`) and anchoring with a clamp (`RockKeptEvent`) are built too.
 
 **Still open from the same round:** the Fabricator's design, an unlock for Dyson tier 1, and whether hiding chain recipes in JEI is still worth doing.
 
