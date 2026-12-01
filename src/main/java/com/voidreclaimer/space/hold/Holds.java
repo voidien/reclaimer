@@ -2407,7 +2407,15 @@ public final class Holds {
                     com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-speed), Math.min(speed, entered));
                 }
                 float distance = (float) (hold.localFall * hold.pull / com.voidreclaimer.space.GravityField.NORMAL);
-                entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
+                // The block landed on takes the fall as it would under gravity (Block.fallOn): hay and a bed soften it, slime takes it all, a
+                // dripstone tip makes it worse. Under the feet as the step sound reads it.
+                BlockPos landedAt = BlockPos.containing(hold.feet.subtract(up.scale(0.2)));
+                BlockState landedOn = entity.level().getBlockState(landedAt);
+                if (landedOn.isAir()) {
+                    entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
+                } else {
+                    landedOn.getBlock().fallOn(entity.level(), landedOn, landedAt, entity, distance);
+                }
             }
             hold.airSince = -1L;
             hold.enteredDown = 0.0;
