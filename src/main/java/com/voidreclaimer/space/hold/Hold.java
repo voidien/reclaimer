@@ -137,6 +137,11 @@ public final class Hold {
      * 0 once it has stood, and for a hold read from a save.
      */
     double enteredDown;
+    /**
+     * The most {@link #enteredDown} may be: what this body's last hold on the same frame brought in, when that hold ended under two seconds
+     * before this one was taken ({@link BroughtIn}), so a gap between two fields of one ship is no ledge drive; no bound otherwise.
+     */
+    double mostBrought = Double.POSITIVE_INFINITY;
     /** How fast a mob was really going down its frame as its last move began, in blocks a tick: the server moves it itself. */
     double sweptDown = Double.MAX_VALUE;
     double walked;

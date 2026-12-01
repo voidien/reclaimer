@@ -146,8 +146,11 @@ public final class Holds {
         hold.yaw = !parked ? Float.NaN : Float.isNaN(yaw) ? parkedYaw(entity, pose, up) : yaw;
         hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, frame, pose);
-        // A player's speed is its client's to tell, in its first claim (acceptMove).
-        hold.enteredDown = entity instanceof net.minecraft.world.entity.player.Player ? -1.0 : Math.max(0.0, -hold.velocity.dot(fieldUp(hold)));
+        // A player's speed is its client's to tell, in its first claim (acceptMove). Taken again on the frame it left under two seconds
+        // ago, it brings in no more than it did then (BroughtIn): the speed its last field gave it pulled the deck as hard.
+        hold.mostBrought = BroughtIn.most(entity, frame);
+        hold.enteredDown = entity instanceof net.minecraft.world.entity.player.Player ? -1.0
+                : Math.min(hold.mostBrought, Math.max(0.0, -hold.velocity.dot(fieldUp(hold))));
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -448,6 +451,8 @@ public final class Holds {
             liftClear(entity, hold, pose);
         }
         com.voidreclaimer.body.BodyHeading parked = parkedHeading(entity);
+        // What it brought in is kept a moment, for a hold on the same frame that takes it again (BroughtIn).
+        BroughtIn.ended(entity, hold);
         ((HeldEntity) entity).void_reclaimer$setHold(null);
         if (parked != null && entity instanceof net.minecraft.world.entity.player.Player player) {
             com.voidreclaimer.body.BodyTurning.resume(player, parked);
@@ -2041,7 +2046,8 @@ public final class Holds {
             // Its first claim in this hold: less the tick of pull already in it, no more than its body could fly at, and no more than
             // the claim itself moved it down, so a body that claims a speed it isn't moving at brings nothing.
             double down = Math.min(-hold.velocity.dot(fieldUp(hold)) - hold.pull, Math.max(0.0, -claimed.dot(fieldUp(hold))) + hold.pull);
-            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5)) : 0.0;
+            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5),
+                    hold.mostBrought)) : 0.0;
         }
         Vec3 moved = hold.feet.subtract(feetBefore);
         if (!hold.grounded && isWorld(hold.ship)) {
