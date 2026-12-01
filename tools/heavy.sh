@@ -95,10 +95,11 @@ job() {
 # device's numbers in hex, then the inode), a waiter's with "->" after the number. Fails when there is no table to read; prints
 # nothing when the lock file is not there yet.
 lock_table() {
-    local major minor inode
+    local dev inode
     [ -r /proc/locks ] || return 1
-    read -r major minor inode < <(stat -L -c '%Hd %Ld %i' "$lock" 2>/dev/null) || return 0
-    awk -v key="$(printf '%02x:%02x:%s' "$major" "$minor" "$inode")" '
+    read -r dev inode < <(stat -L -c '%d %i' "$lock" 2>/dev/null) || return 0
+    # The device number split into major and minor as the C library does (gnu_dev_major and gnu_dev_minor), so no newer stat is needed.
+    awk -v key="$(printf '%02x:%02x:%s' $((((dev >> 8) & 0xfff) | ((dev >> 32) & ~0xfff))) $(((dev & 0xff) | ((dev >> 12) & ~0xff))) "$inode")" '
         { for (i = 3; i <= NF; i++) if ($i == key) print ($2 == "->" ? "waits " : "held ") $(i - 1) }' /proc/locks
 }
 
