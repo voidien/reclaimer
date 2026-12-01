@@ -137,6 +137,17 @@ public final class Hold {
      * 0 once it has stood, and for a hold read from a save.
      */
     double enteredDown;
+    /**
+     * The velocity this hold brought in, in the frame's coordinates, blocks a tick ({@link BroughtIn}): the body's speed as the hold took
+     * it, or, taken again on the frame it left under two seconds before, what that hold brought in and what changed since. Its part along
+     * down is {@link #enteredDown}. Null for a player's hold until its first claim tells; zero once it has stood, and for a hold read from
+     * a save.
+     */
+    @javax.annotation.Nullable
+    Vec3 brought = Vec3.ZERO;
+    /** The hold this one goes on from ({@link BroughtIn#earlier}), or null: a player's first claim needs it. */
+    @javax.annotation.Nullable
+    BroughtIn.Ended earlier;
     /** How fast a mob was really going down its frame as its last move began, in blocks a tick: the server moves it itself. */
     double sweptDown = Double.MAX_VALUE;
     double walked;
