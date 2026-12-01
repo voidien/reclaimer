@@ -110,9 +110,10 @@ public final class ProspectorTurtleUpgrade extends AbstractTurtleUpgrade {
         /**
          * Which compass way the turtle faces, in the world's axes the marks of {@link #scan()} are in: {@code "north"}, {@code "east"},
          * {@code "south"} or {@code "west"} (north is −z, east +x), or nil when it does not face along one. On a vessel it is the way the
-         * turtle faces in the world, from the vessel's turn, so it is nil on a vessel turned off any of the four ways. Costs nothing.
+         * turtle faces in the world, from the vessel's turn, so it is nil on a vessel turned off any of the four ways. It burns no fuel, but it
+         * reads the vessel's live state, so it runs on the server's thread as {@link #scan()} does: each call waits for the server's tick.
          */
-        @LuaFunction @Nullable
+        @LuaFunction(mainThread = true) @Nullable
         public final String getFacing() {
             Direction facing = turtle.getDirection();
             Vector3d way = new Vector3d(facing.getStepX(), facing.getStepY(), facing.getStepZ());

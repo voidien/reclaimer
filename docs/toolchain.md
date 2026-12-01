@@ -4,6 +4,8 @@ Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLA
 
 All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task.
 
+**The build stamp (2026-12-01, the owner's answer n1201a-r-build-stamp).** The shown version stays `mod_version` (0.1.0, the jar's name and the mod list), so the jar's manifest also names the commit it was built from: `Implementation-Commit: 0e214ce62`, with `-dirty` when tracked files had changes, or `unknown` when git can't be asked (no git, or a source zip). `build.gradle` reads it with a `ValueSource` (`GitCommitStamp`, running `git describe --always --dirty --exclude=*`) wired lazily into the `jar` task, so the configuration cache keeps no copy and a new commit rebuilds only the jar. At startup the mod logs one INFO line, `Void Reclaimer 0.1.0 (commit 0e214ce62)` (`BuildStamp`, read from the mod file's manifest); a dev run (`runClient`, `runGameTestServer`, which run from the classes folders and have no jar manifest) says `(commit dev)`. To see a jar's stamp: `unzip -p build/libs/void_reclaimer-0.1.0.jar META-INF/MANIFEST.MF`.
+
 Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`). `./gradlew publishToMavenLocal` publishes the api jar and the mod for addons (`docs/design/extension-points.md`, "The api jar").
 
 ## Toolchain (verified 2026-10-28)
@@ -22,7 +24,7 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 | Create Aeronautics (required) | 1.3.2 (`maven.modrinth:create-aeronautics:1.3.2+mc1.21.1`, range `[1.3.2,1.4)`, mod id `aeronautics`) | api.modrinth.com/maven; jar-in-jar bundle of aeronautics, simulated, offroad; needs Create and Veil |
 | Sable (required) | 2.0.6 (`maven.modrinth:sable:2.0.6+mc1.21.1`, range `[2.0.6,2.1)`) | api.modrinth.com/maven |
 | Create Crafts & Additions (required) | 1.7.2 (`maven.modrinth:createaddition:neoforge-1.21.1-1.7.2`, mod id `createaddition`) | api.modrinth.com/maven |
-| Create Propulsion: Simulated (required) | 1.1.5 (`maven.modrinth:create-propulsion-simulated:1.1.5`, mod id `createpropulsion`; MIT, compiled against since 2026-11-16 for the i100 hold test, whose GameTest drives its thrusters as its CC peripheral does) | api.modrinth.com/maven |
+| Create Propulsion: Simulated (required) | 1.1.5 (`maven.modrinth:create-propulsion-simulated:1.1.5`, range `[1.1.5,1.2)`, mod id `createpropulsion`; MIT, compiled against since 2026-11-16 for the i100 hold test, whose GameTest drives its thrusters as its CC peripheral does) | api.modrinth.com/maven |
 | Create: The Factory Must Grow (required) | 1.2.0 (`maven.modrinth:create-tfmg:uDi14nbt`, pinned by version id, mod id `tfmg`) | api.modrinth.com/maven |
 | Create: Advanced Electricity / Technology Addon (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-electricity-addon-1743391:9362753`, mod id `light_bulb_addon_create_crafts_and__addions`) | cursemaven.com (CurseForge only) |
 | Create: Advanced Computer Technic (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-computer-technic-1759784:9362807`, mod id `advanced_computer_technic`; All Rights Reserved) | cursemaven.com (CurseForge only) |
