@@ -64,7 +64,8 @@ import org.joml.Quaterniond;
 
 /**
  * Tick costs four known issues named and nobody had measured (2026-12-01, {@code measure-tick-costs}): a jump whose far end shows no clear
- * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60). Each case
+ * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60); and what
+ * each loose thing's tick asks of the black holes and the fields ({@code loose-tick-lookups}). Each case
  * makes its cost happen at a realistic worst, times the code in question directly, and logs {@code debug tickcost}'s report and the
  * ship-cost readout over {@link #WINDOW} ticks, all as {@code BENCH <case>:} lines in {@code build/gametest-main.log}: compare the whole
  * tick with {@code quietSpaceBench}'s from the same run. Each case has a batch of its own and takes away what it made. Benchmarks run only

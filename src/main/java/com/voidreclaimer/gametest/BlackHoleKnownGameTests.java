@@ -141,6 +141,13 @@ public final class BlackHoleKnownGameTests {
             BlackHoles.forget(space, hole.spot());
             BlackHoles.Hole again = BlackHolePull.nearest(space, near.x, near.z);
             helper.assertTrue(again != null && again.mass() == 1.0, "a row forgotten this tick was still seen by the pull: " + again);
+            // Asked across the regions round it in this one tick, the pull finds what a lookup made afresh finds, wherever it is asked.
+            for (int i = 0; i < 49; i++) {
+                Vec3 at = hole.centre().add((i % 7 - 3) * 9_000.0 + 1_234.5, 0.0, (i / 7 - 3) * 9_000.0 - 2_345.5);
+                BlackHoles.Hole kept = BlackHolePull.nearest(space, at.x, at.z);
+                BlackHoles.Hole fresh = BlackHoles.nearest(space, at, 1);
+                helper.assertTrue(java.util.Objects.equals(kept, fresh), "at " + at + " the pull found " + kept + ", a fresh lookup " + fresh);
+            }
         } finally {
             BlackHoles.forget(space, hole.spot());
         }
