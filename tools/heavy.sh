@@ -18,14 +18,22 @@
 # lock. A ticket whose job is gone (killed, or its process id taken by another program) is dropped by whoever waits behind it; so is
 # one older than VR_HEAVY_TICKET_MAX_MINUTES (720). A job that cannot make a ticket (no room to write one) goes to the flock as it
 # always did, and a caller that does not use this script (tools/showcase.sh) still takes the flock by chance, as before.
+#
+#   tools/heavy.sh --queue
+#
+# shows the queue without joining it (the owner, 2026-12-01): whether the lock is held and by which job (its process id, folder,
+# command and how long it has held it), then each ticket oldest first with its age, process id, folder and command, a dead one marked
+# and left where it is, then a count. It reads the lock's holder from the kernel's table of locks (/proc/locks), so it never takes the
+# lock, not even for a moment, and it makes no ticket and drops none; it is handled before anything else, and exits 0.
 set -u
 lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
 queue="$lock.queue"
 ticket_max_minutes=${VR_HEAVY_TICKET_MAX_MINUTES:-720}
-if [ $# -eq 0 ]; then
-    echo "usage: tools/heavy.sh COMMAND [ARGS...]" >&2
+usage() {
+    echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine" >&2
+    echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it" >&2
     exit 2
-fi
+}
 
 # A ticket is "<nanoseconds since 1970>-<process id>": the same width until the year 2286, so a plain sort is the order they asked in.
 alive() {
@@ -52,6 +60,123 @@ oldest() {
         rm -f "$queue/$t"
     done
 }
+
+# --queue's parts. A length of time, short: 42s, 3m05s, 2h10m, 3d04h.
+span() {
+    local s=$1
+    [ "$s" -ge 0 ] 2>/dev/null || s=0
+    if [ "$s" -lt 60 ]; then echo "${s}s"
+    elif [ "$s" -lt 3600 ]; then printf '%dm%02ds\n' $((s / 60)) $((s % 60))
+    elif [ "$s" -lt 172800 ]; then printf '%dh%02dm\n' $((s / 3600)) $((s % 3600 / 60))
+    else printf '%dd%02dh\n' $((s / 86400)) $((s % 86400 / 3600)); fi
+}
+
+# How long a process has run, in seconds; empty when it is gone.
+ran() { ps -o etimes= -p "$1" 2>/dev/null | tr -d ' '; }
+
+# Where a process runs and what for: "in FOLDER: COMMAND", the command being what follows heavy.sh (a job still in the queue) or the
+# "heavy" that names flock's inner shell (a job at the lock, or holding it), on one line and cut to 80 characters.
+job() {
+    local dir args=() i text
+    dir=$(readlink "/proc/$1/cwd" 2>/dev/null) || dir="?"
+    case "$dir" in "$HOME"/*) dir="~${dir#"$HOME"}" ;; esac
+    mapfile -d '' -t args 2>/dev/null < "/proc/$1/cmdline"
+    for i in "${!args[@]}"; do
+        case "${args[$i]}" in heavy | heavy.sh | */heavy.sh) args=("${args[@]:i+1}"); break ;; esac
+    done
+    text="${args[*]}"
+    text=${text//[$'\n\t']/ }
+    [ "${#text}" -le 80 ] || text="${text:0:77}..."
+    echo "in $dir: ${text:-?}"
+}
+
+# The lock's lines in the kernel's table of locks, read so that the lock is never taken to find out: "held PID" for its holder and
+# "waits PID" for each process at the flock. A line of /proc/locks reads "1: FLOCK  ADVISORY  WRITE PID 00:3a:1025820 0 EOF" (the
+# device's numbers in hex, then the inode), a waiter's with "->" after the number. Fails when there is no table to read; prints
+# nothing when the lock file is not there yet.
+lock_table() {
+    local major minor inode
+    [ -r /proc/locks ] || return 1
+    read -r major minor inode < <(stat -L -c '%Hd %Ld %i' "$lock" 2>/dev/null) || return 0
+    awk -v key="$(printf '%02x:%02x:%s' "$major" "$minor" "$inode")" '
+        { for (i = 3; i <= NF; i++) if ($i == key) print ($2 == "->" ? "waits " : "held ") $(i - 1) }' /proc/locks
+}
+
+# tools/heavy.sh --queue. Read only: no ticket is made, none is dropped (oldest() drops, so it is not called), the lock is not taken.
+show_queue() {
+    local table holder child took now_ns t pid ns mtime why line tickets="" pids=" " n=0 live=0 dropped=0 loose=0 loose_lines=""
+    now_ns=$(date +%s%N)
+    if ! table=$(lock_table); then
+        echo "lock:   cannot tell, with no /proc/locks to read ($lock)"
+        table=""
+    else
+        holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")
+        if [ -z "$holder" ]; then
+            echo "lock:   free ($lock$([ -e "$lock" ] || echo ', no lock file yet'))"
+        elif [ ! -d "/proc/$holder" ]; then
+            echo "lock:   HELD ($lock) by pid $holder, a process this shell cannot see"
+        else
+            # A job of this script holds it through flock, whose child it started on taking the lock: that child's age is how long
+            # it has held it. Any other holder (tools/showcase.sh's own shell) took it at some time in its life.
+            child=$(pgrep -o -P "$holder" 2>/dev/null)
+            if [ "$(cat "/proc/$holder/comm" 2>/dev/null)" = flock ] && [ -n "$child" ] && took=$(ran "$child") && [ -n "$took" ]; then
+                took="for $(span "$took")"
+            else
+                took=$(ran "$holder")
+                if [ -n "$took" ]; then took="(held for no longer than its process has run, $(span "$took"))"; else took="(for a time it cannot tell)"; fi
+            fi
+            echo "lock:   HELD ($lock) by pid $holder $took, $(job "$holder")"
+        fi
+    fi
+
+    tickets=$(ls "$queue" 2>/dev/null | sort)
+    for t in $tickets; do pids+="${t##*-} "; done
+    # A process at the flock with no ticket: a caller that does not use this script, or a job that could not write one.
+    for pid in $(awk '$1 == "waits" { print $2 }' <<< "$table"); do
+        case "$pids" in *" $pid "*) continue ;; esac
+        loose=$((loose + 1))
+        loose_lines+="  -  pid $pid at the lock with no ticket, served in no set order, $(job "$pid")"$'\n'
+    done
+    if [ -z "$tickets" ] && [ "$loose" -eq 0 ]; then
+        echo "queue:  no jobs waiting"
+        return 0
+    fi
+
+    echo "queue:  oldest first ($queue)"
+    for t in $tickets; do
+        n=$((n + 1))
+        pid=${t##*-}
+        ns=${t%%-*}
+        case "$ns" in '' | *[!0-9]*) line="asked at an unknown time" ;; *) line="asked $(span $(((now_ns - ns) / 1000000000))) ago" ;; esac
+        mtime=$(stat -c %Y "$queue/$t" 2>/dev/null || echo "$((now_ns / 1000000000))")
+        if ! alive "$t"; then
+            dropped=$((dropped + 1))
+            if kill -0 "$pid" 2>/dev/null; then why="pid $pid now runs $(cat "/proc/$pid/comm" 2>/dev/null), not a heavy job"; else why="no process $pid"; fi
+            echo "  $n. DEAD   ($why), $line; left in place: the next job that waits drops it"
+        elif [ $((now_ns / 1000000000 - mtime)) -gt $((ticket_max_minutes * 60)) ]; then
+            dropped=$((dropped + 1))
+            echo "  $n. STALE  pid $pid, older than $ticket_max_minutes minutes, $line; left in place: the next job that waits drops it"
+        else
+            live=$((live + 1))
+            why=""
+            grep -qx "waits $pid" <<< "$table" && why=", at the lock: next"
+            echo "  $n. pid $pid waiting, $line$why, $(job "$pid")"
+        fi
+    done
+    printf '%s' "$loose_lines"
+    case "$live" in 0) line="no jobs waiting" ;; 1) line="1 job waiting" ;; *) line="$live jobs waiting" ;; esac
+    [ "$loose" -eq 0 ] || line+=", and $loose at the lock with no ticket"
+    [ "$dropped" -eq 0 ] || line+="; $dropped dead or stale ticket(s) left in place"
+    echo "total:  $line"
+}
+
+# --queue is handled before anything else, so it never makes a ticket or waits; anything else is the command to run.
+if [ "${1:-}" = --queue ]; then
+    [ $# -eq 1 ] || usage
+    show_queue
+    exit 0
+fi
+[ $# -gt 0 ] || usage
 
 ticket=""
 if mkdir -p "$queue" 2>/dev/null; then

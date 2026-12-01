@@ -94,5 +94,48 @@ check "a newer daemon log stays" "yes" "$([ -e "$tmp/daemon/9.2.1/daemon-2.out.l
 check "the daemon's registry stays, however old" "yes" "$([ -e "$tmp/daemon/9.2.1/registry.bin" ] && echo yes || echo no)"
 check "a missing daemon folder does not fail the job" "ran" "$(VR_HEAVY_DAEMON_LOGS=$tmp/nothing-here bash "$heavy" bash -c 'echo ran' 2>/dev/null)"
 
+# --queue shows the queue without joining it (the owner, 2026-12-01): no ticket, no wait, no ticket dropped, the lock never taken.
+# On an empty queue it says nothing waits, and makes neither a ticket nor the lock file.
+mkdir -p "$tmp/fresh"
+out=$(VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" --queue 2>&1); check "--queue on an empty queue exits 0" 0 $?
+check "and says no job waits" 1 "$(grep -c '^queue: *no jobs waiting' <<< "$out")"
+check "and makes no ticket and no lock file" "" "$(ls -A "$tmp/fresh")"
+VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" --queue extra 2>/dev/null; check "--queue with more after it is refused" 2 $?
+check "and makes nothing either" "" "$(ls -A "$tmp/fresh")"
+
+# With one job holding the lock and two waiting, it names the holder and lists the two in the order they asked, at once, while the
+# lock is still held, and adds no ticket.
+hold 5
+holder=$!
+: > "$tmp/order"
+bash "$heavy" bash -c "echo waiter-one >> '$tmp/order'" 2>/dev/null &
+sleep 0.3
+bash "$heavy" bash -c "echo waiter-two >> '$tmp/order'" 2>/dev/null &
+sleep 0.5
+before=$(ls "$tmp/heavy.lock.queue")
+started=$(date +%s%N)
+out=$(bash "$heavy" --queue 2>&1); status=$?
+took=$((($(date +%s%N) - started) / 1000000))
+check "--queue beside a held lock exits 0" 0 "$status"
+check "and returns at once (under 3 s)" "yes" "$([ "$took" -lt 3000 ] && echo yes || echo "no, $took ms")"
+check "while the lock is still held (no job behind it has run)" "" "$(cat "$tmp/order")"
+check "it says the lock is held, and by which job" 1 "$(grep -cE "^lock: +HELD .* by pid $holder for [0-9]+s, in [^:]+: bash -c touch " <<< "$out")"
+check "it lists the waiting jobs in the order they asked" "1 waiter-one 2 waiter-two" \
+    "$(sed -nE 's/^ +([0-9]+)\. pid [0-9]+ waiting, .*(waiter-[a-z]+).*/\1 \2/p' <<< "$out" | tr '\n' ' ' | sed 's/ $//')"
+check "and counts them" 1 "$(grep -c '^total: *2 jobs waiting$' <<< "$out")"
+check "it adds no ticket" "$before" "$(ls "$tmp/heavy.lock.queue")"
+wait
+check "the jobs behind it then run in their order" "waiter-one waiter-two" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+
+# A dead ticket (a process id no process can have) is listed as dead and left where it is: dropping it is a waiting job's work.
+mkdir -p "$tmp/heavy.lock.queue"
+dead=$tmp/heavy.lock.queue/1000000000000000004-999999999
+: > "$dead"
+out=$(bash "$heavy" --queue 2>&1)
+check "a dead ticket is listed as dead" 1 "$(grep -c '^ *1\. DEAD .*no process 999999999' <<< "$out")"
+check "and is not counted as waiting" 1 "$(grep -c '^total: *no jobs waiting; 1 dead' <<< "$out")"
+check "and is still there afterwards" "yes" "$([ -e "$dead" ] && echo yes || echo no)"
+rm -f "$dead"
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
