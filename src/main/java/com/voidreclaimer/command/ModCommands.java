@@ -769,6 +769,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Times the covered tick handlers over {@code ticks} ticks from the next one; the report comes to chat and the log when they end. */
+    private static int tickCost(CommandSourceStack source, int ticks) {
+        String refused = com.voidreclaimer.debug.TickCost.begin(source.getServer(), ticks,
+                lines -> lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false)));
+        if (refused != null) {
+            source.sendFailure(Component.literal(refused));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Timing %d of our tick handlers over %d ticks; the report follows",
+                com.voidreclaimer.debug.TickCost.COVERED.size(), ticks)), false);
+        return 1;
+    }
+
     private static int shipCost(CommandSourceStack source) {
         for (String line : com.voidreclaimer.debug.ShipCost.lines(source.getServer())) {
             source.sendSuccess(() -> Component.literal(line), false);
@@ -1470,6 +1483,10 @@ public final class ModCommands {
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
+                        .then(Commands.literal("tickcost")
+                                .executes(ctx -> tickCost(ctx.getSource(), com.voidreclaimer.debug.TickCost.DEFAULT_TICKS))
+                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.TickCost.MAX_TICKS))
+                                        .executes(ctx -> tickCost(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ticks")))))
                         .then(Commands.literal("drift")
                                 .executes(ctx -> com.voidreclaimer.debug.DriftDebug.list(ctx.getSource()))
                                 .then(Commands.literal("why")
