@@ -1016,10 +1016,11 @@ public final class HeldPlayerGameTests {
     /**
      * The record of what a body brought in is the server's body's own (the review of ledge-drive-hold): an entity's {@code equals} compares
      * its id, and a singleplayer host's own client player has its server player's id, so a record kept by {@code equals} was written over
-     * by the client's copy letting go of its hold. Here a second cow with the first one's id stands in for that copy. The first cow is held
-     * at rest eight blocks over a deck, falls for eight ticks and is let go; the copy is held and let go at rest; the first cow is then taken
-     * again at the speed it fell at. Going on from its own hold it brings in nothing and its landing pushes nothing; going on from the
-     * copy's, it would bring in all of its fall.
+     * by the client's copy letting go of its hold. Here a second cow with the first one's id stands in for that copy: held and let go at
+     * rest in the world's own frame, it starts from nothing, as the copy's hold (made from the server's word) does. The first cow is held at
+     * rest eight blocks over a deck, falls for eight ticks and is let go; the copy is held and let go; the first cow is then taken again at
+     * the speed it fell at. Going on from its own hold it brings in nothing and its landing pushes nothing; with the copy's record in place of
+     * its own, it would bring in all of its fall.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_brought_twin")
     public static void aBodysRecordIsItsOwnNotItsTwinsWithTheSameId(GameTestHelper helper) {
@@ -1040,7 +1041,7 @@ public final class HeldPlayerGameTests {
                     twin.setId(cow.getId());
                     twin.moveTo(cow.getX(), cow.getY(), cow.getZ(), 0f, 0f);
                     twin.setDeltaMovement(Vec3.ZERO);
-                    Holds.hold(twin, deck.ship(), Direction.UP, HeldDecks.PULL);
+                    Holds.holdInWorld(twin, Direction.UP, HeldDecks.PULL, new Vec3(0.0, 1.0, 0.0));
                     Holds.release(twin);
                     Holds.hold(cow, deck.ship(), Direction.UP, HeldDecks.PULL);
                     helper.runAfterDelay(60, () -> {
