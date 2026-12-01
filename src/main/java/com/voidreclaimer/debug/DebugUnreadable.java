@@ -124,7 +124,8 @@ public final class DebugUnreadable {
     /**
      * What the block at {@code pos} left untaken of what its item carried when it was set down, list by list: a Blueprint Printer that
      * held or kept a schematic takes none, and its item's component waits among the block's components, to be carried on when it breaks
-     * (the kept-unread-helper review). Empty for a block that took it all, or keeps none.
+     * (the kept-unread-helper review); any other block takes its own lists and leaves the keys it has no list for there
+     * ({@code SavedStacks.keepOtherKeys}). Empty for a block that took it all, or keeps none.
      */
     public static List<Read> untaken(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);

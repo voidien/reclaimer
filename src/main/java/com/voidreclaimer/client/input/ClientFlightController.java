@@ -36,7 +36,12 @@ public final class ClientFlightController {
     /** Whether the last word sent was a lagging heading rather than a caught-up view's roll. */
     private static boolean sentLagging;
 
+    /** The last speed the server added (a catch-up's kick, blocks a tick) and the client level's tick it came at, for the photo facts. */
+    private static net.minecraft.world.phys.Vec3 lastAdded;
+    private static long lastAddedAt;
+
     static {
+        com.voidreclaimer.client.ClientResets.register("added speed taken", () -> lastAdded == null ? 0 : 1, () -> lastAdded = null);
         // i102, 2026-11-12: a new world's server has heard no heading, so what the last one was told is forgotten.
         com.voidreclaimer.client.ClientResets.register("heading sent", () -> sentHeading == null ? 0 : 1, () -> {
             sentHeading = null;
@@ -104,7 +109,20 @@ public final class ClientFlightController {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             player.addDeltaMovement(speed);
+            lastAdded = speed;
+            lastAddedAt = player.level().getGameTime();
         }
+    }
+
+    /** The photo facts' line: the last speed the server added and how long ago, as {@code debug flight} says when it was sent. */
+    public static String addedSpeedLine() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (lastAdded == null || player == null) {
+            return "Client: added speed (a catch-up's kick): none taken in this world";
+        }
+        net.minecraft.world.phys.Vec3 v = lastAdded.scale(20.0);
+        return String.format(java.util.Locale.ROOT, "Client: added speed (a catch-up's kick): %.1f b/s (%.1f, %.1f, %.1f) taken %d ticks ago",
+                v.length(), v.x, v.y, v.z, player.level().getGameTime() - lastAddedAt);
     }
 
     private static void reportPush() {

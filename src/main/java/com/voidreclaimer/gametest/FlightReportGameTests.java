@@ -47,12 +47,12 @@ public final class FlightReportGameTests {
                 com.voidreclaimer.flight.ThrusterFlight.travel(player);
                 player.tickCount++;
                 com.voidreclaimer.flight.ThrusterFlight.travel(player);
-                String calm = FlightReport.lines(player).get(FlightReport.lines(player).size() - 1);
+                String calm = pushLine(player);
                 helper.assertTrue(calm.startsWith("Pushed from outside the flight step: nothing in the last 10 s"), "two steps with nothing between: " + calm);
                 player.addDeltaMovement(new net.minecraft.world.phys.Vec3(-0.05, 0.0, 0.0));
                 player.tickCount++;
                 com.voidreclaimer.flight.ThrusterFlight.travel(player);
-                String pushed = FlightReport.lines(player).get(FlightReport.lines(player).size() - 1);
+                String pushed = pushLine(player);
                 helper.assertTrue(pushed.startsWith("Pushed from outside the flight step: 1.00 b/s gained in the last step, 1.00 b/s over the last second toward -1.00 0.00 0.00"),
                         "a speed added between two steps: " + pushed);
                 player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
@@ -67,5 +67,11 @@ public final class FlightReportGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** The report's line on pushes from outside the flight step, found by its start: lines after it come and go (the added speed's, 2026-11-30). */
+    private static String pushLine(ServerPlayer player) {
+        return FlightReport.lines(player).stream().filter(line -> line.startsWith("Pushed from outside the flight step:")).findFirst()
+                .orElse("no push line in " + FlightReport.lines(player));
     }
 }
