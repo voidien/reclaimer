@@ -16,7 +16,12 @@
   - `AsteroidGameTests.everyAsteroidBlockGrindsToItsOwnKind` (new) checks that every asteroid block has an entry of its own kind at yield 1, and is in `#void_reclaimer:asteroid_blocks`.
   - `aDrillGrindsAsteroidRockWithNoEntry` and `aHarvesterGrindsRichRockWithNoEntry` (new). The GameTest pack tags Packed Mud as asteroid rock and Mud Bricks as rich rock, with no entries. Both are ground, for no dust.
   - `aDustKindNoPackRegistersIsNotGranted` (new). The pack's Honeycomb Block names `void_reclaimer_test:no_such_dust`. The drill grinds it, and no kind is granted.
-FAULTS_RESULT
+- **Faults (`tools/fault.py`, all caught):**
+  - Grinding asteroid rock only when it has an entry fails `aDrillGrindsAsteroidRockWithNoEntry` ("the drill let asteroid rock with no rock_dust entry drop whole").
+  - Rich rock only when it has an entry fails `aHarvesterGrindsRichRockWithNoEntry` ("the Harvester let rich rock with no rock_dust entry drop whole").
+  - Granting a kind no pack registers fails `aDustKindNoPackRegistersIsNotGranted` ("an unregistered dust kind was granted: {void_reclaimer_test:no_such_dust=1.0}").
+  - Before the review: `Drilling` reading `AsteroidBlock.dustKind()` in place of the map, and dropping the entry's `yield`, failed `aPacksOreGrindsToTheDustItsEntryNames`. Bauxite's generated entry set to silicate failed `everyAsteroidBlockGrindsToItsOwnKind`.
+  - Checked with link-readers-tag and addon-drill-api merged in on top of main 1aacdbe17: fastTest green, and the asteroid, mining-laser and cable GameTest classes passed (38 tests).
 
 ## Decisions pending (for the owner)
 - I took one default alone (Running row `n1201d-rock-dust-no-fallback`). The map is the only place a dust kind is read from: there is no fall-back to the block's own kind when an entry is missing. A pack can therefore remove an entry to make one of our rocks give no dust, which a fall-back would have undone. Datagen writes every rock's entry, and `everyAsteroidBlockGrindsToItsOwnKind` fails if one is missing. To undo it, `Drilling` would read `AsteroidBlock.dustKind()` when a block has no entry. Either way the tags, not the map, decide whether a block is ground.
