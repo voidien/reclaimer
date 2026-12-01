@@ -391,6 +391,12 @@ class ThrustAllocatorTest {
         // Over the last block a second up to the cap the engine fades out, as the keys do: half way up, half its push.
         double[] halfWay = ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -99.5), 100, 1);
         assertEquals(5.0, ThrustAllocator.along(ship, halfWay, forward), 1e-6, "half way up the ramp");
+        // A hair under the cap the forward key asks a hair of push, under what opens an engine, and the turn held to the edge of that
+        // must not tip the engine open with it: the turn is held against the keys and the holds together.
+        Vector3d hair = new Vector3d(0, 0, -99.9999);
+        double keysAlone = ThrustAllocator.along(ship, ThrustAllocator.capped(ship, FRAME, forward, NO_TURN, List.of(), hair, 100, 1), forward);
+        double keysAndTurn = ThrustAllocator.along(ship, ThrustAllocator.capped(ship, FRAME, forward, YAW_RIGHT, List.of(), hair, 100, 1), forward);
+        assertTrue(keysAndTurn <= keysAlone + 10 * 1e-4 + 1e-6, "a hair under the cap the turn added " + (keysAndTurn - keysAlone) + " to the key's push");
         // Under the cap the turn opens its engine as before.
         assertArrayEquals(ThrustAllocator.throttles(ship, FRAME, new Vector3d(), YAW_RIGHT),
                 ThrustAllocator.capped(ship, FRAME, new Vector3d(), YAW_RIGHT, List.of(), new Vector3d(0, 0, -50), 100, 1), EPS);
