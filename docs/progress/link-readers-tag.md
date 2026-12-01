@@ -8,7 +8,7 @@
 - **Docs:** the new row is in `docs/design/extension-points.md`, beside `storage_link_cables`.
 - **Nothing changes in play:** datagen puts our two machines in the tag.
 - **Tests:** `FabricatorCableGameTests.aBlockAPackAddsToTheReaderTagReadsTheRun` (new). The GameTest pack puts a smithing table in the tag. The cable draws an arm toward it, the run lists it as its only reader, and it reads the chest at the run's far end. The test also checks that our two machines read runs and a furnace does not. The cable class, with its arm test for our Fabricator, passes.
-- FAULTS_RESULT
+- **Faults (`tools/fault.py`, caught):** `StorageLinks.readsRuns` checking for our two machines again in place of the tag fails `aBlockAPackAddsToTheReaderTagReadsTheRun` ("the cable should draw an arm toward a pack's reader"). Checked with the other two branches merged in on top of main 522994021: fastTest green, and the asteroid, mining-laser and cable GameTest classes passed (34 tests).
 
 ## Decisions pending (for the owner)
 - None.
