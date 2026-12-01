@@ -93,6 +93,12 @@ public final class MatterExtractors {
 
     @SubscribeEvent
     static void onLevelTick(LevelTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        levelTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.MATTER_EXTRACTORS, started);
+    }
+
+    private static void levelTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             Set<MatterExtractorBlockEntity> due = DUE.remove(level.dimension());
             if (due != null) {

@@ -16,6 +16,7 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
@@ -247,24 +248,35 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         map.addVertex(matrix, side, 0, 0).setColor(color).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
         map.addVertex(matrix, 0, 0, 0).setColor(color).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
         VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(HoloStyle.GLOW, false));
-        BlockPos center = projector.getBlockPos();
         int radius = projector.mapRadius();
         // A ship's map is its own deck plan, in plot coordinates: what flies about in the world has no place on it. A contact map shows only
         // what its sensor sees, so the client adds nothing of its own there either.
-        if (Ships.shipAt(projector.getLevel(), center) == null && picture.display().takesClientDots()) {
-            for (Entity entity : projector.getLevel().getEntities((Entity) null, new AABB(center).inflate(radius), HoloProjectorRenderer::onMap)) {
-                int dot = entity instanceof Player ? HoloStyle.argb(0xFFFFFF, flicker) : HoloStyle.argb(HoloStyle.CYAN, flicker);
-                dot(glow, pose, matrix, entity.getX() - center.getX(), entity.getZ() - center.getZ(), radius, dot);
-            }
-            SubLevelContainer ships = SubLevelContainer.getContainer(projector.getLevel());
-            if (ships != null) {
-                for (SubLevel ship : ships.getAllSubLevels()) {
-                    var at = ship.logicalPose().position();
-                    dot(glow, pose, matrix, at.x() - center.getX(), at.z() - center.getZ(), radius, HoloStyle.argb(0xFFC860, flicker));
-                }
+        if (picture.display().takesClientDots()) {
+            for (HoloCaches.MapDot dot : HoloCaches.dots(projector, () -> mapDots(projector))) {
+                dot(glow, pose, matrix, dot.x(), dot.z(), radius, HoloStyle.argb(dot.rgb(), flicker));
             }
         }
         pose.popPose();
+    }
+
+    /** The bodies, drones and ships round a map projector, as dots; none on a ship's own map. */
+    private static List<HoloCaches.MapDot> mapDots(HoloProjectorBlockEntity projector) {
+        BlockPos center = projector.getBlockPos();
+        if (Ships.shipAt(projector.getLevel(), center) != null) {
+            return List.of();
+        }
+        List<HoloCaches.MapDot> dots = new ArrayList<>();
+        for (Entity entity : projector.getLevel().getEntities((Entity) null, new AABB(center).inflate(projector.mapRadius()), HoloProjectorRenderer::onMap)) {
+            dots.add(new HoloCaches.MapDot(entity.getX() - center.getX(), entity.getZ() - center.getZ(), entity instanceof Player ? 0xFFFFFF : HoloStyle.CYAN));
+        }
+        SubLevelContainer ships = SubLevelContainer.getContainer(projector.getLevel());
+        if (ships != null) {
+            for (SubLevel ship : ships.getAllSubLevels()) {
+                var at = ship.logicalPose().position();
+                dots.add(new HoloCaches.MapDot(at.x() - center.getX(), at.z() - center.getZ(), 0xFFC860));
+            }
+        }
+        return dots;
     }
 
     /** What a map marks: bodies and helper drones, not dropped items and the like. */
