@@ -1,0 +1,524 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.asteroid.DriftingRocks;
+import com.voidreclaimer.blackhole.BlackHolePull;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.body.BodyBoxes;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyView;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.ShipCost;
+import com.voidreclaimer.debug.TickCost;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.SignalMath;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.jump.JumpClear;
+import com.voidreclaimer.ship.jump.JumpMath;
+import com.voidreclaimer.ship.jump.JumpRefusal;
+import com.voidreclaimer.ship.jump.Jumps;
+import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.SpinFields;
+import com.voidreclaimer.space.hold.BigBoxes;
+import com.voidreclaimer.space.hold.FrameLook;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+
+/**
+ * Tick costs four known issues named and nobody had measured (2026-12-01, {@code measure-tick-costs}): a jump whose far end shows no clear
+ * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60). Each case
+ * makes its cost happen at a realistic worst, times the code in question directly, and logs {@code debug tickcost}'s report and the
+ * ship-cost readout over {@link #WINDOW} ticks, all as {@code BENCH <case>:} lines in {@code build/gametest-main.log}: compare the whole
+ * tick with {@code quietSpaceBench}'s from the same run. Each case has a batch of its own and takes away what it made. Benchmarks run only
+ * when named: {@code tools/gametest.sh main aJumpWithNoClearSpotBench,parkedBigBodiesBench,...}, or {@code bench} for all of them.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TickCostBench {
+    /** Ticks each case is watched for: the ship-cost readout's window, so both readouts cover the same ticks. */
+    private static final int WINDOW = ShipCost.Window.SIZE;
+    private static final String JUMP_BATCH = "bench_10_jump";
+    /** Ticks the jump spools for here before its looks for a clear spot start: the default's 200 would only lengthen the case. */
+    private static final int SPOOL = 20;
+    /** Half the jumping deck's width: a deck 33 blocks square, as big a hull as the field's chunks fit a candidate of. */
+    private static final int DECK_HALF = 16;
+    /** Blocks the jump goes: within the range at no Dyson tier, as {@code JumpGoGameTests}' jumps. */
+    private static final int JUMP = 600;
+    /** One rock at the middle of each 16-block cube of the far end, give or take {@link #JITTER}: no box a hull needs can miss them all. */
+    private static final int LATTICE = 16;
+    private static final int JITTER = 2;
+    /** Blocks above and below the target the field reaches: the highest and lowest candidate's box and margin. */
+    private static final int FIELD_HEIGHT = 272;
+
+    private TickCostBench() {}
+
+    @AfterBatch(batch = JUMP_BATCH)
+    public static void afterJump(ServerLevel level) {
+        Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
+    }
+
+    /**
+     * Known issue L117: a jump due with no clear spot at its far end runs {@link JumpClear#find} again at each look (every 10 ticks) until
+     * it gives up. A deck 33 blocks square with a Helm and a charged Jump Drive spools for a target 600 blocks off, in the middle of a
+     * field of small rocks that fills every chunk the spool loads there (a rock in each 16-block cube, so every spot the search tries
+     * touches one), and its looks are watched for the whole wait. Logs the search's own time a look, for this hull and for one 16 blocks
+     * tall, then the window's tick costs.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = JUMP_BATCH)
+    public static void aJumpWithNoClearSpotBench(GameTestHelper helper) {
+        String name = "jump no clear spot";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(352_000, 230, 31_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 3);
+        helper.runAfterDelay(10, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, DECK_HALF, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                Vec3 from = JumpGoGameTests.middle(deck);
+                Vec3 target = from.add(0, 0, JUMP);
+                untilFarEndLoaded(helper, space, target, 0, () -> {
+                    List<BlockPos> rocks = rockField(space, target);
+                    UUID id = deck.ship().getUniqueId();
+                    Runnable tidy = () -> {
+                        Jumps.cancel(space.getServer(), id);
+                        Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
+                        Jumps.holdFarEnd(space, target);
+                        for (BlockPos rock : rocks) {
+                            space.setBlock(rock, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                        deck.remove(space);
+                        held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+                    };
+                    AABB box = JumpGoGameTests.hull(deck);
+                    double margin = Config.JUMP_CLEAR_MARGIN.get();
+                    double reach = Config.JUMP_CLEAR_REACH.get();
+                    double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(space.getServer()).tier());
+                    // As the spool's look asks it (Jumps.clearSpot): in range and out of a black hole's pull.
+                    Predicate<Vec3> allowed = spot -> from.distanceTo(spot) <= range && !inPull(space, spot);
+                    Supplier<Vec3> find = () -> JumpClear.find(space, deck.ship(), box, from, target, margin, reach, allowed, List.of());
+                    Vec3 found = find.get();
+                    if (found != null) {
+                        tidy.run();
+                        helper.fail("the rock field left the deck a clear spot at " + found + ", so no look would search in vain");
+                        return;
+                    }
+                    AABB tall = box.expandTowards(0.0, 14.0, 0.0);
+                    Vec3 tallFound = JumpClear.find(space, deck.ship(), tall, from, target, margin, reach, allowed, List.of());
+                    double size = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) + 2.0 * margin;
+                    log(name, String.format(Locale.ROOT, "%d rock blocks round the target; hull %.0f x %.0f x %.0f, %d spots to try out to %.0f blocks",
+                            rocks.size(), box.getXsize(), box.getYsize(), box.getZsize(), JumpClear.candidates(target, size, reach).size(), reach));
+                    double[] look = time(20, find::get);
+                    double[] tallLook = time(20, () -> JumpClear.find(space, deck.ship(), tall, from, target, margin, reach, allowed, List.of()));
+                    log(name, String.format(Locale.ROOT, "the search a look: %.3f ms mean, %.3f ms worst; for a hull 16 tall %.3f ms mean, %.3f ms worst (found %s)",
+                            look[0], look[1], tallLook[0], tallLook[1], tallFound));
+                    log(name, String.format(Locale.ROOT, "a look every 10 ticks: %.4f ms a tick mean, %.4f ms a tick for the hull 16 tall",
+                            look[0] / 10.0, tallLook[0] / 10.0));
+                    Config.JUMP_SPOOL_TICKS.set(SPOOL);
+                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
+                    JumpRefusal refused = Jumps.start(space, deck.ship(), space.dimension(), target, "Rock field", null);
+                    if (refused != null) {
+                        tidy.run();
+                        helper.fail("the jump did not spool: " + refused);
+                        return;
+                    }
+                    helper.runAfterDelay(SPOOL, () -> window(helper, space, name, () -> {
+                        boolean spooling = Jumps.spooling(id) != null;
+                        double moved = JumpGoGameTests.middle(deck).distanceTo(from);
+                        log(name, String.format(Locale.ROOT, "after the wait: still spooling %s, the deck moved %.2f blocks", spooling, moved));
+                        tidy.run();
+                        if (moved > 1.0) {
+                            helper.fail("the deck jumped, so its looks did not all search in vain: it moved " + moved);
+                            return;
+                        }
+                        helper.succeed();
+                    }));
+                });
+            });
+        });
+    }
+
+    /**
+     * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
+     * three Ships and three Shuttles stand on four decks, each parked by its deck's Gravity Generator as the hold rule parks them. Logs
+     * their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick, and what one build costs, then the
+     * window's tick costs ({@code space/ZeroGravity} holds the rule's own look each tick).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_parked")
+    public static void parkedBigBodiesBench(GameTestHelper helper) {
+        String name = "parked big bodies";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(353_000, 230, 31_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 6);
+        BlockPos titanA = at.offset(-46, 0, -46);
+        BlockPos titanB = at.offset(46, 0, -46);
+        BlockPos ships = at.offset(-46, 0, 46);
+        BlockPos shuttles = at.offset(46, 0, 46);
+        untilTicking(helper, space, List.of(titanA, titanB, ships, shuttles), 0, () -> {
+            // The Titan's decks as HeldBigLetGoGameTests parks one: 61 blocks square, cleared 14 past, a field of 56.
+            List<HeldDecks.Deck> decks = List.of(
+                    HeldDecks.build(space, titanA, 30, 14, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56)),
+                    HeldDecks.build(space, titanB, 30, 14, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56)),
+                    HeldDecks.build(space, ships, 20, HeldDecks.CLEAR, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -12), 30)),
+                    HeldDecks.build(space, shuttles, 10, HeldDecks.CLEAR, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -8), 20)));
+            helper.runAfterDelay(5, () -> {
+                List<BodyHost> bodies = new ArrayList<>();
+                bodies.add(shell(space, decks.get(0), BuiltinBodies.TITAN, 0.0, 0.0));
+                bodies.add(shell(space, decks.get(1), BuiltinBodies.TITAN, 0.0, 0.0));
+                for (double[] spot : new double[][] {{-8.0, 0.0}, {8.0, 0.0}, {0.0, 8.0}}) {
+                    bodies.add(shell(space, decks.get(2), BuiltinBodies.SHIP, spot[0], spot[1]));
+                }
+                for (double[] spot : new double[][] {{-5.0, 0.0}, {5.0, 0.0}, {0.0, 5.0}}) {
+                    bodies.add(shell(space, decks.get(3), BuiltinBodies.SHUTTLE, spot[0], spot[1]));
+                }
+                Runnable tidy = () -> {
+                    for (BodyHost body : bodies) {
+                        Holds.release(body);
+                        body.discard();
+                    }
+                    decks.forEach(deck -> deck.remove(space));
+                    held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+                };
+                // Room to fall the block onto its deck and be parked where it fits.
+                helper.runAfterDelay(80, () -> {
+                    List<BodyHost> parked = bodies.stream().filter(body -> Holds.of(body) != null && Holds.of(body).big()).toList();
+                    long byRule = parked.stream().filter(body -> Holds.of(body).byRule).count();
+                    log(name, String.format(Locale.ROOT, "%d of %d bodies parked big, %d by the hold rule", parked.size(), bodies.size(), byRule));
+                    if (parked.isEmpty()) {
+                        tidy.run();
+                        helper.fail("no body was parked, so no boxes are built");
+                        return;
+                    }
+                    Holds.resetCost();
+                    window(helper, space, name, () -> {
+                        double[] cost = Holds.cost();
+                        long builds = Holds.bigBodyBuilds();
+                        long still = parked.stream().filter(body -> Holds.of(body) != null && Holds.of(body).big()).count();
+                        log(name, String.format(Locale.ROOT, "held ticks: %.0f, %.2f us mean, %.2f us at the 99th percentile, %.2f us slowest; %.4f ms a tick for the %d parked",
+                                cost[3], cost[0], cost[1], cost[2], cost[0] * cost[3] / WINDOW / 1000.0, parked.size()));
+                        log(name, String.format(Locale.ROOT, "box builds: %d in %d ticks, %.2f a parked body a tick; %d still parked at the end",
+                                builds, WINDOW, builds / (double) WINDOW / parked.size(), still));
+                        double perTickBuilds = 0.0;
+                        for (BodyHost body : parked) {
+                            Hold hold = Holds.of(body);
+                            if (hold == null || !hold.big()) {
+                                continue;
+                            }
+                            int[] boxes = {0};
+                            double[] build = time(2000, () -> boxes[0] = boxes(body, hold).size());
+                            perTickBuilds += build[0] * builds / (double) WINDOW / parked.size();
+                            log(name, String.format(Locale.ROOT, "  a %s: %d boxes, a build %.2f us mean, %.2f us worst",
+                                    Bodies.view(body).stats().size().location().getPath(), boxes[0], build[0] * 1000.0, build[1] * 1000.0));
+                        }
+                        log(name, String.format(Locale.ROOT, "the builds: about %.4f ms a tick for all of them", perTickBuilds));
+                        tidy.run();
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Known issue L49: each loose thing asks Sable for the ships at its place every tick, twice (the hold rule's look for a spinning ship,
+     * then the pull), with no cache. Sixteen decks with a mast each, four of them spinning at a radian a second, among 300 loose items,
+     * 256 of them inside the decks' bounds. Logs the ask's own time ({@link SpinFields#at}, and the whole pull,
+     * {@link GravityFields#pull}) at every item's place, then the window's tick costs ({@code space/ZeroGravity}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_spin")
+    public static void spinningShipsAmongLooseThingsBench(GameTestHelper helper) {
+        String name = "spinning ships among loose things";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(354_000, 230, 31_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 5);
+        List<BlockPos> middles = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            middles.add(at.offset((i % 4) * 28 - 42, 0, (i / 4) * 28 - 42));
+        }
+        untilTicking(helper, space, middles, 0, () -> {
+            List<HeldDecks.Deck> decks = new ArrayList<>();
+            for (BlockPos middle : middles) {
+                decks.add(HeldDecks.build(space, middle, 5, new Quaterniond(), (level, top) -> {
+                    for (int y = 0; y < 6; y++) {
+                        level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }));
+            }
+            helper.runAfterDelay(5, () -> {
+                List<ItemStack> kinds = List.of(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GLASS));
+                List<ItemEntity> items = new ArrayList<>();
+                for (HeldDecks.Deck deck : decks) {
+                    for (int i = 0; i < 16; i++) {
+                        Vec3 where = deck.world(deck.local((i % 4) * 2.5 - 3.75, 2.5, (i / 4) * 2.5 - 3.75));
+                        items.add(item(space, where, kinds.get(i % kinds.size())));
+                    }
+                }
+                for (int i = 0; items.size() < 300; i++) {
+                    // Between the decks: on the lines halfway from one to the next.
+                    Vec3 where = Vec3.atCenterOf(at.offset((i % 11) * 9 - 45, 3 + (i / 11) % 2 * 3, (i / 22) * 28 - 28));
+                    items.add(item(space, where, kinds.get(i % kinds.size())));
+                }
+                for (int i = 0; i < decks.size(); i += 5) {
+                    HeldDecks.setMoving(decks.get(i), 1.0, Vec3.ZERO);
+                }
+                AABB area = new AABB(at).inflate(90);
+                Runnable tidy = () -> {
+                    items.forEach(Entity::discard);
+                    space.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+                    decks.forEach(deck -> deck.remove(space));
+                    held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+                };
+                helper.runAfterDelay(20, () -> {
+                    List<Vec3> places = items.stream().map(Entity::position).toList();
+                    long inside = places.stream().filter(place -> !SpinFields.at(space, place).isEmpty()).count();
+                    double[] spin = time(50, () -> places.forEach(place -> SpinFields.at(space, place)));
+                    double[] pull = time(50, () -> places.forEach(place -> GravityFields.pull(space, place)));
+                    log(name, String.format(Locale.ROOT, "%d items, %d of them where a spinning ship pulls; %d ships in the level",
+                            places.size(), inside, dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().size()));
+                    log(name, String.format(Locale.ROOT, "the ask for ships at each item once: %.4f ms mean, %.4f ms worst (%.2f us an ask); the whole pull at each once: %.4f ms mean",
+                            spin[0], spin[1], spin[0] * 1000.0 / places.size(), pull[0]));
+                    log(name, String.format(Locale.ROOT, "asked twice a tick for each: about %.4f ms a tick", spin[0] * 2.0));
+                    window(helper, space, name, () -> {
+                        long held2 = items.stream().filter(Holds::isHeld).count();
+                        log(name, String.format(Locale.ROOT, "after the window: %d items held in a spinning frame, %d gone", held2, items.stream().filter(Entity::isRemoved).count()));
+                        tidy.run();
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Known issue L60: the fields are built anew from every generator loaded once a game tick, on the first ask. 48 running Gravity
+     * Generators, 32 in the world and 16 aboard one deck, with 60 loose items in their fields to ask each tick. Logs how long a build of
+     * them all takes ({@link GravityFields#fields} after {@link GravityFields#changed}), then the window's tick costs
+     * ({@code space/ZeroGravity} holds the build each tick).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_fields")
+    public static void manyGravityFieldsBench(GameTestHelper helper) {
+        String name = "many gravity fields";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(355_000, 230, 31_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 4);
+        BlockPos onDeck = at.offset(0, 0, 30);
+        BlockPos inWorld = at.offset(0, 0, -24);
+        untilTicking(helper, space, List.of(onDeck, inWorld), 0, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, onDeck, 12, new Quaterniond(), (level, top) -> {
+                for (int i = 0; i < 16; i++) {
+                    HeldDecks.generatorOn(level, top, new BlockPos((i % 4) * 6 - 9, 0, (i / 4) * 6 - 9), 12);
+                }
+            });
+            ShipCostBench.clear(space, inWorld, 34, 8, 18);
+            List<BlockPos> generators = new ArrayList<>();
+            for (int i = 0; i < 32; i++) {
+                BlockPos pos = inWorld.offset((i % 8) * 8 - 28, 0, (i / 8) * 8 - 12);
+                space.setBlock(pos, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+                if (space.getBlockEntity(pos) instanceof GravityGeneratorBlockEntity generator) {
+                    generator.setRadius(12);
+                    generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                }
+                generators.add(pos);
+            }
+            List<ItemEntity> items = new ArrayList<>();
+            for (int i = 0; i < 60; i++) {
+                Vec3 where = i < 40 ? Vec3.atCenterOf(inWorld.offset((i % 8) * 8 - 27, 4, (i / 8) * 6 - 12))
+                        : deck.world(deck.local(((i - 40) % 5) * 4 - 8, 4.0, ((i - 40) / 5) * 4 - 6));
+                items.add(item(space, where, new ItemStack(Items.COBBLESTONE)));
+            }
+            Runnable tidy = () -> {
+                items.forEach(Entity::discard);
+                generators.forEach(pos -> space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3));
+                deck.remove(space);
+                held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+            };
+            // The generators light on their first ticks.
+            helper.runAfterDelay(10, () -> {
+                int fields = GravityFields.fields(space).size();
+                log(name, String.format(Locale.ROOT, "%d generators loaded, %d fields running", GravityFields.generators(space), fields));
+                if (fields < 40) {
+                    tidy.run();
+                    helper.fail("only " + fields + " of the 48 fields run");
+                    return;
+                }
+                double[] build = time(200, () -> {
+                    GravityFields.changed(space);
+                    GravityFields.fields(space);
+                });
+                List<Vec3> places = items.stream().map(Entity::position).toList();
+                double[] pulls = time(50, () -> places.forEach(place -> GravityFields.pull(space, place)));
+                log(name, String.format(Locale.ROOT, "a build of every field: %.4f ms mean, %.4f ms worst (%.2f us a field); the pull at each item once: %.4f ms (%.2f us a pull)",
+                        build[0], build[1], build[0] * 1000.0 / fields, pulls[0], pulls[0] * 1000.0 / places.size()));
+                window(helper, space, name, () -> {
+                    log(name, String.format(Locale.ROOT, "after the window: %d fields running", GravityFields.fields(space).size()));
+                    tidy.run();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Whether {@code at} lies inside the pull of the black hole nearest it, as {@code Jumps.inPull} asks. */
+    private static boolean inPull(ServerLevel level, Vec3 at) {
+        BlackHoles.Hole hole = BlackHolePull.nearest(level, at.x, at.z);
+        return hole != null && at.distanceTo(hole.centre()) <= hole.reach();
+    }
+
+    /** Holds the jump's far end as its spool does, until every chunk there is loaded; fails after 200 ticks. */
+    private static void untilFarEndLoaded(GameTestHelper helper, ServerLevel space, Vec3 target, int waited, Runnable then) {
+        Jumps.holdFarEnd(space, target);
+        ChunkPos middle = new ChunkPos(BlockPos.containing(target));
+        int reach = Config.JUMP_FAR_CHUNKS.get();
+        boolean loaded = true;
+        for (int dx = -reach; dx <= reach && loaded; dx++) {
+            for (int dz = -reach; dz <= reach && loaded; dz++) {
+                loaded = space.getChunkSource().getChunkNow(middle.x + dx, middle.z + dz) != null;
+            }
+        }
+        if (loaded) {
+            then.run();
+        } else if (waited > 200) {
+            helper.fail("the jump's far end did not load in 200 ticks");
+        } else {
+            helper.runAfterDelay(1, () -> untilFarEndLoaded(helper, space, target, waited + 1, then));
+        }
+    }
+
+    /**
+     * A field of small rocks shaped as the field shapes them, one in each {@value #LATTICE}-block cube of the chunks a jump's spool loads
+     * round {@code target}, from {@value #FIELD_HEIGHT} blocks under it to as far over: every block placed, to take them away again.
+     */
+    private static List<BlockPos> rockField(ServerLevel space, Vec3 target) {
+        ChunkPos middle = new ChunkPos(BlockPos.containing(target));
+        int reach = Config.JUMP_FAR_CHUNKS.get();
+        int minX = (middle.x - reach) * 16;
+        int minZ = (middle.z - reach) * 16;
+        int maxX = (middle.x + reach) * 16 + 15;
+        int maxZ = (middle.z + reach) * 16 + 15;
+        int minY = Mth.floor(target.y) - FIELD_HEIGHT;
+        int maxY = Mth.floor(target.y) + FIELD_HEIGHT;
+        RandomSource random = RandomSource.create(BlockPos.containing(target).asLong());
+        BlockState stone = AsteroidChunkGenerator.blockFor(DustKinds.SILICATE);
+        List<BlockPos> placed = new ArrayList<>();
+        for (int x = minX + LATTICE / 2; x <= maxX; x += LATTICE) {
+            for (int z = minZ + LATTICE / 2; z <= maxZ; z += LATTICE) {
+                for (int y = minY + LATTICE / 2; y <= maxY; y += LATTICE) {
+                    Vec3 centre = new Vec3(x + random.nextInt(2 * JITTER + 1) - JITTER + 0.5, y + random.nextInt(2 * JITTER + 1) - JITTER + 0.5,
+                            z + random.nextInt(2 * JITTER + 1) - JITTER + 0.5);
+                    double r = Mth.lerp(random.nextDouble(), 2.5, 4.0);
+                    AsteroidBody body = new AsteroidBody(centre, r, r * Mth.lerp(random.nextDouble(), 0.8, 1.0), r * Mth.lerp(random.nextDouble(), 0.8, 1.0),
+                            DustKinds.SILICATE, random.nextLong(), AsteroidBody.Size.SMALL);
+                    List<BlockPos> blocks = DriftingRocks.blocksOf(body);
+                    if (blocks.isEmpty()) {
+                        blocks = List.of(BlockPos.containing(centre));
+                    }
+                    for (BlockPos pos : blocks) {
+                        if (pos.getX() >= minX && pos.getX() <= maxX && pos.getZ() >= minZ && pos.getZ() <= maxZ && space.getBlockState(pos).isAir()) {
+                            space.setBlock(pos, stone, 2);
+                            placed.add(pos.immutable());
+                        }
+                    }
+                }
+            }
+        }
+        return placed;
+    }
+
+    /** A shell of a body of {@code size} a block over the deck at {@code x}, {@code z} from its middle, to fall onto it and be parked. */
+    private static BodyHost shell(ServerLevel space, HeldDecks.Deck deck, ResourceKey<Chassis> size, double x, double z) {
+        return BodyHost.spawn(space, deck.world(deck.local(x, 1.0, z)), HostRole.SHELL, Bodies.preset(size), null);
+    }
+
+    /** A parked big body's boxes, built as {@code Holds.bigBody} builds them. */
+    private static List<BodyBoxes.Box> boxes(BodyHost body, Hold hold) {
+        BodyView view = Bodies.view(body);
+        BodyData data = view.data();
+        return BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet, hold.yaw, view.stats().scale());
+    }
+
+    private static ItemEntity item(ServerLevel space, Vec3 where, ItemStack stack) {
+        ItemEntity item = new ItemEntity(space, where.x, where.y, where.z, stack.copy(), 0.0, 0.0, 0.0);
+        space.addFreshEntity(item);
+        return item;
+    }
+
+    /** Runs {@code then} once every one of {@code places} ticks entities; fails after 300 ticks. */
+    private static void untilTicking(GameTestHelper helper, ServerLevel space, List<BlockPos> places, int waited, Runnable then) {
+        if (places.stream().allMatch(space::isPositionEntityTicking)) {
+            then.run();
+        } else if (waited > 300) {
+            helper.fail("the area did not tick entities in 300 ticks");
+        } else {
+            helper.runAfterDelay(1, () -> untilTicking(helper, space, places, waited + 1, then));
+        }
+    }
+
+    /**
+     * Times the next {@link #WINDOW} ticks with {@code debug tickcost} and logs its report, then the ship-cost readout over the same ticks,
+     * then runs {@code after}.
+     */
+    private static void window(GameTestHelper helper, ServerLevel space, String name, Runnable after) {
+        String refused = TickCost.begin(space.getServer(), WINDOW, lines -> lines.forEach(line -> log(name, line)));
+        if (refused != null) {
+            log(name, "no tick cost: " + refused);
+        }
+        helper.runAfterDelay(WINDOW + 2, () -> {
+            ShipCost.lines(space.getServer()).forEach(line -> log(name, line));
+            after.run();
+        });
+    }
+
+    /** Runs {@code work} five times to warm it, then {@code times} times; its mean and worst time a run, in milliseconds. */
+    private static double[] time(int times, Runnable work) {
+        for (int i = 0; i < 5; i++) {
+            work.run();
+        }
+        double total = 0.0;
+        double worst = 0.0;
+        for (int i = 0; i < times; i++) {
+            long started = System.nanoTime();
+            work.run();
+            double ms = (System.nanoTime() - started) / 1.0E6;
+            total += ms;
+            worst = Math.max(worst, ms);
+        }
+        return new double[] {total / times, worst};
+    }
+
+    private static void log(String name, String line) {
+        VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
+    }
+}
