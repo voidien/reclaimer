@@ -306,9 +306,11 @@ public class DustTankGameTests {
 
     /**
      * A ship that takes a tank aboard takes its dust with it, and spills none where it stood; broken aboard, the tank spills where the
-     * ship has it in the world.
+     * ship has it in the world. Its own batch: Sable may give a removed ship's plot to the next ship any test makes, and the tank's guard
+     * is read 5 ticks after the removal, so in a shared batch another test's ship once took the plot and the tank, aboard a ship again,
+     * spilled where that ship was (the full CI of bfc8ecc99, seed 103693587).
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "dust_tank_ship")
     public static void aTankAboardAShipSpillsWhereTheShipIs(GameTestHelper helper) {
         BlockPos pos = new BlockPos(288_400, 80, 0);
         ServerLevel level = TestPlayers.deepSpace(helper);
@@ -343,6 +345,7 @@ public class DustTankGameTests {
                 DustTankBlockEntity left = placeTank(level, aboard);
                 left.dustSource().give(held, false);
                 Vec3 plot = Vec3.atCenterOf(aboard);
+                BlockPos plotBlock = aboard;
                 deck.remove(level);
                 removed = true;
                 helper.runAfterDelay(5, () -> {
@@ -350,6 +353,8 @@ public class DustTankGameTests {
                             "a tank aboard a ship taken away whole spilled " + spillsAt(level, at) + spillsAt(level, plot));
                     // Sable takes a whole ship's blocks without removing them one by one, so the tank's own guard is shown by its removal's
                     // spill, as a removal in the gone ship's lingering plot would call it: nothing spills and the tank keeps its dust.
+                    var reused = com.voidreclaimer.ship.Ships.shipAt(level, plotBlock);
+                    helper.assertTrue(reused == null, "the gone ship's plot was given to another ship before the tank's guard was read: " + reused);
                     left.spill(level);
                     helper.assertTrue(spillsAt(level, plot).isEmpty() && left.held().amounts().equals(new DustData(held).amounts()),
                             "a tank in a gone ship's plot spilled " + spillsAt(level, plot) + " and holds " + left.held().amounts());
