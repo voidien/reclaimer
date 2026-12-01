@@ -735,6 +735,42 @@ public final class CrashGameTests {
         });
     }
 
+    /**
+     * A crash breaks nothing where its player may not build (the owner's answer n1201a-g-crash-protect): a big body in adventure mode rams
+     * a glass wall as hard as {@link #aBigBodyBreaksTheWeakBlocksItHitsAndNotTheStrongOnes} does, is harmed as before, and the wall stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrashInAdventureModeBreaksNothing(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(103_400, 300, 400);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos wall = origin.offset(0, 0, 20);
+            for (int x = -6; x <= 6; x++) {
+                for (int y = -6; y <= 12; y++) {
+                    space.setBlock(wall.offset(x, y, 0), Blocks.GLASS.defaultBlockState(), 3);
+                }
+            }
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            player.setHealth(player.getMaxHealth());
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            hit(player, top(player) * 0.7);
+            long broken = BlockPos.betweenClosedStream(wall.offset(-6, -6, 0), wall.offset(6, 12, 0)).filter(p -> !space.getBlockState(p).is(Blocks.GLASS)).count();
+            boolean harmed = player.getHealth() < player.getMaxHealth() || !player.isAlive();
+            BlockPos.betweenClosed(wall.offset(-6, -6, 0), wall.offset(6, 12, 0)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(wall).inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
+            TestEventListeners.WRECKS.remove(player.getUUID());
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(broken == 0, "a body in adventure mode broke " + broken + " glass");
+            helper.assertTrue(harmed, "the crash did not harm the body");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSmallBodyBreaksNothing(GameTestHelper helper) {
         BlockPos origin = new BlockPos(101_800, 300, 0);

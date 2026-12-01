@@ -474,6 +474,69 @@ public final class CCRealComputerGameTests {
         });
     }
 
+    private static final int INHERITED_COMPUTER = 5_226_160;
+
+    /**
+     * Peripherals a block has from its parent's class, called by a real computer (n1201a-x-cc-coverage-tests): the Bio Engine's functions are the
+     * Chemical Thruster's and the Solar Tracker Mk II's the Solar Tracker's, and no other test calls them through CC, whose own match of a
+     * block entity's class to its generic sources is what would stop finding a subclass. The computer finds each block by its id, reads the
+     * engine's fuel tank and whether it fires, and the tracker's sunlight and speed, and every answer is the block's own. A batch of its own,
+     * as the other real computers' tests have.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_inherited")
+    public static void aRealComputerCallsWhatTheBioEngineAndTheSolarTrackerMk2HaveFromTheirParents(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(537_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos engineAt = computerAt.east();
+            BlockPos trackerAt = computerAt.west();
+            level.setBlock(engineAt, ModBlocks.BIO_ENGINE.get().defaultBlockState(), 3);
+            level.setBlock(trackerAt, ModBlocks.SOLAR_TRACKER_MK2.get().defaultBlockState(), 3);
+            if (!(level.getBlockEntity(engineAt) instanceof com.voidreclaimer.ship.BioEngineBlockEntity engine)
+                    || !(level.getBlockEntity(trackerAt) instanceof com.voidreclaimer.machine.SolarTrackerMk2BlockEntity tracker)) {
+                helper.fail("the Bio Engine or the Solar Tracker Mk II has no block entity");
+                return;
+            }
+            engine.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.PURIFIED_WATER.source().get(), 500),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            tracker.refresh();
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, INHERITED_COMPUTER, wrapped("""
+                        local engine = peripheral.find("void_reclaimer:bio_engine")
+                        local tracker = peripheral.find("void_reclaimer:solar_tracker_mk2")
+                        assert(engine, "no void_reclaimer:bio_engine peripheral")
+                        assert(tracker, "no void_reclaimer:solar_tracker_mk2 peripheral")
+                        local tank = engine.getTanks()[1]
+                        print("engine " .. tank.name .. " " .. tank.amount .. " " .. tank.capacity .. " " .. tostring(engine.isFiring()))
+                        print("tracker " .. tracker.getSunlight() .. " " .. tracker.getSpeed())
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.size() == 2, "the program printed " + lines);
+                String[] tank = lines.get(0).split(" ");
+                helper.assertTrue(tank.length == 5 && tank[0].equals("engine"), "the engine's line: " + lines.get(0));
+                helper.assertTrue(tank[1].equals("void_reclaimer:purified_water") && Double.parseDouble(tank[2]) == 500
+                        && Double.parseDouble(tank[3]) == engine.tank().getCapacity(), "the Bio Engine's getTanks, with 500 mB of Purified Water in a tank of "
+                        + engine.tank().getCapacity() + ": " + lines.get(0));
+                helper.assertTrue(tank[4].equals("false"), "the Bio Engine's isFiring, off Earth and unpowered: " + lines.get(0));
+                String[] sun = lines.get(1).split(" ");
+                helper.assertTrue(sun.length == 3 && sun[0].equals("tracker"), "the tracker's line: " + lines.get(1));
+                helper.assertTrue(Double.parseDouble(sun[1]) == tracker.light(), "the Solar Tracker Mk II's getSunlight, where its sunlight is " + tracker.light() + ": " + lines.get(1));
+                helper.assertTrue(Double.parseDouble(sun[2]) == tracker.getGeneratedSpeed(),
+                        "the Solar Tracker Mk II's getSpeed, where it turns at " + tracker.getGeneratedSpeed() + " RPM: " + lines.get(1));
+                for (BlockPos at : new BlockPos[] {computerAt, engineAt, trackerAt}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
     /**
      * The ROM's {@code dock}, run by a real computer aboard a real vessel (the owner's answer of 2026-11-14, n1113v): the test ship of
      * {@code AeronauticsGameTests.holdShip}, its pilot up, stands with its bow four blocks south of a station's powered Docking Clamp, the
@@ -2315,6 +2378,8 @@ public final class CCRealComputerGameTests {
     private static final int SHORT_MENDED_COMPUTER = 5_226_097;
     private static final int SHARE_FOUND_COMPUTER = 5_226_098;
     private static final int SHARE_MENDED_COMPUTER = 5_226_099;
+    private static final int STOCK_FOUND_COMPUTER = 5_226_100;
+    private static final int STOCK_MENDED_COMPUTER = 5_226_101;
 
     /** A real chest at {@code at} holding logs, iron and diamonds in its first three slots and seeds in its last one, nothing else (the unit test's four stacks). */
     private static void shortChest(ServerLevel level, BlockPos at) {
@@ -2419,6 +2484,65 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(asFound.equals(foundWants),
                         "the file as found did not list every kind right and then say nothing is left over: " + asFound);
                 helper.assertTrue(said.equals(mendedWants), "the mended file did not add up the twelve items that are over: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /** A real chest at {@code at} holding logs and iron in its first two slots, nothing in the third, diamonds in the fourth and seeds in the last (the unit test's chest). */
+    private static void stockChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        chest.setItem(0, new ItemStack(Items.OAK_LOG, 64));
+        chest.setItem(1, new ItemStack(Items.IRON_INGOT, 12));
+        chest.setItem(3, new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code stock}, broken on purpose (mind log 2, "Handover"), run by two real computers, each beside a real chest with an empty
+     * slot between its first two stacks and its last two. The file as found walks what a chest's {@code list()} gives with {@code ipairs}, which stops
+     * at the first empty slot, so it counts the logs and the iron and never the diamonds or the seeds: "In all: 76 items in 2 stacks." The same file
+     * with {@code ipairs} made {@code pairs} counts all four: "In all: 87 items in 4 stacks." That is the break and the mend the unit test runs on CC's
+     * VM with a stand-in store, here on CC's real one, so the real {@code list()} is known to have the hole the whole break rests on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_stock")
+    public static void aRealComputerRunsStockAsFoundAndMendedBesideARealChestWithAGapAndOnlyTheMendedOneCountsPastIt(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(450_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            stockChest(level, foundAt.east());
+            stockChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + STOCK_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/mind/2/stock.lua");
+                String broken = "  for _, stack in ipairs(store.list()) do\n";
+                String text = read(before, "stock.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "stock.lua", text.replace(broken, "  for _, stack in pairs(store.list()) do\n"));
+                found = startComputerWith(helper, level, foundAt, STOCK_FOUND_COMPUTER, startup("stock"), "void_reclaimer/mind/2/stock.lua");
+                mended = startComputerWith(helper, level, mendedAt, STOCK_MENDED_COMPUTER, startup("stock"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            List<String> foundWants = List.of("1 store, 2 of 27 slots full.", "  12 minecraft:iron_ingot in 1 stack", "  64 minecraft:oak_log in 1 stack",
+                    "In all: 76 items in 2 stacks.");
+            List<String> mendedWants = List.of("1 store, 4 of 27 slots full.", "  3 minecraft:diamond in 1 stack", "  12 minecraft:iron_ingot in 1 stack",
+                    "  64 minecraft:oak_log in 1 stack", "  8 minecraft:wheat_seeds in 1 stack", "In all: 87 items in 4 stacks.");
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                helper.assertTrue(asFound.equals(foundWants), "the file as found did not stop counting at the chest's empty slot: " + asFound);
+                helper.assertTrue(said.equals(mendedWants), "the mended file did not count the stacks after the chest's empty slot: " + said);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
