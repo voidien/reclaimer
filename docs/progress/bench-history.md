@@ -1,0 +1,31 @@
+## Tools: a dated bench history, and one bench baseline per machine (2026-11-30)
+- **Why:** the owner's answer to the audit row n1201a-t-bench-history, "Keep a dated bench history, one baseline per machine". Each full CI wrote its bench report to `build/ci-bench.log`, which the next run overwrote. `tools/bench-baseline.json` held only the T14's numbers. The full CI now runs on the Omen, which is about 40% faster, so the "look" marks could never trigger there.
+- **What changed:**
+  - **The history.** `tools/bench.sh` now passes `--record` to `tools/bench_report.py` after it runs the six cases (`--report` alone records nothing). The report then appends one JSON line per case to `void-reclaimer-bench.jsonl` in the git common directory, beside the run log. Each line holds the time, the commit, the branch, whether the tree had changes, the machine (its host name, as `tools/run_log.py` writes it) and the case's seven numbers. So the full CI, the weekly bench and a hand run all add to it, and every worktree shares it. As with the run log, a failed append is printed and never fails the report. `VR_BENCH_HISTORY` moves the file.
+  - **Per-machine baselines.** `tools/bench-baseline.json` is now keyed by machine. Each machine has a note and its own cases.
+    - The T14 keeps its numbers of 2026-11-24 under `reclaimer-t14`.
+    - The Omen (`omen-cachyos`) gets the median of the bench reports from its eight full CI runs of 2026-11-30 (a61b56a0c to ca5082a40), read from the saved CI output in the session scratchpads. The run log has only the step's seconds, and the history did not exist yet. Those reports print only the means, so the Omen's baseline has no maxima. The maxima are only printed and never compared, so nothing is lost.
+    - The report uses this machine's baseline. A machine with no baseline gets a plain line saying so, naming the machines that have one, and its numbers printed alone with nothing marked.
+  - **Reading it.** `python3 tools/bench_report.py --history [N] [--machine NAME]` prints the last N runs (5 by default) of each case, with the date, the commit, the branch when it is not `main`, the three means and "look" against that machine's baseline. It is listed in `docs/debug-commands.md`, next to the updated `tools/bench.sh` row.
+  - **Wiring.** `tools/verify.sh` now runs `tools/test_bench_report.py` when a bench tool changes (`^tools/(bench|test_bench_report)`). Until now only the full CI's "Tool tests" step ran it, and that step still does.
+  - What the bench measures is unchanged.
+- **Tests:**
+  - `tools/test_bench_report.py` went from 7 tests to 11, and all pass:
+    - Every machine in the shipped baseline has the six cases and the three means.
+    - A machine finds its own baseline and not another's.
+    - A machine with no baseline is told so and nothing is marked.
+    - A recorded run adds one dated line per case, and a report alone adds none.
+    - The history keeps every run, skips a bad line and reads the last N of one machine, with "look" marks.
+  - `tools/test_verify_order.py` passes.
+  - `tools/fault.py`: 3 of 3 caught.
+    - The append written empty failed `test_a_recorded_run...` ("[] != ['rocks', 'station']") and `test_the_history_keeps_every_run...` ("0 != 6").
+    - The lookup taking the first machine's baseline failed `test_a_machine_finds_its_own_baseline...` ("1.0 != 4.0") and `test_a_machine_with_no_baseline...` ("'no baseline for this machine (elsewhere)' not found").
+    - The history reading the first N runs, not the last, failed `test_the_history_keeps_every_run...` ("'tick 1.10' not found").
+  - `fastTest` passed.
+- **Left:**
+  - The T14's key is `reclaimer-t14`, its ssh name. Its real host name (`python3 -c 'import socket; print(socket.gethostname())'`) is not on record on the Omen. If it differs, the T14's next bench prints "no baseline for this machine (NAME)" and names `reclaimer-t14`: rename the key then.
+  - No line in `bench.sh` itself is tested: it has no tool test, and its `--record` is one argument.
+  - The history starts empty. The Omen's earlier CI reports are not backfilled.
+
+## Decisions pending (for the owner)
+- None.
