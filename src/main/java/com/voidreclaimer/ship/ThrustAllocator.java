@@ -224,23 +224,23 @@ public final class ThrustAllocator {
 
     /**
      * How far the turn is held back at the cap (the owner's answer of 2026-12-01, L87: the turn is held under the cap too). As with the
-     * keys ({@link #capShare}), at the cap and over it the turn may not have the thrusters push along the drift harder than the holds and
-     * the brake in {@code holds} (force requests, each through the allocator with the turn, as {@link #holding} does) push with no turn at
-     * all. Only what the turn opens along the drift is held back, the thrusters most along it first and no further than needed: a turn
-     * that the jets across the drift give (the RCS, or a gyroscope, which is not a thruster) stays as it is, and one that only the main
-     * engines can give stops at the cap until the ship is under it again. As the keys' push does ({@link #underCap}), what the turn
-     * pushes along the drift fades out over the last {@code ramp} blocks a second, so a ship eases up to the cap instead of passing it by
-     * a tick's push; under that nothing is held back.
+     * keys ({@link #capShare}), at the cap and over it the turn may not have the thrusters push along the drift harder than the keys
+     * ({@code keys}, already held to their share) and the holds and the brake in {@code holds} (force requests, each through the allocator
+     * with the turn, as {@link #holding} does) push with no turn at all. Only what the turn opens along the drift is held back, the thrusters
+     * most along it first and no further than needed: a turn that the jets across the drift give (the RCS, or a gyroscope, which is not a
+     * thruster) stays as it is, and one that only the main engines can give stops at the cap until the ship is under it again. As the keys'
+     * push does ({@link #underCap}), what the turn adds along the drift fades out over the last {@code ramp} blocks a second, so a ship
+     * eases up to the cap instead of passing it by a tick's push; under that nothing is held back.
      */
-    public static TurnHold turnHold(List<Thruster> thrusters, Frame frame, Vector3dc turn, List<? extends Vector3dc> holds, Vector3dc velocityShipFrame,
-                                    double cap, double ramp) {
+    public static TurnHold turnHold(List<Thruster> thrusters, Frame frame, Vector3dc keys, Vector3dc turn, List<? extends Vector3dc> holds,
+                                    Vector3dc velocityShipFrame, double cap, double ramp) {
         double speed = velocityShipFrame.length();
         if (speed <= 0.0 || speed < cap - ramp || turn.lengthSquared() == 0.0) {
             return TurnHold.NONE;
         }
         Vector3d drift = new Vector3d(velocityShipFrame).div(speed);
-        double held = along(thrusters, holding(thrusters, frame, holds, NO_TURN, TurnHold.NONE), drift);
-        double free = turning(thrusters, frame, turn, holds, new TurnHold(drift, 0.0), drift);
+        double held = pushed(thrusters, frame, keys, NO_TURN, holds, TurnHold.NONE, drift);
+        double free = pushed(thrusters, frame, keys, turn, holds, new TurnHold(drift, 0.0), drift);
         double kept = ramp > 0.0 ? Math.max(0.0, Math.min(1.0, (cap - speed) / ramp)) : 0.0;
         double limit = held + Math.max(0.0, free - held) * kept + rounding(thrusters);
         if (free <= limit) {
@@ -249,12 +249,12 @@ public final class ThrustAllocator {
         // The more of the cut, the less the turn pushes along the drift: the least cut that keeps it to the limit, or all of it.
         double low = 0.0;
         double high = MOST_CUT;
-        if (turning(thrusters, frame, turn, holds, new TurnHold(drift, high), drift) > limit) {
+        if (pushed(thrusters, frame, keys, turn, holds, new TurnHold(drift, high), drift) > limit) {
             return new TurnHold(drift, high);
         }
         for (int i = 0; i < 40; i++) {
             double middle = (low + high) / 2.0;
-            if (turning(thrusters, frame, turn, holds, new TurnHold(drift, middle), drift) <= limit) {
+            if (pushed(thrusters, frame, keys, turn, holds, new TurnHold(drift, middle), drift) <= limit) {
                 high = middle;
             } else {
                 low = middle;
@@ -263,9 +263,10 @@ public final class ThrustAllocator {
         return new TurnHold(drift, high);
     }
 
-    /** The force along {@code drift} with the turn alone and the holds with it, all held back by {@code held}. */
-    private static double turning(List<Thruster> thrusters, Frame frame, Vector3dc turn, List<? extends Vector3dc> holds, TurnHold held, Vector3dc drift) {
-        double[] throttles = throttles(thrusters, frame, NO_TURN, turn, held);
+    /** The force along {@code drift} with the keys and the turn, and the holds with the turn, all held back by {@code held}. */
+    private static double pushed(List<Thruster> thrusters, Frame frame, Vector3dc keys, Vector3dc turn, List<? extends Vector3dc> holds, TurnHold held,
+                                 Vector3dc drift) {
+        double[] throttles = throttles(thrusters, frame, keys, turn, held);
         double[] others = holding(thrusters, frame, holds, turn, held);
         for (int i = 0; i < throttles.length; i++) {
             throttles[i] = Math.max(throttles[i], others[i]);
@@ -292,10 +293,13 @@ public final class ThrustAllocator {
      */
     public static double[] capped(List<Thruster> thrusters, Frame frame, Vector3dc keyForce, Vector3dc turn, List<? extends Vector3dc> holds,
                                   Vector3dc velocityShipFrame, double cap, double ramp) {
-        TurnHold held = turnHold(thrusters, frame, turn, holds, velocityShipFrame, cap, ramp);
-        double[] others = holding(thrusters, frame, holds, turn, held);
-        // At the cap the keys only turn the drift: whatever of their push the thrusters could only give as more speed is left out.
+        // At the cap the keys only turn the drift: whatever of their push the thrusters could only give as more speed is left out. First
+        // against the holds alone, so the turn is then held to what the keys and the holds give together.
         Vector3d keys = underCap(keyForce, velocityShipFrame, cap, ramp);
+        keys.mul(capShare(thrusters, frame, keys, NO_TURN, TurnHold.NONE, holding(thrusters, frame, holds, NO_TURN, TurnHold.NONE), velocityShipFrame, cap));
+        TurnHold held = turnHold(thrusters, frame, keys, turn, holds, velocityShipFrame, cap, ramp);
+        double[] others = holding(thrusters, frame, holds, turn, held);
+        // And again with the turn as held: a turn can shut a thruster that balanced what the keys opened.
         keys.mul(capShare(thrusters, frame, keys, turn, held, others, velocityShipFrame, cap));
         double[] throttles = throttles(thrusters, frame, keys, turn, held);
         for (int i = 0; i < throttles.length; i++) {
