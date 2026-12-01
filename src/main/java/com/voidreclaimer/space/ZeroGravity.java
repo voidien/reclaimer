@@ -94,7 +94,9 @@ public final class ZeroGravity {
         if (!ModDimensions.isDeepSpace(level) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
+        long pulling = com.voidreclaimer.debug.TickCost.start();
         com.voidreclaimer.blackhole.BlackHoleGravity.pullLoose(entity);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.PULL_LOOSE, pulling);
         if (entity instanceof LivingEntity living) {
             AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
             if (gravity == null) {
