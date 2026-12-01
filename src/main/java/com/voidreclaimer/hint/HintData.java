@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,9 +26,11 @@ public record HintData(Set<ResourceLocation> seen, Map<ResourceLocation, Long> t
     public static final HintData EMPTY = new HintData(Set.of());
 
     public static final Codec<HintData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ModCodecs.ID.listOf().optionalFieldOf("seen", List.of()).forGetter(data -> List.copyOf(data.seen)),
-            Codec.LONG.listOf().optionalFieldOf("times", List.of()).forGetter(HintData::timeList)
-    ).apply(instance, HintData::of));
+            ModCodecs.eachInItsPlace(ModCodecs.ID, "A hint seen").optionalFieldOf("seen", List.of())
+                    .forGetter(data -> inPlace(List.copyOf(data.seen))),
+            ModCodecs.eachInItsPlace(Codec.LONG, "The time a hint was seen at").optionalFieldOf("times", List.of())
+                    .forGetter(data -> inPlace(data.timeList()))
+    ).apply(instance, HintData::read));
 
     public static final StreamCodec<ByteBuf, HintData> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), data -> List.copyOf(data.seen),
@@ -54,15 +57,28 @@ public record HintData(Set<ResourceLocation> seen, Map<ResourceLocation, Long> t
 
     /** From the saved lists: the time at a place in {@code times} is that of the id at the same place in {@code seen}; a missing one is unknown. */
     private static HintData of(List<ResourceLocation> seen, List<Long> times) {
+        return read(inPlace(seen), inPlace(times));
+    }
+
+    /**
+     * As {@link #of}, from a save where an entry may not have been readable: an id that could not be read is left out with its time, and
+     * a time that could not be read is unknown. Each keeps its place, so the entries after it keep their partners.
+     */
+    private static HintData read(List<Optional<ResourceLocation>> seen, List<Optional<Long>> times) {
         Set<ResourceLocation> ids = new LinkedHashSet<>();
         Map<ResourceLocation, Long> at = new LinkedHashMap<>();
         for (int i = 0; i < seen.size(); i++) {
+            ResourceLocation id = seen.get(i).orElse(null);
             // An id listed twice keeps its first place and its first time.
-            if (ids.add(seen.get(i)) && i < times.size()) {
-                at.put(seen.get(i), times.get(i));
+            if (id != null && ids.add(id) && i < times.size()) {
+                times.get(i).ifPresent(time -> at.put(id, time));
             }
         }
         return new HintData(ids, at);
+    }
+
+    private static <T> List<Optional<T>> inPlace(List<T> entries) {
+        return entries.stream().map(Optional::of).toList();
     }
 
     /** A time for each id seen, in order, or nothing at all when no time is known, so a log without times saves as it always did. */

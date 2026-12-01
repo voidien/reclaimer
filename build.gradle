@@ -277,7 +277,7 @@ dependencies {
         include '*.jar'
     }
 
-    // Create Aeronautics (required) and its physics engine Sable. Runtime only: our code doesn't compile against them yet.
+    // Create Aeronautics (required) and its physics engine Sable, at run time. Compiling against Sable is set up above (compileOnly).
     localRuntime "maven.modrinth:sable:${sable_version}"
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     // The unit-test runtime only sees implementation/testRuntimeOnly, and loading our mod needs its required mods.
@@ -324,9 +324,10 @@ tasks.named('test', Test) {
 
 // Pure logic in about 5 s instead of 20: the game boots for neither. `test` stays the full run, in `build` and on CI. A new test
 // that fails here with NoClassDefFoundError needs the game: add it to this list.
-// DebugCommandsListedTest, PonderCatalogTest, ExtensionPointsListedTest, RestartListedTest, ToolTestsListedTest and CCPeripheralsListedTest read these, so a change
-// to them must run them again.
+// DebugCommandsListedTest, PonderCatalogTest, ExtensionPointsListedTest, RestartListedTest, ToolTestsListedTest, CCPeripheralsListedTest,
+// EveryBlockEntityHasAPeripheralOrAReasonTest and TexturesListedTest read these, so a change to them must run them again.
 tasks.withType(Test).configureEach {
+    inputs.file('docs/art/assets.csv').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('.github/workflows/build.yml').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('docs/debug-commands.md').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('docs/CC_PERIPHERALS.md').withPathSensitivity(PathSensitivity.RELATIVE)
@@ -362,9 +363,11 @@ tasks.register('oneStartThread') {
 tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
 
 // The rule tests (ContextSizeTest, TestHooksStayInTestsTest) read the instructions every session loads: a change to one alone must run them
-// again, or a docs-only branch's fastTest is up to date and checks nothing.
+// again, or a docs-only branch's fastTest is up to date and checks nothing. RequiredMixinBoundsTest reads the dependency ranges, so a
+// change to a range alone runs it again too.
 tasks.withType(Test).configureEach {
     inputs.files('CLAUDE.md', 'HANDOFF.md').withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files('gradle.properties', 'src/main/templates/META-INF/neoforge.mods.toml').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree('.claude/skills')).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree('src') { include '**/CLAUDE.md' }).withPathSensitivity(PathSensitivity.RELATIVE)
 }
@@ -421,9 +424,50 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The build stamp (BuildStamp.java): the jar's manifest names the commit it was built from, the short hash with "-dirty" when tracked
+// files had changes, or "unknown" when git can't be asked (no git, or a source zip with no .git). The shown version stays mod_version.
+// A ValueSource rather than providers.exec, because a missing git binary throws there even with ignoreExitValue. Nothing reads it while
+// configuring, so the configuration cache keeps no copy: git runs only when the jar task's inputs are checked, and a new commit or a
+// dirty tree rebuilds only the jar.
+abstract class GitCommitStamp implements ValueSource<String, GitCommitStamp.Params> {
+    interface Params extends ValueSourceParameters {
+        Property<String> getRoot()
+    }
+
+    @javax.inject.Inject
+    abstract ExecOperations getExecOperations()
+
+    @Override
+    String obtain() {
+        try {
+            def out = new ByteArrayOutputStream()
+            def root = parameters.root.get()
+            def result = execOperations.exec { ExecSpec spec ->
+                spec.commandLine 'git', '-C', root, 'describe', '--always', '--dirty', '--exclude=*'
+                spec.standardOutput = out
+                spec.errorOutput = OutputStream.nullOutputStream()
+                spec.ignoreExitValue = true
+            }
+            def text = out.toString().trim()
+            return result.exitValue == 0 && !text.isEmpty() ? text : 'unknown'
+        } catch (Exception ignored) {
+            return 'unknown'
+        }
+    }
+}
+def buildCommit = providers.of(GitCommitStamp) { parameters.root = layout.projectDirectory.asFile.absolutePath }
+tasks.named('jar', Jar) {
+    manifest.attributes('Implementation-Commit': buildCommit)
+}
+
+// The licence and its written permissions go in both jars (the owner's answer n1201a-r-licence: All Rights Reserved, plus a written yes
+// for modpacks and addons).
+tasks.named('jar', Jar) { from('LICENSE') }
+
 // The api jar: com.voidreclaimer.api alone, what an addon builds against (docs/design/extension-points.md, "The api jar").
 def apiJar = tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
+    from('LICENSE')
     from(sourceSets.main.output) { include 'com/voidreclaimer/api/**' }
 }
 def apiSourcesJar = tasks.register('apiSourcesJar', Jar) {
