@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,8 +24,9 @@ import org.junit.jupiter.api.Test;
  * whose cube reaches into another's wipes that test's blocks in the middle of its run: a failure that comes and goes with the
  * order the server starts them in. Tests in batches of different names never run together, and a restart test
  * ({@code BeforeRestart}, {@code AfterRestart}) runs alone on a world of its own, so those may share a spot. This reads the source and works out each spot it can: a {@code new BlockPos} of numbers, a
- * local or a class constant holding one, and {@code east}, {@code offset} and the like on those. A spot it cannot work out
- * (a method's parameter, a cloud's centre, another class's constant) is left out, so this is a net, not a proof.
+ * local or a class constant holding one, and {@code east}, {@code offset} and the like on those. A helper's parameter is worked out
+ * from the tests that call the helper, straight or through other helpers of the class. A spot it cannot work out (a cloud's centre,
+ * another class's constant, a helper only another class calls) is left out, so this is a net, not a proof.
  */
 class GameTestSpotsTest {
     /**
@@ -150,51 +152,22 @@ class GameTestSpotsTest {
 
     /**
      * The spots of a call in a helper whose position or radius is built on the helper's own parameters (a method's {@code pos}): one for
-     * each call of the helper from a test of this class, with each parameter holding what that test gave it, as a position or a number
-     * worked out from its own locals. A call from another helper, from another class, or one that cannot be worked out is left out, one
-     * each; a helper nothing calls is one left out.
+     * each way a test of this class reaches the helper, straight or through other helpers of the class (a test calls {@code catching},
+     * which passes its {@code pos} on to {@code bodyAtAShip}, which clears it), with each parameter holding what that test gave it, as a
+     * position or a number worked out from the locals on the way. A call from another class, or one that cannot be worked out, is left
+     * out, one each; a helper nothing calls is one left out.
      */
     private static Scan throughCallers(Source source, int in, int callAt, List<String> arguments, boolean clear, boolean ownLevel,
             Map<String, String> levels, String name) {
         List<Spot> spots = new ArrayList<>();
-        int leftOut = 0;
         String position = arguments.get(clear || ownLevel ? 2 : 1);
-        List<String> parameters = parameters(source.code(), source.methods().get(in)[1]);
-        Matcher caller = Pattern.compile("(?<![\\w.])" + Pattern.quote(source.names().get(in)) + "\\s*\\(").matcher(source.code());
-        boolean called = false;
-        while (caller.find()) {
-            if (caller.start() >= source.methods().get(in)[0] && caller.start() < source.methods().get(in)[1]) {
-                continue; // The helper's own declaration.
-            }
-            called = true;
-            int from = -1;
-            for (int i = 0; i < source.methods().size(); i++) {
-                if (source.methods().get(i)[1] <= caller.start()) {
-                    from = i;
-                }
-            }
-            if (from >= 0 && (source.names().get(from).endsWith("BeforeRestart") || source.names().get(from).endsWith("AfterRestart"))) {
-                continue; // A restart test runs alone.
-            }
-            List<String> given = arguments(source.code(), caller.end());
-            if (from < 0 || from == in || !source.tests().get(from)) {
-                leftOut++;
-                continue;
-            }
+        Reached reached = reached(source, in, 0);
+        int leftOut = reached.leftOut();
+        for (Reach reach : reached.ways()) {
             try {
-                Map<String, String> theirs = new HashMap<>(source.constants());
-                Matcher local = LOCAL.matcher(source.code()).region(source.methods().get(from)[1], caller.start());
-                while (local.find()) {
-                    declare(theirs, local.group(1), local.group(2));
-                }
-                // Each parameter holds what the test gave it, when that is a position or a number; the helper's own locals come after.
+                // Each parameter holds what the test gave it on the way here; the helper's own locals come after.
                 Map<String, String> known = new HashMap<>(source.constants());
-                for (int i = 0; i < parameters.size() && i < given.size(); i++) {
-                    String held = held(given.get(i), theirs);
-                    if (held != null) {
-                        known.put(parameters.get(i), held);
-                    }
-                }
+                known.putAll(reach.held());
                 Matcher own = LOCAL.matcher(source.code()).region(source.methods().get(in)[1], callAt);
                 while (own.find()) {
                     declare(known, own.group(1), own.group(2));
@@ -202,12 +175,88 @@ class GameTestSpotsTest {
                 long[] at = new Expression(position, known, 0).wholePosition();
                 long radius = clear ? CLEAR_RADIUS : new Expression(arguments.get(ownLevel ? 3 : 2), known, 0).wholeNumber();
                 String level = clear || ownLevel ? level(arguments.get(1), levels) : "deep space";
-                spots.add(new Spot(name + "." + source.names().get(from), source.batches().get(from), level, at[0], at[1], at[2], radius));
+                int test = reach.test();
+                spots.add(new Spot(name + "." + source.names().get(test), source.batches().get(test), level, at[0], at[1], at[2], radius));
             } catch (Unresolved e) {
                 leftOut++;
             }
         }
-        return new Scan(spots, called ? leftOut : 1);
+        return new Scan(spots, leftOut);
+    }
+
+    /** One way a test reaches a helper: the test's method, and what each of the helper's parameters holds there, written out. */
+    private record Reach(int test, Map<String, String> held) {}
+
+    /** Every way the tests of a class reach a helper, and how many calls on the way were left out. */
+    private record Reached(List<Reach> ways, int leftOut) {}
+
+    /** How many helpers deep a test's call is followed: far past any chain the tests write, and a stop for helpers that call each other. */
+    private static final int HELPERS_DEEP = 4;
+
+    /**
+     * Every way the tests of the class reach method {@code in}: from each call of it in a test, and, through {@link #reached} again, from
+     * each call of it in another helper that the tests reach. A call from a restart test is skipped (it runs alone); one from outside every
+     * method, from the helper itself, or more than {@link #HELPERS_DEEP} helpers down is left out.
+     */
+    private static Reached reached(Source source, int in, int depth) {
+        // A set: a test that reaches a helper the same way twice (through two overloads of the helper between) counts once.
+        Set<Reach> ways = new LinkedHashSet<>();
+        int leftOut = 0;
+        List<String> parameters = parameters(source.code(), source.methods().get(in)[1]);
+        boolean overloaded = source.names().stream().filter(source.names().get(in)::equals).count() > 1;
+        Matcher caller = Pattern.compile("(?<![\\w.])" + Pattern.quote(source.names().get(in)) + "\\s*\\(").matcher(source.code());
+        boolean called = false;
+        while (caller.find()) {
+            int from = -1;
+            boolean declaration = false;
+            for (int i = 0; i < source.methods().size(); i++) {
+                if (source.methods().get(i)[1] <= caller.start()) {
+                    from = i;
+                }
+                declaration |= caller.start() >= source.methods().get(i)[0] && caller.start() < source.methods().get(i)[1];
+            }
+            if (declaration) {
+                continue; // The helper's own declaration, or another of the same name.
+            }
+            List<String> given = arguments(source.code(), caller.end());
+            if (overloaded && given.size() != parameters.size()) {
+                continue; // A call of another method of the same name, with its own parameters.
+            }
+            called = true;
+            if (from >= 0 && (source.names().get(from).endsWith("BeforeRestart") || source.names().get(from).endsWith("AfterRestart"))) {
+                continue; // A restart test runs alone.
+            }
+            if (from < 0 || from == in || (!source.tests().get(from) && depth >= HELPERS_DEEP)) {
+                leftOut++;
+                continue;
+            }
+            List<Reach> before;
+            if (source.tests().get(from)) {
+                before = List.of(new Reach(from, Map.of()));
+            } else {
+                Reached outer = reached(source, from, depth + 1);
+                before = outer.ways();
+                leftOut += outer.leftOut();
+            }
+            for (Reach reach : before) {
+                // What the caller knows at the call: its own parameters as the test filled them, then its locals up to the call.
+                Map<String, String> theirs = new HashMap<>(source.constants());
+                theirs.putAll(reach.held());
+                Matcher local = LOCAL.matcher(source.code()).region(source.methods().get(from)[1], caller.start());
+                while (local.find()) {
+                    declare(theirs, local.group(1), local.group(2));
+                }
+                Map<String, String> held = new HashMap<>();
+                for (int i = 0; i < parameters.size() && i < given.size(); i++) {
+                    String value = held(given.get(i), theirs);
+                    if (value != null) {
+                        held.put(parameters.get(i), value);
+                    }
+                }
+                ways.add(new Reach(reach.test(), held));
+            }
+        }
+        return new Reached(List.copyOf(ways), called ? leftOut : 1);
     }
 
     /** What a call's argument is, worked out with the caller's {@code known}: a position or a number written out, else null. */
@@ -224,12 +273,22 @@ class GameTestSpotsTest {
         }
     }
 
-    /** The names of the parameters of the method whose brackets open at {@code from}. */
+    /**
+     * The names of the parameters of the method whose brackets open at {@code from}. Type arguments go first, so the comma inside
+     * {@code BiConsumer<ServerLevel, BlockPos> extra} splits no parameter.
+     */
     private static List<String> parameters(String code, int from) {
+        String list = code.substring(from, code.indexOf(')', from));
+        for (String before = ""; !list.equals(before); ) {
+            before = list;
+            list = list.replaceAll("<[^<>]*>", "");
+        }
         List<String> names = new ArrayList<>();
-        for (String parameter : arguments(code, from)) {
-            String[] words = parameter.strip().split("\\s+");
-            names.add(words[words.length - 1]);
+        for (String parameter : list.split(",")) {
+            if (!parameter.isBlank()) {
+                String[] words = parameter.strip().split("\\s+");
+                names.add(words[words.length - 1]);
+            }
         }
         return names;
     }
@@ -280,6 +339,16 @@ class GameTestSpotsTest {
         int depth = 0;
         for (int i = from; i < code.length(); i++) {
             char c = code.charAt(i);
+            if (c == '"' || c == '\'') {
+                // A comma in a string, as in a failure message, splits nothing.
+                int end = i + 1;
+                while (end < code.length() && code.charAt(end) != c) {
+                    end += code.charAt(end) == '\\' ? 2 : 1;
+                }
+                current.append(code, i, Math.min(end + 1, code.length()));
+                i = end;
+                continue;
+            }
             if (depth == 0 && (c == ',' || c == ')')) {
                 found.add(current.toString().strip());
                 current.setLength(0);
@@ -664,14 +733,23 @@ class GameTestSpotsTest {
                     outer(helper, new BlockPos(9_000, 80, 0));
                 }
 
-                private static void outer(GameTestHelper helper, BlockPos where) {
-                    withDeck(helper, where, 2);
+                private static void withDeck(GameTestHelper helper, BlockPos origin, int radius) {
+                    withDeck(helper, origin, radius, "a plain deck, still", (level, top) -> {});
                 }
 
-                private static void withDeck(GameTestHelper helper, BlockPos origin, int radius) {
+                private static void withDeck(GameTestHelper helper, BlockPos origin, int radius, String what,
+                        java.util.function.BiConsumer<ServerLevel, BlockPos> extra) {
                     BlockPos top = origin.above(3);
                     NaniteGameTests.inEntityTickingArea(helper, top, 2, () -> {});
                     AeronauticsGameTests.clearArea(server, space, origin);
+                }
+
+                private static void outer(GameTestHelper helper, BlockPos origin) {
+                    withDeck(helper, origin.east(1), 2, "a deck, turned", (level, top) -> {});
+                }
+
+                private static void onlyAnUncalledHelperCallsThis(GameTestHelper helper, BlockPos origin) {
+                    outer(helper, origin);
                 }
 
                 private static void nothingCallsThis(GameTestHelper helper, BlockPos origin) {
@@ -683,16 +761,21 @@ class GameTestSpotsTest {
     @Test
     void aHelpersParameterIsWorkedOutFromTheTestsThatCallIt() {
         // The 2026-11-19 clash went unseen this way: a helper's own parameter held the spot, so its cubes were left out.
+        // The 2026-11-30 one (row n1201a-t-spot-clash) through two: a test called catching, which passed its spot on to bodyAtAShip.
         Scan scan = scan("Tests", HELPERS);
         assertEquals(List.of(
                 new Spot("Tests.viaAHelper", "", "deep space", 7_000, 83, 40, 2),
                 new Spot("Tests.viaAHelper", "", "deep space", 7_020, 83, 40, 2),
                 new Spot("Tests.viaAHelperInItsOwnBatch", "\"own\"", "deep space", 7_005, 83, 40, 2),
+                new Spot("Tests.viaTwoHelpers", "", "deep space", 9_001, 83, 0, 2),
                 new Spot("Tests.viaAHelper", "", "deep space", 7_000, 80, 40, 10),
                 new Spot("Tests.viaAHelper", "", "deep space", 7_020, 80, 40, 10),
-                new Spot("Tests.viaAHelperInItsOwnBatch", "\"own\"", "deep space", 7_005, 80, 40, 10)), scan.spots());
-        // A restart test runs alone. A helper that only another helper calls (withDeck, through outer) leaves out its two cubes, and the one
-        // nothing calls its one: a spot is worked out through one helper, not two.
+                new Spot("Tests.viaAHelperInItsOwnBatch", "\"own\"", "deep space", 7_005, 80, 40, 10),
+                new Spot("Tests.viaTwoHelpers", "", "deep space", 9_001, 80, 0, 10)), scan.spots());
+        // The tests reach the five-parameter withDeck through the three-parameter one: a call is matched to the method of its name with as
+        // many parameters, the comma in a type argument or a string splitting neither. A restart test runs alone. Outer's own "origin" is the
+        // test's spot, not withDeck's parameter of the same name. The helper nothing calls leaves out its one cube, and outer's caller that
+        // nothing calls is one more left out for each of withDeck's two cubes.
         assertEquals(3, scan.leftOut());
     }
 
