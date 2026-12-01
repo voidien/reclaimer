@@ -37,8 +37,23 @@ public final class EnergyTicker {
         }
 
         EnergyRules rules = EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), com.voidreclaimer.dyson.DysonSphereData.of(player.level()).tier());
-        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), sunExposure(player), rules);
+        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), bodySun(player), rules);
         Energy.update(player, updated, player.tickCount % PERIODIC_SYNC_TICKS == 0);
+    }
+
+    /**
+     * The sunlight the body charges on: {@link #sunExposure(ServerPlayer)}, looked at once a second ({@link SunLook#LOOK_TICKS}) and the
+     * same answer between, as a Helper Drone and a Solar Panel read theirs. A hull that comes over shades the body within a second.
+     */
+    public static float bodySun(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        SunLook last = player.getData(ModAttachments.SUN_LOOK);
+        if (!last.due(now, player.level().dimension())) {
+            return last.exposure();
+        }
+        float sun = sunExposure(player);
+        player.setData(ModAttachments.SUN_LOOK, new SunLook(sun, now, player.level().dimension()));
+        return sun;
     }
 
     /** One tick of energy simulation. */
