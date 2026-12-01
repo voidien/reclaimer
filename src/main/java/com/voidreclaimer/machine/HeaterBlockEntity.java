@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * each tick. The heat lives in the block state, where a Basin reads it, so it is right for every machine above it at once.
  */
 public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        com.voidreclaimer.registry.KeepsUnread {
+        com.voidreclaimer.registry.KeepsUnread, net.minecraft.world.Clearable {
     private static final String FUEL = "fuel";
     private static final String ENERGY = "energy";
     private static final String BURNING = "burning";
@@ -75,6 +75,16 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
     /** Its fuel slot: fuel only, for hands, funnels and hoppers. */
     public ItemStackHandler fuel() {
         return fuel;
+    }
+
+    /**
+     * Empties it without dropping anything, what it kept as saved too. Sable calls this on the old block once it has copied it into a ship,
+     * or out of one, and then removes the block: without it, the fuel of a break would drop as well as the copy keep it.
+     */
+    @Override
+    public void clearContent() {
+        fuel.setStackInSlot(0, ItemStack.EMPTY);
+        keptFuel = java.util.List.of();
     }
 
     /** Its one list, under the key its fuel slot is saved by: the entries it can't read, each with its slot, as the slot saves them. */

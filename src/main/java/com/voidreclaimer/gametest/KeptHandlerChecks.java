@@ -46,9 +46,10 @@ final class KeptHandlerChecks {
      * them, a list a handler. Broken by a player, the block's item carries them, a list a handler; set down from that item, the block keeps
      * them again, and broken by the world its item carries them again. Saved full, with a diamond that has no room, broken it drops every
      * stick and the diamond and its item carries the gone parts; emptied first (as Sable empties a block it copied into a ship), it drops none
-     * of them and its item carries nothing.
+     * of them and its item carries nothing. With {@code sendsSlots}, a client is sent the stick in each handler (only the kept stacks are
+     * left out of what it is sent); without, a client is sent no slots at all.
      */
-    static void check(GameTestHelper helper, BlockPos pos, BlockState state, List<Slots> slots) {
+    static void check(GameTestHelper helper, BlockPos pos, BlockState state, boolean sendsSlots, List<Slots> slots) {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HolderLookup.Provider registries = level.registryAccess();
@@ -64,6 +65,7 @@ final class KeptHandlerChecks {
                 saved.put(handler.key(), handlerTag(items, last + 1));
             }
             be.loadCustomOnly(saved, registries);
+            helper.assertTrue(com.voidreclaimer.registry.KeepsUnread.keepsAny(be), "keeping what it can't read, the block counts as keeping none");
             for (Slots handler : slots) {
                 ItemStackHandler read = handler.of().apply(be);
                 int last = read.getSlots() - 1;
@@ -80,8 +82,13 @@ final class KeptHandlerChecks {
                 helper.assertTrue(items.getCompound(2).getCompound("components").contains("gone_mod:affix") && items.getCompound(1).getInt("Slot") == size - 1
                         && items.getCompound(2).getInt("Slot") == size - 1, "what " + handler.key() + " can't read wasn't kept whole, as saved: " + tag);
             }
-            String sent = be.getUpdateTag(registries).toString();
+            CompoundTag update = be.getUpdateTag(registries);
+            String sent = update.toString();
             helper.assertTrue(!sent.contains("gone_mod"), "a client was sent what the block keeps: " + sent);
+            for (Slots handler : slots) {
+                List<String> shown = KeptItemsGameTests.ids(update.getCompound(handler.key()).getList(SavedStacks.ITEMS, Tag.TAG_COMPOUND), entry -> entry);
+                helper.assertTrue(shown.equals(sendsSlots ? List.of("minecraft:stick") : List.of()), "a client was sent " + handler.key() + " as " + shown);
+            }
             var lists = com.voidreclaimer.debug.DebugUnreadable.read(level, pos);
             helper.assertTrue(lists != null && lists.stream().map(com.voidreclaimer.debug.DebugUnreadable.Read::key).toList().equals(keys(slots))
                     && lists.stream().allMatch(list -> list.entries().size() == 2), "debug unreadable read the block as " + lists);

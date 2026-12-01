@@ -26,9 +26,18 @@ Seen to fail (`tools/fault.py`, one chain after the green run above, 13 of 13 ca
 - The Heater's loot table copying `custom_name` instead of `kept_unread`: "broken by a player, its item carries {}".
 
 
+- **Review (the reviewer agent, saved data): nothing wrong in what it does; done here:**
+  - The Heater is now `Clearable` (its fuel and what it kept), so a station lifted with one no longer drops its fuel beside Sable's copy (it did before this branch too). It is in `StationGameTests.HOLDERS` (Aeronautics suite), and that lift test now gives every keeping block but the Blueprint Printer a gone mod's item to keep, which must be there aboard and set down again.
+  - `KeptHandlerChecks.check` now also checks a client is still sent each handler's stick, for the six that send slots (the Probe Launcher and the five machines), and sent no slots, for the Monolith, the Spire and the Launch Controller.
+  - `KeepsUnread.keepsAny` counts only kept stacks that can't be read now: one it can read (a stack with no room, or its mod back) drops as the block breaks, so a Spinner saved with two coal for its input is salvaged as any block and, blown up, drops by the explosion's chance alone.
+  - `HoldsItems.clearContent` empties a keeping machine's lists itself (`KeepsUnread`), so the three machines no longer do it by hand; the Matter Extractor's break path, which keeps its lists for its item, now empties only its slots (`emptySlots`).
+  - Docs: `unread-other-recipes` says the Fabricator's Steam Turbine takes a Heater and the Fabricator refuses one that carries kept stacks; `debug unreadable` in `docs/debug-commands.md` names all sixteen keeping blocks.
+- **A downgrade, noted, not fixed:** an older build loading a save made now reads each handler with `deserializeNBT`, which reads a kept stack it can read stripped (a known item with a gone mod's component), and that one, written after the live stack for the same slot, takes the slot over it. The Station Anchor's chest on main already saves the same way.
+REVIEW_FAULTS
+
 ## Decisions pending (for the owner)
 - None.
 
 ## Ideas for the owner
-- (n1201d-heater-clearable) **Make the Heater `Clearable`.** Every other block here that holds items is emptied by `clearContent` when Sable copies it into a ship (so our comments say), so nothing drops beside the copy. The Heater has none, so a copied Heater may drop its fuel (and now what it kept and can read) as well as carry it in the copy. Seen in our code only, not tried in a game; a few lines and a GameTest.
 - (n1201d-no-plain-handler-load) **A fastTest scan for `deserializeNBT` in block entities.** Once both branches are in, only the Fabricator's output loads an item handler that way (beside its own kept list). A source scan like `KeepsUnreadTest`'s, naming that one exception, would stop a new block from losing a gone mod's items again.
+- (n1201d-debug-unreadable-plant) **`debug unreadable plant <pos> [id|component]` for any keeping block** (the reviewer's idea), like `fabricator unreadable`: it would give a block a gone mod's item to keep, so the break, carry and set-down flow can be seen in a client for all sixteen keeping blocks. It changes saved data, so it waits for the owner's yes.

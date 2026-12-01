@@ -67,13 +67,6 @@ public class SteamTurbineBlockEntity extends GeneratingKineticBlockEntity implem
         return inventory;
     }
 
-    /** Emptied without a drop (Sable copies it into a ship and clears the old one: the copy has it all), it keeps nothing as saved either. */
-    @Override
-    public void clearContent() {
-        HoldsItems.super.clearContent();
-        keptInventory = java.util.List.of();
-    }
-
     /** Its one list, under the key its inventory is saved by: the entries it can't read, each with its slot, as the inventory saves them. */
     @Override
     public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {

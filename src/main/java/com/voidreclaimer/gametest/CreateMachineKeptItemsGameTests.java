@@ -39,31 +39,31 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public class CreateMachineKeptItemsGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCloudSiphonKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(660_000, 80, 0), ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(660_000, 80, 0), ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), true, List.of(
                 new Slots("inventory", be -> ((CloudSiphonBlockEntity) be).inventory())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSpinnerKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(661_000, 80, 0), ModBlocks.SPINNER.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(661_000, 80, 0), ModBlocks.SPINNER.get().defaultBlockState(), true, List.of(
                 new Slots("inventory", be -> ((SpinnerBlockEntity) be).inventory())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSteamTurbineKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(662_000, 80, 0), ModBlocks.STEAM_TURBINE.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(662_000, 80, 0), ModBlocks.STEAM_TURBINE.get().defaultBlockState(), true, List.of(
                 new Slots("inventory", be -> ((SteamTurbineBlockEntity) be).inventory())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHeaterKeepsWhatItsFuelSlotCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(663_000, 80, 0), ModBlocks.HEATER.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(663_000, 80, 0), ModBlocks.HEATER.get().defaultBlockState(), true, List.of(
                 new Slots("fuel", be -> ((HeaterBlockEntity) be).fuel())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPayloadChamberKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(664_000, 80, 0), ModBlocks.PAYLOAD_CHAMBER.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(664_000, 80, 0), ModBlocks.PAYLOAD_CHAMBER.get().defaultBlockState(), true, List.of(
                 new Slots("inventory", be -> ((PayloadChamberBlockEntity) be).inventory())));
     }
 
@@ -82,7 +82,8 @@ public class CreateMachineKeptItemsGameTests {
 
     /**
      * {@code state}'s two slots saved with a coal for {@code slot} twice: the first goes in, the second is kept as saved with its slot and
-     * written back, the other slot stays empty, and broken, the block drops both.
+     * written back, the other slot stays empty, it counts as keeping nothing it can't read ({@code KeepsUnread.keepsAny}), and broken, the
+     * block drops both.
      */
     private static void keptInItsPlace(GameTestHelper helper, BlockPos pos, BlockState state, java.util.function.Function<BlockEntity, ItemStackHandler> slots,
                                        int slot) {
@@ -109,6 +110,8 @@ public class CreateMachineKeptItemsGameTests {
                     "saved with two coal for slot " + slot + ", the slots read as " + List.of(handler.getStackInSlot(0), handler.getStackInSlot(1)));
             ListTag written = be.saveCustomOnly(registries).getCompound("inventory").getList("Items", Tag.TAG_COMPOUND);
             helper.assertTrue(written.size() == 2 && written.getCompound(1).getInt("Slot") == slot, "the slots were written back as " + written);
+            // It keeps nothing it can't read: a Salvage Tool may take it apart, and blown up it drops by the explosion's chance alone.
+            helper.assertTrue(!com.voidreclaimer.registry.KeepsUnread.keepsAny(be), "keeping only a stack it can read, the block counts as keeping one it can't");
             level.destroyBlock(pos, true);
             List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3.0));
             int coal = dropped.stream().filter(entity -> entity.getItem().is(Items.COAL)).mapToInt(entity -> entity.getItem().getCount()).sum();
