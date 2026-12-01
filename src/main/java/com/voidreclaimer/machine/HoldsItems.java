@@ -12,11 +12,27 @@ public interface HoldsItems extends Clearable {
     /** What it holds, every slot of which drops when the block is broken. */
     ItemStackHandler inventory();
 
+    /** Emptied without a drop: its slots, and what it kept as saved too in a machine that keeps such stacks (the copy has it all). */
     @Override
     default void clearContent() {
+        emptySlots();
+    }
+
+    /**
+     * Its slots emptied and nothing else: as it breaks, once they have dropped, what it kept as saved and can't read stays for its item to
+     * carry (L134), as the loot table reads the block after this when a player breaks it.
+     */
+    default void emptySlots() {
         ItemStackHandler inventory = inventory();
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             inventory.setStackInSlot(slot, ItemStack.EMPTY);
         }
+    }
+
+    /**
+     * As it breaks, before its slots drop: drops what it kept as saved that can be read now; the rest stays for its item (L134). Nothing
+     * for a machine that keeps no such stacks.
+     */
+    default void dropKeptAsItBreaks(net.minecraft.world.level.Level level) {
     }
 }

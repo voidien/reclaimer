@@ -51,13 +51,15 @@ public class MachineBlock<T extends KineticBlockEntity> extends RotatedPillarKin
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof HoldsItems machine) {
+            // What it kept as saved and can read now drops with its slots; what it can't read goes with its item (the loot table, L134).
+            machine.dropKeptAsItBreaks(level);
             for (int slot = 0; slot < machine.inventory().getSlots(); slot++) {
                 ItemStack stack = machine.inventory().getStackInSlot(slot);
                 if (!stack.isEmpty()) {
                     level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy()));
                 }
             }
-            machine.clearContent();
+            machine.emptySlots();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
