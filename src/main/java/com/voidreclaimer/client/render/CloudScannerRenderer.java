@@ -148,8 +148,8 @@ public final class CloudScannerRenderer {
         for (Outline outline : SHAPES.values()) {
             made += outline.mesh().made();
         }
-        lines.add(SHAPES.size() + " clouds' shapes kept, their meshes made " + made
-                + " times (each once, and again when the black hole that bends them moves or goes)");
+        lines.add(SHAPES.size() + (SHAPES.size() == 1 ? " cloud" : " clouds") + " kept, " + made + (made == 1 ? " mesh" : " meshes")
+                + " made for them (one each, and another when the black hole that bends them moves or goes)");
         int frames = Math.min(timedFrames, TIMED_FRAMES);
         if (frames > 0) {
             lines.add(String.format(Locale.ROOT, "over the last %d frames that drew any: %.3f ms a frame making the vertices, %.3f ms sending them",
