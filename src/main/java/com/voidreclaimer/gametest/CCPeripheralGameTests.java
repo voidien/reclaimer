@@ -147,6 +147,20 @@ public final class CCPeripheralGameTests {
         }
     }
 
+    /** The message of the Lua error a call throws, or null when it throws none. */
+    private static String refusal(LuaCall call) {
+        try {
+            call.run();
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage();
+        }
+    }
+
+    private interface LuaCall {
+        void run() throws LuaException;
+    }
+
     /** The reverse of {@link #requireMethods}: the peripheral CC offers for the block must not list any of {@code names}. */
     private static void forbidMethods(GameTestHelper helper, Lookup lookup, String block, String... names) {
         for (String name : names) {
@@ -2197,10 +2211,21 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getLines(holo).equals(List.of("a", "b")), "setLines " + lua.getLines(holo));
             lua.clear(holo);
             helper.assertTrue(lua.getLines(holo).isEmpty(), "clear " + lua.getLines(holo));
-            lua.setScale(holo, 99);
-            helper.assertTrue(lua.getScale(holo) == HoloDisplay.MAX_SCALE, "setScale " + lua.getScale(holo));
-            lua.setHeight(holo, 2);
-            helper.assertTrue(lua.getHeight(holo) == 2, "setHeight " + lua.getHeight(holo));
+            try {
+                lua.setScale(holo, 99);
+                helper.assertTrue(lua.getScale(holo) == HoloDisplay.MAX_SCALE, "setScale " + lua.getScale(holo));
+                lua.setHeight(holo, 2);
+                helper.assertTrue(lua.getHeight(holo) == 2, "setHeight " + lua.getHeight(holo));
+            } catch (LuaException e) {
+                throw new IllegalStateException(e);
+            }
+            // n1201a-g-cc-holo-facing: 0/0 in Lua comes here as NaN, which the range let through and the picture vanished.
+            String scaleNaN = refusal(() -> lua.setScale(holo, Double.NaN));
+            helper.assertTrue("bad argument #1 (number expected, got nan)".equals(scaleNaN) && lua.getScale(holo) == HoloDisplay.MAX_SCALE,
+                    "setScale(0/0): refused with " + scaleNaN + ", scale now " + lua.getScale(holo));
+            String heightNaN = refusal(() -> lua.setHeight(holo, Double.NaN));
+            helper.assertTrue("bad argument #1 (number expected, got nan)".equals(heightNaN) && lua.getHeight(holo) == 2,
+                    "setHeight(0/0): refused with " + heightNaN + ", height now " + lua.getHeight(holo));
             lua.setBillboard(holo, false);
             helper.assertTrue(!holo.display().billboard(), "setBillboard");
             helper.assertTrue("text".equals(lua.getMode(holo)), "getMode " + lua.getMode(holo));

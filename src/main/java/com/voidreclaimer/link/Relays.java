@@ -84,6 +84,12 @@ public final class Relays {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.RELAYS, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % CHECK_TICKS == 0) {
             for (ServerLevel level : event.getServer().getAllLevels()) {
                 if (level.hasData(ModAttachments.RELAYS)) {
