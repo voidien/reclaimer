@@ -575,7 +575,8 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
         wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), (player, link, deck) -> {
-            Vec3 at = link.from().position();
+            // Where the spot is now: the link may already trail it by the step the ship took since the ride.
+            Vec3 at = deck.world(link.aboard().orElseThrow().local());
             Vec3 step = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), at).scale(1.0 / 20.0);
             Vec3 frame = com.voidreclaimer.body.ShipMotion.speedAt(deck.ship().getLevel(), deck.ship(), at);
             // Both speeds the wake goes by: the hold's (read over a second) and Sable's own, a tick of the drift each.
@@ -810,9 +811,14 @@ public final class UplinkModuleGameTests {
         String in = inHull(space, deck, player);
         helper.assertTrue(in == null, "the body woken on a ship turned over is in its hull: " + in);
         Vec3 at = player.position();
+        Vec3 woke = deck.world(spot);
+        player.setPos(woke.x, woke.y, woke.z);
+        String atSpot = inHull(space, deck, player);
+        player.setPos(at.x, at.y, at.z);
+        helper.assertTrue(atSpot != null, "the test's hull check sees nothing even at the spot the body woke at, " + woke);
         Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize();
         double meets = Double.NaN;
-        for (double back = 0.01; back < 1.0 && Double.isNaN(meets); back += 0.01) {
+        for (double back = 0.01; back < local.y - spot.y + 0.5 && Double.isNaN(meets); back += 0.01) {
             Vec3 shorter = at.subtract(up.scale(back));
             player.setPos(shorter.x, shorter.y, shorter.z);
             if (inHull(space, deck, player) != null) {
@@ -820,7 +826,8 @@ public final class UplinkModuleGameTests {
             }
         }
         player.setPos(at.x, at.y, at.z);
-        helper.assertTrue(meets <= 0.13, "it was set down further than it had to be: it first meets the hull " + meets + " blocks short of where it is");
+        helper.assertTrue(meets <= 0.13, "it was set down further than it had to be: set down " + (local.y - spot.y) + ", it first meets the hull "
+                + meets + " blocks short of where it is");
     }
 
     /**
@@ -837,7 +844,12 @@ public final class UplinkModuleGameTests {
         }
         boxes.add(com.voidreclaimer.body.BodyBoxes.Box.of(player.getBoundingBox()));
         var pose = deck.ship().logicalPose();
-        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
+        // Every block of the deck in its plot, the generator on it too (Ships.blocksOf lists block entities only, not an iron deck).
+        BlockPos middle = BlockPos.containing(deck.top().x, deck.top().y - 0.5, deck.top().z);
+        for (BlockPos at : BlockPos.betweenClosed(middle.offset(-12, -2, -12), middle.offset(12, 3, 12))) {
+            if (space.getBlockState(at).isAir()) {
+                continue;
+            }
             com.voidreclaimer.body.BodyBoxes.Box block = com.voidreclaimer.body.BoxCollision.onShip(pose, new AABB(at));
             for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
                 if (com.voidreclaimer.body.BodyBoxes.push(box, block).isPresent()) {
