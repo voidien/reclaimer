@@ -187,7 +187,8 @@ public final class ModAttachments {
                     .sync(DysonSphereData.STREAM_CODEC)
                     .build());
 
-    /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Not saved: rebuilt on load. */
+    /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Saved with the level, so a
+     * station whose chunk is unloaded stays on the list where it was last seen. */
     public static final Supplier<AttachmentType<com.voidreclaimer.station.StationList>> STATIONS = ATTACHMENT_TYPES.register("stations",
             () -> AttachmentType.builder(() -> com.voidreclaimer.station.StationList.EMPTY)
                     .serialize(com.voidreclaimer.station.StationList.CODEC)

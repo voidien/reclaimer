@@ -5,6 +5,31 @@ python3 tools/progress_fold.py --check NOTE... reads the notes named as the fold
 the notes a branch adds or changes, so a heading the fold would refuse stops the ship, not a fold hours or days later (the owner,
 2026-11-19, n1119o-notes-at-ship).
 
+python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
+each bullet whose row ids are all answered, word for word, to the top of docs/history/decisions-pending-answered.md under a dated
+heading, and prints what it moved (the owner, 2026-11-30, n1201a-n-pending-move). The answers are the ids leading the lines of
+docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the Running page's answers as ArtifactData saves them
+(one ID.json per answered row; `ArtifactData` with `out_dir`, collection `answers`). A row id is a page's (`n1128d-da-x`,
+`t1123b-y`); a bullet with none stays, and so does one that names any row not answered. Lines between the bullets that are not
+bullets ("Known issues: none.", "Mods row: ...") go too; the paragraph before the first bullet, the list's own intro, stays. Every
+fold does the same move from the archive alone, after folding, so the list cannot drift from the answers again.
+
+python3 tools/progress_fold.py --prune-ideas [ANSWERS_DIR] [--built FILE] folds nothing: it moves out of "Ideas for the owner" each
+idea whose short id (its leading bracket, or the id it starts with) the owner has answered, word for word with a line under it
+giving the answer (the owner, 2026-11-30, n1201a-n-ideas-prune; the list's rule: an entry leaves once answered or built). The
+answers are read as --move-answered reads them. Build it goes to the end of docs/approved-ideas.md's "## Build it" under a heading
+of the day, unless the id is on that list already or a commit message names it (then it is built); Later goes to "## Later", under
+the topic heading its bold title fits (Debug tools, Tests and CI and so on), else under a heading of the day; No, built, already
+listed and other answers (Keep, Leave it) go to the top of docs/history/ideas-answered-and-built.md. A note with no pick, an open
+row and an idea with no id stay. FILE names ideas a person has checked are built, one a line, "START<TAB>WHY": the start of the
+idea's first line after "- " (it must start exactly one idea, or nothing moves) and why; `python3 tools/ideas_built.py` lists
+the candidates. It prints what went where.
+
+Every fold also moves the entries older than two weeks (by the date in each entry's heading; a "## Known issues" with none goes
+with the entry before it) word for word to docs/history/progress-FIRST-to-LAST.md, and adds a line naming the file under
+"## Archived entries", the section before the first entry (the owner, 2026-11-30, n1201a-n-progress-growth). python3
+tools/progress_fold.py --archive-before YYYY-MM-DD does that move alone, folding nothing, for the entries dated before that day.
+
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
@@ -30,17 +55,22 @@ the end of the note's own entry instead, as it reports on the PR rather than ask
 p1116-fold-review-notes). Such a paragraph starts with a label, bare, bold or as a bullet: "Seen to fail", "Faults caught",
 "Faults seen to fail", "Faults (", "Reviewer" or "Review (" (not "The reviewer asked ...", which is an idea). A bullet takes its
 lines up to the next bullet or blank line; a bare label line takes everything up to the next blank line. A note with no entry
-keeps the paragraph where it was, said on stderr.
+keeps the paragraph where it was, said on stderr. So does a paragraph in a list that is not a bullet (one at the list's start or after
+a blank line, neither a bullet nor indented, or a "Known issues:" or "Mods row:" line anywhere, as "Known issues: none." written
+after the lists): it is not a decision or an idea, and goes to the entry, up to the next bullet or blank line (a bare
+"Known issues:" takes its bullets too; n1201a-n-fold-stray-lines).
 
 A note's known issues each also get a line in docs/known-issues.md ending with the note's slug, its file name less ".md" (rule 6):
 a file docs/known-issues/<slug>.md that tools/known_issues.py builds the list from.
 The fold and --check count a note's known issues (the bullets under a "## Known issues" heading, or a bold "**Known issue:**"
-label's text or bullets, less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
+label's text or bullets, or the same label written plain as a paragraph, "Known issues: ...", less "None.") and say on stderr a note with more of them than docs/known-issues.md has lines naming its
 slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-feeds).
 """
 import datetime
+import json
 import pathlib
 import re
+import subprocess
 import sys
 
 PHASES = "## Phases"
@@ -61,7 +91,17 @@ LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", r
 # "**Known issue:** ..." or "**Known issues.**", as a bullet or a paragraph, with the bullets under it (n1118c-ki-fold-feeds).
 KI_HEADING = re.compile(r"^#{2,4}\s+Known issues?\s*[.:]?\s*$", re.IGNORECASE)
 KI_LABEL = re.compile(r"^(\s*)(- )?\*\*Known issues?(?:\s*\([^)]*\))?\s*[.:]?\s*\*\*\s*[.:]?\s*(.*)$", re.IGNORECASE)
+# The same label written plain, as a paragraph of its own: "Known issues: it drifts." or "Known issues:" with bullets under it
+# (n1201a-n-fold-stray-lines: 19 such lines were never counted). Not as a bullet ("- Known issue: ..."), which is a mention,
+# and not "Known issue closed: ..." or "Known issue since ...", which report one gone. Its groups line up with KI_LABEL's.
+KI_PLAIN = re.compile(r"^()()Known issues?(?:\s*\([^)]*\))?\s*[:.]\s*(.*)$")
 NOT_AN_ISSUE = re.compile(r"^(- )?(\*\*)?none\b", re.IGNORECASE)
+# A line that is not a bullet has no place in the two lists (n1201a-n-fold-stray-lines): "Known issues: none." and "Mods row: ID"
+# written after a note's lists were folded into "Decisions pending" as if they were decisions. The fold moves such a paragraph to
+# the note's entry, as it does a report. These two labels are taken even straight under a bullet, where another line would be
+# that bullet's own.
+STRAY_LABEL = re.compile(r"^(Known issues?(?:\s*\([^)]*\))?\s*[:.]|Mods row:)")
+BULLETS = ("- ", "* ")
 # A fill-in-later placeholder a note was written with before its results were in: a note that still holds one is refused, by the
 # fold and so by tools/ship.sh's --check, so none lands on main or is copied into PROGRESS.md (the owner's n1129j-ship-refuses-placeholders).
 # The result and pending forms (faults, review, client) are the ones the stretch of 2026-11-29 to 30 wrote and grepped for by hand
@@ -142,20 +182,43 @@ def close_ideas(lines, body, warn):
     return out
 
 
+def stray(body, at):
+    """Whether body[at] starts a paragraph that is not a bullet: a line at the section's start or after a blank line that is
+    neither a bullet nor indented (an indented line goes on the bullet above), or a "Known issues" or "Mods row" label anywhere.
+    A bare "None." is not one: the fold drops it."""
+    line = body[at]
+    if not line.strip() or line.strip() in NONE or line.startswith(BULLETS) or line[:1] in (" ", "\t"):
+        return False
+    return bool(STRAY_LABEL.match(line)) or at == 0 or not body[at - 1].strip()
+
+
 def take_reports(body):
-    """Splits a list section's lines into (the lines that stay, the report paragraphs taken out of it)."""
+    """Splits a list section's lines into (the lines that stay, the paragraphs taken out of it): the report paragraphs, and the
+    paragraphs that are not bullets (stray())."""
     kept, taken = [], []
     at = 0
     while at < len(body):
         line = body[at]
-        if not REPORT.match(line):
+        report = REPORT.match(line)
+        if not report and not stray(body, at):
             kept.append(line)
             at += 1
             continue
-        bullet = line.startswith("- ")
         end = at + 1
-        while end < len(body) and body[end].strip() and not (bullet and body[end].startswith("- ")):
-            end += 1
+        if report:
+            bullet = line.startswith("- ")
+            while end < len(body) and body[end].strip() and not (bullet and body[end].startswith("- ")):
+                end += 1
+        else:
+            # A paragraph stops at the next bullet, which is the list's again, unless it is a bare "Known issues:" whose bullets
+            # are the issues.
+            plain = KI_PLAIN.match(line)
+            issues_under = bool(plain) and not plain.group(3).strip()
+            while end < len(body) and body[end].strip() and (issues_under or not body[end].startswith(BULLETS)):
+                end += 1
+            # A paragraph is set apart from what was taken before it by a blank line, as it was in the note.
+            if taken:
+                taken.append("")
         taken.extend(body[at:end])
         at = end
         # One blank line where the paragraph was, not two.
@@ -165,7 +228,8 @@ def take_reports(body):
 
 
 def move_reports(found, warn):
-    """Moves each list section's report paragraphs to the end of the fragment's first entry, if it has one."""
+    """Moves each list section's report paragraphs, and its paragraphs that are not bullets, to the end of the fragment's first
+    entry, if it has one."""
     entry = next((body for heading, body in found if heading not in LISTS), None)
     for heading, body in found:
         if heading not in LISTS:
@@ -264,7 +328,7 @@ def known_issues(text):
             found.extend(entry.strip() for entry in (bullets or body[:1]) if not NOT_AN_ISSUE.match(entry.strip()))
             at = end
             continue
-        label = KI_LABEL.match(line)
+        label = KI_LABEL.match(line) or KI_PLAIN.match(line)
         if label:
             indent, bullet, rest = label.group(1), label.group(2), label.group(3) or ""
             end = at + 1
@@ -305,6 +369,452 @@ def unread(note, text):
             f"{issues[0][:80]}")
 
 
+PENDING = LISTS[1]
+# A row id of the decision pages: the machine's letter, the day, the batch letter and a slug ("n1128d-da-guard-pointer",
+# "t1123b-goggles-claim"). Not a family written with a star ("n1129j-catchup-*"), which names no one row.
+ROW_ID = re.compile(r"(?<![\w-])([a-z]\d{2,4}[a-z]?-[a-z0-9]+(?:-[a-z0-9]+)*)(?![\w]|-\*)")
+ANSWERED_ARCHIVE = pathlib.Path("docs") / "history" / "running-decisions-answered.md"
+PENDING_HISTORY = pathlib.Path("docs") / "history" / "decisions-pending-answered.md"
+PENDING_HISTORY_HEAD = """# Decisions pending: answered, moved
+
+Bullets of "Decisions pending (for the owner)" in `PROGRESS.md` whose rows the owner has answered, moved here word for word by
+`tools/progress_fold.py` (the owner, 2026-11-30, n1201a-n-pending-move; the list's rule of 2026-11-13: an answered row's bullets
+leave it for `docs/history/`), newest move first. So are the lines earlier folds let into the list that were not decisions
+("Known issues: none.", "Mods row: ..."; n1201a-n-fold-stray-lines). The answers themselves are on the Running Decisions page
+and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
+a row's id.
+"""
+
+
+def answers(root, dump=None):
+    """{row id: the owner's answer} for every answered row: from a folder of the Running page's answers as ArtifactData saves them
+    (one ID.json per answered row, {"picks": [...], "note": "..."}), given as dump, written "**pick; pick** Note: ...", and from
+    docs/history/running-decisions-answered.md, always, each line's text after its leading id ("Question: **Pick** What came of
+    it."), which wins as it also says what came of the answer."""
+    found = {}
+    if dump is not None:
+        for f in sorted(pathlib.Path(dump).glob("*.json")):
+            try:
+                data = json.loads(f.read_text())
+            except ValueError:
+                data = {}
+            picks = "; ".join(data.get("picks") or [])
+            note = (data.get("note") or "").strip()
+            found[f.stem] = f"**{picks}**" + (f" Note: {note}" if note else "")
+    archive = pathlib.Path(root) / ANSWERED_ARCHIVE
+    if archive.is_file():
+        found.update(re.findall(r"^- `([^`]+)` ?(.*)$", archive.read_text(), re.MULTILINE))
+    return found
+
+
+def answered_ids(root, dump=None):
+    """The row ids the owner has answered (answers())."""
+    return set(answers(root, dump))
+
+
+def answer_kind(text):
+    """What an answer (answers()) says to do with an idea: "built" when what came of it says Built, else by its pick, "build"
+    (Build it), "later", "no", "note" (a note and no pick) or "other" (Keep, Leave it and the like: settled, nothing to build)."""
+    m = re.search(r"\*\*(.*?)\*\*", text)
+    pick, outcome = (m.group(1), text[m.end():]) if m else (text, "")
+    if re.search(r"\bBuilt\b", outcome):
+        return "built"
+    pick = pick.strip().lower()
+    if pick.startswith("build"):
+        return "build"
+    if pick.startswith("later"):
+        return "later"
+    if re.match(r"no\b", pick):
+        return "no"
+    return "other" if pick else "note"
+
+
+def bullet_end(lines, at, end):
+    """Where the bullet at lines[at] ends, before end: its lines up to the next bullet, heading, blank line or "Known issues" or
+    "Mods row" label, and a paragraph after a blank line that is indented, which is still the bullet's."""
+    stop = at + 1
+    while stop < end:
+        line = lines[stop]
+        if line.startswith(BULLETS) or line.startswith("## ") or STRAY_LABEL.match(line):
+            break
+        if not line.strip():
+            after = stop
+            while after < end and not lines[after].strip():
+                after += 1
+            if after < end and lines[after][:1] in (" ", "\t"):
+                stop = after
+                continue
+            break
+        stop += 1
+    return stop
+
+
+def move_answered(lines, answered):
+    """Takes out of "Decisions pending" each bullet whose row ids are all in answered (a bullet with no row id stays), and each
+    paragraph after its first bullet that is not a bullet (stray()). Returns (the bullets taken, the other lines taken), each a
+    list of line lists, word for word; lines is changed in place."""
+    start = lines.index(PENDING)
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("## "):
+        end += 1
+    body = lines[start + 1:end]
+    first = next((at for at, line in enumerate(body) if line.startswith(BULLETS)), len(body))
+    kept, bullets, others = body[:first], [], []
+    at = first
+    while at < len(body):
+        line = body[at]
+        if line.startswith(BULLETS):
+            stop = bullet_end(body, at, len(body))
+            ids = ROW_ID.findall(" ".join(body[at:stop]))
+            if ids and all(ident in answered for ident in ids):
+                bullets.append(body[at:stop])
+            else:
+                kept.extend(body[at:stop])
+            at = stop
+        elif stray(body, at):
+            stop = at + 1
+            while stop < len(body) and body[stop].strip() and not body[stop].startswith(BULLETS):
+                stop += 1
+            others.append(body[at:stop])
+            at = stop
+        else:
+            kept.append(line)
+            at += 1
+    if not bullets and not others:
+        return [], []
+    # No run of blank lines where the moved ones were.
+    tidy = []
+    for line in kept:
+        if line.strip() or (tidy and tidy[-1].strip()):
+            tidy.append(line)
+    while tidy and not tidy[-1].strip():
+        tidy.pop()
+    lines[start + 1:end] = tidy + [""]
+    return bullets, others
+
+
+def keep_moved(root, bullets, others, today):
+    """Puts what move_answered() took at the top of docs/history/decisions-pending-answered.md, under a heading with the day."""
+    path = pathlib.Path(root) / PENDING_HISTORY
+    old = path.read_text() if path.is_file() else PENDING_HISTORY_HEAD
+    block = [f"## Moved {today}: {len(bullets)} bullet(s) of answered rows, {len(others)} line(s) that were not decisions", ""]
+    if bullets:
+        block += ["### Answered rows", ""] + [line for bullet in bullets for line in bullet] + [""]
+    if others:
+        block += ["### Lines that were not decisions", ""]
+        for paragraph in others:
+            block += paragraph + [""]
+    at = old.find("\n## ")
+    head, rest = (old, "") if at < 0 else (old[:at + 1], old[at + 1:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head.rstrip("\n") + "\n\n" + "\n".join(block) + ("\n" + rest if rest else ""))
+
+
+def move_and_say(root, target, answered, today):
+    """Runs move_answered() on PROGRESS.md at target, keeps what it took, and says it. Returns how many bullets moved."""
+    lines = target.read_text().splitlines()
+    bullets, others = move_answered(lines, answered)
+    if not bullets and not others:
+        return 0
+    target.write_text("\n".join(lines) + "\n")
+    keep_moved(root, bullets, others, today)
+    ids = sorted({ident for bullet in bullets for ident in ROW_ID.findall(" ".join(bullet))})
+    print(f"moved {len(bullets)} answered bullet(s) and {len(others)} line(s) that were not decisions from \"{PENDING[3:]}\" to "
+          f"{PENDING_HISTORY}" + (f"; their rows: {', '.join(ids)}" if ids else ""))
+    return len(bullets)
+
+
+IDEAS_HISTORY = pathlib.Path("docs") / "history" / "ideas-answered-and-built.md"
+IDEAS_HISTORY_HEAD = """# Ideas for the owner: answered or built, moved
+
+Ideas from "Ideas for the owner" in `PROGRESS.md` that the owner answered No (or Keep, Leave it and the like), that were built, or
+that are on `docs/approved-ideas.md` already, moved here word for word by `python3 tools/progress_fold.py --prune-ideas` (the owner,
+2026-11-30, n1201a-n-ideas-prune; the list's own rule: an entry leaves once answered or built), newest move first, each with the
+answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
+`ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
+"""
+# A Later idea goes under the Later section's topic heading its title fits, the first that matches, if the heading is there.
+LATER_TOPICS = (
+    ("### Debug tools", r"`debug |\bdebug\b"),
+    ("### Tests and CI", r"\bGameTests?\b|\btests?\b|\bCI\b"),
+    ("### Art and Ponder", r"\bPonder\b|\btextures?\b|\bmodels?\b"),
+    ("### UI and HUD", r"\bHUD\b|\btooltips?\b|\bscreens?\b|\bhint\b|\bgoggles?\b"),
+    ("### Ships and stations", r"\bships?\b|\bvessels?\b|\bstations?\b|\bHelm\b|\bAnchor\b|\bdock|\bdeck\b"),
+    ("### Drones and machines", r"\bdrones?\b|\bmachines?\b|\bHeater\b|\bExtractor\b|\bProspector\b|\bHarvester\b|\bDepot\b|"
+                                r"\bSolar Tracker\b|\bSpinner\b"),
+    ("### Workflow and tools", r"\bscripts?\b|\bcheck that\b|`tools/"),
+)
+
+
+def idea_id(line):
+    """An idea's short id: the page row id first in its leading bracket ("- (n1116z-x) ..." or "- (n1116z-x, i113) ..."), or the
+    id it starts with bare or in backticks ("- `n1120z-x`: ..." or "- n1117k-x: ..."), else None."""
+    m = re.match(r"- \(([^()]*)\)", line) or re.match(r"- `?([^`\s:]+)`?(?=[\s:]|$)", line)
+    if not m:
+        return None
+    ids = ROW_ID.findall(m.group(1))
+    return ids[0] if ids else None
+
+
+def idea_title(line):
+    m = re.search(r"\*\*(.+?)\*\*", line)
+    return m.group(1) if m else line[2:120]
+
+
+def named_in_commit(root, ident):
+    """The newest commit on HEAD under root whose message names ident, as "hash subject", or None (also with no git there)."""
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%h %s", "--fixed-strings", "--grep=" + ident], cwd=root,
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out or None
+
+
+def prune_ideas(lines, answered, approved, built=(), named=lambda ident: None):
+    """Takes out of "Ideas for the owner" each idea whose id the owner answered (answered: {id: answer}), except a note with no
+    pick, and each idea one of built's (the start of its first line, why) names. Returns {kind: [(the idea's lines, why)]},
+    where kind is "no", "built", "other", "listed" (Build it, its id already on the approved list), "build" or "later"; lines is
+    changed in place. approved is docs/approved-ideas.md's text. An idea answered Build it whose id a commit message names
+    (named(id), named_in_commit()) counts as built, by that commit: the answers saved from the page do not say what came of them,
+    and a merge's subject names the row it builds."""
+    start = lines.index(IDEAS)
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("## "):
+        end += 1
+    body = lines[start + 1:end]
+    kept, taken = [], {}
+    at = 0
+    while at < len(body):
+        if not body[at].startswith(BULLETS):
+            kept.append(body[at])
+            at += 1
+            continue
+        stop = bullet_end(body, at, len(body))
+        idea = body[at:stop]
+        ident = idea_id(idea[0])
+        hand = next((why for prefix, why in built if idea[0][2:].startswith(prefix)), None)
+        kind, why = None, None
+        if hand is not None:
+            kind, why = "built", hand
+        elif ident in answered and answer_kind(answered[ident]) != "note":
+            kind, why = answer_kind(answered[ident]), f"the owner's answer on the Running page (`{ident}`): {answered[ident]}"
+            if kind == "build" and re.search(r"(?<![\w-])" + re.escape(ident) + r"(?![\w-])", approved):
+                kind = "listed"
+            elif kind == "build" and named(ident):
+                kind, why = "built", why + f"; built: named in {named(ident)}"
+        if kind is None:
+            kept.extend(idea)
+        else:
+            taken.setdefault(kind, []).append((idea, why))
+        at = stop
+    if taken:
+        tidy = []
+        for line in kept:
+            if line.strip() or (tidy and tidy[-1].strip()):
+                tidy.append(line)
+        while tidy and not tidy[-1].strip():
+            tidy.pop()
+        lines[start + 1:end] = tidy + [""]
+    return taken
+
+
+def with_why(idea, why, today):
+    """An idea word for word, and a line under it saying when it moved and why."""
+    return idea + [f"  - *Moved {today} from \"Ideas for the owner\":* {why}"]
+
+
+def add_to_approved(approved, taken, today):
+    """docs/approved-ideas.md's text with the Build it ideas at the end of "## Build it" and the Later ones under their topic in
+    "## Later" (LATER_TOPICS), or under a heading of the day at its end, each with the answer under it."""
+    lines = approved.splitlines()
+
+    def section(name):
+        at = lines.index(name)
+        end = at + 1
+        while end < len(lines) and not lines[end].startswith("## "):
+            end += 1
+        return at, end
+
+    def put(at, items):
+        """Puts items (lists of lines) after the last line before at that is not blank: straight under a list's last bullet, else
+        after a blank line."""
+        while lines[at - 1].strip() == "":
+            at -= 1
+        flat = [line for idea in items for line in idea]
+        lines[at:at] = flat if lines[at - 1].startswith(BULLETS + ("  ",)) and flat[0].startswith(BULLETS) else [""] + flat
+
+    dated = f"### Moved from \"Ideas for the owner\" on {today}"
+    later = {}
+    for idea, why in taken.get("later", []):
+        start, end = section("## Later")
+        heads = [line for line in lines[start:end] if line.startswith("### ")]
+        topic = next((head for head, pattern in LATER_TOPICS if head in heads and re.search(pattern, idea_title(idea[0]))), dated)
+        later.setdefault(topic, []).append(with_why(idea, why, today))
+    for topic, items in later.items():
+        start, end = section("## Later")
+        if topic not in lines[start:end]:
+            put(end, [[topic, ""]])
+            start, end = section("## Later")
+        at = lines.index(topic, start)
+        stop = at + 1
+        while stop < end and not lines[stop].startswith(("### ", "## ")):
+            stop += 1
+        put(stop, items)
+    builds = [with_why(idea, why, today) for idea, why in taken.get("build", [])]
+    if builds:
+        start, end = section("## Build it")
+        put(end, [[dated, ""]] + builds)
+    for name in ("## Later", "## Build it"):
+        start, end = section(name)
+        if end < len(lines) and lines[end - 1].strip():
+            lines[end:end] = [""]
+    return "\n".join(lines) + ("\n" if approved.endswith("\n") else "")
+
+
+def keep_ideas(root, taken, today):
+    """Puts the No, built, other and listed ideas at the top of docs/history/ideas-answered-and-built.md, under a heading of the day."""
+    titles = (("no", "Answered No"), ("built", "Built"), ("listed", "Build it, and on the approved list already"),
+              ("other", "Answered otherwise (Keep, Leave it and the like)"))
+    count = sum(len(taken.get(kind, [])) for kind, _ in titles)
+    if not count:
+        return
+    path = pathlib.Path(root) / IDEAS_HISTORY
+    old = path.read_text() if path.is_file() else IDEAS_HISTORY_HEAD
+    block = [f"## Moved {today}: {count} idea(s)", ""]
+    for kind, title in titles:
+        if taken.get(kind):
+            block += [f"### {title}", ""] + [line for idea, why in taken[kind] for line in with_why(idea, why, today)] + [""]
+    at = old.find("\n## ")
+    head, rest = (old, "") if at < 0 else (old[:at + 1], old[at + 1:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head.rstrip("\n") + "\n\n" + "\n".join(block) + ("\n" + rest if rest else ""))
+
+
+def read_built(path):
+    """The ideas a person has checked are built, from a file of lines "START<TAB>WHY": the start of the idea's first line after
+    "- ", and why it counts as built. Blank lines and lines starting with "#" are skipped."""
+    out = []
+    for line in pathlib.Path(path).read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            prefix, _, why = line.partition("\t")
+            out.append((prefix, why.strip() or "built"))
+    return out
+
+
+def prune_and_say(root, answered, built, today):
+    """Runs prune_ideas() on PROGRESS.md under root, writes where each idea goes, and says it. Returns 1 when a line of built
+    names no idea, or more than one, before anything is written, else 0."""
+    target = pathlib.Path(root) / "PROGRESS.md"
+    approved_path = pathlib.Path(root) / "docs" / "approved-ideas.md"
+    approved = approved_path.read_text() if approved_path.is_file() else ""
+    lines = target.read_text().splitlines()
+    start = lines.index(IDEAS)
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("## "):
+        end += 1
+    for prefix, _ in built:
+        found = sum(1 for line in lines[start + 1:end] if line.startswith(BULLETS) and line[2:].startswith(prefix))
+        if found != 1:
+            print(f"progress_fold: the built line \"{prefix[:60]}\" starts {found} ideas, not one; nothing was moved", file=sys.stderr)
+            return 1
+    taken = prune_ideas(lines, answered, approved, built, lambda ident: named_in_commit(root, ident))
+    if not taken:
+        print(f"nothing to move: no idea in \"{IDEAS[3:]}\" is answered or named as built")
+        return 0
+    if taken.get("build") or taken.get("later"):
+        if not approved:
+            print("progress_fold: docs/approved-ideas.md is not there, for the Build it and Later ideas; nothing was moved", file=sys.stderr)
+            return 1
+        approved_path.write_text(add_to_approved(approved, taken, today))
+    keep_ideas(root, taken, today)
+    target.write_text("\n".join(lines) + "\n")
+    names = {"no": "No", "built": "built", "listed": "Build it, already approved", "other": "answered otherwise",
+             "build": "Build it, to the approved list", "later": "Later, to the approved list"}
+    for kind, items in taken.items():
+        ids = [idea_id(idea[0]) or idea[0][2:40] for idea, _ in items]
+        print(f"moved {len(items)} idea(s), {names[kind]}: {', '.join(ids)}")
+    return 0
+
+
+ARCHIVED = "## Archived entries"
+ARCHIVE_DAYS = 14
+DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+
+
+def entry_dates(lines):
+    """[(start, end, date)] for each "## " section between the two lists and "## Phases" (less ARCHIVED): the date its heading
+    starts with ("## 2026-11-17: a thing"), else the last date in its closing bracket ("## A thing (2026-11-23, slug)"), else its
+    last date; for a heading with none ("## Known issues"), the date of the section before it, as it belongs to that entry; None
+    before any dated one."""
+    at = lines.index(PENDING) + 1
+    while at < len(lines) and not lines[at].startswith("## "):
+        at += 1
+    phases = lines.index(PHASES)
+    found, date = [], None
+    while at < phases:
+        end = at + 1
+        while end < phases and not lines[end].startswith("## "):
+            end += 1
+        if lines[at].strip() != ARCHIVED:
+            lead = re.match(r"## (\d{4}-\d{2}-\d{2})\b", lines[at])
+            tail = re.search(r"\(([^()]*)\)\s*$", lines[at])
+            dates = DATE.findall(tail.group(1)) if tail and DATE.search(tail.group(1)) else DATE.findall(lines[at])
+            date = lead.group(1) if lead else dates[-1] if dates else date
+            found.append((at, end, date))
+        at = end
+    return found
+
+
+def archive_old(lines, before):
+    """Takes out of lines each entry (entry_dates()) dated before the day before (YYYY-MM-DD), in its order, word for word, and
+    returns its lines (none: [])."""
+    taken = []
+    for start, end, date in reversed(entry_dates(lines)):
+        if date is not None and date < before:
+            taken[:0] = lines[start:end]
+            del lines[start:end]
+    return taken
+
+
+def archive_and_say(root, target, before, today):
+    """Moves the entries of PROGRESS.md at target dated before the day before to docs/history/progress-FIRST-to-LAST.md (the
+    first and last dates moved; one date alone when they are the same), at its end if it is there, and leaves a line naming it in
+    the section ARCHIVED, which it starts before the first entry if need be (the owner, 2026-11-30, n1201a-n-progress-growth).
+    Returns how many sections moved."""
+    lines = target.read_text().splitlines()
+    dates = sorted(date for _, _, date in entry_dates(lines) if date is not None and date < before)
+    taken = archive_old(lines, before)
+    if not taken:
+        return 0
+    span = dates[0] if dates[0] == dates[-1] else f"{dates[0]}-to-{dates[-1][8:] if dates[0][:7] == dates[-1][:7] else dates[-1]}"
+    name = f"progress-{span}.md"
+    path = pathlib.Path(root) / "docs" / "history" / name
+    count = sum(1 for line in taken if line.startswith("## "))
+    if path.is_file():
+        path.write_text(path.read_text().rstrip("\n") + "\n\n" + "\n".join(taken).rstrip("\n") + "\n")
+    else:
+        head = (f"# Progress archive: {dates[0]} to {dates[-1]}\n\n"
+                f"Moved out of `PROGRESS.md` word for word on {today} by `tools/progress_fold.py`, which moves the entries older than "
+                f"two weeks at each fold (the owner, 2026-11-30, n1201a-n-progress-growth). Entries are in the order they were folded; "
+                "a section with no date in its heading (\"## Known issues\") goes with the entry before it. Their \"Known issues\" "
+                "were true when written; the open ones are in `docs/known-issues.md`, so grep here as well as in `PROGRESS.md`.\n\n")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(head + "\n".join(taken).rstrip("\n") + "\n")
+    pointer = (f"- Entries dated {dates[0]} to {dates[-1]} ({count} sections) moved word for word to `docs/history/{name}` on {today}.")
+    if ARCHIVED not in lines:
+        first = entry_dates(lines)[0][0] if entry_dates(lines) else lines.index(PHASES)
+        lines[first:first] = [ARCHIVED, "Entries older than two weeks leave this file at each fold, word for word, for "
+                              "`docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.", ""]
+    at = lines.index(ARCHIVED) + 1
+    while at < len(lines) and lines[at].strip() and not lines[at].startswith("## "):
+        at += 1
+    lines[at:at] = [pointer]
+    target.write_text("\n".join(lines) + "\n")
+    print(f"moved {count} section(s) dated {dates[0]} to {dates[-1]} from PROGRESS.md to docs/history/{name}")
+    return count
+
+
 def check(paths):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
@@ -331,7 +841,8 @@ def check(paths):
 
 def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
-    NOTE... reads notes without folding (check()), and anything else is refused before a file is touched, as a fold run by mistake
+    NOTE... reads notes without folding (check()), --move-answered [ANSWERS_DIR] moves answered bullets without folding
+    (move_and_say()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
     if args in (["-h"], ["--help"]):
@@ -339,10 +850,41 @@ def main(argv=None, root=None, today=None):
         return 0
     if args[:1] == ["--check"]:
         return check(args[1:])
-    if args:
-        print(f"progress_fold.py takes no arguments (got {' '.join(args)}); -h prints how it works", file=sys.stderr)
-        return 2
     root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
+    today = today or datetime.date.today().isoformat()
+    if args[:1] == ["--move-answered"] and len(args) <= 2:
+        dump = pathlib.Path(args[1]) if len(args) == 2 else None
+        if dump is not None and not dump.is_dir():
+            print(f"progress_fold: {dump}: no such folder of answers", file=sys.stderr)
+            return 2
+        if not move_and_say(root, root / "PROGRESS.md", answered_ids(root, dump), today):
+            print(f"nothing to move: no bullet in \"{PENDING[3:]}\" has all its rows answered")
+        return 0
+    if args[:1] == ["--archive-before"]:
+        if len(args) != 2 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args[1]):
+            print("progress_fold: --archive-before takes one day, YYYY-MM-DD", file=sys.stderr)
+            return 2
+        if not archive_and_say(root, root / "PROGRESS.md", args[1], today):
+            print(f"nothing to move: no entry is dated before {args[1]}")
+        return 0
+    if args[:1] == ["--prune-ideas"]:
+        rest, built = args[1:], []
+        if "--built" in rest:
+            at = rest.index("--built")
+            if at + 1 >= len(rest) or not pathlib.Path(rest[at + 1]).is_file():
+                print("progress_fold: --built takes a file of lines START<TAB>WHY", file=sys.stderr)
+                return 2
+            built = read_built(rest[at + 1])
+            del rest[at:at + 2]
+        if len(rest) > 1 or (rest and not pathlib.Path(rest[0]).is_dir()):
+            print(f"progress_fold: --prune-ideas takes one folder of answers, and --built FILE (got {' '.join(rest)})", file=sys.stderr)
+            return 2
+        return prune_and_say(root, answers(root, pathlib.Path(rest[0]) if rest else None), built, today)
+    if args:
+        print(f"progress_fold.py takes no arguments but --check NOTE..., --move-answered [ANSWERS_DIR], --prune-ideas [ANSWERS_DIR] "
+              f"[--built FILE] or --archive-before YYYY-MM-DD (got {' '.join(args)}); "
+              "-h prints how it works", file=sys.stderr)
+        return 2
     files = sorted(f for f in (root / "docs" / "progress").glob("*.md") if f.name != "README.md")
     if not files:
         print("nothing to fold")
@@ -360,9 +902,13 @@ def main(argv=None, root=None, today=None):
         if warning:
             print(warning, file=sys.stderr)
     target.write_text(fold(target.read_text(), texts))
+    # The list cannot drift from the answers again: each fold also moves the bullets whose rows the archive has answered.
+    move_and_say(root, target, answered_ids(root), today)
+    # PROGRESS.md grew about 200 KB a day: each fold also moves the entries older than two weeks to docs/history/.
+    before = (datetime.date.fromisoformat(today) - datetime.timedelta(days=ARCHIVE_DAYS)).isoformat()
+    archive_and_say(root, target, before, today)
     approved = root / "docs" / "approved-ideas.md"
     if approved.is_file():
-        today = today or datetime.date.today().isoformat()
         built = [(ident, note_date(text) or today, f.stem) for f, text in zip(files, texts) for ident in closings(text)]
         text, struck = strike(approved.read_text(), built)
         if struck:

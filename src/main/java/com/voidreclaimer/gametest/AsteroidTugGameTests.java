@@ -499,6 +499,67 @@ public final class AsteroidTugGameTests {
         });
     }
 
+    /**
+     * A powered tug that found its rock too big waits {@link AsteroidTugBlockEntity#RETRY_TICKS} before it measures the rock again (the
+     * audit's row n1201a-g-tug-retry, the owner's answer of 2026-11-30), rather than flood-filling it at every look. Chipped down below the
+     * most right after the failed try, the rock is not taken before the wait ends, and is taken once it does, with the power never touched.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "asteroid_tug_retry")
+    public static void aPoweredTugWaitsAfterARockTooBigBeforeItTriesAgain(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(60, 0, 160);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            Rig rig = rig(helper, space, pos, "vr_test_tug_retry");
+            AsteroidTugBlockEntity tug = rig.tug();
+            int most = Config.TUG_MOST_BLOCKS.get();
+            Config.TUG_MOST_BLOCKS.set(20);
+            space.setBlock(tug.getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            long[] failedAt = {0};
+            // Each step waited for where it can be: the tug ticks only once its ship's plot does.
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(tug.status() == Status.TOO_BIG, "the powered tug didn't try its rock of 27 blocks: " + tug.status()))
+                    .thenExecute(() -> {
+                        failedAt[0] = space.getGameTime();
+                        // Chipped down to 18 blocks, no more than the most of 20: a tug that measured again now would take it.
+                        for (BlockPos at : BlockPos.betweenClosed(pos.offset(4, -1, -1), pos.offset(4, 1, 1))) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        List<String> said = com.voidreclaimer.debug.TugReadout.lines(space, tug.getBlockPos());
+                        helper.assertTrue(said.size() == 2 && said.get(1).startsWith("Holds no rock; powered: yes; tries again in ")
+                                && said.get(1).endsWith(" ticks (its last try failed)"), "debug tug does not say the tug waits: " + said);
+                    })
+                    .thenIdle(AsteroidTugBlockEntity.RETRY_TICKS / 2)
+                    .thenExecute(() -> helper.assertTrue(!tug.isHolding() && tug.status() == Status.TOO_BIG,
+                            "the tug tried again before its wait ended: " + tug.status() + " after " + (space.getGameTime() - failedAt[0]) + " ticks"))
+                    .thenWaitUntil(() -> helper.assertTrue(tug.isHolding(), "the tug never took the chipped rock: " + tug.status()))
+                    .thenExecute(() -> {
+                        long waited = space.getGameTime() - failedAt[0];
+                        helper.assertTrue(waited >= AsteroidTugBlockEntity.RETRY_TICKS - 5, "the tug took the chipped rock after only " + waited + " ticks");
+                        helper.assertTrue(tug.heldBlocks() == 18, "the tug took a rock of " + tug.heldBlocks() + " blocks, not the 18 left");
+                        ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(tug.rock()) instanceof ServerSubLevel held ? held : null;
+                        helper.assertTrue(rock != null, "the rock taken is no ship");
+                        tug.release();
+                        Config.TUG_MOST_BLOCKS.set(most);
+                        removeAll(helper, space, "aPoweredTugWaitsAfterARockTooBigBeforeItTriesAgain", rig.ship(), rock);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** Puts the most back to its default and takes the ships {@link #aPoweredTugWaitsAfterARockTooBigBeforeItTriesAgain} left, should it fail. */
+    @AfterBatch(batch = "asteroid_tug_retry")
+    public static void afterTugRetry(ServerLevel level) {
+        Config.TUG_MOST_BLOCKS.set(Config.TUG_MOST_BLOCKS.getDefault());
+        var ships = SubLevelContainer.getContainer(level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE));
+        BlockPos spot = AREA.offset(60, 0, 160);
+        for (ServerSubLevel ship : List.copyOf(ships.getAllSubLevels())) {
+            var at = ship.logicalPose().position();
+            if (Math.abs(at.x() - spot.getX()) < 40 && Math.abs(at.z() - spot.getZ()) < 40) {
+                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
+    }
+
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
 
     /** What {@code clamp} told of the rocks it kept and let go ({@code RockKeptEvent}), in order. */

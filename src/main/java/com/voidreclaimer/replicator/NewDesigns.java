@@ -31,7 +31,7 @@ public record NewDesigns(Set<ResourceLocation> recipes) {
     public static final int MAX_SEEN = 256;
 
     public static final Codec<NewDesigns> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ModCodecs.ID.listOf().optionalFieldOf("recipes", List.of()).forGetter(data -> List.copyOf(data.recipes))
+            ModCodecs.eachOnItsOwn(ModCodecs.ID, "A new design's id").optionalFieldOf("recipes", List.of()).forGetter(data -> List.copyOf(data.recipes))
     ).apply(instance, recipes -> new NewDesigns(new LinkedHashSet<>(recipes))));
 
     public static final StreamCodec<ByteBuf, NewDesigns> STREAM_CODEC = ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list())
