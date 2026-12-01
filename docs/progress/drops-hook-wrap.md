@@ -8,5 +8,8 @@
 
 Faults seen to fail (`tools/fault.py`, 2 of 2 caught, on `aCreateDrillGetsAShareOfTheOre`): the wrap returning the drops without the machine's share failed with "a share of 0 still dropped 1"; the wrap skipping the original call (an empty list) failed with "a share of 1 dropped 0".
 
+## Ideas for the owner
+- (n1201c-no-new-redirects) **A unit test that fails on a new `@Redirect` in our mixins** unless it is on an allow list: a redirect clashes with any other addon's on the same call and stops the game at start, and nothing stops one coming back quietly.
+
 ## Decisions pending (for the owner)
 - None.
