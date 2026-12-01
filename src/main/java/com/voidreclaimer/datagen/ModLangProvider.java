@@ -37,6 +37,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.black_hole_past", "PAST NO RETURN: EDGE %s b");
         add("hud.void_reclaimer.black_hole_past.mid", "NO RETURN: EDGE %s b");
         add("hud.void_reclaimer.black_hole_past.short", "HOLE %s b");
+        add("hud.void_reclaimer.black_hole_band", "INNER BAND: PARTS WEAR, EDGE %s b");
+        add("hud.void_reclaimer.black_hole_band.mid", "PARTS WEAR: EDGE %s b");
+        add("hud.void_reclaimer.black_hole_band.short", "WEAR %s b");
+        add("hud.void_reclaimer.black_hole_band_return", "PARTS WEAR: EDGE %s b, NO RETURN IN %s b");
         add("hud.void_reclaimer.g_force", "G-FORCE %s g");
         add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
