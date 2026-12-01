@@ -80,6 +80,8 @@ public class HeaterBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof HeaterBlockEntity heater) {
+            // What it kept as saved and can read now drops with its fuel; what it can't read goes with its item (the loot table, L134).
+            heater.dropKept(level);
             ItemStack waiting = heater.fuel().extractItem(0, Integer.MAX_VALUE, false);
             if (!waiting.isEmpty()) {
                 level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, waiting));

@@ -36,7 +36,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable, com.voidreclaimer.api.link.FarScreenHost {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable, com.voidreclaimer.api.link.FarScreenHost,
+        com.voidreclaimer.registry.KeepsUnread {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
@@ -67,6 +68,12 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
             setChanged();
         }
     };
+    /**
+     * The saved stacks of its tribute slots and its archive slot that it can't read whole (a gone mod's item or component), kept as saved,
+     * each with its slot, and written back after the slots' own, never dropped (extensibility rule 9, n1201a-x-machine-unread).
+     */
+    private java.util.List<CompoundTag> keptTributes = java.util.List.of();
+    private java.util.List<CompoundTag> keptArchive = java.util.List.of();
     private long decodedAt;
     private int stored;
     private boolean raised;
@@ -319,8 +326,8 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         tag.putBoolean(RAISED, raised);
         tag.putLong(RAISED_AT, raisedAt);
         Village.CODEC.encodeStart(NbtOps.INSTANCE, village).ifSuccess(saved -> tag.put(VILLAGE, saved));
-        tag.put(TRIBUTES, tributes.serializeNBT(registries));
-        tag.put(ARCHIVE, archive.serializeNBT(registries));
+        tag.put(TRIBUTES, com.voidreclaimer.registry.SavedStacks.saveHandler(tributes, keptTributes, registries));
+        tag.put(ARCHIVE, com.voidreclaimer.registry.SavedStacks.saveHandler(archive, keptArchive, registries));
         tag.putLong(DECODED_AT, decodedAt);
     }
 
@@ -331,11 +338,13 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         raised = tag.getBoolean(RAISED);
         raisedAt = tag.getLong(RAISED_AT);
         village = Village.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(VILLAGE)).result().orElse(Village.NONE);
+        // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9). Each list
+        // is reset only with its slots, so a partial load (loadCustomOnly) without them leaves both as they were.
         if (tag.contains(TRIBUTES)) {
-            tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
+            keptTributes = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(TRIBUTES), tributes, registries, "A Data Monolith's tributes");
         }
         if (tag.contains(ARCHIVE)) {
-            archive.deserializeNBT(registries, tag.getCompound(ARCHIVE));
+            keptArchive = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(ARCHIVE), archive, registries, "A Data Monolith's archive");
         }
         decodedAt = tag.getLong(DECODED_AT);
     }
@@ -357,6 +366,37 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         for (int slot = 0; slot < archive.getSlots(); slot++) {
             archive.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
         }
+        // The copy has what it kept as saved too.
+        keptTributes = java.util.List.of();
+        keptArchive = java.util.List.of();
+    }
+
+    /** Its two lists, each under the key its slots are saved by: the entries it can't read, each with its slot, as the slots save them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(TRIBUTES, entry -> entry, () -> keptTributes, list -> keptTributes = list),
+                new com.voidreclaimer.registry.KeepsUnread.KeptList(ARCHIVE, entry -> entry, () -> keptArchive, list -> keptArchive = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its slots drop; the rest stays for its item (L134). */
+    void dropKept(Level level) {
+        keptTributes = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptTributes, entry -> entry, "A Data Monolith");
+        keptArchive = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptArchive, entry -> entry, "A Data Monolith");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken Monolith, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     /** The game time the decode under way finishes, or 0 with none. */

@@ -45,6 +45,8 @@ public class PayloadChamberBlock extends Block implements EntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PayloadChamberBlockEntity chamber) {
+            // What it kept as saved and can read now drops with its payloads; what it can't read goes with its item (the loot table, L134).
+            chamber.dropKept(level);
             for (int i = 0; i < PayloadChamberBlockEntity.SLOTS; i++) {
                 ItemStack stack = chamber.inventory().getStackInSlot(i);
                 if (!stack.isEmpty()) {
