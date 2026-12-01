@@ -28,7 +28,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -404,14 +403,13 @@ public final class ShipPortalTravel {
         Quaterniond exact = new Quaterniond(turn).mul(orientation).mul(ShipGate.turn(-turns));
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
-        List<UUID> crewIds = crew.stream().map(ServerPlayer::getUUID).toList();
         server.tell(new net.minecraft.server.TickTask(server.getTickCount() + SETTLE_TICKS, () -> {
             RigidBodyHandle newBody = arrived.isRemoved() ? null : RigidBodyHandle.of(arrived);
             if (newBody != null && newBody.isValid()) {
                 Pose3d before = new Pose3d(arrived.logicalPose());
                 newBody.teleport(new Vector3d(arrived.logicalPose().position()), exact);
                 newBody.addLinearAndAngularVelocity(movingAt, spinningAt);
-                turnCrew(server, to, crewIds, before, exact);
+                turnCrew(server, to, crew, before, exact);
             }
         }));
         for (ServerPlayer player : crew) {
@@ -440,17 +438,18 @@ public final class ShipPortalTravel {
 
     /**
      * Turns an arrived ship's crew with its hull as the hull is turned from {@code before} to its exact orientation {@code exact}, about the
-     * same middle: the crew was set down by the grid-aligned hull, and a held body is let go by the crossing's teleport, so nothing else
-     * carries it, and a body held on the stern wall of a ship rolled 20° had the hull turn back into it or away from it (known issue
+     * same middle: the crew was set down by the grid-aligned hull and let go by the crossing's teleport, so nothing else carries it, and a
+     * body held on the stern wall of a ship pitched 20° had the hull turn back into it or away from it (known issue
      * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame, its speed and the way it looks (a teleport relative to
-     * where it is); one seated at the Helm goes with its seat, and one no longer in {@code level} is left alone.
+     * where it is). Left alone, by the jump's own rule ({@link Jumps#movable}): one seated at the Helm, which goes with its seat, and one
+     * held again by then (out in deep space), whose hold keeps its feet in the ship's frame already; and one no longer the same living
+     * player in {@code level} (died, respawned or gone), which a turn about the hull's middle could throw far.
      */
-    static void turnCrew(MinecraftServer server, ServerLevel level, List<UUID> crew, Pose3dc before, Quaterniondc exact) {
+    static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, Pose3dc before, Quaterniondc exact) {
         Pose3d after = new Pose3d(before);
         after.orientation().set(exact);
-        for (UUID id : crew) {
-            ServerPlayer player = server.getPlayerList().getPlayer(id);
-            if (player == null || player.level() != level || player.isPassenger()) {
+        for (ServerPlayer player : crew) {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.level() != level || !Jumps.movable(player)) {
                 continue;
             }
             Vec3 at = after.transformPosition(before.transformPositionInverse(player.position()));
