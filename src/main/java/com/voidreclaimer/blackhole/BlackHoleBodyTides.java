@@ -32,6 +32,12 @@ public final class BlackHoleBodyTides {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.BLACK_HOLE_BODY_TIDES, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY != 0 || !(Config.BLACK_HOLE_BODY_WEAR.get() > 0)) {
             return;
         }
