@@ -1,0 +1,73 @@
+package com.voidreclaimer.gametest;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+
+class LeftBehindTest {
+    private static final LeftBehind.Ship OLD = new LeftBehind.Ship("vr_test_45000", "1a2b3c4d", "void_reclaimer:deep_space", 45000.2, 230, -9.6);
+    private static final LeftBehind.Ship NEW = new LeftBehind.Ship(null, "5e6f7a8b", "minecraft:overworld", 0, 64, 0);
+
+    /** Nothing new: no line, so a clean batch says nothing. */
+    @Test
+    void aBatchThatLeavesNothingSaysNothing() {
+        assertNull(LeftBehind.chunksLine("held_wall_climb", List.of()));
+        assertNull(LeftBehind.shipsLine("held_wall_climb", List.of(), 3));
+        assertNull(LeftBehind.panesLine("held_wall_climb", List.of(), 144));
+    }
+
+    /** Only what was not there when the batch started counts: a ship by its id, wherever it has moved to since. */
+    @Test
+    void onlyWhatTheBatchAddedCounts() {
+        LeftBehind.Ship moved = new LeftBehind.Ship(OLD.name(), OLD.id(), OLD.dimension(), 50000, 230, 0);
+        assertEquals(List.of(NEW), LeftBehind.added(List.of(OLD), List.of(moved, NEW), LeftBehind.Ship::id));
+        LeftBehind.Pane pane = new LeftBehind.Pane("minecraft:overworld", 1, 2, 3);
+        LeftBehind.Pane other = new LeftBehind.Pane("void_reclaimer:deep_space", 1, 2, 3);
+        assertEquals(List.of(other), LeftBehind.added(List.of(pane), List.of(pane, other), Function.identity()));
+        assertEquals(List.of(), LeftBehind.added(List.of(pane, other), List.of(pane), Function.identity()));
+    }
+
+    /** A forced chunk is freed between batches, a player's has its own line and a ticket with a timeout ends: none of them counts. */
+    @Test
+    void onlyATicketThatNeverRunsOutAndIsNotFreedCounts() {
+        assertTrue(LeftBehind.outlastsTheBatch("neoforge:forced_block", 0));
+        assertTrue(LeftBehind.outlastsTheBatch("start", 0));
+        assertFalse(LeftBehind.outlastsTheBatch("forced", 0));
+        assertFalse(LeftBehind.outlastsTheBatch("player", 0));
+        assertFalse(LeftBehind.outlastsTheBatch("void_reclaimer_catch_up", 100));
+    }
+
+    /** The words tools grep for, a ship's name or "unnamed", its id, level and place, and the count of all ships. */
+    @Test
+    void theShipsLineNamesEachNewShipWhereItIs() {
+        assertEquals("VR_LEFT_SHIPS after batch scene_portal: 2 new still loaded (5 in all): vr_test_45000 (1a2b3c4d) in"
+                + " void_reclaimer:deep_space at 45000 230 -10; unnamed (5e6f7a8b) in minecraft:overworld at 0 64 0",
+                LeftBehind.shipsLine("scene_portal", List.of(OLD, NEW), 5));
+    }
+
+    /** The chunks line gives each chunk's level, north-west block and ticket type. */
+    @Test
+    void theChunksLineNamesEachChunkAndItsTicket() {
+        assertEquals("VR_LEFT_CHUNKS after batch defaultbatch: 1 newly held by a ticket that never runs out (not forced, not a player's):"
+                + " void_reclaimer:deep_space chunk at 480 -192 (neoforge:forced_block)",
+                LeftBehind.chunksLine("defaultbatch", List.of(new LeftBehind.Chunk("void_reclaimer:deep_space", 480, -192, "neoforge:forced_block"))));
+    }
+
+    /** A long list names the first five and counts the rest. */
+    @Test
+    void thePanesLineNamesTheFirstFiveAndCountsTheRest() {
+        List<LeftBehind.Pane> panes = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            panes.add(new LeftBehind.Pane("minecraft:overworld", i, 64, 0));
+        }
+        assertEquals("VR_LEFT_PORTAL_PANES after batch scene_portal: 7 new on the lit portal list (9 in all): minecraft:overworld at 0 64 0;"
+                + " minecraft:overworld at 1 64 0; minecraft:overworld at 2 64 0; minecraft:overworld at 3 64 0; minecraft:overworld at 4 64 0;"
+                + " and 2 more", LeftBehind.panesLine("scene_portal", panes, 9));
+    }
+}

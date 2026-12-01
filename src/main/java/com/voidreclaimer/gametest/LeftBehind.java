@@ -1,0 +1,207 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.earth.PortalPanes;
+import com.voidreclaimer.mixin.DistanceManagerAccessor;
+import com.voidreclaimer.registry.ModAttachments;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.Ticket;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.util.SortedArraySet;
+import net.minecraft.world.level.ChunkPos;
+
+/**
+ * Test infrastructure only: after every GameTest batch, a line for each kind of thing the batch left behind that slows or disturbs every
+ * later batch, beside {@link LeftPlayers}' line. Each counts only what was not there when the batch started:
+ * <ul>
+ *   <li>{@code VR_LEFT_CHUNKS}: chunks held by a ticket that never runs out and that nothing frees between batches. A forced chunk is
+ *   not one: vanilla lets the runner's level's go after each batch, and {@code GameTestBatchChunkMixin} every level's as the next starts.
+ *   Nor is a player's ({@link LeftPlayers}) or a ticket with a timeout, which ends by itself.</li>
+ *   <li>{@code VR_LEFT_SHIPS}: Sable ships still loaded in their levels.</li>
+ *   <li>{@code VR_LEFT_PORTAL_PANES}: panes on a level's lit portal list ({@code ModAttachments.PORTAL_PANES}). A ship's look reads that
+ *   list every 2 ticks while any ship exists: the 144 panes a scene test left on it on 2026-11-29 slowed every later batch (portal-scan).</li>
+ * </ul>
+ * Each line names a few of them, and the total; {@code tools/gametest.sh} prints the first lines at the end of a run. It only logs, and
+ * never fails a batch. It reads each level's ticket map, ship list and pane list twice a batch, which costs next to nothing.
+ */
+public final class LeftBehind {
+    /** How many of each kind a line names; the rest are counted. */
+    static final int NAMED = 5;
+
+    /** A chunk held by a ticket of {@code ticket}'s type; {@code x} and {@code z} are its north-west block. */
+    record Chunk(String dimension, int x, int z, String ticket) {}
+
+    /** A ship: its name (null: none), the first eight characters of its id, its level and where it is. */
+    record Ship(String name, String id, String dimension, double x, double y, double z) {}
+
+    /** A pane on a level's lit portal list. */
+    record Pane(String dimension, int x, int y, int z) {}
+
+    /** What every level held at one moment: its chunks held past a batch, its loaded ships and its listed panes. */
+    record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes) {}
+
+    private static final Held NOTHING = new Held(List.of(), List.of(), List.of());
+
+    /** What every level held at the start of the batch now running. */
+    private static Held atStart = NOTHING;
+
+    static {
+        WarmRuns.onBegin(() -> atStart = NOTHING);
+    }
+
+    private LeftBehind() {}
+
+    /** Runs before each batch's own before-batch step (the batch check mixin wraps every batch): notes what is there already. */
+    public static void beforeBatch(ServerLevel level) {
+        try {
+            atStart = held(level.getServer());
+        } catch (RuntimeException e) {
+            atStart = NOTHING;
+            VoidReclaimer.LOGGER.error("What the levels held before a batch could not be read", e);
+        }
+    }
+
+    /** Runs after each batch's own after-batch step: logs a line for each kind the batch left behind, if any. */
+    public static void afterBatch(String batch, ServerLevel level) {
+        try {
+            for (String line : lines(batch, atStart, held(level.getServer()))) {
+                VoidReclaimer.LOGGER.warn(line);
+            }
+        } catch (RuntimeException e) {
+            VoidReclaimer.LOGGER.error("What batch {} left behind could not be read", batch, e);
+        }
+    }
+
+    /** A line for each kind {@code now} has more of than {@code before}: chunks, ships, then panes. */
+    static List<String> lines(String batch, Held before, Held now) {
+        List<String> lines = new ArrayList<>();
+        for (String line : new String[] {
+                chunksLine(batch, added(before.chunks(), now.chunks(), Function.identity())),
+                shipsLine(batch, added(before.ships(), now.ships(), Ship::id), now.ships().size()),
+                panesLine(batch, added(before.panes(), now.panes(), Function.identity()), now.panes().size())}) {
+            if (line != null) {
+                lines.add(line);
+            }
+        }
+        return lines;
+    }
+
+    /** What {@code now} has that {@code before} had not, matched by {@code key}, in {@code now}'s order. */
+    static <T, K> List<T> added(Collection<T> before, List<T> now, Function<T, K> key) {
+        Set<K> had = new HashSet<>();
+        for (T each : before) {
+            had.add(key.apply(each));
+        }
+        List<T> added = new ArrayList<>();
+        for (T each : now) {
+            if (!had.contains(key.apply(each))) {
+                added.add(each);
+            }
+        }
+        return added;
+    }
+
+    /**
+     * Whether a ticket of this type, with this timeout in ticks (0: none), holds its chunk past the batch: not a forced one (freed between
+     * batches), not a player's (its own line), not one that runs out.
+     */
+    static boolean outlastsTheBatch(String type, long timeout) {
+        return timeout == 0 && !type.equals("forced") && !type.equals("player");
+    }
+
+    /** The chunks line, or null with none. The words tools grep for: "VR_LEFT_CHUNKS after batch". */
+    static String chunksLine(String batch, List<Chunk> chunks) {
+        if (chunks.isEmpty()) {
+            return null;
+        }
+        List<String> each = new ArrayList<>();
+        for (Chunk one : chunks) {
+            each.add(String.format(Locale.ROOT, "%s chunk at %d %d (%s)", one.dimension(), one.x(), one.z(), one.ticket()));
+        }
+        return "VR_LEFT_CHUNKS after batch " + batch + ": " + chunks.size()
+                + " newly held by a ticket that never runs out (not forced, not a player's): " + named(each);
+    }
+
+    /** The ships line, or null with none new; {@code all} counts every ship loaded. The words tools grep for: "VR_LEFT_SHIPS after batch". */
+    static String shipsLine(String batch, List<Ship> ships, int all) {
+        if (ships.isEmpty()) {
+            return null;
+        }
+        List<String> each = new ArrayList<>();
+        for (Ship one : ships) {
+            each.add(String.format(Locale.ROOT, "%s (%s) in %s at %.0f %.0f %.0f", one.name() == null ? "unnamed" : one.name(), one.id(),
+                    one.dimension(), one.x(), one.y(), one.z()));
+        }
+        return "VR_LEFT_SHIPS after batch " + batch + ": " + ships.size() + " new still loaded (" + all + " in all): " + named(each);
+    }
+
+    /** The panes line, or null with none new; {@code all} counts every listed pane. The words tools grep for: "VR_LEFT_PORTAL_PANES after batch". */
+    static String panesLine(String batch, List<Pane> panes, int all) {
+        if (panes.isEmpty()) {
+            return null;
+        }
+        List<String> each = new ArrayList<>();
+        for (Pane one : panes) {
+            each.add(String.format(Locale.ROOT, "%s at %d %d %d", one.dimension(), one.x(), one.y(), one.z()));
+        }
+        return "VR_LEFT_PORTAL_PANES after batch " + batch + ": " + panes.size() + " new on the lit portal list (" + all + " in all): "
+                + named(each);
+    }
+
+    /** The first {@link #NAMED}, and how many more. */
+    private static String named(List<String> each) {
+        String named = String.join("; ", each.subList(0, Math.min(NAMED, each.size())));
+        return each.size() > NAMED ? named + "; and " + (each.size() - NAMED) + " more" : named;
+    }
+
+    /** What every level of {@code server} holds now. */
+    static Held held(MinecraftServer server) {
+        List<Chunk> chunks = new ArrayList<>();
+        List<Ship> ships = new ArrayList<>();
+        List<Pane> panes = new ArrayList<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            String dimension = level.dimension().location().toString();
+            Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets();
+            for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry : tickets.long2ObjectEntrySet()) {
+                Set<String> types = new HashSet<>();
+                for (Ticket<?> each : entry.getValue()) {
+                    TicketType<?> type = each.getType();
+                    if (outlastsTheBatch(type.toString(), type.timeout()) && types.add(type.toString())) {
+                        chunks.add(new Chunk(dimension, ChunkPos.getX(entry.getLongKey()) * 16, ChunkPos.getZ(entry.getLongKey()) * 16,
+                                type.toString()));
+                    }
+                }
+            }
+            var container = SubLevelContainer.getContainer(level);
+            if (container != null) {
+                for (var ship : container.getAllSubLevels()) {
+                    if (!ship.isRemoved()) {
+                        var at = ship.logicalPose().position();
+                        ships.add(new Ship(ship.getName(), ship.getUniqueId().toString().substring(0, 8), dimension, at.x(), at.y(), at.z()));
+                    }
+                }
+            }
+            PortalPanes listed = level.getExistingDataOrNull(ModAttachments.PORTAL_PANES);
+            if (listed != null) {
+                for (BlockPos pane : listed.panes()) {
+                    panes.add(new Pane(dimension, pane.getX(), pane.getY(), pane.getZ()));
+                }
+            }
+        }
+        chunks.sort(Comparator.comparing(Chunk::dimension).thenComparingInt(Chunk::x).thenComparingInt(Chunk::z));
+        return new Held(chunks, ships, panes);
+    }
+}
