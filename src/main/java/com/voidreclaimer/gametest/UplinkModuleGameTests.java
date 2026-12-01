@@ -608,6 +608,24 @@ public final class UplinkModuleGameTests {
     }
 
     /**
+     * A Colossus left on a deck turned over that still drifts at three blocks a second, with no field over the deck's top but a generator
+     * beside the spot facing east, whose field pulls the body to the east: the wake holds it on the top face, and the rule takes it to the
+     * east face in the same tick. It is held there at rest on the moving ship: the switch keeps the speed the wake gave it, where a fresh
+     * hold's own speed in the world (none, until it is placed) would have it taken at the ship's speed less.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyTheRuleTakesToAWallAtTheWakeKeepsTheShipsSpeed(GameTestHelper helper) {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 10_600), BuiltinBodies.COLOSSUS, turnedX(180.0),
+                (level, top) -> fieldFacing(level, top.offset(-2, 0, 2), Direction.EAST), new Vec3(0.0, 0.0, 3.0), deck -> {},
+                (player, link, deck) -> link, (space, player, deck, spot) -> {
+            Hold hold = Holds.of(player);
+            helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()) && hold.up == Direction.EAST,
+                    "the rule did not take the body to the east face at the wake: " + hold + (hold == null ? "" : ", up " + hold.up));
+            helper.assertTrue(hold.velocity.length() < 0.01, "it was taken to the east face moving at " + hold.velocity + " blocks a tick in the ship's frame, not at rest");
+        });
+    }
+
+    /**
      * An addon that refuses the hold at the wake ({@code BodyHoldEvent.Enter} cancelled, a test listener) leaves the Frigate not held,
      * though a field is over the deck: it is set down clear of the hull, as where nothing would hold it.
      */
@@ -731,12 +749,32 @@ public final class UplinkModuleGameTests {
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
                                          Quaterniond turn, boolean field, Vec3 drift, @javax.annotation.Nullable java.util.function.Consumer<HeldDecks.Deck> onceRead,
                                          AtWake atWake, TurnedWake check) {
+        java.util.function.BiConsumer<ServerLevel, BlockPos> extra = field ? UplinkModuleGameTests::fieldOnTop : (level, top) -> {};
+        wakeOnTurnedShip(helper, pos, chassis, turn, extra, drift, onceRead, atWake, check);
+    }
+
+    /** A running field over the deck's top, pulling to it, that reaches all of a Frigate parked at the spot (its wings 17 blocks across), and not the shell 40 blocks up. */
+    private static void fieldOnTop(ServerLevel level, BlockPos top) {
+        HeldDecks.generatorOn(level, top, new BlockPos(-5, 0, -5), 24);
+    }
+
+    /** A running plane-mode Gravity Generator at {@code at} facing {@code facing}, its field 24 blocks round, pulling toward that face. */
+    private static void fieldFacing(ServerLevel level, BlockPos at, Direction facing) {
+        level.setBlock(at, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(com.voidreclaimer.station.GravityGeneratorBlock.FACING, facing), 3);
+        if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+            generator.setRadius(24);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        }
+    }
+
+    /** {@link #wakeOnTurnedShip}, with {@code extra} laid on the deck's top before it is assembled ({@link HeldDecks#build}). */
+    private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
+                                         Quaterniond turn, java.util.function.BiConsumer<ServerLevel, BlockPos> extra, Vec3 drift,
+                                         @javax.annotation.Nullable java.util.function.Consumer<HeldDecks.Deck> onceRead, AtWake atWake, TurnedWake check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         double degrees = Math.toDegrees(turn.angle());
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            // The field reaches all of a Frigate parked at the spot (its wings 17 blocks across), and not the shell 40 blocks up.
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 8, new Quaterniond(),
-                    field ? (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-5, 0, -5), 24) : (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 8, new Quaterniond(), extra);
             helper.runAfterDelay(5, () -> {
                 // Half a block over the deck: a Frigate's ventral fin hangs 0.39 below its feet, and parks clear of the deck there.
                 Vec3 spot = deck.local(2.5, 0.5, 2.5);

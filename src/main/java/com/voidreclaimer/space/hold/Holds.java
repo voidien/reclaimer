@@ -1213,7 +1213,11 @@ public final class Holds {
         if (lift > 0.0) {
             entity.setPos(entity.position().add(pose.transformNormal(HoldRule.axis(up)).normalize().scale(lift)));
         }
-        hold(entity, id, pose, up, com.voidreclaimer.space.GravityField.NORMAL, HoldRule.axis(up), big).byRule = true;
+        Hold taken = hold(entity, id, pose, up, com.voidreclaimer.space.GravityField.NORMAL, HoldRule.axis(up), big);
+        taken.byRule = true;
+        // Its real speed in the world, which only a placing sets: the rule's switch to another face or ship, or its let-go, gives the body
+        // that, and a fresh hold's is none, so a body woken on a ship that moves would be taken into the next frame at the ship's speed less.
+        taken.worldSpeed = entity.getDeltaMovement();
         // The rule's own word, this tick: it keeps the body, takes it into a frame that pulls clearly harder, or lets it go, telling so.
         decide(entity);
         if (isHeld(entity)) {

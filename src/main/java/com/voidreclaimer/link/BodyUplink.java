@@ -284,13 +284,16 @@ public final class BodyUplink {
         if (!Holds.inShip(player, ship)) {
             return;
         }
-        // The speed a hold takes as the ship's there (Holds.relativeSpeed): so the body stands at rest in the frame.
+        // The speed a hold takes as the ship's there (Holds.relativeSpeed): so the body stands at rest in the frame. The client is told it
+        // before the hold, whose word it reads its speed in the frame by: told after, it would take the body at the ship's speed less, and
+        // the motion packet would come as a knock that brings it back but for the gap between the two sides' reads of the ship's speed.
         player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(level, ship, at));
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         if (!Holds.standOn(player, ship, net.minecraft.core.Direction.UP)) {
             // Set down, not held: it goes on at the ship's own speed there.
             player.setDeltaMovement(real);
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         }
-        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
     }
 
     /** Every tick, ahead of the link's own ({@code Links.onServerTick}), which may wake a body this tick. */
