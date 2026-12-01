@@ -610,7 +610,8 @@ public final class Jumps {
     /**
      * Whether {@code ship} is held, or holds something, by a joint a jump would stretch: a Mag Clamp aboard locked to something, a tug
      * aboard holding a rock or a Docking Clamp aboard keeping one; or a clamp or tug of another vessel (or the world) holding it, or a
-     * Docking Clamp keeping it. A jump refuses a vessel so joined, and the orbit catch-up leaves one where it woke (black holes Phase 5).
+     * Docking Clamp keeping it. A jump refuses a vessel so joined, so does the Atmospheric Portal ({@code earth/ShipPortalTravel}: the far
+     * end of the joint would stay in the old level), and the orbit catch-up leaves one where it woke (black holes Phase 5).
      */
     public static boolean joined(ServerLevel level, ServerSubLevel ship) {
         UUID id = ship.getUniqueId();
