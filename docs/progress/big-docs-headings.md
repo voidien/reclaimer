@@ -8,5 +8,9 @@
 - **Checked:** a script compared each file before and after word by word (whitespace, `#`, `-`, `*` and a word's trailing colon ignored): the same 42,884 and 31,789 words in the same order, and the only additions are the new headings' words.
 - **Not changed:** the seven other design docs that still have lines over 3,000 characters (`ui.md` 7, `world-and-dust.md` 4, `machines-and-materials.md` 3, `replicator-and-tools.md` 3, `body.md` 2, `earth.md` 1, `hit-boxes.md` 1); the verify warning in `design-line-warning` names them.
 
+## Ideas for the owner
+- (n1201c-restructure-more-docs) **The same layout pass on ui.md and world-and-dust.md:** ui.md has 7 lines over 3,000 characters (the longest 12,630) and world-and-dust.md 4; a docs PR each, words unchanged, checked word for word as here.
+- (n1201c-tool-faults-no-lock) **Tool-only fault runs skip the heavy lock:** a `tools/fault.py tool ...` run needs no Gradle, but waits behind ships and GameTests (the queue held about 22 jobs on 12-01).
+
 ## Decisions pending (for the owner)
 - Decided alone (layout / tools), under the trial's rule for wording and layout: which topic breaks got a heading, the new headings' names, and where the long lines were broken. Answers n1201a-d-big-docs.
