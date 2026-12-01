@@ -12,7 +12,10 @@ public class AsteroidBlock extends Block {
         this.dustKind = dustKind;
     }
 
-    /** The dust kind this rock is made of, and refunds when drilled. */
+    /**
+     * The dust kind this rock is made of. Datagen writes it into the data map {@code void_reclaimer:rock_dust}, which is what a drill reads
+     * ({@link Drilling}), so a pack can change what our rock grinds to.
+     */
     public ResourceLocation dustKind() {
         return dustKind;
     }

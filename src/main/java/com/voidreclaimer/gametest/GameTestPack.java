@@ -37,6 +37,28 @@ public final class GameTestPack {
     /** A mining tool an addon might register: it takes ore whole and is none of ours. */
     public static final ResourceKey<ToolModuleType> ORE_TAKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "ore_taker"));
+    /** A grinding drill an addon might register (n1201a-x-addon-drill): it grinds rock to dust as our drill does, for {@link #GRINDER_ENERGY} a block. */
+    public static final ResourceKey<ToolModuleType> GRINDER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "grinder"));
+    /** The energy {@link #GRINDER} spends on each block, none of our tools' numbers. */
+    public static final float GRINDER_ENERGY = 3.25f;
+    /** A grinder whose energy cost is NaN, an addon's bad sum: a break costs nothing rather than spoiling the body's energy. */
+    public static final ResourceKey<ToolModuleType> NAN_GRINDER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "nan_grinder"));
+
+    private static ToolModuleType grinder(float energy) {
+        return new ToolModuleType() {
+            @Override
+            public boolean grindsRock() {
+                return true;
+            }
+
+            @Override
+            public float energyPerBreak(float drillEnergy) {
+                return energy;
+            }
+        };
+    }
     /** A readout kind an addon might register: one line with the number a test put at the projector's position. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
@@ -64,6 +86,10 @@ public final class GameTestPack {
                     return true;
                 }
             }));
+            event.register(VoidReclaimerRegistries.TOOL_MODULE_TYPE, helper -> {
+                helper.register(GRINDER, grinder(GRINDER_ENERGY));
+                helper.register(NAN_GRINDER, grinder(Float.NaN));
+            });
             event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> helper.register(GAUGE,
                     new com.voidreclaimer.api.holo.HoloReadout<>((level, pos) -> GAUGE_READINGS.getOrDefault(pos, 0), reading -> java.util.List.of("gauge " + reading))));
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
