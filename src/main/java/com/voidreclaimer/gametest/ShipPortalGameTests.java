@@ -655,13 +655,13 @@ public final class ShipPortalGameTests {
                 // block too, so its bow is within reach of the pane and it crosses within a tick or two of being pushed.
                 var middle = body.logicalPose().position();
                 RigidBodyHandle.of(body).teleport(new Vector3d(middle.x(), middle.y(), middle.z() + 1.0), new org.joml.Quaterniond().rotateX(Math.toRadians(20)));
-                helper.runAfterDelay(3, () -> heldOnTheTiltedStern(helper, server, space, earth, ship, name, body));
+                helper.runAfterDelay(3, () -> heldOnTheTiltedStern(helper, server, space, earth, origin, ship, name, body));
             });
         });
     }
 
-    private static void heldOnTheTiltedStern(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos built, String name,
-            ServerSubLevel body) {
+    private static void heldOnTheTiltedStern(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos frame, BlockPos built,
+            String name, ServerSubLevel body) {
         BlockPos gold = blockOf(space, body, Blocks.GOLD_BLOCK);
         helper.assertTrue(gold != null, "no gold block aboard");
         // Its feet in the middle of the stern's face (the deck's last stone and the gold block on it), its up the ship's north: out of that face.
@@ -714,6 +714,9 @@ public final class ShipPortalGameTests {
             seen[0] = String.format(java.util.Locale.ROOT, "the hull turned %.1f°; the body %.2f blocks off its spot in the ship's frame (%s from the gold block, "
                     + "%s before), at %s; its box in the hull %b, in a world block %b", Math.toDegrees(turnOf(out)), off[0], after, before, now.position(),
                     inHull[0], inWorld[0]);
+            // Gone at once: left to fall onto Earth's ground it would crash, break up and leave a piece behind.
+            var at = out.logicalPose().position();
+            command(server, earth, BlockPos.containing(at.x(), at.y(), at.z()), "sable remove @e[name=" + name + ",limit=1]");
         });
         helper.runAfterDelay(CROSS_TICKS, () -> {
             ServerSubLevel out = StationGameTests.shipNamed(earth, name);
@@ -724,6 +727,7 @@ public final class ShipPortalGameTests {
             if (StationGameTests.shipNamed(space, name) != null) {
                 command(server, space, built, "sable remove @e[name=" + name + ",limit=1]");
             }
+            takeDownFrame(server, space, frame);
             TestPlayers.remove(player);
             was.forEach((at, state) -> earth.setBlock(at, state, 2));
             String report = (seen[0] == null ? "the arrived hull never showed its turn (arrived " + (out != null) + ")" : seen[0])

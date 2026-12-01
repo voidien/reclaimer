@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**148 open now** (written by the build): 143 issues, and 5 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**147 open now** (written by the build): 142 issues, and 5 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -167,7 +167,6 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. Checked 2026-11-23, still so: the `docked` end is held per place for `DOCKED_END_HELD_TICKS` (200) and goes to whichever computer calls `listen()` there first, wired-modem ones included (`ListeningComputers.hold`, `listen`); nothing re-keys a held event when the vessel is let go, so it lapses at the old place, and no test has a wired-modem listener or a let-go within 10 s. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12) ([L178](known-issues/L178.md))
 
 ## Earth (`earth/`, `terraform/`)
-- A ship that crosses the Atmospheric Portal whole while pitched or rolled is assembled on the far side grid-aligned and given its exact turn two ticks later, about its middle (`ShipPortalTravel.cross`, the `SETTLE_TICKS` task), but its crew was set down by the grid-aligned hull and let go by the teleport, so that turn is not carried to them: a crew member held on the stern wall of a ship rolled 20° can have the hull turn back into it or away from it. Holding the crew again in the arrived ship's frame would fix it. Not seen in a game. (held-crew-clear-spot's review, 2026-11-29) ([held-crew-tilted-ship-turned-after](known-issues/held-crew-tilted-ship-turned-after.md))
 
 ## UI and HUD
 
