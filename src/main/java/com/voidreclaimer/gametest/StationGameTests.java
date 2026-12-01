@@ -2427,8 +2427,9 @@ public final class StationGameTests {
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() - 20, pos.getZ() + 0.5);
+            long[] shadedAt = {0L};
             helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.energy.EnergyTicker.sunExposure(player) > 0f, "no sun in the open"))
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.energy.EnergyTicker.bodySun(player) > 0f, "no sun in the open for the body's charging"))
                     .thenExecute(() -> {
                         float open = com.voidreclaimer.energy.EnergyTicker.sunExposure(player);
                         helper.assertTrue(space.getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition()) > 0, "no sky light, open " + open);
@@ -2437,6 +2438,14 @@ public final class StationGameTests {
                     })
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.energy.EnergyTicker.sunExposure(player) == 0f,
                             "sun " + com.voidreclaimer.energy.EnergyTicker.sunExposure(player) + " under a hull, " + shipsOver(space, pos, player)))
+                    .thenExecute(() -> shadedAt[0] = space.getGameTime())
+                    // The body's charging looks at the sun once a second (energy/SunLook), so it may charge on the open sky's answer for
+                    // up to a second under the hull, and no longer.
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.energy.EnergyTicker.bodySun(player) == 0f, "the body still charges under a hull"))
+                    .thenExecute(() -> {
+                        long late = space.getGameTime() - shadedAt[0];
+                        helper.assertTrue(late <= 20, "the body charged on the open sky for " + late + " ticks under a hull, more than a second");
+                    })
                     .thenExecute(() -> {
                         // A Helper Drone's battery reads the same sun, from where the drone is.
                         var drone = com.voidreclaimer.helper.HelperDrone.spawn(space, player.getEyePosition(), com.voidreclaimer.helper.HelperLinks.EMPTY, null);
