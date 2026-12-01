@@ -528,11 +528,40 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyWokenOffItsSpotOnAShipTurnedOverIsLeftAsItWoke(GameTestHelper helper) {
         Vec3 off = new Vec3(1.0, 0.0, 0.0);
-        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_800), BuiltinBodies.SHIP, 180.0, true, off, (space, player, deck, spot) -> {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 5_800), BuiltinBodies.SHIP, 180.0, true,
+                (link, deck) -> placed(link, link.from().position().add(off), link.aboard()), (space, player, deck, spot) -> {
             helper.assertTrue(!Holds.isHeld(player), "the wake held a body woken off its spot: " + Holds.of(player));
             Vec3 at = deck.world(spot).add(off);
             helper.assertTrue(player.position().distanceTo(at) < 0.01, "it woke at " + player.position() + ", not where its link was, " + at);
         });
+    }
+
+    /**
+     * A Frigate left with its feet a tenth of a block into its deck (as a body that leans over its deck can be, which the hold rule's park
+     * allows for), the ship then turned over: its boxes at that spot would be in the deck, so it is lifted the least that fits before
+     * it is held, and wakes parked on the deck's top with none of its boxes in the hull.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyLeftALittleLowOnAShipTurnedOverIsLiftedOntoItsDeck(GameTestHelper helper) {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 6_400), BuiltinBodies.SHIP, 180.0, true, (link, deck) -> {
+            LinkState.Aboard aboard = link.aboard().orElseThrow();
+            // The spot is 0.2 over the deck's top: 0.3 lower is a tenth into it.
+            Vec3 low = aboard.local().subtract(0.0, 0.3, 0.0);
+            return placed(link, deck.world(low), java.util.Optional.of(new LinkState.Aboard(aboard.ship(), low, aboard.facing())));
+        }, (space, player, deck, spot) -> {
+            Hold hold = Holds.of(player);
+            helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()) && hold.big(), "the body left low is not parked on the ship: " + hold);
+            helper.assertTrue(hold.feet.y > spot.y - 0.3 + 0.05, "it was not lifted: its feet are at " + hold.feet + " in the ship, left at " + spot.subtract(0.0, 0.3, 0.0));
+            String in = inHull(space, deck, player);
+            helper.assertTrue(in == null, "the body left low on a ship turned over is in its hull: " + in);
+        });
+    }
+
+    /** {@code link} with its place moved to {@code at} (its level and facing kept) and its spot aboard {@code aboard}. */
+    private static LinkState.Link placed(LinkState.Link link, Vec3 at, java.util.Optional<LinkState.Aboard> aboard) {
+        LinkState.Place from = link.from();
+        return new LinkState.Link(link.shell(), link.epoch(), link.home(), new LinkState.Place(from.dimension(), at, from.yaw(), from.pitch()),
+                link.seat(), link.since(), link.shielded(), link.seatEnd(), link.drone(), aboard);
     }
 
     /** What a test of a wake on a turned ship checks, once the body has woken. */
@@ -548,15 +577,16 @@ public final class UplinkModuleGameTests {
      */
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
                                          double degrees, boolean field, TurnedWake check) {
-        wakeOnTurnedShip(helper, pos, chassis, degrees, field, Vec3.ZERO, check);
+        wakeOnTurnedShip(helper, pos, chassis, degrees, field, (link, deck) -> link, check);
     }
 
     /**
-     * As above, with the link's place moved {@code off} (in the world) from the spot in the tick of the wake, before the ride can carry
-     * it back: the body wakes there.
+     * As above, with the link rewritten by {@code atWake} in the tick of the wake, before the ride can carry it back to the spot: the
+     * body wakes where that puts it. The spot {@code check} gets is the one the body was left at, before the rewrite.
      */
     private static void wakeOnTurnedShip(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis,
-                                         double degrees, boolean field, Vec3 off, TurnedWake check) {
+                                         double degrees, boolean field, java.util.function.BiFunction<LinkState.Link, HeldDecks.Deck, LinkState.Link> atWake,
+                                         TurnedWake check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             // The field reaches all of a Frigate parked at the spot (its wings 17 blocks across), and not the shell 40 blocks up.
@@ -590,12 +620,10 @@ public final class UplinkModuleGameTests {
                         })
                         .thenExecute(() -> {
                             try {
-                                if (off.lengthSqr() > 0.0) {
-                                    LinkState.Link link = Links.state(player).link().orElseThrow();
-                                    LinkState.Place from = link.from();
-                                    LinkState.Place moved = new LinkState.Place(from.dimension(), from.position().add(off), from.yaw(), from.pitch());
-                                    player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(link.shell(), link.epoch(), link.home(),
-                                            moved, link.seat(), link.since(), link.shielded(), link.seatEnd(), link.drone(), link.aboard())));
+                                LinkState.Link link = Links.state(player).link().orElseThrow();
+                                LinkState.Link rewritten = atWake.apply(link, deck);
+                                if (rewritten != link) {
+                                    player.setData(ModAttachments.LINK, Links.state(player).withLink(rewritten));
                                 }
                                 helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
                                 check.check(space, player, deck, spot);
