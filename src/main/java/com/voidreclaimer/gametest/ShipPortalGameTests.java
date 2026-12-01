@@ -742,6 +742,7 @@ public final class ShipPortalGameTests {
                             earthShips.removeSubLevel(through, SubLevelRemovalReason.REMOVED);
                         }
                     }
+                    takeDownFrame(server, space, origin);
                     helper.assertTrue(left != null && arrived == null && shipTurnedBack, "a ship whose clamp keeps a rock was not turned back: " + facts);
                     helper.assertTrue(rockHere && rockTurnedBack, "the kept rock was not turned back with its ship: " + facts);
                     helper.assertTrue(stillKept && letGo == 0, "the turned-back ship's clamp lost its rock: " + facts);
@@ -839,6 +840,15 @@ public final class ShipPortalGameTests {
                 space.setChunkForced((origin.getX() >> 4) + cx, (origin.getZ() >> 4) + cz, true);
             }
         }
+    }
+
+    /**
+     * Takes down the frame {@link #buildFrame} put up at {@code origin}, its panes with it: a pane left lit stays on the level's portal list,
+     * which every ship's look reads.
+     */
+    private static void takeDownFrame(MinecraftServer server, ServerLevel level, BlockPos origin) {
+        command(server, level, origin, "fill " + (origin.getX() - 1) + " " + (origin.getY() - 1) + " " + origin.getZ() + " "
+                + (origin.getX() + WIDTH) + " " + (origin.getY() + HEIGHT) + " " + origin.getZ() + " minecraft:air");
     }
 
     /** A ring of portal frame around a WIDTH x HEIGHT opening whose bottom-left pane is {@code origin}, width along X. */
