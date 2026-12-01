@@ -619,6 +619,143 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A tilted ship's crew turns with its hull (known issue held-crew-tilted-ship-turned-after): the far side builds the hull grid-aligned,
+     * sets the crew down by it, and turns it to its exact tilt about its middle a moment later. A body held on the stern wall of a hull
+     * pitched 20°, some six blocks from its middle, stands where it stood in the ship's own frame once the arrived hull shows its turn, its
+     * box in none of the hull's blocks. Read on that first tick: from then on Earth's gravity and the crossing's speed move the hull, and a
+     * test player, which nothing ticks, stays where it was put.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_tilted")
+    public static void aTiltedShipsCrewTurnsWithItsHull(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(137_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        clearLooseHull(earth);
+        force(space, origin);
+        // A deck of eleven stones along the way it goes, its bow a block short of the pane, and a gold block on its stern stone: the stern wall.
+        BlockPos ship = origin.east(WIDTH / 2).above(3).north(7);
+        force(space, ship);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            clearArea(server, space, ship);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 5) + " " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + (z - 5) + " minecraft:gold_block");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                // Pitched 20° bow down, about its middle: the stern stands two blocks higher than its middle, the bow as much lower. Moved up a
+                // block too, so its bow is within reach of the pane and it crosses within a tick or two of being pushed.
+                var middle = body.logicalPose().position();
+                RigidBodyHandle.of(body).teleport(new Vector3d(middle.x(), middle.y(), middle.z() + 1.0), new org.joml.Quaterniond().rotateX(Math.toRadians(20)));
+                helper.runAfterDelay(3, () -> heldOnTheTiltedStern(helper, server, space, earth, origin, ship, name, body));
+            });
+        });
+    }
+
+    private static void heldOnTheTiltedStern(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos frame, BlockPos built,
+            String name, ServerSubLevel body) {
+        BlockPos gold = blockOf(space, body, Blocks.GOLD_BLOCK);
+        helper.assertTrue(gold != null, "no gold block aboard");
+        // Its feet in the middle of the stern's face (the deck's last stone and the gold block on it), its up the ship's north: out of that face.
+        Vec3 feet = body.logicalPose().transformPosition(new Vec3(gold.getX() + 0.5, gold.getY(), gold.getZ()));
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, feet.x, feet.y, feet.z);
+        com.voidreclaimer.space.hold.Holds.hold(player, body, net.minecraft.core.Direction.NORTH, HeldDecks.PULL);
+        // Where the crossing sets it down, in the ship's frame, from the stern's gold block; and how far that is from the hull's middle.
+        Vec3 local = body.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player));
+        Vec3 before = local.subtract(Vec3.atLowerCornerOf(gold));
+        var turnsAbout = body.logicalPose().rotationPoint();
+        double lever = local.distanceTo(new Vec3(turnsAbout.x(), turnsAbout.y(), turnsAbout.z()));
+        helper.assertTrue(com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body).contains(player), "the body held on the stern wall is not crew");
+        // Nothing of Earth's under where the hull lands and turns: its bow goes two blocks lower, and ground there would push it about.
+        BlockPos base = BlockPos.containing(com.voidreclaimer.earth.PortalTravel.ensureGate(earth, WIDTH, HEIGHT).centerBottom());
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(base.offset(-3, -6, 1), base.offset(3, 0, 16))) {
+            was.put(at.immutable(), earth.getBlockState(at));
+            earth.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        }
+        String[] seen = new String[1];
+        double[] off = {Double.NaN};
+        boolean[] inHull = new boolean[1];
+        boolean[] inWorld = new boolean[1];
+        RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1), new Vector3d());
+        // The first tick the arrived hull shows its turn: the body's spot in its frame then, and whether its box is in a block.
+        helper.startSequence().thenWaitUntil(() -> {
+            ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+            helper.assertTrue(out != null && turnOf(out) > Math.toRadians(15), "the arrived ship has not turned yet");
+        }).thenExecute(() -> {
+            ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+            ServerPlayer now = server.getPlayerList().getPlayer(player.getUUID());
+            BlockPos goldThere = blockOf(earth, out, Blocks.GOLD_BLOCK);
+            if (now == null || now.level() != earth || goldThere == null) {
+                seen[0] = "the body on Earth " + (now != null && now.level() == earth) + ", the gold block aboard " + goldThere;
+                return;
+            }
+            Vec3 after = out.logicalPose().transformPositionInverse(now.position()).subtract(Vec3.atLowerCornerOf(goldThere));
+            off[0] = after.distanceTo(before);
+            java.util.Set<BlockPos> hull = new java.util.HashSet<>(StationAssembly.blocksOf(earth, out));
+            net.minecraft.world.phys.AABB box = now.getBoundingBox().deflate(0.02);
+            for (int i = 0; i <= 2; i++) {
+                for (int j = 0; j <= 4; j++) {
+                    for (int k = 0; k <= 2; k++) {
+                        Vec3 point = new Vec3(box.minX + box.getXsize() * i / 2.0, box.minY + box.getYsize() * j / 4.0, box.minZ + box.getZsize() * k / 2.0);
+                        inHull[0] |= hull.contains(BlockPos.containing(out.logicalPose().transformPositionInverse(point)));
+                    }
+                }
+            }
+            inWorld[0] = !earth.noCollision(box);
+            seen[0] = String.format(java.util.Locale.ROOT, "the hull turned %.1f°; the body %.2f blocks off its spot in the ship's frame (%s from the gold block, "
+                    + "%s before), at %s; its box in the hull %b, in a world block %b", Math.toDegrees(turnOf(out)), off[0], after, before, now.position(),
+                    inHull[0], inWorld[0]);
+            // Gone at once: left to fall onto Earth's ground it would crash, break up and leave a piece behind.
+            var at = out.logicalPose().position();
+            command(server, earth, BlockPos.containing(at.x(), at.y(), at.z()), "sable remove @e[name=" + name + ",limit=1]");
+        });
+        helper.runAfterDelay(CROSS_TICKS, () -> {
+            ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+            if (out != null) {
+                var at = out.logicalPose().position();
+                command(server, earth, BlockPos.containing(at.x(), at.y(), at.z()), "sable remove @e[name=" + name + ",limit=1]");
+            }
+            if (StationGameTests.shipNamed(space, name) != null) {
+                command(server, space, built, "sable remove @e[name=" + name + ",limit=1]");
+            }
+            takeDownFrame(server, space, frame);
+            TestPlayers.remove(player);
+            was.forEach((at, state) -> earth.setBlock(at, state, 2));
+            String report = (seen[0] == null ? "the arrived hull never showed its turn (arrived " + (out != null) + ")" : seen[0])
+                    + "; held " + String.format(java.util.Locale.ROOT, "%.1f", lever) + " blocks from the hull's middle";
+            helper.assertTrue(seen[0] != null && !Double.isNaN(off[0]), "the tilted ship and its crew did not come through: " + report);
+            helper.assertTrue(lever > 5.0, "the body is held too near the hull's middle to show the turn: " + report);
+            helper.assertTrue(off[0] < 0.3, "the crew did not turn with its tilted hull: " + report);
+            helper.assertTrue(!inHull[0] && !inWorld[0], "the crew's box is in a block once the hull turned: " + report);
+            helper.succeed();
+        });
+    }
+
+    /** How far {@code ship} is turned from grid-aligned, in radians. */
+    private static double turnOf(ServerSubLevel ship) {
+        return 2.0 * Math.acos(Math.min(1.0, Math.abs(ship.logicalPose().orientation().w())));
+    }
+
+    /** The first of {@code ship}'s blocks that is {@code block}, in its plot; null for none. */
+    private static BlockPos blockOf(ServerLevel level, ServerSubLevel ship, net.minecraft.world.level.block.Block block) {
+        for (BlockPos p : StationAssembly.blocksOf(level, ship)) {
+            if (level.getBlockState(p).is(block)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */

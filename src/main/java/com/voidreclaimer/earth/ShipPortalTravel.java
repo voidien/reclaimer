@@ -18,9 +18,12 @@ import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.companion.math.Pose3d;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +45,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 /**
@@ -48,9 +53,9 @@ import org.joml.Vector3d;
  * pane is rebuilt on the far side: its blocks (with their block entities) are copied into the world just beyond the
  * matching gate, turned so it comes out the way it went in, assembled with Sable's own assembler, then turned to its
  * exact orientation and given its velocity back; the seated pilot and anyone standing on it are brought along to their
- * spots. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear, nothing is docked to
- * it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it bumps and the crew is
- * told why. The old ship is removed once the new one stands.
+ * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear,
+ * nothing is docked to it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it
+ * bumps and the crew is told why. The old ship is removed once the new one stands.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
@@ -394,15 +399,17 @@ public final class ShipPortalTravel {
             }
             return;
         }
-        // The new body exists after Sable's next physics tick: give it its exact orientation and its velocity then.
+        // The new body exists after Sable's next physics tick: give it its exact orientation and its velocity then, and turn its crew with it.
         Quaterniond exact = new Quaterniond(turn).mul(orientation).mul(ShipGate.turn(-turns));
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
         server.tell(new net.minecraft.server.TickTask(server.getTickCount() + SETTLE_TICKS, () -> {
             RigidBodyHandle newBody = arrived.isRemoved() ? null : RigidBodyHandle.of(arrived);
             if (newBody != null && newBody.isValid()) {
+                Pose3d before = new Pose3d(arrived.logicalPose());
                 newBody.teleport(new Vector3d(arrived.logicalPose().position()), exact);
                 newBody.addLinearAndAngularVelocity(movingAt, spinningAt);
+                turnCrew(server, to, crew, before, exact);
             }
         }));
         for (ServerPlayer player : crew) {
@@ -427,6 +434,27 @@ public final class ShipPortalTravel {
             }
         }
         return lowest;
+    }
+
+    /**
+     * Turns an arrived ship's crew with its hull as the hull is turned from {@code before} to its exact orientation {@code exact}, about the
+     * same middle: the crew was set down by the grid-aligned hull and let go by the crossing's teleport, so nothing else carries it, and a
+     * body held on the stern wall of a ship pitched 20° had the hull turn back into it or away from it (known issue
+     * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame, its speed and the way it looks (a teleport relative to
+     * where it is). Left alone, by the jump's own rule ({@link Jumps#movable}): one seated at the Helm, which goes with its seat, and one
+     * held again by then (out in deep space), whose hold keeps its feet in the ship's frame already; and one no longer the same living
+     * player in {@code level} (died, respawned or gone), which a turn about the hull's middle could throw far.
+     */
+    static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, Pose3dc before, Quaterniondc exact) {
+        Pose3d after = new Pose3d(before);
+        after.orientation().set(exact);
+        for (ServerPlayer player : crew) {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.level() != level || !Jumps.movable(player)) {
+                continue;
+            }
+            Vec3 at = after.transformPosition(before.transformPositionInverse(player.position()));
+            player.connection.teleport(at.x, at.y, at.z, player.getYRot(), player.getXRot(), EnumSet.allOf(RelativeMovement.class));
+        }
     }
 
     /** A ship-local offset turned like the blocks are. */
