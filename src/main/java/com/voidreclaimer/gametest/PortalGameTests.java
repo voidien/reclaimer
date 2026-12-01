@@ -7,6 +7,7 @@ import com.voidreclaimer.earth.PortalLinks;
 import com.voidreclaimer.earth.PortalShape;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.registry.ModBlocks;
@@ -95,6 +96,52 @@ public final class PortalGameTests {
                 helper.assertTrue(panes(space, origin) == 0, "panes left after the frame broke: " + panes(space, origin));
                 helper.succeed();
             } finally {
+                clear(space, origin);
+                space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
+                space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
+            }
+        });
+    }
+
+    /**
+     * The ships' look at the portals ({@link ShipPortalTravel#rects}) searches a lit portal's frame once, not once for each of its
+     * panes, and never reads a pane on the level's list whose chunk is not loaded, since reading it would load the chunk. A far portal
+     * left lit (the portal scene's two, 144 panes) cost every later tick 144 frame searches and chunk loads while any ship existed: the
+     * 11-29 verify slowdown. The look asks about each pane it would read, so the test counts those questions for its own panes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theShipsLookSearchesALitPortalOnceAndLeavesAFarPanesChunkUnloaded(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos origin = new BlockPos(13_900, 64, 0);
+        BlockPos far = new BlockPos(2_900_000, 64, 2_900_000);
+        space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true);
+        space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            try {
+                clear(space, origin);
+                buildFrame(space, origin);
+                helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "frame did not light");
+                helper.assertFalse(space.hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far pane's chunk was loaded before the look");
+                space.setData(ModAttachments.PORTAL_PANES, space.getData(ModAttachments.PORTAL_PANES).with(far));
+                int[] asked = {0, 0};
+                java.util.List<PortalShape.Rect> rects = ShipPortalTravel.rects(space, pane -> {
+                    if (pane.equals(far)) {
+                        asked[1]++;
+                    } else if (pane.getZ() == origin.getZ() && pane.getX() >= origin.getX() && pane.getX() < origin.getX() + WIDTH
+                            && pane.getY() >= origin.getY() && pane.getY() < origin.getY() + HEIGHT) {
+                        asked[0]++;
+                    }
+                    return true;
+                });
+                boolean farLoaded = space.hasChunk(far.getX() >> 4, far.getZ() >> 4);
+                long found = rects.stream().filter(rect -> rect.contains(origin)).count();
+                helper.assertFalse(farLoaded, "the ships' look loaded the far pane's chunk");
+                helper.assertTrue(found == 1, "the lit portal should be one rectangle, not " + found);
+                helper.assertTrue(asked[0] == 1, "the look read the lit portal from " + asked[0] + " of its " + WIDTH * HEIGHT + " panes, not once");
+                helper.assertTrue(asked[1] == 1, "the look asked about the far pane " + asked[1] + " times, not once");
+                helper.succeed();
+            } finally {
+                space.setData(ModAttachments.PORTAL_PANES, space.getData(ModAttachments.PORTAL_PANES).without(far));
                 clear(space, origin);
                 space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
                 space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
