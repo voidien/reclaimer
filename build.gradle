@@ -189,7 +189,10 @@ neoForge {
 
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
+            // The console, and so build/gametest-*.log and the Gradle daemon's own log, gets INFO; run/logs/debug.log keeps every DEBUG
+            // line (NeoForge's log4j2 file appender). -PdebugLog brings DEBUG back to the console (owner's answer n1201a-k-debug-console:
+            // 86% of a daemon log's lines were DEBUG lines, and the daemon logs filled 17 GB by 2026-11-30).
+            logLevel = project.hasProperty('debugLog') ? org.slf4j.event.Level.DEBUG : org.slf4j.event.Level.INFO
         }
     }
 
