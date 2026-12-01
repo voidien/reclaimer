@@ -962,6 +962,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private boolean mouseHeld;
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, HelmBlockEntity helm) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        tick(level, pos, state, helm);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.HELM, started);
+    }
+
+    private static void tick(Level level, BlockPos pos, BlockState state, HelmBlockEntity helm) {
         if (!(level instanceof ServerLevel server)) {
             return;
         }
