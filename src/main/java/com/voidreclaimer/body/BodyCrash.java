@@ -24,7 +24,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * far as the body could have been going. A crash folds into G-force as an impact spike (the owner's answer, docs/design/plans.md,
  * "G-force"): from the speed whose spike is the instant limit ({@link #hurtsFrom}, 2.4 blocks a second at 30 g) the body is harmed, its
  * sections worn first as G-force wears them ({@link GForceBodyHarm#harm}), then its health. Over the safe speed a big body also breaks the
- * world's blocks it hit, the weak ones first. A ship's blocks are left alone here: they go with a ship's own crashes.
+ * world's blocks it hit, the weak ones first, but none where its player may not build ({@link MayBuild}). A ship's blocks are left alone
+ * here: they go with a ship's own crashes.
  */
 public final class BodyCrash {
     /** How far ahead of a body a hit reaches, in blocks: what it ploughs into, beyond what it touched. */
@@ -136,7 +137,10 @@ public final class BodyCrash {
         return lost.y < 0.0 && ServerFlightHandler.fallHurts(player) ? new Vec3(lost.x, 0.0, lost.z) : lost;
     }
 
-    /** The weakest first, and only what this hit can break: a Ship that clips a station takes the glass, and leaves the frame. */
+    /**
+     * The weakest first, and only what this hit can break: a Ship that clips a station takes the glass, and leaves the frame. Nothing where
+     * its player may not build ({@link MayBuild}).
+     */
     private static void breakBlocks(ServerPlayer player, Vec3 lost, double speed, double safe) {
         ServerLevel level = player.serverLevel();
         double mass = Bodies.stats(player).mass();
@@ -144,7 +148,8 @@ public final class BodyCrash {
         int most = CrashRules.blocks(speed, mass, safe, Config.CRASH_MOST_BLOCKS.get());
         Vec3 ahead = lost.normalize().scale(REACH);
         List<BlockPos> hit = BoxCollision.blocksAhead(player, ahead).stream()
-                .filter(pos -> breaks(level, pos, hardest))
+                // Not where its player may not build (adventure mode, spawn protection): the owner's answer n1201a-g-crash-protect.
+                .filter(pos -> breaks(level, pos, hardest) && MayBuild.at(player, level, pos))
                 .sorted(Comparator.comparingDouble((BlockPos pos) -> hardness(level, pos))
                         .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
                 .limit(most).toList();
