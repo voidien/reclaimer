@@ -8,5 +8,9 @@
 - **Tests:** two new GameTests. `CrashGameTests.aCrashInAdventureModeBreaksNothing`: a Ship body in adventure mode rams a glass wall at 0.7 of top speed (the ram that breaks glass in `aBigBodyBreaksTheWeakBlocksItHitsAndNotTheStrongOnes`); no glass breaks and the body is still harmed. `ShipCrashGameTests.aCrashBreaksNothingWhereItsPilotMayNotBuild` (batch `ship_crash_fast`): the 12 blocks a second deck crash of `aSlowRealCrashStillBreaks`, with a Helm aboard and a pilot in adventure mode seated at it, breaks none of the 13 glass. `tools/gametest.sh main CrashGameTests` (both classes): all 43 passed; `./gradlew fastTest` passed.
 - **Seen to fail** (`tools/fault.py`, 4 of 4 caught): the body crash's check taken out, "a body in adventure mode broke 10 glass"; the ship crash's check taken out, "9 of 13 glass broke" (the shared `end` helper words it "not a real stop, but a hit"); `MayBuild` without the game-mode half, both new tests fail the same ways; `MayBuild` always false, `aBigBodyBreaksTheWeakBlocksItHitsAndNotTheStrongOnes` fails on "no glass broke", so the check does not hold back a crash where building is allowed.
 
+## Ideas for the owner
+- (n1201c-ship-owner) **Each ship saves the player who assembled it**, so a coasting, computer-flown or drifting ship's crash also has someone whose building rights it goes by. Saved data, so yours to decide; it is also the third option on the Running row below.
+
 ## Decisions pending (for the owner)
 - **Whose rights a ship's crash goes by (taken alone, n1201a-g-crash-protect):** the player at each of its Helms, and a block breaks only where every one of them may build. No ship records an owner, so a ship with nobody seated (coasting, flown by a computer, or left drifting) has nobody to check and breaks as it did before. Other choices: also check a ship's last pilot, or the player who assembled it, which would need a saved owner per ship.
+- Running page row: n1201c-crash-whose-rights.
