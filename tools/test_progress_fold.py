@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import answered_ids, closings, fold, known_issues, main, move_answered, note_date, sections, strike, unread
+from progress_fold import add_to_approved, answer_kind, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -592,6 +592,191 @@ class MoveAnsweredMain(unittest.TestCase):
         self.assertNotIn("(n1128a-done)", progress)
         self.assertIn("## A: done", progress)
         self.assertIn("(n1128a-done)", self.history.read_text())
+
+
+IDEAS_LIST = """# Progress
+
+## Ideas for the owner
+The intro stays.
+- (n1124a-said-no) **A thing the owner said no to.** Words.
+  - Its own sub-line.
+- (n1124b-later-debug) **A `debug later` readout.** Later.
+- (n1124c-later-odd) **Something with no topic.** Later.
+- (n1124d-build) **Build this.** Yes.
+- (n1124e-built-since) **Built since.** A commit names it.
+- (n1124f-listed) **On the approved list.** Already.
+- (n1124g-kept) **Kept as it is.**
+- (n1124h-note-only) **Only a note came back.**
+- `n1124i-archived`: **An older one, answered in the archive and built.**
+- (n1124j-open) **Not answered.**
+- **No id (2026-11-07):** a `debug issued` command.
+- **No id and no date.**
+
+## Decisions pending (for the owner)
+- None open.
+
+## Phases
+1. One.
+"""
+IDEA_ANSWERS = {"n1124a-said-no": "**No**", "n1124b-later-debug": "**Later (recommended)**", "n1124c-later-odd": "**Later**",
+                "n1124d-build": "**Build it**", "n1124e-built-since": "**Build it (recommended)**", "n1124f-listed": "**Build it**",
+                "n1124g-kept": "**Keep: as built (recommended)**", "n1124h-note-only": "**** Note: can we do it another way?",
+                "n1124i-archived": "Build one?: **Build it (recommended)** Built (abc1234)."}
+IDEA_APPROVED = """# Approved ideas
+
+## Build it
+
+### Debug tools
+
+- (n1124f-listed) **On the approved list.**
+
+## Waiting on the owner
+
+## Later
+
+### Debug tools
+
+- (n0-old) Old later.
+
+### Tests and CI
+
+## Build it,Later,No
+"""
+
+
+class PruneIdeas(unittest.TestCase):
+    """Answered and built ideas leave "Ideas for the owner", word for word (n1201a-n-ideas-prune)."""
+
+    def prune(self, built=()):
+        lines = IDEAS_LIST.splitlines()
+        named = {"n1124e-built-since": "abc1234 Merge built-since: built-since: it is built"}.get
+        taken = prune_ideas(lines, IDEA_ANSWERS, IDEA_APPROVED, built, named)
+        return "\n".join(lines) + "\n", taken
+
+    def ids(self, taken, kind):
+        return [idea_id(idea[0]) or idea[0][2:20] for idea, _ in taken.get(kind, [])]
+
+    def test_each_answered_idea_goes_by_its_answer(self):
+        _, taken = self.prune()
+        self.assertEqual(["n1124a-said-no"], self.ids(taken, "no"))
+        self.assertEqual(["n1124b-later-debug", "n1124c-later-odd"], self.ids(taken, "later"))
+        self.assertEqual(["n1124d-build"], self.ids(taken, "build"))
+        self.assertEqual(["n1124e-built-since", "n1124i-archived"], self.ids(taken, "built"))
+        self.assertEqual(["n1124f-listed"], self.ids(taken, "listed"))
+        self.assertEqual(["n1124g-kept"], self.ids(taken, "other"))
+        self.assertIn("named in abc1234 Merge built-since", taken["built"][0][1])
+
+    def test_open_ideas_a_note_only_answer_and_ideas_with_no_id_stay_with_the_intro(self):
+        out, taken = self.prune()
+        self.assertIn("## Ideas for the owner\nThe intro stays.\n- (n1124h-note-only) **Only a note came back.**\n"
+                      "- (n1124j-open) **Not answered.**\n- **No id (2026-11-07):** a `debug issued` command.\n"
+                      "- **No id and no date.**\n\n## Decisions pending", out)
+        self.assertEqual(["- (n1124a-said-no) **A thing the owner said no to.** Words.", "  - Its own sub-line."], taken["no"][0][0])
+
+    def test_an_idea_a_person_names_as_built_goes_too(self):
+        out, taken = self.prune([("**No id (2026-11-07):**", "built: debug issued")])
+        self.assertNotIn("No id (2026", out)
+        self.assertIn(("built: debug issued"), [why for idea, why in taken["built"] if idea[0].startswith("- **No id (")])
+
+    def test_later_ideas_go_under_their_topic_or_a_heading_of_the_day_and_build_ones_to_build_it(self):
+        _, taken = self.prune()
+        text = add_to_approved(IDEA_APPROVED, taken, "2026-12-01")
+        later = text[text.index("## Later"):text.index("## Build it,Later,No")]
+        self.assertIn("### Debug tools\n\n- (n0-old) Old later.\n- (n1124b-later-debug) **A `debug later` readout.** Later.\n"
+                      "  - *Moved 2026-12-01 from \"Ideas for the owner\":* the owner's answer", later)
+        self.assertIn("### Tests and CI\n\n### Moved from \"Ideas for the owner\" on 2026-12-01\n\n"
+                      "- (n1124c-later-odd) **Something with no topic.** Later.\n", later)
+        build = text[text.index("## Build it\n"):text.index("## Waiting on the owner")]
+        self.assertIn("- (n1124f-listed) **On the approved list.**\n\n### Moved from \"Ideas for the owner\" on 2026-12-01\n\n"
+                      "- (n1124d-build) **Build this.** Yes.\n", build)
+        self.assertTrue(build.endswith("\n\n"))
+
+    def test_an_idea_s_id_is_its_leading_bracket_s_or_its_leading_bare_id(self):
+        self.assertEqual("n1116z-x", idea_id("- (n1116z-x) **A.**"))
+        self.assertEqual("n1116z-x", idea_id("- (i113, n1116z-x) **A.**"))
+        self.assertEqual("n1120z-y", idea_id("- `n1120z-y`: a thing"))
+        self.assertEqual("n1117k-z", idea_id("- n1117k-z: a thing"))
+        self.assertIsNone(idea_id("- **A thing** (n1116z-x)"))
+        self.assertIsNone(idea_id("- (the reviewer) **A thing**"))
+
+    def test_an_answer_s_kind_is_what_came_of_it_or_its_pick(self):
+        self.assertEqual("built", answer_kind("Q?: **Later** Built since (abc)."))
+        self.assertEqual("build", answer_kind("**Build it: 80 seconds**"))
+        self.assertEqual("later", answer_kind("**Later (recommended)**"))
+        self.assertEqual("no", answer_kind("**No: leave it**"))
+        self.assertEqual("other", answer_kind("**Not now** Kept."))
+        self.assertEqual("note", answer_kind("**** Note: why?"))
+
+    def test_the_answers_are_the_dump_s_picks_and_notes_and_the_archive_s_lines(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / "docs" / "history").mkdir(parents=True)
+        (root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (root / "dump").mkdir()
+        (root / "dump" / "n1-x.json").write_text('{"picks": ["Later", "Also"], "note": "soon"}')
+        (root / "dump" / "n1128a-done.json").write_text('{"picks": ["Keep"], "note": ""}')
+        found = answers(root, root / "dump")
+        self.assertEqual("**Later; Also** Note: soon", found["n1-x"])
+        self.assertEqual("Answered?: **Keep** Kept, and n1128b-open is only named here.", found["n1128a-done"])
+
+
+class PruneIdeasMain(unittest.TestCase):
+    """--prune-ideas on a scratch repository (no git there, so no commit names an id)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "PROGRESS.md").write_text(IDEAS_LIST)
+        (self.root / "docs" / "approved-ideas.md").write_text(IDEA_APPROVED)
+        self.dump = self.root / "dump"
+        self.dump.mkdir()
+        for ident in ("n1124a-said-no", "n1124c-later-odd"):
+            (self.dump / (ident + ".json")).write_text('{"picks": ["%s"], "note": ""}' % ("No" if "no" in ident else "Later"))
+        self.history = self.root / "docs" / "history" / "ideas-answered-and-built.md"
+
+    def run_main(self, args):
+        said, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(err):
+            status = main(args, self.root, today="2026-12-01")
+        return status, said.getvalue() + err.getvalue()
+
+    def test_prune_ideas_moves_each_kind_where_it_goes_and_says_so(self):
+        built = self.root / "built.tsv"
+        built.write_text("# checked by hand\n**No id (2026-11-07):**\tbuilt: debug issued\n")
+        status, said = self.run_main(["--prune-ideas", str(self.dump), "--built", str(built)])
+        self.assertEqual(0, status)
+        self.assertIn("moved 1 idea(s), No: n1124a-said-no", said)
+        self.assertIn("moved 1 idea(s), Later, to the approved list: n1124c-later-odd", said)
+        progress = (self.root / "PROGRESS.md").read_text()
+        for gone in ("n1124a-said-no", "n1124c-later-odd", "No id (2026"):
+            self.assertNotIn(gone, progress)
+        self.assertIn("(n1124b-later-debug)", progress)
+        kept = self.history.read_text()
+        self.assertTrue(kept.startswith("# Ideas for the owner: answered or built, moved\n"))
+        self.assertIn("## Moved 2026-12-01: 2 idea(s)\n\n### Answered No\n\n- (n1124a-said-no) **A thing the owner said no to.** Words.\n"
+                      "  - Its own sub-line.\n  - *Moved 2026-12-01 from \"Ideas for the owner\":* the owner's answer on the Running page "
+                      "(`n1124a-said-no`): **No**\n", kept)
+        self.assertIn("### Built\n\n- **No id (2026-11-07):** a `debug issued` command.\n", kept)
+        self.assertIn("- (n1124c-later-odd)", (self.root / "docs" / "approved-ideas.md").read_text())
+
+    def test_a_built_line_that_starts_no_idea_or_two_stops_everything(self):
+        built = self.root / "built.tsv"
+        built.write_text("**Nothing like it**\tbuilt\n")
+        status, said = self.run_main(["--prune-ideas", str(self.dump), "--built", str(built)])
+        self.assertEqual(1, status)
+        self.assertIn("starts 0 ideas", said)
+        built.write_text("**No id\tbuilt\n")
+        self.assertEqual(1, self.run_main(["--prune-ideas", "--built", str(built)])[0])
+        self.assertEqual(IDEAS_LIST, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse(self.history.exists())
+
+    def test_prune_ideas_refuses_a_missing_folder_or_file(self):
+        self.assertEqual(2, self.run_main(["--prune-ideas", str(self.root / "nowhere")])[0])
+        self.assertEqual(2, self.run_main(["--prune-ideas", "--built", str(self.root / "nowhere.tsv")])[0])
+        self.assertEqual(IDEAS_LIST, (self.root / "PROGRESS.md").read_text())
 
 
 if __name__ == "__main__":
