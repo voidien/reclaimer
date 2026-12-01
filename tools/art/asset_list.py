@@ -132,6 +132,13 @@ item(G, 'core_mk4', 'dense dark power core with a blazing white-cyan center and 
 item(G, 'helper_drone', 'small cargo drone with four rotors and a claw underneath, andesite and brass')
 item(G, 'helm', 'ship helm console: brass control panel with two levers and a small cyan screen',
      'Icon of the Helm block; the block itself is the GeckoLib model block/helm.')
+item(G, 'cloud_collector', 'wide grey steel intake funnel narrowing to a short brass spout')
+item(G, 'gravimeter', 'squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass')
+item(G, 'mag_boots', 'one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band')
+item(G, 'cortex', 'square computer chip: dark green board with a glowing pale-cyan core and pins on every side',
+     'The AI\'s own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade.')
+item(G, 'survey_probe', 'dark round probe face with a violet-white ring round a black centre, brass corner bolts',
+     'A probe payload that marks the black holes near where it lands.')
 
 # ---------- items: body sections ----------
 G = 'Body sections'
@@ -398,6 +405,9 @@ faces = [
     ('ion_thruster_side', 'slim andesite thruster casing with a violet coil band'),
     ('ion_thruster_back', 'andesite back plate with a cable socket'),
     ('ion_thruster_nozzle', 'narrow ion nozzle seen end on with a violet glow'),
+    ('rcs_thruster_side', 'small grey steel casing crossed by two brass braces, a brass rivet in the middle'),
+    ('rcs_thruster_back', 'small grey steel back plate crossed by two brass braces'),
+    ('rcs_thruster_nozzle', 'small dark square jet nozzle seen end on, set in a grey steel plate with brass corners'),
     ('cloud_siphon_side', 'brass casing with a small dust gauge window'),
     ('cloud_siphon_end', 'wide intake grille with a faint cyan glow behind it'),
     ('docking_clamp_face', 'docking clamp face: square steel collar with four yellow and black clamp jaws'),
@@ -441,6 +451,12 @@ for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no',
           notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
           'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
+block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
+      notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
+for n, d in [(1, 'one short thin dark crack'), (2, 'a branching dark crack across the face'),
+             (3, 'many dark cracks spread over the whole face, about to break')]:
+    block('wear_crack_%d' % n, 'block/wear_crack_%d.png' % n, d + ', on a transparent background', tile='no',
+          notes='Wear stage %d of 3: an overlay drawn over the worn block\'s own texture (cutout), so everything but the cracks stays transparent.' % n)
 # Act III slice (ruined_earth, the Atmospheric Portal, the Spire): placeholders exist, so they are ordinary rows now.
 block('ashen_slag', 'block/ashen_slag.png', 'grey-black ashen slag ground with cinders', phase='11',
       notes='The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil.')
@@ -564,7 +580,8 @@ for f in sorted(os.listdir(T + 'entity/body')):
 # ---------- models that are missing ----------
 G = 'Missing module models'
 import re
-modules = re.findall(r'\bmodule\("([a-z0-9_]+)"', open('src/main/java/com/voidreclaimer/registry/ModItems.java').read())
+# every module item made by module(...) or tool(...): the tools are modules too, and draw nothing without a model
+modules = re.findall(r'DeferredItem<ModuleItem>\s+\w+\s*=\s*\w+\(\s*"([a-z0-9_]+)"', open('src/main/java/com/voidreclaimer/registry/ModItems.java').read())
 for m in modules:
     if os.path.exists(A + '/geo/module/%s.geo.json' % m):
         continue  # already modelled: listed under Body models
