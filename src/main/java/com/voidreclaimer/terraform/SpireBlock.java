@@ -135,6 +135,8 @@ public class SpireBlock extends HorizontalKineticBlock implements IBE<SpireBlock
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof SpireBlockEntity spire) {
             SpireAssembly.disassemble(spire);
             Spires.forget((net.minecraft.server.level.ServerLevel) level, pos);
+            // What it kept as saved and can read now drops with its catalysts; what it can't read goes with its item (the loot table, L134).
+            spire.dropKept(level);
             ItemStack catalysts = spire.catalyst().getStackInSlot(0);
             if (!catalysts.isEmpty()) {
                 level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, catalysts.copy()));

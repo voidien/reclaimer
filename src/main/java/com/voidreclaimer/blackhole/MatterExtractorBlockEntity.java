@@ -304,7 +304,7 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
      * carry ({@link #collectImplicitComponents}), as the loot table reads the block after this.
      */
     void emptied() {
-        com.voidreclaimer.machine.HoldsItems.super.clearContent();
+        emptySlots();
         waiting.clear();
         dust = com.voidreclaimer.dust.DustData.EMPTY;
         carriedRolls = 0.0;
