@@ -125,12 +125,20 @@ final class KeptHandlerChecks {
         });
     }
 
-    /** Saved full, with a diamond that has no room: broken, it drops it all; emptied first, none of it, and its item carries nothing. */
+    /**
+     * Saved full, with a diamond that has no room: broken, it drops it all; emptied first, none of it, and its item carries nothing. A block
+     * that can't be emptied ({@code Clearable}) is only broken full.
+     */
     private static void brokenFull(GameTestHelper helper, ServerLevel level, BlockPos pos, BlockState state, List<Slots> slots) {
         HolderLookup.Provider registries = level.registryAccess();
         for (boolean emptied : new boolean[] {false, true}) {
             place(level, pos, state);
             BlockEntity be = level.getBlockEntity(pos);
+            if (emptied && !(be instanceof net.minecraft.world.Clearable)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                dropped(level, pos).forEach(Entity::discard);
+                continue;
+            }
             CompoundTag full = new CompoundTag();
             int sticks = 0;
             for (Slots handler : slots) {
