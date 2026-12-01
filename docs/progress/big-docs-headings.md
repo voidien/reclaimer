@@ -13,4 +13,4 @@
 - (n1201c-tool-faults-no-lock) **Tool-only fault runs skip the heavy lock:** a `tools/fault.py tool ...` run needs no Gradle, but waits behind ships and GameTests (the queue held about 22 jobs on 12-01).
 
 ## Decisions pending (for the owner)
-- Decided alone (layout / tools), under the trial's rule for wording and layout: which topic breaks got a heading, the new headings' names, and where the long lines were broken. Answers n1201a-d-big-docs.
+- Decided alone (layout / tools), under the trial's rule for wording and layout: which topic breaks got a heading, the new headings' names, and where the long lines were broken. Answers n1201a-d-big-docs. Running page row n1201c-da-big-docs-headings.
