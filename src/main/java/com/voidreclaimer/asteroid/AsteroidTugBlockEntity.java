@@ -34,6 +34,13 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     public static final String ROCK_NAME = "void_reclaimer:towed_rock";
     /** Ticks between looks: for a rock to grab while powered, or to hold again after a load. */
     static final int LOOK_TICKS = 5;
+    /**
+     * Ticks a powered tug waits after a grab that failed (a rock too big, or one an addon refused) before it tries again: 3 seconds. A try
+     * measures the whole rock, up to {@code tug.mostBlocks} + 1 blocks, so trying at every look cost the server dearly for nothing (the
+     * audit's row n1201a-g-tug-retry, the owner's answer of 2026-11-30). The player can still chip a rock down and see the tug take it a few
+     * seconds later without touching the lever; the power going off ends the wait, so the next power-up tries at once.
+     */
+    public static final int RETRY_TICKS = 60;
 
     /** What the tug last did or found, for the peripheral and the message on use. */
     public enum Status { IDLE, NOT_ON_SHIP, NO_ROCK, TOO_BIG, REFUSED, HOLDING, RELEASED, ANCHORED, EMPTY, LOST, FAILED }
@@ -57,6 +64,11 @@ public class AsteroidTugBlockEntity extends BlockEntity {
      * just took (the review of 2026-11-13). Not saved: after a load a kept rock is refused anyway, and a docked one is no longer at the face.
      */
     private boolean waitForPowerOff;
+    /**
+     * The game time before which a powered tug does not try again after a failed grab ({@link #RETRY_TICKS}). Not saved: after a load it
+     * simply tries again.
+     */
+    private long retryAt;
     private Status status = Status.IDLE;
     /** The joint that holds it while both are loaded; made again from where they are after a load. Not saved. */
     @Nullable
@@ -112,9 +124,15 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             }
         } else if (!powered) {
             tug.waitForPowerOff = false;
-        } else if (!tug.waitForPowerOff && tug.grab() == Status.HOLDING) {
-            tug.heldByPower = true;
-            tug.setChanged();
+            tug.retryAt = 0;
+        } else if (!tug.waitForPowerOff && level.getGameTime() >= tug.retryAt) {
+            Status grabbed = tug.grab();
+            if (grabbed == Status.HOLDING) {
+                tug.heldByPower = true;
+                tug.setChanged();
+            } else if (grabbed == Status.TOO_BIG || grabbed == Status.REFUSED) {
+                tug.retryAt = level.getGameTime() + RETRY_TICKS;
+            }
         }
     }
 
@@ -303,10 +321,13 @@ public class AsteroidTugBlockEntity extends BlockEntity {
      * for before it grabs. Read only.
      */
     public java.util.List<String> debugLines(ServerLevel server) {
-        String powered = server.hasNeighborSignal(worldPosition) ? "yes" : "no";
+        boolean on = server.hasNeighborSignal(worldPosition);
+        String powered = on ? "yes" : "no";
         if (rock == null) {
+            long left = retryAt - server.getGameTime();
             return java.util.List.of("Holds no rock; powered: " + powered
-                    + (waitForPowerOff ? "; waits for its power to go before it grabs again (it was anchored at a base)" : ""));
+                    + (waitForPowerOff ? "; waits for its power to go before it grabs again (it was anchored at a base)" : "")
+                    + (left > 0 && on ? "; tries again in " + left + " ticks (its last try failed)" : ""));
         }
         ServerLevel there = rockLevel == null ? server : server.getServer().getLevel(rockLevel);
         return java.util.List.of(
