@@ -1,1 +1,1 @@
-(^|/)CLAUDE\.md$|^HANDOFF\.md$|^\.claude/skills/|^docs/debug-commands\.md$|^docs/ponder-catalog\.md$|^docs/design/extension-points\.md$
+(^|/)CLAUDE\.md$|^HANDOFF\.md$|^\.claude/skills/|^docs/debug-commands\.md$|^docs/ponder-catalog\.md$|^docs/design/extension-points\.md$|^docs/CC_PERIPHERALS\.md$
