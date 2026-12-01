@@ -258,6 +258,7 @@ public final class MassPullGameTests {
                 mass.pulled = 1.0;
                 com.voidreclaimer.api.gravity.PulledMass.add(mass);
                 int added = MassPull.blocks(space);
+                boolean listed = MassPull.loaded(space).contains(mass);
                 Vec3 before = speed(deck);
                 double kilograms = deck.ship().getMassTracker().getMass();
                 helper.runAfterDelay(TICKS, () -> {
@@ -272,12 +273,16 @@ public final class MassPullGameTests {
                             Vec3 none = MassPull.pushed(deck.ship());
                             com.voidreclaimer.api.gravity.PulledMass.remove(mass);
                             int removed = MassPull.blocks(space);
+                            boolean unlisted = !MassPull.loaded(space).contains(mass);
                             String text = String.format(Locale.ROOT, "before it came the deck was pushed by %s; %d mass blocks loaded, %d with it, %d after; at 1 pushed by %s and gained %s b/s in %d ticks "
                                     + "(expected %.3f down); at 5 pushed by %s; at 0 pushed by %s", idle, loaded, added, removed, one, gained, TICKS, expected, five, none);
                             VoidReclaimer.LOGGER.info("MASSPULL addon: {}", text);
                             deck.remove(space);
                             helper.assertTrue(idle.lengthSqr() == 0.0, "a deck with no mass of any kind is pushed: " + text);
-                            helper.assertTrue(added == loaded + 1 && removed == loaded, "add and remove do not list and unlist it: " + text);
+                            // Its own block, not the count: the other tests of the batch load and unload theirs meanwhile (a run of
+                            // 2026-11-30 read 2 loaded, 3 with it and 4 after).
+                            helper.assertTrue(listed && unlisted, "add and remove do not list and unlist it (listed " + listed + ", unlisted " + unlisted
+                                    + "): " + text);
                             helper.assertTrue(Math.abs(one.y + 1.0) < 0.01 && Math.abs(one.x) < 0.01 && Math.abs(one.z) < 0.01, "an addon's mass of 1 is not pulled as one block: " + text);
                             helper.assertTrue(Math.abs(gained.y + expected) < expected * 0.1, "the deck did not gain one block's push: " + text);
                             helper.assertTrue(Math.abs(five.y + 1.0) < 0.01, "an addon's mass of 5 is not held to one block: " + text);
