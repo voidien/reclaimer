@@ -20,7 +20,7 @@ Seen to fail (`tools/fault.py`, one chain after the green run above, 9 of 9 caug
 - The Monolith's loot table copying `custom_name` instead of `kept_unread`: "broken by a player, its item carries {}".
 
 ## Left
-- The five machines of `machine/` (the next branch, `create-machines-keep-unread`; `docs/known-issues/anchor-chest-unread.md` now names only them).
+- The five machines of `machine/`: `create-machines-keep-unread`, stacked on this branch, which deletes the known issue.
 
 ## Decisions pending (for the owner)
 - None.

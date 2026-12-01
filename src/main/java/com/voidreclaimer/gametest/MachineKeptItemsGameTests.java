@@ -24,20 +24,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class MachineKeptItemsGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDataMonolithKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(650_000, 80, 0), ModBlocks.DATA_MONOLITH.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(650_000, 80, 0), ModBlocks.DATA_MONOLITH.get().defaultBlockState(), false, List.of(
                 new Slots("tributes", be -> ((MonolithBlockEntity) be).tributes()),
                 new Slots("archive", be -> ((MonolithBlockEntity) be).archive())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTerraformingSpireKeepsWhatItsCatalystSlotCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(651_000, 80, 0), ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(651_000, 80, 0), ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), false, List.of(
                 new Slots("catalyst", be -> ((SpireBlockEntity) be).catalyst())));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aProbeLauncherKeepsWhatItsSlotsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(652_000, 80, 0), ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(652_000, 80, 0), ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), true, List.of(
                 new Slots("payload", be -> ((ProbeLauncherBlockEntity) be).payload()),
                 new Slots("casings", be -> ((ProbeLauncherBlockEntity) be).casings()),
                 new Slots("coils", be -> ((ProbeLauncherBlockEntity) be).coils())));
@@ -45,7 +45,7 @@ public class MachineKeptItemsGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aLaunchControllerKeepsWhatItsPayloadsCantRead(GameTestHelper helper) {
-        KeptHandlerChecks.check(helper, new BlockPos(653_000, 80, 0), ModBlocks.LAUNCH_CONTROLLER.get().defaultBlockState(), List.of(
+        KeptHandlerChecks.check(helper, new BlockPos(653_000, 80, 0), ModBlocks.LAUNCH_CONTROLLER.get().defaultBlockState(), false, List.of(
                 new Slots("inventory", be -> ((LaunchControllerBlockEntity) be).inventory())));
     }
 }
