@@ -533,7 +533,8 @@ public final class UplinkSeatGameTests {
     /**
      * A seat on a ship that turns turns the main body linked from it with the ship: after a quarter turn of the deck (and 20 blocks), the
      * link's place is at the seat's spot on the deck and its facing a quarter turned, and waking puts the player there facing so (the known
-     * issue "Uplink Seat on a ship: the body carried with the seat keeps only its spot, not its facing", fixed 2026-11-28).
+     * issue "Uplink Seat on a ship: the body carried with the seat keeps only its spot, not its facing", fixed 2026-11-28). The test removes
+     * its deck when it ends.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aSeatOnAShipThatTurnsTurnsTheBodyLinkedFromIt(GameTestHelper helper) {
@@ -587,6 +588,18 @@ public final class UplinkSeatGameTests {
                             }
                             player.setData(ModAttachments.LINK, LinkState.NONE);
                             TestPlayers.remove(player);
+                            // The deck goes too: left loaded, it stayed in deep space for the rest of the run (the 11-30 batch log).
+                            deck.remove(space);
+                            var still = HeldDecks.shipsNear(space, pos, 40);
+                            helper.assertTrue(still.isEmpty(), "the test left " + still.size() + " ships by its deck: "
+                                    + still.stream().map(ship -> ship.getName()).toList());
+                        })
+                        // Sable lets go of the chunks the moved deck held 20 ticks after it last held them: the test waits for that, so
+                        // they are not still held when the batch ends.
+                        .thenIdle(25)
+                        .thenExecute(() -> {
+                            int held = HeldDecks.shipHeldChunksNear(space, pos, 4);
+                            helper.assertTrue(held == 0, "Sable still holds " + held + " chunks by the removed deck");
                             helper.succeed();
                         });
             });

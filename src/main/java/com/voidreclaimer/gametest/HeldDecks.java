@@ -1,15 +1,19 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.mixin.DistanceManagerAccessor;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
@@ -49,6 +53,54 @@ final class HeldDecks {
     }
 
     private HeldDecks() {}
+
+    /**
+     * The ships of {@code level}, not removed, whose middle is within {@code reach} blocks of {@code pos} along each axis: a test that built
+     * its decks there finds none once it has removed them, a piece broken off one included.
+     */
+    static List<ServerSubLevel> shipsNear(ServerLevel level, BlockPos pos, double reach) {
+        List<ServerSubLevel> near = new ArrayList<>();
+        for (ServerSubLevel ship : List.copyOf(SubLevelContainer.getContainer(level).getAllSubLevels())) {
+            var at = ship.logicalPose().position();
+            if (!ship.isRemoved() && Math.abs(at.x() - pos.getX()) <= reach && Math.abs(at.y() - pos.getY()) <= reach
+                    && Math.abs(at.z() - pos.getZ()) <= reach) {
+                near.add(ship);
+            }
+        }
+        return near;
+    }
+
+    /**
+     * Removes every ship {@link #shipsNear} finds: for a batch's {@code @AfterBatch}, which runs after a failed test too, so the decks a test
+     * did not get to remove do not stay loaded for the rest of the run.
+     */
+    static void removeShipsNear(ServerLevel level, BlockPos pos, double reach) {
+        for (ServerSubLevel ship : shipsNear(level, pos, reach)) {
+            SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        }
+    }
+
+    /**
+     * How many chunks within {@code radius} chunks of {@code pos} Sable still holds for a ship (its {@code sable_sub_level_loaded} ticket,
+     * which a ship that moves puts on the chunks it passes through). The ticket has no timeout of the game's own: Sable takes it away by its
+     * own count, 20 ticks after a ship last held the chunk, so a test that ends on the tick it removes a moved deck leaves these behind for
+     * the batch.
+     */
+    static int shipHeldChunksNear(ServerLevel level, BlockPos pos, int radius) {
+        ChunkPos middle = new ChunkPos(pos);
+        int held = 0;
+        var tickets = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets();
+        for (var entry : tickets.long2ObjectEntrySet()) {
+            if (Math.abs(ChunkPos.getX(entry.getLongKey()) - middle.x) <= radius && Math.abs(ChunkPos.getZ(entry.getLongKey()) - middle.z) <= radius
+                    && entry.getValue().stream().anyMatch(ticket -> SHIP_TICKET.equals(ticket.getType().toString()))) {
+                held++;
+            }
+        }
+        return held;
+    }
+
+    /** The name of the ticket Sable holds a moving ship's chunks with. */
+    private static final String SHIP_TICKET = "sable_sub_level_loaded";
 
     /** How far past the deck's own half-width {@link #build} clears each way when it is not told: room for a deck turned a little. */
     static final int CLEAR = 4;
