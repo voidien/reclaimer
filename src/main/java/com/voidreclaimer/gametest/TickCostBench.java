@@ -148,7 +148,8 @@ public final class TickCostBench {
                     log(name, String.format(Locale.ROOT, "a look every 10 ticks: %.4f ms a tick mean, %.4f ms a tick for the hull 16 tall",
                             look[0] / 10.0, tallLook[0] / 10.0));
                     Config.JUMP_SPOOL_TICKS.set(SPOOL);
-                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
+                    // A deck this heavy costs more than one drive holds for 600 blocks: charged past its buffer, as a save could hold it.
+                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Math.max(Config.JUMP_BUFFER.get(), 4 * Jumps.cost(deck.ship(), JUMP + reach)));
                     JumpRefusal refused = Jumps.start(space, deck.ship(), space.dimension(), target, "Rock field", null);
                     if (refused != null) {
                         tidy.run();
@@ -171,11 +172,14 @@ public final class TickCostBench {
         });
     }
 
+    /** A big body's deck for {@link #parkedBigBodiesBench}: its middle from the case's spot, its size and clearing, its generator and the body's place. */
+    private record Parking(ResourceKey<Chassis> size, BlockPos middle, int half, int clear, BlockPos generator, int field, double x, double z) {}
+
     /**
      * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
-     * three Ships and three Shuttles stand on four decks, each parked by its deck's Gravity Generator as the hold rule parks them. Logs
-     * their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick, and what one build costs, then the
-     * window's tick costs ({@code space/ZeroGravity} holds the rule's own look each tick).
+     * three Ships and three Shuttles, each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
+     * parked by the hold rule. Logs their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick and what one
+     * build costs, the hold rule's own look for each ({@code Holds.decide}), then the window's tick costs.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_parked")
     public static void parkedBigBodiesBench(GameTestHelper helper) {
@@ -183,28 +187,33 @@ public final class TickCostBench {
         ServerLevel space = JumpGoGameTests.space(helper);
         BlockPos at = new BlockPos(353_000, 230, 31_000);
         List<ChunkPos> held = ShipCostBench.hold(space, at, 6);
-        BlockPos titanA = at.offset(-46, 0, -46);
-        BlockPos titanB = at.offset(46, 0, -46);
-        BlockPos ships = at.offset(-46, 0, 46);
-        BlockPos shuttles = at.offset(46, 0, 46);
-        untilTicking(helper, space, List.of(titanA, titanB, ships, shuttles), 0, () -> {
-            // The Titan's decks as HeldBigLetGoGameTests parks one: 61 blocks square, cleared 14 past, a field of 56.
-            List<HeldDecks.Deck> decks = List.of(
-                    HeldDecks.build(space, titanA, 30, 14, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56)),
-                    HeldDecks.build(space, titanB, 30, 14, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56)),
-                    HeldDecks.build(space, ships, 20, HeldDecks.CLEAR, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -12), 30)),
-                    HeldDecks.build(space, shuttles, 10, HeldDecks.CLEAR, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -8), 20)));
+        List<Parking> parkings = new ArrayList<>();
+        for (int x : new int[] {-46, 46}) {
+            // The Titan's deck as HeldBigLetGoGameTests parks one: 61 blocks square, cleared 14 past, a field of 56.
+            parkings.add(new Parking(BuiltinBodies.TITAN, at.offset(x, 0, -46), 30, 14, new BlockPos(7, 0, -2), 56, 0.0, 0.0));
+        }
+        for (int x : new int[] {-78, -26, 26}) {
+            parkings.add(new Parking(BuiltinBodies.SHIP, at.offset(x, 0, 36), 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, -6.0, -6.0));
+        }
+        for (int z : new int[] {16, 46, 76}) {
+            parkings.add(new Parking(BuiltinBodies.SHUTTLE, at.offset(78, 0, z), 10, HeldDecks.CLEAR, new BlockPos(0, 0, -8), 20, 0.0, 0.0));
+        }
+        untilTicking(helper, space, parkings.stream().map(Parking::middle).toList(), 0, () -> {
+            List<HeldDecks.Deck> decks = new ArrayList<>();
+            for (Parking parking : parkings) {
+                decks.add(HeldDecks.build(space, parking.middle(), parking.half(), parking.clear(), new Quaterniond(),
+                        (level, top) -> HeldDecks.generatorOn(level, top, parking.generator(), parking.field())));
+            }
             helper.runAfterDelay(5, () -> {
                 List<BodyHost> bodies = new ArrayList<>();
-                bodies.add(shell(space, decks.get(0), BuiltinBodies.TITAN, 0.0, 0.0));
-                bodies.add(shell(space, decks.get(1), BuiltinBodies.TITAN, 0.0, 0.0));
-                for (double[] spot : new double[][] {{-8.0, 0.0}, {8.0, 0.0}, {0.0, 8.0}}) {
-                    bodies.add(shell(space, decks.get(2), BuiltinBodies.SHIP, spot[0], spot[1]));
+                for (int i = 0; i < parkings.size(); i++) {
+                    bodies.add(shell(space, decks.get(i), parkings.get(i).size(), parkings.get(i).x(), parkings.get(i).z()));
                 }
-                for (double[] spot : new double[][] {{-5.0, 0.0}, {5.0, 0.0}, {0.0, 5.0}}) {
-                    bodies.add(shell(space, decks.get(3), BuiltinBodies.SHUTTLE, spot[0], spot[1]));
-                }
+                boolean[] done = {false};
+                List<GravityGeneratorBlockEntity> generators = decks.stream().map(deck -> HeldDecks.generatorAboard(space, deck)).filter(java.util.Objects::nonNull).toList();
+                keepPowered(helper, generators, done);
                 Runnable tidy = () -> {
+                    done[0] = true;
                     for (BodyHost body : bodies) {
                         Holds.release(body);
                         body.discard();
@@ -214,9 +223,11 @@ public final class TickCostBench {
                 };
                 // Room to fall the block onto its deck and be parked where it fits.
                 helper.runAfterDelay(80, () -> {
-                    List<BodyHost> parked = bodies.stream().filter(body -> Holds.of(body) != null && Holds.of(body).big()).toList();
+                    List<BodyHost> parked = bodies.stream().filter(TickCostBench::parkedBig).toList();
                     long byRule = parked.stream().filter(body -> Holds.of(body).byRule).count();
-                    log(name, String.format(Locale.ROOT, "%d of %d bodies parked big, %d by the hold rule", parked.size(), bodies.size(), byRule));
+                    log(name, String.format(Locale.ROOT, "%d of %d bodies parked big, %d by the hold rule; %d generators kept running", parked.size(), bodies.size(), byRule,
+                            generators.size()));
+                    bodies.forEach(body -> log(name, "  " + sizeOf(body) + ": " + readout(body)));
                     if (parked.isEmpty()) {
                         tidy.run();
                         helper.fail("no body was parked, so no boxes are built");
@@ -226,30 +237,65 @@ public final class TickCostBench {
                     window(helper, space, name, () -> {
                         double[] cost = Holds.cost();
                         long builds = Holds.bigBodyBuilds();
-                        long still = parked.stream().filter(body -> Holds.of(body) != null && Holds.of(body).big()).count();
-                        log(name, String.format(Locale.ROOT, "held ticks: %.0f, %.2f us mean, %.2f us at the 99th percentile, %.2f us slowest; %.4f ms a tick for the %d parked",
-                                cost[3], cost[0], cost[1], cost[2], cost[0] * cost[3] / WINDOW / 1000.0, parked.size()));
-                        log(name, String.format(Locale.ROOT, "box builds: %d in %d ticks, %.2f a parked body a tick; %d still parked at the end",
-                                builds, WINDOW, builds / (double) WINDOW / parked.size(), still));
+                        long still = bodies.stream().filter(TickCostBench::parkedBig).count();
+                        log(name, String.format(Locale.ROOT, "held ticks: %.0f, %.2f us mean, %.2f us at the 99th percentile, %.2f us slowest; %.4f ms a tick for all",
+                                cost[3], cost[0], cost[1], cost[2], cost[0] * cost[3] / WINDOW / 1000.0));
+                        log(name, String.format(Locale.ROOT, "box builds: %d in %d ticks, %.2f a parked body a tick; %d parked as it began, %d at the end",
+                                builds, WINDOW, builds / (double) WINDOW / Math.max(1L, still), parked.size(), still));
+                        bodies.stream().filter(body -> !parkedBig(body)).forEach(body -> log(name, "  at the end, " + sizeOf(body) + ": " + readout(body)));
                         double perTickBuilds = 0.0;
-                        for (BodyHost body : parked) {
+                        double decides = 0.0;
+                        for (BodyHost body : bodies) {
+                            double[] decide = time(100, () -> Holds.decide(body));
+                            decides += decide[0];
                             Hold hold = Holds.of(body);
-                            if (hold == null || !hold.big()) {
+                            if (!parkedBig(body)) {
+                                log(name, String.format(Locale.ROOT, "  a %s, not parked: the hold rule's look %.2f us mean, %.2f us worst", sizeOf(body),
+                                        decide[0] * 1000.0, decide[1] * 1000.0));
                                 continue;
                             }
                             int[] boxes = {0};
                             double[] build = time(2000, () -> boxes[0] = boxes(body, hold).size());
-                            perTickBuilds += build[0] * builds / (double) WINDOW / parked.size();
-                            log(name, String.format(Locale.ROOT, "  a %s: %d boxes, a build %.2f us mean, %.2f us worst",
-                                    Bodies.view(body).stats().size().location().getPath(), boxes[0], build[0] * 1000.0, build[1] * 1000.0));
+                            perTickBuilds += build[0] * builds / (double) WINDOW / Math.max(1L, still);
+                            // Its held tick, the one LivingEntityTravelMixin runs: at rest on its deck it stays where it is.
+                            double[] travel = time(20, () -> Holds.travel(body));
+                            log(name, String.format(Locale.ROOT, "  a %s, parked: %d boxes, a build %.2f us mean, %.2f us worst; the hold rule's look %.2f us mean, %.2f us worst; its held tick %.1f us mean, %.1f us worst",
+                                    sizeOf(body), boxes[0], build[0] * 1000.0, build[1] * 1000.0, decide[0] * 1000.0, decide[1] * 1000.0, travel[0] * 1000.0, travel[1] * 1000.0));
                         }
-                        log(name, String.format(Locale.ROOT, "the builds: about %.4f ms a tick for all of them", perTickBuilds));
+                        log(name, String.format(Locale.ROOT, "the builds: about %.4f ms a tick for all of them; the hold rule's looks %.4f ms a tick", perTickBuilds, decides));
                         tidy.run();
                         helper.succeed();
                     });
                 });
             });
         });
+    }
+
+    /**
+     * Fills each of {@code generators} every ten ticks until {@code done}: a field as wide as a Titan's (56) burns about 320 FE a tick, so
+     * a full buffer lasts some 60 ticks, and a body is let go when its field goes.
+     */
+    private static void keepPowered(GameTestHelper helper, List<GravityGeneratorBlockEntity> generators, boolean[] done) {
+        if (done[0]) {
+            return;
+        }
+        generators.forEach(generator -> generator.energy().receiveEnergy(generator.energyCapacity(), false));
+        helper.runAfterDelay(10, () -> keepPowered(helper, generators, done));
+    }
+
+    private static boolean parkedBig(Entity body) {
+        Hold hold = Holds.of(body);
+        return hold != null && hold.big();
+    }
+
+    /** The first two lines {@code debug held} shows for {@code body}: held how, or why the rule does not take it. */
+    private static String readout(BodyHost body) {
+        List<String> lines = com.voidreclaimer.space.hold.HoldReadout.lines(body);
+        return String.join(" / ", lines.subList(0, Math.min(2, lines.size())));
+    }
+
+    private static String sizeOf(BodyHost body) {
+        return Bodies.view(body).stats().size().location().getPath();
     }
 
     /**
