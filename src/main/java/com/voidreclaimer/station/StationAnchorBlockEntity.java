@@ -731,7 +731,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
-    /** Breaking the anchor keeps the station's name on the item, and what it kept and can't read (L134). */
+    /**
+     * The station's name and what the anchor kept and can't read, as components of its item. Breaking it carries only what it kept (L134):
+     * its loot table copies {@code kept_unread} alone, so the name stays behind; a creative pick-block copy keeps both.
+     */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
@@ -752,8 +755,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         stored = Math.max(0, tag.getInt("energy"));
         hold = !tag.contains("hold") || tag.getBoolean("hold");
         held = tag.hasUUID("held") ? tag.getUUID("held") : null;
-        keptChest = java.util.List.of();
         if (tag.contains(CHEST)) {
+            // Reset only here: a partial load (loadCustomOnly) with no chest leaves the chest, and what it keeps, as they were.
+            keptChest = java.util.List.of();
             // Read strictly, at this build's size: a stack that can't be read whole is kept as saved and written back, never dropped
             // (extensibility rule 9); one saved past the last slot (a save made under a larger limit) goes into a free one.
             keptChest = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(CHEST), chest, registries, "A Station Anchor's chest");

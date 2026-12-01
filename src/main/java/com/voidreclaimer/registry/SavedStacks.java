@@ -100,20 +100,27 @@ public final class SavedStacks {
     /**
      * Reads {@code saved}, as {@link net.neoforged.neoforge.items.ItemStackHandler#serializeNBT} writes it, into {@code handler} strictly,
      * where its {@code deserializeNBT} would skip a stack it can't read and lose it at the next save. The handler keeps its own size (a saved
-     * {@code Size} is not read): a stack saved past its end goes into the first free slot. Returns what it keeps as saved ({@link #fill}),
-     * for {@link #saveHandler} to write back.
+     * {@code Size} is not read): a stack saved past its end goes into the first free slot. The stacks read whole are handed, at their final
+     * slots and with the handler's own {@code Size}, to the handler's own {@code deserializeNBT}, so the load behaves exactly as NeoForge's:
+     * no {@code onContentsChanged} for each slot, and {@code onLoad} once at the end. Returns what it keeps as saved ({@link #fill}), for
+     * {@link #saveHandler} to write back.
      */
     public static List<CompoundTag> loadHandler(CompoundTag saved, net.neoforged.neoforge.items.ItemStackHandler handler,
                                                 HolderLookup.Provider registries, String what) {
         List<ItemStack> slots = net.minecraft.core.NonNullList.withSize(handler.getSlots(), ItemStack.EMPTY);
         List<CompoundTag> kept = loadItems(saved, slots, registries, what);
-        // Emptied at its own size, then filled: only the slots that hold something are set.
-        handler.setSize(slots.size());
+        ListTag items = new ListTag();
         for (int slot = 0; slot < slots.size(); slot++) {
             if (!slots.get(slot).isEmpty()) {
-                handler.setStackInSlot(slot, slots.get(slot));
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("Slot", slot);
+                items.add(slots.get(slot).save(registries, entry));
             }
         }
+        CompoundTag cleaned = new CompoundTag();
+        cleaned.put(ITEMS, items);
+        cleaned.putInt("Size", slots.size());
+        handler.deserializeNBT(registries, cleaned);
         return List.copyOf(kept);
     }
 
