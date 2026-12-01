@@ -6,8 +6,8 @@ import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.asteroid.AsteroidField;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.asteroid.AsteroidBody;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,10 +39,13 @@ public final class NaturalFields {
         Vec3 spawn;
         NaturalGravity.Rules rules;
         AsteroidField asteroids;
-        final Map<Long, List<GravityFields.Field>> cells = new HashMap<>();
+        final Long2ObjectOpenHashMap<List<GravityFields.Field>> cells = new Long2ObjectOpenHashMap<>();
         /** The record of wear {@link #wornCells} were scaled by: a new record (they are never changed in place) starts them over. */
         RockWear wornFor;
-        final Map<Long, List<GravityFields.Field>> wornCells = new HashMap<>();
+        final Long2ObjectOpenHashMap<List<GravityFields.Field>> wornCells = new Long2ObjectOpenHashMap<>();
+        /** The cells as made, and as worn by {@link #wornFor}: made once, not once a call, as this is asked for every body every tick. */
+        final NaturalGravity.Cells whole = (cx, cy, cz) -> cell(this, cx, cy, cz);
+        final NaturalGravity.Cells worn = (cx, cy, cz) -> wornCell(this, wornFor, cx, cy, cz);
     }
 
     /** Each level's fields are read on its own thread only, the server's or the client's. */
@@ -73,7 +76,7 @@ public final class NaturalFields {
         }
         RockWear wear = level.getExistingDataOrNull(ModAttachments.ROCK_WEAR);
         if (wear == null || wear.left().isEmpty()) {
-            return NaturalGravity.at(at, (cx, cy, cz) -> cell(loaded, cx, cy, cz));
+            return NaturalGravity.at(at, loaded.whole);
         }
         // A mined rock pulls by what is left of it, and one whose core block is gone not at all. Worked out once a cell for each record
         // of wear, not once a call: this is asked for every body, every tick.
@@ -81,7 +84,7 @@ public final class NaturalFields {
             loaded.wornFor = wear;
             loaded.wornCells.clear();
         }
-        return NaturalGravity.at(at, (cx, cy, cz) -> wornCell(loaded, wear, cx, cy, cz));
+        return NaturalGravity.at(at, loaded.worn);
     }
 
     private static List<GravityFields.Field> wornCell(Loaded loaded, RockWear wear, int cx, int cy, int cz) {

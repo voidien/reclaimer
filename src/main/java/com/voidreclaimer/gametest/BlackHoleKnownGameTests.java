@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoleField;
+import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleWatch;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.earth.RuinedEarth;
@@ -114,6 +115,33 @@ public final class BlackHoleKnownGameTests {
             helper.assertTrue(!BlackHoles.found(space, hole.spot()) && BlackHoles.known(space, hole.spot()), "the command did not forget it, keeping its row");
         } finally {
             NeoForge.EVENT_BUS.unregister(addon);
+            BlackHoles.forget(space, hole.spot());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The pull keeps the black holes it finds for the rest of the tick ({@code BlackHolePull}), so every loose thing's ask is cheap; a change
+     * to the level's rows in that tick is seen by the very next ask all the same, a new mass and a forgotten row alike.
+     */
+    @GameTest(template = "empty")
+    public static void aBlackHoleChangedThisTickIsReadAgainByThePull(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = eastOfSpawn(space, 71);
+        helper.assertTrue(hole != null, "no black hole 71 regions east of spawn");
+        BlackHoles.forget(space, hole.spot());
+        try {
+            Vec3 near = hole.centre().add(100.0, 0.0, 0.0);
+            BlackHoles.Hole before = BlackHolePull.nearest(space, near.x, near.z);
+            helper.assertTrue(before != null && before.spot().equals(hole.spot()) && before.mass() == 1.0,
+                    "the pull did not find the black hole 100 blocks off at its first mass: " + before);
+            BlackHoles.setMass(space, hole, 1.7);
+            BlackHoles.Hole heavier = BlackHolePull.nearest(space, near.x, near.z);
+            helper.assertTrue(heavier != null && heavier.mass() == 1.7, "a mass set this tick was not seen by the pull: " + heavier);
+            BlackHoles.forget(space, hole.spot());
+            BlackHoles.Hole again = BlackHolePull.nearest(space, near.x, near.z);
+            helper.assertTrue(again != null && again.mass() == 1.0, "a row forgotten this tick was still seen by the pull: " + again);
+        } finally {
             BlackHoles.forget(space, hole.spot());
         }
         helper.succeed();

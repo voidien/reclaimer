@@ -1,13 +1,11 @@
 package com.voidreclaimer.blackhole;
 
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Optional;
-import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.lang.ref.WeakReference;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -24,16 +22,46 @@ public final class BlackHolePull {
     /** How many regions round a ship to look in: one is enough, as a black hole lies a tenth of a region in from its region's edges. */
     private static final int RINGS = 1;
     /**
-     * Each level's black hole field as it was this tick, and each region's black hole as asked for this tick: the field is made from the
-     * registry and config, and a region's black hole from a random source of its own, so neither again for every ship, body, loose thing
-     * and step.
+     * Deep space's black holes as asked for this tick, on the server's thread: the field is made from the registry and config, a region's
+     * black hole from a random source of its own and a black hole as it is now from the level's rows, so none of them again for every
+     * ship, body, loose thing and step. Only deep space has black holes ({@link BlackHoles#fieldOf}), so one level at a time; held
+     * weakly, so a world that has closed is not kept.
      */
-    private static final Map<ServerLevel, Cached> FIELDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile Cached cached;
 
-    private record Cached(long tick, @Nullable BlackHoleField field, Map<Long, Optional<BlackHoleField.Spot>> spots) {
+    private static final class Cached {
+        final WeakReference<ServerLevel> level;
+        final long tick;
         @Nullable
-        BlackHoleField.Spot in(int regionX, int regionZ) {
-            return spots.computeIfAbsent(BlackHoleField.key(regionX, regionZ), key -> Optional.ofNullable(field.in(regionX, regionZ))).orElse(null);
+        final BlackHoleField field;
+        /** By region asked from: the black holes round it ({@link BlackHoleField#around}), each as it is now once asked for. */
+        final Long2ObjectOpenHashMap<Near> regions = new Long2ObjectOpenHashMap<>();
+
+        Cached(WeakReference<ServerLevel> level, long tick, @Nullable BlackHoleField field) {
+            this.level = level;
+            this.tick = tick;
+            this.field = field;
+        }
+    }
+
+    private static final class Near {
+        final BlackHoleField.Spot[] spots;
+        final BlackHoles.Hole[] holes;
+        final boolean[] read;
+
+        Near(BlackHoleField.Spot[] spots) {
+            this.spots = spots;
+            this.holes = new BlackHoles.Hole[spots.length];
+            this.read = new boolean[spots.length];
+        }
+
+        @Nullable
+        BlackHoles.Hole hole(ServerLevel level, int index) {
+            if (!read[index]) {
+                holes[index] = BlackHoles.of(level, spots[index]);
+                read[index] = true;
+            }
+            return holes[index];
         }
     }
 
@@ -64,21 +92,53 @@ public final class BlackHolePull {
         return OrbitMath.pull(hole.centre(), at, hole.strength(), hole.reach(), seconds);
     }
 
-    /** The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field, so cheap enough for every vessel, body and loose thing. */
+    /**
+     * The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field and black holes, so cheap enough for
+     * every vessel, body and loose thing, every tick (no allocation once its region has been asked from this tick).
+     */
     @Nullable
     public static BlackHoles.Hole nearest(ServerLevel level, double x, double z) {
-        Cached cached = cachedOf(level);
-        BlackHoleField.Spot spot = cached.field() == null ? null : cached.field().nearest(x, z, RINGS, cached::in);
-        return spot == null ? null : BlackHoles.of(level, spot);
+        if (!ModDimensions.isDeepSpace(level)) {
+            return null;
+        }
+        if (!level.getServer().isSameThread()) {
+            // Not asked off the server's thread today; were it, the answer is made afresh and the tick's cache left to that thread alone.
+            return BlackHoles.nearest(level, new Vec3(x, 0.0, z), RINGS);
+        }
+        Cached now = cachedOf(level);
+        if (now.field == null) {
+            return null;
+        }
+        int regionX = now.field.regionOf(x);
+        int regionZ = now.field.regionOf(z);
+        long key = BlackHoleField.key(regionX, regionZ);
+        Near near = now.regions.get(key);
+        if (near == null) {
+            near = new Near(now.field.around(regionX, regionZ, now.field::in));
+            now.regions.put(key, near);
+        }
+        int best = BlackHoleField.nearestOf(near.spots, x, z);
+        return best < 0 ? null : near.hole(level, best);
+    }
+
+    /**
+     * Forgets the black holes {@code level} gave this tick, keeping its field: its rows changed ({@link BlackHoles}), so a black hole's
+     * kind or mass may have, and the next ask reads it again.
+     */
+    static void changed(ServerLevel level) {
+        Cached now = cached;
+        if (now != null && now.level.get() == level) {
+            cached = new Cached(now.level, now.tick, now.field);
+        }
     }
 
     private static Cached cachedOf(ServerLevel level) {
         long tick = level.getGameTime();
-        Cached cached = FIELDS.get(level);
-        if (cached == null || cached.tick() != tick) {
-            cached = new Cached(tick, BlackHoles.fieldOf(level), new ConcurrentHashMap<>());
-            FIELDS.put(level, cached);
+        Cached now = cached;
+        if (now == null || now.tick != tick || now.level.get() != level) {
+            now = new Cached(new WeakReference<>(level), tick, BlackHoles.fieldOf(level));
+            cached = now;
         }
-        return cached;
+        return now;
     }
 }
