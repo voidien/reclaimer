@@ -5,7 +5,11 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipKeeper;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -166,6 +170,37 @@ public final class AnchorHold {
         Loaded loaded = LEVELS.get(level);
         if (loaded != null && !loaded.letGo.isEmpty()) {
             loaded.letGo.removeIf(told -> told.anchor().equals(anchor));
+        }
+    }
+
+    /**
+     * Called when the mod is constructed: Sable says which stations are removed for good (a black hole's edge takes one whole), and
+     * which only unload. Sable unloads a station's plot, and so its Anchors' block entities, only as it removes the station itself
+     * ({@code SubLevelContainer.removeSubLevel}, after it tells its observers), so an Anchor's chunk never unloads while its station stays.
+     * A station that only unloads keeps its hold, as through a restart: its Anchors go with it and hold it again as it loads (known issue L96).
+     */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        if (reason == SubLevelRemovalReason.REMOVED && ship instanceof ServerSubLevel station) {
+                            takenWhole(server, station);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * {@code ship} is being removed for good, whole, with its blocks still aboard: every Anchor aboard that holds it lets go. Asked while
+     * Sable still has the station and its plot, before its Anchors unload with it and could no longer say so.
+     */
+    static void takenWhole(ServerLevel level, ServerSubLevel ship) {
+        for (StationAnchorBlockEntity anchor : aboard(level, ship)) {
+            anchor.letGoTaken(level, ship.getUniqueId());
         }
     }
 
