@@ -61,6 +61,17 @@ run known-issues python3 tools/known_issues.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
     run known-issues-tool python3 tools/test_known_issues.py
 fi
+# A warning, never a failure (the owner's answer n1201a-d-big-docs, 2026-12-01): a range read brings a long line in whole, so a design doc
+# line over 3,000 characters is named, in the design docs this branch changed, or in all of them for "all".
+design=$(grep -E '^docs/design/[^/]+\.md$' <<< "$changed" || true)
+if [ "${1:-}" = "all" ]; then
+    python3 tools/long_lines.py
+elif [ -n "$design" ]; then
+    python3 tools/long_lines.py $design
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(long_lines|test_long_lines)'; then
+    run long-lines python3 tools/test_long_lines.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
