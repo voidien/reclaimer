@@ -237,6 +237,56 @@ public final class SpireGameTests {
     }
 
     /**
+     * A datapack's terraform profile drives a pulse. The pulse reads only {@code void_reclaimer:restored}, so the GameTest pack replaces
+     * it, as a datapack would, with the built-in swap and one of its own: dried kelp to moss. A pulse rewrites both. The pack's copy has
+     * to begin with the built-in profile, or every other pulse test would test the pack's copy instead of the game's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPacksProfileDrivesAPulse(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        var pack = earth.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.TERRAFORM_PROFILE)
+                .get(com.voidreclaimer.terraform.TerraformProfiles.RESTORED);
+        var builtIn = com.voidreclaimer.terraform.TerraformProfiles.restored();
+        helper.assertTrue(pack != null && pack.biome().equals(builtIn.biome()) && pack.swaps().size() > builtIn.swaps().size()
+                        && pack.swaps().subList(0, builtIn.swaps().size()).equals(builtIn.swaps()),
+                "the test pack's restored profile does not begin with the built-in one: update it in gametest_pack");
+        BlockPos center = new BlockPos(-200, 120, -200);
+        BlockPos spirePos = center.above(3);
+        BlockPos kelp = center.offset(2, 0, 0);
+        Runnable cleanup = () -> {
+            earth.setBlock(spirePos, Blocks.AIR.defaultBlockState(), 2);
+            clearPlatform(earth, center);
+            forceChunks(earth, center, PLATFORM + 4, false);
+        };
+        forceChunks(earth, center, PLATFORM + 4, true);
+        helper.runAfterDelay(5, () -> {
+            try {
+                buildPlatform(earth, center);
+                for (int dy = 0; dy <= 2; dy++) {
+                    earth.setBlock(kelp.above(dy), Blocks.DRIED_KELP_BLOCK.defaultBlockState(), 2);
+                }
+                earth.setBlock(spirePos, ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), 3);
+                SpireBlockEntity spire = (SpireBlockEntity) earth.getBlockEntity(spirePos);
+                spire.start(3, 6);
+                until(helper, 300, () -> !spire.running(), () -> {
+                    try {
+                        helper.assertTrue(earth.getBlockState(kelp.above(2)).is(Blocks.MOSS_BLOCK), "the pack's swap left the kelp on top");
+                        helper.assertTrue(earth.getBlockState(kelp).is(Blocks.MOSS_BLOCK), "the pack's swap left the kelp below");
+                        helper.assertTrue(earth.getBlockState(center.offset(-2, 2, 0)).is(Blocks.GRASS_BLOCK), "the built-in swap was lost");
+                        helper.assertTrue(earth.getBlockState(kelp.below()).is(Blocks.STONE), "stone below the kelp was touched");
+                        helper.succeed();
+                    } finally {
+                        cleanup.run();
+                    }
+                }, cleanup);
+            } catch (RuntimeException e) {
+                cleanup.run();
+                throw e;
+            }
+        });
+    }
+
+    /**
      * A terraform profile that names a biome this world doesn't have is not used: the pulse's end rewrote every column to it, and the
      * server crashed there, and again at each load while the pulse was saved as running.
      */
