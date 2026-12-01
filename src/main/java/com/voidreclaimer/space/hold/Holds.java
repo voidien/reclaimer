@@ -1217,6 +1217,8 @@ public final class Holds {
         // The rule's own word, this tick: it keeps the body, takes it into a frame that pulls clearly harder, or lets it go, telling so.
         decide(entity);
         if (isHeld(entity)) {
+            // Its box turned with the frame from now, not the upright one in the hull it had (makeBoundingBox, as release rebuilds it).
+            entity.setPos(entity.getX(), entity.getY(), entity.getZ());
             return true;
         }
         setDownClear(entity, pose, up);

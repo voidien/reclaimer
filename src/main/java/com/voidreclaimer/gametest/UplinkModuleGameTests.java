@@ -832,16 +832,12 @@ public final class UplinkModuleGameTests {
 
     /**
      * Which of {@code player}'s boxes is in which of {@code deck}'s blocks, or null: its own box as it is now (turned with its frame while
-     * held), and a big body's hit boxes at the heading it points (a parked one's, by the frame). Touching is not in.
+     * held), and the boxes it meets blocks with where it is ({@code BoxCollision.footprint}: a big body's hit boxes at the heading it points,
+     * a parked one's by the frame; a walker's arms beside its trunk while it is not held). Touching is not in.
      */
     @javax.annotation.Nullable
     private static String inHull(ServerLevel space, HeldDecks.Deck deck, ServerPlayer player) {
-        com.voidreclaimer.body.BodyView view = Bodies.view(player);
-        java.util.List<com.voidreclaimer.body.BodyBoxes.Box> boxes = new java.util.ArrayList<>();
-        if (com.voidreclaimer.body.BodyBoxes.kind(view.chassis()) == com.voidreclaimer.body.BodyBoxes.Kind.BOXES) {
-            boxes.addAll(com.voidreclaimer.body.BodyBoxes.place(view.chassis(), socket -> !view.data().section(socket).isEmpty(), player.position(),
-                    com.voidreclaimer.body.BodyTurning.of(player).rotation(), view.stats().scale()));
-        }
+        java.util.List<com.voidreclaimer.body.BodyBoxes.Box> boxes = new java.util.ArrayList<>(com.voidreclaimer.body.BoxCollision.footprint(player));
         boxes.add(com.voidreclaimer.body.BodyBoxes.Box.of(player.getBoundingBox()));
         var pose = deck.ship().logicalPose();
         // Every block of the deck in its plot, the generator on it too (Ships.blocksOf lists block entities only, not an iron deck).
