@@ -113,7 +113,7 @@ public final class FrameScenes {
      * A generator facing {@code facing}, its buffer full, with an endless FE source in the block behind it (the floor, wall or deck it
      * stands on). A full buffer alone lasts a minute or two at these radii, and a field that quietly goes dark reads as a bug.
      */
-    private static void generator(ServerLevel level, BlockPos at, Direction facing, int radius) {
+    static void generator(ServerLevel level, BlockPos at, Direction facing, int radius) {
         Block endless = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ENDLESS_ENERGY);
         if (endless != Blocks.AIR) {
             level.setBlock(at.relative(facing.getOpposite()), endless.defaultBlockState(), Block.UPDATE_ALL);
