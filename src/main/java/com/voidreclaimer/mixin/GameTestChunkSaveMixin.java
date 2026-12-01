@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class GameTestChunkSaveMixin {
     @Inject(method = "save(Lnet/minecraft/world/level/chunk/ChunkAccess;)Z", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$skip(ChunkAccess chunk, CallbackInfoReturnable<Boolean> cir) {
-        if (GameTestFilter.skipsChunkSaves() || GameTestFilter.isTestRun() && !(chunk instanceof LevelChunk || chunk instanceof ImposterProtoChunk)) {
+        if (GameTestFilter.skipsChunkSave(chunk instanceof LevelChunk || chunk instanceof ImposterProtoChunk)) {
             cir.setReturnValue(false);
         }
     }

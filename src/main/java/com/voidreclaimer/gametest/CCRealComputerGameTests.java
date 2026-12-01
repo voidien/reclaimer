@@ -2315,6 +2315,8 @@ public final class CCRealComputerGameTests {
     private static final int SHORT_MENDED_COMPUTER = 5_226_097;
     private static final int SHARE_FOUND_COMPUTER = 5_226_098;
     private static final int SHARE_MENDED_COMPUTER = 5_226_099;
+    private static final int STOCK_FOUND_COMPUTER = 5_226_100;
+    private static final int STOCK_MENDED_COMPUTER = 5_226_101;
 
     /** A real chest at {@code at} holding logs, iron and diamonds in its first three slots and seeds in its last one, nothing else (the unit test's four stacks). */
     private static void shortChest(ServerLevel level, BlockPos at) {
@@ -2419,6 +2421,65 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(asFound.equals(foundWants),
                         "the file as found did not list every kind right and then say nothing is left over: " + asFound);
                 helper.assertTrue(said.equals(mendedWants), "the mended file did not add up the twelve items that are over: " + said);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /** A real chest at {@code at} holding logs and iron in its first two slots, nothing in the third, diamonds in the fourth and seeds in the last (the unit test's chest). */
+    private static void stockChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        chest.setItem(0, new ItemStack(Items.OAK_LOG, 64));
+        chest.setItem(1, new ItemStack(Items.IRON_INGOT, 12));
+        chest.setItem(3, new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code stock}, broken on purpose (mind log 2, "Handover"), run by two real computers, each beside a real chest with an empty
+     * slot between its first two stacks and its last two. The file as found walks what a chest's {@code list()} gives with {@code ipairs}, which stops
+     * at the first empty slot, so it counts the logs and the iron and never the diamonds or the seeds: "In all: 76 items in 2 stacks." The same file
+     * with {@code ipairs} made {@code pairs} counts all four: "In all: 87 items in 4 stacks." That is the break and the mend the unit test runs on CC's
+     * VM with a stand-in store, here on CC's real one, so the real {@code list()} is known to have the hole the whole break rests on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_stock")
+    public static void aRealComputerRunsStockAsFoundAndMendedBesideARealChestWithAGapAndOnlyTheMendedOneCountsPastIt(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(450_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            stockChest(level, foundAt.east());
+            stockChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + STOCK_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/mind/2/stock.lua");
+                String broken = "  for _, stack in ipairs(store.list()) do\n";
+                String text = read(before, "stock.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "stock.lua", text.replace(broken, "  for _, stack in pairs(store.list()) do\n"));
+                found = startComputerWith(helper, level, foundAt, STOCK_FOUND_COMPUTER, startup("stock"), "void_reclaimer/mind/2/stock.lua");
+                mended = startComputerWith(helper, level, mendedAt, STOCK_MENDED_COMPUTER, startup("stock"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            List<String> foundWants = List.of("1 store, 2 of 27 slots full.", "  12 minecraft:iron_ingot in 1 stack", "  64 minecraft:oak_log in 1 stack",
+                    "In all: 76 items in 2 stacks.");
+            List<String> mendedWants = List.of("1 store, 4 of 27 slots full.", "  3 minecraft:diamond in 1 stack", "  12 minecraft:iron_ingot in 1 stack",
+                    "  64 minecraft:oak_log in 1 stack", "  8 minecraft:wheat_seeds in 1 stack", "In all: 87 items in 4 stacks.");
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> said = printed(helper, mended);
+                helper.assertTrue(asFound.equals(foundWants), "the file as found did not stop counting at the chest's empty slot: " + asFound);
+                helper.assertTrue(said.equals(mendedWants), "the mended file did not count the stacks after the chest's empty slot: " + said);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
