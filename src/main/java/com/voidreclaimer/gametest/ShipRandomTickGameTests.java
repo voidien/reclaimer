@@ -17,11 +17,12 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Whether the blocks aboard a Sable vessel random tick (known issue L168: block wear runs only from a random tick, and so do the crops of a
- * station's greenhouse). Vanilla's {@code ServerChunkCache.tickChunks} random ticks a chunk only when a player is near enough for mobs to
- * spawn there, or when a ticket forces its ticks; a forced chunk ({@code setChunkForced}) is loaded but not random ticked. Sable answers
- * that question for a vessel's plot by whether the vessel has any player tracking it. So a vessel's blocks random tick as the world's do:
- * with a player near, and not without one.
+ * Whether the blocks aboard a Sable vessel random tick (known issue L168: block wear runs only from a random tick, and so do crops grown
+ * aboard a station). Vanilla's {@code ServerChunkCache.tickChunks} random ticks a chunk only when a player is near enough for mobs to
+ * spawn there (within 128 blocks across), or when a ticket forces its ticks; a forced chunk ({@code setChunkForced}) is loaded but not
+ * random ticked. Sable answers that question for a vessel's plot by whether the vessel has any player tracking it (one within its
+ * {@code sub_level_tracking_range}, 320 blocks by default). So a vessel's blocks random tick as the world's do: with a player near, and
+ * not without one.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -49,8 +50,8 @@ public final class ShipRandomTickGameTests {
      * Wet farmland with no water near dries by one step each random tick, so its moisture counts the random ticks it was given. The
      * same farmland stands in the world and on a vessel's deck in deep space. With a test player a few blocks away both dry; with no
      * player near (the player logged out) neither does, the vessel's as the world's, though both stay loaded (the world's chunks are
-     * forced and the vessel is still there). The rule is vanilla's, applied by Sable to the plot: a station's greenhouse with no
-     * player near grows nothing, as a farm in the world doesn't.
+     * forced and the vessel is still there). The rule is vanilla's, applied by Sable to the plot: crops aboard a station with no
+     * player near grow nothing, as a farm in the world doesn't.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aVesselsBlocksRandomTickWithAPlayerNearAndNotWithoutOneLikeTheWorlds(GameTestHelper helper) {
