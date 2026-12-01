@@ -48,6 +48,29 @@ class ExtensionPointsListedTest {
         return names;
     }
 
+    private static int count(Pattern pattern, String text) {
+        int count = 0;
+        Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * The names {@code name} finds in {@code file}, once each of the file's {@code call}s has given one: a call written in a form the
+     * name pattern misses (the name on the next line, say) fails here instead of passing unlisted. The 2026-11-30 audit found four data
+     * components the old pattern could not read.
+     */
+    private static Set<String> scanned(Pattern name, Pattern call, String file) throws IOException {
+        String text = java(file);
+        int calls = count(call, text);
+        int names = count(name, text);
+        assertEquals(calls, names, file + " makes " + calls + " calls, but the scan read a name in only " + names
+                + ": one is written in a form the scan's pattern misses");
+        return found(name, text);
+    }
+
     /** The names that don't appear in the list as a whole word: {@code size_class} doesn't count inside {@code size_classes}. */
     private static Set<String> notListed(Set<String> names, String list) {
         Set<String> missing = new TreeSet<>();
@@ -61,14 +84,16 @@ class ExtensionPointsListedTest {
 
     @Test
     void everyRegistryIsListed() throws IOException {
-        Set<String> registries = found(Pattern.compile("key\\(\"([a-z_0-9]+)\"\\)"), java("api/VoidReclaimerRegistries.java"));
+        Set<String> registries = scanned(Pattern.compile("\\bkey\\(\\s*\"([a-z_0-9]+)\"\\s*\\)"), Pattern.compile("\\bkey\\((?!String\\b)"),
+                "api/VoidReclaimerRegistries.java");
         assertTrue(registries.size() > 15, "the scan found only " + registries + ", so it has stopped working");
         assertEquals(Set.of(), notListed(registries, list()), "registries missing from " + LIST);
     }
 
     @Test
     void everyDataComponentIsListed() throws IOException {
-        Set<String> components = found(Pattern.compile("register\\w*\\(\"([a-z_0-9/]+)\""), java("registry/ModDataComponents.java"));
+        Set<String> components = scanned(Pattern.compile("register\\w*\\(\\s*\"([a-z_0-9/]+)\""), Pattern.compile("register\\w*\\("),
+                "registry/ModDataComponents.java");
         assertTrue(components.size() > 10, "the scan found only " + components + ", so it has stopped working");
         assertEquals(Set.of(), notListed(components, list()), "data components missing from " + LIST);
     }
@@ -76,7 +101,8 @@ class ExtensionPointsListedTest {
     /** An advancement trigger is listed as {@code `void_reclaimer:<name>` advancement trigger}: its bare name is too common a word. */
     @Test
     void everyAdvancementTriggerIsListed() throws IOException {
-        Set<String> triggers = found(Pattern.compile("register\\(\"([a-z_0-9/]+)\""), java("registry/ModTriggers.java"));
+        Set<String> triggers = scanned(Pattern.compile("register\\w*\\(\\s*\"([a-z_0-9/]+)\""), Pattern.compile("register\\w*\\("),
+                "registry/ModTriggers.java");
         assertTrue(!triggers.isEmpty(), "the scan found no trigger in registry/ModTriggers.java, so it has stopped working");
         String list = list();
         Set<String> missing = new TreeSet<>();
