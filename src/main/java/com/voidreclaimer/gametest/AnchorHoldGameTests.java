@@ -561,6 +561,43 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A held station removed whole with its Anchor aboard, as a black hole's edge takes one, lets go once, told after Sable's removal and
+     * not in the middle of it ({@code AnchorHold.takenWhole}, known issue L96). One that only unloads tells nothing: its Anchor goes with
+     * it and holds it again as it loads, as through a restart. The unloaded deck stays in Sable's store, as in
+     * {@code HeldSaveGameTests.aPigWhoseShipUnloadsWaitsAndOneWhoseShipIsRemovedIsLetGo}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_taken_whole")
+    public static void aHeldStationRemovedWholeLetsGoAndOneThatUnloadsDoesNot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(8_400, 230, 0);
+        withAnchoredDeck(helper, pos, (removed, removedAnchor) -> withAnchoredDeck(helper, pos.east(16), (unloads, unloadsAnchor) -> {
+            ServerLevel space = space(helper);
+            removedAnchor.energy().receiveEnergy(removedAnchor.energyCapacity(), false);
+            unloadsAnchor.energy().receiveEnergy(unloadsAnchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = removedAnchor.holds() && unloadsAnchor.holds();
+                String removedId = removed.ship().getUniqueId().toString();
+                String unloadsId = unloads.ship().getUniqueId().toString();
+                dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(unloads.ship(),
+                        dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.UNLOADED);
+                removed.remove(space);
+                List<String> duringRemoval = eventsOf(removed);
+                helper.runAfterDelay(10, () -> {
+                    List<String> removedEvents = eventsOf(removed);
+                    List<String> unloadsEvents = eventsOf(unloads);
+                    String facts = String.format(Locale.ROOT, "both held before %s; removed whole: %s during the removal, %s after; unloaded: %s",
+                            held, duringRemoval, removedEvents, unloadsEvents);
+                    helper.assertTrue(held, "the charged Anchors did not both take hold first: " + facts);
+                    helper.assertTrue(removedEvents.equals(List.of("anchored " + removedId, "let_go " + removedId)),
+                            "the station removed whole was not told as one let-go: " + facts);
+                    helper.assertTrue(duringRemoval.equals(List.of("anchored " + removedId)), "the let-go was told in the middle of Sable's removal: " + facts);
+                    helper.assertTrue(unloadsEvents.equals(List.of("anchored " + unloadsId)), "the station that only unloaded was told as let go: " + facts);
+                    helper.succeed();
+                });
+            });
+        }));
+    }
+
+    /**
      * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
      * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
      */
