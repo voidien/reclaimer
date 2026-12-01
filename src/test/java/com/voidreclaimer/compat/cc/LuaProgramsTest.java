@@ -45,6 +45,7 @@ class LuaProgramsTest {
     private static final String DESK_FILE = FOUND + "ship/7/desk.lua";
     private static final String SHORT_FILE = FOUND + "ship/1/short.lua";
     private static final String SHARE_FILE = FOUND + "ship/5/share.lua";
+    private static final String STOCK_FILE = FOUND + "mind/2/stock.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -3769,5 +3770,104 @@ class LuaProgramsTest {
                 "10 items left over."), share(fixed, SHORT_CHEST, "007").out(), "leading zeros are still a number, and it is said as one");
         LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "share.lua", fixed, "4");
         assertEquals(List.of("ERR: share: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
+    }
+
+    /** The one line of {@code stock} that is broken on purpose: {@code ipairs} walks a store's slots from the first and stops at the first empty one. */
+    private static final String STOCK_BROKEN = "  for _, stack in ipairs(store.list()) do\n";
+    private static final String STOCK_FIXED = "  for _, stack in pairs(store.list()) do\n";
+
+    /** Four stacks in one chest of 27 slots with a gap: logs and iron in the first two slots, the third empty, diamonds in the fourth and seeds in the last. */
+    private static final String STOCK_CHEST = """
+            __stores["minecraft:chest_0"] = { size = 27, items = {
+              [1] = { name = "minecraft:oak_log", count = 64 },
+              [2] = { name = "minecraft:iron_ingot", count = 12 },
+              [4] = { name = "minecraft:diamond", count = 3 },
+              [27] = { name = "minecraft:wheat_seeds", count = 8 },
+            } }
+            """;
+
+    private static LuaRun.Result stock(String source, String stores, String... args) {
+        return LuaRun.run(STOWAGE + stores, "stock.lua", source, args);
+    }
+
+    private static String stockMended() throws IOException {
+        return Files.readString(ROOT.resolve(STOCK_FILE)).replace(STOCK_BROKEN, STOCK_FIXED);
+    }
+
+    /**
+     * The tenth script broken on purpose, of a kind the list never named: {@code stock} walks the slots CC's {@code list()} gives with {@code ipairs},
+     * but that table has a hole wherever a slot is empty, and {@code ipairs} stops at the first hole. It never stops and never errs: it lists what
+     * comes before the first empty slot of each store, right, and leaves out everything after it, so the stores look emptier than they are. The file's
+     * own hint says the line that walks a store's slots has one letter too many. The unfixed and the mended file run side by side, and the mend takes
+     * the one letter out and changes nothing else.
+     */
+    @Test
+    void stockIsBrokenOnPurposeByAnIpairsThatStopsAtTheFirstEmptySlotAndCountsAllOnceTheLetterIsGone() throws IOException {
+        String broken = Files.readString(ROOT.resolve(STOCK_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(STOCK_BROKEN), -1).length - 1, "the line that walks a store's slots says ipairs, once");
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote("(store.list())"), -1).length - 1, "a store's slots are walked on that one line and nowhere else");
+        LuaRun.Result unfixed = stock(broken, STOCK_CHEST);
+        assertNull(unfixed.error(), "the file as found never stops: it is wrong, not broken");
+        assertEquals(List.of(
+                "1 store, 2 of 27 slots full.",
+                "  12 minecraft:iron_ingot in 1 stack",
+                "  64 minecraft:oak_log in 1 stack",
+                "In all: 76 items in 2 stacks."), unfixed.out(), "the two stacks before the empty third slot are right, and the two after it are never counted");
+        assertEquals(List.of("1 store, 0 of 27 slots full.", "The stores are empty."),
+                stock(broken, "__stores[\"chest_0\"] = { size = 27, items = { [2] = { name = \"minecraft:diamond\", count = 5 } } }").out(),
+                "with the first slot empty, the file as found sees nothing at all in the store");
+        String fixed = broken.replace(STOCK_BROKEN, STOCK_FIXED);
+        assertEquals(-1, fixed.length() - broken.length(), "the mend takes out the one letter, and changes nothing else");
+        LuaRun.Result mended = stock(fixed, STOCK_CHEST);
+        assertNull(mended.error());
+        assertEquals(List.of(
+                "1 store, 4 of 27 slots full.",
+                "  3 minecraft:diamond in 1 stack",
+                "  12 minecraft:iron_ingot in 1 stack",
+                "  64 minecraft:oak_log in 1 stack",
+                "  8 minecraft:wheat_seeds in 1 stack",
+                "In all: 87 items in 4 stacks."), mended.out(), "every slot that holds something is counted, the gap or not");
+    }
+
+    @Test
+    void stockMendedAddsAKindUpOverItsStacksAndStoresByNameAndSaysWhenTheStoresAreEmpty() throws IOException {
+        String fixed = stockMended();
+        assertEquals(List.of("1 store, 0 of 27 slots full.", "The stores are empty."),
+                stock(fixed, "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }").out(), "an empty store says so");
+        assertEquals(List.of("1 store, 1 of 27 slots full.", "  1 minecraft:diamond in 1 stack", "In all: 1 item in 1 stack."),
+                stock(fixed, "__stores[\"chest_0\"] = { size = 27, items = { [3] = { name = \"minecraft:diamond\", count = 1 } } }").out(),
+                "one item in one stack is said in the singular");
+        assertEquals(List.of(
+                "2 stores, 5 of 36 slots full.",
+                "  1 minecraft:apple in 1 stack",
+                "  9 minecraft:coal in 2 stacks",
+                "  128 minecraft:stone in 2 stacks",
+                "In all: 138 items in 5 stacks."), stock(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [2] = { name = "minecraft:stone", count = 64 },
+                  [5] = { name = "minecraft:coal", count = 8 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [3] = { name = "minecraft:coal", count = 1 },
+                  [9] = { name = "minecraft:apple", count = 1 },
+                } }
+                """).out(), "a kind is added up over its stacks and its stores, the slots over every store, and the kinds go by name");
+    }
+
+    @Test
+    void stockMendedListsOnlyTheKindsWithThePartOfANameGivenAndNeedsAStore() throws IOException {
+        String fixed = stockMended();
+        String header = "1 store, 4 of 27 slots full.";
+        assertEquals(List.of(header, "  12 minecraft:iron_ingot in 1 stack", "In all: 12 items in 1 stack."), stock(fixed, STOCK_CHEST, "IRON").out(),
+                "a part of a name picks the kinds that have it, in any case, and the slots are still the whole store's");
+        assertEquals(List.of(header, "  12 minecraft:iron_ingot in 1 stack", "  64 minecraft:oak_log in 1 stack", "  8 minecraft:wheat_seeds in 1 stack",
+                "In all: 84 items in 3 stacks."), stock(fixed, STOCK_CHEST, "_").out(), "every kind with the part in its name is listed and added up");
+        assertEquals(List.of(header, "Nothing with \"gold\" in its name."), stock(fixed, STOCK_CHEST, "gold").out(), "a part no kind has is said");
+        assertEquals(List.of(header, "Nothing with \".\" in its name."), stock(fixed, STOCK_CHEST, ".").out(),
+                "the part is plain text, not a Lua pattern, so a dot is a dot");
+        assertEquals(List.of("ERR: Use: stock [part of a name]"), stock(fixed, STOCK_CHEST, "iron", "ingot").out(), "one part of a name, not two");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "stock.lua", fixed);
+        assertEquals(List.of("ERR: stock: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 }

@@ -41,6 +41,12 @@ public final class BlackHoleRock {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.BLACK_HOLE_ROCK, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY != 0) {
             return;
         }

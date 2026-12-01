@@ -30,6 +30,7 @@ public final class VoidReclaimer {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public VoidReclaimer(IEventBus modBus, ModContainer container) {
+        LOGGER.info(BuildStamp.startupLine(container.getModInfo().getVersion().toString(), buildCommit(container)));
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ModRegistries.register(modBus);
         ModAttachments.ATTACHMENT_TYPES.register(modBus);
@@ -74,6 +75,15 @@ public final class VoidReclaimer {
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
                 event.put(com.voidreclaimer.registry.ModEntities.BODY_HOST.get(), com.voidreclaimer.link.BodyHost.attributes().build()));
         StarterNebula.init();
+    }
+
+    /** The commit stamped into this mod's jar manifest, or "dev" when the mod runs from the classes folders (BuildStamp). */
+    private static String buildCommit(ModContainer container) {
+        try {
+            return BuildStamp.commit(container.getModInfo().getOwningFile().getFile().getSecureJar().moduleDataProvider().getManifest());
+        } catch (RuntimeException e) {
+            return BuildStamp.DEV;
+        }
     }
 
     public static ResourceLocation id(String path) {
