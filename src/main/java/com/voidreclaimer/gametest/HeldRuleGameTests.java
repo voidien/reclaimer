@@ -827,6 +827,110 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /** Where {@link #aBodyTakenAgainAcrossAGapBringsInOnlyWhatItFirstDid} lays its deck. */
+    private static final BlockPos GAP_SPOT = new BlockPos(327_600, 230, 3_000);
+
+    /** Removes the deck of the gap test when it failed before removing it, so it does not stay loaded for the rest of the run. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "held_rule_gap")
+    public static void afterTheGap(ServerLevel level) {
+        HeldDecks.removeShipsNear(level.getServer().getLevel(ModDimensions.DEEP_SPACE), GAP_SPOT, 20);
+    }
+
+    /**
+     * Two fields with a gap between them on one deck are no ledge drive (known issue L62; the owner's answer n1201c-ki-ledge-drive): a
+     * Gravity Generator on a pillar holds a pig that starts at rest above the pillar's top, and pulls it down past that top, where its
+     * field ends; the pig crosses two blocks with no field and the deck's own generator takes it again, at the half a block a tick the
+     * first field gave it. That speed is the first field's, which pulled the deck as hard as the pig: the new hold keeps what the first
+     * one brought in (nothing), and its landing pushes nothing. A second pig that waits in the gap past two seconds and then comes down
+     * at the same speed is a fresh hold, and its landing does push.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "held_rule_gap")
+    public static void aBodyTakenAgainAcrossAGapBringsInOnlyWhatItFirstDid(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, GAP_SPOT, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, GAP_SPOT, 4, new Quaterniond(), (level, top) -> {
+                for (int up = 0; up < 5; up++) {
+                    level.setBlock(top.offset(-3, up, 0), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                // The ledge's field, on the pillar: it pulls down to a quarter block under the pillar's top, five blocks over the deck.
+                HeldDecks.generatorOn(level, top, new BlockPos(-3, 5, 0), 3);
+                // The deck's field: up to 2.7 blocks over the deck where the pigs come down, so the gap is two blocks.
+                HeldDecks.generatorOn(level, top, new BlockPos(1, 0, 0), 3);
+            });
+            helper.runAfterDelay(5, () -> crossTheGap(helper, space, deck, 0, soon -> crossTheGap(helper, space, deck,
+                    com.voidreclaimer.space.hold.BroughtIn.KEPT_TICKS + 5, late -> {
+                deck.remove(space);
+                String facts = "within two seconds: " + soon + "; after them: " + late;
+                VoidReclaimer.LOGGER.info("HOLD gap: {}", facts);
+                helper.assertTrue(soon.exit() > 0.3 && late.exit() > 0.3, "the first field gave a pig too little speed to show anything: " + facts);
+                helper.assertTrue(soon.gap() <= com.voidreclaimer.space.hold.BroughtIn.KEPT_TICKS, "the first pig took too long over the gap: " + facts);
+                helper.assertTrue(soon.pushes().stream().allMatch(each -> each[0] < 1.0e-6),
+                        "the pig taken again across the gap pushed the deck with the speed the first field gave it: " + facts);
+                helper.assertTrue(late.pushes().stream().anyMatch(each -> each[0] > 0.3),
+                        "the pig that waited past two seconds in the gap brought in nothing, as if the first hold were kept: " + facts);
+                helper.succeed();
+            })));
+        });
+    }
+
+    /**
+     * What a pig's way down across the gap showed: the speed it left the first field with and how many ticks it was in the gap (blocks a
+     * tick, and ticks), and each push its landing posted ({@code TestEventListeners.SHIP_PUSH_LOG}: pushing speed, landing speed, 1).
+     */
+    private record Crossing(double exit, long gap, java.util.List<double[]> pushes) {
+        @Override
+        public String toString() {
+            return String.format(Locale.ROOT, "left the first field at %.3f b/t, %d ticks in the gap, posted %s", exit, gap,
+                    pushes.stream().map(java.util.Arrays::toString).toList());
+        }
+    }
+
+    /**
+     * A pig at rest over the pillar's top, held by its field and let go under that top; held in the gap for {@code wait} ticks first (no
+     * wait: none) and then sent on down at the speed it left with; taken by the deck's field and landed; {@code then} is told how it went.
+     */
+    private static void crossTheGap(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, long wait, java.util.function.Consumer<Crossing> then) {
+        TestEventListeners.SHIP_PUSH_LOG.clear();
+        Mob pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(-1.0, 6.5, 0.0));
+        pig.setInvulnerable(true);
+        pig.addTag(TestEventListeners.LOG_SHIP_PUSH);
+        waitFor(helper, 40, () -> Holds.isHeld(pig), "the pillar's field to hold the pig", () ->
+                waitFor(helper, 60, () -> !Holds.isHeld(pig), "the pig to leave the pillar's field", () -> {
+                    double exit = -pig.getDeltaMovement().y;
+                    long left = space.getGameTime();
+                    if (wait > 0) {
+                        pig.setDeltaMovement(Vec3.ZERO);
+                    }
+                    helper.runAfterDelay(Math.max(1L, wait), () -> {
+                        helper.assertTrue(wait == 0 || !Holds.isHeld(pig), "the pig waiting in the gap was held");
+                        if (wait > 0) {
+                            pig.setDeltaMovement(0.0, -exit, 0.0);
+                        }
+                        waitFor(helper, 60, () -> Holds.isHeld(pig), "the deck's field to take the pig", () -> {
+                            long gap = space.getGameTime() - left;
+                            waitFor(helper, 80, () -> Holds.of(pig) != null && Holds.of(pig).grounded, "the pig to land", () ->
+                                    helper.runAfterDelay(3, () -> {
+                                        java.util.List<double[]> pushes = java.util.List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                                        Holds.release(pig);
+                                        pig.discard();
+                                        then.accept(new Crossing(exit, gap, pushes));
+                                    }));
+                        });
+                    });
+                }));
+    }
+
+    /** Runs {@code then} on the first tick {@code done} holds, checking once a tick for up to {@code ticks} ticks; fails naming {@code what} after that. */
+    private static void waitFor(GameTestHelper helper, int ticks, java.util.function.BooleanSupplier done, String what, Runnable then) {
+        if (done.getAsBoolean()) {
+            then.run();
+        } else if (ticks <= 0) {
+            helper.fail("waited too long for " + what);
+        } else {
+            helper.runAfterDelay(1, () -> waitFor(helper, ticks - 1, done, what, then));
+        }
+    }
+
     /** Glass walls {@code high} blocks high round a square {@code half} blocks from the deck's middle: for {@link HeldDecks#build}'s {@code extra}. */
     private static void cage(ServerLevel level, BlockPos top, int half, int high) {
         for (int y = 0; y < high; y++) {
