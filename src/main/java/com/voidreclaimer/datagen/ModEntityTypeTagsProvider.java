@@ -20,8 +20,10 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
         // What a Gravity Generator's field pulls besides living things: loose items, XP, and blocks falling where one can stand.
         tag(ModTags.PULLED_BY_GRAVITY_FIELDS).add(EntityType.ITEM, EntityType.EXPERIENCE_ORB, EntityType.FALLING_BLOCK);
-        // Nothing is kept out by default: a pack adds what its own movement code must keep.
-        tag(ModTags.NEVER_HELD);
+        // Kept out by default: what builds its own box (overriding makeBoundingBox, so the hold's turned box never reaches it) and would
+        // stand upright on a tilted deck (known issue L37, the owner's answer n1201c-ki-never-held-three). A pack adds what its own movement
+        // code must keep.
+        tag(ModTags.NEVER_HELD).add(EntityType.SHULKER, EntityType.INTERACTION, EntityType.WIND_CHARGE, EntityType.BREEZE_WIND_CHARGE);
         // What climbs any wall it walks into while held in a frame, as vanilla's spiders climb the world's (known issue L38).
         tag(ModTags.HELD_WALL_CLIMBERS).add(EntityType.SPIDER, EntityType.CAVE_SPIDER);
         // What feels G-force besides living things (the owner's answer of 2026-11-13: bodies, shells, mobs and helper drones).

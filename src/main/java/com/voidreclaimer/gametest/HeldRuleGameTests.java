@@ -48,7 +48,8 @@ public final class HeldRuleGameTests {
 
     /**
      * On a deck turned 45° with a generator on it, a pig is taken into the deck's frame and comes to rest on it, standing; a cow (tagged by
-     * the GameTest pack) and a pig the hold event refuses are not; switching the field off lets the pig go.
+     * the GameTest pack), a shulker (tagged by default: it builds its own upright box, known issue L37) and a pig the hold event refuses are
+     * not; switching the field off lets the pig go.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_on")
     public static void aShipsFieldHoldsWhatItReachesAndLetsGoWhenOff(GameTestHelper helper) {
@@ -62,14 +63,16 @@ public final class HeldRuleGameTests {
                 Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(1.5, 2.0, 1.5));
                 Entity cow = spawn(space, deck, EntityType.COW.create(space), deck.local(-1.5, 2.0, 1.5));
                 Entity refused = spawn(space, deck, EntityType.PIG.create(space), deck.local(1.5, 2.0, -1.5));
+                Entity shulker = spawn(space, deck, EntityType.SHULKER.create(space), deck.local(-1.5, 2.0, -1.5));
                 refused.addTag(TestEventListeners.REFUSE_HOLD);
                 helper.runAfterDelay(60, () -> {
                     Hold hold = Holds.of(pig);
-                    String facts = String.format(Locale.ROOT, "pig held %s (up %s, standing %s, %.4f off the deck), cow held %s, refused pig held %s", hold != null,
-                            hold == null ? null : hold.up, hold != null && hold.grounded, deck.above(pig), Holds.isHeld(cow), Holds.isHeld(refused));
+                    String facts = String.format(Locale.ROOT, "pig held %s (up %s, standing %s, %.4f off the deck), cow held %s, shulker held %s, refused pig held %s", hold != null,
+                            hold == null ? null : hold.up, hold != null && hold.grounded, deck.above(pig), Holds.isHeld(cow), Holds.isHeld(shulker), Holds.isHeld(refused));
                     helper.assertTrue(hold != null && hold.byRule && hold.up == Direction.UP, "the deck's field did not hold the pig: " + facts);
                     helper.assertTrue(hold.grounded && Math.abs(deck.above(pig)) <= 0.02, "the held pig is not standing on the deck: " + facts);
                     helper.assertTrue(!Holds.isHeld(cow), "a cow, tagged never held, was held: " + facts);
+                    helper.assertTrue(!Holds.isHeld(shulker), "a shulker, tagged never held by default, was held: " + facts);
                     helper.assertTrue(!Holds.isHeld(refused), "the hold event's refusal was not kept: " + facts);
                     var generator = HeldDecks.generatorAboard(space, deck);
                     helper.assertTrue(generator != null, "no generator aboard");
@@ -79,6 +82,7 @@ public final class HeldRuleGameTests {
                         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                         pig.discard();
                         cow.discard();
+                        shulker.discard();
                         refused.discard();
                         deck.remove(space);
                         helper.succeed();
