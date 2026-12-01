@@ -132,6 +132,11 @@ public final class ToolModules {
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
             return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? DRILL_SPEED : speed;
         }
+
+        @Override
+        public boolean grindsRock() {
+            return true;
+        }
     });
 
     /** Mining Laser: grinds rock as the drill does, at a distance and more slowly, for more energy; the reach is in {@link com.voidreclaimer.asteroid.Drilling}. */
@@ -139,6 +144,16 @@ public final class ToolModules {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
             return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? LASER_SPEED : speed;
+        }
+
+        @Override
+        public boolean grindsRock() {
+            return true;
+        }
+
+        @Override
+        public float energyPerBreak(float drillEnergy) {
+            return com.voidreclaimer.Config.LASER_ENERGY.get().floatValue();
         }
 
         @Override

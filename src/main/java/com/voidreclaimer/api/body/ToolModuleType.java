@@ -67,6 +67,23 @@ public interface ToolModuleType {
         return false;
     }
 
+    /**
+     * Whether this tool grinds asteroid rock to dust as our Mechanical Drill and Mining Laser do (n1201a-x-addon-drill): plain rock is
+     * removed and refunds a little dust of its kind, where another tool lets it drop whole.
+     * Ore is ground by any tool that does not take it whole ({@link #takesOreWhole}). A tool that grinds can dig asteroid rock.
+     */
+    default boolean grindsRock() {
+        return false;
+    }
+
+    /**
+     * The energy this tool spends for each block of asteroid rock it breaks (n1201a-x-addon-drill). {@code drillEnergy} is the
+     * Mechanical Drill's, the config {@code asteroids.drillEnergy}, and the default keeps it; the Mining Laser returns its own.
+     */
+    default float energyPerBreak(float drillEnergy) {
+        return drillEnergy;
+    }
+
     /** Mining speed while this module is active and the hand is empty; return {@code speed} to leave it unchanged. */
     default float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
         return speed;

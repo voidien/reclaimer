@@ -37,6 +37,11 @@ public final class GameTestPack {
     /** A mining tool an addon might register: it takes ore whole and is none of ours. */
     public static final ResourceKey<ToolModuleType> ORE_TAKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "ore_taker"));
+    /** A grinding drill an addon might register (n1201a-x-addon-drill): it grinds rock to dust as our drill does, for {@link #GRINDER_ENERGY} a block. */
+    public static final ResourceKey<ToolModuleType> GRINDER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "grinder"));
+    /** The energy {@link #GRINDER} spends on each block, none of our tools' numbers. */
+    public static final float GRINDER_ENERGY = 3.25f;
     /** A readout kind an addon might register: one line with the number a test put at the projector's position. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
@@ -62,6 +67,17 @@ public final class GameTestPack {
                 @Override
                 public boolean takesOreWhole() {
                     return true;
+                }
+            }));
+            event.register(VoidReclaimerRegistries.TOOL_MODULE_TYPE, helper -> helper.register(GRINDER, new ToolModuleType() {
+                @Override
+                public boolean grindsRock() {
+                    return true;
+                }
+
+                @Override
+                public float energyPerBreak(float drillEnergy) {
+                    return GRINDER_ENERGY;
                 }
             }));
             event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> helper.register(GAUGE,
