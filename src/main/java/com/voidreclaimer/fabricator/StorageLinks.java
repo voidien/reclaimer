@@ -50,15 +50,18 @@ public final class StorageLinks {
     }
 
     /**
+     * Whether the block {@code state} reads the run of cables it touches: one in {@link ModTags#READS_STORAGE_LINKS} (the Fabricator, the
+     * Blueprint Printer, or a pack's or addon's machine).
+     */
+    public static boolean readsRuns(BlockState state) {
+        return state.is(ModTags.READS_STORAGE_LINKS);
+    }
+
+    /**
      * The run of Storage Link Cables that touches {@code pos} (a Fabricator or a Blueprint Printer): every cable that touches one of
      * those on a face, and so on, at most {@code fabricator.cableBlocks} of them, nearest first. None, with no look past the six
      * neighbours, when no cable touches it.
      */
-    /** Whether the block {@code state} reads the run of cables it touches: a Fabricator or a Blueprint Printer. */
-    public static boolean readsRuns(BlockState state) {
-        return state.getBlock() instanceof FabricatorBlock || state.getBlock() instanceof com.voidreclaimer.blueprint.BlueprintPrinterBlock;
-    }
-
     public static CableNetwork.Walk cablesAt(Level level, BlockPos pos) {
         List<BlockPos> starts = new ArrayList<>(0);
         for (Direction side : Direction.values()) {

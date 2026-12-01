@@ -159,6 +159,12 @@ public final class AnchorHold {
         return loaded != null && loaded.letGo.remove(new LetGo(anchor, ship));
     }
 
+    /** Whether the Anchor {@code anchor} already said it let {@code ship} go as its block went, without asking ({@link #toldLetGo} asks once). */
+    static boolean letGoSaid(ServerLevel level, UUID anchor, UUID ship) {
+        Loaded loaded = LEVELS.get(level);
+        return loaded != null && loaded.letGo.contains(new LetGo(anchor, ship));
+    }
+
     /** The Anchor {@code anchor} takes hold anew: what it said as a block of the same id went no longer counts. */
     static void forgetLetGo(ServerLevel level, UUID anchor) {
         Loaded loaded = LEVELS.get(level);

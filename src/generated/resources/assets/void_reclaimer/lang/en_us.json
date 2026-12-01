@@ -3017,7 +3017,7 @@
   "void_reclaimer.configuration.driftSlowest": "Drift slowest",
   "void_reclaimer.configuration.driftSlowest.tooltip": "The slowest push a drifting rock is given, in blocks a second.\nDefault: 0.2",
   "void_reclaimer.configuration.drillDustYield": "Drill dust yield",
-  "void_reclaimer.configuration.drillDustYield.tooltip": "Dust refunded per block by the Mechanical Drill, of the block's own kind.\nDefault: 1.0",
+  "void_reclaimer.configuration.drillDustYield.tooltip": "Dust refunded per block ground (asteroid rock by a drill or laser, ore and rich rock by any tool that grinds them), times the yield of the block's rock_dust entry, of the kind it names. A block with no entry gives none.\nDefault: 1.0",
   "void_reclaimer.configuration.drillEnergy": "Drill energy",
   "void_reclaimer.configuration.drillEnergy.tooltip": "Energy per asteroid block broken by either tool.\nDefault: 0.5",
   "void_reclaimer.configuration.dust": "Dust",
