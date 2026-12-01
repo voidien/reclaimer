@@ -18,11 +18,15 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.network.SeparateBodyPayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -38,6 +42,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A body docked in a frame as its core, with the game's own parts (the Modular Body page, rows {@code n1119k-body-core} and
@@ -495,6 +500,230 @@ public final class DockingGameTests {
             TestPlayers.remove(player);
             helper.succeed();
         });
+    }
+
+    private static final BlockPos MOVING_DECK = new BlockPos(396_600, 230, 6_000);
+    private static final BlockPos THROWING_DECK = new BlockPos(396_600, 230, 6_400);
+
+    /** The decks of {@link #aFrameUndockedOnAMovingDeckStaysParkedWhereTheTwoStood} and its neighbour, taken down even after a failure. */
+    @AfterBatch(batch = "dock_moving_deck")
+    public static void afterMovingDeck(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        HeldDecks.removeShipsNear(space, MOVING_DECK, 64.0);
+        HeldDecks.removeShipsNear(space, THROWING_DECK, 64.0);
+    }
+
+    /**
+     * Known issue L76: a Mech docks into its Shuttle parked on a tilted deck that drifts and spins, rides it parked, and undocks there. The
+     * two take the Shuttle's place at its speed over the deck, which is none: they ride where it stood, not sliding at the deck's speed
+     * backwards. The Shuttle is put back parked in the deck's frame where the two stood, pointing the same way in it, and stays there as the
+     * deck goes on. It takes the two's speed over the deck no faster than a dock's speeds may differ, and brings in what they brought into
+     * their hold, not a claim's speed into the deck (the reviewer of {@code undock-moving-deck}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "dock_moving_deck")
+    public static void aFrameUndockedOnAMovingDeckStaysParkedWhereTheTwoStood(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, MOVING_DECK, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, MOVING_DECK, 14, new Quaterniond().rotateX(Math.toRadians(20)).rotateY(Math.toRadians(35)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(2.0, 0.0, 2.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                Bodies.store(player, mechMk3());
+                // Thrusters off, as a parked body has them: on, the rule lets the two go to fly.
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                        new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                BodyHost shuttle = frame(player, at, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                UUID id = shuttle.getUUID();
+                Holds.decide(shuttle);
+                Hold parked = Holds.of(shuttle);
+                BodyHost[] back = {null};
+                Runnable tidy = () -> {
+                    if (back[0] != null) {
+                        back[0].discard();
+                    }
+                    if (!shuttle.isRemoved()) {
+                        shuttle.discard();
+                    }
+                    Holds.release(player);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                if (parked == null || !parked.big() || !parked.ship.equals(deck.ship().getUniqueId())) {
+                    tidy.run();
+                    helper.fail("the Shuttle is not parked on the deck");
+                    return;
+                }
+                var generator = HeldDecks.generatorAboard(space, deck);
+                double[] worst = {0.0, 0.0};
+                Vec3[] stood = {null, null};
+                java.util.function.IntConsumer step = tick -> {
+                    if (generator != null && tick % 40 == 0) {
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                    }
+                    if (Holds.isHeld(player)) {
+                        Holds.decide(player);
+                        Holds.travel(player);
+                    }
+                    if (stood[0] != null && back[0] == null && Holds.of(player) != null) {
+                        worst[0] = Math.max(worst[0], Holds.of(player).feet.distanceTo(stood[0]));
+                    }
+                    if (back[0] != null && stood[1] != null) {
+                        worst[1] = Math.max(worst[1], deck.ship().logicalPose().transformPositionInverse(back[0].position()).distanceTo(stood[1]));
+                    }
+                };
+                // The deck moves before the dock: the Shuttle rides it parked, and the two take its place on a moving deck.
+                HeldDecks.setMoving(deck, 0.3, new Vec3(4.0, 0.0, 2.0));
+                Vec3 deckFrom = deck.world(deck.top());
+                Quaterniond turnFrom = new Quaterniond(deck.ship().logicalPose().orientation());
+                HeldPlayerGameTests.tick(helper, 0, 10, step, () -> {
+                    // Beside it, and no speed between them: a real player's would be the deck's too (the speed check is not this test's).
+                    player.teleportTo(shuttle.getX(), shuttle.getY(), shuttle.getZ());
+                    shuttle.setOldPosAndRot();
+                    Links.Result docked = Docks.dock(player, shuttle);
+                    Hold two = Holds.of(player);
+                    if (docked != Links.Result.DOCKED || two == null || !two.big()) {
+                        tidy.run();
+                        helper.fail("the Mech did not dock into the Shuttle parked on the moving deck: " + docked + ", the two parked " + (two != null && two.big()));
+                        return;
+                    }
+                    stood[0] = two.feet;
+                    double dockSpeed = two.velocity.length();
+                    HeldPlayerGameTests.tick(helper, 0, 20, step, () -> {
+                        Hold riding = Holds.of(player);
+                        stood[1] = riding == null ? null : riding.feet;
+                        float yaw = riding == null ? Float.NaN : riding.yaw;
+                        // Read now: undocked, the Mech's hold is of one box.
+                        boolean ridingParked = riding != null && riding.big();
+                        double most = com.voidreclaimer.Config.LINK_DOCK_MOST_SPEED.get() / 20.0;
+                        // A fast claim into the deck as the Mech undocks: the frame takes no more of it than a dock allows, and brings in only
+                        // what the two brought into their hold.
+                        double twoEntered = riding == null ? Double.NaN : riding.enteredDown();
+                        if (riding != null) {
+                            riding.velocity = new Vec3(0.0, -0.6, 0.0);
+                        }
+                        Links.Result undocked = Docks.undock(player);
+                        back[0] = space.getEntity(id) instanceof BodyHost host ? host : null;
+                        Hold taken = back[0] == null ? null : Holds.of(back[0]);
+                        double takenSpeed = taken == null ? Double.NaN : taken.velocity.length();
+                        Vec3 takenBrought = taken == null ? null : taken.brought();
+                        double takenEntered = taken == null ? Double.NaN : taken.enteredDown();
+                        HeldPlayerGameTests.tick(helper, 0, 40, step, () -> {
+                            try {
+                                Hold frameHold = back[0] == null ? null : Holds.of(back[0]);
+                                double moved = deck.world(deck.top()).distanceTo(deckFrom);
+                                double turned = HeldDecks.turnedSince(deck, turnFrom);
+                                String facts = String.format(java.util.Locale.ROOT, "docked at %.4f a tick over the deck, %.4f blocks off the Shuttle's place at "
+                                        + "worst; undocked %s, riding parked %s; the Shuttle back %s, held %s, on the deck %s, parked %s, yaw %.2f in the frame for the "
+                                        + "two's %.2f, %.4f blocks off where the two stood at worst and %.4f now, its speed over the deck %.4f; taken at %.4f a tick "
+                                        + "(most %.4f), bringing in %s and %.4f down (the two's %.4f); the deck moved %.2f blocks and turned %.1f degrees", dockSpeed,
+                                        worst[0], undocked, ridingParked, back[0] != null, frameHold != null,
+                                        frameHold != null && frameHold.ship.equals(deck.ship().getUniqueId()), frameHold != null && frameHold.big(),
+                                        frameHold == null ? Float.NaN : frameHold.yaw, yaw, worst[1],
+                                        frameHold == null || stood[1] == null ? Double.NaN : frameHold.feet.distanceTo(stood[1]),
+                                        frameHold == null ? Double.NaN : frameHold.velocity.length(), takenSpeed, most, takenBrought, takenEntered, twoEntered,
+                                        moved, turned);
+                                VoidReclaimer.LOGGER.info("DOCK moving deck: {}", facts);
+                                helper.assertTrue(moved > 5.0 && turned > 20.0, "the deck hardly moved, so this proves nothing: " + facts);
+                                helper.assertTrue(dockSpeed < 0.01 && worst[0] < 0.05, "the two did not ride where the Shuttle stood on the moving deck: " + facts);
+                                helper.assertTrue(undocked == Links.Result.UNDOCKED && back[0] != null && stood[1] != null && ridingParked,
+                                        "the Mech did not undock from the Shuttle parked on the deck: " + facts);
+                                helper.assertTrue(frameHold != null && frameHold.ship.equals(deck.ship().getUniqueId()) && frameHold.big(),
+                                        "the Shuttle was not put back parked on the deck: " + facts);
+                                helper.assertTrue(Math.abs(frameHold.yaw - yaw) < 0.5f, "the Shuttle does not point where the two pointed on the deck: " + facts);
+                                helper.assertTrue(worst[1] < 0.05 && frameHold.velocity.length() < 0.01,
+                                        "the Shuttle did not stay where the two stood as the deck went on: " + facts);
+                                helper.assertTrue(takenSpeed <= most + 1.0E-9, "the Shuttle took the claim's speed, faster than a dock allows: " + facts);
+                                helper.assertTrue(Vec3.ZERO.equals(takenBrought) && takenEntered == Math.max(0.0, twoEntered),
+                                        "the Shuttle brings in more than the two brought into their hold: " + facts);
+                                helper.succeed();
+                            } finally {
+                                tidy.run();
+                            }
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The reviewer of {@code undock-moving-deck}: a hold listener that throws, told in the middle of a dock or an undock on a deck, doubles
+     * nothing. Docked with the player's own {@code Enter} throwing, the two are one body, free, and the Shuttle gone; undocked with the
+     * Shuttle's {@code Enter} throwing, there is one Shuttle, free and bare, in the outbox and the world, the player is the Mech alone with
+     * no dock left, and a second undock finds nothing docked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "dock_moving_deck")
+    public static void aHoldListenerThatThrowsMidDockDoublesNothing(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, THROWING_DECK, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, THROWING_DECK, 14, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(2.0, 0.0, 2.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                BodyData mech = mechMk3();
+                Bodies.store(player, mech);
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                        new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                BodyHost shuttle = frame(player, at, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                UUID id = shuttle.getUUID();
+                java.util.function.Supplier<List<BodyHost>> frames = () -> space.getEntitiesOfClass(BodyHost.class,
+                        new net.minecraft.world.phys.AABB(THROWING_DECK).inflate(40.0), host -> !host.isRemoved() && player.getUUID().equals(host.owner()));
+                try {
+                    Holds.decide(shuttle);
+                    shuttle.setOldPosAndRot();
+                    helper.assertTrue(Holds.of(shuttle) != null && Holds.of(shuttle).big(), "the Shuttle is not parked on the deck");
+
+                    player.addTag(TestEventListeners.THROW_HOLD);
+                    Links.Result docked = Docks.dock(player, shuttle);
+                    player.removeTag(TestEventListeners.THROW_HOLD);
+                    helper.assertTrue(docked == Links.Result.DOCKED && shuttle.isRemoved() && frames.get().isEmpty() && !Holds.isHeld(player)
+                                    && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1,
+                            "with the player's hold listener throwing, the dock was not one body, free: " + docked + ", frames " + frames.get().size()
+                                    + ", held " + Holds.isHeld(player));
+                    helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED && frames.get().size() == 1, "the free two did not undock into one Shuttle");
+
+                    // Parked again, and docked again, parked: then the Shuttle's own Enter throws as the undock parks it.
+                    BodyHost again = (BodyHost) space.getEntity(id);
+                    Holds.decide(again);
+                    again.setOldPosAndRot();
+                    player.teleportTo(again.getX(), again.getY(), again.getZ());
+                    helper.assertTrue(Docks.dock(player, again) == Links.Result.DOCKED && Holds.of(player) != null && Holds.of(player).big(),
+                            "the Mech did not dock into the Shuttle parked again");
+                    player.addTag(TestEventListeners.THROW_SHELL_HOLD);
+                    Links.Result undocked = Docks.undock(player);
+                    player.removeTag(TestEventListeners.THROW_SHELL_HOLD);
+                    List<BodyHost> after = frames.get();
+                    BodyHost back = after.isEmpty() ? null : after.get(0);
+                    helper.assertTrue(undocked == Links.Result.UNDOCKED && after.size() == 1 && back.getUUID().equals(id) && !Holds.isHeld(back),
+                            "with the Shuttle's hold listener throwing, the undock did not leave one Shuttle, free: " + undocked + ", frames " + after.size());
+                    helper.assertTrue(Bodies.data(player).equals(mech) && Bodies.data(back).docked() == null
+                                    && Bodies.chassisKey(Bodies.data(back)).filter(BuiltinBodies.SHUTTLE::equals).isPresent()
+                                    && Links.state(player).docks().isEmpty() && Links.state(player).outbox(id).isPresent(),
+                            "the undock was left half done: the player wears a Mech alone " + Bodies.data(player).equals(mech) + ", the Shuttle holds a body "
+                                    + (Bodies.data(back).docked() != null) + ", docks " + Links.state(player).docks());
+                    helper.assertTrue(Docks.undock(player) == Links.Result.NOT_DOCKED && frames.get().size() == 1, "a second undock made a second Shuttle");
+                    helper.succeed();
+                } finally {
+                    player.removeTag(TestEventListeners.THROW_HOLD);
+                    player.removeTag(TestEventListeners.THROW_SHELL_HOLD);
+                    frames.get().forEach(BodyHost::discard);
+                    Holds.release(player);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /** A Mech with a Mk III core: its core runs a Shuttle's parts. */
+    private static BodyData mechMk3() {
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
+        BodyData.Mount core = mech.modules().keySet().stream().filter(mount -> mount.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+        return mech.withModule(core, new ItemStack(ModItems.CORE_MK3.get()));
     }
 
     private static final UUID CRASH_PLAYER = new UUID(0x7E57L, 0xD0C5L);

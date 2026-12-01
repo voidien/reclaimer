@@ -562,11 +562,27 @@ public final class Links {
         Energy.update(player, new EnergyData(Math.min(energy.capacity(), energy.energy() + half.energy().energy()), energy.capacity(), energy.lowPower()), true);
         if (spot != null) {
             // Before the half goes, whose hold it takes; and before the save, so the player file has the whole where it stands.
-            com.voidreclaimer.space.hold.Holds.parkInPlaceOf(player, shell, spot);
+            parkInPlaceOf(player, shell, spot);
         }
         shell.discard();
         saveNow(player.server);
         return Result.REJOINED;
+    }
+
+    /**
+     * {@link com.voidreclaimer.space.hold.Holds#parkInPlaceOf} for a dock, an undock or a join, no faster over the deck than a dock's
+     * speeds may differ ({@code link.dockMostSpeed}). It tells addons in the middle of the move, with the list and the outbox written and
+     * the bodies not yet settled, so a hold listener that throws counts as one that refuses (as {@link #restored} contains a throw): logged,
+     * and {@code entity} is left free where the throw found it. Let through, it left the move half done: a frame in the world and the
+     * outbox while the player still wore it, and the next undock made a second one (the reviewer of {@code undock-moving-deck}).
+     */
+    static boolean parkInPlaceOf(Entity entity, Entity parked, Vec3 spot) {
+        try {
+            return com.voidreclaimer.space.hold.Holds.parkInPlaceOf(entity, parked, spot, Config.LINK_DOCK_MOST_SPEED.get() / 20.0);
+        } catch (RuntimeException e) {
+            LOGGER.error("A hold listener threw as {} was parked in the place of {}", entity.getUUID(), parked.getUUID(), e);
+            return false;
+        }
     }
 
     /** {@code place}, or the nearest spot in the world if a body fell out of the bottom of it: a wreck has to be somewhere it can be reached. */
