@@ -13,7 +13,9 @@ JAVA = "src/main/java/com/voidreclaimer/"
 HANDOFF = ("# Handoff\n\n**Full CI** last ran green on 0657ff322 (2026-11-19, on the ThinkPad T14, 3047 s: the final run). "
            "When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, \"CI\". The count is read from git.\n")
 TESTING = ("# Testing\n- **The full CI's record (moved, `HANDOFF.md` keeps the last run and the count):** **Full CI** last ran on "
-           "0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14); the run before, on 10b92163c, green in 2992 s.\n")
+           "0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14); the run before, on 10b92163c, green in 2992 s. "
+           "The older runs, newest first: `docs/history/full-ci-record.md`.\n- **Setting the count back:** the next bullet.\n")
+HISTORY = "# The full CI's record: the older runs\n\nMoved word for word.\n\n- 5e5e5e5e5, green in 900 s (the oldest; a run)\n"
 
 
 class Reset(unittest.TestCase):
@@ -24,6 +26,7 @@ class Reset(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.write("HANDOFF.md", HANDOFF)
         self.write("docs/testing.md", TESTING)
+        self.write("docs/history/full-ci-record.md", HISTORY)
         self.write(JAVA + "body/Body.java", "class Body {}\n")
         self.commit("root")
         self.run_on = self.out("rev-parse", "HEAD")
@@ -127,6 +130,57 @@ class Reset(unittest.TestCase):
         self.assertEqual(2, refused.returncode)
         self.assertIn("is older than " + newer[:9], refused.stderr)
         self.assertEqual(handoff, pathlib.Path("HANDOFF.md").read_text(), "a refused run writes nothing")
+
+    def full_record(self):
+        """A record already holding five runs, the last one with a semicolon of its own inside its brackets."""
+        runs = ["0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14)", "11111111a, green in 1100 s (2026-11-18)",
+                "22222222b, was green in 1200 s (2026-11-17)", "33333333c, green in 1300 s (2026-11-16, on the Omen)",
+                "44444444d, green in 1400 s (2026-11-15, seed 7; the run before it, on 99999999f, was red)"]
+        self.write("docs/testing.md", TESTING.replace(
+            "0657ff322, green in 3047 s (2026-11-19, on the ThinkPad T14); the run before, on 10b92163c, green in 2992 s",
+            "; the run before, on ".join(runs)))
+        self.commit("five runs")
+        self.publish()
+        return runs
+
+    def test_the_record_keeps_five_runs_and_the_sixth_moves_to_the_history_file(self):
+        # n1201a-t-tool-gaps: the record had grown to one line of 16,000 characters; the older runs go to docs/history.
+        runs = self.full_record()
+        done = self.reset(self.run_on, "1000", "the Omen", "the next run")
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("docs/history/full-ci-record.md", done.stdout, "the ship takes the history file too")
+        said = f"{self.run_on[:9]}, green in 1000 s ({datetime.date.today().isoformat()}, on the Omen, the next run)"
+        record = "**Full CI** last ran on " + "; the run before, on ".join([said] + runs[:4]) + ". The older runs, newest first"
+        testing = pathlib.Path("docs/testing.md").read_text()
+        self.assertIn("count):** " + record, testing, "the new run in front, then the four newest of the old five")
+        self.assertNotIn("44444444d", testing, "the fifth old run left the record")
+        self.assertIn("`docs/history/full-ci-record.md`.\n- **Setting the count back:** the next bullet.\n", testing, "the rest stays")
+        self.assertEqual(HISTORY.replace("\n- 5e5e", "\n- " + runs[4] + "\n- 5e5e"), pathlib.Path("docs/history/full-ci-record.md").read_text(),
+                         "the fifth old run goes word for word to the front of the history file's list, above the older ones")
+        later = self.reset("main", "1001", "the Omen")
+        self.assertEqual(0, later.returncode, later.stderr)
+        history = pathlib.Path("docs/history/full-ci-record.md").read_text()
+        self.assertIn("\n- " + runs[3] + "\n- " + runs[4] + "\n- 5e5e", history, "the next run pushes the next one down, newest first")
+        self.assertEqual(5, pathlib.Path("docs/testing.md").read_text().count("green in"), "still five runs in the record")
+
+    def test_a_short_record_moves_nothing(self):
+        self.publish()
+        self.assertEqual(0, self.reset(self.run_on, "1000", "the Omen").returncode)
+        self.assertEqual(HISTORY, pathlib.Path("docs/history/full-ci-record.md").read_text(), "three runs fit the record")
+
+    def test_it_refuses_a_record_with_no_end_or_no_history_file(self):
+        self.publish()
+        pathlib.Path("docs/history/full-ci-record.md").unlink()
+        gone = self.reset(self.run_on, "1000", "the Omen")
+        self.assertEqual(2, gone.returncode)
+        self.assertIn("full-ci-record.md is missing", gone.stderr)
+        self.assertEqual(HANDOFF, pathlib.Path("HANDOFF.md").read_text(), "a refused run writes nothing")
+        self.write("docs/history/full-ci-record.md", HISTORY)
+        self.write("docs/testing.md", TESTING.replace(" The older runs, newest first: `docs/history/full-ci-record.md`.", ""))
+        endless = self.reset(self.run_on, "1000", "the Omen")
+        self.assertNotEqual(0, endless.returncode)
+        self.assertIn("does not end with", endless.stderr)
+        self.assertEqual(HANDOFF, pathlib.Path("HANDOFF.md").read_text(), "a refused run writes nothing")
 
     def test_it_says_how_to_use_it(self):
         self.publish()
