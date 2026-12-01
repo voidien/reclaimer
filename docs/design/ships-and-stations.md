@@ -9,7 +9,7 @@ In the code and here a ship built from blocks is a "ship"; every text the player
 - Gear animation in Create style: cogs spin with thrust and speed, with module work (Replicator, drill, nanites), with energy level (low power winds down), and idle slowly.
 - Body colors: a casing material (Andesite, Brass, Copper, later unlocks) plus a free accent tint.
 - Phases 7–8 build on Create's machines and logistics instead of duplicating them.
-- **Create Aeronautics: required (decided 2026-10-29; spike results in `AERONAUTICS_SPIKE.md` on branch `claude/aeronautics-spike`, never merged).**
+- **Create Aeronautics: required (decided 2026-10-29; spike results in `docs/history/aeronautics-spike-2026-10-29.md`; its branch was deleted from the forge on 2026-11-30).**
   - Sable works in `deep_space` with zero physics gravity via `data/<ns>/dimension_physics/*.json` (`base_gravity`, `base_pressure`, `universal_drag`). The first spike's "flung away" ships were falling: the zero-G file wasn't in effect. Height and f32 precision were not factors.
   - Aeronautics propellers and balloons need air, so they give no thrust in vacuum. Our own **Space Thruster** block pushes ships through Sable's force API (Create rotation plus dust fuel).
   - The Ship class stays the player's body; a **Helm** block lets the body pilot a block ship with WASD thrust controls. Block ships serve as mobile stations, cargo haulers, mining rigs, and can cross the Atmospheric Portal (air on Ruined Earth makes propellers work).
