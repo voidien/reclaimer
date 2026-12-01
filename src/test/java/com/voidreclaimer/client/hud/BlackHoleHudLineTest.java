@@ -42,6 +42,39 @@ class BlackHoleHudLineTest {
         assertEquals(0, BlackHoleHudLine.state(10, 0, REACH, 3 * EDGE), "none near has an edge of 0, whatever else it says");
     }
 
+    /** The usual inner band, twice the edge: where the server wears a body's parts (known issue L163). */
+    private static final double BAND = 2 * EDGE;
+
+    @Test
+    void insideTheInnerBandTheRowSaysPartsWear() {
+        double strong = BlackHoleHudLine.noReturn(GM, 4 * OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertTrue(strong < BAND, "a body with four times a Drone's thrust has its point inside the band, so this tests the band alone");
+        assertEquals(3, BlackHoleHudLine.state(1.75 * EDGE, EDGE, BAND, REACH, strong), "in the band, outside the point of no return");
+        assertEquals(3, BlackHoleHudLine.state(EDGE + 0.1, EDGE, BAND, REACH, strong), "just outside the edge");
+        assertEquals(1, BlackHoleHudLine.state(BAND, EDGE, BAND, REACH, strong), "the band's outer side wears nothing, as OrbitMath.depth has it");
+        assertEquals(1, BlackHoleHudLine.state(BAND + 1, EDGE, BAND, REACH, strong), "outside the band, before the point: amber as before");
+    }
+
+    @Test
+    void theBandWinsOverThePointOfNoReturnWhereBothHold() {
+        double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertTrue(drone > BAND, "a starter Drone's point is outside the band");
+        assertEquals(2, BlackHoleHudLine.state(2.5 * EDGE, EDGE, BAND, REACH, drone), "past its point, not yet in the band");
+        assertEquals(3, BlackHoleHudLine.state(1.5 * EDGE, EDGE, BAND, REACH, drone), "past its point and in the band: the wear is said");
+        double strong = BlackHoleHudLine.noReturn(GM, 4 * OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertEquals(3, BlackHoleHudLine.state(strong - 1, EDGE, BAND, REACH, strong), "inside a strong body's point, which lies in the band");
+        assertEquals(3, BlackHoleHudLine.state(1.5 * EDGE, EDGE, BAND, REACH, REACH), "with no thrust, in the band");
+    }
+
+    @Test
+    void noBandIsSaidWhereNoneWearsOrNoBlackHoleIsNear() {
+        double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        assertEquals(2, BlackHoleHudLine.state(1.5 * EDGE, EDGE, 0, REACH, drone), "a band of 0: the server wears none");
+        assertEquals(0, BlackHoleHudLine.state(10, 0, 0, REACH, 3 * EDGE), "none near: an edge and a band of 0");
+        assertEquals(0, BlackHoleHudLine.state(10, 0, BAND, REACH, 3 * EDGE), "none near has an edge of 0, whatever band it says");
+        assertEquals(2, BlackHoleHudLine.state(1.5 * EDGE, EDGE, REACH, drone), "the pilot's row warns of the band from the vessel's standing");
+    }
+
     /** A readout 5 r out round a medium black hole (inner band 2 r, reach 20 r). */
     private static OrbitReadout standing(VesselStanding.Standing standing, double closest, double farthest, double lap, boolean bound) {
         return new OrbitReadout(standing, 5.0, closest, farthest, lap, 2.0, 20.0, bound);
