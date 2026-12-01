@@ -41,9 +41,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from this block entity (GeckoLib, {@code geo/entity/mass_driver.geo.json}); the wind-up and the last launch are synced
  * every {@value #SYNC_TICKS} ticks for its code animation.
  */
-public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
+public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable,
+        com.voidreclaimer.registry.KeepsUnread {
     public static final int SLOTS = 2;
     public static final int SLOT_LIMIT = 16;
+    /** The key its inventory is saved under, and what it kept as saved there is carried under (L134). */
+    private static final String INVENTORY = "inventory";
     /** How often an assembled complex checks its ring and pad. */
     static final int CHECK_TICKS = 20;
     /** How often the wind-up is synced to the client while it builds. */
@@ -65,6 +68,11 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
             setChanged();
         }
     };
+    /**
+     * The inventory's saved stacks it can't read whole (a gone mod's item or component), kept as saved and written back after the
+     * inventory's own, never dropped (extensibility rule 9, n1201a-x-machine-unread). Never sent to a client.
+     */
+    private java.util.List<CompoundTag> keptInventory = java.util.List.of();
     private final IItemHandler handler = new Handler();
     private boolean assembled;
     /** Whether the ring's item handlers were told to ask again since this controller loaded ({@link LaunchComplex#invalidate}). */
@@ -146,6 +154,33 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             inventory.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
         }
+        // The copy has what it kept as saved too.
+        keptInventory = java.util.List.of();
+    }
+
+    /** Its one list, under the key its inventory is saved by: the entries it can't read, each with its slot, as the inventory saves them. */
+    @Override
+    public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
+        return java.util.List.of(new com.voidreclaimer.registry.KeepsUnread.KeptList(INVENTORY, entry -> entry, () -> keptInventory, list -> keptInventory = list));
+    }
+
+    /** As it breaks: drops what it kept as saved that can be read now, as its payloads drop; the rest stays for its item (L134). */
+    void dropKept(net.minecraft.world.level.Level level) {
+        keptInventory = com.voidreclaimer.registry.SavedStacks.dropKept(level, worldPosition, keptInventory, entry -> entry, "A Launch Controller");
+    }
+
+    /** What it kept and can't read goes with its item, whole (L134): its loot table copies {@code kept_unread}. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        com.voidreclaimer.registry.SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** Set down from the item of a broken controller, it keeps again what that one could not read (L134). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        com.voidreclaimer.registry.SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
     /** The first slot that holds a payload, or -1. */
@@ -300,7 +335,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         tag.putInt("launches", launches);
         tag.putLong("lastLaunch", lastLaunch);
         if (!clientPacket) {
-            tag.put("inventory", inventory.serializeNBT(registries));
+            tag.put(INVENTORY, com.voidreclaimer.registry.SavedStacks.saveHandler(inventory, keptInventory, registries));
         }
     }
 
@@ -312,7 +347,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         launches = tag.getInt("launches");
         lastLaunch = tag.contains("lastLaunch") ? tag.getLong("lastLaunch") : -1L;
         if (!clientPacket) {
-            inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+            // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9).
+            keptInventory = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(INVENTORY), inventory, registries, "A Launch Controller's payloads");
         } else {
             waitingSeen = tag.getInt("waiting");
         }
