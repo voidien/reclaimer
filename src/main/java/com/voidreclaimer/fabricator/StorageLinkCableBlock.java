@@ -13,10 +13,13 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -27,9 +30,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * chest can stand where the Fabricator cannot reach. It holds no items and no power and has no block entity; what it does is the rule in
  * {@code StorageLinks}. It gets an arm toward each neighbour it can link, drawn and hit: another cable, a Fabricator or Blueprint Printer
  * that reads the link, and a container that counts as storage. A computer reads it through {@code compat/cc/StorageLinkCablePeripheral}.
+ * It can be waterlogged, as the wired plate and conduit can (cable-waterlogged, 2026-12-01): one placed in water keeps the water, and
+ * water flows on round it.
  */
-public class StorageLinkCableBlock extends Block {
+public class StorageLinkCableBlock extends Block implements SimpleWaterloggedBlock {
     public static final MapCodec<StorageLinkCableBlock> CODEC = simpleCodec(StorageLinkCableBlock::new);
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final Map<Direction, BooleanProperty> SIDES = new EnumMap<>(Map.of(
             Direction.NORTH, BlockStateProperties.NORTH,
             Direction.EAST, BlockStateProperties.EAST,
@@ -54,7 +60,7 @@ public class StorageLinkCableBlock extends Block {
         for (BooleanProperty side : SIDES.values()) {
             state = state.setValue(side, false);
         }
-        registerDefaultState(state);
+        registerDefaultState(state.setValue(WATERLOGGED, false));
     }
 
     @Override
@@ -84,12 +90,14 @@ public class StorageLinkCableBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         SIDES.values().forEach(builder::add);
+        builder.add(WATERLOGGED);
     }
 
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = defaultBlockState();
+        BlockState state = defaultBlockState().setValue(WATERLOGGED,
+                context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
         for (Direction direction : Direction.values()) {
             BlockPos next = context.getClickedPos().relative(direction);
             state = state.setValue(SIDES.get(direction), joins(context.getLevel().getBlockState(next)));
@@ -99,7 +107,16 @@ public class StorageLinkCableBlock extends Block {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(WATERLOGGED)) {
+            // The water in it goes on flowing: it asks for its tick, as a waterlogged slab does.
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
         return state.setValue(SIDES.get(direction), joins(neighborState));
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     /**
