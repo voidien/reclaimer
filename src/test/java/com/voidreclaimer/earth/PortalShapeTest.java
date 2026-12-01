@@ -65,6 +65,26 @@ class PortalShapeTest {
         }
     }
 
+    /** A rectangle holds its own panes, every one of them, and nothing of its frame, beside it or in front of it. */
+    @Test
+    void aRectangleContainsItsPanesAndNothingElse() {
+        for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
+            PortalShape.Rect rect = new PortalShape.Rect(ORIGIN, axis, 4, 3);
+            Direction along = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
+            Direction off = axis == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
+            int[] count = {0};
+            rect.forEach(pane -> {
+                assertTrue(rect.contains(pane), axis + ": its own pane " + pane);
+                count[0]++;
+            });
+            assertEquals(12, count[0]);
+            for (BlockPos outside : new BlockPos[] {ORIGIN.relative(along, -1), ORIGIN.relative(along, 4), ORIGIN.below(), ORIGIN.above(3),
+                    ORIGIN.relative(off, 1), ORIGIN.relative(off, -1), ORIGIN.relative(along, 2).above(1).relative(off, 1)}) {
+                assertTrue(!rect.contains(outside), axis + ": not its pane " + outside);
+            }
+        }
+    }
+
     @Test
     void findsAShipSizedFrameFromAnyInteriorBlock() {
         Set<BlockPos> frame = ring(Direction.Axis.X, 12, 6);
