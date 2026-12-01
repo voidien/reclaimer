@@ -196,6 +196,12 @@ public final class BlackHoleOrbits {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.BLACK_HOLE_ORBITS, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         long tick = event.getServer().getTickCount();
         ServerLevel space = event.getServer().getLevel(ModDimensions.DEEP_SPACE);
         // While the tick is frozen (/tick freeze) nothing moves, so nothing is judged: the first tick after counts as an arrival, so a tick

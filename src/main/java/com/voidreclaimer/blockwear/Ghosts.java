@@ -116,6 +116,12 @@ public final class Ghosts {
     /** Forgets the ghosts of the vessels Sable removed for good, each server tick of a level that has any: none outlives its vessel in the save. */
     @net.neoforged.bus.api.SubscribeEvent
     static void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        levelTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.GHOSTS, started);
+    }
+
+    private static void levelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             Set<UUID> removed = REMOVED.get(level);
             if (removed != null && !removed.isEmpty()) {

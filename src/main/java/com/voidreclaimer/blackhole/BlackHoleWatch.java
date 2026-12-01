@@ -105,6 +105,12 @@ public final class BlackHoleWatch {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.BLACK_HOLE_WATCH, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY_TICKS != 0) {
             return;
         }

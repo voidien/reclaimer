@@ -4,6 +4,8 @@ Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLA
 
 All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task.
 
+**The build stamp (2026-12-01, the owner's answer n1201a-r-build-stamp).** The shown version stays `mod_version` (0.1.0, the jar's name and the mod list), so the jar's manifest also names the commit it was built from: `Implementation-Commit: 0e214ce62`, with `-dirty` when tracked files had changes, or `unknown` when git can't be asked (no git, or a source zip). `build.gradle` reads it with a `ValueSource` (`GitCommitStamp`, running `git describe --always --dirty --exclude=*`) wired lazily into the `jar` task, so the configuration cache keeps no copy and a new commit rebuilds only the jar. At startup the mod logs one INFO line, `Void Reclaimer 0.1.0 (commit 0e214ce62)` (`BuildStamp`, read from the mod file's manifest); a dev run (`runClient`, `runGameTestServer`, which run from the classes folders and have no jar manifest) says `(commit dev)`. To see a jar's stamp: `unzip -p build/libs/void_reclaimer-0.1.0.jar META-INF/MANIFEST.MF`.
+
 Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`). `./gradlew publishToMavenLocal` publishes the api jar and the mod for addons (`docs/design/extension-points.md`, "The api jar").
 
 ## Toolchain (verified 2026-10-28)
@@ -22,7 +24,7 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 | Create Aeronautics (required) | 1.3.2 (`maven.modrinth:create-aeronautics:1.3.2+mc1.21.1`, range `[1.3.2,1.4)`, mod id `aeronautics`) | api.modrinth.com/maven; jar-in-jar bundle of aeronautics, simulated, offroad; needs Create and Veil |
 | Sable (required) | 2.0.6 (`maven.modrinth:sable:2.0.6+mc1.21.1`, range `[2.0.6,2.1)`) | api.modrinth.com/maven |
 | Create Crafts & Additions (required) | 1.7.2 (`maven.modrinth:createaddition:neoforge-1.21.1-1.7.2`, mod id `createaddition`) | api.modrinth.com/maven |
-| Create Propulsion: Simulated (required) | 1.1.5 (`maven.modrinth:create-propulsion-simulated:1.1.5`, mod id `createpropulsion`; MIT, compiled against since 2026-11-16 for the i100 hold test, whose GameTest drives its thrusters as its CC peripheral does) | api.modrinth.com/maven |
+| Create Propulsion: Simulated (required) | 1.1.5 (`maven.modrinth:create-propulsion-simulated:1.1.5`, range `[1.1.5,1.2)`, mod id `createpropulsion`; MIT, compiled against since 2026-11-16 for the i100 hold test, whose GameTest drives its thrusters as its CC peripheral does) | api.modrinth.com/maven |
 | Create: The Factory Must Grow (required) | 1.2.0 (`maven.modrinth:create-tfmg:uDi14nbt`, pinned by version id, mod id `tfmg`) | api.modrinth.com/maven |
 | Create: Advanced Electricity / Technology Addon (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-electricity-addon-1743391:9362753`, mod id `light_bulb_addon_create_crafts_and__addions`) | cursemaven.com (CurseForge only) |
 | Create: Advanced Computer Technic (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-computer-technic-1759784:9362807`, mod id `advanced_computer_technic`; All Rights Reserved) | cursemaven.com (CurseForge only) |
@@ -39,3 +41,35 @@ The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFas
 - **ModernFix:** don't cache baked models or resources at startup outside the normal reload listeners. Don't depend on class-loading or registry-event order beyond what NeoForge guarantees.
 - **FerriteCore:** treat `BlockState`s, their property maps, and baked model quads as immutable and shared.
 - Every phase's in-game test checklist is run with these four mods loaded.
+
+## Before a public release (checklist; the owner's answer n1201a-r-release-list, 2026-12-01)
+Nothing is released yet: the maven is on the owner's private network. Each item below is the owner's to answer before any public upload; the list keeps them in one place instead of in memory notes and old audits. Tick one off by writing its answer here.
+- **Modrinth's AI rule.** Modrinth's content rules (section 6, from 2026-08-13) ask AI-assisted projects to say so, and rule 6.2.2 says a project "primarily a product of AI output" may not be published publicly. Decide where the mod is published, and how this project meets that host's rules.
+- **The mod's own licence.** `LICENSE` (All Rights Reserved, with a written yes for modpacks and addons; the owner, 2026-11-30) goes in the mod's jar and the api jar. Check the terms still say what the owner wants before the first upload.
+- **The required mods' licences** (the table below). Two required addons are All Rights Reserved and published on CurseForge only: a modpack on another host may not be allowed to carry them, so players may have to fetch them by hand. Sable and Sodium are under PolyForm Shield, which allows depending on them.
+- **The tests in the jar.** The jar carries every GameTest, the test datapack and the test hooks (about a third of it). The owner's answer (n1201a-r-tests-in-jar): split them out before the first public release.
+- **Where the art came from.** Art drop 2 (the logo, three GUI kits and fifteen models) is recorded only as "sent as files in chat", and whether Retro Diffusion's terms allow its art in a published mod is unchecked. The owner's answer (n1201a-r-art-source): leave it until a release, so it is answered here.
+- **Version numbers.** `mod_version` has been 0.1.0 since the start; a release needs a real number (the build-stamp answer, n1201a-r-build-stamp, puts the commit in the jar and the startup log, not in the shown version).
+- **Upper version bounds.** Every mod our required hooks patch should have an upper bound in `gradle.properties` (Create Propulsion had none until the owner's answer n1201a-r-propulsion-range; a unit test checks it once that PR lands).
+
+### The dependencies' licences (from each jar's own `neoforge.mods.toml` or `LICENSE.md`, read 2026-12-01)
+| Mod | Needed | Licence |
+|---|---|---|
+| NeoForge | required | LGPL v2.1 |
+| GeckoLib | required | MIT |
+| JEI | optional | MIT |
+| Create | required | code MIT, assets All Rights Reserved |
+| Create Aeronautics (with Simulated and Offroad) | required | code MIT, assets All Rights Reserved |
+| Sable | required | PolyForm Shield 1.0.0 |
+| Create Crafts & Additions | required | MIT |
+| Create Propulsion: Simulated | required | MIT |
+| Create: The Factory Must Grow | required | MIT |
+| Create: Advanced Electricity / Technology Addon | required | All Rights Reserved (CurseForge only) |
+| Create: Advanced Computer Technic | required | All Rights Reserved (CurseForge only) |
+| CC: Tweaked | optional | ComputerCraft Public License |
+| Jade | optional | CC BY-NC-SA 4.0 |
+| Jade Sable Compat | dev runs only | MIT |
+| Sodium | dev runs only (supported) | PolyForm Shield 1.0.0 |
+| ModernFix | dev runs only (supported) | LGPL 3.0 |
+| FerriteCore | dev runs only (supported) | MIT |
+| ImmediatelyFast | dev runs only (supported) | LGPL 3.0 or later |
