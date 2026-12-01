@@ -3,6 +3,9 @@
     "minecraft:dried_kelp_block": {
       "kind": "carbon",
       "yield": 2.0
+    },
+    "minecraft:honeycomb_block": {
+      "kind": "void_reclaimer_test:no_such_dust"
     }
   }
 }
