@@ -13,7 +13,10 @@
 - **Tests:**
   - `AsteroidGameTests.anAddonToolGrindsRockForItsOwnEnergy` (new). The GameTest pack registers a tool, `void_reclaimer_test:grinder`, that grinds and spends 3.25 energy a block. It digs metallic rock, the player gains the drill's dust yield, and it spends its own 3.25, not the drill's.
   - `MiningLaserGameTests.aLaserGrindsRockSlowerThanADrillAndForMoreEnergy` already checks the laser's own energy, and the drill tests check the drill's.
-- FAULTS_RESULT
+- **Faults (`tools/fault.py`, both caught):**
+  - `Drilling.grinds` checking for our drill and laser again fails `anAddonToolGrindsRockForItsOwnEnergy` ("can't dig").
+  - `Drilling` spending the drill's energy for every tool fails it too ("spent 0.5, not its own 3.25").
+  - Checked with the other two branches merged in on top of main 522994021: fastTest green, and the asteroid, mining-laser and cable GameTest classes passed (34 tests).
 
 ## Decisions pending (for the owner)
 - None.
