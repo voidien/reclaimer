@@ -29,6 +29,7 @@
     "GameTestShuffleMixin",
     "BlockEntityKeptKeysMixin",
     "GameTestBatchCheckMixin",
+    "GameTestStepThrowsMixin",
     "GameTestFilterCheckMixin",
     "GameTestHoldersMixin",
     "GameTestBatchChunkMixin",

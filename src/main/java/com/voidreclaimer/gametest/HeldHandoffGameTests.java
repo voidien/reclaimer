@@ -62,6 +62,45 @@ public final class HeldHandoffGameTests {
         });
     }
 
+    /**
+     * On the same wall, a held fall lands on the block under it as a fall under gravity does (Block.fallOn): ten blocks at full pull onto
+     * the deck's iron hurts, onto a hay bale a fifth as much, onto slime not at all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_fall")
+    public static void aHeldFallLandsOnTheBlockUnderIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(312_400, 230, 6_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                level.setBlock(top.offset(-2, 0, 0), net.minecraft.world.level.block.Blocks.HAY_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.offset(2, 0, 0), net.minecraft.world.level.block.Blocks.SLIME_BLOCK.defaultBlockState(), 3);
+            });
+            helper.runAfterDelay(5, () -> {
+                LivingEntity iron = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(0, 11.0, 0));
+                LivingEntity hay = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(-2, 11.0, 0));
+                LivingEntity slime = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(2, 11.0, 0));
+                helper.runAfterDelay(120, () -> {
+                    float ironLost = iron.getMaxHealth() - iron.getHealth();
+                    float hayLost = hay.getMaxHealth() - hay.getHealth();
+                    float slimeLost = slime.getMaxHealth() - slime.getHealth();
+                    String facts = String.format(Locale.ROOT, "lost on iron %.1f (%.3f off the deck), on hay %.1f (%.3f off its top), on slime %.1f (%.3f off its top)",
+                            ironLost, deck.above(iron), hayLost, deck.above(hay) - 1.0, slimeLost, deck.above(slime) - 1.0);
+                    helper.assertTrue(Math.abs(deck.above(iron)) <= 0.02 && Math.abs(deck.above(hay) - 1.0) <= 0.02 && Math.abs(deck.above(slime) - 1.0) <= 0.02,
+                            "the pigs did not land: " + facts);
+                    helper.assertTrue(ironLost >= 5.0f, "a ten-block fall at full pull onto iron did too little: " + facts);
+                    helper.assertTrue(hayLost > 0.0f && hayLost <= 2.0f, "a ten-block fall onto hay was not softened to a fifth: " + facts);
+                    helper.assertTrue(slimeLost == 0.0f, "a ten-block fall onto slime hurt: " + facts);
+                    for (LivingEntity pig : new LivingEntity[] {iron, hay, slime}) {
+                        Holds.release(pig);
+                        pig.discard();
+                    }
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** A pig standing on a spinning deck at 30° is let go: it is lifted clear of the deck and goes on at the speed it had, not kicked. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_lift")
     public static void aStandingBodyLetGoIsLiftedClearNotKicked(GameTestHelper helper) {
