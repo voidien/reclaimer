@@ -61,6 +61,17 @@ run known-issues python3 tools/known_issues.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
     run known-issues-tool python3 tools/test_known_issues.py
 fi
+# A warning, never a failure (the owner's answer n1201a-d-big-docs, 2026-12-01): a range read brings a long line in whole, so a design doc
+# line over 3,000 characters is named, in the design docs this branch changed, or in all of them for "all".
+design=$(grep -E '^docs/design/[^/]+\.md$' <<< "$changed" || true)
+if [ "${1:-}" = "all" ]; then
+    python3 tools/long_lines.py
+elif [ -n "$design" ]; then
+    python3 tools/long_lines.py $design
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(long_lines|test_long_lines)'; then
+    run long-lines python3 tools/test_long_lines.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
@@ -155,8 +166,12 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
     run stretch-status python3 tools/test_stretch_status.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
+fi
+# ideas_built.py reads the answers and the ideas' ids through progress_fold.py (n1201a-n-ideas-prune).
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
+    run ideas-built python3 tools/test_ideas_built.py
 fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).

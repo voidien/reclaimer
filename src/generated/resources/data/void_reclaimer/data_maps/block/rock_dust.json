@@ -1,0 +1,127 @@
+{
+  "values": {
+    "void_reclaimer:asteroid_andesite": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_asurine": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_bauxite": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_calcite": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_carbon": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_clear_ice": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_coal_ore": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_copper_ore": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_crimsite": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_deepslate": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_diorite": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_galena": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_gold_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_granite": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_ice": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_iron_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_lead_ore": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_lignite": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_limestone": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_lithium_ore": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_metallic": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_nickel_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_ochrum": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_packed_ice": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_platinum_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_powder_snow": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_quartz_ore": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_redstone_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_scorchia": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_scoria": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_silicate": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_snow": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:asteroid_sulfur": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:asteroid_tuff": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_veridium": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:asteroid_void_alloy_ore": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:asteroid_zinc_ore": {
+      "kind": "void_reclaimer:silicate"
+    },
+    "void_reclaimer:rich_asteroid_carbon": {
+      "kind": "void_reclaimer:carbon"
+    },
+    "void_reclaimer:rich_asteroid_ice": {
+      "kind": "void_reclaimer:ice"
+    },
+    "void_reclaimer:rich_asteroid_metallic": {
+      "kind": "void_reclaimer:metallic"
+    },
+    "void_reclaimer:rich_asteroid_silicate": {
+      "kind": "void_reclaimer:silicate"
+    }
+  }
+}

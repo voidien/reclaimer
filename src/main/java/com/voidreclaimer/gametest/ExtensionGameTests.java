@@ -14,6 +14,7 @@ import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.Casing;
+import com.voidreclaimer.api.body.Trail;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.api.replicator.ReplicatorCategory;
 import com.voidreclaimer.body.Bodies;
@@ -54,6 +55,9 @@ public final class ExtensionGameTests {
             ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "experimental"));
     private static final ResourceKey<Casing> OBSIDIAN = ResourceKey.create(VoidReclaimerRegistries.CASING,
             ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "obsidian"));
+    /** The test pack's trail, which needs {@link #PLASMA_HOARDER}. */
+    private static final ResourceKey<Trail> COMET = ResourceKey.create(VoidReclaimerRegistries.TRAIL,
+            ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "comet"));
 
     private ExtensionGameTests() {}
 
@@ -92,6 +96,42 @@ public final class ExtensionGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A datapack trail that requires a milestone is offered in the Body tab's cycle, and can be picked, only once the milestone is reached:
+     * the same gate as a casing's, through the trail's own checks.
+     */
+    @GameTest(template = "empty")
+    public static void datapackTrailIsOfferedOnlyAfterItsMilestone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 61_500.5, 80, 0.5);
+        try {
+            helper.assertTrue(com.voidreclaimer.registry.OrderedRegistry.get(player.registryAccess(), VoidReclaimerRegistries.TRAIL, COMET) != null,
+                    "the test pack's trail did not load");
+            Cosmetics start = Bodies.data(player).cosmetics();
+            helper.assertFalse(offeredTrails(player).contains(COMET), "the locked trail is offered in the cycle");
+            Bodies.setCosmetics(player, start.withTrail(COMET));
+            helper.assertTrue(Bodies.data(player).cosmetics().equals(start), "the locked trail was applied");
+
+            Replicator.store(player, Replicator.data(player).withUnlocked(PLASMA_HOARDER));
+            helper.assertTrue(offeredTrails(player).contains(COMET), "the cycle skips the unlocked trail");
+            Bodies.setCosmetics(player, start.withTrail(COMET));
+            helper.assertTrue(Bodies.data(player).cosmetics().trail().equals(COMET), "the unlocked trail was refused");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Every trail the Body tab's cycle offers the player, going once round it from the standard trail. */
+    private static java.util.Set<ResourceKey<Trail>> offeredTrails(ServerPlayer player) {
+        java.util.Set<ResourceKey<Trail>> offered = new java.util.HashSet<>();
+        ResourceKey<Trail> at = Cosmetics.STANDARD;
+        for (int step = 0; step < Cosmetics.trails(player.registryAccess()).size(); step++) {
+            at = Cosmetics.next(player.registryAccess(), VoidReclaimerRegistries.TRAIL, Trail::order, at, Replicator.data(player)::isUnlocked);
+            offered.add(at);
+        }
+        return offered;
     }
 
     /** A datapack dust kind is registered after the built-in ones, keeps its name, and stays out of clouds at weight 0. */

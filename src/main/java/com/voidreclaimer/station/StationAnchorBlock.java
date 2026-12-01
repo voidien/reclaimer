@@ -98,6 +98,8 @@ public class StationAnchorBlock extends BaseEntityBlock {
             if (!movedByPiston) {
                 anchor.forgetMissed(server);
             }
+            // What it kept as saved and can read now drops with its chest; what it can't read goes with its item (the loot table, L134).
+            anchor.dropKept(level);
             for (int slot = 0; slot < anchor.chest().getSlots(); slot++) {
                 net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), anchor.chest().getStackInSlot(slot));
             }

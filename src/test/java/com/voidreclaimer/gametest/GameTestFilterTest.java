@@ -51,6 +51,17 @@ class GameTestFilterTest {
     }
 
     @Test
+    void aChunkIsLeftUnsavedOnlyOnATestRun() {
+        // GameTestChunkSaveMixin's whole condition, every case (n1201a-r-tests-in-jar): the save skip and the test run, a whole chunk or not.
+        for (boolean whole : new boolean[] {true, false}) {
+            assertFalse(GameTestFilter.skipsChunkSave(false, false, whole), "a player's game saves every chunk, whole: " + whole);
+            assertTrue(GameTestFilter.skipsChunkSave(true, true, whole), "a run that skips saves writes none, whole: " + whole);
+        }
+        assertFalse(GameTestFilter.skipsChunkSave(false, true, true), "a run with real saves writes a whole chunk");
+        assertTrue(GameTestFilter.skipsChunkSave(false, true, false), "but no chunk still being generated");
+    }
+
+    @Test
     void aTickRateHoldsARunOnlyWhenAskedFor() {
         assertEquals(0L, GameTestFilter.tickNanos(null), "a normal run goes as fast as it can");
         assertEquals(0L, GameTestFilter.tickNanos(" "), "so does an empty rate");

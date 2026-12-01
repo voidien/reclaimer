@@ -74,7 +74,21 @@ class IdeasBuilt(unittest.TestCase):
         self.assertNotIn("UndatedThing", out)
         self.assertNotIn("debug undated", out)
         self.assertNotIn("Not an idea", out)
-        self.assertIn("2 of 5 ideas look built; 1 have no date and were left out.", out)
+        self.assertIn("2 of 5 ideas look built; 0 carry an answered row id (none); 1 have no date and no answered id and were left out.",
+                      out)
+
+    def test_an_answered_row_id_counts_dated_or_not(self):
+        pathlib.Path(self.repo, "PROGRESS.md").write_text(IDEAS.replace("- **No date:**", "- (n1124z-undated) **No date:**"))
+        history = pathlib.Path(self.repo, "docs", "history")
+        history.mkdir(parents=True)
+        (history / "running-decisions-answered.md").write_text("- `n1124z-undated` Q?: **No** Not built.\n")
+        dump = pathlib.Path(self.repo, "dump")
+        dump.mkdir()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ideas_built.main(["--answers", str(dump)], cwd=self.repo)
+        self.assertIn("(n1124z-undated) answered no: Q?: **No** Not built.", out.getvalue())
+        self.assertIn("1 carry an answered row id (1 no); 0 have no date and no answered id", out.getvalue())
 
 
 if __name__ == "__main__":

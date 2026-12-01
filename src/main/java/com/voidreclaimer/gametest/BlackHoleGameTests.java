@@ -242,13 +242,18 @@ public final class BlackHoleGameTests {
                             "the deck at a circle's speed:\n" + all);
                     helper.assertTrue(round.endsWith(", its row evictable") && lines.stream().anyMatch(line -> line.startsWith("Remembered speeds in this level: ")),
                             "the deck's remembered row, or the line counting the rows:\n" + all);
+                    // Read once, the circling deck comes down now, while its chunks are still loaded. Left to fly on, it was out of them by the
+                    // tidy-up, which skips a deck no longer loaded, so it stayed in orbit in the saved chunks: a later batch round this black hole
+                    // loaded it, the orbit catch-up put it on the same ring, and it knocked another test's deck into the hole (the full CI of
+                    // b387d3586, batch order seed 213040896, anAnchorThatCannotPayLetsItsStationDriftInSlowlyAndHoldsItAgainWhenCharged).
+                    SubLevelContainer.getContainer(space).removeSubLevel(orbiting, SubLevelRemovalReason.REMOVED);
                 } catch (RuntimeException | AssertionError e) {
                     tidy.run();
                     throw e;
                 }
             });
             // Two looks of the server's watch on (once a second, the first skipped as an arrival; n1129h-debug-orbit-watch): the falling deck,
-            // which stays in its loaded chunks where the circling one has flown out of them by now, is watched round this black hole, its
+            // which stays in its loaded chunks (the circling one is gone since the first look), is watched round this black hole, its
             // last look judged, with no look toward coming into orbit of the five that needs (the run's counting: OrbitWatchTest).
             helper.runAfterDelay(45, () -> {
                 try {
