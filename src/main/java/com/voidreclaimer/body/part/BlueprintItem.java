@@ -50,7 +50,12 @@ public class BlueprintItem extends Item {
             tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.empty").withStyle(ChatFormatting.GRAY));
             return;
         }
-        tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.saved", blueprint.core().getDescription(),
+        // A core whose mod has gone is named by its saved id.
+        Component core = blueprint.core().map(Item::getDescription).orElseGet(() -> {
+            net.minecraft.resources.ResourceLocation id = blueprint.sections().get(blueprint.coreSocket());
+            return id == null ? net.minecraft.world.item.Items.AIR.getDescription() : Component.literal(id.toString());
+        });
+        tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.saved", core,
                 count("sections", blueprint.sections().size()), count("modules", blueprint.modules().size())).withStyle(ChatFormatting.DARK_AQUA));
         tooltip.add(Component.translatable("item.void_reclaimer.body_blueprint.usage").withStyle(ChatFormatting.GRAY));
     }

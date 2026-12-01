@@ -304,7 +304,7 @@ public final class BodyPresetGameTests {
             com.voidreclaimer.body.Blueprints.save(player, paper);
             com.voidreclaimer.body.Blueprint saved = paper.get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
             // Children first: the order a saved map may come back in.
-            java.util.Map<String, net.minecraft.world.item.Item> reversed = new java.util.LinkedHashMap<>();
+            java.util.Map<String, net.minecraft.resources.ResourceLocation> reversed = new java.util.LinkedHashMap<>();
             java.util.List<String> sockets = new java.util.ArrayList<>(saved.sections().keySet());
             java.util.Collections.reverse(sockets);
             sockets.forEach(socket -> reversed.put(socket, saved.sections().get(socket)));

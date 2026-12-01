@@ -51,6 +51,13 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(net.minecraft.world.item.Items.PACKED_ICE.builtInRegistryHolder(), 1000, false)
                 .add(net.minecraft.world.item.Items.SNOW_BLOCK.builtInRegistryHolder(), 500, false)
                 .add(net.minecraft.world.item.Items.SNOWBALL.builtInRegistryHolder(), 125, false);
+        // Every asteroid block grinds to its own kind at the usual yield, as it did when the kind was read from the block (n1201a-x-pack-ore-dust).
+        var rocks = builder(ModDataMaps.ROCK_DUST);
+        for (net.minecraft.world.level.block.Block block : BuiltInRegistries.BLOCK) {
+            if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock rock) {
+                rocks.add(block.builtInRegistryHolder(), com.voidreclaimer.api.dust.RockDust.of(rock.dustKind()), false);
+            }
+        }
         builder(ModDataMaps.BIO_ENGINE_FUEL)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);

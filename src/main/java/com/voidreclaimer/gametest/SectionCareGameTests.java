@@ -16,16 +16,22 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -173,8 +179,8 @@ public final class SectionCareGameTests {
             ItemStack blueprint = new ItemStack(ModItems.BODY_BLUEPRINT.get());
             Blueprints.save(player, blueprint);
             Blueprint saved = blueprint.get(ModDataComponents.BLUEPRINT.get());
-            Map<String, Item> sections = new java.util.LinkedHashMap<>(saved.sections());
-            sections.put(ARM, ModItems.THRUSTER_MK1.get());
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put(ARM, BuiltInRegistries.ITEM.getKey(ModItems.THRUSTER_MK1.get()));
             Blueprint design = new Blueprint(saved.coreSocket(), sections, saved.modules(), saved.cosmetics());
             Bodies.removeSection(player, ARM);
             player.getInventory().add(new ItemStack(ModItems.THRUSTER_MK1.get()));
@@ -218,5 +224,123 @@ public final class SectionCareGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A part from a mod that has gone costs that part alone (extensibility rule 9; the audit, n1201a-x-blueprint-ids): the Body Blueprint
+     * still loads from a saved stack, writes the gone ids back as they were, and building, the missing list and the markers pass over
+     * them. Before, the strict item codec failed the whole component, and the stack with it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlueprintKeepsAPartFromAGoneMod(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_200.5, 80, 0.5);
+        try {
+            ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            Blueprints.save(player, paper);
+            Blueprint saved = paper.get(ModDataComponents.BLUEPRINT.get());
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put("gone_socket", ResourceLocation.fromNamespaceAndPath("gone_mod", "hull"));
+            Map<com.voidreclaimer.body.BodyData.Mount, ResourceLocation> modules = new java.util.LinkedHashMap<>(saved.modules());
+            modules.put(new com.voidreclaimer.body.BodyData.Mount(ARM, com.voidreclaimer.api.body.ModuleKind.THRUSTER, 7),
+                    ResourceLocation.fromNamespaceAndPath("gone_mod", "thruster"));
+            paper.set(ModDataComponents.BLUEPRINT.get(), new Blueprint(saved.coreSocket(), sections, modules, saved.cosmetics()));
+
+            var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            net.minecraft.nbt.Tag written = ItemStack.CODEC.encodeStart(ops, paper).getOrThrow();
+            ItemStack loaded = ItemStack.CODEC.parse(ops, written).getOrThrow(message -> new IllegalStateException("the stack didn't load: " + message));
+            Blueprint design = loaded.get(ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(design != null && design.sections().equals(sections) && design.modules().equals(modules), "loaded design: " + design);
+            helper.assertTrue(ItemStack.CODEC.encodeStart(ops, loaded).getOrThrow().equals(written), "the stack isn't written back as it was saved");
+
+            helper.assertTrue(design.differsFrom(Bodies.data(player)).isEmpty(), "a gone part marked: " + design.differsFrom(Bodies.data(player)));
+            helper.assertTrue(Blueprints.missing(player, design).isEmpty(), "a gone part missing: " + Blueprints.missing(player, design));
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+            Blueprints.Built built = Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty(), "building with a gone part: " + built);
+            // What the chat says (decided alone, n1201c-da-blueprint-gone-words): the gone parts by id, left out and kept, and never "nothing missing".
+            List<String> said = said(chat);
+            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith(GONE_LINE) && line.contains("gone_mod:hull") && line.contains("gone_mod:thruster")),
+                    "the chat should name the gone parts as needing a mod that isn't loaded; it said: " + said);
+            helper.assertTrue(said.stream().noneMatch(line -> line.startsWith(BUILT_LINE)), "the chat said nothing is missing with two parts left out: " + said);
+            helper.assertTrue(loaded.get(ModDataComponents.BLUEPRINT.get()).sections().equals(sections), "building changed the design");
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    private static final String GONE_LINE = "message.void_reclaimer.blueprint.gone: ";
+    private static final String BUILT_LINE = "message.void_reclaimer.blueprint.applied: ";
+
+    /** Each chat line sent, as its translation key, ": " and the text it reads. */
+    private static List<String> said(List<net.minecraft.network.protocol.Packet<?>> chat) {
+        return chat.stream().map(packet -> ((ClientboundSystemChatPacket) packet).content())
+                .map(line -> (line.getContents() instanceof TranslatableContents words ? words.getKey() : "") + ": " + line.getString()).toList();
+    }
+
+    /**
+     * A design whose core is from a mod that has gone (the audit, n1201a-x-blueprint-ids): kept as saved, never looked up as air. The
+     * tooltip names the core by its id, building leaves the body's own core in place, and the chat names the core as needing its mod.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlueprintKeepsACoreFromAGoneMod(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_600.5, 80, 0.5);
+        try {
+            Blueprint saved = Blueprint.of(Bodies.data(player));
+            Item core = Bodies.data(player).core().getItem();
+            ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("gone_mod", "core");
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put(saved.coreSocket(), gone);
+            ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            paper.set(ModDataComponents.BLUEPRINT.get(), new Blueprint(saved.coreSocket(), sections, saved.modules(), saved.cosmetics()));
+
+            var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, paper).getOrThrow())
+                    .getOrThrow(message -> new IllegalStateException("the stack didn't load: " + message));
+            Blueprint design = loaded.get(ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(design != null && gone.equals(design.sections().get(design.coreSocket())), "the gone core wasn't kept: " + design);
+
+            List<Component> tooltip = new java.util.ArrayList<>();
+            loaded.getItem().appendHoverText(loaded, Item.TooltipContext.of(helper.getLevel()), tooltip, TooltipFlag.NORMAL);
+            String tip = tooltip.stream().map(Component::getString).collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(tip.contains("gone_mod:core"), "the tooltip should name the gone core by its id: " + tip);
+            helper.assertTrue(design.core().isEmpty(), "a gone core looked up as " + design.core());
+
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+            Blueprints.Built built = Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty(), "building with a gone core: " + built);
+            helper.assertTrue(Bodies.data(player).core().is(core), "building with a gone core changed the core to " + Bodies.data(player).core());
+            helper.assertTrue(Blueprints.missing(player, design).isEmpty(), "a gone core missing: " + Blueprints.missing(player, design));
+            List<String> said = said(chat);
+            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith(GONE_LINE) && line.contains("gone_mod:core")),
+                    "the chat should name the gone core; it said: " + said);
+            helper.assertTrue(said.stream().noneMatch(line -> line.startsWith(BUILT_LINE)), "the chat said nothing is missing with the core left out: " + said);
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A part saved under an item's old name (the Drone Frame and Ship Frame, which {@code ModItems} aliases to the Drone Hull and the Ship
+     * Keel) is read through the real item registry under its current name, in a section and in a module, and written back under it, as
+     * the strict item codec did; an id no mod knows stays as saved. The unit test {@code BlueprintKeptIdsTest} uses a stand-in registry.
+     */
+    @GameTest(template = "empty")
+    public static void aBlueprintReadsARenamedPartUnderItsNewName(GameTestHelper helper) {
+        String json = """
+                {"core_socket": "hull", "sections": {"hull": "void_reclaimer:drone_frame", "gone_socket": "gone_mod:hull"},
+                 "modules": [{"mount": {"socket": "hull", "kind": "core", "index": 0}, "item": "ship_frame"}]}""";
+        Blueprint design = Blueprint.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json)).getOrThrow();
+        helper.assertTrue(ModItems.DRONE_HULL.getId().equals(design.sections().get("hull")), "the old Drone Frame read as " + design.sections().get("hull"));
+        helper.assertTrue(ModItems.SHIP_KEEL.getId().equals(design.modules().values().iterator().next()),
+                "the old Ship Frame read as " + design.modules().values());
+        helper.assertTrue(ResourceLocation.fromNamespaceAndPath("gone_mod", "hull").equals(design.sections().get("gone_socket")), "the gone part: " + design.sections());
+        String written = Blueprint.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, design).getOrThrow().toString();
+        helper.assertTrue(written.contains("void_reclaimer:drone_hull") && written.contains("void_reclaimer:ship_keel") && !written.contains("frame"),
+                "written back: " + written);
+        helper.succeed();
     }
 }

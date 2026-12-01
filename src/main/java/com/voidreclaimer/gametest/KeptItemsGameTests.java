@@ -275,7 +275,7 @@ public class KeptItemsGameTests {
                 BlockEntity be = level.getBlockEntity(pos);
                 be.loadCustomOnly(full, registries);
                 if (emptied) {
-                    ((Container) be).clearContent();
+                    ((net.minecraft.world.Clearable) be).clearContent();
                 }
                 level.destroyBlock(pos, true);
                 List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
@@ -299,6 +299,99 @@ public class KeptItemsGameTests {
             items.add(slotted(new ItemStack(Items.STICK).save(registries), slot));
         }
         return items;
+    }
+
+    /**
+     * n1201a-x-machine-unread: a Station Anchor's chest, saved as its item handler saves it (a size, each stack with an int slot), keeps a gone
+     * mod's item and an item with a gone mod's component as saved, writes them back after its own stacks, shows them to {@code debug
+     * unreadable}, and keeps them through a second save and load with an apple put into one's slot meanwhile; a diamond saved for a taken
+     * slot goes into the first free one. Saved under a larger limit ({@code Size} 256, a gold ingot in slot 200), the chest stays at its own
+     * 128 slots and the gold goes into a free one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStationAnchorKeepsWhatItsChestCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(469_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            BlockEntity be = level.getBlockEntity(pos);
+            var chest = ((com.voidreclaimer.station.StationAnchorBlockEntity) be).chest();
+            be.loadCustomOnly(anchorSaved(registries), registries);
+            helper.assertTrue(chest.getStackInSlot(0).is(Items.STICK) && chest.getStackInSlot(1).isEmpty() && chest.getStackInSlot(2).isEmpty()
+                    && chest.getStackInSlot(3).is(Items.DIAMOND), "the chest read as " + List.of(chest.getStackInSlot(0), chest.getStackInSlot(1),
+                    chest.getStackInSlot(2), chest.getStackInSlot(3)));
+            helper.assertTrue(chest.getSlots() == com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT && chest.getStackInSlot(4).is(Items.GOLD_INGOT),
+                    "saved under a 256-slot limit, the chest read as " + chest.getSlots() + " slots, slot 4 " + chest.getStackInSlot(4));
+            CompoundTag saved = be.saveCustomOnly(registries).getCompound("chest");
+            ListTag items = saved.getList("Items", Tag.TAG_COMPOUND);
+            helper.assertTrue(ids(items, entry -> entry).equals(List.of("minecraft:stick", "minecraft:diamond", "minecraft:gold_ingot", "gone_mod:part", "minecraft:iron_pickaxe"))
+                    && saved.getInt("Size") == com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT, "the chest was written back as " + saved);
+            helper.assertTrue(items.getCompound(4).getCompound("components").contains("gone_mod:affix") && items.getCompound(4).getInt("Slot") == 2
+                    && items.getCompound(3).getInt("Slot") == 1, "what the chest can't read wasn't kept whole, as saved: " + saved);
+
+            var lists = com.voidreclaimer.debug.DebugUnreadable.read(level, pos);
+            helper.assertTrue(lists != null && lists.size() == 1 && lists.get(0).key().equals("chest") && lists.get(0).entries().size() == 2
+                    && lists.get(0).entries().get(0).slot() == 1 && "item unknown".equals(lists.get(0).entries().get(0).why()),
+                    "debug unreadable read the anchor as " + lists);
+
+            chest.setStackInSlot(1, new ItemStack(Items.APPLE));
+            be.loadCustomOnly(be.saveCustomOnly(registries), registries);
+            ListTag twice = be.saveCustomOnly(registries).getCompound("chest").getList("Items", Tag.TAG_COMPOUND);
+            helper.assertTrue(chest.getStackInSlot(1).is(Items.APPLE) && ids(twice, entry -> entry).equals(
+                    List.of("minecraft:stick", "minecraft:apple", "minecraft:diamond", "minecraft:gold_ingot", "gone_mod:part", "minecraft:iron_pickaxe")),
+                    "an item put into a kept item's slot, saved and loaded, left " + twice);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** A Station Anchor saved full: broken, it drops its 128 sticks and the diamond it had no room for, and its item carries the part. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenStationAnchorDropsWhatItKeptThatCanBeRead(GameTestHelper helper) {
+        int slots = com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT;
+        brokenFull(helper, new BlockPos(469_000, 80, 3_000), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), slots, 1, registries -> {
+            ListTag items = sticks(registries, slots);
+            items.add(slotted(new ItemStack(Items.DIAMOND).save(registries), 0));
+            items.add(slotted(gone("gone_mod:part"), 1));
+            CompoundTag chest = new CompoundTag();
+            chest.put("Items", items);
+            chest.putInt("Size", slots);
+            CompoundTag full = new CompoundTag();
+            full.put("chest", chest);
+            return full;
+        });
+    }
+
+    /** The same anchor's item carries what its chest can't read, and set down, the anchor keeps it again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStationAnchorItemCarriesWhatItsChestCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(469_000, 80, 6_000), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), KeptItemsGameTests::anchorSaved,
+                List.of("gone_mod:part", "minecraft:iron_pickaxe"), tag -> ids(tag.getList("chest", Tag.TAG_COMPOUND), entry -> entry),
+                tag -> ids(tag.getCompound("chest").getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+    }
+
+    /**
+     * A Station Anchor's save: its chest as its handler saves it, with {@link #plainSaved}'s four stacks under int slots, made under a larger
+     * limit ({@code Size} 256) with a gold ingot in slot 200.
+     */
+    private static CompoundTag anchorSaved(HolderLookup.Provider registries) {
+        ListTag items = new ListTag();
+        for (Tag entry : plainSaved(registries).getList("Items", Tag.TAG_COMPOUND)) {
+            CompoundTag stack = ((CompoundTag) entry).copy();
+            stack.putInt("Slot", stack.getByte("Slot"));
+            items.add(stack);
+        }
+        CompoundTag gold = (CompoundTag) new ItemStack(Items.GOLD_INGOT).save(registries);
+        gold.putInt("Slot", 200);
+        items.add(gold);
+        CompoundTag chest = new CompoundTag();
+        chest.put("Items", items);
+        chest.putInt("Size", 256);
+        CompoundTag tag = new CompoundTag();
+        tag.put("chest", chest);
+        return tag;
     }
 
     /** A relay's kept shields that can be read drop with it; and the client is never sent what it keeps. */

@@ -103,12 +103,12 @@ public class StorageLinkCableBlock extends Block {
     }
 
     /**
-     * Whether a block is one the cable links to, so it has an arm toward it: another cable, a block that reads the storage link (the
-     * Fabricator, the Blueprint Printer), or storage that counts ({@link StorageLinks#counts}).
+     * Whether a block is one the cable links to, so it has an arm toward it: another cable, a block that reads the storage link
+     * ({@link StorageLinks#readsRuns}: the Fabricator, the Blueprint Printer or a pack's machine), or storage that counts
+     * ({@link StorageLinks#counts}).
      */
     public static boolean joins(BlockState state) {
-        return state.is(ModTags.STORAGE_LINK_CABLES) || state.getBlock() instanceof FabricatorBlock
-                || state.getBlock() instanceof com.voidreclaimer.blueprint.BlueprintPrinterBlock || StorageLinks.counts(state);
+        return state.is(ModTags.STORAGE_LINK_CABLES) || StorageLinks.readsRuns(state) || StorageLinks.counts(state);
     }
 
     @Override

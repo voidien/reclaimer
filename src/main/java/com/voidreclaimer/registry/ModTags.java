@@ -90,6 +90,11 @@ public final class ModTags {
      * storage touching any of them. Our Storage Link Cable, and any block a pack adds here (it joins a run, and draws no arm of its own).
      */
     public static final TagKey<net.minecraft.world.level.block.Block> STORAGE_LINK_CABLES = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("storage_link_cables"));
+    /**
+     * Blocks that read the run of Storage Link Cables they touch (n1201a-x-link-readers): our Fabricator and Blueprint Printer, and any
+     * machine a pack or addon adds. A cable draws an arm toward one, and a script's look at a run lists it among the run's readers.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> READS_STORAGE_LINKS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("reads_storage_links"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));
 
     /** Installed in a sensor slot, these items work as a Storm Scanner. */

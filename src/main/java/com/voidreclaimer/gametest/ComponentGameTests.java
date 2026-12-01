@@ -597,7 +597,7 @@ public final class ComponentGameTests {
             helper.assertTrue(saved != null && !saved.modules().isEmpty(), "the player's body has a module to name in the design");
             var mount = saved.modules().keySet().iterator().next();
             com.voidreclaimer.body.Blueprint design = new com.voidreclaimer.body.Blueprint(saved.coreSocket(), java.util.Map.of(),
-                    java.util.Map.of(mount, com.voidreclaimer.registry.ModItems.THRUSTER_MK2.get()), saved.cosmetics());
+                    java.util.Map.of(mount, com.voidreclaimer.registry.ModItems.THRUSTER_MK2.getId()), saved.cosmetics());
 
             player.getInventory().clearContent();
             player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
