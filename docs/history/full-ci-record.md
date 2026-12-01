@@ -2,6 +2,7 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 4d59f5380, green in 1360 s (2026-11-30, on the Omen, batch order seed 468283722; the run due after fracture-slab-width (3d3beed82), the tenth game-code merge, while the T14 is offline; the run before it, on a36bc86cf (seed 586555849), was red on one test, a spider despawned in the held wall-climb GameTest, fixed in held-climb-spider-kept (4d59f5380))
 - 63abacd4b, green in 1363 s (2026-11-30, on the Omen, batch order seed 769249521; the run due after debug-anchor-told-at (d4af54200), the tenth game-code merge, while the T14 is offline)
 - 6519f4691, green in 1321 s (2026-11-30, on the Omen, batch order seed 144383020; the run due after the Phase 6 landing (15 merges, b900a0cc3 touching saved data), while the T14 is offline)
 - 0aa049409, green in 1324 s (2026-11-30, on the Omen, batch order seed 900949716; the run due after the saved-data merge 2bf82454b, while the T14 is offline)
