@@ -19,6 +19,7 @@ import com.voidreclaimer.replicator.Replicator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -173,8 +174,8 @@ public final class SectionCareGameTests {
             ItemStack blueprint = new ItemStack(ModItems.BODY_BLUEPRINT.get());
             Blueprints.save(player, blueprint);
             Blueprint saved = blueprint.get(ModDataComponents.BLUEPRINT.get());
-            Map<String, Item> sections = new java.util.LinkedHashMap<>(saved.sections());
-            sections.put(ARM, ModItems.THRUSTER_MK1.get());
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put(ARM, BuiltInRegistries.ITEM.getKey(ModItems.THRUSTER_MK1.get()));
             Blueprint design = new Blueprint(saved.coreSocket(), sections, saved.modules(), saved.cosmetics());
             Bodies.removeSection(player, ARM);
             player.getInventory().add(new ItemStack(ModItems.THRUSTER_MK1.get()));
@@ -214,6 +215,42 @@ public final class SectionCareGameTests {
             player.setData(ModAttachments.DUST, DustData.of(50, 50, 0, 0));
             int queued = Blueprints.queueMissing(player, design);
             helper.assertTrue(queued == 2 && Replicator.data(player).jobs().size() == 2, "queued " + queued);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A part from a mod that has gone costs that part alone (extensibility rule 9; the audit, n1201a-x-blueprint-ids): the Body Blueprint
+     * still loads from a saved stack, writes the gone ids back as they were, and building, the missing list and the markers pass over
+     * them. Before, the strict item codec failed the whole component, and the stack with it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlueprintKeepsAPartFromAGoneMod(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_200.5, 80, 0.5);
+        try {
+            ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            Blueprints.save(player, paper);
+            Blueprint saved = paper.get(ModDataComponents.BLUEPRINT.get());
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put("gone_socket", ResourceLocation.fromNamespaceAndPath("gone_mod", "hull"));
+            Map<com.voidreclaimer.body.BodyData.Mount, ResourceLocation> modules = new java.util.LinkedHashMap<>(saved.modules());
+            modules.put(new com.voidreclaimer.body.BodyData.Mount(ARM, com.voidreclaimer.api.body.ModuleKind.THRUSTER, 7),
+                    ResourceLocation.fromNamespaceAndPath("gone_mod", "thruster"));
+            paper.set(ModDataComponents.BLUEPRINT.get(), new Blueprint(saved.coreSocket(), sections, modules, saved.cosmetics()));
+
+            var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            net.minecraft.nbt.Tag written = ItemStack.CODEC.encodeStart(ops, paper).getOrThrow();
+            ItemStack loaded = ItemStack.CODEC.parse(ops, written).getOrThrow(message -> new IllegalStateException("the stack didn't load: " + message));
+            Blueprint design = loaded.get(ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(design != null && design.sections().equals(sections) && design.modules().equals(modules), "loaded design: " + design);
+            helper.assertTrue(ItemStack.CODEC.encodeStart(ops, loaded).getOrThrow().equals(written), "the stack isn't written back as it was saved");
+
+            helper.assertTrue(design.differsFrom(Bodies.data(player)).isEmpty(), "a gone part marked: " + design.differsFrom(Bodies.data(player)));
+            helper.assertTrue(Blueprints.missing(player, design).isEmpty(), "a gone part missing: " + Blueprints.missing(player, design));
+            Blueprints.Built built = Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty(), "building with a gone part: " + built);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
