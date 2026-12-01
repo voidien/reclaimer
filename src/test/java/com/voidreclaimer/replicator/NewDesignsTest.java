@@ -41,4 +41,12 @@ class NewDesignsTest {
         assertSame(data, data.without(List.of(VoidReclaimer.id("c"))), "removing nothing keeps the same data, so nothing is synced");
         assertSame(data, data.with(List.of(A)));
     }
+
+    @Test
+    void anIdThatCannotBeReadCostsOnlyItselfAndTheSaveLooksAsBefore() {
+        NewDesigns read = NewDesigns.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"recipes\": [\"a\", \"Not An Id!\", \"b\"]}")).getOrThrow();
+        assertEquals(List.of(A, B), List.copyOf(read.recipes()), "the good ids stay, in order");
+        assertEquals("{\"recipes\":[\"void_reclaimer:a\",\"void_reclaimer:b\"]}", NewDesigns.CODEC.encodeStart(JsonOps.INSTANCE, read).getOrThrow().toString(),
+                "saved as the plain list always was");
+    }
 }

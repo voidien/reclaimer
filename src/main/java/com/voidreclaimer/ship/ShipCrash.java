@@ -7,6 +7,7 @@ import com.voidreclaimer.api.event.ShipCrashEvent;
 import com.voidreclaimer.blockwear.BlockWear;
 import com.voidreclaimer.body.CrashRules;
 import com.voidreclaimer.body.CrashTouch;
+import com.voidreclaimer.body.MayBuild;
 import com.voidreclaimer.debug.CrashTrace;
 import com.voidreclaimer.registry.ModBlocks;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -29,6 +30,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -264,9 +266,10 @@ public final class ShipCrash {
         double hardest = CrashRules.hardness(speed, mass, safe);
         Set<BlockPos> seen = new HashSet<>();
         List<Target> targets = new ArrayList<>();
+        List<Player> pilots = pilots(level, ship);
         for (Contact contact : contacts) {
-            add(targets, seen, level, contact.met(), hardest);
-            add(targets, seen, level, contact.own(), hardest);
+            add(targets, seen, level, contact.met(), hardest, pilots);
+            add(targets, seen, level, contact.own(), hardest, pilots);
         }
         double hitSpeed = speed;
         int most = CrashRules.mostForShip(speed, Config.CRASH_MOST_BLOCKS.get(), Config.CRASH_MORE_PAST.get());
@@ -468,14 +471,31 @@ public final class ShipCrash {
         return null;
     }
 
-    private static void add(List<Target> targets, Set<BlockPos> seen, ServerLevel level, BlockPos pos, double hardest) {
+    /** Adds {@code pos} to what the hit may break, if it can: as hard as {@code hardest}, and where every one of {@code pilots} may build. */
+    private static void add(List<Target> targets, Set<BlockPos> seen, ServerLevel level, BlockPos pos, double hardest, List<Player> pilots) {
         BlockState state = level.getBlockState(pos);
         float own = state.getDestroySpeed(level, pos);
         // A worn block is softer to a hit (block wear), so it is reached sooner and goes first.
         double hardness = BlockWear.crashHardness(state, own);
-        if (!state.isAir() && own >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && !hitThisTick(level, pos) && seen.add(pos)) {
+        if (!state.isAir() && own >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && !hitThisTick(level, pos)
+                && pilots.stream().allMatch(pilot -> MayBuild.at(pilot, level, pos)) && seen.add(pos)) {
             targets.add(new Target(pos, hardness));
         }
+    }
+
+    /**
+     * Whose rights a crash of {@code ship} goes by (the owner's answer n1201a-g-crash-protect): the pilot at each of its Helms, so a crash
+     * breaks a block only where every one of them may build ({@link MayBuild}: not in adventure mode, not in spawn protection). A ship
+     * with nobody at a Helm is nobody's to check, as no ship records an owner, and its crash breaks what it did before. Public for the tests.
+     */
+    public static List<Player> pilots(ServerLevel level, ServerSubLevel ship) {
+        List<Player> pilots = new ArrayList<>();
+        for (BlockPos pos : Ships.blocksOf(level, ship)) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm && helm.pilot() instanceof Player pilot) {
+                pilots.add(pilot);
+            }
+        }
+        return pilots;
     }
 
     /** Whether a crash has hit {@code pos} already in this server tick. */
