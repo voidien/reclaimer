@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.AnchorMissed;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -487,6 +488,71 @@ public final class AnchorHoldGameTests {
         });
     }
 
+    private static final java.util.UUID LOAD_GRACE_OWNER = java.util.UUID.fromString("0b5e6a1c-2f4d-4c1a-9e3b-7d8f00a1c100");
+
+    /**
+     * An Anchor that loads before its station (known issue L100): saved holding a station ({@code held}), having told its away owner that
+     * its reserve ran out ({@code told_low}, {@code told_empty}, and the line in the ledger), with no ship under it. For its first
+     * {@link StationAnchorBlockEntity#LOAD_GRACE_TICKS} ticks it waits for the station: the owner's line stays, it still says it holds, and
+     * addons hear no let-go. After that, with still no ship, it reads the station as gone, as it always did: the line goes, and addons hear
+     * it let go, once. It stands in the world here, where no ship can come, as Sable's own load leaves no gap to put it in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_load_grace")
+    public static void anAnchorLoadedBeforeItsStationWaitsForIt(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        var server = space.getServer();
+        BlockPos pos = new BlockPos(8_600, 230, 0);
+        java.util.UUID station = java.util.UUID.randomUUID();
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            if (!(space.getBlockEntity(pos) instanceof StationAnchorBlockEntity anchor)) {
+                helper.fail("no Station Anchor was placed");
+                return;
+            }
+            // Loaded with what it saved: its block entity loads before its first tick, as a chunk's do.
+            net.minecraft.core.GlobalPos here = net.minecraft.core.GlobalPos.of(space.dimension(), pos);
+            net.minecraft.nbt.CompoundTag saved = anchor.saveWithoutMetadata(space.registryAccess());
+            saved.putUUID("owner", LOAD_GRACE_OWNER);
+            saved.putString("station_name", "AnchorLoadGrace");
+            saved.putUUID("held", station);
+            saved.putBoolean("told_low", true);
+            saved.putBoolean("told_empty", true);
+            net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, here).result().ifPresent(at -> saved.put("told_at", at));
+            anchor.loadWithComponents(saved, space.registryAccess());
+            AnchorMissed.Line line = new AnchorMissed.Line(here, "AnchorLoadGrace", true, 0, false);
+            AnchorMissed.write(server, LOAD_GRACE_OWNER, line);
+            String id = station.toString();
+            helper.runAfterDelay(20, () -> {
+                boolean holding = anchor.holding();
+                boolean told = anchor.saveWithoutMetadata(space.registryAccess()).getBoolean("told_empty");
+                List<AnchorMissed.Line> waiting = AnchorMissed.of(server, LOAD_GRACE_OWNER);
+                List<String> heard = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                String facts = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s", holding, told, waiting, heard);
+                boolean waited = holding && told && waiting.equals(List.of(line)) && heard.isEmpty();
+                if (!waited) {
+                    space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.assertTrue(heard.isEmpty(), "an Anchor 20 ticks after it loaded told addons it let go: " + facts);
+                helper.assertTrue(waiting.equals(List.of(line)), "an Anchor 20 ticks after it loaded took back its away owner's line: " + facts);
+                helper.assertTrue(holding && told, "an Anchor 20 ticks after it loaded forgot what it was saved with: " + facts);
+                helper.runAfterDelay(StationAnchorBlockEntity.LOAD_GRACE_TICKS, () -> {
+                    boolean holdingAfter = anchor.holding();
+                    boolean toldAfter = anchor.saveWithoutMetadata(space.registryAccess()).getBoolean("told_empty");
+                    List<AnchorMissed.Line> left = AnchorMissed.of(server, LOAD_GRACE_OWNER);
+                    List<String> heardAfter = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                    space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    String after = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s", holdingAfter,
+                            toldAfter, left, heardAfter);
+                    helper.assertTrue(left.isEmpty(), "with no station after the grace, the Anchor kept its away owner's line: " + after);
+                    helper.assertTrue(heardAfter.equals(List.of("let_go " + id)), "with no station after the grace, addons did not hear it let go once: " + after);
+                    helper.assertTrue(!holdingAfter && !toldAfter, "with no station after the grace, the Anchor still says it holds or ran out: " + after);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /**
      * A broken Anchor lets its station go at once ({@code StationAnchorBlock.onRemove}, {@code letGoRemoved}): addons hear
      * {@code ShipLetGoEvent}, not as an empty reserve's, and the station drifts with the next push, held by nothing.
@@ -519,7 +585,8 @@ public final class AnchorHoldGameTests {
 
     /**
      * A held station set down lets go as its Anchor's block leaves the plot, once: the copy of the Anchor set down in the world
-     * remembers the station but stays quiet ({@code AnchorHold.toldLetGo}), and holds nothing.
+     * remembers the station but stays quiet ({@code AnchorHold.toldLetGo}), and holds nothing. It does not wait for the station as a
+     * just-loaded Anchor would (known issue L100): it lets go of it at once, so breaking it soon after tells addons nothing more.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_set_down")
     public static void aHeldStationSetDownLetsGoOnce(GameTestHelper helper) {
@@ -540,24 +607,67 @@ public final class AnchorHoldGameTests {
                         }
                     }
                     boolean downHolds = down != null && down.holds();
-                    String facts = String.format(Locale.ROOT, "held before %s, set down %s, the copy in the world %s, holds %s, events %s", held, result,
-                            down == null ? "missing" : "at " + down.getBlockPos().toShortString(), downHolds, events);
+                    boolean downHolding = down != null && down.holding();
                     if (result != StationAssembly.Result.DISASSEMBLED) {
                         deck.remove(space);
                     }
+                    // Breaking the copy, 20 ticks after it was set down.
                     for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
                         if (!space.getBlockState(at).isAir()) {
                             space.setBlock(at.immutable(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         }
                     }
+                    List<String> afterBreak = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                    String facts = String.format(Locale.ROOT, "held before %s, set down %s, the copy in the world %s, holds %s, says it holds %s, events %s,"
+                            + " after it was broken %s", held, result, down == null ? "missing" : "at " + down.getBlockPos().toShortString(), downHolds,
+                            downHolding, events, afterBreak);
                     helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
                     helper.assertTrue(result == StationAssembly.Result.DISASSEMBLED && down != null, "the station was not set down with its Anchor: " + facts);
                     helper.assertTrue(events.equals(List.of("anchored " + id, "let_go " + id)), "setting the station down was not told as one let-go: " + facts);
                     helper.assertTrue(!downHolds, "the Anchor set down in the world still holds: " + facts);
+                    helper.assertTrue(!downHolding, "the Anchor set down in the world still says it holds its old station: " + facts);
+                    helper.assertTrue(afterBreak.equals(events), "breaking the Anchor set down in the world told addons it let go again: " + facts);
                     helper.succeed();
                 });
             });
         });
+    }
+
+    /**
+     * A held station removed whole with its Anchor aboard, as a black hole's edge takes one, lets go once, told after Sable's removal and
+     * not in the middle of it ({@code AnchorHold.takenWhole}, known issue L96). One that only unloads tells nothing: its Anchor goes with
+     * it and holds it again as it loads, as through a restart. The unloaded deck stays in Sable's store, as in
+     * {@code HeldSaveGameTests.aPigWhoseShipUnloadsWaitsAndOneWhoseShipIsRemovedIsLetGo}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_taken_whole")
+    public static void aHeldStationRemovedWholeLetsGoAndOneThatUnloadsDoesNot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(8_400, 230, 0);
+        withAnchoredDeck(helper, pos, (removed, removedAnchor) -> withAnchoredDeck(helper, pos.east(16), (unloads, unloadsAnchor) -> {
+            ServerLevel space = space(helper);
+            removedAnchor.energy().receiveEnergy(removedAnchor.energyCapacity(), false);
+            unloadsAnchor.energy().receiveEnergy(unloadsAnchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = removedAnchor.holds() && unloadsAnchor.holds();
+                String removedId = removed.ship().getUniqueId().toString();
+                String unloadsId = unloads.ship().getUniqueId().toString();
+                dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(unloads.ship(),
+                        dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.UNLOADED);
+                removed.remove(space);
+                List<String> duringRemoval = eventsOf(removed);
+                helper.runAfterDelay(10, () -> {
+                    List<String> removedEvents = eventsOf(removed);
+                    List<String> unloadsEvents = eventsOf(unloads);
+                    String facts = String.format(Locale.ROOT, "both held before %s; removed whole: %s during the removal, %s after; unloaded: %s",
+                            held, duringRemoval, removedEvents, unloadsEvents);
+                    helper.assertTrue(held, "the charged Anchors did not both take hold first: " + facts);
+                    helper.assertTrue(removedEvents.equals(List.of("anchored " + removedId, "let_go " + removedId)),
+                            "the station removed whole was not told as one let-go: " + facts);
+                    helper.assertTrue(duringRemoval.equals(List.of("anchored " + removedId)), "the let-go was told in the middle of Sable's removal: " + facts);
+                    helper.assertTrue(unloadsEvents.equals(List.of("anchored " + unloadsId)), "the station that only unloaded was told as let go: " + facts);
+                    helper.succeed();
+                });
+            });
+        }));
     }
 
     /**

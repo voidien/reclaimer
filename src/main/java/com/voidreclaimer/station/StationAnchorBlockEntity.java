@@ -69,6 +69,15 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * new Anchor, or one loaded empty, does not say so.
      */
     private boolean hadCharge;
+    /**
+     * How long after it loads an Anchor saved holding its station waits for that station when no ship is under it yet (known issue L100),
+     * in ticks: an internal grace, not a balance number. Sable makes a station's plot, and so this block entity, in the same call that
+     * loads the station, so today the ship is there by the first tick; the grace keeps a station that comes a little later from being
+     * read as gone, which would take back its away owner's line and tell addons it let go and took hold again.
+     */
+    public static final int LOAD_GRACE_TICKS = 100;
+    /** The game time it loaded at ({@link #onLoad}); -1 before it has loaded. Not saved: each load starts the grace again. */
+    private long loadedAt = -1L;
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
     private int seenState;
     private int seenPercent;
@@ -322,6 +331,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
         followLine(server);
+        if (waitsForShip(server)) {
+            // Its station has not loaded yet: what it told its owner stands until it has, or the grace is over.
+            return;
+        }
         boolean assembled = station() != null;
         boolean empty = assembled && hold && stored <= 0;
         boolean ranOut = empty && hadCharge;
@@ -626,8 +639,12 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /**
      * Tells addons when it takes hold of a station and when it lets one go: each tick, and from {@link AnchorHold} before it pays for
      * a stop, so it never holds unannounced. An empty reserve lets go at its next tick. A handler that throws is logged and changes nothing.
+     * Just loaded, it says nothing while it waits for the station it was saved holding ({@link #waitsForShip}).
      */
     void tell(net.minecraft.server.level.ServerLevel server) {
+        if (waitsForShip(server)) {
+            return;
+        }
         var ship = station();
         UUID now = hold && stored > 0 && ship != null ? ship.getUniqueId() : null;
         if (java.util.Objects.equals(now, held)) {
@@ -655,6 +672,23 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             held = null;
             AnchorHold.letGoTold(server, id, was);
             com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, was, worldPosition, false), "the Anchor has let go all the same");
+        }
+    }
+
+    /**
+     * Its station {@code ship} is being removed for good, whole, with this block still aboard (a black hole's edge takes it;
+     * {@link AnchorHold#takenWhole}): it lets go, since this block entity only unloads with the station and will not tick again to say so
+     * (known issue L96). Told once this tick is over, with the station gone: Sable is in the middle of removing it, no place for an addon
+     * to change the world.
+     */
+    void letGoTaken(net.minecraft.server.level.ServerLevel server, UUID ship) {
+        if (ship.equals(held)) {
+            UUID was = held;
+            BlockPos at = worldPosition;
+            held = null;
+            var game = server.getServer();
+            game.tell(new net.minecraft.server.TickTask(game.getTickCount(), () -> com.voidreclaimer.ship.motion.ShipEvents.ask(
+                    new com.voidreclaimer.api.event.ShipLetGoEvent(server, was, at, false), "the Anchor has let go all the same")));
         }
     }
 
@@ -714,9 +748,21 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide()) {
+            loadedAt = level.getGameTime();
             Stations.track(this);
             AnchorHold.add(this);
         }
+    }
+
+    /**
+     * Whether it is still waiting for the station it was saved holding (known issue L100): it loaded less than {@link #LOAD_GRACE_TICKS}
+     * ago, it holds by its save ({@code held}), and no ship is under it yet. Meanwhile it neither lets go ({@link #tell}) nor reads its
+     * reserve's warnings ({@link #warn}). A copy that Sable set down in the world after its block had already said it let go ({@link
+     * AnchorHold#letGoSaid}) does not wait: no ship comes under it, and it lets go of the old one quietly at once, as before.
+     */
+    private boolean waitsForShip(net.minecraft.server.level.ServerLevel server) {
+        return held != null && loadedAt >= 0 && server.getGameTime() - loadedAt < LOAD_GRACE_TICKS && ship() == null
+                && !AnchorHold.letGoSaid(server, id, held);
     }
 
     /** A Station Anchor item renamed in an anvil names the station it becomes. */
