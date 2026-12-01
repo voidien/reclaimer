@@ -166,8 +166,12 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
     run stretch-status python3 tools/test_stretch_status.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
+fi
+# ideas_built.py reads the answers and the ideas' ids through progress_fold.py (n1201a-n-ideas-prune).
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
+    run ideas-built python3 tools/test_ideas_built.py
 fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
