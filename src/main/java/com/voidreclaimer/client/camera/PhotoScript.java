@@ -116,7 +116,8 @@ public final class PhotoScript {
                             return 1;
                         }))))
                 // A made-up black hole for the pilot's black hole row (black holes Phase 2), as if the server had told it: its edge "edge"
-                // blocks round, its edge "out" blocks east of the player. It holds until the server tells a change; "blackhole 0 0" clears it.
+                // blocks round, its edge "out" blocks east of the player, with the usual inner band (twice the edge), so "out" under "edge"
+                // shows the band's row. It holds until the server tells a change; "blackhole 0 0" clears it.
                 .then(Commands.literal("blackhole").then(Commands.argument("out", FloatArgumentType.floatArg(0f, 100_000f))
                         .then(Commands.argument("edge", FloatArgumentType.floatArg(0f, 1_000f)).executes(c -> {
                             float out = FloatArgumentType.getFloat(c, "out");
@@ -128,7 +129,8 @@ public final class PhotoScript {
                             }
                             com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(new com.voidreclaimer.network.BlackHoleNearPayload(
                                     player.getX() + edge + out, player.getY(), player.getZ(), edge,
-                                    com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge));
+                                    com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge,
+                                    com.voidreclaimer.api.blackhole.BlackHoleKind.DEFAULT_INNER_BAND * edge));
                             return 1;
                         }))))
                 // One of our screens with made-up numbers, or the list of them (client/debug/DebugScreens): no raised Monolith or seat to build first.

@@ -160,7 +160,7 @@ class EveryPayloadRoundTripsTest {
                 new Vec3(0.01, -0.08, 0.3), true, new Vec3(0.6, 0.0, -0.8), true, false, -137.5f));
         s.put("GForceStatePayload", () -> new GForceStatePayload(2.5f, 0.75f, 6.25f, 12.5f));
         s.put("DebugAttractorPayload", () -> new DebugAttractorPayload(true, 10.5, -20.25, 30.125, 7.5f));
-        s.put("BlackHoleNearPayload", () -> new BlackHoleNearPayload(1.5, 2.5, 3.5, 40.0, 0.125, 900.0));
+        s.put("BlackHoleNearPayload", () -> new BlackHoleNearPayload(1.5, 2.5, 3.5, 40.0, 0.125, 900.0, 80.0));
         s.put("KnownBlackHolesPayload", () -> new KnownBlackHolesPayload(List.of(
                 new KnownBlackHolesPayload.Known(new Vec3(1e6, 64.5, -2e6), 48.0, VoidReclaimer.id("dense"))), true));
         s.put("BlackHoleSightPayload", () -> new BlackHoleSightPayload(List.of(new BlackHoleSightPayload.Seen(new Vec3(-5.5, 6.25, 7.125), 30.0, 4000.0))));
