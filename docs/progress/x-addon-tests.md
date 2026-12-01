@@ -6,6 +6,10 @@
 - **Tests:** `fastTest` green; `tools/gametest.sh main ExtensionGameTests,SpireGameTests`: all 24 passed.
   - Faults (`tools/fault.py`, one chain, baselines green, 5 of 5 caught): the data component scan's old pattern put back (no `\s*` before the name): "registry/ModDataComponents.java makes 22 calls, but the scan read a name in only 18"; `Bodies.setCosmetics` without its trail check: "the locked trail was applied"; `Cosmetics.next` offering every entry (`isAvailable` -> `true`): "the locked trail is offered in the cycle"; `SpireBlockEntity.profile` taking the built-in `TerraformProfiles.restored()` instead of the registry's: "the pack's swap left the kelp on top"; the pack's copy of the slag swap out of step with the built-in (grass surface -> podzol): "the test pack's restored profile does not begin with the built-in one: update it in gametest_pack".
 
+## Ideas for the owner
+- (n1201d-pack-shadow-check) **A small fastTest that compares every built-in entry the GameTest pack replaces** (the `pylon` monolith shape, `restored`) with the generated JSON, or lists them, so a stale test-pack copy can't quietly hide a change to the real data. (The helper of x-addon-tests.)
+- (n1201d-heavy-queue-flag) **`tools/heavy.sh --queue` prints the queue without joining it**: `tools/heavy.sh --status` joins the queue as a job today. (The same helper.)
+
 ## Decisions pending (for the owner)
 - **The pack's terraform profile replaces `void_reclaimer:restored` in the GameTest pack, instead of adding a `void_reclaimer_test` profile** (decided alone, a test under the trial): the pulse reads nothing else, so a profile of the pack's own name would prove only that the codec reads it. Every GameTest pulse now runs on the pack's copy, which keeps the built-in swap first; the new test fails when the copy and `TerraformProfiles.restored()` part.
 - **The pack trail is gated on the pack's existing milestone `plasma_hoarder`**, as the obsidian casing is, rather than a new test milestone (decided alone, a test): the milestone is unlocked by hand in both tests, so a second one would add a file and prove nothing more.
