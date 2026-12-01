@@ -74,8 +74,9 @@ public final class Drilling {
         return !hand.isEmpty() && state.requiresCorrectToolForDrops() && !hand.isCorrectToolForDrops(state);
     }
 
+    /** Whether {@code type} grinds rock to dust: our drill and laser, or an addon's tool that says so ({@link ToolModuleType#grindsRock}). */
     private static boolean grinds(ToolModuleType type) {
-        return type == ToolModules.DRILL.get() || type == ToolModules.MINING_LASER.get();
+        return type.grindsRock();
     }
 
     /** A laser's reach goes with it: on while it is the active tool, off the moment it isn't, and on both sides, since each checks the reach. */
@@ -154,7 +155,9 @@ public final class Drilling {
             return;
         }
         ToolModuleType type = Modules.activeType(player);
-        com.voidreclaimer.body.Modules.spend(player, (type == ToolModules.MINING_LASER.get() ? Config.LASER_ENERGY : Config.DRILL_ENERGY).get().floatValue());
+        float cost = type.energyPerBreak(Config.DRILL_ENERGY.get().floatValue());
+        // An addon's cost below 0, or NaN, costs nothing (NaN > 0 is false): a NaN would otherwise become the body's energy.
+        com.voidreclaimer.body.Modules.spend(player, cost > 0f ? cost : 0f);
         Wear.onToolUse(player);
         boolean ore = state.is(ModBlocks.ASTEROID_ORES);
         if (ore && type.takesOreWhole()) {

@@ -273,8 +273,8 @@ public final class AsteroidGameTests {
             float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
             helper.assertTrue(Math.abs(gained - Config.DRILL_DUST_YIELD.get()) < 1e-3, "dust gained " + gained);
             helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.SILICATE) == 0f, "another kind gained dust");
-            helper.assertTrue(energyBefore - player.getData(ModAttachments.ENERGY).energy() > Config.DRILL_ENERGY.get() - 0.5,
-                    "no energy used");
+            float spent = energyBefore - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - Config.DRILL_ENERGY.get()) < 0.01, "the drill spent " + spent + ", not " + Config.DRILL_ENERGY.get());
             helper.succeed();
         });
     }
@@ -345,7 +345,8 @@ public final class AsteroidGameTests {
             float energyBefore = player.getData(ModAttachments.ENERGY).energy();
             helper.assertFalse(rock.breakIt().isCanceled(), "harvester break was cancelled");
             helper.assertTrue(player.getData(ModAttachments.DUST).total() == dustBefore, "harvester refunded dust");
-            helper.assertTrue(energyBefore - player.getData(ModAttachments.ENERGY).energy() > Config.DRILL_ENERGY.get() - 0.5, "no energy used");
+            float spent = energyBefore - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - Config.DRILL_ENERGY.get()) < 0.01, "the harvester spent " + spent + ", not " + Config.DRILL_ENERGY.get());
             helper.succeed();
         });
     }
@@ -622,6 +623,45 @@ public final class AsteroidGameTests {
             rock.player().setData(ModAttachments.ENERGY, new EnergyData(0f, energy.capacity(), true));
             helper.assertTrue(rock.speed() == 0f, "powered-down drill still digs");
             helper.assertTrue(rock.breakIt().isCanceled() && !rock.state().isAir(), "powered-down drill broke the rock");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The extension point {@code ToolModuleType.grindsRock} and {@code energyPerBreak} (n1201a-x-addon-drill): an addon's tool that grinds
+     * digs asteroid rock, grinds it to its dust as our drill does, and spends its own energy for the block, not the drill's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anAddonToolGrindsRockForItsOwnEnergy(GameTestHelper helper) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
+        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.GRINDER);
+        withRock(helper, tool, rock -> {
+            ServerPlayer player = rock.player();
+            helper.assertTrue(com.voidreclaimer.asteroid.Drilling.canDig(player), "an addon's grinding tool can't dig");
+            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            float energyBefore = player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(rock.breakIt().isCanceled(), "the addon's grinder let the rock drop whole");
+            helper.assertTrue(rock.state().isAir(), "the rock is still there");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
+            helper.assertTrue(Math.abs(gained - Config.DRILL_DUST_YIELD.get()) < 1e-3, "the grinder gave " + gained + " dust, not the drill's");
+            float spent = energyBefore - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - GameTestPack.GRINDER_ENERGY) < 0.01, "the grinder spent " + spent + ", not its own " + GameTestPack.GRINDER_ENERGY);
+            helper.succeed();
+        });
+    }
+
+    /** An addon's tool whose energy cost is NaN (n1201a-x-addon-drill, review) still grinds, and the break costs nothing: the body's energy stays a number. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aNaNEnergyCostSpendsNothing(GameTestHelper helper) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
+        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.NAN_GRINDER);
+        withRock(helper, tool, rock -> {
+            float before = rock.player().getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(rock.breakIt().isCanceled() && rock.state().isAir(), "the NaN grinder did not grind the rock");
+            float after = rock.player().getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(after == before, "a NaN energy cost left the body's energy at " + after + ", not " + before);
             helper.succeed();
         });
     }
