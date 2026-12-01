@@ -342,7 +342,7 @@ public final class ShipCostBench {
         });
     }
 
-    private static List<ChunkPos> hold(ServerLevel space, BlockPos at, int radius) {
+    static List<ChunkPos> hold(ServerLevel space, BlockPos at, int radius) {
         List<ChunkPos> held = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
@@ -354,7 +354,7 @@ public final class ShipCostBench {
         return held;
     }
 
-    private static void clear(ServerLevel space, BlockPos at, int x, int y, int z) {
+    static void clear(ServerLevel space, BlockPos at, int x, int y, int z) {
         for (BlockPos pos : BlockPos.betweenClosed(at.offset(-x, -y, -z), at.offset(x, y, z))) {
             if (!space.getBlockState(pos).isAir()) {
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);

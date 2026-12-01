@@ -55,6 +55,8 @@ public final class Holds {
     private static final long[] COST = new long[SAMPLES];
     private static int costNext;
     private static long costCount;
+    /** Times a parked big body's boxes were built on the server ({@link #bigBody}) since {@link #resetCost}: for the bench (known issue L45). */
+    private static long bigBodyBuilds;
 
     private Holds() {}
 
@@ -196,6 +198,9 @@ public final class Holds {
     private static List<BodyBoxes.Box> bigBody(Entity entity, Hold hold) {
         if (!hold.big() || !(entity instanceof LivingEntity body)) {
             return null;
+        }
+        if (!entity.level().isClientSide()) {
+            bigBodyBuilds++;
         }
         com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
         com.voidreclaimer.body.BodyData data = view.data();
@@ -2895,6 +2900,12 @@ public final class Holds {
     public static synchronized void resetCost() {
         costNext = 0;
         costCount = 0;
+        bigBodyBuilds = 0;
+    }
+
+    /** How many times a parked big body's boxes were built on the server since {@link #resetCost}. Server thread only. */
+    public static long bigBodyBuilds() {
+        return bigBodyBuilds;
     }
 
     private static double drift(Entity entity, Hold hold, Pose3dc pose) {
