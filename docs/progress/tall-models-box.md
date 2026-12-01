@@ -9,5 +9,4 @@ Answers n1201a-g-tall-models-vanish.
 - None.
 
 ## Ideas for the owner
-- (n1201c-dev-run-no-sodium) **A dev run and test-client flag that leaves Sodium out.** Every dev and test-client run loads Sodium, which skips NeoForge's render-box check, so render bugs that only plain NeoForge players see (like this one) never show before release. A flag that drops Sodium (and the other performance mods) for one run would let them be seen.
 - (n1201c-render-box-from-model) **Tie the render-box heights to the models.** The Launch Complex's 14 and the Spire's 24 are measured by hand from their geo.json files; new art would leave the box stale with no test failing. A unit test could read each model's bounds and check the box covers them.
