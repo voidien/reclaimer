@@ -984,6 +984,36 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player let go and taken again on the same deck within two seconds brings in no more than its first hold did (known issue L62,
+     * the owner's answer n1201c-ki-ledge-drive): held at rest ten blocks over a sleeping deck and let go, then taken again at once already
+     * going down at 10 b/s, as across a gap between two fields, its hard landing pushes nothing. The same fall by a player with no hold
+     * before it pushes, so the test can see a push.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_player_gap")
+    public static void aPlayerTakenAgainOnTheSameDeckBringsInOnlyWhatItFirstDid(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(345_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                landOn(helper, deck, 10.0, 1, 0.5, true, () -> {
+                    double again = speedAlong(deck, down);
+                    landOn(helper, deck, 10.0, 1, 0.5, () -> {
+                        double fresh = speedAlong(deck, down);
+                        deck.remove(space);
+                        String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s after a 10-block fall begun at 10 b/s by a "
+                                + "player held there at rest the tick before, %.4f after the same fall by one with no hold before it", again, fresh);
+                        helper.assertTrue(Math.abs(again) < 1.0e-4, "a player taken again on the same deck pushed it with speed it did not bring in: " + facts);
+                        helper.assertTrue(fresh - again > 0.01, "a fresh hold's hard landing did not push the deck, so the test shows nothing: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * Climbing and dropping back, over and over, drives no ship (the reviewer agent's idea of 2026-11-11, p1116-debug-batch): a held
      * player dropped from rest eight times from 2 to 9 blocks above a sleeping deck, inside its field, pushes it by nothing in all, so no
      * small push adds up into a drive. Each drop is a hard landing that wakes the deck; its speed along its own down and how far it has
@@ -1191,9 +1221,22 @@ public final class HeldPlayerGameTests {
      * claims, already going down at {@code entry} blocks a tick as it is held, and is taken away; {@code then} runs three ticks later, once Sable has stepped.
      */
     private static void landOn(GameTestHelper helper, HeldDecks.Deck deck, double height, int aTick, double entry, Runnable then) {
+        landOn(helper, deck, height, aTick, entry, false, then);
+    }
+
+    /**
+     * {@link #landOn(GameTestHelper, HeldDecks.Deck, double, int, double, Runnable)}; with {@code heldBefore} the player is first held
+     * there at rest, tells so in one claim and is let go, in the same tick it is held again, as a gap between two fields of one ship does.
+     */
+    private static void landOn(GameTestHelper helper, HeldDecks.Deck deck, double height, int aTick, double entry, boolean heldBefore, Runnable then) {
         ServerPlayer player = playerAt(helper, deck, deck.local(0.5, height, 0.5));
         TestPlayers.endSpawnProtection(player);
         player.setInvulnerable(true);
+        if (heldBefore) {
+            Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+            Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, deck.local(0.5, height, 0.5), Vec3.ZERO));
+            Holds.release(player);
+        }
         Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
         Vec3[] fall = {deck.local(0.5, height, 0.5), new Vec3(0.0, -entry, 0.0)};
         claims(helper, deck, player, fall, 60, aTick, () -> {
