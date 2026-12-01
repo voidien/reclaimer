@@ -31,6 +31,15 @@ public final class PortalShape {
             return bottomLeft.relative(alongWidth(axis), across).above(up);
         }
 
+        /** Whether {@code pos} is one of the rectangle's own cells: a pane's place, not its frame's. */
+        public boolean contains(BlockPos pos) {
+            boolean acrossX = axis == Direction.Axis.X;
+            int across = acrossX ? pos.getX() - bottomLeft.getX() : pos.getZ() - bottomLeft.getZ();
+            int off = acrossX ? pos.getZ() - bottomLeft.getZ() : pos.getX() - bottomLeft.getX();
+            int up = pos.getY() - bottomLeft.getY();
+            return off == 0 && across >= 0 && across < width && up >= 0 && up < height;
+        }
+
         /** The middle of the bottom row, at floor level: where an entity would stand to face the portal. */
         public Vec3 centerBottom() {
             return axis == Direction.Axis.X
