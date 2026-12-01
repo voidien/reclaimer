@@ -41,3 +41,35 @@ The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFas
 - **ModernFix:** don't cache baked models or resources at startup outside the normal reload listeners. Don't depend on class-loading or registry-event order beyond what NeoForge guarantees.
 - **FerriteCore:** treat `BlockState`s, their property maps, and baked model quads as immutable and shared.
 - Every phase's in-game test checklist is run with these four mods loaded.
+
+## Before a public release (checklist; the owner's answer n1201a-r-release-list, 2026-12-01)
+Nothing is released yet: the maven is on the owner's private network. Each item below is the owner's to answer before any public upload; the list keeps them in one place instead of in memory notes and old audits. Tick one off by writing its answer here.
+- **Modrinth's AI rule.** Modrinth's content rules (section 6, from 2026-08-13) ask AI-assisted projects to say so, and rule 6.2.2 says a project "primarily a product of AI output" may not be published publicly. Decide where the mod is published, and how this project meets that host's rules.
+- **The mod's own licence.** `LICENSE` (All Rights Reserved, with a written yes for modpacks and addons; the owner, 2026-11-30) goes in the mod's jar and the api jar. Check the terms still say what the owner wants before the first upload.
+- **The required mods' licences** (the table below). Two required addons are All Rights Reserved and published on CurseForge only: a modpack on another host may not be allowed to carry them, so players may have to fetch them by hand. Sable and Sodium are under PolyForm Shield, which allows depending on them.
+- **The tests in the jar.** The jar carries every GameTest, the test datapack and the test hooks (about a third of it). The owner's answer (n1201a-r-tests-in-jar): split them out before the first public release.
+- **Where the art came from.** Art drop 2 (the logo, three GUI kits and fifteen models) is recorded only as "sent as files in chat", and whether Retro Diffusion's terms allow its art in a published mod is unchecked. The owner's answer (n1201a-r-art-source): leave it until a release, so it is answered here.
+- **Version numbers.** `mod_version` has been 0.1.0 since the start; a release needs a real number (the build-stamp answer, n1201a-r-build-stamp, puts the commit in the jar and the startup log, not in the shown version).
+- **Upper version bounds.** Every mod our required hooks patch should have an upper bound in `gradle.properties` (Create Propulsion had none until the owner's answer n1201a-r-propulsion-range; a unit test checks it once that PR lands).
+
+### The dependencies' licences (from each jar's own `neoforge.mods.toml` or `LICENSE.md`, read 2026-12-01)
+| Mod | Needed | Licence |
+|---|---|---|
+| NeoForge | required | LGPL v2.1 |
+| GeckoLib | required | MIT |
+| JEI | optional | MIT |
+| Create | required | code MIT, assets All Rights Reserved |
+| Create Aeronautics (with Simulated and Offroad) | required | code MIT, assets All Rights Reserved |
+| Sable | required | PolyForm Shield 1.0.0 |
+| Create Crafts & Additions | required | MIT |
+| Create Propulsion: Simulated | required | MIT |
+| Create: The Factory Must Grow | required | MIT |
+| Create: Advanced Electricity / Technology Addon | required | All Rights Reserved (CurseForge only) |
+| Create: Advanced Computer Technic | required | All Rights Reserved (CurseForge only) |
+| CC: Tweaked | optional | ComputerCraft Public License |
+| Jade | optional | CC BY-NC-SA 4.0 |
+| Jade Sable Compat | dev runs only | MIT |
+| Sodium | dev runs only (supported) | PolyForm Shield 1.0.0 |
+| ModernFix | dev runs only (supported) | LGPL 3.0 |
+| FerriteCore | dev runs only (supported) | MIT |
+| ImmediatelyFast | dev runs only (supported) | LGPL 3.0 or later |
