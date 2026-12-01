@@ -10,6 +10,7 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import java.util.function.BooleanSupplier;
@@ -530,6 +531,7 @@ public final class TestScenesGameTests {
                 // Each deck's one field is wide enough for a Shuttle to fit in whole, and so to park on the deck.
                 helper.assertTrue(radii.stream().filter(r -> r == 24).count() == 2, "the two decks' fields don't reach 24 blocks: " + radii);
                 com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                takeDownFrames(helper, space, origin);
                 helper.succeed();
             });
         })));
@@ -576,9 +578,43 @@ public final class TestScenesGameTests {
                         && com.voidreclaimer.space.hold.Holds.of(pig).grounded), "a pig in the box is not pulled onto the deck and standing: " + each);
                 helper.assertTrue(com.voidreclaimer.space.ZeroGravity.pullOn(rim.get(0)).lengthSqr() == 0.0, "the rim pig is pulled though it stands outside the box: " + each);
                 com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                takeDownFrames(helper, space, origin);
                 helper.succeed();
             });
         })));
+    }
+
+    /**
+     * Takes the frames scene down at the end of a test (its three ships, its pigs and its blocks) and checks that its ships and pigs
+     * went. Left standing, the three ships stayed loaded for the rest of the run, in the forced chunks round the scene, after both frames
+     * batches.
+     */
+    private static void takeDownFrames(GameTestHelper helper, ServerLevel space, BlockPos origin) {
+        FrameScenes.remove(space, origin);
+        var ships = FrameScenes.ships(space);
+        helper.assertTrue(ships.isEmpty(), "the frames scene left " + ships.size() + " ships: " + ships.stream().map(ship -> String.valueOf(ship.getName())).toList());
+        long pigs = java.util.stream.StreamSupport.stream(space.getAllEntities().spliterator(), false).filter(e -> !e.isRemoved() && e.getTags().contains(FrameScenes.TAG)).count();
+        helper.assertTrue(pigs == 0, "the frames scene left " + pigs + " pigs");
+    }
+
+    /** Takes the frames scene down and puts holding back after the frames batch, which runs after a failure too. */
+    @AfterBatch(batch = "scene_frames")
+    public static void afterFrames(ServerLevel level) {
+        afterAFramesBatch(level);
+    }
+
+    /** Takes the frames scene down and puts holding back after the box batch, which runs after a failure too. */
+    @AfterBatch(batch = "scene_frames_box")
+    public static void afterFramesBox(ServerLevel level) {
+        afterAFramesBatch(level);
+    }
+
+    private static void afterAFramesBatch(ServerLevel level) {
+        com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+        ServerLevel space = level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            FrameScenes.remove(space, TestScenes.origin(TestScenes.Scene.FRAMES));
+        }
     }
 
     /**

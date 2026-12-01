@@ -286,6 +286,7 @@ public final class AsteroidTugGameTests {
                 helper.runAfterDelay(20, () -> {
                     double apart = onShip(base.station(), rock).distanceTo(heldAt);
                     helper.assertTrue(apart > 0.5, "the rock let go still follows the station: " + String.format(Locale.ROOT, "%.3f", apart) + " blocks off");
+                    removeAll(helper, space, "the kept rock's test", rig.ship(), rock, base.station());
                     helper.succeed();
                 });
             });
@@ -300,7 +301,8 @@ public final class AsteroidTugGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos pos = AREA.offset(240, 0, 80);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
+            Station base = clampStation(helper, space, pos);
+            DockingClampBlockEntity clamp = base.clamp();
             clamp.setKeepRocks(true);
             Rig rig = rig(helper, space, pos, "vr_test_tow_keep_broken");
             helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
@@ -311,7 +313,9 @@ public final class AsteroidTugGameTests {
             List<RockKeptEvent> told = TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == space && event.getClamp().equals(at)).toList();
             helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockKeptEvent.LetGo broken && id.equals(broken.getRock())
                     && broken.getReason() == RockKeptEvent.LetGo.Reason.BROKEN, "told of a broken clamp's let-go: " + told);
-            helper.assertTrue(SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel rock && !rock.isRemoved(), "the rock is no ship any more");
+            ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel held ? held : null;
+            helper.assertTrue(rock != null && !rock.isRemoved(), "the rock is no ship any more");
+            removeAll(helper, space, "the broken clamp's test", rig.ship(), rock, base.station());
             helper.succeed();
         });
     }
@@ -554,13 +558,38 @@ public final class AsteroidTugGameTests {
         return TestEventListeners.ROCK_TOWS.stream().filter(event -> event.getTugShip().equals(ship.getUniqueId())).toList();
     }
 
+    /**
+     * Removes each of {@code ships} still loaded, then fails {@code test} if any of them is still loaded: the batch's after-step takes only
+     * what a failed test left, and a ship left for the rest of the run slows every later batch.
+     */
+    private static void removeAll(GameTestHelper helper, ServerLevel space, String test, ServerSubLevel... ships) {
+        SubLevelContainer container = SubLevelContainer.getContainer(space);
+        for (ServerSubLevel ship : ships) {
+            if (!ship.isRemoved()) {
+                container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
+        List<String> left = new java.util.ArrayList<>();
+        for (ServerSubLevel ship : ships) {
+            if (container.getAllSubLevels().stream().anyMatch(any -> any.getUniqueId().equals(ship.getUniqueId()))) {
+                left.add((ship.getName() == null ? "unnamed" : ship.getName()) + " " + ship.getUniqueId().toString().substring(0, 8));
+            }
+        }
+        helper.assertTrue(left.isEmpty(), test + " left its ships loaded: " + left);
+    }
+
+    /**
+     * Takes every ship near the batch's spots, those a failed test left. The spots run from 60 blocks west of {@link #AREA} to 240 east
+     * (the kept rocks' tests, their stations 8 blocks further and a pushed ship some 20 more), and from it to 160 south; a box of 200 each
+     * way missed the kept rocks' tests, and their six ships stayed loaded for the rest of the run (2026-11-30).
+     */
     @AfterBatch(batch = "asteroid_tug")
     public static void afterTug(ServerLevel level) {
         ShipSpeedLimitGameTests.sweepRestore();
         var ships = SubLevelContainer.getContainer(level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE));
         for (ServerSubLevel ship : List.copyOf(ships.getAllSubLevels())) {
             var at = ship.logicalPose().position();
-            if (Math.abs(at.x() - AREA.getX()) < 200 && Math.abs(at.z() - AREA.getZ()) < 200) {
+            if (Math.abs(at.x() - AREA.getX()) < 300 && Math.abs(at.z() - AREA.getZ()) < 200) {
                 ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
             }
         }

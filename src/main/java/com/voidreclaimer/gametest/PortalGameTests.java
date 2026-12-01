@@ -14,6 +14,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -74,6 +75,54 @@ public final class PortalGameTests {
             }
         }
         return count;
+    }
+
+    /**
+     * Takes down the return gate a trip built on ruined Earth, so its panes leave that level's list: left lit, the first trip's 72 panes
+     * stayed on the list for the rest of the run. Each pane goes, and off the list with it. A pane whose chunk was let go and came back
+     * as the generator made it (a GameTest run saves no chunks) is not there to go, so its stale row is dropped by hand. The next trip
+     * builds the gate again ({@link PortalTravel#ensureGate}). Returns how many of the gate's panes are still lit or listed: none.
+     */
+    private static long takeDownTheReturnGate(ServerLevel earth) {
+        java.util.Optional<PortalLinks.Gate> gate = earth.getData(ModAttachments.PORTAL_LINKS).gate();
+        if (gate.isEmpty()) {
+            return 0;
+        }
+        PortalShape.Rect rect = gate.get().rect();
+        rect.forEach(pane -> earth.setBlock(pane, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL));
+        com.voidreclaimer.earth.PortalPanes listed = earth.getData(ModAttachments.PORTAL_PANES);
+        for (BlockPos pane : listed.panes()) {
+            if (rect.contains(pane) && !earth.getBlockState(pane).is(ModBlocks.ATMOSPHERIC_PORTAL.get())) {
+                listed = listed.without(pane);
+            }
+        }
+        earth.setData(ModAttachments.PORTAL_PANES, listed);
+        java.util.Set<BlockPos> left = new java.util.HashSet<>();
+        listed.panes().stream().filter(rect::contains).forEach(left::add);
+        rect.forEach(pane -> {
+            if (earth.getBlockState(pane).is(ModBlocks.ATMOSPHERIC_PORTAL.get())) {
+                left.add(pane);
+            }
+        });
+        return left.size();
+    }
+
+    /** Takes down the return gate a trip of the test built, and fails the test if any of its panes is still lit or listed. */
+    private static void assertTheReturnGateIsDown(GameTestHelper helper, ServerLevel space) {
+        long left = takeDownTheReturnGate(space.getServer().getLevel(RuinedEarth.DIMENSION));
+        helper.assertTrue(left == 0, "the trip left " + left + " of the return gate's panes lit or on ruined Earth's portal list");
+    }
+
+    /** The one-tick trip's gate goes even when the test failed before taking it down. */
+    @AfterBatch(batch = "portal_one_tick")
+    public static void afterOneTick(ServerLevel level) {
+        takeDownTheReturnGate(level.getServer().getLevel(RuinedEarth.DIMENSION));
+    }
+
+    /** The swept trip's gate goes even when the test failed before taking it down. */
+    @AfterBatch(batch = "portal_swept")
+    public static void afterSwept(ServerLevel level) {
+        takeDownTheReturnGate(level.getServer().getLevel(RuinedEarth.DIMENSION));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -313,6 +362,7 @@ public final class PortalGameTests {
                 }
                 until(helper, "trip after one tick in the pane", player, 20, () -> player.level().dimension() == RuinedEarth.DIMENSION, player::doTick, () -> {
                     cleanup.run();
+                    assertTheReturnGateIsDown(helper, space);
                     helper.succeed();
                 });
             } catch (RuntimeException e) {
@@ -327,7 +377,7 @@ public final class PortalGameTests {
      * Afterburner reaches 60 blocks a second, three a tick, and the pane block alone finds a body only where a move ends. Here the
      * body is a block and a half short of the pane at one tick and two and a half past it at the next, never in it
      * ({@code earth/PortalSweep}). A batch of its own: the trip sets the level's one way back, which
-     * {@link #aPlayerTravelsToTheReturnGateAndBack} reads.
+     * {@link #aPlayerTravelsToTheReturnGateAndBack} reads. The return gate the trip builds on Earth is taken down when it ends.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "portal_swept")
     public static void aBodyThatCrossesThePaneBetweenTwoTicksStillTravels(GameTestHelper helper) {
@@ -356,6 +406,7 @@ public final class PortalGameTests {
                 helper.assertFalse(player.getBoundingBox().intersects(cell), "the body ends in the pane: " + player.getBoundingBox());
                 until(helper, "trip after crossing the pane between two ticks", player, 20, () -> player.level().dimension() == RuinedEarth.DIMENSION, player::doTick, () -> {
                     cleanup.run();
+                    assertTheReturnGateIsDown(helper, space);
                     helper.succeed();
                 });
             } catch (RuntimeException e) {
@@ -411,6 +462,7 @@ public final class PortalGameTests {
                                     helper.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(pane).add(0, -1, 0)) < 6,
                                             "came back far from the portal: " + player.position());
                                     helper.assertTrue(player.getAttributeValue(Attributes.GRAVITY) == 0.0, "gravity on in deep space");
+                                    assertTheReturnGateIsDown(helper, space);
                                     helper.succeed();
                                 } finally {
                                     cleanup.run();
