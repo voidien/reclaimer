@@ -153,9 +153,8 @@ public final class SavedStacks {
      * Sets on a broken block's item ({@code BlockEntity.collectImplicitComponents}, copied by its loot) what each of its lists kept and
      * can't read now, under the list's key (L134), on top of what its {@code own} components carry already: a block set down with what it
      * could not take (a Blueprint Printer that held a schematic already) passes that on with the rest, every key of it, its own lists' after
-     * what it keeps. Only a block that left the item's component untaken has one in {@code own}: one that takes it ({@link #keepCarried})
-     * keeps only its own lists' keys, and any other the item carried is gone (a known issue, {@code kept-unread-other-keys}). Lists that
-     * hold nothing set nothing.
+     * what it keeps. A block that took the item's component ({@link #keepCarried}) has in {@code own} only the keys it has no list for
+     * ({@link #keepOtherKeys}), passed on the same way. Lists that hold nothing set nothing.
      */
     public static void carryUnread(DataComponentMap.Builder components, KeepsUnread block, DataComponentMap own,
             @Nullable HolderLookup.Provider registries) {
@@ -183,6 +182,44 @@ public final class SavedStacks {
         for (KeepsUnread.KeptList list : block.keptLists()) {
             list.keep().accept(takeUnread(carried, list.key(), list.kept().get()));
         }
+    }
+
+    /**
+     * What an item {@code carried} under keys {@code block} has no list for (put there by a command, an addon or a later version that added
+     * a list), or empty when there is none: rule 9 keeps what it does not know (known issue kept-unread-other-keys).
+     */
+    public static Optional<CustomData> otherKeys(@Nullable CustomData carried, KeepsUnread block) {
+        if (carried == null) {
+            return Optional.empty();
+        }
+        CompoundTag rest = carried.copyTag();
+        for (KeepsUnread.KeptList list : block.keptLists()) {
+            // Only what the block took (takeUnread reads a list of entries): a value of another shape under its key is kept as it is.
+            if (rest.get(list.key()) instanceof ListTag taken && (taken.isEmpty() || taken.getElementType() == Tag.TAG_COMPOUND)) {
+                rest.remove(list.key());
+            }
+        }
+        // A list that holds nothing is let go, as fill and carryUnread let go of one: kept, it would mark the item as carrying for good.
+        for (String key : List.copyOf(rest.getAllKeys())) {
+            if (rest.get(key) instanceof ListTag other && other.isEmpty()) {
+                rest.remove(key);
+            }
+        }
+        return rest.isEmpty() ? Optional.empty() : Optional.of(CustomData.of(rest));
+    }
+
+    /**
+     * After {@code block} was set down from an item that {@code carried} what it kept: when it took that component ({@link #keepCarried},
+     * through {@code input.get}, which makes a block entity forget it), the keys it has no list for go back into its own components
+     * ({@link #otherKeys}), which the game saves with the block and its item carries again ({@link #carryUnread} starts from them). A block
+     * that left the component untaken (a Blueprint Printer holding a schematic) has it whole already. Called by {@code BlockEntityKeptKeysMixin}.
+     */
+    public static void keepOtherKeys(net.minecraft.world.level.block.entity.BlockEntity block, KeepsUnread keeps, @Nullable CustomData carried) {
+        if (block.components().has(ModDataComponents.KEPT_UNREAD.get())) {
+            return;
+        }
+        otherKeys(carried, keeps).ifPresent(other -> block.setComponents(DataComponentMap.builder().addAll(block.components())
+                .set(ModDataComponents.KEPT_UNREAD.get(), other).build()));
     }
 
     /**
