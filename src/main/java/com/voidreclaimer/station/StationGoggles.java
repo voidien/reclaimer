@@ -104,7 +104,7 @@ public final class StationGoggles {
 
     /** The station's block count as the goggles take it, every {@code COUNT_TICKS} at most: its blocks that are not air. */
     public static int count(ServerLevel server, ServerSubLevel ship) {
-        return StationAssembly.blocksOf(server, ship).size();
+        return StationAssembly.countOf(server, ship);
     }
 
     State state(StationHeart heart) {
