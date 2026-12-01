@@ -98,6 +98,19 @@ public final class GameTestFilter {
     }
 
     /**
+     * Whether {@code ChunkMap} leaves this chunk unsaved (GameTestChunkSaveMixin): every chunk on a run that skips saves, and on any other
+     * GameTest run a chunk still being generated ({@code whole} false), which no test touches and the generator makes again the same way.
+     * Never in a player's game, which is no test run: {@code TestHooksOffInANormalGameTest} checks it.
+     */
+    public static boolean skipsChunkSave(boolean whole) {
+        return skipsChunkSave(SKIP_SAVES, isTestRun(), whole);
+    }
+
+    static boolean skipsChunkSave(boolean skipsSaves, boolean testRun, boolean whole) {
+        return skipsSaves || testRun && !whole;
+    }
+
+    /**
      * Whether each batch of tests lets go of the chunks the last one forced (GameTestBatchChunkMixin). Not for a test that spans a
      * restart: what is forced is part of what it saves, and it asks for its own chunks.
      */

@@ -2,7 +2,9 @@
 """Prints the ideas in PROGRESS.md's "Ideas for the owner" that look built (the owner, 2026-11-16, p1116-ideas-built-tool), for
 a person to check at a prune: it closes nothing itself.
 
-    python3 tools/ideas_built.py [IDEAS_FILE]     IDEAS_FILE is PROGRESS.md by default; any Markdown with that section
+    python3 tools/ideas_built.py [IDEAS_FILE] [--answers DIR]
+        IDEAS_FILE is PROGRESS.md by default; any Markdown with that section. DIR is the Running page's answers as ArtifactData
+        saves them (one ID.json per answered row).
 
 An idea counts by its backticked names, and only from the days after the date it carries (the first 2026-MM-DD in its line; an
 idea with no date is left out, as an old name would match it at once; the day itself is left out because the PR that wrote the
@@ -12,12 +14,22 @@ idea down names its classes too, so today's ideas are read from tomorrow):
   - any other name, `HeldPlayerGameTests.speedAlong`, `vr_hull_torn` or `getSpeedCap()`, counts when a commit message after
     that day names it whole.
 A name the idea uses only as context, built before it, never matches; one built after it for another reason can. One line per
-idea that matched, then each name with the first commit that matched it. Exit status 0 always: it is a reading aid.
+idea that matched, then each name with the first commit that matched it.
+
+An idea also counts by its short id (the page row id in its leading bracket, "- (n1116z-x) ...", or leading it bare or in
+backticks), dated or not, when the owner has answered that row: in docs/history/running-decisions-answered.md, always, or in DIR
+when given (the owner, 2026-11-30, n1201a-n-ideas-prune). One line per such idea, "answered KIND", where KIND is what
+`tools/progress_fold.py --prune-ideas` does with it: No, Later, Build it (and "built" when a commit message names the id, or the
+archive says Built), otherwise (Keep and the like) or a note with no pick, which stays. That prune moves them; this only lists them.
+Exit status 0 always: it is a reading aid.
 """
 import pathlib
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import progress_fold  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
@@ -110,8 +122,29 @@ def built(lines, cwd):
     return out
 
 
+def answered(lines, found, cwd):
+    """[(idea, id, kind, answer)] for each idea whose short id the owner has answered (found: progress_fold.answers())."""
+    out = []
+    for line in lines:
+        ident = progress_fold.idea_id(line)
+        if ident in found:
+            kind = progress_fold.answer_kind(found[ident])
+            if kind == "build" and progress_fold.named_in_commit(cwd, ident):
+                kind = "built"
+            out.append((line, ident, kind, found[ident]))
+    return out
+
+
 def main(argv=None, cwd=ROOT):
-    args = sys.argv[1:] if argv is None else argv
+    args = list(sys.argv[1:] if argv is None else argv)
+    dump = None
+    if "--answers" in args:
+        at = args.index("--answers")
+        dump = pathlib.Path(args[at + 1]) if at + 1 < len(args) else None
+        if dump is None or not dump.is_dir():
+            print("ideas_built.py: --answers takes a folder of answers", file=sys.stderr)
+            return 2
+        del args[at:at + 2]
     path = pathlib.Path(args[0]) if args else pathlib.Path(cwd) / "PROGRESS.md"
     lines = ideas(path.read_text(encoding="utf-8"))
     found = built(lines, cwd)
@@ -119,8 +152,15 @@ def main(argv=None, cwd=ROOT):
         print(line[:160] + ("..." if len(line) > 160 else ""))
         for name, how in hits:
             print("    %s: %s" % (name, how))
-    undated = sum(1 for line in lines if not DATE.search(line))
-    print("%d of %d ideas look built; %d have no date and were left out." % (len(found), len(lines), undated))
+    replies = answered(lines, progress_fold.answers(cwd, dump), cwd)
+    kinds = {}
+    for line, ident, kind, answer in replies:
+        kinds[kind] = kinds.get(kind, 0) + 1
+        print("(%s) answered %s: %s" % (ident, kind, answer[:120]))
+    ids = {ident for _, ident, _, _ in replies}
+    left = sum(1 for line in lines if not DATE.search(line) and progress_fold.idea_id(line) not in ids)
+    print("%d of %d ideas look built; %d carry an answered row id (%s); %d have no date and no answered id and were left out."
+          % (len(found), len(lines), len(replies), ", ".join("%d %s" % (n, k) for k, n in sorted(kinds.items())) or "none", left))
     return 0
 
 
