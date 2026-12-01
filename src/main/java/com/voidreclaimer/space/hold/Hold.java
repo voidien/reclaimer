@@ -169,6 +169,12 @@ public final class Hold {
         return brought;
     }
 
+    /** {@link #ground}, for a test to read. */
+    @javax.annotation.Nullable
+    public Vec3 ground() {
+        return ground;
+    }
+
     /** The hold this one goes on from ({@link BroughtIn#earlier}), or null: a player's first claim needs it. */
     @javax.annotation.Nullable
     BroughtIn.Ended earlier;

@@ -45,6 +45,7 @@ public final class ParkedRestGameTests {
     private static final BlockPos STILL = new BlockPos(706_008, 230, 3_008);
     /** On a section's edge along z ({@code 3_008} is 16 times 188), so the drift's world block starts in a section the bodies don't reach. */
     private static final BlockPos DRIFT = new BlockPos(707_008, 230, 3_008);
+    private static final BlockPos WALL = new BlockPos(708_008, 230, 3_008);
     /** The most a rest answers in a row before it is swept anew ({@code RestSweep.RECHECK}). */
     private static final int RECHECK = 100;
 
@@ -56,13 +57,14 @@ public final class ParkedRestGameTests {
         if (space != null) {
             HeldDecks.removeShipsNear(space, STILL, 80);
             HeldDecks.removeShipsNear(space, DRIFT, 80);
+            HeldDecks.removeShipsNear(space, WALL, 80);
         }
     }
 
     /**
      * On a still deck, then one moved and turned through empty space: the Shuttle that may rest does (it is answered at rest, never more
-     * than {@code RestSweep.RECHECK} times in a row) and moves exactly as its twin. A block set beside it, in its reach, has it swept anew;
-     * pushed, it slides to its trench's wall, its aft now over the trench's side; its nacelles taken off, it drops onto its aft there; the
+     * than {@code RestSweep.RECHECK} times in a row) and moves exactly as its twin. A block set beside it, in its reach, has it swept anew,
+     * and set again to the state it has, does not; pushed, it slides to its trench's wall, its aft now over the trench's side; its nacelles taken off, it drops onto its aft there; the
      * side under its aft taken away while only its claims come in (as a real player's server takes them), the server's look for its ground
      * finds none; walked again, it drops onto its hull on the trench's floor; let go, both are lifted to the same place.
      */
@@ -79,6 +81,7 @@ public final class ParkedRestGameTests {
                 int[] answers = new int[4];
                 double[] marks = new double[3];
                 boolean[] lookedAnew = {false};
+                boolean[] sameKept = {false};
                 twins.run(270, at -> {
                     int rest = Holds.restAnswers(twins.rests);
                     if (at >= 30 && at <= 140) {
@@ -87,6 +90,10 @@ public final class ParkedRestGameTests {
                         most[0] = Math.max(most[0], rest);
                     }
                     if (at == 141) {
+                        twins.both(place -> space.setBlock(place.offset(-4, 1, 5), Blocks.STONE.defaultBlockState(), 3));
+                    }
+                    if (at == 145) {
+                        // Set again to what it is: no change, so it rests on.
                         twins.both(place -> space.setBlock(place.offset(-4, 1, 5), Blocks.STONE.defaultBlockState(), 3));
                     }
                     if (at == 150) {
@@ -121,6 +128,12 @@ public final class ParkedRestGameTests {
                     if (at == 141) {
                         lookedAnew[0] = Holds.restAnswers(twins.rests) == 0;
                     }
+                    if (at == 144) {
+                        answers[2] = Holds.restAnswers(twins.rests);
+                    }
+                    if (at == 145) {
+                        sameKept[0] = Holds.restAnswers(twins.rests) == answers[2] + 1;
+                    }
                     if (at == 214) {
                         answers[3] = Holds.restAnswers(twins.rests);
                     }
@@ -129,14 +142,15 @@ public final class ParkedRestGameTests {
                     double dropped = marks[1] - marks[2];
                     double hull = marks[2] - twins.feet(twins.rests).y;
                     Twins.Gone gone = twins.release();
-                    String facts = String.format(Locale.ROOT, "at rest up to %d answers in a row, swept anew after %d: %s; swept anew after the block beside: %s; "
+                    String facts = String.format(Locale.ROOT, "at rest up to %d answers in a row, swept anew after %d: %s; swept anew after the block beside: %s, rested on when it was set again: %s; "
                             + "answers before the deck moved %d, after %d; pushed %.4f along x; dropped %.4f without its nacelles, then %.4f onto its hull; "
                             + "claims answered at rest %d; let go %.6f apart",
-                            most[0], RECHECK, rechecked[0], lookedAnew[0], answers[0], answers[1], pushed, dropped, hull, answers[3], gone.apart());
+                            most[0], RECHECK, rechecked[0], lookedAnew[0], sameKept[0], answers[0], answers[1], pushed, dropped, hull, answers[3], gone.apart());
                     VoidReclaimer.LOGGER.info("HOLD parked rest: {}", facts);
                     gone.tidy(space, deck);
                     helper.assertTrue(most[0] == RECHECK && rechecked[0], "a long rest was not answered, or not swept anew after RECHECK answers: " + facts);
                     helper.assertTrue(lookedAnew[0], "a block set in its reach did not have it swept anew: " + facts);
+                    helper.assertTrue(sameKept[0], "a block set again to the state it had woke its rest: " + facts);
                     helper.assertTrue(answers[1] - answers[0] >= 14, "it did not rest on while its deck moved and turned through empty space: " + facts);
                     helper.assertTrue(Math.abs(pushed + 0.4) <= 0.01, "the push did not slide it to its trench's wall: " + facts);
                     // Its nacelles' feet 0.0125 under its own, its aft's 0.2875 over them and its hull's 0.4625 under, at scale 2.
@@ -200,6 +214,83 @@ public final class ParkedRestGameTests {
     }
 
     /**
+     * A push the world's blocks give and its deck refuses: a world block stands a little into a parked Shuttle's left nacelle, and pushing
+     * it out of that would drive its right nacelle into a block on its deck, so it stays where it is, at rest. That deck block stands just
+     * past a 16-block section's edge, as far from the body as the push looks for its ship's blocks but further than its sweep does.
+     * Mined, the push goes through, as it does for its twin, and both are pushed clear of the world block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aParkedShuttleWhosePushItsDeckRefusedIsPushedOnceTheDeckBlockIsMined(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, WALL, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, WALL, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 top = deck.top();
+                // A section's edge in the plot with room on the deck for both; the right nacelle's outer face (5.8 from the feet at
+                // scale 2) stops 0.2 short of it, the push's look for its ship's blocks reaches 0.15 past it, the sweep's 0.1 short.
+                double edge = Math.ceil((top.x - 12.7) / 16.0) * 16.0;
+                double x = edge - 6.0 - top.x;
+                BlockPos[] walls = {BlockPos.containing(edge + 0.5, top.y + 0.5, top.z - 1.0), BlockPos.containing(edge + 16.5, top.y + 0.5, top.z - 1.0)};
+                for (BlockPos wall : walls) {
+                    space.setBlock(wall, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                // Parked once the deck has taken its new blocks: parked on the tick they came, each took a hair of the deck's speed then
+                // and crept along it, too slowly to see, for longer than the test, and never rested.
+                helper.runAfterDelay(5, () -> {
+                    // Resting on its hull, 0.4625 under its feet.
+                    Twins twins = Twins.park(helper, deck, x, x + 16.0, 0.5);
+                    BlockPos[] stones = new BlockPos[2];
+                    Vector3d[] aligned = new Vector3d[1];
+                    double[] marks = new double[2];
+                    int[] answers = new int[1];
+                    twins.run(60, at -> {
+                        if (at == 10) {
+                            // A world block's corner 0.24 into the left nacelle's outer face (5.8 from the feet), 0.6 over the deck: the deck is
+                            // moved by under a block so that corner falls on the world's grid.
+                            Vec3 corner = deck.local(x - 6.56, 0.6, -3.0);
+                            Vec3 world = deck.world(corner);
+                            Vec3 grid = new Vec3(Math.round(world.x), Math.round(world.y), Math.round(world.z));
+                            aligned[0] = new Vector3d(deck.ship().logicalPose().position()).add(grid.x - world.x, grid.y - world.y, grid.z - world.z);
+                            teleport(deck, aligned[0], new Quaterniond());
+                            stones[0] = BlockPos.containing(grid.add(0.5, 0.5, 0.5));
+                            stones[1] = stones[0].offset(16, 0, 0);
+                        }
+                        if (at == 12) {
+                            marks[0] = twins.feet(twins.rests).x;
+                            for (BlockPos stone : stones) {
+                                space.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+                            }
+                        }
+                        if (at == 35) {
+                            answers[0] = Holds.restAnswers(twins.rests);
+                            marks[1] = twins.feet(twins.rests).x;
+                            for (BlockPos wall : walls) {
+                                space.setBlock(wall, Blocks.AIR.defaultBlockState(), 3);
+                            }
+                        }
+                    }, at -> false, at -> {}, () -> {
+                        double refused = marks[1] - marks[0];
+                        double pushed = twins.feet(twins.rests).x - marks[1];
+                        Twins.Gone gone = twins.release();
+                        String facts = String.format(Locale.ROOT, "the section's edge %.1f, the feet %.4f from it; moved %.4f while the deck block stood (answers then %d), "
+                                + "%.4f after it was mined", edge, edge - top.x - x, refused, answers[0], pushed);
+                        VoidReclaimer.LOGGER.info("HOLD parked rest refused push: {}", facts);
+                        gone.tidy(space, deck);
+                        for (BlockPos stone : stones) {
+                            if (stone != null) {
+                                space.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+                            }
+                        }
+                        helper.assertTrue(Math.abs(refused) <= 1.0E-6 && answers[0] >= 10, "the push was not refused, or it did not rest so: " + facts);
+                        helper.assertTrue(pushed >= 0.2 && pushed <= 0.26, "the push did not go through once the deck block was mined: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A deck {@link #HALF} blocks each way from {@code pos}, with a trench three blocks wide under each Shuttle's hull between raised
      * sides three blocks wide that its nacelles rest on, the deck's floor a block under them.
      */
@@ -224,18 +315,26 @@ public final class ParkedRestGameTests {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
-    /** The two Shuttles: {@code rests}, which may rest, {@link #APART} to the deck's west; {@code never}, its twin, as far east. */
-    private record Twins(GameTestHelper helper, HeldDecks.Deck deck, ServerPlayer rests, ServerPlayer never) {
-        /** Both parked, a little over their trenches, pointing along the deck; they fall onto their nacelles. */
+    /**
+     * The two Shuttles: {@code rests}, which may rest, {@code restsX} along the deck from its middle; {@code never}, its twin, at
+     * {@code neverX}. Each one's feet are read from that place on the deck's top.
+     */
+    private record Twins(GameTestHelper helper, HeldDecks.Deck deck, ServerPlayer rests, ServerPlayer never, double restsX, double neverX) {
+        /** Both parked, a little over their trenches ({@link #APART} each side of the middle), pointing along the deck; they fall onto their nacelles. */
         static Twins park(GameTestHelper helper, HeldDecks.Deck deck) {
-            ServerPlayer rests = parked(helper, deck, -APART);
-            ServerPlayer never = parked(helper, deck, APART);
-            Holds.of(never).neverRests = true;
-            return new Twins(helper, deck, rests, never);
+            return park(helper, deck, -APART, APART, 1.6);
         }
 
-        private static ServerPlayer parked(GameTestHelper helper, HeldDecks.Deck deck, int x) {
-            Vec3 at = deck.world(deck.local(x, 1.6, 0.0));
+        /** Both parked {@code above} the deck's top at {@code restsX} and {@code neverX} along it, pointing along the deck. */
+        static Twins park(GameTestHelper helper, HeldDecks.Deck deck, double restsX, double neverX, double above) {
+            ServerPlayer rests = parked(helper, deck, restsX, above);
+            ServerPlayer never = parked(helper, deck, neverX, above);
+            Holds.of(never).neverRests = true;
+            return new Twins(helper, deck, rests, never, restsX, neverX);
+        }
+
+        private static ServerPlayer parked(GameTestHelper helper, HeldDecks.Deck deck, double x, double above) {
+            Vec3 at = deck.world(deck.local(x, above, 0.0));
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
             Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
             player.setYRot(0f);
@@ -245,9 +344,9 @@ public final class ParkedRestGameTests {
             return player;
         }
 
-        /** Where {@code player}'s feet are in the frame, from the middle of its own trench's floor. */
+        /** Where {@code player}'s feet are in the frame, from its own place on the deck's top. */
         Vec3 feet(ServerPlayer player) {
-            return Holds.of(player).feet.subtract(deck.local(player == rests ? -APART : APART, 0.0, 0.0));
+            return Holds.of(player).feet.subtract(deck.local(player == rests ? restsX : neverX, 0.0, 0.0));
         }
 
         void each(java.util.function.Consumer<Hold> change) {
@@ -262,7 +361,7 @@ public final class ParkedRestGameTests {
 
         /** Runs {@code change} for each Shuttle's trench: the block at the middle of its trench, between its raised sides, in the ship's plot. */
         void both(java.util.function.Consumer<BlockPos> change) {
-            for (int x : new int[] {-APART, APART}) {
+            for (double x : new double[] {restsX, neverX}) {
                 change.accept(BlockPos.containing(deck.local(x, 0.5, 0.0)));
             }
         }
@@ -313,11 +412,11 @@ public final class ParkedRestGameTests {
             Vec3 feetA = feet(rests);
             Vec3 feetB = feet(never);
             if (feetA.distanceTo(feetB) > 1.0E-6 || a.velocity.distanceTo(b.velocity) > 1.0E-9 || a.grounded != b.grounded
-                    || rests.horizontalCollision != never.horizontalCollision || rests.verticalCollision != never.verticalCollision
-                    || rests.verticalCollisionBelow != never.verticalCollisionBelow) {
-                return String.format(Locale.ROOT, "feet %s and %s, speed %s and %s, standing %s and %s, across %s and %s, along %s and %s (answers %d)",
-                        feetA, feetB, a.velocity, b.velocity, a.grounded, b.grounded, rests.horizontalCollision, never.horizontalCollision,
-                        rests.verticalCollision, never.verticalCollision, Holds.restAnswers(rests));
+                    || !java.util.Objects.equals(a.ground(), b.ground()) || rests.horizontalCollision != never.horizontalCollision
+                    || rests.verticalCollision != never.verticalCollision || rests.verticalCollisionBelow != never.verticalCollisionBelow) {
+                return String.format(Locale.ROOT, "feet %s and %s, speed %s and %s, standing %s and %s on %s and %s, across %s and %s, along %s and %s (answers %d)",
+                        feetA, feetB, a.velocity, b.velocity, a.grounded, b.grounded, a.ground(), b.ground(), rests.horizontalCollision,
+                        never.horizontalCollision, rests.verticalCollision, never.verticalCollision, Holds.restAnswers(rests));
             }
             return null;
         }
@@ -327,8 +426,8 @@ public final class ParkedRestGameTests {
             Holds.release(rests);
             Holds.release(never);
             var pose = deck.ship().logicalPose();
-            Vec3 a = pose.transformPositionInverse(rests.position()).subtract(deck.local(-APART, 0.0, 0.0));
-            Vec3 b = pose.transformPositionInverse(never.position()).subtract(deck.local(APART, 0.0, 0.0));
+            Vec3 a = pose.transformPositionInverse(rests.position()).subtract(deck.local(restsX, 0.0, 0.0));
+            Vec3 b = pose.transformPositionInverse(never.position()).subtract(deck.local(neverX, 0.0, 0.0));
             return new Gone(this, a.distanceTo(b));
         }
 

@@ -27,12 +27,14 @@ import org.joml.Vector3dc;
  * <ul>
  * <li>its boxes differ: it moved or was moved in its frame, a part was fitted or taken off, its size or its yaw changed (each moves a box);
  * <li>the speed it asks differs (a knock, a push, another pull), or a move claim stands for its own move or the other way round;
- * <li>a block was set in any section its reach covers, the frame's own blocks and the world's ({@link SectionChanges}), or a section there
+ * <li>a block changed in any section its reach covers, the frame's own blocks and the world's ({@link SectionChanges}), or a section there
  *     was loaded, unloaded or replaced;
  * <li>its frame's pose differs, unless every section of the world's blocks in its reach, where the frame stood and where it stands now,
  *     holds only air: the frame's own blocks never move in its coordinates, so on a deck that moves or turns through empty space it rests on;
- * <li>it was answered {@link #RECHECK} times: a block whose shape follows its block entity and not its state (an opening shulker box)
- *     changes no section, so it is swept anew now and then for that alone.
+ * <li>it was answered {@link #RECHECK} times: a block whose shape follows its block entity and not its state changes no section, so it
+ *     is swept anew now and then for that alone. Such are an opening shulker box, and a piston's moving block, whose shape follows its
+ *     progress until the block it carries is set at the end: a body resting over a piston that pulls its block away falls a tick or two
+ *     late.
  * </ul>
  * A new hold starts with none, and each side's hold keeps its own, so a client and its server answer alike. Not saved.
  */

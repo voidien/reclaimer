@@ -2819,9 +2819,11 @@ public final class Holds {
                 moving = TurnedSweep.shifted(body, hold.feet.subtract(before));
             }
             swept = TurnedSweep.sweep(up, moving, parts(entity.level(), TurnedSweep.reach(bounds(moving), velocity, 0.0)), world, velocity);
-            // Moved nowhere, neither pushed nor swept: it rests, and the same sweep gives this answer until something it read changes.
+            // Moved nowhere, neither pushed nor swept: it rests, and the same sweep gives this answer until something it read changes. Its
+            // ship's blocks as far as the world's: a push the world's blocks gave and its ship's refused read those out to that reach
+            // (pushFromWorld), past the sweep's own.
             hold.rest = pose != null && hold.feet.equals(feetBefore) && swept.move().lengthSqr() == 0.0
-                    ? RestSweep.of(entity.level(), body, velocity, claim, pose, reach, worldReach, swept) : null;
+                    ? RestSweep.of(entity.level(), body, velocity, claim, pose, worldReach, worldReach, swept) : null;
         }
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {
