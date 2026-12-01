@@ -42,7 +42,9 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
             Codec.INT.lenientOptionalFieldOf("blocks_placed", 0).forGetter(ReplicatorData::blocksPlaced),
             ModCodecs.ID.listOf().lenientOptionalFieldOf("items_made", List.of()).forGetter(ReplicatorData::itemsMade),
             ModCodecs.ID.listOf().lenientOptionalFieldOf("dimensions_visited", List.of()).forGetter(ReplicatorData::dimensionsVisited)
-    ).apply(instance, (jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited) -> new ReplicatorData(jobs.read(), buffer.read(), unlocked,
+    ).apply(instance, (jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited) -> new ReplicatorData(
+            // Two jobs saved with one id (an edited or damaged save) are told apart as they load, so a click names one of them (L132).
+            ReplicatorLogic.distinctIds(jobs.read()), buffer.read(), unlocked,
             blocksPlaced, itemsMade, dimensionsVisited, jobs.unread(), buffer.unread())));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ReplicatorData> STREAM_CODEC = StreamCodec.composite(
