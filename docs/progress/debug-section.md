@@ -1,0 +1,18 @@
+## `debug section`: a chunk section's count of changes, read in the game (2026-12-01)
+- **Why:** the reviewer's idea on parked-sweep-rest (`n1201d-debug-section-count`): a parked big body rests only while the sections its sweep read keep their counts of block changes, and nothing showed that count in a game, so what woke a rest could only be guessed.
+- **What:** `/void_reclaimer debug section` reads the 16-block chunk section holding the block under the crosshair (the same look ray as `debug anchor`, so a ship's block is found in its plot), `debug section <pos>` the one at a position. Read only (`debug/SectionReadout`): the section's coordinates and the blocks it spans, whether it lies in the world or in a ship's plot (named, with the first eight characters of its id; Sable's plots with no ship say so), its count of changes (`SectionChanges`, the count `RestSweep` compares), whether it holds only air with the section's own count of blocks that are not air (and the count made anew from its states where the two differ), and the section object's identity hash, since a section loaded or made anew is another object and wakes a rest too. A chunk that is not loaded is said so and never loaded; a place over or under the level's height says the height's sections.
+- `mixin/LevelChunkSectionAccessor` gains a getter for vanilla's private `nonEmptyBlockCount` (an `@Accessor`, read only; nothing it reads changes).
+- **Tests:** `SectionReadoutTest` (unit, the lines' words: a section's head and the blocks it spans below nought too, one block against several, a kept count that differs from the count anew). `SectionReadoutGameTests` (GameTest, default batch, x 693,000 and 694,000): a section emptied reads only air with no block; a stone set raises its count by one and reads one block, the lines say so; the stone set again to stone counts nothing and the section stays the same object; the stone taken away counts one more and reads only air again; a far unloaded chunk and a place over the level's height are said so. A deck of iron built and assembled (`HeldDecks.build`): a block above it reads as in the plot of ship "Held deck 694000" with its id, and a stone set there raises that section's count by one.
+- FAULTS_LINE
+- RESULTS_LINE
+- Not seen in a client: a debug command's chat lines, no player text.
+- From row(s): n1201d-debug-section-count (the owner's go in chat, 2026-12-01: build the Later tools)
+- Closes: n1201d-debug-section-count
+
+## Decisions pending (for the owner)
+- (n1201g-da-section-object-hash) Decided alone, yours to undo: the readout also prints the section object's identity hash, because a rest keeps the sections it read as objects and a section loaded or made anew wakes it with no count changed; two reads then show which of the two woke it.
+- (n1201g-da-section-kept-count) Decided alone, yours to undo: the count of blocks not air is the section's own (vanilla's `nonEmptyBlockCount`, read by an added `@Accessor` getter), with the count made anew from its states shown only where the two differ, so a section whose kept count went wrong (what `hasOnlyAir` and so a rest read) would show it.
+
+## Ideas for the owner
+- (n1201g-section-watch) **`debug section watch`.** A switch that logs, for the section under the crosshair, each block set that changes it (place, old and new state, game tick), for a few hundred ticks: a resting body woken by a far machine in its reach would then name the machine, where the count alone says only that something changed.
+- (n1201g-held-rest-sections) **The rest's sections in `debug held`.** For a parked body, list the sections its rest read with their kept and current counts, marking the one that woke it last: `debug section` reads one section, a rest reads up to a dozen.
