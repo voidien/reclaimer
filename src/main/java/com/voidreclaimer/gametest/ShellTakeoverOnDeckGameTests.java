@@ -108,6 +108,7 @@ public final class ShellTakeoverOnDeckGameTests {
         int[] firstLetGo = {-1};
         double[] worst = {0.0};
         int[] watched = {0};
+        double[] placedOff = {Double.NaN};
         StringBuilder trace = new StringBuilder();
         Runnable end = () -> {
             Holds.release(player);
@@ -170,23 +171,24 @@ public final class ShellTakeoverOnDeckGameTests {
                         }
                     } else {
                         worst[0] = Math.max(worst[0], hold.feet.distanceTo(stood[0]));
+                        // Read right after the move, before the deck's next step: where the hold places it in the world.
+                        placedOff[0] = deck[0].ship().logicalPose().transformPositionInverse(player.position()).distanceTo(hold.feet);
                     }
                     if (tick % 5 == 0) {
                         trace.append(String.format(Locale.ROOT, "%n  t%d held %s%s", tick, hold != null, hold == null ? " at " + player.position()
-                                : String.format(Locale.ROOT, " feet %s standing %s speed in frame %.4f", hold.feet, hold.grounded, hold.velocity.length())));
+                                : String.format(Locale.ROOT, " feet %s standing %s along the deck %.4f", hold.feet, hold.grounded, along(hold))));
                     }
                 })
                 .thenExecute(() -> {
                     Hold hold = Holds.of(player);
                     double went = deck[0].world(deck[0].top()).distanceTo(deckFrom[0]);
-                    Vec3 local = deck[0].ship().logicalPose().transformPositionInverse(player.position());
-                    double placedOff = hold == null ? Double.NaN : local.distanceTo(hold.feet);
-                    double rest = hold == null ? Double.NaN : hold.velocity.length();
+                    // Along the deck only: a body standing still keeps the field's pull down in its speed, which the ground takes each tick.
+                    double rest = hold == null ? Double.NaN : along(hold);
                     boolean grounded = hold != null && hold.grounded;
                     String facts = String.format(Locale.ROOT, "taken over: %s, held at once %s; over %d ticks the deck went %.2f blocks, the body was not held "
                             + "on it in %d (first at tick %d), its feet strayed at most %.3f from where the shell stood; at the end standing %s, %.4f blocks a tick "
-                            + "in the frame, placed %.3f from its hold%s", taken[0], heldAtOnce[0], watched[0], went, notHeld[0], firstLetGo[0], worst[0], grounded,
-                            rest, placedOff, trace);
+                            + "along the deck, placed %.3f from its hold%s", taken[0], heldAtOnce[0], watched[0], went, notHeld[0], firstLetGo[0], worst[0], grounded,
+                            rest, placedOff[0], trace);
                     VoidReclaimer.LOGGER.info("Shell takeover on a deck: {}", facts);
                     end.run();
                     helper.assertTrue(taken[0] == Links.Result.LINKED, "the takeover failed: " + facts);
@@ -194,9 +196,14 @@ public final class ShellTakeoverOnDeckGameTests {
                     helper.assertTrue(notHeld[0] == 0 && worst[0] < MOST_OFF, "the body taken over did not stay standing where the shell stood on the deck: " + facts);
                     helper.assertTrue(heldAtOnce[0], "the body taken over was not held on the deck at once: " + facts);
                     helper.assertTrue(grounded && rest < 0.01, "the body taken over is not standing at rest on the deck: " + facts);
-                    helper.assertTrue(placedOff < 0.1, "the body is not placed in the world where its hold has it on the deck: " + facts);
+                    helper.assertTrue(placedOff[0] < 0.1, "the body is not placed in the world where its hold has it on the deck: " + facts);
                 })
                 .thenSucceed();
+    }
+
+    /** How fast {@code hold}'s body goes along its deck, blocks a tick: its speed in the frame across the frame's up. */
+    private static double along(Hold hold) {
+        return new Vec3(hold.velocity.x, 0.0, hold.velocity.z).length();
     }
 
     private static ServerLevel space(GameTestHelper helper) {
