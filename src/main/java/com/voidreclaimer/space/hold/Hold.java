@@ -111,7 +111,12 @@ public final class Hold {
     RestSweep restProbe;
     @javax.annotation.Nullable
     RestSweep restPush;
-    /** A test's twin: this hold sweeps anew every time, as every hold did before {@link RestSweep}, for a test to set beside one that rests. */
+    /** A parked big body's boxes as last built, given back while nothing they are built from changes ({@link KeptBoxes}). Not saved. */
+    final KeptBoxes boxes = new KeptBoxes();
+    /**
+     * A test's twin: this hold sweeps anew every time and builds a parked big body's boxes anew every time, as every hold did before
+     * {@link RestSweep} and {@link KeptBoxes}, for a test to set beside one that rests.
+     */
     public boolean neverRests;
 
     /** Whether this is a big body's hold: it moves by its several hit boxes, parked, and never walks. */
