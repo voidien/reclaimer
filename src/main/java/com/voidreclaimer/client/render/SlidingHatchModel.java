@@ -43,15 +43,9 @@ public final class SlidingHatchModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType renderType) {
-        HatchMesh.Snapshot asked = data.get(HatchMesh.PROPERTY);
-        if (asked == null) {
-            return List.of();
-        }
         // A chunk layer: a mesh is built. The block-breaking overlay asks with none, and is no mesh.
-        if (renderType != null) {
-            asked.built(FrameClock.frame());
-        }
-        return asked.inMesh() ? originalModel.getQuads(state, side, rand, data, renderType) : List.of();
+        return HatchMesh.meshDraws(data.get(HatchMesh.PROPERTY), renderType != null, FrameClock.frame())
+                ? originalModel.getQuads(state, side, rand, data, renderType) : List.of();
     }
 
     /** Every Sliding Hatch state's model, wrapped once the models are baked (and again on each resource reload). */

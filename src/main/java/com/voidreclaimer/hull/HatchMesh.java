@@ -1,6 +1,7 @@
 package com.voidreclaimer.hull;
 
 import java.util.concurrent.atomic.AtomicLong;
+import javax.annotation.Nullable;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
@@ -62,6 +63,21 @@ public final class HatchMesh {
 
     private static int frameOf(long packed) {
         return (int) packed;
+    }
+
+    /**
+     * Whether a hatch's block model draws the panel when asked with {@code asked} (null: asked with no word from the hatch, by a level that
+     * keeps no model data, so nothing). A mesh build ({@code building}: it asks for a chunk layer, which the block-breaking overlay does
+     * not) says it read it, at frame {@code frame}.
+     */
+    public static boolean meshDraws(@Nullable Snapshot asked, boolean building, int frame) {
+        if (asked == null) {
+            return false;
+        }
+        if (building) {
+            asked.built(frame);
+        }
+        return asked.inMesh();
     }
 
     /** What a mesh build asked for now reads. */
@@ -146,7 +162,8 @@ public final class HatchMesh {
     /**
      * How far along its slide to draw the panel, {@code elapsed} ticks after its door set off by the door's own clock, {@code sinceHold}
      * ticks after it was held, at frame {@code frame}: at the start while it is held; once a mesh without it is on screen, or after
-     * {@link #MOST_HOLD_TICKS}, the slide starts from there and runs that much behind.
+     * {@link #MOST_HOLD_TICKS}, the slide starts from there and runs that much behind, never more than {@link #MOST_HOLD_TICKS}: a door
+     * that set off while no one drew it (behind the camera) is drawn as far along as that when it is first seen, not from the start.
      */
     public float drawnElapsed(float elapsed, float sinceHold, int frame) {
         if (holding) {
@@ -154,7 +171,7 @@ public final class HatchMesh {
                 return 0f;
             }
             holding = false;
-            lag = Math.max(0f, elapsed);
+            lag = Math.min(MOST_HOLD_TICKS, Math.max(0f, elapsed));
         }
         return elapsed - lag;
     }

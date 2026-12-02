@@ -103,9 +103,19 @@ class HatchMeshTest {
         HatchMesh mesh = inAMeshBuiltAt(100);
         assertTrue(mesh.leave(false, 1000));
         assertEquals(0f, mesh.drawnElapsed(5f, HatchMesh.MOST_HOLD_TICKS - 0.1f, 400), 1e-6f);
-        assertEquals(0f, mesh.drawnElapsed(10.5f, HatchMesh.MOST_HOLD_TICKS + 0.5f, 401), 1e-6f, "let go: the slide starts now");
-        assertEquals(1f, mesh.drawnElapsed(11.5f, HatchMesh.MOST_HOLD_TICKS + 1.5f, 402), 1e-6f);
+        assertEquals(0.5f, mesh.drawnElapsed(10.5f, HatchMesh.MOST_HOLD_TICKS + 0.5f, 401), 1e-6f,
+                "let go: the slide starts now, the longest hold behind the door's clock");
+        assertEquals(1.5f, mesh.drawnElapsed(11.5f, HatchMesh.MOST_HOLD_TICKS + 1.5f, 402), 1e-6f);
         assertEquals(4f, mesh.sinceHold(1004L, 0f), 1e-6f);
+    }
+
+    @Test
+    void aDoorThatSetOffUnseenIsNeverDrawnFarBehind() {
+        // Opened behind the camera: its first frame drawn is long after, and the slide runs at most the longest hold behind.
+        HatchMesh mesh = inAMeshBuiltAt(100);
+        assertTrue(mesh.leave(false, 1000));
+        mesh.snapshot().built(110);
+        assertEquals(100f - HatchMesh.MOST_HOLD_TICKS, mesh.drawnElapsed(100f, 100f, 500), 1e-6f);
     }
 
     @Test
@@ -128,6 +138,20 @@ class HatchMeshTest {
         assertFalse(mesh.holding());
         assertTrue(mesh.snapshot().inMesh());
         assertFalse(mesh.hidden(100 + SETTLE), "the old mesh with the panel is of another hand-off: drawn until the new one is on screen");
+    }
+
+    @Test
+    void theModelDrawsThePanelOnlyWhenAskedWithTheWordInAndAMeshBuildSaysSo() {
+        HatchMesh mesh = new HatchMesh();
+        assertFalse(HatchMesh.meshDraws(null, true, 10), "asked with no word from the hatch: nothing");
+        assertFalse(HatchMesh.meshDraws(mesh.snapshot(), true, 10), "out of the mesh: nothing");
+        mesh.enter();
+        HatchMesh.Snapshot in = mesh.snapshot();
+        assertTrue(HatchMesh.meshDraws(in, false, 20), "the block-breaking overlay draws on a shut door");
+        assertFalse(mesh.hidden(20 + 10 * SETTLE), "the overlay is no mesh build");
+        assertTrue(HatchMesh.meshDraws(in, true, 30));
+        assertFalse(mesh.hidden(30 + SETTLE - 1));
+        assertTrue(mesh.hidden(30 + SETTLE), "a mesh build read it at frame 30");
     }
 
     @Test
