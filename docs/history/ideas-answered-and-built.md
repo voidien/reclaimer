@@ -6,6 +6,21 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-01: 5 idea(s)
+
+### Built
+
+- (n1201d-gametest-log-prev) **`tools/gametest.sh` keeps the previous log as `build/gametest-main.log.prev`**, so bench numbers survive a fault run in the same heavy ticket (a fault run overwrote them once here). (The same helper.)
+  - *Moved 2026-12-01 from "Ideas for the owner":* built by gametest-sh-aids (99fde256b), the owner's go in chat 12-01
+- (n1201d-gametest-restart-filter) **`tools/gametest.sh` names the restart tests a filter matched** when it exits 3, and points to `tools/restart-test.sh`: a filter naming a restart-test pair exited 3 though every test it ran passed. (The helper of falling-block-spot.)
+  - *Moved 2026-12-01 from "Ideas for the owner":* built by gametest-sh-aids (99fde256b), the owner's go in chat 12-01
+- (n1201f-held-server-bit) **The server marks a hold word it placed.** A bit on `HeldStatePayload` ("placed by the server"), set in `hold()` when the server started the hold on a body it moved itself (`standOn`, `parkInPlaceOf`, a scene, the hold rule within a tick or two of `Holds.teleported` or a pull-back), and `applySync` takes the payload's feet and speed when it is set. Deterministic, covers both wake cases, and a GameTest can assert the bit and fault-check it. From the review.
+  - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201f-held-server-bit`): **Build it (recommended)**; built: named in 2c64fa2b6 Merge held-server-bit: held-server-bit: the server marks a hold word it placed, so the client takes its feet and speed
+- (n1201d-debug-syncs) **A read-only `debug syncs`.** A count each second of the attachment syncs sent, by attachment (a mixin at the head of `AttachmentSync.syncEntityUpdate`), would show this kind of cost in a game without a bench.
+  - *Moved 2026-12-01 from "Ideas for the owner":* built by debug-syncs (ff649acb0), the owner's go in chat 12-01
+- (n1201d-debug-syncs-bytes) **Let `debug syncs` show the bytes sent by attachment too.** A shell's body goes to every player tracking it, so its size matters more than its count (the reviewer's idea).
+  - *Moved 2026-12-01 from "Ideas for the owner":* built by debug-syncs (ff649acb0), the owner's go in chat 12-01
+
 ## Moved 2026-12-01: 28 idea(s)
 
 ### Built
