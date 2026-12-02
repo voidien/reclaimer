@@ -1,0 +1,215 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.energy.NeighbourEnergy;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.hull.WiredPlateBlockEntity;
+import com.voidreclaimer.machine.SolarPanelBlockEntity;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A Solar Panel and a Wired Plate keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, row
+ * {@code n1201d-perf-energy-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
+ * looked at is fed, a pad swapped back for a barrel is fed no more, a pad put back is fed (a side with no block entity at all is looked up
+ * straight, so a barrel, a block entity with no energy, keeps the side on the cache); then a pad swapped in with nothing told (as a mod that
+ * forgets to invalidate would leave it) is not fed at once, which shows the cache is in use, and is fed once the caches are built afresh.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class NeighbourEnergyGameTests {
+    private NeighbourEnergyGameTests() {}
+
+    private static final BlockPos PANEL = new BlockPos(343_300, 80, 8);
+    private static final BlockPos PLATE = new BlockPos(343_500, 80, 8);
+    private static final BlockPos LAST = new BlockPos(343_700, 80, 8);
+    /** Ticks between the steps: two of a plate's 4-tick steps. */
+    private static final int STEP = 8;
+    /** How far off the next rebuild has to be when the steps start, so they all fall in one window. */
+    private static final int WINDOW = 60;
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPanelFeedsAPadPutDownBrokenAndPutBackBesideIt(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, PANEL, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            SolarPanelBlockEntity panel = place(level, PANEL, ModBlocks.SOLAR_PANEL.get(), SolarPanelBlockEntity.class);
+            level.setBlock(PANEL.east(), Blocks.BARREL.defaultBlockState(), 3);
+            new Run(helper, level, PANEL, PANEL.east(), panel::neighbourEnergy, () -> { }).tick();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWiredPlateFeedsAPadPutDownBrokenAndPutBackBesideIt(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, PLATE, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WiredPlateBlockEntity plate = place(level, PLATE, ModBlocks.WIRED_HULL_PLATE.get(), WiredPlateBlockEntity.class);
+            level.setBlock(PLATE.east(), Blocks.BARREL.defaultBlockState(), 3);
+            // Kept full, so it always has power to hand on.
+            Runnable feed = () -> plate.changeStored(plate.energyCapacity() - plate.storedEnergy());
+            feed.run();
+            new Run(helper, level, PLATE, PLATE.east(), plate::neighbourEnergy, feed).tick();
+        });
+    }
+
+    /**
+     * A panel walled in stone in the dark, down to its last 1 FE, shares with no panel but still hands that 1 FE on: its stone sides are
+     * bare and looked up straight, so it never builds a cache (the review of 2026-12-01: the share loop stopped at 1 FE before it marked
+     * the bare sides, and they went through the cache).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPanelDownToItsLastFeLooksUpItsPlainSidesStraight(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, LAST, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            SolarPanelBlockEntity panel = place(level, LAST, ModBlocks.SOLAR_PANEL.get(), SolarPanelBlockEntity.class);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                level.setBlock(LAST.relative(side), Blocks.STONE.defaultBlockState(), 3);
+            }
+            Runnable clear = () -> {
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    level.setBlock(LAST.relative(side), Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.setBlock(LAST, Blocks.AIR.defaultBlockState(), 3);
+            };
+            SpireGameTests.until(helper, 200, () -> {
+                panel.refresh();
+                return panel.light() == 0;
+            }, () -> {
+                net.minecraft.nbt.CompoundTag last = new net.minecraft.nbt.CompoundTag();
+                last.putInt("energy", 1);
+                panel.loadCustomOnly(last, level.registryAccess());
+                helper.runAfterDelay(STEP, () -> {
+                    int gen = panel.generation();
+                    int held = panel.storedEnergy();
+                    boolean built = panel.neighbourEnergy().built();
+                    clear.run();
+                    helper.assertTrue(gen == 0, "a panel walled in stone makes " + gen + " FE a tick");
+                    helper.assertTrue(held == 1, "a panel walled in stone holds " + held + " FE, not its last 1");
+                    helper.assertTrue(!built, "a panel down to its last 1 FE put its stone sides through the cache");
+                    helper.succeed();
+                });
+            }, () -> {
+                clear.run();
+                helper.fail("sky light still reaches a panel walled in stone: " + panel.light());
+            });
+        });
+    }
+
+    private static <T> T place(ServerLevel level, BlockPos pos, Block block, Class<T> type) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        return type.cast(level.getBlockEntity(pos));
+    }
+
+    /** The steps, one tick at a time; each tick asks for the next with a new task. */
+    private static final class Run {
+        private final GameTestHelper helper;
+        private final ServerLevel level;
+        private final BlockPos source;
+        private final BlockPos at;
+        private final Supplier<NeighbourEnergy> cache;
+        private final Runnable feed;
+        private int phase;
+        private long since;
+        private long started = -1;
+        private long rebuildAt;
+        private ChargingPadBlockEntity first;
+        private ChargingPadBlockEntity second;
+        private ChargingPadBlockEntity hidden;
+        private int firstWhenBroken;
+
+        Run(GameTestHelper helper, ServerLevel level, BlockPos source, BlockPos at, Supplier<NeighbourEnergy> cache, Runnable feed) {
+            this.helper = helper;
+            this.level = level;
+            this.source = source;
+            this.at = at;
+            this.cache = cache;
+            this.feed = feed;
+        }
+
+        void tick() {
+            feed.run();
+            long now = level.getGameTime();
+            boolean stepDone = now - since >= STEP;
+            switch (phase) {
+                case 0 -> {
+                    // Wait until it has looked at its sides (a barrel to the east, a block entity with no energy) and its next rebuild is far
+                    // enough off.
+                    NeighbourEnergy neighbours = cache.get();
+                    if (started < 0) {
+                        started = now;
+                    }
+                    helper.assertTrue(neighbours.built() || now - started < 2 * STEP,
+                            "it has not asked its cache for a side in " + (now - started) + " ticks: no cache is in use");
+                    if (neighbours.built() && neighbours.rebuildAt() - now >= WINDOW) {
+                        rebuildAt = neighbours.rebuildAt();
+                        first = place(level, at, ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
+                        next(now);
+                    }
+                }
+                case 1 -> {
+                    if (stepDone) {
+                        helper.assertTrue(first.storedEnergy() > 0,
+                                "a pad put down beside it in a barrel's place got nothing: the cache kept the barrel's answer");
+                        firstWhenBroken = first.storedEnergy();
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(at, Blocks.BARREL.defaultBlockState(), 3);
+                        next(now);
+                    }
+                }
+                case 2 -> {
+                    if (stepDone) {
+                        helper.assertTrue(first.storedEnergy() == firstWhenBroken, "a pad broken for a barrel was still fed: it held " + firstWhenBroken
+                                + " FE when broken and " + first.storedEnergy() + " now");
+                        second = place(level, at, ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
+                        next(now);
+                    }
+                }
+                case 3 -> {
+                    if (stepDone) {
+                        helper.assertTrue(second.storedEnergy() > 0, "a pad put back in the barrel's place got nothing");
+                        helper.assertTrue(first.storedEnergy() == firstWhenBroken, "the broken pad was fed again: " + first.storedEnergy());
+                        helper.assertTrue(cache.get().rebuildAt() == rebuildAt,
+                                "the caches were built afresh during the steps, so they prove nothing: due " + rebuildAt + ", now " + cache.get().rebuildAt());
+                        // A pad swapped in with nobody told, as another mod that forgets to invalidate its capability would leave it.
+                        hidden = new ChargingPadBlockEntity(at, level.getBlockState(at));
+                        hidden.setLevel(level);
+                        level.getChunkAt(at).getBlockEntities().put(at.immutable(), hidden);
+                        next(now);
+                    }
+                }
+                case 4 -> {
+                    if (stepDone) {
+                        helper.assertTrue(hidden.storedEnergy() == 0,
+                                "a pad swapped in with nobody told was fed at once (" + hidden.storedEnergy() + " FE): no cache is in use");
+                        next(now);
+                    }
+                }
+                case 5 -> {
+                    if (now >= rebuildAt + STEP) {
+                        helper.assertTrue(hidden.storedEnergy() > 0, "the caches were built afresh at " + rebuildAt + " and the swapped-in pad still got nothing at "
+                                + now + ": a stale handle outlived the refresh");
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(source, Blocks.AIR.defaultBlockState(), 3);
+                        helper.succeed();
+                        return;
+                    }
+                }
+                default -> throw new IllegalStateException("phase " + phase);
+            }
+            helper.runAfterDelay(1, () -> tick());
+        }
+
+        private void next(long now) {
+            phase++;
+            since = now;
+        }
+    }
+}
