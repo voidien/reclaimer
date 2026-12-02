@@ -51,7 +51,12 @@ public final class ClientFlightRoll {
      * player a crossing into another dimension makes, whose roll starts at 0.
      */
     private static Vec3 turnedUp;
-    /** Client ticks since {@link #turnedUp} was told: a turn no teleport followed is dropped after {@link #TURN_TICKS}. */
+    /**
+     * The roll as the first of a crossing's told turns came, NaN with none: a view the turns leave looking straight down or up keeps it,
+     * its yaw taking the rest ({@link CarriedRoll#view}), so a flyer with no roll still has none.
+     */
+    private static float keptRoll = Float.NaN;
+    /** Client ticks since a turn was last told or applied: after {@link #TURN_TICKS} a turn no teleport followed, and the kept roll, go. */
     private static int turnedUpAge;
     /** How long a told turn waits for its teleport, in client ticks: a crossing's set-down into a new dimension takes a few. */
     private static final int TURN_TICKS = 100;
@@ -65,6 +70,7 @@ public final class ClientFlightRoll {
             wasFlying = false;
             heldUp = null;
             turnedUp = null;
+            keptRoll = Float.NaN;
             lastCraftTurn = 0;
             rollingPerTick = 0.0;
             READOUT.stop();
@@ -90,8 +96,9 @@ public final class ClientFlightRoll {
             READOUT.stop();
             return;
         }
-        if (turnedUp != null && ++turnedUpAge > TURN_TICKS) {
+        if ((turnedUp != null || !Float.isNaN(keptRoll)) && ++turnedUpAge > TURN_TICKS) {
             turnedUp = null;
+            keptRoll = Float.NaN;
         }
         rollingPerTick = 0.0;
         boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
@@ -171,22 +178,31 @@ public final class ClientFlightRoll {
         }
         FlightAttitude now = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL));
         turnedUp = CarriedRoll.upAfter(turnedUp, now, new Quaterniond(payload.turn()));
+        if (Float.isNaN(keptRoll)) {
+            keptRoll = now.roll();
+        }
         turnedUpAge = 0;
     }
 
     /**
      * The server moved the local player ({@code ClientServerMovedMixin}, after vanilla's teleport has set its look): a turn told just
-     * before ({@link #onCrewTurn}) rolls the view about its new look so the top of its screen goes where the turn took it.
+     * before ({@link #onCrewTurn}) rolls the view about its new look so the top of its screen goes where the turn took it; looking
+     * straight down or up it keeps the roll it had as the crossing began and turns its yaw instead ({@link CarriedRoll#view}).
      */
     public static void serverMoved(LocalPlayer player) {
         if (turnedUp == null) {
             return;
         }
-        float roll = CarriedRoll.rollAt(player.getYRot(), player.getXRot(), turnedUp, player.getData(ModAttachments.FLIGHT_ROLL));
+        FlightAttitude view = CarriedRoll.view(player.getYRot(), player.getXRot(), turnedUp, keptRoll);
         turnedUp = null;
-        player.setData(ModAttachments.FLIGHT_ROLL, roll);
+        turnedUpAge = 0;
+        // Looking straight down or up, the yaw takes the turn the kept roll does not (the client tells the server its look as it flies).
+        float turnYaw = view.yaw() - player.getYRot();
+        player.setYRot(view.yaw());
+        player.yRotO += turnYaw;
+        player.setData(ModAttachments.FLIGHT_ROLL, view.roll());
         // Drawn from here on: the view jumped with the teleport, so the camera does not swing the roll round between ticks.
-        lastRoll = roll;
+        lastRoll = view.roll();
     }
 
     /** The roll, how fast it turns and the fastest it has turned lately, as a line for the debug facts ({@link RollReadout#line}). */

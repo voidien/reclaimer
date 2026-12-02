@@ -30,11 +30,21 @@ class CarriedRollTest {
         }
     }
 
-    /** The client told {@code turn}, then given the server's look turned by it; {@code rollNow} the roll it holds as it is told. */
-    private static View told(View before, float rollNow, Quaterniondc turn) {
+    /**
+     * The client, its view {@code before}, told {@code turn}, then teleported: the server turns its own copy of the look ({@code server},
+     * yaw and pitch) by it, and the client takes that look ({@code relative} false, a set-down in another dimension) or adds the
+     * difference to its own ({@code relative}, as a relative teleport does, its pitch held to ±90). {@code keepRoll} is the roll it had
+     * as the crossing's first turn was told. The server's look after is {@code server} turned, returned in {@code serverAfter}.
+     */
+    private static View told(View before, float[] server, boolean relative, float keepRoll, Quaterniondc turn) {
         Vec3 up = CarriedRoll.upAfter(null, before.attitude(), turn);
-        FlightAttitude look = FlightAttitude.level(before.yaw, before.pitch).levelTurnedBy(turn);
-        return new View(look.yaw(), look.pitch(), CarriedRoll.rollAt(look.yaw(), look.pitch(), up, rollNow));
+        FlightAttitude look = FlightAttitude.level(server[0], server[1]).levelTurnedBy(turn);
+        float yaw = relative ? before.yaw + (look.yaw() - server[0]) : look.yaw();
+        float pitch = relative ? Math.max(-90f, Math.min(90f, before.pitch + (look.pitch() - server[1]))) : look.pitch();
+        server[0] = look.yaw();
+        server[1] = look.pitch();
+        FlightAttitude view = CarriedRoll.view(yaw, pitch, up, keepRoll);
+        return new View(view.yaw(), view.pitch(), view.roll());
     }
 
     private static Vec3 turned(Quaterniondc turn, Vec3 v) {
@@ -66,9 +76,11 @@ class CarriedRollTest {
             float pitch = i % 3 == 0 ? (random.nextBoolean() ? 90f : -90f) : (float) (random.nextDouble() * 180.0 - 90.0);
             float roll = i % 4 == 0 ? 0f : (float) (random.nextDouble() * 360.0 - 180.0);
             View start = new View(yaw, pitch, roll);
-            // The set-down: a new player in the far dimension, its roll 0 until the told turn gives it one.
-            View setDown = told(start, 0f, ShipGate.setDown(orientation, turns));
-            View out = told(setDown, setDown.roll(), ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns)));
+            // The set-down: a new player in the far dimension, its look set; then the exact turn, a relative teleport in the same tick,
+            // before the client has told the server its look.
+            float[] server = {yaw, pitch};
+            View setDown = told(start, server, false, roll, ShipGate.setDown(orientation, turns));
+            View out = told(setDown, server, true, roll, ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns)));
             FlightAttitude.Basis was = start.attitude().basis();
             Quaterniond gated = ShipGate.turn(gate);
             FlightAttitude.Basis want = new FlightAttitude.Basis(turned(gated, was.forward()), turned(gated, was.up()), turned(gated, was.right()));
@@ -92,7 +104,7 @@ class CarriedRollTest {
             Quaterniond turn = new Quaterniond().rotateY(random.nextDouble() * 6.3).rotateX(random.nextDouble() * 2.0 - 1.0).rotateZ(random.nextDouble() * 2.0 - 1.0);
             View start = new View((float) (random.nextDouble() * 360.0 - 180.0), i % 3 == 0 ? 90f : (float) (random.nextDouble() * 170.0 - 85.0),
                     (float) (random.nextDouble() * 360.0 - 180.0));
-            View out = told(start, start.roll(), turn);
+            View out = told(start, new float[] {start.yaw(), start.pitch()}, true, start.roll(), turn);
             FlightAttitude.Basis want = start.attitude().turnedBy(turn).basis();
             assertTrue(same(out.attitude().basis(), want), "flyer " + start + " turned by " + turn + " came out " + out + ": " + off(out.attitude().basis(), want));
         }
@@ -107,7 +119,7 @@ class CarriedRollTest {
         Vec3 up = CarriedRoll.upAfter(CarriedRoll.upAfter(null, start.attitude(), first), new FlightAttitude(0f, 0f, 0f), second);
         Quaterniond both = new Quaterniond(second).mul(first);
         FlightAttitude look = FlightAttitude.level(start.yaw, start.pitch).levelTurnedBy(both);
-        FlightAttitude out = new FlightAttitude(look.yaw(), look.pitch(), CarriedRoll.rollAt(look.yaw(), look.pitch(), up, 0f));
+        FlightAttitude out = CarriedRoll.view(look.yaw(), look.pitch(), up, start.roll());
         FlightAttitude.Basis want = start.attitude().turnedBy(both).basis();
         assertTrue(same(out.basis(), want), "came out " + out + ": " + off(out.basis(), want));
     }
@@ -117,9 +129,27 @@ class CarriedRollTest {
     void aRollAllButLevelIsLevel() {
         FlightAttitude.Basis level = FlightAttitude.level(30f, 20f).basis();
         Vec3 nearlyUp = FlightAttitude.level(30f, 20f).roll(0.005).basis().up();
-        assertEquals(0f, CarriedRoll.rollAt(30f, 20f, nearlyUp, 5f));
-        assertEquals(0f, CarriedRoll.rollAt(30f, 20f, level.up(), 5f));
+        assertEquals(0f, CarriedRoll.view(30f, 20f, nearlyUp, 5f).roll());
+        assertEquals(0f, CarriedRoll.view(30f, 20f, level.up(), 5f).roll());
         Vec3 rolled = FlightAttitude.level(30f, 20f).roll(12.0).basis().up();
-        assertEquals(12f, CarriedRoll.rollAt(30f, 20f, rolled, 5f), 1e-3);
+        assertEquals(12f, CarriedRoll.view(30f, 20f, rolled, 5f).roll(), 1e-3);
+    }
+
+    /**
+     * Looking straight down or up, the yaw and the roll are one turn: the view keeps the roll it is given and its yaw takes the turn, so
+     * a flyer looking at its feet with no roll, its top of the screen turned a quarter round about the vertical, still has no roll and
+     * faces a quarter round; with a roll of 30 it keeps that and faces 30° off it.
+     */
+    @Test
+    void lookingStraightDownTheYawTakesTheTurn() {
+        Quaterniond quarter = new Quaterniond().rotateY(Math.toRadians(90));
+        Vec3 up = CarriedRoll.upAfter(null, FlightAttitude.level(0f, 90f), quarter);
+        FlightAttitude flat = CarriedRoll.view(0f, 90f, up, 0f);
+        assertEquals(0f, flat.roll());
+        assertTrue(same(flat.basis(), FlightAttitude.level(0f, 90f).turnedBy(quarter).basis()), "came out " + flat);
+        Vec3 rolledUp = CarriedRoll.upAfter(null, new FlightAttitude(0f, 90f, 30f), quarter);
+        FlightAttitude rolled = CarriedRoll.view(0f, 90f, rolledUp, 30f);
+        assertEquals(30f, rolled.roll());
+        assertTrue(same(rolled.basis(), new FlightAttitude(0f, 90f, 30f).turnedBy(quarter).basis()), "came out " + rolled);
     }
 }
