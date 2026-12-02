@@ -1,0 +1,149 @@
+package com.voidreclaimer.client.render;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.Random;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The Dyson swarm's constants worked out once ({@link DysonSkyMath}) are the ones the sky drew from its seed every frame before,
+ * point by point, so every point keeps its band; a point's place at any time is where the old per-frame way put it, to well under
+ * a pixel; and a quad's corners put through the frame once are where putting each corner through it put them.
+ */
+class DysonSkyMathTest {
+    private static final float SKY_RADIUS = 99f;
+    /** A pixel at 99 blocks in a 70 degree view 720 pixels high is about 0.17 blocks; this is a twentieth of that. */
+    private static final float PLACE_TOLERANCE = 0.01f;
+
+    @Test
+    void theConstantsAreTheOnesTheOldPerFrameDrawsGave() {
+        // The old drawSwarm, which drew a point's numbers from the seed every frame: radius, phase, size, in that order.
+        RandomSource random = RandomSource.create(0xD750_5A3AL);
+        for (int i = 0; i < 700; i++) {
+            int band = i % 6;
+            float radius = 0.16f + 0.05f * band + random.nextFloat() * 0.02f;
+            float squash = 0.3f + 0.7f * (band % 3) / 2f;
+            float roll = band * 0.55f;
+            float phase = random.nextFloat() * Mth.TWO_PI;
+            float direction = band % 2 == 0 ? 1f : -0.7f;
+            float size = 0.35f + random.nextFloat() * 0.35f;
+            String at = "point " + i;
+            assertEquals(radius, DysonSkyMath.RADIUS[i], 0f, at + " radius");
+            assertEquals(squash, DysonSkyMath.SQUASH[i], 0f, at + " squash");
+            assertEquals(roll, DysonSkyMath.ROLL[i], 0f, at + " roll");
+            assertEquals(phase, DysonSkyMath.PHASE[i], 0f, at + " phase");
+            assertEquals(direction, DysonSkyMath.DIRECTION[i], 0f, at + " direction");
+            assertEquals(size, DysonSkyMath.SIZE[i], 0f, at + " size");
+        }
+        assertEquals(700, DysonSkyMath.MAX_SWARM_POINTS);
+    }
+
+    @Test
+    void everyPointIsWhereTheOldPerFrameWayPutIt() {
+        float[] out = new float[3];
+        // A fresh world, a tick's fraction, a day in, and a long-running world's sky clock.
+        float[] times = {0f, 0.37f, 24_000.5f, 3_456_789.25f};
+        for (float time : times) {
+            for (int i = 0; i < DysonSkyMath.MAX_SWARM_POINTS; i++) {
+                float radius = DysonSkyMath.RADIUS[i];
+                float angle = DysonSkyMath.PHASE[i] + time * 0.012f * DysonSkyMath.DIRECTION[i] * (1.2f - radius);
+                Vector3f old = oldOrbitPoint(radius, angle, DysonSkyMath.SQUASH[i], DysonSkyMath.ROLL[i]);
+                DysonSkyMath.swarmPoint(i, time, SKY_RADIUS, out);
+                String at = "point " + i + " at time " + time;
+                assertEquals(old.x, out[0], PLACE_TOLERANCE, at + " x");
+                assertEquals(old.y, out[1], PLACE_TOLERANCE, at + " y");
+                assertEquals(old.z, out[2], PLACE_TOLERANCE, at + " z");
+            }
+        }
+    }
+
+    @Test
+    void theSwarmMovesWithTime() {
+        float[] before = new float[3];
+        float[] after = new float[3];
+        DysonSkyMath.swarmPoint(0, 0f, SKY_RADIUS, before);
+        DysonSkyMath.swarmPoint(0, 600f, SKY_RADIUS, after);
+        float moved = (float) Math.sqrt(sq(after[0] - before[0]) + sq(after[1] - before[1]) + sq(after[2] - before[2]));
+        // 600 ticks at 0.012 rad a tick, slowed by (1.2 - radius), round an orbit about 16 blocks across: several blocks.
+        assertEquals(true, moved > 2f, "the first point moved only " + moved + " blocks in 600 ticks");
+    }
+
+    @Test
+    void aQuadsCornersAreEachCornerPutThroughTheFrame() {
+        Random random = new Random(20261202L);
+        Matrix4f frame = new Matrix4f()
+                .translate(3f, -7f, 11f)
+                .rotateXYZ(0.4f, -1.1f, 2.3f)
+                .scale(1.5f);
+        float[] out = new float[12];
+        for (int n = 0; n < 200; n++) {
+            Vector3f center;
+            if (n == 0) {
+                // On the axis the side is taken across from, where the old way fell back to +X.
+                center = new Vector3f(0f, 0f, SKY_RADIUS);
+            } else if (n == 1) {
+                center = new Vector3f(0.5f, 0.3f, -SKY_RADIUS);
+            } else if (n == 2) {
+                center = new Vector3f(0f, SKY_RADIUS, 0f);
+            } else {
+                center = new Vector3f(random.nextFloat() * 2f - 1f, random.nextFloat() * 2f - 1f, random.nextFloat() * 2f - 1f)
+                        .normalize(SKY_RADIUS);
+            }
+            float size = 0.2f + random.nextFloat();
+            float[] old = oldQuadCorners(frame, center, size);
+            DysonSkyMath.quadCorners(frame, center.x, center.y, center.z, size, out);
+            for (int k = 0; k < 12; k++) {
+                assertEquals(old[k], out[k], 1.0E-3f, "quad " + n + " at " + center + ", value " + k);
+            }
+        }
+    }
+
+    /** The old orbitPoint: the circle squashed and rolled, then put on the sphere by its angular distance and its bearing. */
+    private static Vector3f oldOrbitPoint(float radius, float angle, float squash, float roll) {
+        float x = radius * Mth.cos(angle);
+        float z = radius * Mth.sin(angle) * squash;
+        float xr = x * Mth.cos(roll) - z * Mth.sin(roll);
+        float zr = x * Mth.sin(roll) + z * Mth.cos(roll);
+        return oldOnSphere((float) Math.hypot(xr, zr), (float) Math.atan2(zr, xr));
+    }
+
+    /** The old onSphere, with the tilt every caller passed, 0. */
+    private static Vector3f oldOnSphere(float radius, float angle) {
+        float sin = Mth.sin(radius);
+        Vector3f p = new Vector3f(sin * Mth.cos(angle), Mth.cos(radius), sin * Mth.sin(angle));
+        float c = Mth.cos(0f);
+        float s = Mth.sin(0f);
+        return new Vector3f(p.x, p.y * c - p.z * s, p.y * s + p.z * c).mul(SKY_RADIUS);
+    }
+
+    /** The old quad: each corner built from the normal's two tangents, then put through the frame on its own. */
+    private static float[] oldQuadCorners(Matrix4f frame, Vector3f center, float size) {
+        Vector3f normal = new Vector3f(center).normalize();
+        Vector3f u = normal.cross(0f, 0f, 1f, new Vector3f());
+        if (u.lengthSquared() < 1.0E-4f) {
+            u.set(1f, 0f, 0f);
+        }
+        u.normalize(size);
+        Vector3f v = new Vector3f(normal).cross(u).normalize(size);
+        float[] out = new float[12];
+        int[][] signs = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int k = 0; k < 4; k++) {
+            float su = signs[k][0];
+            float sv = signs[k][1];
+            Vector3f p = frame.transformPosition(center.x + u.x * su + v.x * sv, center.y + u.y * su + v.y * sv,
+                    center.z + u.z * su + v.z * sv, new Vector3f());
+            out[k * 3] = p.x;
+            out[k * 3 + 1] = p.y;
+            out[k * 3 + 2] = p.z;
+        }
+        return out;
+    }
+
+    private static float sq(float x) {
+        return x * x;
+    }
+}
