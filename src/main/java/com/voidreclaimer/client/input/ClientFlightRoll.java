@@ -6,7 +6,7 @@ import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.CraftTurn;
 import com.voidreclaimer.debug.FrameCost;
-import com.voidreclaimer.flight.CarriedRoll;
+import com.voidreclaimer.flight.CrossingRoll;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.network.CrewTurnPayload;
@@ -46,31 +46,20 @@ public final class ClientFlightRoll {
     /** How far the roll keys turn the view this tick, in degrees; 0 with them up. A big body's mouse gets what is left ({@link CraftTurn#mouseRate}). */
     private static double rollingPerTick;
     /**
-     * Where the top of the screen goes once the server's next teleport has turned the view, by the turns it told of first
-     * ({@link CrewTurnPayload}, {@link CarriedRoll#upAfter}); null with none told. Kept here, not on the player, so it outlives the new
-     * player a crossing into another dimension makes, whose roll starts at 0.
+     * A portal crossing's told turns, kept here, not on the player, so they outlive the new player a crossing into another dimension
+     * makes, whose roll starts at 0 ({@link CrossingRoll}, {@link #onCrewTurn}, {@link #serverMoved}).
      */
-    private static Vec3 turnedUp;
-    /**
-     * The roll as the first of a crossing's told turns came, NaN with none: a view the turns leave looking straight down or up keeps it,
-     * its yaw taking the rest ({@link CarriedRoll#view}), so a flyer with no roll still has none.
-     */
-    private static float keptRoll = Float.NaN;
-    /** Client ticks since a turn was last told or applied: after {@link #TURN_TICKS} a turn no teleport followed, and the kept roll, go. */
-    private static int turnedUpAge;
-    /** How long a told turn waits for its teleport, in client ticks: a crossing's set-down into a new dimension takes a few. */
-    private static final int TURN_TICKS = 100;
+    private static final CrossingRoll CROSSING = new CrossingRoll();
     /** The roll and its rate as numbers, for the debug facts ({@code client/camera/PhotoDebug}). */
     private static final RollReadout READOUT = new RollReadout();
 
     static {
         // i102, 2026-11-12: a tick with no player already forgot the roll; leaving a world now does too, and the last turn's time with it.
-        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1) + (turnedUp == null && Float.isNaN(keptRoll) ? 0 : 1), () -> {
+        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1) + (CROSSING.waiting() ? 1 : 0), () -> {
             lastRoll = 0f;
             wasFlying = false;
             heldUp = null;
-            turnedUp = null;
-            keptRoll = Float.NaN;
+            CROSSING.reset();
             lastCraftTurn = 0;
             rollingPerTick = 0.0;
             READOUT.stop();
@@ -96,10 +85,7 @@ public final class ClientFlightRoll {
             READOUT.stop();
             return;
         }
-        if ((turnedUp != null || !Float.isNaN(keptRoll)) && ++turnedUpAge > TURN_TICKS) {
-            turnedUp = null;
-            keptRoll = Float.NaN;
-        }
+        CROSSING.tick();
         rollingPerTick = 0.0;
         boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
         if (player.getData(ModAttachments.DIRECT_TURN) != craft) {
@@ -168,34 +154,29 @@ public final class ClientFlightRoll {
     /**
      * Installed as {@link CrewTurnPayload#clientHandler}: the server's next teleport turns this player's view by the payload's turn (its
      * ship's hull turned under it at a portal crossing). A flyer on thrusters, or one that was a tick ago (a crossing into another dimension
-     * makes a new player, not yet seen flying), notes where the turn takes the top of its screen, so its roll goes with it once the
-     * teleport has turned its look ({@link #serverMoved}). Anyone else does nothing: vanilla's view has no roll.
+     * makes a new player, not yet seen flying), that nothing seats or holds notes where the turn takes the top of its screen
+     * ({@link CrossingRoll#told}), so its roll goes with it once the teleport has turned its look ({@link #serverMoved}). Anyone else does
+     * nothing: vanilla's view has no roll.
      */
     public static void onCrewTurn(CrewTurnPayload payload) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || !(wasFlying || ThrusterFlight.isActive(player))) {
+        if (player == null) {
             return;
         }
         FlightAttitude now = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL));
-        turnedUp = CarriedRoll.upAfter(turnedUp, now, new Quaterniond(payload.turn()));
-        if (Float.isNaN(keptRoll)) {
-            keptRoll = now.roll();
-        }
-        turnedUpAge = 0;
+        CROSSING.told(new Quaterniond(payload.turn()), now, wasFlying || ThrusterFlight.isActive(player), player.isPassenger() || Holds.isHeld(player));
     }
 
     /**
      * The server moved the local player ({@code ClientServerMovedMixin}, after vanilla's teleport has set its look): a turn told just
      * before ({@link #onCrewTurn}) rolls the view about its new look so the top of its screen goes where the turn took it; looking
-     * straight down or up it keeps the roll it had as the crossing began and turns its yaw instead ({@link CarriedRoll#view}).
+     * straight down or up it keeps the roll it had as the crossing began and turns its yaw instead ({@link CrossingRoll#moved}).
      */
     public static void serverMoved(LocalPlayer player) {
-        if (turnedUp == null) {
+        FlightAttitude view = CROSSING.moved(player.getYRot(), player.getXRot());
+        if (view == null) {
             return;
         }
-        FlightAttitude view = CarriedRoll.view(player.getYRot(), player.getXRot(), turnedUp, keptRoll);
-        turnedUp = null;
-        turnedUpAge = 0;
         // Looking straight down or up, the yaw takes the turn the kept roll does not (the client tells the server its look as it flies).
         float turnYaw = view.yaw() - player.getYRot();
         player.setYRot(view.yaw());
