@@ -34,9 +34,20 @@ public final class SceneArrival {
     /** How far out, in blocks, the big ring's box reaches at its widest, an eighth of a turn round with a vessel docked (measured by its GameTest). */
     public static final int BIG_RING_BOX = 127;
 
-    /** How many chunks each way round the scene called {@code sceneId} have to be loaded: {@link #RADIUS}, and more for the big ring. */
+    /**
+     * How many chunks each way round the scene called {@code sceneId} have to be loaded: {@link #RADIUS}, and more for the big ring and the
+     * perf scenes that reach farther ({@link PerfScenes#chunkRadius}).
+     */
     public static int radiusFor(String sceneId) {
-        return "bigring".equals(sceneId) ? BIG_RING_RADIUS : RADIUS;
+        if ("bigring".equals(sceneId)) {
+            return BIG_RING_RADIUS;
+        }
+        for (TestScenes.Scene scene : TestScenes.Scene.values()) {
+            if (scene.perf() && scene.id().equals(sceneId)) {
+                return PerfScenes.chunkRadius(scene);
+            }
+        }
+        return RADIUS;
     }
 
     /** How long to wait for them, in ticks (ten seconds): then the scene is built anyway, and the player told. */

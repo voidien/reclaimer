@@ -376,7 +376,10 @@ public final class Holds {
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
             hold.boots = payload.boots();
             hold.spin = payload.spin();
-            if (own && pose != null) {
+            // A body the server moved and stood here (a scene, a wake) takes the server's feet and speed in the frame, below: its own place
+            // read through this client's copy of the ship, which lags the server's, is ticks of the ship's travel off (off the deck of a
+            // fast one: `scene orbit aboard`, 2026-12-01). One that landed by its own flight is where it sees itself.
+            if (own && pose != null && !com.voidreclaimer.flight.ThrusterFlight.movedByServer(entity)) {
                 hold.pull = payload.pull();
                 hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
                 hold.feet = pose.transformPositionInverse(entity.position());

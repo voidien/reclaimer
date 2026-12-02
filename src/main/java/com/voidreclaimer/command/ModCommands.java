@@ -902,6 +902,10 @@ public final class ModCommands {
                     : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
             player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
+            // A perf scene says what it built and which readout to run there.
+            for (String line : com.voidreclaimer.debug.PerfScenes.notes(space, which, origin, player)) {
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
             if ((which == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || which == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
                 source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
             }
