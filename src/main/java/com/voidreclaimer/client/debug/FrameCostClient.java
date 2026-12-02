@@ -56,7 +56,8 @@ public final class FrameCostClient {
     }
 
     private static int begin(CommandContext<CommandSourceStack> context, int frames) {
-        String refused = FrameCost.begin(frames, FrameCostClient::report);
+        FrameCost.FlywheelBackend atStart = flywheelBackend();
+        String refused = FrameCost.begin(frames, tally -> report(tally, atStart));
         if (refused != null) {
             context.getSource().sendFailure(Component.literal(refused));
             return 0;
@@ -82,8 +83,11 @@ public final class FrameCostClient {
         }
     }
 
-    /** The heading and the largest paths in chat and the log, and the whole table in a file. */
-    private static void report(FrameCost.Tally tally) {
+    /**
+     * The heading and the largest paths in chat and the log, and the whole table in a file. {@code flywheelAtStart} is Flywheel's
+     * backend when the measurement began, so a switch during it shows in the file's head.
+     */
+    private static void report(FrameCost.Tally tally, FrameCost.FlywheelBackend flywheelAtStart) {
         Minecraft mc = Minecraft.getInstance();
         List<String> covered = FrameCost.covered();
         List<String> chat = tally.lines(covered, CHAT_ROWS);
@@ -92,7 +96,7 @@ public final class FrameCostClient {
         }
         LocalDateTime now = LocalDateTime.now();
         Path file = mc.gameDirectory.toPath().resolve("logs").resolve("framecost-" + FILE_TIME.format(now) + ".txt");
-        List<String> whole = new ArrayList<>(scene(mc, now));
+        List<String> whole = new ArrayList<>(scene(mc, now, flywheelAtStart));
         whole.addAll(tally.lines(covered, -1));
         whole.forEach(line -> VoidReclaimer.LOGGER.info("[framecost] {}", line));
         try {
@@ -109,7 +113,7 @@ public final class FrameCostClient {
     }
 
     /** Where and how the frames were drawn, for the file's head: a table sent on its own says what it measured. */
-    private static List<String> scene(Minecraft mc, LocalDateTime now) {
+    private static List<String> scene(Minecraft mc, LocalDateTime now, FrameCost.FlywheelBackend flywheelAtStart) {
         List<String> out = new ArrayList<>();
         out.add("Void Reclaimer frame cost, " + now.withNano(0) + ", Minecraft " + SharedConstants.getCurrentVersion().getName());
         if (mc.player != null && mc.level != null) {
@@ -122,8 +126,24 @@ public final class FrameCostClient {
                 mc.getWindow().getHeight(), options.getEffectiveRenderDistance(), options.framerateLimit().get(), options.enableVsync().get(),
                 options.graphicsMode().get()));
         List<String> loaded = PERFORMANCE_MODS.stream().filter(ModList.get()::isLoaded).toList();
-        out.add("Performance mods loaded: " + (loaded.isEmpty() ? "none" : String.join(", ", loaded)));
+        out.addAll(FrameCost.drawnBy(loaded, flywheelAtStart, flywheelBackend()));
         return out;
+    }
+
+    /**
+     * Flywheel's backend as its own API gives it ({@code BackendManager}, {@code Backend.REGISTRY}). "Not loaded" is told by its API's
+     * classes being absent rather than by the mod list, whose answer for Sodium in the line above is wrong in dev runs for a
+     * reason not yet found (idea n1201f-framecost-sodium-line).
+     */
+    private static FrameCost.FlywheelBackend flywheelBackend() {
+        try {
+            dev.engine_room.flywheel.api.backend.Backend backend = dev.engine_room.flywheel.api.backend.BackendManager.currentBackend();
+            ResourceLocation id = backend == null ? null : dev.engine_room.flywheel.api.backend.Backend.REGISTRY.getId(backend);
+            String name = id != null ? id.toString() : "an unnamed backend";
+            return new FrameCost.FlywheelBackend(name, dev.engine_room.flywheel.api.backend.BackendManager.isBackendOn());
+        } catch (LinkageError absent) {
+            return FrameCost.FlywheelBackend.ABSENT;
+        }
     }
 
     /** A HUD layer timed as {@code layer <id>}: what it draws is unchanged, and with no measurement running it costs one field's read. */
