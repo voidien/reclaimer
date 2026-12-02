@@ -119,9 +119,10 @@ check "and none of them makes a ticket or the lock file" "" "$(ls -A "$tmp/fresh
 hold 5
 holder=$!
 : > "$tmp/order"
-bash "$heavy" bash -c "echo waiter-one >> '$tmp/order'" 2>/dev/null &
+bash "$heavy" bash -c "echo waiter-one >> '$tmp/order'" 2>"$tmp/wait-one" &
+one=$!
 sleep 0.3
-bash "$heavy" bash -c "echo waiter-two >> '$tmp/order'" 2>/dev/null &
+bash "$heavy" bash -c "echo waiter-two >> '$tmp/order'" 2>"$tmp/wait-two" &
 sleep 0.5
 before=$(ls "$tmp/heavy.lock.queue")
 started=$(date +%s%N)
@@ -137,6 +138,13 @@ check "and counts them" 1 "$(grep -c '^total: *2 jobs waiting$' <<< "$out")"
 check "it adds no ticket" "$before" "$(ls "$tmp/heavy.lock.queue")"
 wait
 check "the jobs behind it then run in their order" "waiter-one waiter-two" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+# Each waiting job's own line names the job it waits on, as --queue does, not by a raw ticket (n1201d-wait-line-names-job): the first
+# waits on the holder, the second on the first.
+check "a job waiting on the holder names it" 1 \
+    "$(grep -cE "^heavy.sh: waiting for another heavy job to finish: pid $holder, in [^:]+: bash -c touch " "$tmp/wait-one")"
+check "a job behind a ticket names that job" 1 \
+    "$(grep -cE "^heavy.sh: 2 in the queue, behind pid $one, in [^:]+: bash -c echo waiter-one " "$tmp/wait-two")"
+check "and no line names a raw ticket" 0 "$(cat "$tmp/wait-one" "$tmp/wait-two" | grep -cE 'behind [0-9]+-[0-9]+')"
 
 # The table's device is not trusted (review of 2026-12-01): on btrfs and overlayfs stat gives a device that is not the one /proc/locks
 # prints, and a held lock read as free. A table of our own (VR_HEAVY_PROC_LOCKS) stands in for that kernel's: the holder's line on
@@ -160,8 +168,29 @@ check "a holder that cannot be read is found by the device and inode" 1 "$(grep 
 echo "1: FLOCK  ADVISORY  WRITE 999999999 fe:ef:$inode 0 EOF" > "$tmp/locks"
 out=$(VR_HEAVY_PROC_LOCKS=$tmp/locks bash "$heavy" --queue 2>&1)
 check "but not by the inode alone" 1 "$(grep -c '^lock: *free ' <<< "$out")"
+# A job waiting on a holder this shell cannot see names its process id and nothing more; with no table to read it names no one, as
+# before. Both wait for the real holder and run after it.
+echo "1: FLOCK  ADVISORY  WRITE 999999999 $key 0 EOF" > "$tmp/locks-gone"
+VR_HEAVY_PROC_LOCKS=$tmp/locks-gone bash "$heavy" true 2>"$tmp/wait-gone" &
+VR_HEAVY_PROC_LOCKS=$tmp/no-such-table bash "$heavy" true 2>"$tmp/wait-blind" &
+# Another user's process (pid 1, root's, when this shell is not root): its command can be read, its folder cannot.
+other_user=0
+if [ "$(id -u)" != 0 ] && [ -r /proc/1/cmdline ] && ! readlink /proc/1/cwd >/dev/null 2>&1; then
+    other_user=1
+    echo "1: FLOCK  ADVISORY  WRITE 1 $key 0 EOF" > "$tmp/locks-other"
+    VR_HEAVY_PROC_LOCKS=$tmp/locks-other bash "$heavy" true 2>"$tmp/wait-other" &
+fi
 kill "$stranger" 2>/dev/null
 wait
+check "a holder it cannot see is named by its process id alone" 1 \
+    "$(grep -cx 'heavy.sh: waiting for another heavy job to finish: pid 999999999' "$tmp/wait-gone")"
+if [ "$other_user" = 1 ]; then
+    check "another user's holder is named by its process id alone" 1 \
+        "$(grep -cx 'heavy.sh: waiting for another heavy job to finish: pid 1' "$tmp/wait-other")"
+else
+    echo "skip: another user's holder (this shell can read pid 1's folder)"
+fi
+check "with no table to read, the line names no one" 1 "$(grep -cx 'heavy.sh: waiting for another heavy job to finish' "$tmp/wait-blind")"
 
 # A dead ticket (a process id no process can have) is listed as dead and left where it is: dropping it is a waiting job's work.
 mkdir -p "$tmp/heavy.lock.queue"
