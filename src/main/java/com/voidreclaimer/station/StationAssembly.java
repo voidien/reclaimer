@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -310,6 +311,29 @@ public final class StationAssembly {
     /** Every non-air block of the ship, in its plot's coordinates. */
     public static List<BlockPos> blocksOf(ServerLevel level, ServerSubLevel ship) {
         List<BlockPos> out = new ArrayList<>();
+        visitBlocks(ship, at -> out.add(at.immutable()));
+        return out;
+    }
+
+    /**
+     * How many blocks of the ship are not air: {@code blocksOf(level, ship).size()}, counted without the list and its position for each
+     * block. The goggles of a Station Core or Anchor count their station with it every ten seconds (2026-12-01,
+     * {@code station-count-walks-whole-plot}).
+     */
+    public static int countOf(ServerLevel level, ServerSubLevel ship) {
+        int[] count = {0};
+        visitBlocks(ship, at -> count[0]++);
+        return count[0];
+    }
+
+    /**
+     * Hands {@code visit} each non-air block of the ship, in its plot's coordinates: x, then y, then z through each plot chunk's box. A
+     * section of the chunk that holds only air is stepped over whole, as the chunk itself reads air there, and one position is moved from
+     * cell to cell: the walk read each of a sparse station's empty cells, each with a position of its own (2026-12-01,
+     * {@code station-count-walks-whole-plot}). The position handed over moves on: keep {@code at.immutable()}.
+     */
+    private static void visitBlocks(ServerSubLevel ship, java.util.function.Consumer<BlockPos> visit) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
             LevelChunk chunk = holder.getChunk();
             // The holder's box is chunk-local in x and z (as Simulated reads it); y is absolute. A plot chunk the
@@ -318,19 +342,25 @@ public final class StationAssembly {
             if (chunk == null || box == null) {
                 continue;
             }
+            LevelChunkSection[] sections = chunk.getSections();
             int originX = holder.getPos().getMinBlockX(), originZ = holder.getPos().getMinBlockZ();
             for (int x = box.minX(); x <= box.maxX(); x++) {
                 for (int y = box.minY(); y <= box.maxY(); y++) {
+                    int index = chunk.getSectionIndex(y);
+                    if (index < 0 || index >= sections.length || sections[index].hasOnlyAir()) {
+                        // The rest of this section's height reads as air too: on to the next section's first y.
+                        y |= 15;
+                        continue;
+                    }
                     for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                        BlockPos pos = new BlockPos(originX + x, y, originZ + z);
-                        if (!chunk.getBlockState(pos).isAir()) {
-                            out.add(pos);
+                        at.set(originX + x, y, originZ + z);
+                        if (!chunk.getBlockState(at).isAir()) {
+                            visit.accept(at);
                         }
                     }
                 }
             }
         }
-        return out;
     }
 
     /** The player's message for {@code result}. */
