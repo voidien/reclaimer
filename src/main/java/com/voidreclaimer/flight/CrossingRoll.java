@@ -28,16 +28,23 @@ public final class CrossingRoll {
     private int age;
 
     /**
-     * The server's next teleport turns this client's view by {@code turn}; its view is {@code now}. Noted, and true, only for a client
-     * {@code flying} on thrusters (now or a tick ago) and not {@code aboard} (seated or held: such a view has no roll of its own, and a
-     * pilot seated again straight after the set-down is not yet a passenger, so the server tells it nothing either).
+     * The server's next teleport turns this client's view by {@code turn}, the crossing's {@code first} turn (the set-down) or a later one
+     * (the hull's exact turn); its view is {@code now}. Noted, and true, only for a client {@code flying} on thrusters (now or a tick ago)
+     * and not {@code aboard} (seated or held: such a view has no roll of its own, and a pilot seated again straight after the set-down is not
+     * yet a passenger, so the server tells it nothing either). A first turn starts the crossing afresh, whatever an earlier one left; a
+     * later one is taken only if this crossing's first was: the exact turn undoes the set-down's tilt, so taken alone it would tip the roll
+     * by the ship's tilt (a body held on the deck in deep space that hovers on Earth when the exact turn comes, or one standing on Earth
+     * that flies in zero-G). A view that took neither keeps the turn the server's teleports give its yaw and pitch, the gate's alone.
      */
-    public boolean told(Quaterniondc turn, FlightAttitude now, boolean flying, boolean aboard) {
-        if (!flying || aboard) {
+    public boolean told(Quaterniondc turn, boolean first, FlightAttitude now, boolean flying, boolean aboard) {
+        if (first) {
+            reset();
+        }
+        if (!flying || aboard || (!first && Float.isNaN(keptRoll))) {
             return false;
         }
         turnedUp = CarriedRoll.upAfter(turnedUp, now, turn);
-        if (Float.isNaN(keptRoll)) {
+        if (first) {
             keptRoll = now.roll();
         }
         age = 0;

@@ -1023,13 +1023,16 @@ public final class ShipPortalGameTests {
     private static final Class<?>[] TOLD_KINDS = {net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket.class,
             net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.class};
 
-    /** {@code sent}, as T for a turn told ({@code CrewTurnPayload}) and P for a teleport, in the order sent; nothing else. */
+    /**
+     * {@code sent}, as F for a crossing's first turn told ({@code CrewTurnPayload}, the set-down's), T for a later one and P for a
+     * teleport, in the order sent; nothing else.
+     */
     private static String toldOrder(List<net.minecraft.network.protocol.Packet<?>> sent) {
         StringBuilder order = new StringBuilder();
         for (var packet : sent) {
             if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
-                    && custom.payload() instanceof com.voidreclaimer.network.CrewTurnPayload) {
-                order.append('T');
+                    && custom.payload() instanceof com.voidreclaimer.network.CrewTurnPayload told) {
+                order.append(told.first() ? 'F' : 'T');
             } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket) {
                 order.append('P');
             }
@@ -1065,11 +1068,12 @@ public final class ShipPortalGameTests {
      */
     private static String toldNothing(String who, List<net.minecraft.network.protocol.Packet<?>> sent) {
         String order = toldOrder(sent);
-        return order.contains("P") && !order.contains("T") ? "" : " WRONG " + who + " was sent " + (order.isEmpty() ? "nothing" : order);
+        return order.contains("P") && !order.contains("T") && !order.contains("F") ? "" : " WRONG " + who + " was sent " + (order.isEmpty() ? "nothing" : order);
     }
 
     /**
-     * Whether {@code who}, through a whole crossing, was told each turn of its view just before a teleport, and the turns told, one after
+     * Whether {@code who}, through a whole crossing, was told each turn of its view just before a teleport (the set-down's marked first,
+     * the exact turn's not), and the turns told, one after
      * the other, take its look before ({@code was}) to its look after ({@code is}) within 1° and turn the world's up about nothing but
      * itself (the crossing turns a look by the gate's quarter turns alone); WRONG otherwise.
      */
@@ -1084,7 +1088,8 @@ public final class ShipPortalGameTests {
         Vector3d turnedUp = whole.transform(new Vector3d(0, 1, 0));
         double lookOff = angle(new Vec3(turnedLook.x, turnedLook.y, turnedLook.z), is);
         double upOff = angle(new Vec3(turnedUp.x, turnedUp.y, turnedUp.z), new Vec3(0, 1, 0));
-        boolean right = turns.size() == 2 && !order.contains("TT") && !order.endsWith("T") && lookOff < 1.0 && upOff < 0.01;
+        // The set-down's turn marked first and the exact turn not, each just before a teleport: a client takes the exact turn only after the first.
+        boolean right = turns.size() == 2 && order.matches("P*FP+TP+") && lookOff < 1.0 && upOff < 0.01;
         return String.format(java.util.Locale.ROOT, "%s%s sent %s; the turns told take its look to %.2f° from where it looks, the world's up %.3f° off",
                 right ? "" : "WRONG ", who, order, lookOff, upOff);
     }

@@ -83,13 +83,13 @@ class CrossingRollTest {
                 client.tick();
             }
             float[] server = {yaw, pitch};
-            assertTrue(client.told(ShipGate.setDown(orientation, turns), start.attitude(), true, false), "a flyer did not take the set-down's turn");
+            assertTrue(client.told(ShipGate.setDown(orientation, turns), true, start.attitude(), true, false), "a flyer did not take the set-down's turn");
             View setDown = teleported(client, start, server, false, ShipGate.setDown(orientation, turns));
             for (int t = 0; t < 3; t++) {
                 client.tick();
             }
             Quaterniond exact = ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns));
-            assertTrue(client.told(exact, setDown.attitude(), true, false), "a flyer did not take the exact turn");
+            assertTrue(client.told(exact, false, setDown.attitude(), true, false), "a flyer did not take the exact turn");
             View out = teleported(client, setDown, server, true, exact);
             FlightAttitude.Basis was = start.attitude().basis();
             Quaterniond gated = ShipGate.turn(gate);
@@ -114,7 +114,7 @@ class CrossingRollTest {
         Quaterniond quarter = new Quaterniond().rotateY(Math.toRadians(90));
         View start = new View(10f, 90f, 30f);
         float[] server = {10f, 90f};
-        client.told(quarter, start.attitude(), true, false);
+        client.told(quarter, true, start.attitude(), true, false);
         View out = teleported(client, start, server, false, quarter);
         assertEquals(30f, out.roll(), "the kept roll was lost with the old player: came out " + out);
         assertTrue(same(out.attitude().basis(), start.attitude().turnedBy(quarter).basis()), "came out " + out);
@@ -126,11 +126,11 @@ class CrossingRollTest {
         Quaterniond pitched = new Quaterniond().rotateX(Math.toRadians(20));
         FlightAttitude now = new FlightAttitude(30f, 10f, 0f);
         CrossingRoll walking = new CrossingRoll();
-        assertFalse(walking.told(pitched, now, false, false), "a client not flying took the turn");
+        assertFalse(walking.told(pitched, true, now, false, false), "a client not flying took the turn");
         assertNull(walking.moved(30f, 30f), "a client not flying had its view rolled");
         assertFalse(walking.waiting());
         CrossingRoll seated = new CrossingRoll();
-        assertFalse(seated.told(pitched, now, true, true), "a seated or held client took the turn");
+        assertFalse(seated.told(pitched, true, now, true, true), "a seated or held client took the turn");
         assertNull(seated.moved(30f, 30f), "a seated or held client had its view rolled");
         assertFalse(seated.waiting());
     }
@@ -140,7 +140,7 @@ class CrossingRollTest {
     void aTurnNoTeleportFollowsGoes() {
         Quaterniond pitched = new Quaterniond().rotateX(Math.toRadians(20));
         CrossingRoll client = new CrossingRoll();
-        client.told(pitched, new FlightAttitude(30f, 10f, 15f), true, false);
+        client.told(pitched, true, new FlightAttitude(30f, 10f, 15f), true, false);
         for (int t = 0; t < CrossingRoll.TURN_TICKS; t++) {
             client.tick();
         }
@@ -148,5 +148,59 @@ class CrossingRollTest {
         client.tick();
         assertFalse(client.waiting(), "a told turn no teleport followed was kept");
         assertNull(client.moved(30f, 30f), "a stale turn rolled the next teleport's view");
+    }
+
+    /**
+     * The flying state can change between a crossing's two turns, which come 2 server ticks apart to different players (the set-down's to
+     * the old one, the exact turn to the one on the far side): a body held on a tilted deck in deep space hovers on Earth, one standing on
+     * Earth flies in zero-G. 200 such crossings with no roll (ships tilted up to about 30°), each not taking the set-down's turn (not
+     * flying, or held) but flying when the exact turn comes: the exact turn is dropped, and the view comes out turned by the gate alone, as
+     * the server's teleports turn its yaw and pitch, with no roll; taken alone it would tip the roll by the ship's tilt.
+     */
+    @Test
+    void aLaterTurnWithoutTheCrossingsFirstIsDropped() {
+        Random random = new Random(53);
+        for (int i = 0; i < 200; i++) {
+            Quaterniond orientation = new Quaterniond().rotateY(random.nextDouble() * 6.3).rotateX(random.nextDouble() - 0.5).rotateZ(random.nextDouble() - 0.5);
+            int gate = random.nextInt(4);
+            int turns = Math.floorMod(StationMath.quarterTurns(orientation) + gate, 4);
+            float yaw = (float) (random.nextDouble() * 720.0 - 360.0);
+            float pitch = (float) (random.nextDouble() * 170.0 - 85.0);
+            View start = new View(yaw, pitch, 0f);
+            boolean held = i % 2 == 0;
+            CrossingRoll client = new CrossingRoll();
+            float[] server = {yaw, pitch};
+            assertFalse(client.told(ShipGate.setDown(orientation, turns), true, start.attitude(), held, held), "a client not flying or held took the set-down's turn");
+            View setDown = teleported(client, start, server, false, ShipGate.setDown(orientation, turns));
+            for (int t = 0; t < 2; t++) {
+                client.tick();
+            }
+            Quaterniond exact = ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns));
+            String what = (held ? "held" : "not flying") + " at the set-down, " + start + " through gate " + gate + " in a ship at " + orientation;
+            assertFalse(client.told(exact, false, setDown.attitude(), true, false), "the exact turn was taken alone: " + what);
+            View out = teleported(client, setDown, server, true, exact);
+            FlightAttitude.Basis was = start.attitude().basis();
+            Quaterniond gated = ShipGate.turn(gate);
+            FlightAttitude.Basis want = new FlightAttitude.Basis(turned(gated, was.forward()), turned(gated, was.up()), turned(gated, was.right()));
+            String seen = what + " came out " + out + ": " + off(out.attitude().basis(), want);
+            assertEquals(0f, out.roll(), "a flyer with no roll came out with one: " + seen);
+            assertTrue(same(out.attitude().basis(), want), seen);
+        }
+    }
+
+    /**
+     * A crossing's first turn starts afresh: one flown through (its roll kept) followed, within {@link CrossingRoll#TURN_TICKS}, by a
+     * crossing whose set-down finds the client not flying leaves nothing for that crossing's later turn to go on.
+     */
+    @Test
+    void aFirstTurnForgetsTheCrossingBefore() {
+        Quaterniond pitched = new Quaterniond().rotateX(Math.toRadians(20));
+        CrossingRoll client = new CrossingRoll();
+        assertTrue(client.told(pitched, true, new FlightAttitude(30f, 10f, 15f), true, false));
+        assertNotNull(client.moved(30f, 30f));
+        assertFalse(client.told(pitched, true, new FlightAttitude(30f, 10f, 0f), false, false), "a client not flying took the set-down's turn");
+        assertFalse(client.waiting(), "a set-down not taken kept the crossing before's roll");
+        assertFalse(client.told(pitched, false, new FlightAttitude(30f, 10f, 0f), true, false), "a later turn went on the crossing before's");
+        assertNull(client.moved(30f, 30f));
     }
 }

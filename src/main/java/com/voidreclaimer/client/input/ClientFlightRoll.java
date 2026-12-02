@@ -155,8 +155,8 @@ public final class ClientFlightRoll {
      * Installed as {@link CrewTurnPayload#clientHandler}: the server's next teleport turns this player's view by the payload's turn (its
      * ship's hull turned under it at a portal crossing). A flyer on thrusters, or one that was a tick ago (a crossing into another dimension
      * makes a new player, not yet seen flying), that nothing seats or holds notes where the turn takes the top of its screen
-     * ({@link CrossingRoll#told}), so its roll goes with it once the teleport has turned its look ({@link #serverMoved}). Anyone else does
-     * nothing: vanilla's view has no roll.
+     * ({@link CrossingRoll#told}), so its roll goes with it once the teleport has turned its look ({@link #serverMoved}); a later turn of
+     * a crossing only if it took that crossing's first, its flying asked again then. Anyone else does nothing: vanilla's view has no roll.
      */
     public static void onCrewTurn(CrewTurnPayload payload) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -164,7 +164,7 @@ public final class ClientFlightRoll {
             return;
         }
         FlightAttitude now = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL));
-        CROSSING.told(new Quaterniond(payload.turn()), now, wasFlying || ThrusterFlight.isActive(player), player.isPassenger() || Holds.isHeld(player));
+        CROSSING.told(new Quaterniond(payload.turn()), payload.first(), now, wasFlying || ThrusterFlight.isActive(player), player.isPassenger() || Holds.isHeld(player));
     }
 
     /**

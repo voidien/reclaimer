@@ -159,7 +159,7 @@ class EveryPayloadRoundTripsTest {
         s.put("HeldStatePayload", () -> HeldStatePayload.held(42, SHIP, Direction.WEST, 0.0625, new Vec3(20_481_032.5, 2.0, 20_481_036.25),
                 new Vec3(0.01, -0.08, 0.3), true, new Vec3(0.6, 0.0, -0.8), true, false, -137.5f).placedByServer());
         s.put("GForceStatePayload", () -> new GForceStatePayload(2.5f, 0.75f, 6.25f, 12.5f));
-        s.put("CrewTurnPayload", () -> new CrewTurnPayload(new org.joml.Quaternionf(0.125f, -0.5f, 0.25f, 0.8125f)));
+        s.put("CrewTurnPayload", () -> new CrewTurnPayload(new org.joml.Quaternionf(0.125f, -0.5f, 0.25f, 0.8125f), true));
         s.put("DebugAttractorPayload", () -> new DebugAttractorPayload(true, 10.5, -20.25, 30.125, 7.5f));
         s.put("BlackHoleNearPayload", () -> new BlackHoleNearPayload(1.5, 2.5, 3.5, 40.0, 0.125, 900.0, 80.0));
         s.put("KnownBlackHolesPayload", () -> new KnownBlackHolesPayload(List.of(
