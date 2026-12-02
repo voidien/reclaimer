@@ -82,6 +82,27 @@ class FrameCostCoveredTest {
         return body.contains("FrameCost.start()") && NAMED_END.matcher(body).find();
     }
 
+    /**
+     * The names a body's probes end under that do not carry {@code marker}: each {@code FrameCost.end(FrameCost.X, ...)} has X read by
+     * reflection, so a probe copied from another class with that class's name still in it is caught.
+     */
+    private static List<String> namedElsewhere(String body, String marker) {
+        List<String> wrong = new ArrayList<>();
+        Matcher matcher = NAMED_END.matcher(body);
+        while (matcher.find()) {
+            String value;
+            try {
+                value = (String) FrameCost.class.getField(matcher.group(1)).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("FrameCost has no public name " + matcher.group(1), e);
+            }
+            if (!value.contains(marker)) {
+                wrong.add(matcher.group(1) + " = \"" + value + "\"");
+            }
+        }
+        return wrong;
+    }
+
     private static String simpleName(Path file) {
         String name = file.getFileName().toString();
         return name.substring(0, name.length() - ".java".length());
@@ -254,6 +275,7 @@ class FrameCostCoveredTest {
         Set<String> screens = new TreeSet<>();
         Set<String> missing = new TreeSet<>();
         Set<String> anonymous = new TreeSet<>();
+        Set<String> misnamed = new TreeSet<>();
         for (Map.Entry<Path, String> source : sources().entrySet()) {
             String text = source.getValue();
             Matcher matcher = SCREEN_CLASS.matcher(text);
@@ -263,6 +285,8 @@ class FrameCostCoveredTest {
                 String render = overridden(block(text, text.indexOf('{', matcher.end())), "render");
                 if (render == null || !timed(render)) {
                     missing.add(name);
+                } else {
+                    namedElsewhere(render, "/" + name + " render").forEach(wrong -> misnamed.add(name + ": " + wrong));
                 }
             }
             if (Pattern.compile("new (?:[\\w.]+\\.)?\\w*Screen(?:<[^>]*>)?\\([^;{]*\\)\\s*\\{").matcher(text).find()) {
@@ -274,6 +298,8 @@ class FrameCostCoveredTest {
         assertEquals(Set.of(), anonymous, "make a screen a named class, so this test can see its render is timed");
         assertEquals(Set.of(), missing, "screens of ours whose render has no FrameCost probe (override render, call FrameCost.start() first"
                 + " and FrameCost.end(FrameCost.NAME, started) last, NAME in FrameCost.COVERED)");
+        assertEquals(Set.of(), misnamed, "screens whose render probe ends under a name that is not theirs (the name's value must hold"
+                + " \"/ScreenClass render\", so the report puts the time on the right screen)");
     }
 
     /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's. */
@@ -349,6 +375,7 @@ class FrameCostCoveredTest {
         Set<String> found = new TreeSet<>();
         Set<String> leave = new TreeSet<>();
         Set<String> missing = new TreeSet<>();
+        Set<String> misnamed = new TreeSet<>();
         for (Map.Entry<Path, String> source : sources().entrySet()) {
             String text = source.getValue();
             Matcher matcher = HANDLER.matcher(text);
@@ -360,6 +387,8 @@ class FrameCostCoveredTest {
                 found.add(name);
                 String body = block(text, matcher.end() - 1);
                 if (timed(body)) {
+                    String owner = simpleName(source.getKey());
+                    namedElsewhere(body, "/" + owner + " ").forEach(wrong -> misnamed.add(name + ": " + wrong));
                     continue;
                 }
                 if (leavesTheClientAtOnce(body)) {
@@ -376,6 +405,8 @@ class FrameCostCoveredTest {
         assertEquals(Set.of(), missing, "handlers of an entity, player or level tick (or a breath) that run code on the client with no"
                 + " FrameCost probe: call FrameCost.start() first and FrameCost.end(FrameCost.NAME, started) last (NAME in FrameCost.COVERED),"
                 + " or make the first statement leave at once when the event's entity or level is not the server's");
+        assertEquals(Set.of(), misnamed, "common tick handlers whose probe ends under a name that is not their class's (the name's value"
+                + " must hold \"/HandlerClass \", as \"space/VoidBoundary on the client\" does)");
     }
 
     @Test
