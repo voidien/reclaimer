@@ -18,6 +18,11 @@ Faults caught (`tools/fault.py`, one chain, 8 of 8):
 - `ServerPlaced.ownPlace` ignoring the mark: `ServerPlacedTest.aClientKeepsItsOwnPlaceOnlyWhenTheServerPlacedNothing`.
 - The codec dropping the bit: `HeldStatePayloadTest.aWordTheServerPlacedComesBackMarkedAndNoOtherDoes`.
 
+After the review's fixes (server ticks, the respawn), a second chain, 3 of 3, with `fastTest` passed and all three GameTests green in its baseline:
+- `Holds.onRespawn` emptied: `aRespawnedPlayerIsPlacedByTheServer` failed ("the respawned body is not marked as placed by the server").
+- The hold's word never marked, again on server ticks: both `theServerMarksTheHoldWordOfABodyItPlaced` and the wake test failed as before.
+- The window three ticks wider, again: "the Mech teleported long before's hold word was marked as the server's placing".
+
 Not seen in a client: the wake on a fast deck is the case to look at (a `scene orbit aboard` arriving by an Uplink wake, idea n1201f-orbit-aboard-wake): the woken Mech should stand on the 30 deck as the scene's own arrival does (`debug held`: held, standing, in reads over a few seconds), and a client's own landing by flight should be unchanged (it takes its own place, unmarked).
 
 ## Ideas for the owner
