@@ -130,6 +130,99 @@ public final class ItemRestGameTests {
         aboardAMovingDeck(helper, new BlockPos(697_000, 230, 5_000), new Vec3(1.5, 2.0, 0.0));
     }
 
+    /**
+     * The case the ship margin is for: a still item about 3 blocks over a bare deck, outside its box and the margin, rests while the deck is
+     * still (moves on 10 ticks of 40) and while it comes up towards it at 2 blocks a second, and once the deck is within the margin it
+     * moves every tick again before the deck touches it, so the deck reaching it carries it on its top instead of passing through it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRestingItemADeckReachesRidesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(698_000, 230, 5_000);
+        Vec3 drift = new Vec3(0.0, 2.0, 0.0);
+        // Not a whole number of the deck's steps (0.1 a tick), so the deck never reaches the item exactly at a step's end.
+        double startAbove = 2.93;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ItemEntity item = item(space, deck.world(deck.local(1.5, startAbove, 1.5)), CREEP);
+                // One sequence for both parts (a second one must not start from inside a running step): first the deck stands still.
+                Vec3[] lastSpeed = {null};
+                int[] stillMoves = {0};
+                // The deck's top within the margin of the item, plus a tick's step of the deck: from there it may move every tick.
+                double near = ItemRest.SHIP_MARGIN + drift.y / 20.0 + 0.05;
+                int[] approach = {0, 0};
+                // Ticks the deck was inside the margin but not touching the item, at the read before and this one, and how many it moved on.
+                int[] within = {0, 0};
+                double[] lowest = {Double.MAX_VALUE};
+                double[] jump = {0.0};
+                double[] last = {Double.NaN};
+                Vec3[] boarded = {null};
+                List<String> lines = new ArrayList<>();
+                helper.startSequence().thenIdle(2).thenExecuteFor(WATCH + 1, () -> {
+                    Vec3 speed = item.getDeltaMovement();
+                    if (lastSpeed[0] != null && !speed.equals(lastSpeed[0])) {
+                        stillMoves[0]++;
+                    }
+                    lastSpeed[0] = speed;
+                }).thenExecute(() -> HeldDecks.setMoving(deck, 0.0, drift)).thenExecuteFor(60, () -> {
+                    Vec3 local = deck.ship().logicalPose().transformPositionInverse(item.position()).subtract(deck.top());
+                    Vec3 speed = item.getDeltaMovement();
+                    if (Double.isNaN(last[0]) || last[0] > near) {
+                        // Outside the margin at the last read, so it may have rested since.
+                        approach[0]++;
+                        if (!speed.equals(lastSpeed[0])) {
+                            approach[1]++;
+                        }
+                    }
+                    if (inside(last[0]) && inside(local.y)) {
+                        within[0]++;
+                        if (!speed.equals(lastSpeed[0])) {
+                            within[1]++;
+                        }
+                    }
+                    lowest[0] = Math.min(lowest[0], local.y);
+                    if (!Double.isNaN(last[0]) && last[0] < 0.05) {
+                        jump[0] = Math.max(jump[0], Math.abs(local.y - last[0]));
+                    }
+                    if (boarded[0] == null && local.y < 0.05) {
+                        boarded[0] = local;
+                    }
+                    last[0] = local.y;
+                    lastSpeed[0] = speed;
+                    lines.add(String.format(java.util.Locale.ROOT, "%.3f", local.y));
+                }).thenExecute(() -> {
+                    Vec3 at = deck.ship().logicalPose().transformPositionInverse(item.position()).subtract(deck.top());
+                    item.discard();
+                    deck.remove(space);
+                    VoidReclaimer.LOGGER.info("ITEMREST reached still {} approach {} of {} within {} of {} at {} lowest {} jump {} | {}",
+                            stillMoves[0], approach[1], approach[0], within[1], within[0], at, lowest[0], jump[0], String.join(", ", lines));
+                    helper.assertTrue(stillMoves[0] == WATCH / ItemRest.EVERY, "an item " + startAbove + " blocks over a still deck moved on "
+                            + stillMoves[0] + " ticks of " + WATCH + ", not " + WATCH / ItemRest.EVERY);
+                    int ticks = approach[0];
+                    helper.assertTrue(ticks >= 8 && approach[1] <= (ticks + ItemRest.EVERY - 1) / ItemRest.EVERY, "an item the deck came up to "
+                            + "moved on " + approach[1] + " of the " + ticks + " ticks before the deck was within " + ItemRest.SHIP_MARGIN
+                            + " blocks of it, not one in " + ItemRest.EVERY);
+                    helper.assertTrue(within[0] >= 4 && within[1] == within[0], "an item the deck came within " + ItemRest.SHIP_MARGIN
+                            + " blocks of moved on " + within[1] + " of the " + within[0] + " ticks before the deck reached it, not on every one");
+                    helper.assertTrue(boarded[0] != null, "the item the deck came up to never lay on it; it ended " + at.y
+                            + " blocks off the deck's top");
+                    helper.assertTrue(Math.abs(at.y) < 0.05, "the item the deck came up to ended " + at.y + " blocks off the deck's top");
+                    helper.assertTrue(lowest[0] > -0.05, "the item the deck came up to sank " + -lowest[0] + " blocks into it");
+                    helper.assertTrue(jump[0] < 0.05, "the item the deck came up to jumped " + jump[0] + " blocks off it in a tick");
+                    double slid = Math.hypot(at.x - boarded[0].x, at.z - boarded[0].z);
+                    helper.assertTrue(slid < 0.2, "the item the deck came up to slid " + slid + " blocks across it after it lay on it");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Whether an item {@code above} blocks over the deck's top is inside the ship margin, with room for a tick's step, but not touching. */
+    private static boolean inside(double above) {
+        return above > 0.15 && above < ItemRest.SHIP_MARGIN - 0.15;
+    }
+
     private static void aboardAMovingDeck(GameTestHelper helper, BlockPos pos, Vec3 drift) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
