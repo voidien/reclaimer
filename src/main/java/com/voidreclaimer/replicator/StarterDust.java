@@ -38,7 +38,6 @@ public final class StarterDust {
         dust = dust.add(DustKinds.ICE, Config.STARTER_ICE.get().floatValue(), capacity);
         dust = dust.add(DustKinds.CARBON, Config.STARTER_CARBON.get().floatValue(), capacity);
         player.setData(ModAttachments.DUST, dust);
-        player.syncData(ModAttachments.DUST);
         return true;
     }
 }

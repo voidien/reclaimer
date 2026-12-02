@@ -33,11 +33,16 @@ public final class Energy {
     }
 
     /**
-     * Stores new energy data, announces low power transitions (going into it with a short warning sound, to the player alone), and syncs to the
-     * client when the change is visible (or when {@code forceSync} is set).
+     * Stores new energy data and announces low power transitions (going into it with a short warning sound, to the player alone). Setting it
+     * sends it to the client at once (NeoForge's {@code setData} sends a synced attachment as it is set), so every change reaches the
+     * client as it did; data equal to what the player holds is not set again, and so not sent again, unless {@code forceSync} asks. It was
+     * set and sent every tick at a full charge, and a change was sent twice (2026-12-01, {@code setdata-autosync-defeats-throttles}).
      */
     public static void update(ServerPlayer player, EnergyData updated, boolean forceSync) {
         EnergyData old = player.getData(ModAttachments.ENERGY);
+        if (!forceSync && updated.equals(old)) {
+            return;
+        }
         player.setData(ModAttachments.ENERGY, updated);
         boolean lowPowerChanged = updated.lowPower() != old.lowPower();
         if (lowPowerChanged) {
@@ -47,9 +52,6 @@ public final class Energy {
             if (updated.lowPower()) {
                 player.playNotifySound(ModSounds.LOW_POWER.get(), SoundSource.PLAYERS, 1f, 1f);
             }
-        }
-        if (forceSync || lowPowerChanged || updated.halfIcons() != old.halfIcons() || updated.capacity() != old.capacity()) {
-            player.syncData(ModAttachments.ENERGY);
         }
     }
 }

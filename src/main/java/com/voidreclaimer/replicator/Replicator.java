@@ -85,7 +85,6 @@ public final class Replicator {
             plan.take(inventory);
             store(player, queued.data());
             player.setData(ModAttachments.DUST, queued.dust());
-            player.syncData(ModAttachments.DUST);
         } else {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator."
                     + queued.result().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY), true);
@@ -118,7 +117,6 @@ public final class Replicator {
         if (lost.ended()) {
             store(player, ReplicatorLogic.endJobs(data(player), lost));
             player.setData(ModAttachments.DUST, lost.dust());
-            player.syncData(ModAttachments.DUST);
         }
     }
 
@@ -158,7 +156,6 @@ public final class Replicator {
         }
         store(player, after);
         player.setData(ModAttachments.DUST, cancelled.dust());
-        player.syncData(ModAttachments.DUST);
         return true;
     }
 
@@ -384,8 +381,8 @@ public final class Replicator {
 
     public static void store(ServerPlayer player, ReplicatorData data) {
         List<ResourceKey<Milestone>> before = player.getData(ModAttachments.REPLICATOR).unlocked();
+        // Setting it sends it to the client: a sync after it sent the whole of it a second time (2026-12-01).
         player.setData(ModAttachments.REPLICATOR, data);
-        player.syncData(ModAttachments.REPLICATOR);
         // Every way a milestone comes or goes passes here (play, grant, commands), so its designs are marked new here.
         if (!before.equals(data.unlocked())) {
             NewDesigns.unlockedChanged(player, before, data.unlocked());

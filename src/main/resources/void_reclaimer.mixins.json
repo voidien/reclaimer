@@ -47,6 +47,7 @@
     "ChunkLookupTrapMixin",
     "SablePressureMixin",
     "HeldEntityMixin",
+    "LevelChunkSectionChangesMixin",
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
     "HeldPoseMixin",

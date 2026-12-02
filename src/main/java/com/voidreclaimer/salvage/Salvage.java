@@ -64,7 +64,6 @@ public final class Salvage {
         if (!refund.isFree()) {
             DustData dust = player.getData(ModAttachments.DUST);
             player.setData(ModAttachments.DUST, refund.giveTo(dust, DustData.capacity(player)));
-            player.syncData(ModAttachments.DUST);
         }
     }
 

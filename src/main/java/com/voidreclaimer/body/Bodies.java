@@ -354,8 +354,8 @@ public final class Bodies {
 
     public static void store(ServerPlayer player, BodyData body) {
         BodyData previous = data(player);
+        // Setting it sends it to the client: a sync after it sent the whole of it a second time (2026-12-01).
         player.setData(ModAttachments.BODY, body);
-        player.syncData(ModAttachments.BODY);
         apply(player);
         if (!previous.equals(body)) {
             NeoForge.EVENT_BUS.post(new BodyChangedEvent(player, previous, body));
@@ -528,7 +528,6 @@ public final class Bodies {
             return false;
         }
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         store(player, Wear.mended(body, socket));
         return true;
     }
