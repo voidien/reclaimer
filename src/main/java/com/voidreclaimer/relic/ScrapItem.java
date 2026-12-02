@@ -60,7 +60,6 @@ public class ScrapItem extends Item {
         }
         if (used > 0) {
             player.setData(ModAttachments.DUST, dust);
-            player.syncData(ModAttachments.DUST);
             stack.shrink(used);
             player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.5f, 1.2f);
         }

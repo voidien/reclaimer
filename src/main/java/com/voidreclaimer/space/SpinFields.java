@@ -71,6 +71,14 @@ public final class SpinFields {
     public static java.util.List<Spun> at(Level level, Vec3 at) {
         double threshold = Config.SPIN_GRAVITY_THRESHOLD.get();
         java.util.List<Spun> out = java.util.List.of();
+        if (!(level instanceof ServerLevel)) {
+            java.util.Map<java.util.UUID, SpinSync.Spin> sent = clientSpins.apply(level);
+            if (sent != null && sent.isEmpty()) {
+                // The server sent no ship turning fast enough to pull, and a ship it sent none for pulls nothing here (fromSent): so Sable is
+                // not asked, which would test every ship this client has against every loose thing, every tick.
+                return out;
+            }
+        }
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(at, at).inflate(1.0E-3)))) {
             if (!holds(access, at)) {
                 continue;

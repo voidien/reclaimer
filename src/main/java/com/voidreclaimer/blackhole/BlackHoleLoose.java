@@ -3,6 +3,7 @@ package com.voidreclaimer.blackhole;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.api.event.BlackHoleCrossedEvent;
+import com.voidreclaimer.debug.TickCost;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModDamageTypes;
@@ -41,7 +42,12 @@ public final class BlackHoleLoose {
 
     @SubscribeEvent
     static void onEntityTick(EntityTickEvent.Post event) {
-        Entity entity = event.getEntity();
+        long started = TickCost.start();
+        edge(event.getEntity());
+        TickCost.end(TickCost.BLACK_HOLE_LOOSE, started);
+    }
+
+    private static void edge(Entity entity) {
         if (!(entity.level() instanceof ServerLevel level) || entity instanceof Player || entity.isRemoved() || !ModDimensions.isDeepSpace(level)) {
             return;
         }
