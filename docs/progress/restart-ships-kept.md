@@ -1,0 +1,13 @@
+## Fix: the red full CI on 8cc1c9c97: a restart test's second half keeps its ships again (2026-12-02)
+- **What was red:** the full CI on 8cc1c9c97 (the Omen, seed 361155080, the rerun after earlier-ships-cleared-first) failed both restart batches: every aero second half said "the ship never came back" (`aDriftingShipKeepsItsSpeedAfterRestart`, `aWornVesselOutlivesARestartAfterRestart`, `aVesselSavedMidflightIsHeldOnItsPropulsionAfterRestart`, `aShipSavedUnderAScriptIsHeldAfterRestart`, `aHeldShipLoadsItselfAfterRestart`), and the main batch failed too.
+- **Cause:** earlier-ships-cleared-first (8cc1c9c97) cleared every loaded ship at the GameTest server's start (`TestEventListeners.onServerStarted`), and a restart test's second half is a server start on the first half's world: the ships the first half saved went before its tests looked for them. The landing's own checks skip the GameTests for test-only changes, so only the full CI ran a restart batch.
+- **What changed:** no clear at the server's start. A cold server needs none: `tools/gametest.sh` deletes Sable's saved ships (`sublevels/`, `sable_sub_level_*.dat`) before every run on a kept world unless `VR_KEEP_WORLD` keeps it for a second half, and CI starts with no world. The clear stays where ships do carry over, as each warm run begins (`WarmRuns.begin`, `AeronauticsGameTests.clearEarlierRuns`); warm runs never run restart tests. `clearArea` still clears only its own area, so the fix of the red CI on b6c6f2bc2 stands.
+- **Tests:** `tools/restart-batch.sh main` and `tools/restart-batch.sh aero` pass on this branch; so do `ShipShadeLookGameTests.aClearedAreaLeavesAnotherTestsShipStanding` and the jump drive and block wear tests beside `theQuickLookForAHullAnswersAsTheWholeLookDoes` with chunk saves.
+- **Idea:** a test-only change to the GameTest harness itself (`TestEventListeners`, `WarmRuns`, `GameTestPack`, the helpers every suite calls) could run the restart batches in `tools/verify.sh`, as a change to a restart test does: a server-start hook is exactly what only they exercise (n1202f-verify-harness-restart).
+- Not seen in a client: test code only.
+
+## Ideas for the owner
+- (n1202f-verify-harness-restart) **Run the restart batches when the GameTest harness changes.** `tools/verify.sh` skips the GameTests for a test-only branch, and the restart batches run only in the full CI; a change to `TestEventListeners`, `WarmRuns`, `GameTestPack` or the shared helpers could run `tools/restart-batch.sh` for both suites (about 80 s), since a server-start hook is what only they exercise. It would have kept 8cc1c9c97's red off main.
+
+## Decisions pending (for the owner)
+- None.
