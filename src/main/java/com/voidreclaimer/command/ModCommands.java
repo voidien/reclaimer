@@ -857,6 +857,15 @@ public final class ModCommands {
 
     /** Builds a test scene; {@code box} asks for its box-field variant, which only {@code frames} has. */
     private static int scene(CommandSourceStack source, String name, boolean box) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return scene(source, name, box, null);
+    }
+
+    /**
+     * Builds a test scene; {@code box} asks for its box-field variant, which only {@code frames} has, and {@code ride} for the player or a
+     * shell of theirs on one of its decks, which only {@code orbit} has ({@code scene orbit aboard|shell [radius]}).
+     */
+    private static int scene(CommandSourceStack source, String name, boolean box, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var scene = java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).filter(s -> s.id().equals(name)).findFirst();
         if (scene.isEmpty()) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.unknown", name));
@@ -871,6 +880,15 @@ public final class ModCommands {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.no_box", name));
             return 0;
         }
+        if (ride != null && scene.get() != com.voidreclaimer.debug.TestScenes.Scene.ORBIT) {
+            source.sendFailure(Component.literal("The test scene " + name + " has no " + (ride.shell() ? "shell" : "aboard") + " variant: only orbit has"));
+            return 0;
+        }
+        if (ride != null && !com.voidreclaimer.debug.OrbitScene.hasDeck(ride.radius())) {
+            source.sendFailure(Component.literal("The orbit scene has no deck " + ride.radius() + " blocks out: "
+                    + java.util.Arrays.toString(com.voidreclaimer.debug.OrbitScene.RADII)));
+            return 0;
+        }
         // The player goes first and the scene is built once the chunks round it are loaded (idea t1122d-scene-arrive-first): built first, every
         // ship it made was unloaded until the player's chunks came, and a scene that did something in its first ticks met none of them.
         var which = scene.get();
@@ -880,6 +898,7 @@ public final class ModCommands {
                 return;
             }
             var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
+                    : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
             player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
@@ -917,6 +936,18 @@ public final class ModCommands {
             }
         });
         return 1;
+    }
+
+    /** {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the first when none is given). */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneRide(String word, boolean shell) {
+        return Commands.literal(word)
+                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])))
+                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
+                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                                new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
     }
 
     private static int shipSpin(CommandSourceStack source, net.minecraft.world.phys.Vec3 degrees) {
@@ -1665,7 +1696,9 @@ public final class ModCommands {
                                         java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).map(com.voidreclaimer.debug.TestScenes.Scene::id), builder))
                                 .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false))
                                 .then(Commands.literal("box")
-                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))))
+                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))
+                                .then(sceneRide("aboard", false))
+                                .then(sceneRide("shell", true))))
                 .then(Commands.literal("energy")
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())

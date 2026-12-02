@@ -6,7 +6,6 @@ import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity.ControlMode;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster.IonThrusterBlockEntity;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -162,31 +161,21 @@ public final class PropulsionThrusters {
         return out;
     }
 
-    /** The Propulsion thrusters of {@code ship} that push: of a multiblock only its controller does. */
-    static List<AbstractThrusterBlockEntity> on(ServerLevel level, ServerSubLevel ship) {
-        List<AbstractThrusterBlockEntity> out = new ArrayList<>();
-        for (BlockPos pos : Ships.blocksOf(level, ship)) {
-            if (level.getBlockEntity(pos) instanceof AbstractThrusterBlockEntity thruster && pushes(thruster)) {
-                out.add(thruster);
-            }
-        }
-        return out;
-    }
-
     /** Whether {@code entity} is a Propulsion thruster that pushes: a single one, or a multiblock's controller (its other parts do not). */
     static boolean pushes(BlockEntity entity) {
         return entity instanceof AbstractThrusterBlockEntity thruster && thruster.isController();
     }
 
     /**
-     * The thrusters of {@code ship} the Helm at {@code helm}, facing {@code facing}, flies this tick, as {@link ThrusterLike}s: those on
+     * The thrusters the Helm at {@code helm}, facing {@code facing}, flies this tick, as {@link ThrusterLike}s, from {@code aboard} (the
+     * Propulsion thrusters of its ship that push, {@link Ships.Parts#propulsion}, a multiblock's controller alone): those on
      * {@code taken} already, set to {@code PERIPHERAL} again in case their block loaded since (Propulsion loads every thruster as
      * {@code NORMAL}), and any other not flown by a computer, which is taken now (switched to {@code PERIPHERAL} at 0, its old mode and
      * input added to {@code taken}). A taken one no longer there (broken, merged into another's multiblock, or a block that is no Propulsion
      * thruster now) leaves the list, its stamp cleared ({@link #dropGone}). Each one flown is stamped with this tick, for the dead-man timeout ({@link #lapsed}). Returns
      * whether the list changed.
      */
-    static boolean take(ServerLevel level, ServerSubLevel ship, BlockPos helm, Direction facing, List<Taken> taken, List<ThrusterLike> out) {
+    static boolean take(ServerLevel level, List<AbstractThrusterBlockEntity> aboard, BlockPos helm, Direction facing, List<Taken> taken, List<ThrusterLike> out) {
         boolean changed = false;
         long now = level.getGameTime();
         Set<BlockPos> listed = new HashSet<>(taken.size() * 2);
@@ -194,7 +183,7 @@ public final class PropulsionThrusters {
             listed.add(one.offset());
         }
         Set<BlockPos> seen = new HashSet<>();
-        for (AbstractThrusterBlockEntity thruster : on(level, ship)) {
+        for (AbstractThrusterBlockEntity thruster : aboard) {
             BlockPos offset = local(thruster.getBlockPos().subtract(helm), facing);
             seen.add(offset);
             PropulsionThrusterAccessor read = (PropulsionThrusterAccessor) thruster;
