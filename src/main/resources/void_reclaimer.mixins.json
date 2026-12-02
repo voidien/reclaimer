@@ -6,6 +6,7 @@
   "mixins": [
     "FallingBlockMixin",
     "ItemRestMixin",
+    "AttachmentSyncCountMixin",
     "TeleportCommandLockMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
@@ -49,6 +50,7 @@
     "HeldEntityMixin",
     "LevelChunkSectionChangesMixin",
     "HeldTeleportMixin",
+    "ServerMovedPlayerMixin",
     "HeldLivingEntityMixin",
     "HeldPoseMixin",
     "HeldSlimeHopMixin",

@@ -782,6 +782,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Counts the attachment syncs sent over {@code seconds} seconds from the next tick; the report comes to chat and the log when they end. */
+    private static int syncCount(CommandSourceStack source, int seconds) {
+        String refused = com.voidreclaimer.debug.SyncCount.begin(source.getServer(), seconds,
+                result -> result.lines().forEach(line -> source.sendSuccess(() -> Component.literal(line), false)));
+        if (refused != null) {
+            source.sendFailure(Component.literal(refused));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
+                "Counting the attachment syncs sent over %d s; the report follows", seconds)), false);
+        return 1;
+    }
+
     private static int shipCost(CommandSourceStack source) {
         for (String line : com.voidreclaimer.debug.ShipCost.lines(source.getServer())) {
             source.sendSuccess(() -> Component.literal(line), false);
@@ -1521,6 +1534,10 @@ public final class ModCommands {
                                 .executes(ctx -> tickCost(ctx.getSource(), com.voidreclaimer.debug.TickCost.DEFAULT_TICKS))
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.TickCost.MAX_TICKS))
                                         .executes(ctx -> tickCost(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ticks")))))
+                        .then(Commands.literal("syncs")
+                                .executes(ctx -> syncCount(ctx.getSource(), com.voidreclaimer.debug.SyncCount.DEFAULT_SECONDS))
+                                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SyncCount.MAX_SECONDS))
+                                        .executes(ctx -> syncCount(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "seconds")))))
                         .then(Commands.literal("drift")
                                 .executes(ctx -> com.voidreclaimer.debug.DriftDebug.list(ctx.getSource()))
                                 .then(Commands.literal("why")
