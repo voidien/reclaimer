@@ -61,11 +61,9 @@ public final class Wrecks {
             unread.docked().forEach(saved -> contents.addAll(BodyData.savedItems(saved)));
         }
         if (!body.unread().equals(BodyData.Unread.NONE) || body.docked() != null) {
+            // The client is sent the docked body (its look, modular body PR 3), so it hears that the wreck holds none now: setting the
+            // body sends it to whoever tracks the shell.
             shell.setData(ModAttachments.BODY, body.withUnread(BodyData.Unread.NONE).withDocked(null));
-            // The client is sent the docked body (its look, modular body PR 3), so it hears that the wreck holds none now.
-            if (shell.isAddedToLevel()) {
-                shell.syncData(ModAttachments.BODY);
-            }
         }
         shell.setItems(contents);
         shell.setEffects(new ListTag());

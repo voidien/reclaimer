@@ -278,14 +278,12 @@ public final class Signal {
     private static void losing(ServerPlayer player, int seconds) {
         if (player.getData(ModAttachments.LINK_LOSING) != seconds) {
             player.setData(ModAttachments.LINK_LOSING, seconds);
-            player.syncData(ModAttachments.LINK_LOSING);
         }
     }
 
     private static void show(ServerPlayer player, float strength) {
         if (Math.abs(player.getData(ModAttachments.LINK_SIGNAL) - strength) >= WORTH_SENDING) {
             player.setData(ModAttachments.LINK_SIGNAL, strength);
-            player.syncData(ModAttachments.LINK_SIGNAL);
         }
     }
 }

@@ -171,7 +171,6 @@ public final class Hints {
     private static void store(ServerPlayer player, HintData data) {
         if (!data.equals(data(player))) {
             player.setData(ModAttachments.HINTS, data);
-            player.syncData(ModAttachments.HINTS);
         }
     }
 

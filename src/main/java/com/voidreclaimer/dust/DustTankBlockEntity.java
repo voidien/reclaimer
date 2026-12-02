@@ -73,7 +73,6 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
             return 0f;
         }
         player.setData(ModAttachments.DUST, DustTransfer.minus(body, moved));
-        player.syncData(ModAttachments.DUST);
         set(DustTransfer.plus(held, moved, capacity()));
         float total = DustTransfer.total(moved);
         tell(player, "stored", DustTransfer.shown(total));
@@ -94,7 +93,6 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
         }
         set(DustTransfer.minus(held, moved));
         player.setData(ModAttachments.DUST, DustTransfer.plus(body, moved, reserve));
-        player.syncData(ModAttachments.DUST);
         float total = DustTransfer.total(moved);
         tell(player, "took", DustTransfer.shown(total));
         return total;

@@ -85,7 +85,6 @@ public final class Replicator {
             plan.take(inventory);
             store(player, queued.data());
             player.setData(ModAttachments.DUST, queued.dust());
-            player.syncData(ModAttachments.DUST);
         } else {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator."
                     + queued.result().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY), true);
@@ -118,7 +117,6 @@ public final class Replicator {
         if (lost.ended()) {
             store(player, ReplicatorLogic.endJobs(data(player), lost));
             player.setData(ModAttachments.DUST, lost.dust());
-            player.syncData(ModAttachments.DUST);
         }
     }
 
@@ -158,7 +156,6 @@ public final class Replicator {
         }
         store(player, after);
         player.setData(ModAttachments.DUST, cancelled.dust());
-        player.syncData(ModAttachments.DUST);
         return true;
     }
 

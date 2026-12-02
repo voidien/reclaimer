@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,7 +43,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DustSpills {
-    private static final int PERIODIC_SYNC_TICKS = 20;
     /** Levels whose spills changed in a way the disk must have soon: saved at the level's next tick edge. */
     private static final Set<ResourceKey<Level>> SAVE_SOON = new HashSet<>();
 
@@ -151,10 +149,6 @@ public final class DustSpills {
             List<DustSpill> now = new ArrayList<>(spills);
             now.set(i, spill.takenBy(player.getUUID(), taken));
             store(level, now);
-            boolean wholeChanged = taken.keySet().stream().anyMatch(kind -> Mth.floor(updated.get(kind)) != Mth.floor(old.get(kind)));
-            if (wholeChanged || player.tickCount % PERIODIC_SYNC_TICKS == 0) {
-                player.syncData(ModAttachments.DUST);
-            }
             return;
         }
     }

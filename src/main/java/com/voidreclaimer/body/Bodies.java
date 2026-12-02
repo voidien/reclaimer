@@ -528,7 +528,6 @@ public final class Bodies {
             return false;
         }
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         store(player, Wear.mended(body, socket));
         return true;
     }
