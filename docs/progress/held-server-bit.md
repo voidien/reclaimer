@@ -6,9 +6,16 @@ The Running Decisions row n1201f-held-server-bit (the owner: Build it, 2026-12-0
 - **Does not fix** `orbit-scene-aboard` (a shell taken over on a moving deck slides off): there the server's own hold is wrong, at the deck's speed backwards (`Links.settle` zeroes the body's speed before the rule takes it), and the bit only makes the client take the server's feet and speed faithfully. Its fix stays the one its file names (stand the body on the ship as the wake does).
 - **Docs:** `docs/design/ships-and-stations.md`, the held-bodies client line (the wake is covered now; what marks a word).
 - **Tests:** unit: `ServerPlacedTest` (the window, no overflow for a body never moved, the client's choice), `HeldStatePayloadTest.aWordTheServerPlacedComesBackMarkedAndNoOtherDoes`, `EveryPayloadRoundTripsTest` (its held word now marked). GameTest: `HeldPlayerGameTests.theServerMarksTheHoldWordOfABodyItPlaced` (six Mechs come down onto a level deck in a field: put there by flight, teleported and taken a tick later, pulled back, stood by a wake, teleported three ticks too early, resumed from a save; only the four the server placed are marked, every one held), and `UplinkModuleGameTests.aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck` now also asserts the wake's hold word is marked.
-- RESULTS_LINE
+- `fastTest` passed; the two GameTests and both unit tests passed in `tools/fault.py`'s clean baseline.
 
-FAULTS_RESULT
+Faults caught (`tools/fault.py`, one chain, 8 of 8):
+- The hold's word never marked (`Holds.hold`): `theServerMarksTheHoldWordOfABodyItPlaced` failed ("the Mech teleported there's hold word was not marked as the server's placing") and `aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck` failed ("the wake's hold word was not marked as the server's placing").
+- `standOn`'s mark removed: "the Mech stood there by a wake's hold word was not marked".
+- `ServerMovedPlayerMixin`'s mark removed: "the Mech teleported there's hold word was not marked".
+- The resumed hold's word unmarked: "the Mech held again from its save's hold word was not marked".
+- The window three ticks wider: the GameTest ("the Mech teleported long before's hold word was marked") and `ServerPlacedTest.aHoldLaterOrWithNoMoveIsNot` ("a hold past the window").
+- `ServerPlaced.ownPlace` ignoring the mark: `ServerPlacedTest.aClientKeepsItsOwnPlaceOnlyWhenTheServerPlacedNothing`.
+- The codec dropping the bit: `HeldStatePayloadTest.aWordTheServerPlacedComesBackMarkedAndNoOtherDoes`.
 
 Not seen in a client: the wake on a fast deck is the case to look at (a `scene orbit aboard` arriving by an Uplink wake, idea n1201f-orbit-aboard-wake): the woken Mech should stand on the 30 deck as the scene's own arrival does (`debug held`: held, standing, in reads over a few seconds), and a client's own landing by flight should be unchanged (it takes its own place, unmarked).
 
