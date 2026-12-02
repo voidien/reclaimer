@@ -21,7 +21,7 @@ echo "$*" > "$root/args"
 cat "$root/canned"
 G
 chmod +x "$tmp/gradlew" "$tmp/tools/"*.sh
-# Two test classes, one of each suite, with restart pairs and a plain test.
+# Two test classes, one of each suite, with restart pairs and a plain test; a third with ten pairs, more than the hint lists.
 cat > "$tmp/src/main/java/x/PairGameTests.java" <<'J'
 @GameTestHolder(VoidReclaimer.MOD_ID)
 public final class PairGameTests {
@@ -39,6 +39,10 @@ public final class ShipPairGameTests {
     public static void aShipPairAfterRestart(GameTestHelper helper) {}
 }
 J
+{ echo "@GameTestHolder(VoidReclaimer.MOD_ID)"; echo "public final class BulkGameTests {"
+  for i in 01 02 03 04 05 06 07 08 09 10; do
+    echo "    public static void bulk${i}BeforeRestart(GameTestHelper helper) {}"; echo "    public static void bulk${i}AfterRestart(GameTestHelper helper) {}"
+  done; echo "}"; } > "$tmp/src/main/java/x/BulkGameTests.java"
 export VR_GAMETEST_SLOTS=1 VR_SLOT_LOCK_DIR=$tmp/locks
 unset VR_GAMETEST_SCRATCH VR_KEEP_WORLD VR_TICK_RATE VR_CHUNK_DELAY VR_CHUNK_SAVES VR_LANE VR_SHUFFLE VR_DEBUG_LOG
 passed="[1] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)"
@@ -92,6 +96,14 @@ run "$passed
 $(nomatch PairGameTests)" main "PairGameTests" > /dev/null
 has "a class names its first pair" "  tools/restart-test.sh main aPairOne"
 has "and its second" "  tools/restart-test.sh main aPairTwo"
+
+# A term naming more than eight pairs lists the first eight, then how many more there are.
+run "$passed
+$(nomatch BulkGameTests)" main "aPlainTest,BulkGameTests" > /dev/null
+check "a broad term lists eight pairs" 8 "$(grep -c '^  tools/restart-test.sh ' "$tmp/out")"
+has "the eighth is listed" "  tools/restart-test.sh main bulk08"
+hasnt "the ninth is not" "bulk09"
+has "the rest are counted" "  and 2 more (grep -rn"
 
 # Every term picked nothing, so the server had no test: the run is red, and the restart pairs are still named.
 check "a run left with no test" 1 "$(run "[1] [main/ERROR] [minecraft/]: java.lang.IllegalArgumentException: No test functions were given!" main "aPairTwo")"

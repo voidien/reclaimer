@@ -32,8 +32,8 @@
 # Exit status is 0 when every test passed, 3 when a filter term picked no test (each restart test such a term names is listed, with the
 # tools/restart-test.sh line that runs it). The full log is kept in build/gametest-<suite>.log, and the run before's in
 # build/gametest-<suite>.log.prev, so a bench run's numbers outlive the next run in the same heavy ticket. A run with VR_GAMETEST_SCRATCH=1
-# (every tools/fault.py run) keeps no log of its own: the run after it replaces its log and leaves .prev as it was, so a bench log
-# outlives a whole fault chain (n1201d-gametest-log-prev).
+# (every tools/fault.py run) still writes build/gametest-<suite>.log, but is not kept as .prev by the run after it: that run replaces
+# its log and leaves .prev as it was, so .prev keeps the log from before a whole fault chain (n1201d-gametest-log-prev).
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
