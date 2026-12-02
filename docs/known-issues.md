@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**147 open now** (written by the build): 142 issues, and 5 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**148 open now** (written by the build): 142 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -208,6 +208,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - The mouse's feel in a Shuttle and a Titan, and the third-person view. (Flight: the mouse turns a big body, 2026-11-09) ([L225](known-issues/L225.md))
 - A lap walked round an asteroid: the camera should not hitch at a rock's edge (`keepLook`'s client side has no test). (The player's lap round an asteroid, 2026-11-11) ([L226](known-issues/L226.md))
 - A body's Hypertube trip: Create: Hypertubes is not in the dev run (`compat/hypertube` is soft compat), so it can't be looked at in the test client. (i028, 2026-11-12) ([L228](known-issues/L228.md))
+- A flyer's roll through a portal crossing, its ship tilted and turned by the gate, has never been seen in a client: the client's state is unit tested (`flight/CrossingRoll`, `CrossingRollTest`) and the server's turns told by GameTests, but the glue in `ClientFlightRoll` (the payload's handler, `serverMoved` from `ClientServerMovedMixin`, setting the yaw and roll) has no test, and no scene puts a flyer on thrusters aboard a crossing ship (idea n1202c-scene-portal-flyer would). (flyer-roll-crossing, 2026-12-02) (`flyer-roll-crossing`, 2026-12-02) ([flyer-roll-crossing](known-issues/flyer-roll-crossing.md))
 
 ## Fixed since (for the record)
 
