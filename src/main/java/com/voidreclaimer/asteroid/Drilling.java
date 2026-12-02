@@ -180,7 +180,6 @@ public final class Drilling {
                 DustData gained = dust.add(rock.kind(), yield, DustData.capacity(player));
                 player.setData(ModAttachments.DUST, gained);
                 com.voidreclaimer.dust.DustLedger.record(player, rock.kind(), gained.get(rock.kind()) - dust.get(rock.kind()));
-                player.syncData(ModAttachments.DUST);
             }
         }
     }

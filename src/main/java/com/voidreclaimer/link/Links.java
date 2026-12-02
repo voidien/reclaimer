@@ -422,7 +422,6 @@ public final class Links {
         player.getInventory().clearContent();
         player.setData(ModAttachments.LINK, state(player).withoutDocks());
         player.setData(ModAttachments.TETHER, TetherData.NONE);
-        player.syncData(ModAttachments.TETHER);
         // A new starter body, under the next issue number: parts of the old one put away before this don't fit it (body.IssuedParts).
         com.voidreclaimer.body.IssuedParts.issueStarter(player);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
@@ -1192,7 +1191,6 @@ public final class Links {
 
     private static void setHomeDust(ServerPlayer player, float capacity) {
         player.setData(ModAttachments.HOME_DUST_CAPACITY, capacity);
-        player.syncData(ModAttachments.HOME_DUST_CAPACITY);
     }
 
     /** What ends a move: the player's state on disk, in both places a server reads it from. */
