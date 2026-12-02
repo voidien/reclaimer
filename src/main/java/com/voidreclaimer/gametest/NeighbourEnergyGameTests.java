@@ -3,9 +3,11 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.NeighbourEnergy;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.WiredPlateBlockEntity;
 import com.voidreclaimer.machine.SolarPanelBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,8 +19,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A Solar Panel and a Wired Plate keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, row
- * {@code n1201d-perf-energy-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
+ * A Solar Panel, a Wired Plate and a Hull Battery keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, rows
+ * {@code n1201d-perf-energy-capcache} and, for the battery, {@code n1201d-hull-battery-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
  * looked at is fed, a pad swapped back for a barrel is fed no more, a pad put back is fed (a side with no block entity at all is looked up
  * straight, so a barrel, a block entity with no energy, keeps the side on the cache); then a pad swapped in with nothing told (as a mod that
  * forgets to invalidate would leave it) is not fed at once, which shows the cache is in use, and is fed once the caches are built afresh.
@@ -31,6 +33,9 @@ public final class NeighbourEnergyGameTests {
     private static final BlockPos PANEL = new BlockPos(343_300, 80, 8);
     private static final BlockPos PLATE = new BlockPos(343_500, 80, 8);
     private static final BlockPos LAST = new BlockPos(343_700, 80, 8);
+    private static final BlockPos BATTERY = new BlockPos(343_900, 80, 8);
+    private static final BlockPos BARE_BATTERY = new BlockPos(344_100, 80, 8);
+    private static final BlockPos SHORT_BATTERY = new BlockPos(344_300, 80, 8);
     /** Ticks between the steps: two of a plate's 4-tick steps. */
     private static final int STEP = 8;
     /** How far off the next rebuild has to be when the steps start, so they all fall in one window. */
@@ -42,7 +47,7 @@ public final class NeighbourEnergyGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             SolarPanelBlockEntity panel = place(level, PANEL, ModBlocks.SOLAR_PANEL.get(), SolarPanelBlockEntity.class);
             level.setBlock(PANEL.east(), Blocks.BARREL.defaultBlockState(), 3);
-            new Run(helper, level, PANEL, PANEL.east(), panel::neighbourEnergy, () -> { }).tick();
+            new Run(helper, level, PANEL, PANEL.east(), panel::neighbourEnergy, () -> { }, null).tick();
         });
     }
 
@@ -55,7 +60,77 @@ public final class NeighbourEnergyGameTests {
             // Kept full, so it always has power to hand on.
             Runnable feed = () -> plate.changeStored(plate.energyCapacity() - plate.storedEnergy());
             feed.run();
-            new Run(helper, level, PLATE, PLATE.east(), plate::neighbourEnergy, feed).tick();
+            new Run(helper, level, PLATE, PLATE.east(), plate::neighbourEnergy, feed, null).tick();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHullBatteryFeedsAPadPutDownBrokenAndPutBackBesideIt(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, BATTERY, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HullBatteryBlockEntity battery = place(level, BATTERY, ModBlocks.HULL_BATTERY.get(), HullBatteryBlockEntity.class);
+            level.setBlock(BATTERY.east(), Blocks.BARREL.defaultBlockState(), 3);
+            // Kept full, so it always has power to hand on.
+            Runnable feed = () -> battery.changeStored(battery.energyCapacity() - battery.storedEnergy());
+            feed.run();
+            new Run(helper, level, BATTERY, BATTERY.east(), battery::neighbourEnergy, feed, battery::transferRate).tick();
+        });
+    }
+
+    /**
+     * A Hull Battery holding less than a tick's worth, with a Charging Pad below it and one to its east, hands all it holds to the pad below
+     * and nothing to the east one: the sides are fed in {@link net.minecraft.core.Direction} order (down first, east last), each offered
+     * what is left at most the rate, as before the cache (the review of 2026-12-02: a change of side order fails here).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHullBatteryShortOfATicksWorthFeedsTheEarlierSideFirst(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, SHORT_BATTERY, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HullBatteryBlockEntity battery = place(level, SHORT_BATTERY, ModBlocks.HULL_BATTERY.get(), HullBatteryBlockEntity.class);
+            ChargingPadBlockEntity down = place(level, SHORT_BATTERY.below(), ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
+            ChargingPadBlockEntity east = place(level, SHORT_BATTERY.east(), ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
+            int rate = battery.transferRate();
+            int held = Math.max(1, Math.min(rate / 2, down.energyCapacity()));
+            battery.changeStored(held - battery.storedEnergy());
+            helper.runAfterDelay(STEP, () -> {
+                int fedDown = down.storedEnergy();
+                int fedEast = east.storedEnergy();
+                int left = battery.storedEnergy();
+                level.setBlock(SHORT_BATTERY.below(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(SHORT_BATTERY.east(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(SHORT_BATTERY, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(fedDown == held, "the pad below a battery holding " + held + " FE (rate " + rate + ") got " + fedDown + " FE, not all of it");
+                helper.assertTrue(fedEast == 0, "the pad east of the battery was fed " + fedEast + " FE before the pad below had all it held: the side order changed");
+                helper.assertTrue(left == 0, "the battery kept " + left + " FE of " + held);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A full Hull Battery walled in stone hands nothing on and never builds a cache: a side with no block entity is looked up straight,
+     * as a Solar Panel's and a Wired Plate's are (only a block entity's lookup is dear enough to cache, {@link NeighbourEnergy#get}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHullBatteryWalledInStoneLooksItsSidesUpStraight(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, BARE_BATTERY, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HullBatteryBlockEntity battery = place(level, BARE_BATTERY, ModBlocks.HULL_BATTERY.get(), HullBatteryBlockEntity.class);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                level.setBlock(BARE_BATTERY.relative(side), Blocks.STONE.defaultBlockState(), 3);
+            }
+            battery.changeStored(battery.energyCapacity());
+            helper.runAfterDelay(STEP, () -> {
+                int held = battery.storedEnergy();
+                boolean built = battery.neighbourEnergy().built();
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    level.setBlock(BARE_BATTERY.relative(side), Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.setBlock(BARE_BATTERY, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(held == battery.energyCapacity(), "a full battery walled in stone handed power on: it holds " + held + " FE");
+                helper.assertTrue(!built, "a battery walled in stone put its stone sides through the cache");
+                helper.succeed();
+            });
         });
     }
 
@@ -116,6 +191,8 @@ public final class NeighbourEnergyGameTests {
         private final BlockPos at;
         private final Supplier<NeighbourEnergy> cache;
         private final Runnable feed;
+        /** The most it hands a neighbour in a tick, to check a pad's gain over one tick; null where a tick's feed is not fixed. */
+        private final IntSupplier perTick;
         private int phase;
         private long since;
         private long started = -1;
@@ -124,14 +201,17 @@ public final class NeighbourEnergyGameTests {
         private ChargingPadBlockEntity second;
         private ChargingPadBlockEntity hidden;
         private int firstWhenBroken;
+        private int padBefore;
 
-        Run(GameTestHelper helper, ServerLevel level, BlockPos source, BlockPos at, Supplier<NeighbourEnergy> cache, Runnable feed) {
+        Run(GameTestHelper helper, ServerLevel level, BlockPos source, BlockPos at, Supplier<NeighbourEnergy> cache, Runnable feed,
+                IntSupplier perTick) {
             this.helper = helper;
             this.level = level;
             this.source = source;
             this.at = at;
             this.cache = cache;
             this.feed = feed;
+            this.perTick = perTick;
         }
 
         void tick() {
@@ -155,6 +235,7 @@ public final class NeighbourEnergyGameTests {
                     }
                 }
                 case 1 -> {
+                    oneTick(first, now);
                     if (stepDone) {
                         helper.assertTrue(first.storedEnergy() > 0,
                                 "a pad put down beside it in a barrel's place got nothing: the cache kept the barrel's answer");
@@ -173,6 +254,7 @@ public final class NeighbourEnergyGameTests {
                     }
                 }
                 case 3 -> {
+                    oneTick(second, now);
                     if (stepDone) {
                         helper.assertTrue(second.storedEnergy() > 0, "a pad put back in the barrel's place got nothing");
                         helper.assertTrue(first.storedEnergy() == firstWhenBroken, "the broken pad was fed again: " + first.storedEnergy());
@@ -205,6 +287,26 @@ public final class NeighbourEnergyGameTests {
                 default -> throw new IllegalStateException("phase " + phase);
             }
             helper.runAfterDelay(1, () -> tick());
+        }
+
+        /**
+         * The second and third ticks after a pad goes down: what it gained between them is exactly one tick's offer, the rate or the pad's
+         * room if less (the review of 2026-12-02: a pad offered twice in a tick, or offered all the source holds, gains more and fails here).
+         */
+        private void oneTick(ChargingPadBlockEntity pad, long now) {
+            if (perTick == null) {
+                return;
+            }
+            if (now - since == 1) {
+                padBefore = pad.storedEnergy();
+            } else if (now - since == 2) {
+                int expected = Math.min(perTick.getAsInt(), pad.energyCapacity() - padBefore);
+                int gained = pad.storedEnergy() - padBefore;
+                helper.assertTrue(expected > 0, "the pad was full (" + padBefore + " FE) a tick after it went down: it took more than one tick's offer"
+                        + " at once, or the rate is not below a pad's capacity and its gain proves nothing");
+                helper.assertTrue(gained == expected, "a pad beside it gained " + gained + " FE in one tick, not " + expected
+                        + " (the rate or its room): it was offered other than one tick's worth");
+            }
         }
 
         private void next(long now) {
