@@ -43,12 +43,25 @@ public final class BlackHoleGravity {
      * Where a side finds the black hole that bends the dust at a point ({@code DustField.of}): the server, the nearest black hole of deep
      * space, found as for the pull; the client, the one it was last told of, but not the made-up one, which the server knows nothing of.
      * Either only within the hole's reach. The server's level is looked up at each call, so a field kept across worlds holds no level.
+     * The client's answers hang on the hole it was told of alone, which its {@link DustBend.Source#state} gives; the server's state is the
+     * default, so nothing worked out from it is kept.
      */
     public static DustBend.Source bendSource(boolean client) {
         if (client) {
-            return at -> {
-                BlackHoleNearPayload hole = clientHole.get();
-                return hole.near() && !clientHoleMadeUp.getAsBoolean() ? bend(new Vec3(hole.x(), hole.y(), hole.z()), hole.reach(), at) : null;
+            return new DustBend.Source() {
+                @Override
+                public DustBend.Hole at(Vec3 at) {
+                    BlackHoleNearPayload hole = clientHole.get();
+                    return hole.near() && !clientHoleMadeUp.getAsBoolean() ? bend(new Vec3(hole.x(), hole.y(), hole.z()), hole.reach(), at) : null;
+                }
+
+                // The hole at() gives within its reach, or NONE while it gives none anywhere.
+                @Override
+                public Object state() {
+                    BlackHoleNearPayload hole = clientHole.get();
+                    return hole.near() && !clientHoleMadeUp.getAsBoolean() && hole.reach() > 0.0
+                            ? new DustBend.Hole(new Vec3(hole.x(), hole.y(), hole.z()), hole.reach()) : DustBend.Source.NONE;
+                }
             };
         }
         return at -> {
