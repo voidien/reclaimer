@@ -7,15 +7,19 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,6 +39,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>Beside the held travel's row it counts the bodies held at each tick's end, and of them the parked big ones (row
  * n1201g-tickcost-row-counts), so a slow held tick says whether it is many small bodies or a few big ones. That count is read only while
  * a measurement runs, outside the whole tick's time.
+ *
+ * <p>Under the handlers come two blocks of rows by type (rows n1201d-tickcost-per-blockentity and n1201f-entity-tick-cost): each of our
+ * block entity types' ticks ({@code block entity <type id>}, from {@code LevelBlockEntityTickCostMixin}) and every entity type's tick,
+ * vanilla's and other mods' too ({@code entity <type id>}, from {@code ServerLevelEntityTickCostMixin}). A covered handler that runs
+ * inside one of those ticks (a Helm's own tick, an entity's field work) is in both its row and the type's, so the blocks are summed apart
+ * from the handlers. Their names are kept for a run in identity maps, so a tick allocates nothing for them; with no measurement running
+ * the two mixins read one field and call the tick as it was.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TickCost {
@@ -85,6 +96,13 @@ public final class TickCost {
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
             CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
             HELD_TRAVEL, JUMPS);
+
+    /** What a row of one of our block entity types' ticks starts with, before the type's id. */
+    public static final String BLOCK_ENTITY_ROW = "block entity ";
+    /** What a row of one entity type's ticks starts with, before the type's id. */
+    public static final String ENTITY_ROW = "entity ";
+    /** The namespace a block entity type's id must have for its ticks to get a row. */
+    private static final String OURS = VoidReclaimer.MOD_ID + ":";
 
     /** One handler's line: milliseconds a tick, the mean over every tick measured and the worst single tick, and its calls a tick. */
     public record Row(String name, double meanMs, double worstMs, double callsPerTick) {}
@@ -145,7 +163,12 @@ public final class TickCost {
 
         /** The report: the whole tick, each handler that ran, and the covered ones that did not. */
         public List<String> lines(Collection<String> covered) {
-            List<Row> rows = rows();
+            List<Row> rows = new ArrayList<>();
+            List<Row> blockEntities = new ArrayList<>();
+            List<Row> entities = new ArrayList<>();
+            for (Row row : rows()) {
+                (row.name().startsWith(BLOCK_ENTITY_ROW) ? blockEntities : row.name().startsWith(ENTITY_ROW) ? entities : rows).add(row);
+            }
             int over = Math.max(1, ticks);
             double sum = 0.0;
             for (Row row : rows) {
@@ -176,7 +199,27 @@ public final class TickCost {
             if (!idle.isEmpty()) {
                 out.add("Not run in these ticks: " + String.join(", ", idle));
             }
+            typeBlock(out, "Our block entities by type", blockEntities);
+            typeBlock(out, "Entities by type, with their passengers", entities);
             return out;
+        }
+
+        /**
+         * A block of rows by type under {@code heading}, the largest mean first, with its own sum: a covered handler run inside a type's
+         * tick is in both, so it is not added to the handlers'. Nothing when no such row ran.
+         */
+        private static void typeBlock(List<String> out, String heading, List<Row> rows) {
+            if (rows.isEmpty()) {
+                return;
+            }
+            double sum = 0.0;
+            for (Row row : rows) {
+                sum += row.meanMs();
+            }
+            out.add(String.format(Locale.ROOT, "%s, %d types, %.3f ms mean (a handler above run inside one is in both):", heading, rows.size(), sum));
+            for (Row row : rows) {
+                out.add(String.format(Locale.ROOT, "  %s: %.3f ms mean, %.3f ms worst, %.1f calls a tick", row.name(), row.meanMs(), row.worstMs(), row.callsPerTick()));
+            }
         }
 
         /** The held bodies a tick, the mean over {@code over} ticks: whether a slow held travel is many small bodies or a few big ones. */
@@ -193,6 +236,10 @@ public final class TickCost {
         final int ticks;
         final Consumer<List<String>> report;
         final Tally tally = new Tally();
+        /** Each ticker's row, or {@link #NO_ROW} when its type is not ours: a ticker's type is read once a run. */
+        final Map<TickingBlockEntity, String> blockEntityRows = new IdentityHashMap<>();
+        /** Each entity type's row. */
+        final Map<EntityType<?>, String> entityRows = new IdentityHashMap<>();
         long tickStart;
         long wholeThisTick;
 
@@ -203,6 +250,9 @@ public final class TickCost {
             this.report = report;
         }
     }
+
+    /** What {@link Run#blockEntityRows} keeps for a ticker whose type is not ours (its own instance, never a real row's name). */
+    private static final String NO_ROW = new String("no row");
 
     /** The measurement being taken, or null; read by every covered handler, so it is the only thing they touch when none runs. */
     private static volatile Run current;
@@ -220,6 +270,48 @@ public final class TickCost {
             return OFF;
         }
         return System.nanoTime();
+    }
+
+    /**
+     * The row a block entity ticker's tick is timed under, {@code block entity <type id>}, or null when no measurement runs on this thread
+     * or its type is not ours: with none running, one field is read. Its type is read once a run ({@code getType()} builds a string).
+     */
+    public static String blockEntityRow(TickingBlockEntity ticker) {
+        Run run = current;
+        if (run == null || Thread.currentThread() != run.thread) {
+            return null;
+        }
+        String row = run.blockEntityRows.get(ticker);
+        if (row == null) {
+            row = blockEntityRowName(ticker.getType());
+            run.blockEntityRows.put(ticker, row == null ? NO_ROW : row);
+        }
+        return row == NO_ROW ? null : row;
+    }
+
+    /** The row an entity's tick is timed under, {@code entity <type id>}, or null when no measurement runs on this thread. */
+    public static String entityRow(Entity entity) {
+        Run run = current;
+        if (run == null || Thread.currentThread() != run.thread) {
+            return null;
+        }
+        EntityType<?> type = entity.getType();
+        String row = run.entityRows.get(type);
+        if (row == null) {
+            row = entityRowName(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+            run.entityRows.put(type, row);
+        }
+        return row;
+    }
+
+    /** The row of a block entity type's ticks, by its id ({@code TickingBlockEntity.getType()}), or null when the type is not ours. */
+    static String blockEntityRowName(String typeId) {
+        return typeId.startsWith(OURS) ? BLOCK_ENTITY_ROW + typeId : null;
+    }
+
+    /** The row of an entity type's ticks, by its id. */
+    static String entityRowName(String typeId) {
+        return ENTITY_ROW + typeId;
     }
 
     /** Adds the time since {@code started} to {@code handler}'s, if {@link #start()} gave one. */
