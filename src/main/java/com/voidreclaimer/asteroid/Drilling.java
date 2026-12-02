@@ -82,6 +82,12 @@ public final class Drilling {
     /** A laser's reach goes with it: on while it is the active tool, off the moment it isn't, and on both sides, since each checks the reach. */
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onPlayerTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.DRILLING_ON_CLIENT, framed);
+    }
+
+    private static void onPlayerTickTimed(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         AttributeInstance range = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
         if (range == null) {

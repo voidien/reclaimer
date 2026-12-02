@@ -3067,6 +3067,12 @@ public final class Holds {
     /** After the body's own tick, and Sable's hooks on it: how far it is from where the frame has it, and whether Sable claims it. */
     @SubscribeEvent
     static void afterEntityTick(EntityTickEvent.Post event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        afterEntityTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.HOLDS_ENTITY_TICK_ON_CLIENT, framed);
+    }
+
+    private static void afterEntityTickTimed(EntityTickEvent.Post event) {
         Entity entity = event.getEntity();
         Hold hold = of(entity);
         if (hold == null || entity.level().isClientSide()) {

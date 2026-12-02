@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.ProbeAimPayload;
 import com.voidreclaimer.network.ProbeChartPayload;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
@@ -211,6 +212,12 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.PROBE_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         if (chart != null) {
             chart.render(graphics, font, mouseX, mouseY);
