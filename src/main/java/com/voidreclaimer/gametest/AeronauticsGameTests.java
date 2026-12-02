@@ -6456,11 +6456,13 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * Once per run, before any test has a ship (the GameTest server's start, {@code TestEventListeners.onServerStarted}, and each warm
-     * run's, {@link WarmRuns#begin}): clears every loaded ship in deep space and over Ruined Earth. A thruster ship saved by an earlier run
-     * keeps firing and flying when the world loads, far beyond its own test's area, into the other tests' ships. It ran at the first
-     * {@link #clearArea} of a run until 2026-12-02, which in the main suite came while other tests' ships stood: ShipShadeLookGameTests
-     * called it five ticks in and took the decks of the jump drive and block wear tests in its batch (the full CI on b6c6f2bc2).
+     * As a warm run begins ({@link WarmRuns#begin}), before any of its tests has a ship: clears every loaded ship in deep space and over
+     * Ruined Earth that the run before left on the warm server. A thruster ship left so keeps firing and flying, far beyond its own test's
+     * area, into the other tests' ships. A cold server needs none: {@code tools/gametest.sh} deletes Sable's saved ships before every run
+     * on a kept world, CI starts with no world, and a restart test's second half needs the ships its first half saved, so the clear at
+     * the server's start of 8cc1c9c97 failed every restart test (the full CI of 2026-12-02). It ran at the first {@link #clearArea} of a
+     * run until 2026-12-02, which in the main suite came while other tests' ships stood: ShipShadeLookGameTests called it five ticks in
+     * and took the decks of the jump drive and block wear tests in its batch (the full CI on b6c6f2bc2).
      */
     static void clearEarlierRuns(MinecraftServer server) {
         for (net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key
