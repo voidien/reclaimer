@@ -1496,6 +1496,11 @@ public final class ModCommands {
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "to"))))))
                         .then(Commands.literal("datapack")
                                 .executes(ctx -> datapack(ctx.getSource())))
+                        .then(Commands.literal("randomtick")
+                                .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.looked(ctx.getSource()))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.command(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
                         .then(Commands.literal("section")
                                 .executes(ctx -> com.voidreclaimer.debug.SectionReadout.looked(ctx.getSource()))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
