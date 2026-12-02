@@ -304,15 +304,27 @@ public final class Holds {
      * does nothing.
      */
     public static void serverMoved(Entity entity) {
-        if (!entity.level().isClientSide()) {
-            ((HeldEntity) entity).void_reclaimer$setServerMoved(entity.level().getGameTime());
+        if (!entity.level().isClientSide() && entity.getServer() != null) {
+            ((HeldEntity) entity).void_reclaimer$setServerMoved(entity.getServer().getTickCount());
         }
     }
 
-    /** Whether a hold the server starts on {@code entity} now is one it placed itself ({@link #serverMoved}); false on a client. */
+    /**
+     * Whether a hold the server starts on {@code entity} now is one it placed itself ({@link #serverMoved}); false on a client. Counted in
+     * the server's own ticks, not the level's game time, which stands still under {@code /tick freeze} while players go on ticking.
+     */
     public static boolean placedByServer(Entity entity) {
-        return !entity.level().isClientSide()
-                && ServerPlaced.within(((HeldEntity) entity).void_reclaimer$serverMoved(), entity.level().getGameTime());
+        return !entity.level().isClientSide() && entity.getServer() != null
+                && ServerPlaced.within(((HeldEntity) entity).void_reclaimer$serverMoved(), entity.getServer().getTickCount());
+    }
+
+    /**
+     * A respawned player is where the server put it. Its position packet ({@code PlayerList.respawn}) goes out while its connection still
+     * names the body that died, so {@code ServerMovedPlayerMixin} marks that one: the new body is marked here, in the same tick.
+     */
+    @SubscribeEvent
+    static void onRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        serverMoved(event.getEntity());
     }
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {

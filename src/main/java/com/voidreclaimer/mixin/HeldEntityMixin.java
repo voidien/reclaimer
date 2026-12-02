@@ -25,7 +25,7 @@ abstract class HeldEntityMixin implements HeldEntity {
     @Nullable
     private Hold void_reclaimer$hold;
 
-    /** The game tick the server last moved this body itself ({@link Holds#serverMoved}); never before. */
+    /** The server tick the server last moved this body itself ({@link Holds#serverMoved}); never before. */
     @Unique
     private long void_reclaimer$serverMoved = Long.MIN_VALUE;
 

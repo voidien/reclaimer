@@ -1749,12 +1749,12 @@ public final class HeldPlayerGameTests {
                         }
                     })
                     // Past the window of the teleport that made each test player.
-                    .thenIdle(com.voidreclaimer.space.hold.Holds.SERVER_PLACED_TICKS + 3)
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
                     .thenExecute(() -> {
                         Vec3 over = players[4].position();
                         players[4].teleportTo(over.x, over.y, over.z);
                     })
-                    .thenIdle(com.voidreclaimer.space.hold.Holds.SERVER_PLACED_TICKS + 1)
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 1)
                     .thenExecute(() -> {
                         for (int i = 0; i < ways.length; i++) {
                             helper.assertTrue(!Holds.isHeld(players[i]), "the Mech " + ways[i] + " was held over the deck, out of the field");
@@ -1805,6 +1805,37 @@ public final class HeldPlayerGameTests {
                                 }
                             }
                             deck.remove(space);
+                        }
+                    });
+        });
+    }
+
+    /**
+     * A respawned player is marked as placed by the server in the tick of its respawn (n1201f-held-server-bit): vanilla tells the client its
+     * new place while the connection still names the body that died, so the mark of that packet goes on the old body, and
+     * {@code Holds.onRespawn} marks the new one. Before the death, past the window of the teleport that made it, it is not marked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_placed")
+    public static void aRespawnedPlayerIsPlacedByTheServer(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(349_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ServerPlayer[] respawned = new ServerPlayer[1];
+            helper.startSequence()
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(!Holds.placedByServer(player), "a player left alone past the window is still marked as placed by the server");
+                            TestPlayers.endSpawnProtection(player);
+                            player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+                            helper.assertTrue(player.isDeadOrDying(), "the body did not die");
+                            respawned[0] = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                            helper.assertTrue(respawned[0] != player, "the respawn kept the same body");
+                            helper.assertTrue(Holds.placedByServer(respawned[0]), "the respawned body is not marked as placed by the server");
+                            helper.succeed();
+                        } finally {
+                            TestPlayers.remove(respawned[0] != null ? respawned[0] : player);
                         }
                     });
         });
