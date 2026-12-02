@@ -95,9 +95,17 @@ public final class Blueprints {
 
     /**
      * Queues the cheapest unlocked Replicator recipe for each missing part, until the queue is full. Returns how many
-     * jobs were queued.
+     * jobs were queued. A design whose core needs a mod that isn't loaded queues nothing, as no body can be built from it until that mod is
+     * back, and the chat says why (the owner's answer to n1201c-blueprint-gone-core-queue); a gone part elsewhere is only passed over.
      */
     public static int queueMissing(ServerPlayer player, Blueprint blueprint) {
+        Optional<ResourceLocation> goneCore = blueprint.goneCore();
+        if (goneCore.isPresent()) {
+            // Named by id, as no loaded mod gives it a name.
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.queue_gone_core",
+                    Component.literal(goneCore.get().toString())).withStyle(ChatFormatting.GOLD), false);
+            return 0;
+        }
         Map<Item, Integer> missing = missing(player, blueprint);
         int queued = 0;
         List<RecipeHolder<ReplicatorRecipe>> recipes = player.serverLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get());
