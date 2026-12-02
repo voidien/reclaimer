@@ -29,5 +29,4 @@ Not seen in a client: the wake on a fast deck is the case to look at (a `scene o
 - (n1201g-placed-marks) **Which server moves mark a hold word, decided alone.** Every position the server tells a player (one mixin on `ServerGamePacketListenerImpl.teleport`) rather than `Holds.teleported` and `parkInPlaceOf` each: both of those reach that method for a player, and only a player's own client reads the bit, so one place covers them and every pull-back, jump and portal move besides. A hold resumed from a save is marked too (the server placed it, and may have lifted it out of blocks built since, which its client would not know). The window is 2 ticks. `ThrusterFlight.movedByServer` is kept as a second way, not removed. Reversible: the marks are three calls and the window one number.
 
 ## Known issues
-- `held-server-moved-wake`, narrowed (above): a wake onto a level deck that moves still starts the server's hold at the deck's speed backwards. Its file stays.
-- The client's use of the bit has no automated check (idea n1201g-applysync-gametest).
+- `held-server-moved-wake`, narrowed (above): a wake onto a level deck that moves still starts the server's hold at the deck's speed backwards. Its file stays. (The client half's missing automated check is a test gap, above, with idea n1201g-applysync-gametest.)
