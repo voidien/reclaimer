@@ -11,6 +11,8 @@ export type Segment = {
   text: string
   /** Where it runs, absolute, or '?' when a variable it cannot read hides it. */
   dir: string
+  /** The commands its output is piped through, in order, read as `text` is; absent when its output is not piped. */
+  into?: string[]
 }
 
 /** Values for the variables a command uses without setting (HOME, CLAUDE_JOB_DIR). */
@@ -1144,7 +1146,9 @@ function walk(command: string, start: string, env: Env, scripts: readonly string
         : target.includes('$') || target.includes('`')
           ? '?'
           : resolvePath(unquoteShell(target).replace(/\/\.git(?:\/.*)?$/, ''), dir, home)
-    found.push({ text, dir: at })
+    const into: string[] = []
+    for (let n = k; n < parts.length && piped[n] === true; n += 1) into.push(flattened(commandOf(expand(parts[n + 1] ?? ''))))
+    found.push(into.length > 0 ? { text, dir: at, into } : { text, dir: at })
   }
 
   return found

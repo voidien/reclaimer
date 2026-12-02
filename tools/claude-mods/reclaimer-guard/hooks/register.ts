@@ -43,6 +43,15 @@ const FAULT_BACKUP = '.fault-backup.json'
 // The most worktrees one call's reads are looked up in.
 const MOST_FAULT_TREES = 4
 
+// docs/debug-commands.md lists every debug tool and is too big to read whole: an agent asks the lookup for the tool it needs and
+// reads the rows it names (the owner, 2026-12-02: "so they don't have to keep the entire thing and miss out").
+const DEBUG_LIST = 'docs/debug-commands.md'
+// The most lines a Read of it, or a head or tail, may take; and the most bytes a head -c or tail -c may.
+const MOST_DEBUG_LINES = 120
+const MOST_DEBUG_BYTES = 16_000
+const DEBUG_LIST_NOTE =
+  'docs/debug-commands.md is 195 KB: find the tool with `python3 tools/debug_lookup.py <what you want to do>` (or --names for every command), then read the rows it names (Read with offset and limit, or sed -n). (owner, 2026-12-02)'
+
 // The module's own memory: lost on a reload, which is fine for a log.
 let refusals: Refusal[] = []
 
@@ -556,6 +565,114 @@ async function shellPaths($: Engine, command: string): Promise<string[]> {
   return out
 }
 
+// Whether a path is the debug list of the project: docs/debug-commands.md in the primary checkout or one of its worktrees. A file of
+// that name anywhere else (another project, the scratchpad) is not.
+export function isDebugList(path: string, primary: string): boolean {
+  const tree = worktreeOf(path, primary)
+
+  return tree !== null && path === `${tree}/${DEBUG_LIST}`
+}
+
+// Whether a Read takes the debug list whole: no limit, or one over MOST_DEBUG_LINES lines.
+export function readsDebugListWhole(path: string, limit: unknown, primary: string): boolean {
+  return isDebugList(path, primary) && (typeof limit !== 'number' || !(limit > 0 && limit <= MOST_DEBUG_LINES))
+}
+
+type Printer = { files: string[]; isWide: boolean; isRedirected: boolean }
+
+// Whether a head or tail prints more of a file than the debug list's limit, read from its words, and the files it names. A count
+// that runs to the end (tail -n +N, head -n -N) or carries a unit (-c 1M) is wide; none given is 10 lines; the last one given wins,
+// as in coreutils.
+function headOf(name: string, words: readonly string[]): { isWide: boolean; files: string[] } {
+  let isBytes = false
+  let count = 10
+  const files: string[] = []
+  const valueOf = (raw: string): number => {
+    const found = /^([+-]?)(\d+)$/.exec(raw)
+    if (found === null) return Infinity
+    if ((found[1] === '+' && name === 'tail') || (found[1] === '-' && name === 'head')) return Infinity
+
+    return Number(found[2])
+  }
+  for (let i = 1; i < words.length; i += 1) {
+    const word = words[i] ?? ''
+    const option = /^(?:-([nc])(.*)|--(lines|bytes)(?:=(.*))?)$/.exec(word)
+    if (option !== null) {
+      isBytes = option[1] === 'c' || option[3] === 'bytes'
+      let raw = option[2] ?? option[4] ?? ''
+      if (raw === '' && option[4] === undefined) {
+        raw = words[i + 1] ?? ''
+        i += 1
+      }
+      count = valueOf(raw)
+      continue
+    }
+    const old = /^-(\d+)$/.exec(word)
+    if (old !== null) {
+      isBytes = false
+      count = Number(old[1])
+      continue
+    }
+    if (word.startsWith('-') && word !== '-') continue
+    files.push(word)
+  }
+
+  return { isWide: count > (isBytes ? MOST_DEBUG_BYTES : MOST_DEBUG_LINES), files }
+}
+
+// A command that prints files whole, or a head or tail: the files it names (an input redirect's too), whether it prints more than
+// the debug list's limit, and whether its output goes to a file instead. null for any other command.
+export function printerOf(text: string): Printer | null {
+  const all = tokens(text).map(unquoteShell)
+  const name = (all[0] ?? '').replace(/^.*\//, '')
+  if (!['cat', 'less', 'more', 'head', 'tail'].includes(name)) return null
+  // Redirects first: an output one to a file means nothing is printed, an input one names a file.
+  const words: string[] = [name]
+  const files: string[] = []
+  let isRedirected = false
+  for (let i = 1; i < all.length; i += 1) {
+    const word = all[i] ?? ''
+    const redirect = /^(\d*|&)(>>?|<)(&?)(.*)$/.exec(word)
+    if (redirect === null || word === '-') {
+      words.push(word)
+      continue
+    }
+    const [, fd, op, amp, rest] = redirect
+    let target = rest ?? ''
+    if (target === '') {
+      target = all[i + 1] ?? ''
+      i += 1
+    }
+    if (op === '<') {
+      if (amp === '' && (fd === '' || fd === '0')) files.push(target)
+    } else if ((fd === '' || fd === '1' || fd === '&') && amp === '' && !['/dev/stdout', '/dev/tty', '/dev/fd/1'].includes(target)) {
+      isRedirected = true
+    }
+  }
+  if (name === 'head' || name === 'tail') {
+    const head = headOf(name, words)
+
+    return { files: [...files, ...head.files], isWide: head.isWide, isRedirected }
+  }
+
+  return { files: [...files, ...words.slice(1).filter(word => word === '-' || !word.startsWith('-'))], isWide: true, isRedirected }
+}
+
+// Whether a simple command prints the debug list whole to Claude: cat, less or more of it, or a head or tail over the limit, with
+// its output not sent to a file and not piped through anything but more of the same (cat, less, more, a wide head or tail). A
+// filter in the pipe (grep, sed, wc, the lookup) lets it through, as do grep and sed -n on the file itself.
+export function printsDebugListWhole(seg: Segment, primary: string, home: string): boolean {
+  const printer = printerOf(seg.text)
+  if (printer === null || !printer.isWide || printer.isRedirected) return false
+  if (!printer.files.some(file => file !== '-' && isDebugList(resolvePath(file, seg.dir, home), primary))) return false
+
+  return (seg.into ?? []).every(stage => {
+    const next = printerOf(stage)
+
+    return next !== null && next.isWide && !next.isRedirected && next.files.every(file => file === '-')
+  })
+}
+
 export async function judge($: Engine, command: string, settings: Settings): Promise<Verdict | null> {
   const env = await envOf($)
   const start = await $.session.cwd()
@@ -569,6 +686,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
   const running = async () => (procs ??= await heavyProcs($).catch(() => [])).filter(p => !isStoppedClient(p))
 
   for (const seg of (await runFiles($, command, segments(command, start, env), env)).segments) {
+    // The project's file, wherever the command runs.
+    if (printsDebugListWhole(seg, settings.primary, env.HOME ?? '')) return { rule: 'debug list whole', reason: DEBUG_LIST_NOTE }
     const tree = worktreeOf(seg.dir, settings.primary)
     if (tree === null && !isRootInProject) continue
     const text = seg.text
@@ -740,6 +859,7 @@ async function status($: Engine): Promise<string> {
     '- the same for the branch guard-trial, which exists to try these rules on: the forge protects it as it does main (no forced push, no delete)',
     '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
     '- anything that calls GitHub',
+    `- reading ${DEBUG_LIST} whole (a Read with no limit or one over ${MOST_DEBUG_LINES} lines; cat, less, more, or a head or tail over ${MOST_DEBUG_LINES} lines, with no filter after it in a pipe): find the tool with tools/debug_lookup.py and read the rows it names`,
     'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
     'It warns too, after the read, when a file tools/fault.py has broken on purpose for a check is read (a Read, or a shell command naming it): what was read is the fault, not the code.',
     'Every ten minutes it also asks tools/ci_due.py whether the full CI is due, and tells the session once when a run becomes due and once when it becomes overdue.',
@@ -834,6 +954,14 @@ export const register: Register = (on, options) => {
 
   on('tool.call', { tool: 'Read' }, async ($, e, next) => {
     if ((await pausedUntil($)) > (await $.clock.now())) return next(e)
+    const path = resolvePath(e.file_path, await $.session.cwd(), (await envOf($)).HOME ?? '')
+    if (readsDebugListWhole(path, e.limit, settings.primary)) {
+      const what = `Read ${shorten(e.file_path)}${e.limit === undefined ? '' : ` limit ${e.limit}`}`
+      refusals = [...refusals.slice(-19), { at: await $.clock.now(), rule: 'debug list whole', command: what }]
+      $.ui.log(`reclaimer-guard refused (debug list whole): ${what}`)
+
+      return { deny: `reclaimer-guard: ${DEBUG_LIST_NOTE} ${ASIDE}` }
+    }
     const faulted = await faultedOf($, [e.file_path], settings.primary).catch(() => [] as string[])
     if (faulted.length === 0) return next(e)
     $.ui.log(`reclaimer-guard warned (fault in place): Read ${e.file_path}`)
