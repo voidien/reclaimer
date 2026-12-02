@@ -415,6 +415,7 @@ test('a shell command that prints docs/debug-commands.md whole is refused; grep,
     'timeout 10 cat docs/debug-commands.md',
     "bash -c 'cat docs/debug-commands.md'",
     'git status && cat docs/debug-commands.md',
+    'x=$(cat docs/debug-commands.md); grep -c held <<< "$x"',
   ]) {
     expect(`${command}: ${(await bash($, command)) ?? 'NOT REFUSED'}`).toMatch(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: ${LOOKUP.source.slice(1)}`))
   }
