@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -40,6 +41,12 @@ public final class TopCentreLayer {
     /** Notes each boss bar drawn. Lowest priority and not when cancelled, so a bar another mod hides doesn't push the stack down. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        long started = FrameCost.start();
+        bossBar(event);
+        FrameCost.end(FrameCost.TOP_CENTRE_BOSS_BAR, started);
+    }
+
+    private static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
         bossBottom = Math.max(bossBottom, event.getY() + HudSlots.BOSS_BAR);
         bossWidest = Math.max(bossWidest, Math.max(HudSlots.BOSS_WIDTH, Minecraft.getInstance().font.width(event.getBossEvent().getName())));
     }

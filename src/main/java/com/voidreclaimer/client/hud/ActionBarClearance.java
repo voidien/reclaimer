@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.mixin.GuiOverlayAccessor;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -35,6 +36,12 @@ public final class ActionBarClearance {
     /** Low priority, so a mod that hides or draws the action bar itself goes first. */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onLayer(RenderGuiLayerEvent.Pre event) {
+        long started = FrameCost.start();
+        layer(event);
+        FrameCost.end(FrameCost.ACTION_BAR_BEFORE_LAYER, started);
+    }
+
+    private static void layer(RenderGuiLayerEvent.Pre event) {
         if (!event.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)) {
             return;
         }

@@ -58,7 +58,6 @@ public final class BackupCores {
     private static void store(ServerPlayer player, BackupCoreList list) {
         if (!list.equals(list(player))) {
             player.setData(ModAttachments.BACKUP_CORES, list);
-            player.syncData(ModAttachments.BACKUP_CORES);
             if (player.isDeadOrDying()) {
                 // The client takes a dead player out of its level, where the sync looks for it: the death screen is sent the list itself.
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.DeathCoresPayload(list));
@@ -287,7 +286,6 @@ public final class BackupCores {
             return false;
         }
         player.setData(ModAttachments.DUST, CoreCharging.CHARGE_COST.takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         core.setCharges(core.charges() + 1);
         return true;
     }

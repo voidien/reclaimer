@@ -44,7 +44,6 @@ public final class SystemsLog {
         OnlineSystems after = log.after(Bodies.stats(player).size().location(), sensors(Bodies.data(player)), player.serverLevel().getGameTime());
         if (after != log) {
             player.setData(ModAttachments.ONLINE_SYSTEMS, after);
-            player.syncData(ModAttachments.ONLINE_SYSTEMS);
             for (OnlineSystems.Entry entry : after.online().subList(log.online().size(), after.online().size())) {
                 NeoForge.EVENT_BUS.post(new SystemOnlineEvent(player, entry.kind(), entry.id()));
             }

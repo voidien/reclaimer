@@ -2,6 +2,7 @@ package com.voidreclaimer.client.debug;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.ReplicatorData;
 import net.minecraft.commands.Commands;
@@ -43,6 +44,12 @@ public final class ReplicatorLag {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.REPLICATOR_LAG_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         for (Sync sync : LAG.due(System.nanoTime())) {
             if (sync.holder() instanceof Entity entity && entity.isRemoved()) {
                 continue;

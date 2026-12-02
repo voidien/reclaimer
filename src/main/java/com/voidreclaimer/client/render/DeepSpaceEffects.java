@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.dyson.DysonSphereData;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -82,6 +83,14 @@ public final class DeepSpaceEffects extends DimensionSpecialEffects {
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix, Camera camera,
                              Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
+        long started = FrameCost.start();
+        boolean result = renderSkyTimed(level, ticks, partialTick, modelViewMatrix, camera, projectionMatrix, isFoggy, setupFog);
+        FrameCost.end(FrameCost.DEEP_SPACE_SKY, started);
+        return result;
+    }
+
+    private boolean renderSkyTimed(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix, Camera camera,
+                                   Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
         FogType fluid = camera.getFluidInCamera();
         if (fluid == FogType.LAVA || fluid == FogType.POWDER_SNOW) {
             return true;

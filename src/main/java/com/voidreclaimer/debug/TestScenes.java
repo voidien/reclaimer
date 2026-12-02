@@ -85,12 +85,18 @@ public final class TestScenes {
     /** Each gate's offset from the line: a straight for top speed, a slalom for handling, a straight to stop in. */
     private static final int[][] GATE_OFFSETS = {{0, 0}, {0, 0}, {32, 0}, {32, 16}, {-32, 16}, {-32, -16}, {0, -16}, {0, 0}, {0, 0}};
 
-    /** The scenes, by name in the command. */
+    /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE,
+        PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** Whether this is one of the {@link PerfScenes}. */
+        public boolean perf() {
+            return name().startsWith("PERF_");
         }
     }
 
@@ -101,7 +107,7 @@ public final class TestScenes {
 
     /** The centre of a scene. */
     public static BlockPos origin(Scene scene) {
-        return FIRST.offset(scene.ordinal() * SPACING, 0, 0);
+        return scene.perf() ? PerfScenes.origin(scene) : FIRST.offset(scene.ordinal() * SPACING, 0, 0);
     }
 
     /** Builds a scene in deep space. {@code owner} owns its drones and station, and may be null in a test. */
@@ -110,6 +116,9 @@ public final class TestScenes {
             throw new IllegalArgumentException("scenes are built in deep space");
         }
         BlockPos origin = origin(scene);
+        if (scene.perf()) {
+            return PerfScenes.build(space, scene, origin);
+        }
         return switch (scene) {
             case ARENA -> {
                 arena(space, origin, ARENA_HALF, ARENA_WALL);
@@ -135,6 +144,7 @@ public final class TestScenes {
                 }
                 yield new View(Vec3.atCenterOf(origin).add(-70, 30, 0), -90f, 20f);
             }
+            default -> throw new IllegalStateException(scene + " is built by PerfScenes");
         };
     }
 
@@ -147,6 +157,9 @@ public final class TestScenes {
      */
     @Nullable
     public static String replacedShipsPrefix(Scene scene) {
+        if (scene.perf()) {
+            return PerfScenes.hasShips(scene) ? PerfScenes.prefix(scene) : null;
+        }
         return switch (scene) {
             case HEAVY -> HeavyShips.PREFIX;
             case FRAMES -> FrameScenes.PREFIX;
@@ -168,6 +181,10 @@ public final class TestScenes {
         }
         int old = (int) SubLevelContainer.getContainer(space).getAllSubLevels().stream()
                 .filter(ship -> !ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(prefix)).count();
+        if (scene.perf()) {
+            PerfScenes.remove(space, scene, origin);
+            return old;
+        }
         switch (scene) {
             case HEAVY -> HeavyShips.removeAll(space);
             case FRAMES -> FrameScenes.remove(space, origin);

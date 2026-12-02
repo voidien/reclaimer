@@ -12,9 +12,10 @@ import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.PerfScenes;
 import com.voidreclaimer.debug.ShipCost;
 import com.voidreclaimer.debug.TickCost;
+import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.link.BodyHost;
@@ -26,12 +27,14 @@ import com.voidreclaimer.ship.jump.JumpMath;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.NaturalFields;
 import com.voidreclaimer.space.SpinFields;
 import com.voidreclaimer.space.hold.BigBoxes;
 import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.weather.DebrisRock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -61,7 +64,8 @@ import org.joml.Quaterniond;
 
 /**
  * Tick costs four known issues named and nobody had measured (2026-12-01, {@code measure-tick-costs}): a jump whose far end shows no clear
- * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60). Each case
+ * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60); and what
+ * each loose thing's tick asks of the black holes and the fields ({@code loose-tick-lookups}). Each case
  * makes its cost happen at a realistic worst, times the code in question directly, and logs {@code debug tickcost}'s report and the
  * ship-cost readout over {@link #WINDOW} ticks, all as {@code BENCH <case>:} lines in {@code build/gametest-main.log}: compare the whole
  * tick with {@code quietSpaceBench}'s from the same run. Each case has a batch of its own and takes away what it made. Benchmarks run only
@@ -172,9 +176,6 @@ public final class TickCostBench {
         });
     }
 
-    /** A big body's deck for {@link #parkedBigBodiesBench}: its middle from the case's spot, its size and clearing, its generator and the body's place. */
-    private record Parking(ResourceKey<Chassis> size, BlockPos middle, int half, int clear, BlockPos generator, int field, double x, double z) {}
-
     /**
      * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
      * three Ships and three Shuttles, each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
@@ -188,20 +189,11 @@ public final class TickCostBench {
         ServerLevel space = JumpGoGameTests.space(helper);
         BlockPos at = new BlockPos(353_000, 230, 31_000);
         List<ChunkPos> held = ShipCostBench.hold(space, at, 6);
-        List<Parking> parkings = new ArrayList<>();
-        for (int x : new int[] {-46, 46}) {
-            // The Titan's deck as HeldBigLetGoGameTests parks one: 61 blocks square, cleared 14 past, a field of 56.
-            parkings.add(new Parking(BuiltinBodies.TITAN, at.offset(x, 0, -46), 30, 14, new BlockPos(7, 0, -2), 56, 0.0, 0.0));
-        }
-        for (int x : new int[] {-78, -26, 26}) {
-            parkings.add(new Parking(BuiltinBodies.SHIP, at.offset(x, 0, 36), 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, -6.0, -6.0));
-        }
-        for (int z : new int[] {16, 46, 76}) {
-            parkings.add(new Parking(BuiltinBodies.SHUTTLE, at.offset(78, 0, z), 10, HeldDecks.CLEAR, new BlockPos(0, 0, -8), 20, 0.0, 0.0));
-        }
-        untilTicking(helper, space, parkings.stream().map(Parking::middle).toList(), 0, () -> {
+        // The decks the perf scene `perf_parked` builds too, so the scene's tick is this case's.
+        List<PerfScenes.Parking> parkings = PerfScenes.parkings(at);
+        untilTicking(helper, space, parkings.stream().map(PerfScenes.Parking::middle).toList(), 0, () -> {
             List<HeldDecks.Deck> decks = new ArrayList<>();
-            for (Parking parking : parkings) {
+            for (PerfScenes.Parking parking : parkings) {
                 decks.add(HeldDecks.build(space, parking.middle(), parking.half(), parking.clear(), new Quaterniond(),
                         (level, top) -> HeldDecks.generatorOn(level, top, parking.generator(), parking.field())));
             }
@@ -528,7 +520,7 @@ public final class TickCostBench {
     }
 
     /** Runs {@code then} once every one of {@code places} ticks entities; fails after 300 ticks. */
-    private static void untilTicking(GameTestHelper helper, ServerLevel space, List<BlockPos> places, int waited, Runnable then) {
+    static void untilTicking(GameTestHelper helper, ServerLevel space, List<BlockPos> places, int waited, Runnable then) {
         if (places.stream().allMatch(space::isPositionEntityTicking)) {
             then.run();
         } else if (waited > 300) {
@@ -539,10 +531,74 @@ public final class TickCostBench {
     }
 
     /**
+     * What each loose thing's tick asks of the black holes and the fields (the 2026-12-01 sweep, {@code loose-tick-lookups}): 300 loose
+     * items and 50 still debris rocks, as {@link ShipCostBench#manyLooseThingsBench} sets them. Logs one ask at every one's place of
+     * the nearest black hole ({@link BlackHolePull#nearest}), of the fields with natural gravity paused as on this server and running as
+     * in a world ({@link GravityFields#at}) and of the dust ({@link DustField#sample}), then the window's tick costs, where the edge
+     * ({@code blackhole/BlackHoleLoose}) and the pull inside {@code space/ZeroGravity} have rows of their own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_loose")
+    public static void looseThingsLookupsBench(GameTestHelper helper) {
+        String name = "loose things' lookups";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(359_000, 230, 41_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 5);
+        AABB area = new AABB(at).inflate(40);
+        untilTicking(helper, space, List.of(at), 0, () -> {
+            ShipCostBench.clear(space, at, 30, 12, 30);
+            List<ItemStack> kinds = List.of(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GLASS));
+            for (int i = 0; i < 300; i++) {
+                // Two blocks apart, so no two merge into one stack.
+                item(space, Vec3.atCenterOf(at.offset((i % 20) * 2 - 20, (i / 20 % 3) * 2, (i / 60) * 2 - 5)), kinds.get(i % kinds.size()));
+            }
+            boolean[] done = {false};
+            ShipCostBench.keepRocks(helper, space, at, area, done);
+            Runnable tidy = () -> {
+                done[0] = true;
+                space.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+                space.getEntitiesOfClass(DebrisRock.class, area).forEach(Entity::discard);
+                held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+            };
+            helper.runAfterDelay(20, () -> {
+                List<Vec3> places = space.getEntitiesOfClass(Entity.class, area, entity -> entity instanceof ItemEntity || entity instanceof DebrisRock)
+                        .stream().map(entity -> entity.getBoundingBox().getCenter()).toList();
+                if (places.size() < 340) {
+                    tidy.run();
+                    helper.fail("only " + places.size() + " loose things to measure");
+                    return;
+                }
+                double[] hole = time(50, () -> places.forEach(place -> BlackHolePull.nearest(space, place.x, place.z)));
+                double[] paused = time(50, () -> places.forEach(place -> GravityFields.at(space, place)));
+                double[] natural;
+                NaturalFields.pause(false);
+                try {
+                    natural = time(50, () -> places.forEach(place -> GravityFields.at(space, place)));
+                } finally {
+                    NaturalFields.pause(true);
+                }
+                double[] dust = time(50, () -> places.forEach(place -> {
+                    DustField field = DustField.of(space);
+                    if (field != null) {
+                        field.sample(place);
+                    }
+                }));
+                int n = places.size();
+                log(name, String.format(Locale.ROOT, "%d loose things; one ask at each, mean over 50 (us an ask): the nearest black hole %.3f, "
+                        + "the fields %.3f, with natural gravity running %.3f, the dust %.3f", n, hole[0] * 1000.0 / n, paused[0] * 1000.0 / n,
+                        natural[0] * 1000.0 / n, dust[0] * 1000.0 / n));
+                window(helper, space, name, () -> {
+                    tidy.run();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * Times the next {@link #WINDOW} ticks with {@code debug tickcost} and logs its report, then the ship-cost readout over the same ticks,
      * then runs {@code after}.
      */
-    private static void window(GameTestHelper helper, ServerLevel space, String name, Runnable after) {
+    static void window(GameTestHelper helper, ServerLevel space, String name, Runnable after) {
         String refused = TickCost.begin(space.getServer(), WINDOW, lines -> lines.forEach(line -> log(name, line)));
         if (refused != null) {
             log(name, "no tick cost: " + refused);
@@ -554,7 +610,7 @@ public final class TickCostBench {
     }
 
     /** Runs {@code work} five times to warm it, then {@code times} times; its mean and worst time a run, in milliseconds. */
-    private static double[] time(int times, Runnable work) {
+    static double[] time(int times, Runnable work) {
         for (int i = 0; i < 5; i++) {
             work.run();
         }
@@ -570,7 +626,7 @@ public final class TickCostBench {
         return new double[] {total / times, worst};
     }
 
-    private static void log(String name, String line) {
+    static void log(String name, String line) {
         VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
     }
 }

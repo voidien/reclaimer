@@ -7,6 +7,7 @@ import com.voidreclaimer.api.holo.HoloModeRenderer;
 import com.voidreclaimer.api.holo.HoloPicture;
 import com.voidreclaimer.api.holo.HoloProjector;
 import com.voidreclaimer.client.render.body.BodyRenderer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloGlobes;
 import com.voidreclaimer.display.HoloMapImage;
@@ -71,6 +72,12 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
 
     @Override
     public void render(HoloProjectorBlockEntity projector, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        long started = FrameCost.start();
+        renderTimed(projector, partialTick, pose, buffers, packedLight, packedOverlay);
+        FrameCost.end(FrameCost.HOLO_PROJECTOR, started);
+    }
+
+    private void renderTimed(HoloProjectorBlockEntity projector, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
         if (projector.getLevel() == null) {
             return;
         }

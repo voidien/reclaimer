@@ -116,7 +116,6 @@ public final class RepairArm {
             return false;
         }
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         shell.wear(Wear.mended(body, socket));
         return true;
     }

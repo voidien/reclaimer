@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render;
 
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -25,6 +26,12 @@ public final class AcidDropParticle extends TextureSheetParticle {
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.ACID_DROP_TICK, started);
+    }
+
+    private void tickTimed() {
         super.tick();
         yd = FALL_SPEED;
         if (onGround) {

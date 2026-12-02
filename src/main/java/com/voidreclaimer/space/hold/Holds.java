@@ -979,8 +979,9 @@ public final class Holds {
             hold.risen = Double.NEGATIVE_INFINITY;
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
-        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         boolean may = on && eligible(entity);
+        // Only what the rule may take reads the fields below: a frame, a seat or a stray arrow is not asked for them, every tick.
+        List<com.voidreclaimer.space.GravityFields.Field> fields = may ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         // A body with hit boxes of its own is only ever parked (plan step 6.1b): by a plane field, never by boots or a spin.
         boolean big = may && hasBoxes(entity);
         boolean booted = on && !big && bootsOn(entity);

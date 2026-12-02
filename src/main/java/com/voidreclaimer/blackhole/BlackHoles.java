@@ -162,7 +162,7 @@ public final class BlackHoles {
     public static void remember(ServerLevel level, Hole hole) {
         Data data = data(level);
         if (data.rows.putIfAbsent(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), hole.mass(), false)) == null) {
-            data.setDirty();
+            changed(level, data);
         }
     }
 
@@ -179,7 +179,7 @@ public final class BlackHoles {
             return false;
         }
         data.rows.put(key, row.withFound(true));
-        data.setDirty();
+        changed(level, data);
         NeoForge.EVENT_BUS.post(new BlackHoleFoundEvent(level, hole.centre(), hole.kindId(), hole.edge(), how, finder));
         return true;
     }
@@ -198,7 +198,7 @@ public final class BlackHoles {
             return false;
         }
         data.rows.put(spot.key(), row.withFound(false));
-        data.setDirty();
+        changed(level, data);
         return true;
     }
 
@@ -234,7 +234,7 @@ public final class BlackHoles {
     public static void forget(ServerLevel level, BlackHoleField.Spot spot) {
         Data data = data(level);
         if (data.rows.remove(spot.key()) != null) {
-            data.setDirty();
+            changed(level, data);
         }
     }
 
@@ -243,6 +243,12 @@ public final class BlackHoles {
         Data data = data(level);
         Row old = data.rows.get(hole.spot().key());
         data.rows.put(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), mass, old != null && old.found()));
+        changed(level, data);
+    }
+
+    /** After every change to {@code level}'s rows: they are saved, and the black holes the pull keeps for the tick are read again. */
+    private static void changed(ServerLevel level, Data data) {
         data.setDirty();
+        BlackHolePull.changed(level);
     }
 }

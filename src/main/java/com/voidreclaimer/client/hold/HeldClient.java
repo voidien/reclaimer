@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hold;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.HeldStatePayload;
 import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
@@ -43,6 +44,12 @@ public final class HeldClient {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.HELD_CLIENT_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !mc.isPaused()) {
             Holds.placeOnClient(mc.level);
@@ -55,6 +62,12 @@ public final class HeldClient {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void beforeRender(RenderLivingEvent.Pre<?, ?> event) {
+        long started = FrameCost.start();
+        beforeRenderWork(event);
+        FrameCost.end(FrameCost.HELD_BEFORE_LIVING, started);
+    }
+
+    private static void beforeRenderWork(RenderLivingEvent.Pre<?, ?> event) {
         if (push(event.getEntity(), event.getPartialTick(), event.getPoseStack())) {
             TURNED.add(event.getEntity().getId());
         }
@@ -117,6 +130,12 @@ public final class HeldClient {
 
     @SubscribeEvent
     static void afterRender(RenderLivingEvent.Post<?, ?> event) {
+        long started = FrameCost.start();
+        afterRenderWork(event);
+        FrameCost.end(FrameCost.HELD_AFTER_LIVING, started);
+    }
+
+    private static void afterRenderWork(RenderLivingEvent.Post<?, ?> event) {
         if (TURNED.remove(event.getEntity().getId())) {
             event.getPoseStack().popPose();
         }

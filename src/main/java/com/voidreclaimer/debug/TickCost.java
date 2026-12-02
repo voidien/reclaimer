@@ -54,11 +54,16 @@ public final class TickCost {
     public static final String GRAVIMETER = "blackhole/Gravimeter";
     public static final String MATTER_EXTRACTORS = "blackhole/MatterExtractors";
     public static final String BLACK_HOLE_SHIPS = "blackhole/BlackHoleShips";
+    public static final String SHIP_PORTAL_TRAVEL = "earth/ShipPortalTravel";
+    /** The black hole's edge, asked by every entity of deep space but players after its own tick. */
+    public static final String BLACK_HOLE_LOOSE = "blackhole/BlackHoleLoose";
+    /** The black hole's pull on loose things: a part of {@link #ZERO_GRAVITY}, timed inside it, so its time is in that row too. */
+    public static final String PULL_LOOSE = "blackhole/BlackHoleGravity.pullLoose (inside space/ZeroGravity)";
 
     /** Every handler that is timed, as the report names it. */
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
-            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS);
+            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE);
 
     /** One handler's line: milliseconds a tick, the mean over every tick measured and the worst single tick, and its calls a tick. */
     public record Row(String name, double meanMs, double worstMs, double callsPerTick) {}

@@ -5,6 +5,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
@@ -33,6 +34,12 @@ public class MachineRotorRenderer<T extends KineticBlockEntity> extends KineticB
 
     @Override
     protected void renderSafe(T machine, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        long started = FrameCost.start();
+        renderTimed(machine, partialTicks, poseStack, buffers, light, overlay);
+        FrameCost.end(FrameCost.MACHINE_ROTOR, started);
+    }
+
+    private void renderTimed(T machine, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         // Not super: that leaves the drawing to Flywheel when it can, and a plain renderer draws these few quads as cheaply.
         renderRotatingBuffer(machine, getRotatedModel(machine, machine.getBlockState()), poseStack, buffers.getBuffer(RenderType.cutout()), outsideLight(machine));
     }
