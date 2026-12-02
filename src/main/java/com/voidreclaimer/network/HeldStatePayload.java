@@ -10,6 +10,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 
 /**
  * Server to client: an entity is held in a ship's frame ({@code space.hold}), or no longer is. The client places it by its own copy of the
@@ -21,14 +23,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * receiver's own player keeps its place and speed. {@code yaw} is a big body's yaw in its frame ({@code Hold.yaw}), NaN for any other: a
  * NaN is not sent. {@code placed} marks the word that starts a hold the server placed itself (a body it moved and stood there: a teleport,
  * a pull-back, a wake's stand, a park, a hold resumed from a save; {@code space.hold.ServerPlaced}): the receiver's own player takes the
- * word's feet and speed, not its own place read through its copy of the ship, which lags the server's. {@code look}, null in every word
- * but one, is where a held player looks in the ship's coordinates (a unit vector), sent only to that player's own client as a crossing's
- * exact turn finds it held with no look in its hold ({@code Holds.lookAlong}): a hold of its own player with none takes it
- * ({@code Hold.look}), so the hold carries its view through the turn. A look heard while the hold's own word waits for its ship rides
- * with that word ({@code PendingHold}).
+ * word's feet and speed, not its own place read through its copy of the ship, which lags the server's. {@code lookFrom}, null in every
+ * word but one, is the ship's orientation a crossing's exact turn starts from, sent only to the own client of a player that turn finds
+ * held in the ship's frame ({@code Holds.lookAlong}): a hold of its own player with no look of its own measures the view it has by this
+ * when it next ticks, so the hold carries the view through the turn ({@code space.hold.CrewLook}). Measured on the client, the look keeps
+ * any turn its mouse made since. One heard while the hold's own word waits for its ship rides with that word ({@code PendingHold}).
  */
 public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded,
-        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly, float yaw, boolean placed, @Nullable Vec3 look)
+        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly, float yaw, boolean placed, @Nullable Quaterniondc lookFrom)
         implements CustomPacketPayload {
     public static final Type<HeldStatePayload> TYPE = new Type<>(VoidReclaimer.id("held_state"));
     private static final UUID NONE = new UUID(0L, 0L);
@@ -51,17 +53,18 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
 
     /** This word, changing only what holds the body ({@code boots}, {@code spin}). */
     public HeldStatePayload onlyMark() {
-        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true, yaw, placed, look);
+        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true, yaw, placed, lookFrom);
     }
 
     /** This word, marked as starting a hold the server placed itself: its receiver's own player takes its feet and speed. */
     public HeldStatePayload placedByServer() {
-        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, markOnly, yaw, true, look);
+        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, markOnly, yaw, true, lookFrom);
     }
 
-    /** This word, carrying {@code look}, where its player looks in the ship's coordinates, for a hold of its own player that has none. */
-    public HeldStatePayload withLook(Vec3 look) {
-        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, markOnly, yaw, placed, look);
+    /** This word, carrying {@code lookFrom}, the ship's orientation a crossing's exact turn starts from (a copy is kept). */
+    public HeldStatePayload withLookFrom(Quaterniondc lookFrom) {
+        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, markOnly, yaw, placed,
+                new Quaterniond(lookFrom));
     }
 
     private static final int BOOTS = 1;
@@ -85,12 +88,15 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
             buf.writeBoolean(payload.grounded);
             buf.writeVec3(payload.exactUp);
             buf.writeByte((payload.boots ? BOOTS : 0) | (payload.spin ? SPIN : 0) | (payload.markOnly ? MARK_ONLY : 0)
-                    | (Float.isNaN(payload.yaw) ? 0 : BIG) | (payload.placed ? PLACED : 0) | (payload.look == null ? 0 : LOOK));
+                    | (Float.isNaN(payload.yaw) ? 0 : BIG) | (payload.placed ? PLACED : 0) | (payload.lookFrom == null ? 0 : LOOK));
             if (!Float.isNaN(payload.yaw)) {
                 buf.writeFloat(payload.yaw);
             }
-            if (payload.look != null) {
-                buf.writeVec3(payload.look);
+            if (payload.lookFrom != null) {
+                buf.writeDouble(payload.lookFrom.x());
+                buf.writeDouble(payload.lookFrom.y());
+                buf.writeDouble(payload.lookFrom.z());
+                buf.writeDouble(payload.lookFrom.w());
             }
         }
     }
@@ -112,7 +118,7 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
                 (marks & BIG) != 0 ? buf.readFloat() : Float.NaN);
         HeldStatePayload marked = (marks & MARK_ONLY) != 0 ? whole.onlyMark() : whole;
         HeldStatePayload placed = (marks & PLACED) != 0 ? marked.placedByServer() : marked;
-        return (marks & LOOK) != 0 ? placed.withLook(buf.readVec3()) : placed;
+        return (marks & LOOK) != 0 ? placed.withLookFrom(new Quaterniond(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble())) : placed;
     }
 
     @Override

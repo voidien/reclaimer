@@ -69,23 +69,27 @@ class HeldStatePayloadTest {
     }
 
     @Test
-    void aCrossingsLookComesBackWholeAndOnlyWhereItWasPut() {
+    void aCrossingsTurnStartComesBackWholeAndOnlyWhereItWasPut() {
         UUID ship = UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22");
         HeldStatePayload word = HeldStatePayload.held(11, ship, Direction.NORTH, 0.08, new Vec3(1.5, 2.0, -3.25), new Vec3(0.0, -0.1, 0.02), true,
                 new Vec3(0.0, 0.0, -1.0), true, false, Float.NaN);
-        org.junit.jupiter.api.Assertions.assertNull(roundTrip(word).look(), "a word nobody gave a look read with one");
-        Vec3 look = new Vec3(0.6, -0.48, 0.64);
-        HeldStatePayload told = word.onlyMark().withLook(look);
+        org.junit.jupiter.api.Assertions.assertNull(roundTrip(word).lookFrom(), "a word nobody gave a turn's start read with one");
+        org.joml.Quaterniond from = new org.joml.Quaterniond().rotateY(Math.toRadians(35)).rotateX(Math.toRadians(-20)).rotateZ(0.3);
+        HeldStatePayload told = word.onlyMark().withLookFrom(from);
         assertEquals(told, roundTrip(told));
-        assertEquals(look, roundTrip(told).look(), "the look, to the bit");
+        assertEquals(from, roundTrip(told).lookFrom(), "the turn's start, to the bit");
         org.junit.jupiter.api.Assertions.assertTrue(roundTrip(told).markOnly(), "the look's word changes nothing else");
         // With every other mark and a big body's yaw beside it.
         HeldStatePayload big = HeldStatePayload.held(3, ship, Direction.UP, 0.04, Vec3.ZERO, Vec3.ZERO, false, new Vec3(0, 1, 0), false, true, 42.5f)
-                .placedByServer().withLook(new Vec3(0.0, 1.0, 0.0));
+                .placedByServer().withLookFrom(new org.joml.Quaterniond());
         assertEquals(big, roundTrip(big));
         assertEquals(42.5f, roundTrip(big).yaw());
-        assertEquals(look, word.withLook(look).onlyMark().look(), "a mark-only copy keeps the look");
-        assertEquals(look, word.withLook(look).placedByServer().look(), "a placed copy keeps the look");
-        org.junit.jupiter.api.Assertions.assertNull(roundTrip(HeldStatePayload.letGo(7, true)).look());
+        assertEquals(from, word.withLookFrom(from).onlyMark().lookFrom(), "a mark-only copy keeps the turn's start");
+        assertEquals(from, word.withLookFrom(from).placedByServer().lookFrom(), "a placed copy keeps the turn's start");
+        org.joml.Quaterniond changed = new org.joml.Quaterniond(from);
+        HeldStatePayload copied = word.withLookFrom(changed);
+        changed.rotateX(1.0);
+        assertEquals(from, copied.lookFrom(), "the word keeps its own copy");
+        org.junit.jupiter.api.Assertions.assertNull(roundTrip(HeldStatePayload.letGo(7, true)).lookFrom());
     }
 }

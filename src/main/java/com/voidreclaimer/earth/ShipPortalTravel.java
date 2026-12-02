@@ -504,8 +504,8 @@ public final class ShipPortalTravel {
      * guest's too): its client adds the turn to its own look, so any look it moved since is kept. One seated at the Helm has its view
      * turned alone, its seat taking it along. One held again by then in {@code ship}'s frame (out in deep space, when this task was held
      * up) is not moved: its hold keeps its feet in the ship's frame already (a world teleport of a held body would break {@code space/hold}'s
-     * rule), and its hold is given the look it was set down with, measured by {@code before}, if its mouse has not turned one into it, so
-     * the hold carries its view through the turn ({@code Holds.lookAlong}, idea n1201f-reheld-crew-look). Left alone: one no longer the
+     * rule), and its own client is told {@code before}'s orientation, by which its hold, if its mouse has not turned a look into it, takes
+     * the view it has as its look, so the hold carries its view through the turn ({@code Holds.lookAlong}, idea n1201f-reheld-crew-look). Left alone: one no longer the
      * same living player in {@code level} (died, respawned or gone), which a turn about the hull's middle could throw far; and any other
      * the jump's own rule leaves alone ({@link Jumps#movable}: a spectator, one riding anything but a Helm's seat). Public for its
      * GameTest.

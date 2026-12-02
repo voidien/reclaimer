@@ -146,12 +146,19 @@ public final class Hold {
     @javax.annotation.Nullable
     public Vec3 forward;
     /**
-     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it, or a crossing's exact turn found
-     * it held with none ({@link Holds#lookAlong}, told to its client); null until then, and always for a body no client turns. Its world
-     * yaw and pitch are set from this through the ship's pose ({@link Holds#face}).
+     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it, or has measured the view it had
+     * by a crossing's word ({@link #lookFrom}, {@link CrewLook}); null until then, and always for a body no client turns. Its world yaw and
+     * pitch are set from this through the ship's pose ({@link Holds#face}).
      */
     @javax.annotation.Nullable
     public FrameLook.Angles look;
+    /**
+     * On its own client: the ship's orientation a crossing's exact turn started from, heard while this hold had no look
+     * ({@code HeldStatePayload.lookFrom}), kept until its next tick measures the player's view by it ({@link CrewLook#take}); null
+     * otherwise. Not saved, and never set on a real player's server copy.
+     */
+    @javax.annotation.Nullable
+    org.joml.Quaterniond lookFrom;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */
     public Vec3 walk = Vec3.ZERO;
     /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
