@@ -3,6 +3,8 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.HostRole;
@@ -72,6 +74,107 @@ public final class OutboxDriftGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aWreckRebuiltWithNoOldCopyDrifts(GameTestHelper helper) {
         rebuiltOver(helper, new BlockPos(81_700, 80, 12_000), null, Vec3.ZERO, true, false, null);
+    }
+
+    /**
+     * A flown drone body lost while linked left a still wreck under the drone's id, so the old copy a crash leaves is the helper drone from
+     * before the link. Loaded at the look, it keeps the level from taking the wreck; it then leaves some other way than its own check (its
+     * chunk unloading), and the next look rebuilds the wreck still.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDroneBodyLostWhileLinkedIsRebuiltStillOverItsDrone(GameTestHelper helper) {
+        rebuiltOverADrone(helper, new BlockPos(81_900, 80, 12_000), false);
+    }
+
+    /** The helper drone removed itself at its own check before the look: a drone never drifts, so the wreck stands still. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDroneBodyLostWhileLinkedIsRebuiltStillAfterItsDroneWent(GameTestHelper helper) {
+        rebuiltOverADrone(helper, new BlockPos(82_100, 80, 12_000), true);
+    }
+
+    /**
+     * An old copy seen going speaks only for the look that follows. Here the look finds the shell itself, so what the old copy was is
+     * forgotten: when the shell is later lost with no old copy loaded (an undock the level refused), the rebuilt wreck drifts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anOldCopyForgottenOnceTheShellIsFound(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(82_300, 80, 12_000);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            UUID id = new UUID(origin.getX(), 12_000L);
+            Vec3 spot = player.position().add(AWAY);
+            BodyHost old = BodyHost.spawnWithId(level, spot, HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), id);
+            old.setEpoch(EPOCH - 1);
+            LinkState.Place at = new LinkState.Place(level.dimension(), spot, 0f, 0f);
+            LinkState state = LinkState.NONE.withOutbox(new LinkState.Outbox(id, EPOCH, BodySnapshot.take(player).save(player.registryAccess()), at, false, true))
+                    .withKnown(new LinkState.KnownShell(id, EPOCH, at, true, false));
+            player.setData(ModAttachments.LINK, state);
+            boolean oldWent = old.goIfReplaced();
+            BodyHost current = BodyHost.spawnWithId(level, spot, HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), id);
+            current.setEpoch(EPOCH);
+            player.setData(ModAttachments.LINK, state);
+            Outboxes.lookNow(player);
+            boolean currentKept = !current.isRemoved() && level.getEntity(id) == current;
+            current.discard();
+            Outboxes.lookAgain(id);
+            Outboxes.lookNow(player);
+            BodyHost back = level.getEntity(id) instanceof BodyHost host ? host : null;
+            Vec3 drift = back == null ? Vec3.ZERO : back.driftSpeed();
+            if (back != null) {
+                back.discard();
+            }
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(oldWent, "the old copy did not remove itself");
+            helper.assertTrue(currentKept, "the first look did not leave the shell it found");
+            helper.assertTrue(back != null, "the second look rebuilt nothing");
+            helper.assertTrue(Math.abs(drift.length() - DRIFT) < 1.0e-9,
+                    "with no old copy loaded the rebuilt wreck drifts at " + drift + ", not at " + DRIFT + ": an old copy seen before the shell was found still spoke");
+            helper.succeed();
+        });
+    }
+
+    private static void rebuiltOverADrone(GameTestHelper helper, BlockPos origin, boolean goesFirst) {
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            UUID id = new UUID(origin.getX(), 12_000L);
+            Vec3 spot = player.position().add(AWAY);
+            LinkState.Place at = new LinkState.Place(level.dimension(), spot, 0f, 0f);
+            HelperDrone made = HelperDrone.spawn(level, spot, HelperLinks.EMPTY, player.getUUID());
+            CompoundTag saved = made.saveWithoutId(new CompoundTag());
+            made.discard();
+            HelperDrone drone = HelperDrone.restore(level, at, id, EPOCH - 1, saved).orElse(null);
+            helper.assertTrue(drone != null && level.getEntity(id) == drone, "the old drone could not be made");
+            player.setData(ModAttachments.LINK, LinkState.NONE.withOutbox(new LinkState.Outbox(id, EPOCH,
+                    BodySnapshot.take(player).save(player.registryAccess()), at, false, false)).withKnown(new LinkState.KnownShell(id, EPOCH, at, true, false)));
+            boolean refused = true;
+            boolean went;
+            if (goesFirst) {
+                went = drone.goIfReplaced();
+            } else {
+                Outboxes.lookNow(player);
+                refused = level.getEntity(id) == drone;
+                drone.discard();
+                went = true;
+            }
+            went = went && drone.isRemoved() && level.getEntity(id) == null;
+            Outboxes.lookNow(player);
+            BodyHost back = level.getEntity(id) instanceof BodyHost host ? host : null;
+            String role = back == null ? "nothing" : String.valueOf(back.role());
+            Vec3 drift = back == null ? Vec3.ZERO : back.driftSpeed();
+            if (back != null) {
+                back.discard();
+            }
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(refused, "the wreck was rebuilt over the loaded drone");
+            helper.assertTrue(went, "the old drone did not leave");
+            helper.assertTrue(role.equals(String.valueOf(HostRole.WRECK)), "the look left " + role + ", not a rebuilt wreck");
+            helper.assertTrue(drift.lengthSqr() < 1.0e-12, "the drone body's rebuilt wreck drifts at " + drift + ", though its old copy was a helper drone");
+            helper.succeed();
+        });
     }
 
     /**
