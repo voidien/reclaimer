@@ -107,7 +107,7 @@ public final class EnergyScanBench {
     }
 
     /** Runs {@code then} at the next tick that is not a once-a-second look, so a timing within one tick never reads the light. */
-    private static void offLook(GameTestHelper helper, ServerLevel space, Runnable then) {
+    static void offLook(GameTestHelper helper, ServerLevel space, Runnable then) {
         if (space.getGameTime() % 20 == 0) {
             helper.runAfterDelay(1, () -> offLook(helper, space, then));
         } else {
@@ -116,7 +116,7 @@ public final class EnergyScanBench {
     }
 
     /** Each block's own server tick at {@code places}, as the level runs it. */
-    private static List<Runnable> tickers(ServerLevel level, List<BlockPos> places) {
+    static List<Runnable> tickers(ServerLevel level, List<BlockPos> places) {
         List<Runnable> ticks = new ArrayList<>();
         for (BlockPos pos : places) {
             BlockState state = level.getBlockState(pos);
