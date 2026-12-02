@@ -12,7 +12,7 @@ import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.PerfScenes;
 import com.voidreclaimer.debug.ShipCost;
 import com.voidreclaimer.debug.TickCost;
 import com.voidreclaimer.dust.DustKinds;
@@ -172,9 +172,6 @@ public final class TickCostBench {
         });
     }
 
-    /** A big body's deck for {@link #parkedBigBodiesBench}: its middle from the case's spot, its size and clearing, its generator and the body's place. */
-    private record Parking(ResourceKey<Chassis> size, BlockPos middle, int half, int clear, BlockPos generator, int field, double x, double z) {}
-
     /**
      * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
      * three Ships and three Shuttles, each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
@@ -187,20 +184,11 @@ public final class TickCostBench {
         ServerLevel space = JumpGoGameTests.space(helper);
         BlockPos at = new BlockPos(353_000, 230, 31_000);
         List<ChunkPos> held = ShipCostBench.hold(space, at, 6);
-        List<Parking> parkings = new ArrayList<>();
-        for (int x : new int[] {-46, 46}) {
-            // The Titan's deck as HeldBigLetGoGameTests parks one: 61 blocks square, cleared 14 past, a field of 56.
-            parkings.add(new Parking(BuiltinBodies.TITAN, at.offset(x, 0, -46), 30, 14, new BlockPos(7, 0, -2), 56, 0.0, 0.0));
-        }
-        for (int x : new int[] {-78, -26, 26}) {
-            parkings.add(new Parking(BuiltinBodies.SHIP, at.offset(x, 0, 36), 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, -6.0, -6.0));
-        }
-        for (int z : new int[] {16, 46, 76}) {
-            parkings.add(new Parking(BuiltinBodies.SHUTTLE, at.offset(78, 0, z), 10, HeldDecks.CLEAR, new BlockPos(0, 0, -8), 20, 0.0, 0.0));
-        }
-        untilTicking(helper, space, parkings.stream().map(Parking::middle).toList(), 0, () -> {
+        // The decks the perf scene `perf_parked` builds too, so the scene's tick is this case's.
+        List<PerfScenes.Parking> parkings = PerfScenes.parkings(at);
+        untilTicking(helper, space, parkings.stream().map(PerfScenes.Parking::middle).toList(), 0, () -> {
             List<HeldDecks.Deck> decks = new ArrayList<>();
-            for (Parking parking : parkings) {
+            for (PerfScenes.Parking parking : parkings) {
                 decks.add(HeldDecks.build(space, parking.middle(), parking.half(), parking.clear(), new Quaterniond(),
                         (level, top) -> HeldDecks.generatorOn(level, top, parking.generator(), parking.field())));
             }
