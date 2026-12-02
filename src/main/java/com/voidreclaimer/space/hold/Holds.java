@@ -379,9 +379,16 @@ public final class Holds {
      */
     public static void applySync(Level level, com.voidreclaimer.network.HeldStatePayload payload) {
         Entity entity = level.getEntity(payload.entity());
-        if (entity == null) {
-            return;
+        if (entity != null) {
+            applySync(level, entity, payload);
         }
+    }
+
+    /**
+     * {@link #applySync(Level, com.voidreclaimer.network.HeldStatePayload)} for {@code entity}, the body the word names. A seam for
+     * {@code gametest.HeldClientSyncGameTests}, which hands it a body that answers {@code isLocalPlayer} and is in no level's list.
+     */
+    public static void applySync(Level level, Entity entity, com.voidreclaimer.network.HeldStatePayload payload) {
         Hold hold = of(entity);
         boolean own = entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer();
         if (own && !payload.markOnly()) {
