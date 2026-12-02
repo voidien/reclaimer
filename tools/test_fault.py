@@ -255,6 +255,15 @@ with tempfile.TemporaryDirectory() as root:
     assert stopped.returncode == 3, (stopped.returncode, stopped.stdout, stopped.stderr)
     assert 'fails before any fault' in stopped.stderr, stopped.stderr
     assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a red baseline left a fault in'
+    # Its runs are scratch ones, so tools/gametest.sh keeps the log from before them as .prev (n1201d-gametest-log-prev): a test that
+    # is green only with VR_GAMETEST_SCRATCH=1 passes its baseline, and the fault, which it does not read, is not caught (1, not 3).
+    scratch = root / 'scratch.py'
+    scratch.write_text('import os\nassert os.environ.get("VR_GAMETEST_SCRATCH") == "1", "not a scratch run"\nprint("OK")\n')
+    plain = {k: v for k, v in os.environ.items() if k != 'VR_GAMETEST_SCRATCH'}
+    marked = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), f'tool {sys.executable} {scratch}', str(mod), 'a + b', 'a - b'],
+                            capture_output=True, text=True, env=plain)
+    assert marked.returncode == 1, ('fault.py runs its tests as scratch runs', marked.returncode, marked.stdout, marked.stderr)
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a fault left in'
 
 # The datagen kind (idea t1122b-fault-datagen): runData under the fault, caught when src/generated comes out different, and the tree is
 # put back whatever happened. A stand-in "runData" writes out.json from mod.py.

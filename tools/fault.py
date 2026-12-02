@@ -394,6 +394,9 @@ def main():
             print("Put the code back.")
         return
     warm, no_baseline, args = options(sys.argv[1:])
+    # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
+    # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
+    os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
     faults = [parse(part) for part in split(args)]
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
