@@ -182,6 +182,11 @@ public final class FrameCost {
     public static final String G_FORCE_METER_ON_CLIENT = "flight/GForceMeter entity tick on the client";
     public static final String SHIP_FRAME_ON_CLIENT = "flight/ShipFrame player tick on the client";
     public static final String HOLDS_ENTITY_TICK_ON_CLIENT = "space/hold/Holds entity tick on the client";
+    /**
+     * A held player's own move in its ship's frame ({@code space/hold/Holds.travel}), which its client runs from
+     * {@code LivingEntityTravelMixin}; the server's held travel of mobs and shells is {@code debug tickcost}'s {@code TickCost.HELD_TRAVEL}.
+     */
+    public static final String HELD_TRAVEL_ON_CLIENT = "space/hold/Holds.travel on the client";
     public static final String VOID_BOUNDARY_ON_CLIENT = "space/VoidBoundary on the client";
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
@@ -211,7 +216,7 @@ public final class FrameCost {
             PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
-            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
+            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
 
     /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */
     private static final List<String> LAYERS = new CopyOnWriteArrayList<>();

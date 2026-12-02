@@ -425,6 +425,47 @@ class FrameCostCoveredTest {
                 "only the first statement counts");
     }
 
+    /** A call of the held travel in game code (not a GameTest's direct call, which nothing should time). */
+    private static final Pattern HELD_TRAVEL_CALL = Pattern.compile("\\bHolds\\.travel\\(");
+    private static final Pattern FRAME_START = Pattern.compile("long (\\w+) = (?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.start\\(\\);");
+
+    /**
+     * A held player's own move in its frame runs on its client, from {@code LivingEntityTravelMixin}, where {@code debug tickcost} cannot
+     * see it: every call of {@code Holds.travel} in game code is the statement right inside a frame cost probe that ends under
+     * {@link FrameCost#HELD_TRAVEL_ON_CLIENT}, so the row times that call and nothing else.
+     */
+    @Test
+    void theHeldTravelIsTimedOnTheClientRightAroundItsCall() throws IOException {
+        List<String> calls = new ArrayList<>();
+        List<String> wrong = new ArrayList<>();
+        Pattern end = Pattern.compile("(?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.end\\((?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.HELD_TRAVEL_ON_CLIENT, (\\w+)\\);");
+        for (Map.Entry<Path, String> source : sources().entrySet()) {
+            if (source.getKey().toString().contains("/gametest/")) {
+                continue;
+            }
+            List<String> lines = source.getValue().lines().map(String::trim)
+                    .filter(line -> !line.isEmpty() && !line.startsWith("//") && !line.startsWith("*")).toList();
+            for (int i = 0; i < lines.size(); i++) {
+                if (!HELD_TRAVEL_CALL.matcher(lines.get(i)).find()) {
+                    continue;
+                }
+                String where = simpleName(source.getKey()) + ": " + lines.get(i);
+                calls.add(where);
+                Matcher started = i > 0 ? FRAME_START.matcher(lines.get(i - 1)) : null;
+                Matcher ended = i + 1 < lines.size() ? end.matcher(lines.get(i + 1)) : null;
+                if (started == null || !started.matches() || ended == null || !ended.matches() || !started.group(1).equals(ended.group(1))) {
+                    wrong.add(where);
+                }
+            }
+        }
+        assertEquals(List.of("LivingEntityTravelMixin: com.voidreclaimer.space.hold.Holds.travel(self);"), calls,
+                "the held travel's calls in game code; a new one needs the same probe as the mixin's");
+        assertEquals(List.of(), wrong, "a held travel call whose line before is not `long x = FrameCost.start();` and whose line after is not"
+                + " `FrameCost.end(FrameCost.HELD_TRAVEL_ON_CLIENT, x);`");
+        assertTrue(FrameCost.HELD_TRAVEL_ON_CLIENT.contains("Holds.travel") && FrameCost.HELD_TRAVEL_ON_CLIENT.endsWith(" on the client")
+                && !FrameCost.HELD_TRAVEL_ON_CLIENT.equals(TickCost.HELD_TRAVEL), "the row's name: " + FrameCost.HELD_TRAVEL_ON_CLIENT);
+    }
+
     @Test
     void everyNameAProbeUsesIsCoveredAndEveryCoveredNameIsUsed() throws IOException, ReflectiveOperationException {
         Set<String> used = new TreeSet<>();

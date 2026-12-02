@@ -1,6 +1,8 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -10,6 +12,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,6 +31,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * that also runs on the client (ZeroGravity) is not counted twice in singleplayer. A measurement starts at the next tick, so every tick it
  * counts is whole, and a tick's times are closed when the next one starts, so a handler at the lowest priority of the tick's end is still
  * in its own tick. The handlers covered are {@link #COVERED}: the ones the 2026-11-30 audit named, not every one the mod has.
+ *
+ * <p>Beside the held travel's row it counts the bodies held at each tick's end, and of them the parked big ones (row
+ * n1201g-tickcost-row-counts), so a slow held tick says whether it is many small bodies or a few big ones. That count is read only while
+ * a measurement runs, outside the whole tick's time.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TickCost {
@@ -86,6 +96,20 @@ public final class TickCost {
         private int ticks;
         private long wholeTotal;
         private long wholeWorst;
+        /** Held bodies summed over the ticks counted: {mobs and shells, of them parked big bodies, players, of them parked big bodies}. */
+        private final long[] held = new long[4];
+
+        /**
+         * Counts one tick's held bodies ({@link TickCost#countHeld(MinecraftServer, Tally)} reads them): {@code others} held mobs and
+         * shells, whose own travel {@link #HELD_TRAVEL} times, {@code othersBig} of them parked big bodies, and {@code players} held
+         * players, whose travel is their clients', {@code playersBig} of them parked big bodies.
+         */
+        public void countHeld(int others, int othersBig, int players, int playersBig) {
+            held[0] += others;
+            held[1] += othersBig;
+            held[2] += players;
+            held[3] += playersBig;
+        }
 
         public void add(String handler, long nanos) {
             long[] sums = handlers.computeIfAbsent(handler, name -> new long[4]);
@@ -130,8 +154,18 @@ public final class TickCost {
             List<String> out = new ArrayList<>();
             out.add(String.format(Locale.ROOT, "Tick cost over %d ticks: the whole tick %.3f ms mean, %.3f ms worst; the %d handlers timed %.3f ms mean",
                     ticks, wholeTotal / 1.0E6 / over, wholeWorst / 1.0E6, rows.size(), sum));
+            boolean anyHeld = held[0] + held[2] > 0;
+            boolean heldSaid = false;
             for (Row row : rows) {
                 out.add(String.format(Locale.ROOT, "  %s: %.3f ms mean, %.3f ms worst, %.1f calls a tick", row.name(), row.meanMs(), row.worstMs(), row.callsPerTick()));
+                if (anyHeld && row.name().equals(HELD_TRAVEL)) {
+                    out.add("    " + heldLine(over));
+                    heldSaid = true;
+                }
+            }
+            if (anyHeld && !heldSaid) {
+                // No held mob or shell travelled (only players were held): the count stands on its own, after the rows.
+                out.add("  " + heldLine(over));
             }
             List<String> idle = new ArrayList<>();
             for (String name : covered) {
@@ -143,6 +177,12 @@ public final class TickCost {
                 out.add("Not run in these ticks: " + String.join(", ", idle));
             }
             return out;
+        }
+
+        /** The held bodies a tick, the mean over {@code over} ticks: whether a slow held travel is many small bodies or a few big ones. */
+        private String heldLine(int over) {
+            return String.format(Locale.ROOT, "held bodies: %.1f mobs and shells a tick, %.1f of them parked big bodies; %.1f players a tick, %.1f of them parked big bodies",
+                    held[0] / (double) over, held[1] / (double) over, held[2] / (double) over, held[3] / (double) over);
         }
     }
 
@@ -240,13 +280,44 @@ public final class TickCost {
         }
     }
 
-    /** Last of every handler: the whole tick's time. */
+    /** Last of every handler: the whole tick's time, then (outside it) the bodies held at the tick's end. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onTickEnd(ServerTickEvent.Post event) {
         Run run = current;
         if (run != null) {
             run.wholeThisTick = System.nanoTime() - run.tickStart;
+            countHeld(run.server, run.tally);
         }
+    }
+
+    /**
+     * Counts the bodies held in every level of {@code server} now into {@code tally}, each sorted as a player or a mob or shell, and as a
+     * parked big body ({@code Hold.big}) or not; held loose items and XP orbs are not bodies and are not counted. Only while a measurement runs: once a tick, after the whole tick's time is taken, so it costs the
+     * report nothing and play nothing.
+     */
+    static void countHeld(MinecraftServer server, Tally tally) {
+        int others = 0;
+        int othersBig = 0;
+        int players = 0;
+        int playersBig = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Entity body : Holds.held(level)) {
+                Hold hold = Holds.of(body);
+                if (hold == null) {
+                    continue;
+                }
+                if (body instanceof Player) {
+                    players++;
+                    playersBig += hold.big() ? 1 : 0;
+                } else if (body instanceof LivingEntity) {
+                    // A mob or a shell, whose own travel the held travel row times. A held loose item or XP orb is no body: it moves in
+                    // Holds.tickLoose, not in that row, so it is left out.
+                    others++;
+                    othersBig += hold.big() ? 1 : 0;
+                }
+            }
+        }
+        tally.countHeld(others, othersBig, players, playersBig);
     }
 
     /** A stopping server takes its measurement with it, unreported. */
