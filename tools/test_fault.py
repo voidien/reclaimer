@@ -440,5 +440,57 @@ with tempfile.TemporaryDirectory() as root:
                      faulted=lambda run, changes, backup: (passed, 0)) == 1, 'a fault every test passed with is not caught'
     assert kept.read_text() == passed, "the run's whole output is kept"
 
+# --lane (n1201c-heavy-light-lane): a chain of unit and tool faults is light, one with a GameTest, restart or datagen fault is heavy,
+# each tool target's command is named for tools/light.sh to check, and a command line a run would refuse is refused here too.
+here = os.path.dirname(os.path.abspath(__file__))
+assert fault.lane(['unit *A', 'A.java', 'o', 'n']) == ('light', []), 'a unit fault is light'
+assert fault.lane(['--no-baseline', '--full', 'unit *A', 'A.java', 'o', 'n', '--', f'tool {sys.executable} tools/test_fault.py', 'B.py', 'o', 'n']) \
+    == ('light', [[sys.executable, 'tools/test_fault.py']]), 'unit and tool faults are light, and the tool command is named'
+for heavy in (['main aTest'], ['aero aTest'], ['restart main aTest'], ['datagen']):
+    assert fault.lane(['unit *A', 'A.java', 'o', 'n', '--', *heavy, 'B.java', 'o', 'n'])[0] == 'heavy', f'{heavy[0]} beside a unit fault is heavy'
+    assert fault.lane(['--warm', *heavy, 'B.java', 'o', 'n'])[0] == 'heavy', f'{heavy[0]} alone is heavy'
+for wrong in (['unit *A', 'A.java', 'o'], ['bogus x', 'A.java', 'o', 'n']):
+    try:
+        fault.lane(wrong)
+        raise AssertionError(f'--lane read {wrong} as a run would refuse it')
+    except SystemExit as stop:
+        assert stop.code == 2, stop.code
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--lane', 'unit *A', 'A.java', 'o', 'n', '--', 'main b', 'B.java', 'o', 'n'],
+                      capture_output=True, text=True)
+assert (said.returncode, said.stdout) == (0, 'heavy\n'), (said.returncode, said.stdout, said.stderr)
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--lane', f'tool {sys.executable} tools/test_light.sh', 'A.py', 'o', 'n'],
+                      capture_output=True, text=True)
+assert said.stdout == f'light\ntool {sys.executable} tools/test_light.sh\n', said.stdout
+
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), 'main b', 'B.java', 'o', 'n'], capture_output=True, text=True,
+                      env={**os.environ, 'VR_LIGHT_LANE': '1'})
+assert said.returncode == 2 and 'tools/heavy.sh' in said.stderr, ('a GameTest fault in the light lane is refused', said.returncode, said.stderr)
+
+# Under the light lane a unit fault runs on fastTest, which boots no game, and reads fastTest's results; one that runs no test there says
+# it may be off fastTest's list.
+assert fault.command(['unit', '*T'], light=True) == ['./gradlew', 'fastTest', '-q', '--rerun', '--tests', '*T'], 'a light unit fault runs on fastTest'
+assert fault.command(['unit', '*T'], light=False)[1] == 'test', 'a heavy unit fault runs the full test task'
+assert fault.command(['main', 'aTest'], light=True)[0] == 'tools/gametest.sh', 'the lane changes only a unit fault'
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    code = root / 'Code.java'
+    code.write_text('a = 1;\n')
+    seen = {}
+    real_results = fault.unit_results
+    try:
+        fault.LIGHT = True
+        fault.unit_results = lambda since, folder=None: (0, [])
+        assert fault.one(['unit', '*Off'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                         faulted=lambda run, changes, backup: seen.setdefault('run', run) and ('', 1)) == 3, 'a light run of no test proves nothing'
+        assert seen['run'][1] == 'fastTest', seen
+        assert "off fastTest's list" in PRINTED.getvalue().splitlines()[-1], PRINTED.getvalue().splitlines()[-1]
+        assert fault.baseline(['unit', '*Off'], run_it=lambda run, env=None: ('', 1)) == 3, 'a light baseline of no test proves nothing'
+        assert "off fastTest's list" in PRINTED.getvalue().splitlines()[-1], PRINTED.getvalue().splitlines()[-1]
+        assert fault.unit_folder().name == 'fastTest', 'a light unit fault reads fastTest\'s results'
+    finally:
+        fault.LIGHT = False
+        fault.unit_results = real_results
+assert fault.unit_folder().name == 'test', 'a heavy unit fault reads the test task\'s results'
+
 sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')
