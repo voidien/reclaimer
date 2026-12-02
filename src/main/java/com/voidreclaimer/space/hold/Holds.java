@@ -171,7 +171,9 @@ public final class Holds {
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
-        sync(entity, hold, true);
+        // A body the server moved itself just now (a teleport, a pull-back, a wake's stand, a park) is where the server put it: its client
+        // takes this word's feet and speed (ServerPlaced).
+        sync(entity, hold, true, true, placedByServer(entity));
         return hold;
     }
 
@@ -271,10 +273,16 @@ public final class Holds {
     }
 
     private static void sync(Entity entity, @Nullable Hold hold, boolean self, boolean lift) {
+        sync(entity, hold, self, lift, false);
+    }
+
+    /** {@code placed}: the word starts a hold the server placed itself ({@link ServerPlaced}), marked so for the body's own client. */
+    private static void sync(Entity entity, @Nullable Hold hold, boolean self, boolean lift, boolean placed) {
         if (entity.level().isClientSide()) {
             return;
         }
-        var payload = hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId(), lift) : payload(entity, hold);
+        var payload = hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId(), lift)
+                : placed ? payload(entity, hold).placedByServer() : payload(entity, hold);
         if (self && hold != null) {
             hold.toldPull = hold.pull;
         }
@@ -283,6 +291,40 @@ public final class Holds {
         } else {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity, payload);
         }
+    }
+
+    /** How many ticks after the server moved a body itself a hold it starts there is still its placing ({@link ServerPlaced#TICKS}). */
+    public static final int SERVER_PLACED_TICKS = ServerPlaced.TICKS;
+
+    /**
+     * The server moved {@code entity} itself this tick: a hold it starts on it within {@link ServerPlaced#TICKS} is one it placed
+     * ({@link #placedByServer}). Called for every position the server tells a player it is at ({@code mixin/ServerMovedPlayerMixin}: a
+     * teleport on purpose, a park in another's place, vanilla pulling a move back, a jump's or a portal's move) and for a wake's stand
+     * ({@link #standOn}), which may move the body without one. Only a player's own client reads the mark. Server only; a client's call
+     * does nothing.
+     */
+    public static void serverMoved(Entity entity) {
+        if (!entity.level().isClientSide() && entity.getServer() != null) {
+            ((HeldEntity) entity).void_reclaimer$setServerMoved(entity.getServer().getTickCount());
+        }
+    }
+
+    /**
+     * Whether a hold the server starts on {@code entity} now is one it placed itself ({@link #serverMoved}); false on a client. Counted in
+     * the server's own ticks, not the level's game time, which stands still under {@code /tick freeze} while players go on ticking.
+     */
+    public static boolean placedByServer(Entity entity) {
+        return !entity.level().isClientSide() && entity.getServer() != null
+                && ServerPlaced.within(((HeldEntity) entity).void_reclaimer$serverMoved(), entity.getServer().getTickCount());
+    }
+
+    /**
+     * A respawned player is where the server put it. Its position packet ({@code PlayerList.respawn}) goes out while its connection still
+     * names the body that died, so {@code ServerMovedPlayerMixin} marks that one: the new body is marked here, in the same tick.
+     */
+    @SubscribeEvent
+    static void onRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        serverMoved(event.getEntity());
     }
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
@@ -378,10 +420,11 @@ public final class Holds {
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
             hold.boots = payload.boots();
             hold.spin = payload.spin();
-            // A body the server moved and stood here (a scene, a wake) takes the server's feet and speed in the frame, below: its own place
-            // read through this client's copy of the ship, which lags the server's, is ticks of the ship's travel off (off the deck of a
-            // fast one: `scene orbit aboard`, 2026-12-01). One that landed by its own flight is where it sees itself.
-            if (own && pose != null && !com.voidreclaimer.flight.ThrusterFlight.movedByServer(entity)) {
+            // A body the server placed here (its word says so: a wake, a park, a teleport; or a scene's teleport heard with it) takes the
+            // server's feet and speed in the frame, below: its own place read through this client's copy of the ship, which lags the
+            // server's, is ticks of the ship's travel off (off the deck of a fast one: `scene orbit aboard`, 2026-12-01). One that landed
+            // by its own flight is where it sees itself.
+            if (own && pose != null && ServerPlaced.ownPlace(payload.placed(), com.voidreclaimer.flight.ThrusterFlight.movedByServer(entity))) {
                 hold.pull = payload.pull();
                 hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
                 hold.feet = pose.transformPositionInverse(entity.position());
@@ -1192,7 +1235,7 @@ public final class Holds {
             }
             release(entity, false);
         }
-        // A player is told where it now is: a teleport.
+        // A player is told where it now is: a teleport, which marks the hold below as the server's placing (serverMoved).
         entity.teleportTo(spot.x, spot.y, spot.z);
         entity.setDeltaMovement(Vec3.ZERO);
         Pose3dc pose = like == null || !like.big() ? null : pose(entity.level(), like.ship);
@@ -1236,6 +1279,8 @@ public final class Holds {
         if (pose == null) {
             return false;
         }
+        // Stood here by the server: the hold below, or the one the rule switches it to, is the server's placing (ServerPlaced).
+        serverMoved(entity);
         boolean may = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level) && eligible(entity);
         boolean big = may && hasBoxes(entity);
         double lift = may ? 0.0 : Double.NaN;
@@ -3237,7 +3282,8 @@ public final class Holds {
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
         liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
-        sync(entity, hold, true);
+        // Placed by the server, from its save and lifted out of what was built since: its client takes these feet (ServerPlaced).
+        sync(entity, hold, true, true, true);
     }
 
     /**
