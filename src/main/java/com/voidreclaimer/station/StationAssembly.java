@@ -14,6 +14,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -318,11 +319,68 @@ public final class StationAssembly {
     /**
      * How many blocks of the ship are not air: {@code blocksOf(level, ship).size()}, counted without the list and its position for each
      * block. The goggles of a Station Core or Anchor count their station with it every ten seconds (2026-12-01,
-     * {@code station-count-walks-whole-plot}).
+     * {@code station-count-walks-whole-plot}). It goes section by section through each plot chunk's box (2026-12-01,
+     * {@code station-count-sections}): a section the box holds whole is counted from its palette ({@link #notAirIn}), a section the box
+     * cuts is read cell by cell inside the box, straight from the section, and a section of only air is stepped over, as the walk does.
      */
     public static int countOf(ServerLevel level, ServerSubLevel ship) {
+        int count = 0;
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            LevelChunk chunk = holder.getChunk();
+            // The holder's box is chunk-local in x and z, and y is absolute, as in visitBlocks.
+            var box = holder.getBoundingBox();
+            if (chunk != null && box != null) {
+                count += countInBox(chunk, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            }
+        }
+        return count;
+    }
+
+    /** The cells of {@code chunk} inside the box (x and z chunk-local, y absolute) that are not air: what {@link #visitBlocks} finds there. */
+    private static int countInBox(LevelChunk chunk, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        LevelChunkSection[] sections = chunk.getSections();
+        boolean wholeColumn = minX == 0 && maxX == 15 && minZ == 0 && maxZ == 15;
+        int count = 0;
+        for (int sectionY = SectionPos.blockToSectionCoord(minY); sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
+            int index = chunk.getSectionIndexFromSectionY(sectionY);
+            if (index < 0 || index >= sections.length || sections[index].hasOnlyAir()) {
+                continue;
+            }
+            LevelChunkSection section = sections[index];
+            int bottom = SectionPos.sectionToBlockCoord(sectionY);
+            int fromY = Math.max(minY, bottom) - bottom, toY = Math.min(maxY, bottom + 15) - bottom;
+            if (wholeColumn && fromY == 0 && toY == 15) {
+                count += notAirIn(section);
+                continue;
+            }
+            // Cut by the box: its cells inside, in the section's own order (x fastest), with x and z wrapped as the chunk wraps a position's.
+            for (int y = fromY; y <= toY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    for (int x = minX; x <= maxX; x++) {
+                        if (!section.getBlockState(x & 15, y, z & 15).isAir()) {
+                            count++;
+                        }
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
+     * The cells of a whole section that are not air, from its palette: each state it holds, with how many cells hold it (vanilla's
+     * {@code PalettedContainer.count}; one step for a section of one state). The section's own count of its blocks
+     * ({@code nonEmptyBlockCount}, which {@code hasOnlyAir} reads) cannot stand in for it: NeoForge counts by {@code isEmpty} (the three
+     * vanilla airs) rather than {@code isAir}, and a section made from a saved chunk counts each block holding a fluid twice, an extra that
+     * stays after the block goes, so it can differ from the walk.
+     */
+    private static int notAirIn(LevelChunkSection section) {
         int[] count = {0};
-        visitBlocks(ship, at -> count[0]++);
+        section.getStates().count((state, cells) -> {
+            if (!state.isAir()) {
+                count[0] += cells;
+            }
+        });
         return count[0];
     }
 
