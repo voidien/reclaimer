@@ -302,7 +302,8 @@ public final class NeighbourEnergyGameTests {
             } else if (now - since == 2) {
                 int expected = Math.min(perTick.getAsInt(), pad.energyCapacity() - padBefore);
                 int gained = pad.storedEnergy() - padBefore;
-                helper.assertTrue(expected > 0, "the pad was full a tick after it went down (" + padBefore + " FE), so its gain proves nothing");
+                helper.assertTrue(expected > 0, "the pad was full (" + padBefore + " FE) a tick after it went down: it took more than one tick's offer"
+                        + " at once, or the rate is not below a pad's capacity and its gain proves nothing");
                 helper.assertTrue(gained == expected, "a pad beside it gained " + gained + " FE in one tick, not " + expected
                         + " (the rate or its room): it was offered other than one tick's worth");
             }
