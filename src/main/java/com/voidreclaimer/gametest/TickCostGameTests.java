@@ -101,8 +101,9 @@ public final class TickCostGameTests {
 
     /**
      * The held-bodies line beside the held travel row (row n1201g-tickcost-row-counts): on one deck, two Shuttle shells parked as big
-     * bodies, three pigs held as bodies of one box and a player held, so a measurement says 5.0 mobs and shells a tick, 2.0 of them
-     * parked big bodies, and 1.0 players, none parked big, over whatever an earlier batch left held (counted first).
+     * bodies, three pigs held as bodies of one box, a player held and a loose item held, so a measurement says 5.0 mobs and shells a
+     * tick, 2.0 of them parked big bodies, and 1.0 players, none parked big, over whatever an earlier batch left held (counted first):
+     * the item is held but is no body, so it is not counted.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = HELD_BATCH)
     public static void theHeldLineCountsTheParkedBigBodiesBesideTheHeldTravel(GameTestHelper helper) {
@@ -121,13 +122,20 @@ public final class TickCostGameTests {
                 for (int x : new int[] {-4, 0, 4}) {
                     things.add(HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(x, 0.0, 10.0)));
                 }
+                // A loose item held on the same deck: held, but no body, so the line must leave it out.
+                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(space, 0.0, 0.0, 0.0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE), 0.0, 0.0, 0.0);
+                item.setNeverPickUp();
+                item.setUnlimitedLifetime();
+                things.add(HeldDecks.heldAt(space, deck, item, deck.local(8.0, 0.0, 10.0)));
                 Vec3 standing = deck.world(deck.local(0.0, 0.0, 6.0));
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, standing.x, standing.y, standing.z);
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
                 int big = (int) things.stream().filter(thing -> Holds.of(thing) != null && Holds.of(thing).big()).count();
-                if (big != 2 || !Holds.isHeld(player)) {
+                if (big != 2 || !Holds.isHeld(player) || !Holds.isHeld(item)) {
                     heldDone(space, deck, player, things);
-                    helper.fail("the test's bodies weren't held as meant: " + big + " parked big, the player held " + Holds.isHeld(player));
+                    helper.fail("the test's bodies weren't held as meant: " + big + " parked big, the player held " + Holds.isHeld(player)
+                            + ", the item held " + Holds.isHeld(item));
                     return;
                 }
                 List<List<String>> reports = new ArrayList<>();
@@ -177,13 +185,16 @@ public final class TickCostGameTests {
         helper.succeed();
     }
 
-    /** The bodies held now across the server's levels, counted here on their own: {mobs and shells, parked big; players, parked big}. */
+    /**
+     * The bodies held now across the server's levels, counted here on their own: {mobs and shells, parked big; players, parked big}. A
+     * held loose item or XP orb is no body.
+     */
     private static int[] heldNow(MinecraftServer server) {
         int[] counts = new int[4];
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity body : Holds.held(level)) {
                 var hold = Holds.of(body);
-                if (hold != null) {
+                if (hold != null && body instanceof net.minecraft.world.entity.LivingEntity) {
                     int at = body instanceof net.minecraft.world.entity.player.Player ? 2 : 0;
                     counts[at]++;
                     counts[at + 1] += hold.big() ? 1 : 0;
