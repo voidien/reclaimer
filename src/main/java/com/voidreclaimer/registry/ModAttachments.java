@@ -79,7 +79,9 @@ public final class ModAttachments {
     /**
      * A flying body's roll about its look, in degrees, positive to the right (held bodies, plan step 2.10; {@link
      * com.voidreclaimer.flight.FlightAttitude}). Transient, neither saved nor synced: flight runs on the client, which sets it from the roll
-     * keys, and a big body's client tells the server its roll (body_heard), so the server's boxes roll with it. Thrust goes along the rolled axes ({@link
+     * keys, and a big body's client tells the server its roll (body_heard), so the server's boxes roll with it. A turn the server gives the
+     * look (a portal crossing's crew, {@code network.CrewTurnPayload}) is told to the client first, which turns the roll with it
+     * ({@link com.voidreclaimer.flight.CarriedRoll}). Thrust goes along the rolled axes ({@link
      * com.voidreclaimer.flight.ThrusterFlight#attitude}).
      */
     public static final Supplier<AttachmentType<Float>> FLIGHT_ROLL = ATTACHMENT_TYPES.register("flight_roll",
