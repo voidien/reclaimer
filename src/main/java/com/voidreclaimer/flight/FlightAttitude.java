@@ -1,6 +1,8 @@
 package com.voidreclaimer.flight;
 
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 
 /**
  * A flying body's whole turn, Space Engineers style (held bodies, plan step 2.10): Minecraft's yaw and pitch for where it looks, and a roll
@@ -82,6 +84,42 @@ public record FlightAttitude(float yaw, float pitch, float roll) {
     /** Rolled by {@code degrees} about the look, positive to the right. The look itself doesn't move. */
     public FlightAttitude roll(double degrees) {
         return new FlightAttitude(yaw, pitch, wrap(roll + (float) degrees));
+    }
+
+    /**
+     * This turn turned in the world by {@code rotation}: its look, up and right turned with it and read back, with the yaw nearest this
+     * one ({@link #of}), so where it looks in a frame turned by {@code rotation} stays the same. The roll is the turn's about the new look,
+     * and looking straight down or up the yaw is kept and the whole turn goes into the roll: right for a flying body, whose roll its client
+     * keeps. Vanilla's view has none: {@link #levelTurnedBy}.
+     */
+    public FlightAttitude turnedBy(Quaterniondc rotation) {
+        Basis b = basis();
+        return of(new Basis(turned(rotation, b.forward), turned(rotation, b.up), turned(rotation, b.right)), yaw);
+    }
+
+    /**
+     * Vanilla's view, which has no roll, turned in the world by {@code rotation}: the yaw and pitch of {@link #turnedBy}, its roll dropped.
+     * A ship's crew is carried so when its hull is turned under it (the Atmospheric Portal's crossing, {@code earth/ShipPortalTravel}), so
+     * it still looks at what it looked at aboard. A look turned straight down or up has no yaw of its own: {@link #of} keeps the old one
+     * and puts the turn into the roll, so dropping the roll would lose the turn about the vertical (a crew member looking at its feet came
+     * out of a level ship's crossing turned the old way, review of tilted-crew-view). There the yaw comes from the turned top of the screen
+     * instead: looking down it points the way the body faces, looking up the other way; the yaw nearest this one, never wrapped.
+     */
+    public FlightAttitude levelTurnedBy(Quaterniondc rotation) {
+        Basis b = basis();
+        Vec3 forward = turned(rotation, b.forward);
+        Vec3 up = turned(rotation, b.up);
+        FlightAttitude turned = of(new Basis(forward, up, turned(rotation, b.right)), yaw);
+        if (Math.hypot(forward.x, forward.z) >= ALONG_VERTICAL) {
+            return level(turned.yaw, turned.pitch);
+        }
+        Vec3 facing = forward.y < 0 ? up : up.scale(-1.0);
+        return level(yaw + wrap((float) Math.toDegrees(Math.atan2(-facing.x, facing.z)) - yaw), turned.pitch);
+    }
+
+    private static Vec3 turned(Quaterniondc rotation, Vec3 direction) {
+        Vector3d t = rotation.transform(new Vector3d(direction.x, direction.y, direction.z));
+        return new Vec3(t.x, t.y, t.z);
     }
 
     /**

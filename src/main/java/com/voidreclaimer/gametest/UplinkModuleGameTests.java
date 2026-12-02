@@ -570,11 +570,16 @@ public final class UplinkModuleGameTests {
      * A Frigate left on a deck turned over that still drifts at three blocks a second when the body wakes (flown from its Helm through the
      * shell, say) wakes held at rest on the deck: the hold's speed in the ship's frame is nothing, not the deck's speed the other way, which
      * would slide it along the deck or ram it into whatever is ahead. The wake comes a step behind the ride here (the link where the spot was
-     * before the ship's last step, as a wake between that step and the ride finds it), and the body is carried to its spot first.
+     * before the ship's last step, as a wake between that step and the ride finds it), and the body is carried to its spot first. The word
+     * that tells its client of the hold is marked as the server's placing (n1201f-held-server-bit), so the client stands it at the server's
+     * feet on the deck, however many of its flight ticks fall between the wake's teleport and that word.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
+        java.util.concurrent.atomic.AtomicReference<java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload>> told =
+                new java.util.concurrent.atomic.AtomicReference<>(java.util.List.of());
         wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), deck -> {}, (player, link, deck) -> {
+            told.set(TestPlayers.record(player, com.voidreclaimer.network.HeldStatePayload.TYPE));
             // Where the spot is now: the link may already trail it by the step the ship took since the ride.
             Vec3 at = deck.world(link.aboard().orElseThrow().local());
             Vec3 step = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), at).scale(1.0 / 20.0);
@@ -587,6 +592,11 @@ public final class UplinkModuleGameTests {
             helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the body woken on a moving ship is not held to it: " + hold);
             helper.assertTrue(hold.velocity.length() < 0.01, "it was held moving at " + hold.velocity + " blocks a tick in the ship's frame, not at rest on the deck");
             helper.assertTrue(hold.feet.distanceTo(spot) < 0.02, "it is held at " + hold.feet + " in the ship, not carried to its spot " + spot);
+            java.util.List<com.voidreclaimer.network.HeldStatePayload> words = told.get().stream().map(com.voidreclaimer.network.HeldStatePayload.class::cast)
+                    .filter(word -> word.entity() == player.getId() && word.held() && !word.markOnly()).toList();
+            TestPlayers.stopRecording(player);
+            helper.assertTrue(!words.isEmpty() && words.stream().allMatch(com.voidreclaimer.network.HeldStatePayload::placed),
+                    "the wake's hold word was not marked as the server's placing: " + words);
         });
     }
 
