@@ -27,11 +27,13 @@ From row(s): n1201f-framecost-flywheel-backend (the owner's Build it on the Runn
   - start and end swapped in the switched line: it read "flywheel:off at the run's start, flywheel:indirect at its end".
   - `drawnBy` leaving out the Flywheel line, and `drawnBy` passing the end's reading as the start's: `theHeadSaysWhatDrawsTheFrameBesidesUs`, "the mods, then Flywheel's backend at the start and the end, in that order".
   - on and off swapped (`!atEnd.on()`): the indirect line lost "where Flywheel draws them".
-- **Client look:** the test client in this worktree (`vrtest`, deep space), three `/vrclient framecost 60` runs, the report files in `run/logs/` here:
-  - Flywheel on (`framecost-2026-12-02_17.00.26.txt`): "Flywheel backend: flywheel:indirect (machine rotors, the propeller and Create's kinetics are drawn by Flywheel's visuals on its own threads, not timed here; /flywheel backend flywheel:off to time their renderers)", under the performance mods line.
-  - After `/flywheel backend flywheel:off` (`framecost-2026-12-02_17.00.44.txt`): "Flywheel backend: flywheel:off (off: machine rotors, the propeller and Create's kinetics are drawn by their renderers, timed here)".
-  - Put back with `/flywheel backend flywheel:indirect`: the third report reads `flywheel:indirect` again. The client log has no error from our code.
+- **Client look:** the test client in this worktree (`vrtest`, deep space), after the fixes, report files in `run/logs/` here:
+  - Flywheel on, `/vrclient framecost 60` (`framecost-2026-12-02_17.10.51.txt`): "Flywheel backend: flywheel:indirect, at the run's start and end (where Flywheel draws them, our machine rotors and the propeller's blades are drawn by its visuals: their draw calls count in the frame's whole time, not as a path here; /flywheel backend flywheel:off to time our renderers)", under the performance mods line.
+  - `/vrclient framecost 600`, then `/flywheel backend flywheel:off` straight after (`framecost-2026-12-02_17.14.09.txt`): "Flywheel backend: flywheel:indirect at the run's start, flywheel:off at its end (switched during the run, so the rows of our machine rotors and the propeller cover only part of it)". This is the check of the wiring that reads the backend at the start.
+  - Then `/vrclient framecost 60` under off (`framecost-2026-12-02_17.14.10.txt`): "Flywheel backend: flywheel:off, at the run's start and end (off: our machine rotors and the propeller are drawn by their renderers, timed here; Create's own kinetics count only in the whole frame)".
+  - Put back with `/flywheel backend flywheel:indirect`. The client log has no error naming framecost or Flywheel.
   - The same runs read "Performance mods loaded: modernfix, ferritecore, immediatelyfast", with Sodium in the game: n1201f-framecost-sodium-line seen again.
+  - (An earlier look, before the fixes, at 17.00.26 and 17.00.44, showed the first wording, which said Create's kinetics were timed under off and Flywheel's visuals ran on its own threads.)
 
 ## Decisions pending (for the owner)
 - (n1202h-da-flywheel-line-file-only) **The Flywheel backend line goes in the report file's head only, not in chat.** I decided this alone (a debug aid's wording and layout).
