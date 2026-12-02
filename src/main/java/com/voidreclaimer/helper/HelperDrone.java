@@ -633,6 +633,20 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
     }
 
+    /**
+     * Removes this copy if its owner's list holds a newer body of it, and says whether it did. Its tick asks once a second; a test asks at
+     * once, to fix what comes first.
+     */
+    public boolean goIfReplaced() {
+        if (!(level() instanceof ServerLevel) || !DroneRows.replaced(this)) {
+            return false;
+        }
+        LOGGER.info("Helper Drone {} was an old copy and has been removed", getUUID());
+        Outboxes.oldDroneGoes(getUUID());
+        discard();
+        return true;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -641,10 +655,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
         if (--staleCheckIn <= 0) {
             staleCheckIn = STALE_CHECK_TICKS;
-            if (DroneRows.replaced(this)) {
-                LOGGER.info("Helper Drone {} was an old copy and has been removed", getUUID());
-                Outboxes.lookAgain(getUUID());
-                discard();
+            if (goIfReplaced()) {
                 return;
             }
             oldCopy = DroneRows.stale(this);

@@ -6,7 +6,9 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -44,6 +46,14 @@ public final class Outboxes {
     private static final int LOOK_RADIUS = 2;
     /** Shells that need no look this session. Lives on the server thread. */
     private static final Set<UUID> SETTLED = new HashSet<>();
+    /**
+     * How the last old copy of each shell seen going this session moved, so a wreck rebuilt in its place moves the same: none for a shell, a
+     * still wreck or a helper drone (a flown drone body's id). Kept here because the old copy can go first, at its own check
+     * ({@link BodyHost#goIfReplaced}, {@link HelperDrone#goIfReplaced}) or when the level refuses the rebuilt one ({@link BodyHost#restore}
+     * discards it all the same). An entry goes once the shell is known to be in the world, so it never speaks for a later rebuild. Lives on
+     * the server thread.
+     */
+    private static final Map<UUID, Vec3> OLD_DRIFT = new HashMap<>();
 
     private Outboxes() {}
 
@@ -69,16 +79,51 @@ public final class Outboxes {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         SETTLED.clear();
+        OLD_DRIFT.clear();
     }
 
     /** {@code shell} is known to be in the world this session. */
     static void settled(UUID shell) {
         SETTLED.add(shell);
+        OLD_DRIFT.remove(shell);
     }
 
     /** {@code shell} gets a look as if the server had just started: an old copy of it has gone, or a test wants that. */
     public static void lookAgain(UUID shell) {
         SETTLED.remove(shell);
+    }
+
+    /**
+     * {@code frame}, a docked frame, is leaving the dock (its escape): an old copy seen going while it was docked (its row said gone, so no
+     * outbox and no look dropped what it left) does not speak for the wreck a look rebuilds if the level refuses this restore; that wreck
+     * drifts, as one the level takes does (the final review of 2026-12-02).
+     */
+    public static void undocking(UUID frame) {
+        OLD_DRIFT.remove(frame);
+    }
+
+    /** {@code old}, a copy older than its owner's list says, is going: the shell gets a look, and a wreck rebuilt for it moves as this copy did. */
+    static void oldCopyGoes(BodyHost old) {
+        remember(old);
+        lookAgain(old.getUUID());
+    }
+
+    /**
+     * {@code drone}, a helper drone older than its owner's list says, is going. A drone never drifts: a wreck rebuilt under its id is a flown
+     * drone body's, lost while linked, and stood still as the wake left it.
+     */
+    public static void oldDroneGoes(UUID drone) {
+        OLD_DRIFT.put(drone, Vec3.ZERO);
+        lookAgain(drone);
+    }
+
+    private static void remember(BodyHost old) {
+        OLD_DRIFT.put(old.getUUID(), old.role() == HostRole.WRECK ? old.driftSpeed() : Vec3.ZERO);
+    }
+
+    /** Looks at {@code player}'s outboxes now, as the server does once a second: for a test that must fix what comes first. */
+    public static void lookNow(ServerPlayer player) {
+        check(player);
     }
 
     private static void check(ServerPlayer player) {
@@ -91,7 +136,7 @@ public final class Outboxes {
             if (!level.areEntitiesLoaded(chunk.toLong())) {
                 level.getChunkSource().addRegionTicket(LOOK, chunk, LOOK_RADIUS, chunk);
             } else if (there(level, outbox) || rebuild(player, level, outbox)) {
-                SETTLED.add(outbox.shell());
+                settled(outbox.shell());
             }
         }
     }
@@ -138,27 +183,54 @@ public final class Outboxes {
             LOGGER.error("The copy of shell {} cannot be read: it stays in the outbox", outbox.shell());
             return true;
         }
+        // The copy the level still holds is older than the outbox (or there() would have found it), and the restore discards it: what it was
+        // tells how the rebuilt wreck moves.
+        if (level.getEntity(outbox.shell()) instanceof BodyHost stale) {
+            remember(stale);
+        } else if (level.getEntity(outbox.shell()) instanceof HelperDrone) {
+            // A flown drone body's copy from before the link. The restore cannot discard it, so the level refuses the wreck until the
+            // drone removes itself; it may leave some other way meanwhile (its chunk unloading).
+            OLD_DRIFT.put(outbox.shell(), Vec3.ZERO);
+        }
         try {
             Optional<BodyHost> host = BodyHost.restore(level, outbox.at(), outbox.shell(), outbox.epoch(), body.get(), player.getUUID());
             if (host.isEmpty()) {
                 return false;
             }
+            Vec3 old = OLD_DRIFT.remove(outbox.shell());
             // What was a wreck when it was last seen is one again: a crash doesn't mend it.
             if (outbox.made()) {
                 host.get().setRole(HostRole.WRECK);
-                Wrecks.setDrifting(host.get());
+                // It moves as its old copy did: a shell scrapped or killed, or a wreck standing still, stays still, and a main body's drifting
+                // wreck keeps its way, when that copy is loaded anywhere in this level at the look (or went earlier this session). With no
+                // old copy seen it drifts: a main body's wreck or an undocked frame's has most often never reached the disk then. A shell
+                // scrapped before any save drifts too, and so does a drifting wreck whose saved copy is not loaded at the look, in a new way
+                // (docs/known-issues/L124.md).
+                moveAsBefore(host.get(), old);
             } else if (Links.state(player).known(outbox.shell()).filter(LinkState.KnownShell::wrecked).isPresent()) {
                 // A main body's wreck and a shell's look the same here, so issued parts stay out of both: a crash never makes parts. A
                 // flown drone body's wreck leaves out only its own, as when it was made.
                 java.util.function.Predicate<ItemStack> leaveOut = DroneBodies.isDroneBody(body.get().body()) ? DroneBodies::own : IssuedParts::issued;
                 Wrecks.make(host.get(), leaveOut);
-                Wrecks.setDrifting(host.get());
+                // A shell lost while linked left a still wreck, and the old copy is then the shell (or, for a flown drone body, the helper
+                // drone) from before the link: still again. A main body's death wreck has a new id, so no old copy, and drifts; so does a
+                // lost shell whose copy is not loaded in this level at the look (L124).
+                moveAsBefore(host.get(), old);
             }
             LOGGER.info("Shell {} was missing and has been rebuilt from the outbox", outbox.shell());
         } catch (RuntimeException e) {
             LOGGER.error("Shell {} could not be rebuilt: it stays in the outbox", outbox.shell(), e);
         }
         return true;
+    }
+
+    /** A rebuilt wreck moves as {@code old}, its old copy's drift, did; with none seen it drifts as a main body's wreck does. */
+    private static void moveAsBefore(BodyHost wreck, @javax.annotation.Nullable Vec3 old) {
+        if (old == null) {
+            Wrecks.setDrifting(wreck);
+        } else {
+            wreck.setDrift(old);
+        }
     }
 
     /** A helper drone flown and put back, made again from its tag: it was not on disk. Its job goes on from where it is put. */

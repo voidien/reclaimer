@@ -852,6 +852,8 @@ public final class RestartGameTests {
                     helper.assertTrue(space.getEntity(wreckId[0]) instanceof BodyHost, "the wreck is lost");
                     BodyHost wreck = (BodyHost) space.getEntity(wreckId[0]);
                     helper.assertTrue(wreck.role() == HostRole.WRECK, "the list says wreck and it came back as a " + wreck.role());
+                    // The shell's wreck stood still, so the one rebuilt from the outbox does too (L124).
+                    helper.assertTrue(wreck.driftSpeed().lengthSqr() == 0.0, "the wreck came back drifting at " + wreck.driftSpeed() + ", though the shell's wreck stood still");
                     int parts = 0;
                     for (int i = 0; i < wreck.items().size(); i++) {
                         var stack = net.minecraft.world.item.ItemStack.parseOptional(player.registryAccess(), wreck.items().getCompound(i));
@@ -895,6 +897,93 @@ public final class RestartGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aKilledShellStaysAWreckAfterACrashAfterRestart(GameTestHelper helper) {
         stillAWreck(helper, KILLED_SPOT, KILLED_PLAYER);
+    }
+
+    private static final BlockPos DRIFT_SPOT = new BlockPos(83_800, 80, 0);
+    private static final UUID DRIFT_PLAYER = UUID.nameUUIDFromBytes("vr_drift_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /**
+     * A main body's wreck drifts. Its chunk is saved with it, then it is salvaged in part, which puts it in the outbox as made, and the server
+     * dies before its chunk is saved again. Rebuilt from the outbox, it drifts on the way the chunk's copy did, and does not stop or turn.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMainBodysWreckSalvagedInPartDriftsOnAfterACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, DRIFT_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, DRIFT_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, DRIFT_SPOT.getX() + 0.5, DRIFT_SPOT.getY(), DRIFT_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+            player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+            player.hasChangedDimension();
+            player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+            LinkState died = Links.state(player);
+            helper.assertTrue(died.outboxes().size() == 1, "the death left " + died.outboxes().size() + " outboxes, not the wreck's one");
+            UUID id = died.outboxes().get(0).shell();
+            helper.assertTrue(space.getEntity(id) instanceof BodyHost host && host.role() == HostRole.WRECK && host.driftSpeed().lengthSqr() > 0.0,
+                    "the main body left no drifting wreck");
+            BodyHost wreck = (BodyHost) space.getEntity(id);
+            space.save(null, true, false);
+            ServerPlayer back = space.getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            back.teleportTo(space, DRIFT_SPOT.getX() + 0.5, DRIFT_SPOT.getY(), DRIFT_SPOT.getZ() + 0.5, 0f, 0f);
+            back.hasChangedDimension();
+            // Room for one stack only, so the wreck is left with the rest.
+            back.getInventory().clearContent();
+            for (int slot = 1; slot < 36; slot++) {
+                back.getInventory().setItem(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+            }
+            wreck.interact(back, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(!back.getInventory().getItem(0).isEmpty() && !wreck.isRemoved() && wreck.items().size() > 0, "the wreck was not salvaged in part");
+            helper.assertTrue(Links.state(back).outbox(id).filter(LinkState.Outbox::made).isPresent(), "the salvage left no made copy in the outbox");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMainBodysWreckSalvagedInPartDriftsOnAfterACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer[] owner = new ServerPlayer[1];
+        UUID[] wreckId = new UUID[1];
+        Vec3[] saved = new Vec3[1];
+        force(space, DRIFT_SPOT, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(DRIFT_SPOT).inflate(12.0)).isEmpty(), "the wreck's chunk did not load"))
+                .thenExecute(() -> {
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(DRIFT_SPOT).inflate(12.0));
+                    helper.assertTrue(copies.size() == 1 && copies.get(0).role() == HostRole.WRECK && copies.get(0).driftSpeed().lengthSqr() > 0.0,
+                            "the chunk did not hold the one drifting wreck: " + copies.size());
+                    saved[0] = copies.get(0).driftSpeed();
+                    long old = copies.get(0).epoch();
+                    ServerPlayer player = TestPlayers.joinAs(helper, DRIFT_PLAYER);
+                    owner[0] = player;
+                    LinkState state = Links.state(player);
+                    helper.assertTrue(state.shells().size() == 1 && state.shells().get(0).wrecked(), "the list does not hold one wreck: " + state.shells());
+                    wreckId[0] = state.shells().get(0).shell();
+                    helper.assertTrue(state.outbox(wreckId[0]).filter(outbox -> outbox.made() && outbox.epoch() > old).isPresent(), "no newer made copy of the wreck is in the outbox");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    ServerPlayer player = owner[0];
+                    int copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(DRIFT_SPOT).inflate(48.0)).size();
+                    BodyHost wreck = space.getEntity(wreckId[0]) instanceof BodyHost host ? host : null;
+                    String role = wreck == null ? "nothing" : String.valueOf(wreck.role());
+                    Vec3 drift = wreck == null ? Vec3.ZERO : wreck.driftSpeed();
+                    long epoch = wreck == null ? -1 : wreck.epoch();
+                    long outboxEpoch = Links.state(player).outbox(wreckId[0]).map(LinkState.Outbox::epoch).orElse(-1L);
+                    if (wreck != null) {
+                        wreck.discard();
+                    }
+                    force(space, DRIFT_SPOT, false);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(copies == 1, copies + " copies after the owner came");
+                    helper.assertTrue(role.equals(String.valueOf(HostRole.WRECK)), "the list says wreck and it came back as " + role);
+                    helper.assertTrue(epoch == outboxEpoch, "the wreck is link number " + epoch + ", not the outbox's " + outboxEpoch + ": it was not rebuilt");
+                    helper.assertTrue(drift.distanceToSqr(saved[0]) < 1.0e-12, "the rebuilt wreck drifts at " + drift + ", not on as its saved copy did at " + saved[0]);
+                })
+                .thenSucceed();
     }
 
     private static final BlockPos FRESH_SCRAP_SPOT = new BlockPos(82_800, 80, 0);

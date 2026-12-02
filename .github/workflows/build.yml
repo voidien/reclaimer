@@ -143,6 +143,7 @@ jobs:
           - aSalvagedOldWreckIsNotDoubled
           - aScrappedShellStaysAWreckAfterACrash
           - aKilledShellStaysAWreckAfterACrash
+          - aMainBodysWreckSalvagedInPartDriftsOnAfterACrash
           - aShellScrappedBeforeAnySaveKeepsItsIssuedPartsAfterACrash
           - aShellTheEdgeTookStaysGoneAfterACrash
           - anOldShellGoesAfterACrash
