@@ -177,7 +177,7 @@ class CrossingRollTest {
             }
             Quaterniond exact = ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns));
             String what = (held ? "held" : "not flying") + " at the set-down, " + start + " through gate " + gate + " in a ship at " + orientation;
-            assertFalse(client.told(exact, false, setDown.attitude(), true, false), "the exact turn was taken alone: " + what);
+            boolean taken = client.told(exact, false, setDown.attitude(), true, false);
             View out = teleported(client, setDown, server, true, exact);
             FlightAttitude.Basis was = start.attitude().basis();
             Quaterniond gated = ShipGate.turn(gate);
@@ -185,6 +185,7 @@ class CrossingRollTest {
             String seen = what + " came out " + out + ": " + off(out.attitude().basis(), want);
             assertEquals(0f, out.roll(), "a flyer with no roll came out with one: " + seen);
             assertTrue(same(out.attitude().basis(), want), seen);
+            assertFalse(taken, "the exact turn was taken alone: " + seen);
         }
     }
 
