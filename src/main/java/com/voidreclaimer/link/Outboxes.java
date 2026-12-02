@@ -93,6 +93,15 @@ public final class Outboxes {
         SETTLED.remove(shell);
     }
 
+    /**
+     * {@code frame}, a docked frame, is leaving the dock (its escape): an old copy seen going while it was docked (its row said gone, so no
+     * outbox and no look dropped what it left) does not speak for the wreck a look rebuilds if the level refuses this restore; that wreck
+     * drifts, as one the level takes does (the final review of 2026-12-02).
+     */
+    public static void undocking(UUID frame) {
+        OLD_DRIFT.remove(frame);
+    }
+
     /** {@code old}, a copy older than its owner's list says, is going: the shell gets a look, and a wreck rebuilt for it moves as this copy did. */
     static void oldCopyGoes(BodyHost old) {
         remember(old);

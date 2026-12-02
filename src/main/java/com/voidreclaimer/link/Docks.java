@@ -268,6 +268,7 @@ public final class Docks {
         player.setData(ModAttachments.LINK, state.withoutInnermostDock().withOutbox(new LinkState.Outbox(id, epoch, tag, at, false))
                 .withKnown(new LinkState.KnownShell(id, epoch, at, wrecked, false).withRelays(RangeModule.carries(frame))));
         // One the level won't take stays in the outbox, and is looked for again, though an earlier put-back this session settled its id.
+        Outboxes.undocking(id);
         Optional<BodyHost> back = Links.restored(player.serverLevel(), at, id, epoch, frame, player);
         back.ifPresentOrElse(host -> {
             Outboxes.settled(id);

@@ -135,6 +135,42 @@ public final class OutboxDriftGameTests {
         });
     }
 
+    /**
+     * What an old copy left while its frame was docked is dropped when the frame leaves the dock (the final review of 2026-12-02): a copy
+     * from before the dock that went after a crash, its row saying gone, leaves "still" with no outbox for a look to drop it by; the escape
+     * the level then refuses must not read it, so the wreck the next look rebuilds drifts, as an escape the level takes makes it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anOldCopyGoneWhileDockedDoesNotStillTheUndockedWreck(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(82_500, 80, 12_000);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            UUID id = new UUID(origin.getX(), 12_000L);
+            Vec3 spot = player.position().add(AWAY);
+            // While docked: an old copy goes and leaves "still" (the drone's form of it writes the same entry with no outbox to drop it).
+            Outboxes.oldDroneGoes(id);
+            // The escape: the frame leaves the dock, and the level refuses its restore, so it waits in the outbox as a wreck to rebuild.
+            Outboxes.undocking(id);
+            LinkState.Place at = new LinkState.Place(level.dimension(), spot, 0f, 0f);
+            player.setData(ModAttachments.LINK, LinkState.NONE.withOutbox(new LinkState.Outbox(id, EPOCH, BodySnapshot.take(player).save(player.registryAccess()), at, false, true))
+                    .withKnown(new LinkState.KnownShell(id, EPOCH, at, true, false)));
+            Outboxes.lookAgain(id);
+            Outboxes.lookNow(player);
+            BodyHost back = level.getEntity(id) instanceof BodyHost host ? host : null;
+            Vec3 drift = back == null ? Vec3.ZERO : back.driftSpeed();
+            if (back != null) {
+                back.discard();
+            }
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(back != null, "the look rebuilt nothing");
+            helper.assertTrue(Math.abs(drift.length() - DRIFT) < 1.0e-9,
+                    "the undocked frame's rebuilt wreck drifts at " + drift + ", not at " + DRIFT + ": what an old copy left while it was docked still spoke");
+            helper.succeed();
+        });
+    }
+
     private static void rebuiltOverADrone(GameTestHelper helper, BlockPos origin, boolean goesFirst) {
         NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
