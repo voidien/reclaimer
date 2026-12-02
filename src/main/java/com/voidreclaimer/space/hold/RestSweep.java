@@ -42,6 +42,15 @@ final class RestSweep {
     /** Answers in a row before the body is swept anew for safety's sake (5 s of a body's ticks): one sweep in a hundred is still made. */
     static final int RECHECK = 100;
 
+    /** Why a rest ended ({@link #miss}), as {@code debug held} says it: it was answered {@link #RECHECK} times. */
+    static final String ENDED_SAFETY = "a safety sweep, after " + RECHECK + " answers in a row";
+    static final String ENDED_CLAIM = "a move claim stood for its own move, or its own move for a claim";
+    static final String ENDED_SPEED = "the speed it asks changed (a knock, a push, another pull)";
+    static final String ENDED_BOXES = "its boxes changed (it moved or was moved, a part was fitted or taken off, its size or yaw changed)";
+    static final String ENDED_FRAME_BLOCKS = "a block changed in a section of its ship's blocks it reaches, or such a section was loaded or unloaded";
+    static final String ENDED_WORLD_BLOCKS = "a block changed in a section of the world's blocks it reaches, or such a section was loaded or unloaded";
+    static final String ENDED_FRAME_MOVED = "its ship moved or turned with the world's blocks in its reach";
+
     private final List<BodyBoxes.Box> body;
     private final Vec3 asked;
     private final boolean claim;
@@ -84,14 +93,40 @@ final class RestSweep {
      * answer when it would.
      */
     boolean holds(Level level, List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3dc pose) {
-        if (answers >= RECHECK || claim != this.claim || !asked.equals(this.asked) || !body.equals(this.body) || !frame.same(level)) {
-            return false;
+        return miss(level, body, asked, claim, pose) == null;
+    }
+
+    /**
+     * Why the same sweep, asked again now, would not give back what it did (one of the {@code ENDED_} reasons, the first of the class's
+     * list that differs), or null where it would: then counts an answer, as {@link #holds} does. The reason only tells {@code debug held}
+     * why a rest ended ({@code HoldReadout}); the answer is the same either way.
+     */
+    @Nullable
+    String miss(Level level, List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3dc pose) {
+        if (answers >= RECHECK) {
+            return ENDED_SAFETY;
         }
-        if (same(pose, this.pose) ? !world.same(level) : !world.air || !Stamps.air(level, Holds.worldAround(pose, worldReach))) {
-            return false;
+        if (claim != this.claim) {
+            return ENDED_CLAIM;
+        }
+        if (!asked.equals(this.asked)) {
+            return ENDED_SPEED;
+        }
+        if (!body.equals(this.body)) {
+            return ENDED_BOXES;
+        }
+        if (!frame.same(level)) {
+            return ENDED_FRAME_BLOCKS;
+        }
+        if (same(pose, this.pose)) {
+            if (!world.same(level)) {
+                return ENDED_WORLD_BLOCKS;
+            }
+        } else if (!world.air || !Stamps.air(level, Holds.worldAround(pose, worldReach))) {
+            return ENDED_FRAME_MOVED;
         }
         answers++;
-        return true;
+        return null;
     }
 
     /** How many times in a row this rest answered for the sweep. */

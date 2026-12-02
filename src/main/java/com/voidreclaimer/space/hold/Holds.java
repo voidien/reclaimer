@@ -2396,6 +2396,12 @@ public final class Holds {
         return hold.neverRests || isWorld(hold.ship) ? null : pose(entity.level(), hold.ship);
     }
 
+    /** Why a parked big body's last sweep made anew left it with no rest ({@link Hold#noRest}), as {@code debug held} says it. */
+    static final String NO_REST_YET = "no sweep yet since it was taken";
+    static final String NO_REST_PUSHED = "its last sweep pushed it out of the world's blocks";
+    static final String NO_REST_MOVED = "its last sweep moved it (moving)";
+    static final String NO_REST_UNLOADED = "a chunk its last sweep read is not loaded here";
+
     /**
      * How many sweeps in a row a parked big body's rest has answered ({@link RestSweep}): 0 where its last sweep was made anew, -1 where it
      * is not held or has no rest. For tests and the bench.
@@ -2852,12 +2858,18 @@ public final class Holds {
         AABB worldReach = reach.inflate(BodyBoxes.MOST_PUSH);
         Pose3dc pose = restPose(entity, hold);
         TurnedSweep.Swept swept;
-        if (pose != null && hold.rest != null && hold.rest.holds(entity.level(), body, velocity, claim, pose)) {
+        String missed = pose != null && hold.rest != null ? hold.rest.miss(entity.level(), body, velocity, claim, pose) : null;
+        if (pose != null && hold.rest != null && missed == null) {
             swept = hold.rest.swept;
             if (!entity.level().isClientSide()) {
                 restAnswers++;
             }
         } else {
+            if (missed != null) {
+                // Only noted, for debug held (HoldReadout): why the rest ended.
+                hold.restEnded = missed;
+                hold.restEndedAt = entity.level().getGameTime();
+            }
             Vec3 feetBefore = hold.feet;
             List<BodyBoxes.Box> moving = body;
             List<BodyBoxes.Box> world = worldNear(entity, hold, worldReach);
@@ -2873,6 +2885,8 @@ public final class Holds {
             // (pushFromWorld), past the sweep's own.
             hold.rest = pose != null && hold.feet.equals(feetBefore) && swept.move().lengthSqr() == 0.0
                     ? RestSweep.of(entity.level(), body, velocity, claim, pose, worldReach, worldReach, swept) : null;
+            hold.noRest = hold.rest != null || pose == null ? null : !hold.feet.equals(feetBefore) ? NO_REST_PUSHED
+                    : swept.move().lengthSqr() != 0.0 ? NO_REST_MOVED : NO_REST_UNLOADED;
         }
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {

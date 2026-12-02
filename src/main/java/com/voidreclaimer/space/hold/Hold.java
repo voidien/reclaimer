@@ -111,6 +111,14 @@ public final class Hold {
     RestSweep restProbe;
     @javax.annotation.Nullable
     RestSweep restPush;
+    /**
+     * For {@code debug held} only, observed and never read by a sweep (not saved): why its last sweep made anew left it with no rest
+     * ({@code Holds.NO_REST_}), and why its last rest ended ({@code RestSweep.ENDED_}, null before one ended) and on which game tick.
+     */
+    String noRest = Holds.NO_REST_YET;
+    @javax.annotation.Nullable
+    String restEnded;
+    long restEndedAt;
     /** A test's twin: this hold sweeps anew every time, as every hold did before {@link RestSweep}, for a test to set beside one that rests. */
     public boolean neverRests;
 
