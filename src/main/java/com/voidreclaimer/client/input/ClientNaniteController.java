@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.ToolModules;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.nanite.NaniteTargeting;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.Nanites;
@@ -170,6 +171,12 @@ public final class ClientNaniteController {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.NANITE_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }

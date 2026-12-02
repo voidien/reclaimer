@@ -99,7 +99,6 @@ public record NewDesigns(Set<ResourceLocation> recipes) {
 
     public static void store(ServerPlayer player, NewDesigns data) {
         player.setData(ModAttachments.NEW_DESIGNS, data);
-        player.syncData(ModAttachments.NEW_DESIGNS);
     }
 
     /** The ids of the Replicator recipes {@code milestones} unlock. */

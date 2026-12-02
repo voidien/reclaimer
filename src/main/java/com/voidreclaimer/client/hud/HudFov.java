@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -22,6 +23,12 @@ public final class HudFov {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onFov(ViewportEvent.ComputeFov event) {
+        long started = FrameCost.start();
+        fov(event);
+        FrameCost.end(FrameCost.HUD_FOV, started);
+    }
+
+    private static void fov(ViewportEvent.ComputeFov event) {
         if (event.usedConfiguredFov()) {
             drawn = event.getFOV();
         }

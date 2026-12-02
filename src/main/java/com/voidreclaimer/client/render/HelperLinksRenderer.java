@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.screen.Kit;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperDroneItem;
@@ -72,6 +73,12 @@ public final class HelperLinksRenderer {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.HELPER_LINKS_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.level == null) {
             return;

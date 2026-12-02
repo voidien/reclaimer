@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.hud.PerTick;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.dust.CloudShape;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
@@ -75,6 +76,12 @@ public final class CloudScannerRenderer {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.CLOUD_SCANNER_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }

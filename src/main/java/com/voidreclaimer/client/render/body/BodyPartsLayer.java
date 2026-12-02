@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.Optional;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,6 +37,13 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
     @Override
     public void renderForBone(PoseStack poseStack, BodyAnimatable animatable, GeoBone bone, RenderType renderType,
                               MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+        long started = FrameCost.start();
+        renderForBoneTimed(poseStack, animatable, bone, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+        FrameCost.end(FrameCost.BODY_PARTS_LAYER, started);
+    }
+
+    private void renderForBoneTimed(PoseStack poseStack, BodyAnimatable animatable, GeoBone bone, RenderType renderType,
+                                    MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
         BodyRenderer.Frame frame = BodyRenderer.frame();
         if (frame == null) {
             return;

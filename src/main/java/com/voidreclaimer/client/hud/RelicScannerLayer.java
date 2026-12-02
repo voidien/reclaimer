@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.RelicScanPayload;
 import com.voidreclaimer.relic.RelicScanner;
 import java.util.List;
@@ -72,6 +73,12 @@ public final class RelicScannerLayer {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.RELIC_SCANNER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (ModKeyMappings.RELIC_SCAN.consumeClick()) {
             if (mc.player != null && mc.screen == null && RelicScanner.has(mc.player)) {

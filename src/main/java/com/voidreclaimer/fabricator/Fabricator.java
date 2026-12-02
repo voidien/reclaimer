@@ -689,7 +689,6 @@ public final class Fabricator {
             return FabricatorRules.Result.MISSING_ITEMS;
         }
         player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         Energy.consume(player, recipe.energy());
         fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks(), fromStorage));
         if (tell) {
@@ -795,7 +794,6 @@ public final class Fabricator {
         } else if (!job.dust().isFree()) {
             // In full, past the body's capacity: it is the body's own dust, held a while, and a reserve that filled meanwhile mustn't eat it.
             player.setData(ModAttachments.DUST, job.dust().giveTo(player.getData(ModAttachments.DUST), Float.MAX_VALUE));
-            player.syncData(ModAttachments.DUST);
         }
         player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.cancelled", job.result().getHoverName())
                 .withStyle(ChatFormatting.GRAY), true);
@@ -862,7 +860,6 @@ public final class Fabricator {
         }
         if (!ready.dust().isFree()) {
             player.setData(ModAttachments.DUST, ready.dust().takeFrom(dust));
-            player.syncData(ModAttachments.DUST);
         }
         Energy.consume(player, ready.energy());
         // The crafting recipes it ran are learned, as a job of each would have; the stat and triggers wait for the item itself (credit).

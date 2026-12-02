@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.space.hold.Holds;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,12 @@ public final class CameraSettle {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.CAMERA_SETTLE_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || PhotoMode.active()) {
             lastMode = null;

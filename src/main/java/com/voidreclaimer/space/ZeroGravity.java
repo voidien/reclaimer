@@ -73,6 +73,7 @@ public final class ZeroGravity {
     @SubscribeEvent
     static void onEntityTick(EntityTickEvent.Pre event) {
         long started = com.voidreclaimer.debug.TickCost.start();
+        long framed = com.voidreclaimer.debug.FrameCost.start();
         // A field on a ship may take the body into the ship's frame first; a held body's pull is the frame's own (space.hold.Holds).
         com.voidreclaimer.space.hold.Holds.decide(event.getEntity());
         com.voidreclaimer.space.hold.Holds.tickLoose(event.getEntity());
@@ -81,6 +82,7 @@ public final class ZeroGravity {
             com.voidreclaimer.body.ShipMotion.watch(player);
         }
         update(event.getEntity());
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.ZERO_GRAVITY, framed);
         com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.ZERO_GRAVITY, started);
     }
 
@@ -94,7 +96,9 @@ public final class ZeroGravity {
         if (!ModDimensions.isDeepSpace(level) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
+        long pulling = com.voidreclaimer.debug.TickCost.start();
         com.voidreclaimer.blackhole.BlackHoleGravity.pullLoose(entity);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.PULL_LOOSE, pulling);
         if (entity instanceof LivingEntity living) {
             AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
             if (gravity == null) {

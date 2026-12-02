@@ -3,6 +3,7 @@ package com.voidreclaimer.client.camera;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.ShipCameraMath;
@@ -45,6 +46,12 @@ public final class ShipCamera {
 
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.SHIP_CAMERA_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         HelmSeat seat = player == null ? null : ClientPilotController.seat(player);

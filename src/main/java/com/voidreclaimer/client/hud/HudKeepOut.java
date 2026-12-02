@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -104,6 +105,12 @@ public final class HudKeepOut {
 
     @SubscribeEvent
     static void onFrame(RenderGuiEvent.Pre event) {
+        long started = FrameCost.start();
+        frame(event);
+        FrameCost.end(FrameCost.HUD_KEEP_OUT_START, started);
+    }
+
+    private static void frame(RenderGuiEvent.Pre event) {
         LABELS.clear();
         MARKS.clear();
     }

@@ -1035,7 +1035,6 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             DustLedger.record(player, entry.getKey(), moved);
         }
         player.setData(ModAttachments.DUST, dust);
-        player.syncData(ModAttachments.DUST);
         tank = left;
     }
 

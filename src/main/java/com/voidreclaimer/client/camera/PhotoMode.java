@@ -2,6 +2,7 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -78,6 +79,12 @@ public final class PhotoMode {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.PHOTO_MODE_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             if (active) {
@@ -98,6 +105,12 @@ public final class PhotoMode {
 
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.PHOTO_MODE_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (active) {
             event.setRoll(STATE.roll());
         }
@@ -105,6 +118,12 @@ public final class PhotoMode {
 
     @SubscribeEvent
     static void onFov(ViewportEvent.ComputeFov event) {
+        long started = FrameCost.start();
+        fov(event);
+        FrameCost.end(FrameCost.PHOTO_MODE_FOV, started);
+    }
+
+    private static void fov(ViewportEvent.ComputeFov event) {
         if (active) {
             event.setFOV(STATE.fov());
         }

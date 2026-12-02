@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.debug.GuiLayout;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -117,6 +118,12 @@ public final class GuiDebug {
 
     @SubscribeEvent
     static void onRender(ScreenEvent.Render.Post event) {
+        long started = FrameCost.start();
+        render(event);
+        FrameCost.end(FrameCost.GUI_DEBUG_SCREEN, started);
+    }
+
+    private static void render(ScreenEvent.Render.Post event) {
         if (!on) {
             return;
         }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.client;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.Sable;
@@ -70,6 +71,12 @@ public final class RiderTicks {
 
     @SubscribeEvent
     static void afterEntities(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        afterEntitiesWork(event);
+        FrameCost.end(FrameCost.RIDER_TICKS_TICK, started);
+    }
+
+    private static void afterEntitiesWork(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;

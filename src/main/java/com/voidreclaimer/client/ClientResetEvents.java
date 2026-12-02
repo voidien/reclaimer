@@ -1,6 +1,7 @@
 package com.voidreclaimer.client;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.debug.FrameCostClient;
 import com.voidreclaimer.client.render.BlackHoleFar;
 import com.voidreclaimer.client.render.CloudScannerRenderer;
 import java.util.List;
@@ -33,6 +34,8 @@ public final class ClientResetEvents {
 
     @SubscribeEvent
     static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        // /vrclient framecost: our client code's cost a frame (FrameCostClient).
+        event.getDispatcher().register(Commands.literal("vrclient").then(FrameCostClient.command()));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);

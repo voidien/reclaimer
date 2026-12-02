@@ -201,4 +201,76 @@ public final class BlackHoleField {
         }
         return best;
     }
+
+    /**
+     * The black holes {@link #nearest(double, double, int, Regions)} looks at with one ring round the region ({@code regionX},
+     * {@code regionZ}), in the order it looks at them: that region's own, then the ring round it; null where a region has none. Kept
+     * for a tick, it answers every lookup in that region ({@link #nearestOf}).
+     */
+    public Spot[] around(int regionX, int regionZ, Regions regions) {
+        Spot[] spots = new Spot[9];
+        spots[0] = regions.in(regionX, regionZ);
+        int next = 1;
+        for (int rx = regionX - 1; rx <= regionX + 1; rx++) {
+            for (int rz = regionZ - 1; rz <= regionZ + 1; rz++) {
+                if (rx != regionX || rz != regionZ) {
+                    spots[next++] = regions.in(rx, rz);
+                }
+            }
+        }
+        return spots;
+    }
+
+    /**
+     * Which of {@code spots} ({@link #around} the region of ({@code x}, {@code z})) {@link #nearest(double, double, int, Regions)} with
+     * one ring finds, or -1 for none: the same one, picked by squared distances, with {@link Math#hypot} (slow) asked only when another
+     * lies within a part in a billion of the best, where the two could disagree.
+     */
+    public static int nearestOf(Spot[] spots, double x, double z) {
+        int best = -1;
+        double bestSquare = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < spots.length; i++) {
+            double square = square(spots[i], x, z);
+            if (square < bestSquare) {
+                best = i;
+                bestSquare = square;
+            }
+        }
+        if (best < 0 || !(bestSquare >= Double.MIN_NORMAL && bestSquare < 1.0E300)) {
+            return byHypot(spots, x, z);
+        }
+        double tie = bestSquare * (1.0 + 1.0E-9);
+        for (int i = 0; i < spots.length; i++) {
+            if (i != best && square(spots[i], x, z) <= tie) {
+                return byHypot(spots, x, z);
+            }
+        }
+        return best;
+    }
+
+    private static double square(@Nullable Spot spot, double x, double z) {
+        if (spot == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double dx = spot.centre().x - x;
+        double dz = spot.centre().z - z;
+        return dx * dx + dz * dz;
+    }
+
+    /** {@link #nearest(double, double, int, Regions)}'s own rule over {@code spots}: the first strictly nearest by {@link Math#hypot}. */
+    private static int byHypot(Spot[] spots, double x, double z) {
+        int best = -1;
+        double bestDistance = Double.MAX_VALUE;
+        for (int i = 0; i < spots.length; i++) {
+            Spot spot = spots[i];
+            if (spot != null) {
+                double distance = Math.hypot(spot.centre().x - x, spot.centre().z - z);
+                if (distance < bestDistance) {
+                    best = i;
+                    bestDistance = distance;
+                }
+            }
+        }
+        return best;
+    }
 }

@@ -56,7 +56,6 @@ public final class Tether {
     private static void store(ServerPlayer player, TetherData data) {
         if (!data.equals(data(player))) {
             player.setData(ModAttachments.TETHER, data);
-            player.syncData(ModAttachments.TETHER);
         }
     }
 

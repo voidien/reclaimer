@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.station.PreviewArming;
 import com.voidreclaimer.station.Silhouette;
@@ -67,6 +68,12 @@ public final class StationPreviewRenderer {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.STATION_PREVIEW_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || level == null) {
             return;
         }

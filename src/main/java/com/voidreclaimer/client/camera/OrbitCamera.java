@@ -3,6 +3,7 @@ package com.voidreclaimer.client.camera;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -65,6 +66,12 @@ public final class OrbitCamera {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.ORBIT_CAMERA_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         boolean behind = mc.player != null && mc.options.getCameraType() != CameraType.FIRST_PERSON;
         int presses = 0;
@@ -109,6 +116,12 @@ public final class OrbitCamera {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.ORBIT_CAMERA_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (STATE.offset()) {
             float partial = (float) event.getPartialTick();
             event.setYaw(event.getYaw() + yawOffset(partial));
@@ -119,6 +132,12 @@ public final class OrbitCamera {
     /** While orbiting the mouse must not turn the body. */
     @SubscribeEvent
     static void onTurn(CalculatePlayerTurnEvent event) {
+        long started = FrameCost.start();
+        turn(event);
+        FrameCost.end(FrameCost.ORBIT_CAMERA_TURN, started);
+    }
+
+    private static void turn(CalculatePlayerTurnEvent event) {
         if (held) {
             event.setMouseSensitivity(NO_TURN);
         }
