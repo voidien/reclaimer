@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -25,6 +26,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * the words and the teleport ({@code ThrusterFlight.serverMoved}, what {@code ClientServerMovedMixin} calls) in a chosen order, with the
  * client's ticks and flight ticks ({@code ThrusterFlight.travel}) between. The frame is the world's own, whose pose is no turn and no shift,
  * so its own place is where it stands; the choice is the same for a ship's.
+ *
+ * <p>They run on the GameTest server only ({@code tools/gametest.sh}, the full CI) and pass untried in a client's own world: there a stub
+ * that says it is the local player would clear the real client's waiting hold word ({@code Holds.PENDING}, the client thread's alone) from
+ * the server's thread, and a word waiting for its ship could be lost ({@link #inAClient}).
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -36,6 +41,20 @@ public final class HeldClientSyncGameTests {
     /** The word's speed in the frame; the stub's own is {@link #OWN_SPEED}. */
     private static final Vec3 WORD_SPEED = new Vec3(-0.2, 0.0, 0.0);
     private static final Vec3 OWN_SPEED = new Vec3(0.1, 0.0, -0.05);
+
+    /**
+     * Whether this runs in a client (a {@code /test run} in the test client's own world), where these tests pass untried and say so in the
+     * log. Their stub, as the local player, would clear the real client's waiting hold word ({@code PendingHold}, the client thread's alone)
+     * from the server's thread. {@code isDedicatedServer} can't tell: the GameTest server answers false to it as well.
+     */
+    private static boolean inAClient(GameTestHelper helper) {
+        if (!FMLEnvironment.dist.isClient()) {
+            return false;
+        }
+        VoidReclaimer.LOGGER.info("HeldClientSyncGameTests run on the GameTest server only (tools/gametest.sh): passed untried in a client");
+        helper.succeed();
+        return true;
+    }
 
     /** A body that answers {@code isLocalPlayer} as {@code local} says: this client's own player, or another it sees. */
     private static Player stub(GameTestHelper helper, boolean local) {
@@ -107,6 +126,9 @@ public final class HeldClientSyncGameTests {
      */
     @GameTest(template = "empty")
     public static void aClientsOwnBodyThatLandedByItselfKeepsItsOwnPlace(GameTestHelper helper) {
+        if (inAClient(helper)) {
+            return;
+        }
         Player quiet = stub(helper, true);
         expect(helper, quiet, word(quiet, false), false, "an unmarked word, nothing heard");
 
@@ -129,6 +151,9 @@ public final class HeldClientSyncGameTests {
     /** A word the server marked as its placing places the client's own body, with nothing heard, and however many flight ticks fell first. */
     @GameTest(template = "empty")
     public static void aMarkedWordPlacesTheClientsOwnBody(GameTestHelper helper) {
+        if (inAClient(helper)) {
+            return;
+        }
         Player quiet = stub(helper, true);
         expect(helper, quiet, word(quiet, true), true, "a marked word, nothing heard");
 
@@ -143,6 +168,9 @@ public final class HeldClientSyncGameTests {
     /** An unmarked word heard with a teleport, in the same client tick or the next with no flight between, places the client's own body. */
     @GameTest(template = "empty")
     public static void aTeleportHeardBeforeTheWordPlacesTheClientsOwnBody(GameTestHelper helper) {
+        if (inAClient(helper)) {
+            return;
+        }
         Player same = stub(helper, true);
         ThrusterFlight.serverMoved(same);
         expect(helper, same, word(same, false), true, "an unmarked word in the teleport's client tick");
