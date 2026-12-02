@@ -215,12 +215,17 @@ public final class ParkedRestGameTests {
 
     /**
      * A push the world's blocks give and its deck refuses: a world block stands a little into a parked Shuttle's left nacelle, and pushing
-     * it out of that would drive its right nacelle into a block on its deck, so it stays where it is, at rest. That deck block stands just
-     * past a 16-block section's edge, as far from the body as the push looks for its ship's blocks but further than its sweep does.
-     * Mined, the push goes through, as it does for its twin, and both are pushed clear of the world block.
+     * it out of that would drive its right nacelle into a closed fence gate on its deck, across its way, so it stays where it is, at rest.
+     * That gate stands just past a 16-block section's edge, as far from the body as the push looks for its ship's blocks but further than
+     * its sweep does. Turned to stand along its way, still closed, the push goes through on that tick, as it does for its twin, and both
+     * are pushed clear of the world block. Sable weighs a block that has a collision shape at its shape's middle, the same for a gate
+     * either way it faces, but it weighs the deck anew when one changes, and the centre it finds can come out a rounding off (2.2E-16
+     * along y, seen): a pose moved by that much wakes the rest by itself. The test puts the pose back as it was before the holds tick, as
+     * a weighing that comes out exact leaves it, so only the count of that section's changes can tell. (A gate opened has no shape, so
+     * Sable drops its weight and the deck's centre moves by 5E-5, as for a block mined: that is a real move, not a rounding.)
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
-    public static void aParkedShuttleWhosePushItsDeckRefusedIsPushedOnceTheDeckBlockIsMined(GameTestHelper helper) {
+    public static void aParkedShuttleWhosePushItsDeckRefusedIsPushedOnceTheGateTurns(GameTestHelper helper) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, WALL, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, WALL, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
@@ -232,7 +237,8 @@ public final class ParkedRestGameTests {
                 double x = edge - 6.0 - top.x;
                 BlockPos[] walls = {BlockPos.containing(edge + 0.5, top.y + 0.5, top.z - 1.0), BlockPos.containing(edge + 16.5, top.y + 0.5, top.z - 1.0)};
                 for (BlockPos wall : walls) {
-                    space.setBlock(wall, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    // Facing north, closed: its shape the block's whole width along x, 1.5 high. Facing east it is 0.375 to 0.625 along x.
+                    space.setBlock(wall, Blocks.OAK_FENCE_GATE.defaultBlockState(), 3);
                 }
                 // Parked once the deck has taken its new blocks: parked on the tick they came, each took a hair of the deck's speed then
                 // and crept along it, too slowly to see, for longer than the test, and never rested.
@@ -243,6 +249,9 @@ public final class ParkedRestGameTests {
                     Vector3d[] aligned = new Vector3d[1];
                     double[] marks = new double[2];
                     int[] answers = new int[1];
+                    dev.ryanhcode.sable.companion.math.Pose3d[] before = new dev.ryanhcode.sable.companion.math.Pose3d[1];
+                    boolean[] poseKept = {false};
+                    double[] reweighed = new double[1];
                     twins.run(60, at -> {
                         if (at == 10) {
                             // A world block's corner 0.24 into the left nacelle's outer face (5.8 from the feet), 0.6 over the deck: the deck is
@@ -264,16 +273,28 @@ public final class ParkedRestGameTests {
                         if (at == 35) {
                             answers[0] = Holds.restAnswers(twins.rests);
                             marks[1] = twins.feet(twins.rests).x;
+                            before[0] = new dev.ryanhcode.sable.companion.math.Pose3d(deck.ship().logicalPose());
                             for (BlockPos wall : walls) {
-                                space.setBlock(wall, Blocks.AIR.defaultBlockState(), 3);
+                                space.setBlock(wall, space.getBlockState(wall).setValue(net.minecraft.world.level.block.FenceGateBlock.FACING, Direction.EAST), 3);
                             }
+                            reweighed[0] = deck.ship().logicalPose().rotationPoint().distance(before[0].rotationPoint());
+                            deck.ship().logicalPose().set(before[0]);
                         }
-                    }, at -> false, at -> {}, () -> {
+                    }, at -> false, at -> {
+                        // The holds have ticked with the gate turned: the deck's pose must still be the one put back, or the pose alone
+                        // woke the rest.
+                        if (at == 35) {
+                            var now = deck.ship().logicalPose();
+                            poseKept[0] = now.position().equals(before[0].position()) && now.rotationPoint().equals(before[0].rotationPoint())
+                                    && now.orientation().equals(before[0].orientation()) && now.scale().equals(before[0].scale());
+                        }
+                    }, () -> {
                         double refused = marks[1] - marks[0];
                         double pushed = twins.feet(twins.rests).x - marks[1];
                         Twins.Gone gone = twins.release();
-                        String facts = String.format(Locale.ROOT, "the section's edge %.1f, the feet %.4f from it; moved %.4f while the deck block stood (answers then %d), "
-                                + "%.4f after it was mined", edge, edge - top.x - x, refused, answers[0], pushed);
+                        String facts = String.format(Locale.ROOT, "the section's edge %.1f, the feet %.4f from it; moved %.4f while the gate stood across "
+                                + "(answers then %d), %.4f after it was turned, the deck's centre reweighed %.3g off and put back, the pose so as they "
+                                + "ticked: %s", edge, edge - top.x - x, refused, answers[0], pushed, reweighed[0], poseKept[0]);
                         VoidReclaimer.LOGGER.info("HOLD parked rest refused push: {}", facts);
                         gone.tidy(space, deck);
                         for (BlockPos stone : stones) {
@@ -282,7 +303,8 @@ public final class ParkedRestGameTests {
                             }
                         }
                         helper.assertTrue(Math.abs(refused) <= 1.0E-6 && answers[0] >= 10, "the push was not refused, or it did not rest so: " + facts);
-                        helper.assertTrue(pushed >= 0.2 && pushed <= 0.26, "the push did not go through once the deck block was mined: " + facts);
+                        helper.assertTrue(poseKept[0], "the deck's pose moved after it was put back, before the holds ticked, which wakes the rest by itself, so this proves nothing: " + facts);
+                        helper.assertTrue(pushed >= 0.2 && pushed <= 0.26, "the push did not go through once the gate was turned: " + facts);
                         helper.succeed();
                     });
                 });
