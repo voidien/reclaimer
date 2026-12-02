@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "textures": {
     "side": "create:block/axis",
     "particle": "create:block/axis"
