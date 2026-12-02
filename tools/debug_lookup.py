@@ -47,6 +47,8 @@ PARTIAL = 0.5
 # Below this the best row is "no good match".
 GOOD_SCORE = 2.5
 SNIPPET = 220
+# A planned tool is shown at this share of the best planned one's score or more (and at GOOD_SCORE at least).
+BACKLOG_NEAR = 0.75
 
 STOP = set('''a an the and or of to in on at by for from with without into onto off up as is are was were be been being it its this that
 these those i me my we our you your do does did done can could how what which who whom whose when where there here than then so not no
@@ -316,6 +318,11 @@ class Index:
             score += TEXT_WEIGHT * (1 + math.log(freq[word])) / (1 + length / 300.0)
         return idf * score
 
+    def matched(self, i, concepts):
+        """How many of the question's words (each or one of its synonyms) a row has."""
+        return sum(1 for word, synonyms in concepts
+                   if self.term(i, word) > 0 or any(self.term(i, synonym, partial=False) > 0 for synonym in synonyms))
+
     def rank(self, concepts):
         ranked = []
         for i in range(len(self.entries)):
@@ -349,38 +356,64 @@ def snippet(text, limit=SNIPPET):
     return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0] + ' ...'
 
 
+# Backlog sections that hold no planned tool: what the review found built already, or left out.
+NOT_PLANNED = re.compile(r'already built|left out|not a tool', re.I)
+
+
 def read_backlog(path):
-    """The backlog's entries as (id, title, text): each table row or bullet holding an id such as n1202j-some-tool."""
+    """The backlog's planned tools as (ids, title, text, state): each table row or bullet holding an id such as n1202j-some-tool,
+    outside the sections of tools built already or left out. The ids are those before its title (two ideas built as one carry both);
+    the title is its bold lead, else a table row's cell after the id, else its words after the ids. The state is "being built" under
+    a heading that starts so, else "not built yet"."""
     if not os.path.exists(path):
         return None
     out = []
+    heading = ''
     with open(path, encoding='utf-8') as handle:
         for raw in handle:
             line = raw.strip()
+            if line.startswith('#'):
+                heading = line.lstrip('#').strip()
+                continue
+            if NOT_PLANNED.search(heading):
+                continue
             if not (line.startswith('|') or re.match(r'^[-*]\s', line)):
                 continue
-            found = ID.search(line)
-            if not found:
-                continue
-            ident = found.group(1)
+            body = re.sub(r'^[-*]\s+', '', line)
+            bold = re.search(r'\*\*(.+?)\*\*', body)
             if line.startswith('|'):
                 row = [cell for cell in cells(line) if cell]
-                where = next((k for k, cell in enumerate(row) if ident in cell), 0)
-                title = row[where + 1] if where + 1 < len(row) else re.sub(re.escape(ident), '', row[where])
+                where = next((k for k, cell in enumerate(row) if ID.search(cell)), None)
+                if where is None:
+                    continue
+                ids = ID.findall(row[where])
+                title = row[where + 1] if where + 1 < len(row) else ID.sub('', row[where])
             else:
-                title = line[found.end():]
-            title = snippet(re.sub(r'[*`()\[\]]', '', title).strip(' :-|'), 100)
-            out.append((ident, title, line))
+                cut = bold.start() if bold else (re.search(r':\s', body).start() if re.search(r':\s', body) else len(body))
+                ids = ID.findall(body[:cut])
+                if not ids:
+                    continue
+                title = bold.group(1) if bold else body[cut:]
+            title = snippet(re.sub(r'[*`]', '', title).strip(' :-|.'), 100)
+            state = 'being built' if heading.lower().startswith('being built') else 'not built yet'
+            out.append((' + '.join(dict.fromkeys(ids)), title, line, state))
     return out
 
 
 def backlog_matches(path, concepts, top=3):
+    """The planned tools that fit the question: near the best one's score, and with two thirds of its words at least (a backlog row
+    is long and names many things, so a single shared word is no match)."""
     items = read_backlog(path)
     if not items:
         return []
-    entries = [Entry(0, '', ident + ' ' + title, text, '') for ident, title, text in items]
-    ranked = Index(entries).rank(concepts)
-    return [items[i] for score, i in ranked[:top] if score >= GOOD_SCORE]
+    entries = [Entry(0, '', ids + ' ' + title, text, '') for ids, title, text, state in items]
+    index = Index(entries)
+    ranked = index.rank(concepts)
+    if not ranked:
+        return []
+    floor = max(GOOD_SCORE, BACKLOG_NEAR * ranked[0][0])
+    need = math.ceil(len(concepts) * 2 / 3)
+    return [items[i] for score, i in ranked[:top] if score >= floor and index.matched(i, concepts) >= need]
 
 
 def rel(path):
@@ -485,8 +518,8 @@ def main(argv=None):
     if planned:
         print('')
         print('Planned, not built yet:')
-        for ident, title, _ in planned:
-            print('  not built yet: %s %s (approved, see %s)' % (ident, title, rel(args.backlog)))
+        for ids, title, _, state in planned:
+            print('  %s: %s %s (approved, see %s)' % (state, ids, title, rel(args.backlog)))
     print('')
     if shown:
         example = entries[shown[0][1]].line

@@ -57,7 +57,7 @@ sync: syncs playercaches synclag
 network: syncs playercaches synclag
 packet: syncs playercaches
 attachment: syncs
-freeze: freeze still tick
+freeze: still
 pause: freeze still
 find: locate find
 where: locate find

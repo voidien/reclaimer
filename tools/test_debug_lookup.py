@@ -230,6 +230,27 @@ class CommandLineTest(unittest.TestCase):
             self.assertNotIn('not built yet', result.stdout)
 
 
+    def test_a_backlog_in_its_real_shape_gives_ids_titles_and_states_and_leaves_out_what_is_built(self):
+        with tempfile.TemporaryDirectory() as folder:
+            backlog = os.path.join(folder, 'backlog.md')
+            with open(backlog, 'w', encoding='utf-8') as handle:
+                handle.write('# Debug tools backlog\n\n- **Find a tool first:** no id here, so no entry.\n\n## Being built (2026-12-02)\n\n'
+                             '- (n1202b-client-jfr-tool) **tools/client-test/jfr.sh SECONDS: record the running test client with JFR.** '
+                             'Branch `client-jfr-tool`.\n\n## Next (the selector\'s order)\n\n'
+                             '- n1201g-syncs-initial + n1201g-syncs-holder (lines 1, 2): debug syncs counts first syncs too\n\n'
+                             '## Already built, or not a tool (found by the review)\n\n'
+                             '- n1201d-heavy-queue-flag (line 400): built, the record of a running client with JFR\n')
+            items = [(ids, title, state) for ids, title, text, state in lookup.read_backlog(backlog)]
+            self.assertEqual([('n1202b-client-jfr-tool', 'tools/client-test/jfr.sh SECONDS: record the running test client with JFR',
+                               'being built'),
+                              ('n1201g-syncs-initial + n1201g-syncs-holder', 'debug syncs counts first syncs too', 'not built yet')], items)
+            result = run('--backlog', backlog, 'record', 'the', 'client', 'with', 'JFR')
+            self.assertIn('  being built: n1202b-client-jfr-tool tools/client-test/jfr.sh SECONDS', result.stdout)
+            self.assertNotIn('n1201d-heavy-queue-flag', result.stdout)
+            result = run('--backlog', backlog, 'record', 'a', 'sound', 'effect')
+            self.assertNotIn('Planned', result.stdout, 'one word of three in common is no match')
+
+
 class QualityTest(unittest.TestCase):
     def test_each_real_question_finds_its_tool_in_the_top_three(self):
         with open(LIST, encoding='utf-8') as handle:
