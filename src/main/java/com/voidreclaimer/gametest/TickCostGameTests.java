@@ -1,14 +1,20 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.TickCost;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -21,8 +27,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /** {@code /void_reclaimer debug tickcost}: a short measurement names every covered handler, and nothing is timed once it has ended. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -76,6 +84,134 @@ public final class TickCostGameTests {
             }
             untilReported(helper, player, things, reports, 0);
         });
+    }
+
+    /** The batch of the held-bodies count: nothing else runs beside it, so no other test's held bodies are in the count. */
+    private static final String HELD_BATCH = "tickcost_held";
+    /** The middle of the held-bodies count's deck. */
+    private static final BlockPos HELD_DECK = new BlockPos(697_500, 230, 0);
+
+    @AfterBatch(batch = HELD_BATCH)
+    public static void afterHeldBatch(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            HeldDecks.removeShipsNear(space, HELD_DECK, 60);
+        }
+    }
+
+    /**
+     * The held-bodies line beside the held travel row (row n1201g-tickcost-row-counts): on one deck, two Shuttle shells parked as big
+     * bodies, three pigs held as bodies of one box, a player held and a loose item held, so a measurement says 5.0 mobs and shells a
+     * tick, 2.0 of them parked big bodies, and 1.0 players, none parked big, over whatever an earlier batch left held (counted first):
+     * the item is held but is no body, so it is not counted.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = HELD_BATCH)
+    public static void theHeldLineCountsTheParkedBigBodiesBesideTheHeldTravel(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, HELD_DECK, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, HELD_DECK, 14, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                int[] before = heldNow(space.getServer());
+                List<Entity> things = new ArrayList<>();
+                for (int side : new int[] {-8, 8}) {
+                    Vec3 at = deck.world(deck.local(side, 0.0, -6.0));
+                    BodyHost shell = BodyHost.spawn(space, at, HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                    things.add(shell);
+                    Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
+                }
+                for (int x : new int[] {-4, 0, 4}) {
+                    things.add(HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(x, 0.0, 10.0)));
+                }
+                // A loose item held on the same deck: held, but no body, so the line must leave it out.
+                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(space, 0.0, 0.0, 0.0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE), 0.0, 0.0, 0.0);
+                item.setNeverPickUp();
+                item.setUnlimitedLifetime();
+                things.add(HeldDecks.heldAt(space, deck, item, deck.local(8.0, 0.0, 10.0)));
+                Vec3 standing = deck.world(deck.local(0.0, 0.0, 6.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, standing.x, standing.y, standing.z);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                int big = (int) things.stream().filter(thing -> Holds.of(thing) != null && Holds.of(thing).big()).count();
+                if (big != 2 || !Holds.isHeld(player) || !Holds.isHeld(item)) {
+                    heldDone(space, deck, player, things);
+                    helper.fail("the test's bodies weren't held as meant: " + big + " parked big, the player held " + Holds.isHeld(player)
+                            + ", the item held " + Holds.isHeld(item));
+                    return;
+                }
+                List<List<String>> reports = new ArrayList<>();
+                String refused = TickCost.begin(space.getServer(), TICKS, reports::add);
+                if (refused != null) {
+                    heldDone(space, deck, player, things);
+                    helper.fail("the measurement didn't start: " + refused);
+                    return;
+                }
+                untilHeldReported(helper, space, deck, player, things, reports, before, 0);
+            });
+        });
+    }
+
+    /** Waits for the report, then reads its held line, which must stand right under the held travel row. */
+    private static void untilHeldReported(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, ServerPlayer player, List<Entity> things,
+            List<List<String>> reports, int[] before, int waited) {
+        if (reports.isEmpty()) {
+            if (waited > TICKS + 20) {
+                heldDone(space, deck, player, things);
+                helper.fail("no report after " + waited + " ticks");
+                return;
+            }
+            helper.runAfterDelay(1, () -> untilHeldReported(helper, space, deck, player, things, reports, before, waited + 1));
+            return;
+        }
+        int[] after = heldNow(space.getServer());
+        heldDone(space, deck, player, things);
+        List<String> lines = reports.get(0);
+        String all = String.join("\n", lines);
+        VoidReclaimer.LOGGER.info("tickcost held count: held before the test {}, at the report {}", java.util.Arrays.toString(before),
+                java.util.Arrays.toString(after));
+        String expected = String.format(java.util.Locale.ROOT,
+                "    held bodies: %.1f mobs and shells a tick, %.1f of them parked big bodies; %.1f players a tick, %.1f of them parked big bodies",
+                before[0] + 5.0, before[1] + 2.0, before[2] + 1.0, (double) before[3]);
+        int travel = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("  " + TickCost.HELD_TRAVEL + ": ")) {
+                travel = i;
+            }
+        }
+        if (travel < 0 || travel + 1 >= lines.size() || !lines.get(travel + 1).equals(expected)) {
+            helper.fail("no held line as meant under the held travel row; meant:\n" + expected + "\nthe report:\n" + all);
+            return;
+        }
+        VoidReclaimer.LOGGER.info("tickcost held count: {}", lines.get(travel + 1).strip());
+        helper.succeed();
+    }
+
+    /**
+     * The bodies held now across the server's levels, counted here on their own: {mobs and shells, parked big; players, parked big}. A
+     * held loose item or XP orb is no body.
+     */
+    private static int[] heldNow(MinecraftServer server) {
+        int[] counts = new int[4];
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Entity body : Holds.held(level)) {
+                var hold = Holds.of(body);
+                if (hold != null && body instanceof net.minecraft.world.entity.LivingEntity) {
+                    int at = body instanceof net.minecraft.world.entity.player.Player ? 2 : 0;
+                    counts[at]++;
+                    counts[at + 1] += hold.big() ? 1 : 0;
+                }
+            }
+        }
+        return counts;
+    }
+
+    private static void heldDone(ServerLevel space, HeldDecks.Deck deck, ServerPlayer player, List<Entity> things) {
+        for (Entity thing : things) {
+            Holds.release(thing);
+            thing.discard();
+        }
+        Holds.release(player);
+        TestPlayers.remove(player);
+        deck.remove(space);
     }
 
     /** Ticks the player each tick until the report comes, then checks it. */

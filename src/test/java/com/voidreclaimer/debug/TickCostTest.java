@@ -67,4 +67,44 @@ class TickCostTest {
         assertEquals(List.of("Tick cost over 0 ticks: the whole tick 0.000 ms mean, 0.000 ms worst; the 0 handlers timed 0.000 ms mean",
                 "Not run in these ticks: x"), new TickCost.Tally().lines(List.of("x")));
     }
+
+    @Test
+    void theHeldBodiesAreCountedATickBesideTheHeldTravelRow() {
+        TickCost.Tally tally = new TickCost.Tally();
+        tally.add(TickCost.HELD_TRAVEL, 2_000_000L);
+        tally.add("other", 1_000_000L);
+        tally.countHeld(5, 2, 1, 0);
+        tally.endTick(4_000_000L);
+        tally.add(TickCost.HELD_TRAVEL, 2_000_000L);
+        tally.countHeld(4, 2, 2, 1);
+        tally.endTick(4_000_000L);
+        List<String> lines = tally.lines(List.of(TickCost.HELD_TRAVEL, "other"));
+        assertEquals(List.of(
+                "Tick cost over 2 ticks: the whole tick 4.000 ms mean, 4.000 ms worst; the 2 handlers timed 2.500 ms mean",
+                "  space/hold/Holds.travel: 2.000 ms mean, 2.000 ms worst, 1.0 calls a tick",
+                "    held bodies: 4.5 mobs and shells a tick, 2.0 of them parked big bodies; 1.5 players a tick, 0.5 of them parked big bodies",
+                "  other: 0.500 ms mean, 1.000 ms worst, 0.5 calls a tick"), lines);
+    }
+
+    @Test
+    void heldPlayersAloneAreCountedAfterTheRows() {
+        TickCost.Tally tally = new TickCost.Tally();
+        tally.add("other", 1_000_000L);
+        tally.countHeld(0, 0, 1, 1);
+        tally.endTick(2_000_000L);
+        List<String> lines = tally.lines(List.of("other"));
+        assertEquals(List.of(
+                "Tick cost over 1 ticks: the whole tick 2.000 ms mean, 2.000 ms worst; the 1 handlers timed 1.000 ms mean",
+                "  other: 1.000 ms mean, 1.000 ms worst, 1.0 calls a tick",
+                "  held bodies: 0.0 mobs and shells a tick, 0.0 of them parked big bodies; 1.0 players a tick, 1.0 of them parked big bodies"), lines);
+    }
+
+    @Test
+    void withNoBodyHeldThereIsNoHeldLine() {
+        TickCost.Tally tally = new TickCost.Tally();
+        tally.add("other", 1_000_000L);
+        tally.countHeld(0, 0, 0, 0);
+        tally.endTick(2_000_000L);
+        assertEquals(2, tally.lines(List.of("other")).size());
+    }
 }
