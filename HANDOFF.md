@@ -21,7 +21,7 @@ What comes next is the owner's to place. Black holes Phases 4 to 6 are built: th
 
 **Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
-**Full CI** last ran green on 35aea219a (2026-12-02, on Omen, 1301 s: batch order seed 963509575; the run due after debug-randomtick (6a9c83dfd, chunk words in a read-only readout)). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 506fe131b (2026-12-02, on Omen, 1297 s: batch order seed 810106076; the run due after held-client-tick-cost (8def8ce0f, whose BlockSections reads LevelChunk)). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
