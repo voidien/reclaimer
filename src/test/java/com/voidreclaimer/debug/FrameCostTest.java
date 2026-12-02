@@ -161,18 +161,51 @@ class FrameCostTest {
 
     @Test
     void theFlywheelLineNamesTheBackendAndSaysWhetherItsRotorsAreTimed() {
-        String drawing = FrameCost.flywheelLine("flywheel:indirect", true);
-        assertTrue(drawing.startsWith("Flywheel backend: flywheel:indirect ("), drawing);
-        assertTrue(drawing.contains("not timed here"), drawing);
+        FrameCost.FlywheelBackend indirect = new FrameCost.FlywheelBackend("flywheel:indirect", true);
+        FrameCost.FlywheelBackend off = new FrameCost.FlywheelBackend("flywheel:off", false);
+
+        String drawing = FrameCost.flywheelLine(indirect, indirect);
+        assertTrue(drawing.startsWith("Flywheel backend: flywheel:indirect, at the run's start and end ("), drawing);
+        assertTrue(drawing.contains("where Flywheel draws them"), "the rotors' renderer still draws where Flywheel cannot: " + drawing);
+        assertTrue(drawing.contains("count in the frame's whole time"), "the visuals' cost is in the frame, not free: " + drawing);
+        assertFalse(drawing.contains("own threads"), "Flywheel's draw calls run on the client's thread: " + drawing);
         assertTrue(drawing.contains("/flywheel backend flywheel:off"), "says how to time the renderers: " + drawing);
-        assertTrue(FrameCost.flywheelLine("flywheel:instancing", true).startsWith("Flywheel backend: flywheel:instancing ("));
+        FrameCost.FlywheelBackend instancing = new FrameCost.FlywheelBackend("flywheel:instancing", true);
+        assertTrue(FrameCost.flywheelLine(instancing, instancing).startsWith("Flywheel backend: flywheel:instancing,"));
 
-        String off = FrameCost.flywheelLine("flywheel:off", false);
-        assertTrue(off.startsWith("Flywheel backend: flywheel:off (off:"), off);
-        assertTrue(off.contains("timed here") && !off.contains("not timed"), off);
+        String plain = FrameCost.flywheelLine(off, off);
+        assertTrue(plain.startsWith("Flywheel backend: flywheel:off, at the run's start and end (off:"), plain);
+        assertTrue(plain.contains("timed here") && !plain.contains("not timed"), plain);
 
-        String absent = FrameCost.flywheelLine(null, false);
-        assertTrue(absent.startsWith("Flywheel backend: not loaded"), absent);
+        String absent = FrameCost.flywheelLine(FrameCost.FlywheelBackend.ABSENT, FrameCost.FlywheelBackend.ABSENT);
+        assertTrue(absent.startsWith("Flywheel backend: not loaded ("), absent);
         assertFalse(absent.contains("not timed"), absent);
+
+        for (String line : List.of(drawing, plain, absent)) {
+            assertFalse(line.matches(".*Create's (own )?kinetics[^;]*timed here.*"), "only our own code is timed, never Create's: " + line);
+        }
+        assertTrue(plain.contains("Create's own kinetics count only in the whole frame"), plain);
+    }
+
+    @Test
+    void aBackendSwitchedDuringTheRunNamesBothEnds() {
+        FrameCost.FlywheelBackend indirect = new FrameCost.FlywheelBackend("flywheel:indirect", true);
+        FrameCost.FlywheelBackend off = new FrameCost.FlywheelBackend("flywheel:off", false);
+        String switched = FrameCost.flywheelLine(indirect, off);
+        assertTrue(switched.startsWith("Flywheel backend: flywheel:indirect at the run's start, flywheel:off at its end ("), switched);
+        assertTrue(switched.contains("switched during the run"), switched);
+        assertTrue(FrameCost.flywheelLine(off, indirect).startsWith("Flywheel backend: flywheel:off at the run's start, flywheel:indirect"),
+                "the start comes first");
+        assertTrue(FrameCost.flywheelLine(FrameCost.FlywheelBackend.ABSENT, off).startsWith("Flywheel backend: not loaded at the run's start,"));
+    }
+
+    @Test
+    void theHeadSaysWhatDrawsTheFrameBesidesUs() {
+        FrameCost.FlywheelBackend indirect = new FrameCost.FlywheelBackend("flywheel:indirect", true);
+        FrameCost.FlywheelBackend off = new FrameCost.FlywheelBackend("flywheel:off", false);
+        List<String> head = FrameCost.drawnBy(List.of("modernfix", "ferritecore"), indirect, off);
+        assertEquals(List.of("Performance mods loaded: modernfix, ferritecore", FrameCost.flywheelLine(indirect, off)), head,
+                "the mods, then Flywheel's backend at the start and the end, in that order");
+        assertEquals("Performance mods loaded: none", FrameCost.drawnBy(List.of(), off, off).get(0));
     }
 }

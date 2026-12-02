@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
@@ -470,20 +471,49 @@ public final class FrameCost {
     }
 
     /**
-     * The report file's line naming Flywheel's backend, read when the report is written: with one that draws, the machine rotors, the
-     * propeller and Create's kinetics are drawn by Flywheel's visuals on its own threads, which are not timed, and with it off their
-     * renderers draw them on the client's thread and are timed. {@code backend} is the backend's id as Flywheel names it
-     * ({@code flywheel:indirect}, {@code flywheel:instancing}, {@code flywheel:off}), {@code null} when Flywheel is not loaded, and
-     * {@code on} whether Flywheel says a backend that draws is in use.
+     * Flywheel's backend as read at one moment: its id as Flywheel names it ({@code flywheel:indirect}, {@code flywheel:instancing},
+     * {@code flywheel:off}), {@code null} when Flywheel is not loaded, and {@code on}, whether Flywheel says a backend that draws is in use.
      */
-    public static String flywheelLine(String backend, boolean on) {
-        if (backend == null) {
-            return "Flywheel backend: not loaded (machine rotors and the propeller are drawn by their renderers, timed here)";
+    public record FlywheelBackend(String id, boolean on) {
+        /** Flywheel not loaded. */
+        public static final FlywheelBackend ABSENT = new FlywheelBackend(null, false);
+    }
+
+    /**
+     * The lines of the report file's head that say what draws the frame besides us: the performance mods {@code loaded} (of those every
+     * check runs with), then {@link #flywheelLine}. The client reads both and passes them in, so what the head says is tested here.
+     */
+    public static List<String> drawnBy(List<String> loaded, FlywheelBackend atStart, FlywheelBackend atEnd) {
+        return List.of("Performance mods loaded: " + (loaded.isEmpty() ? "none" : String.join(", ", loaded)), flywheelLine(atStart, atEnd));
+    }
+
+    /**
+     * The report file's line naming Flywheel's backend, read when the measurement starts and again when the report is written, with both
+     * when they differ. Only our own code is timed, so Create's own kinetic renderers are never a path here under any backend: they count
+     * in the frame's whole time. With a backend that draws, our machine rotors are drawn by their Flywheel visual wherever Flywheel can
+     * draw (not in a level it does not support, nor a Ponder scene, where {@code render/MachineRotorRenderer} still draws and is timed),
+     * and its draw calls and uploads run on the client's thread inside Flywheel's own hooks, so they also count only in the whole frame;
+     * the propeller's renderer still runs and is timed, but its blades move to the visual. With it off, or Flywheel not loaded, our
+     * renderers draw them and are timed.
+     */
+    public static String flywheelLine(FlywheelBackend atStart, FlywheelBackend atEnd) {
+        if (!Objects.equals(atStart.id(), atEnd.id()) || atStart.on() != atEnd.on()) {
+            return "Flywheel backend: " + named(atStart) + " at the run's start, " + named(atEnd) + " at its end (switched during the run,"
+                    + " so the rows of our machine rotors and the propeller cover only part of it)";
         }
-        return on
-                ? "Flywheel backend: " + backend + " (machine rotors, the propeller and Create's kinetics are drawn by Flywheel's visuals"
-                        + " on its own threads, not timed here; /flywheel backend flywheel:off to time their renderers)"
-                : "Flywheel backend: " + backend + " (off: machine rotors, the propeller and Create's kinetics are drawn by their"
-                        + " renderers, timed here)";
+        if (atEnd.id() == null) {
+            return "Flywheel backend: not loaded (our machine rotors and the propeller are drawn by their renderers, timed here;"
+                    + " Create's own kinetics count only in the whole frame)";
+        }
+        return atEnd.on()
+                ? "Flywheel backend: " + atEnd.id() + ", at the run's start and end (where Flywheel draws them, our machine rotors and the"
+                        + " propeller's blades are drawn by its visuals: their draw calls count in the frame's whole time, not as a path here;"
+                        + " /flywheel backend flywheel:off to time our renderers)"
+                : "Flywheel backend: " + atEnd.id() + ", at the run's start and end (off: our machine rotors and the propeller are drawn"
+                        + " by their renderers, timed here; Create's own kinetics count only in the whole frame)";
+    }
+
+    private static String named(FlywheelBackend backend) {
+        return backend.id() == null ? "not loaded" : backend.id();
     }
 }
