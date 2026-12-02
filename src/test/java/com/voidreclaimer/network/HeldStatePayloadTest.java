@@ -46,6 +46,23 @@ class HeldStatePayloadTest {
     }
 
     @Test
+    void aWordTheServerPlacedComesBackMarkedAndNoOtherDoes() {
+        HeldStatePayload sent = HeldStatePayload.held(9, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), Direction.UP, 0.08,
+                new Vec3(1.5, 1.0, -2.5), new Vec3(0.0, 0.0, 0.76), true, new Vec3(0, 1, 0), true, false, -12.5f);
+        org.junit.jupiter.api.Assertions.assertFalse(sent.placed(), "a hold word is the server's placing only when marked");
+        org.junit.jupiter.api.Assertions.assertFalse(roundTrip(sent).placed(), "an unmarked word read as placed by the server");
+        HeldStatePayload placed = sent.placedByServer();
+        assertEquals(placed, roundTrip(placed));
+        org.junit.jupiter.api.Assertions.assertTrue(roundTrip(placed).placed(), "the server's mark was lost on the way");
+        assertEquals(sent.feet(), roundTrip(placed).feet(), "a placed word's feet, to the bit");
+        assertEquals(sent.velocity(), roundTrip(placed).velocity(), "a placed word's speed, to the bit");
+        assertEquals(placed.onlyMark(), roundTrip(placed.onlyMark()), "marked both ways");
+        HeldStatePayload small = HeldStatePayload.held(9, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), Direction.DOWN, 0.08, Vec3.ZERO,
+                Vec3.ZERO, false, new Vec3(0, -1, 0), false, true, Float.NaN).placedByServer();
+        assertEquals(small, roundTrip(small), "a body of one box, placed");
+    }
+
+    @Test
     void aLetGoComesBackAsALetGo() {
         assertEquals(HeldStatePayload.letGo(7, true), roundTrip(HeldStatePayload.letGo(7, true)));
         assertEquals(HeldStatePayload.letGo(7, false), roundTrip(HeldStatePayload.letGo(7, false)));
