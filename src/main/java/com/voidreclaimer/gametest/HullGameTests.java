@@ -252,6 +252,65 @@ public class HullGameTests {
     }
 
     /**
+     * A Sliding Hatch door is drawn by the chunk mesh, as a model, only while it is shut and still (the owner's answer of 2026-12-01, row
+     * n1201d-perf-hatch-mesh): from the start, and again once its slide back is done, not while it is open, at rest partway or on its way
+     * shut. Its panels hide the edges they share with the next block of their door, never their faces, nor an edge against a hatch of
+     * another door or one letting things through.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSlidingHatchDoorIsShutAndStillOnlyOnceItsSlideIsDone(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(277_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, corner.offset(1, 1, 0), 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState east = ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
+                    .setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.EAST);
+            List<BlockPos> door = List.of(corner, corner.east(), corner.above(), corner.east().above());
+            door.forEach(at -> level.setBlock(at, east, 3));
+            BlockPos otherDoor = corner.west();
+            level.setBlock(otherDoor, east.setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.WEST), 3);
+            java.util.function.Function<BlockPos, com.voidreclaimer.hull.SlidingHatchBlockEntity> hatch =
+                    at -> (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(at);
+            java.util.function.LongPredicate shutAndStill = tick -> door.stream().allMatch(at -> hatch.apply(at).isShutAndStill(tick));
+            java.util.function.LongPredicate noneShutAndStill = tick -> door.stream().noneMatch(at -> hatch.apply(at).isShutAndStill(tick));
+
+            helper.assertTrue(level.getBlockState(corner).getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL,
+                    "a hatch is a model, so the chunk mesh can draw it");
+            helper.assertTrue(shutAndStill.test(level.getGameTime()), "a door set down shut is shut and still");
+            BlockState left = level.getBlockState(corner);
+            helper.assertTrue(left.skipRendering(level.getBlockState(corner.east()), net.minecraft.core.Direction.EAST)
+                    && left.skipRendering(level.getBlockState(corner.above()), net.minecraft.core.Direction.UP), "edges shared within a door are hidden");
+            helper.assertTrue(!left.skipRendering(level.getBlockState(otherDoor), net.minecraft.core.Direction.WEST),
+                    "an edge against a hatch of another door is drawn");
+            helper.assertTrue(!left.skipRendering(left, net.minecraft.core.Direction.NORTH) && !left.skipRendering(left, net.minecraft.core.Direction.SOUTH),
+                    "a panel's faces are never hidden");
+
+            helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.setOpen(level, corner, true, null), "the door opens");
+            long opened = level.getGameTime();
+            float slide = com.voidreclaimer.hull.DoorGroups.duration(2, 1f);
+            helper.assertTrue(noneShutAndStill.test(opened) && noneShutAndStill.test(opened + (long) slide + 5), "opening, and open, it is not");
+            BlockState openLeft = level.getBlockState(corner);
+            helper.assertTrue(!openLeft.skipRendering(level.getBlockState(corner.east()), net.minecraft.core.Direction.EAST),
+                    "open, the door's blocks hide no edges: " + openLeft);
+            helper.runAfterDelay((long) slide + 2, () -> {
+                long now = level.getGameTime();
+                helper.assertTrue(noneShutAndStill.test(now), "open and at rest, it is not shut and still");
+                helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.setOpenness(level, corner, 0.5f, null), "sent halfway shut");
+                helper.assertTrue(noneShutAndStill.test(level.getGameTime() + (long) slide * 4), "at rest partway, it is not");
+                helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.setOpen(level, corner, false, null), "then shut");
+                long shut = level.getGameTime();
+                float back = hatch.apply(corner).opennessAt(shut, 0f) * slide;
+                helper.assertTrue(noneShutAndStill.test(shut) && noneShutAndStill.test(shut + (long) Math.ceil(back) - 1),
+                        "on its way shut it is not, to the last tick of its slide back (" + back + " ticks)");
+                helper.runAfterDelay((long) Math.ceil(back) + 1, () -> {
+                    helper.assertTrue(shutAndStill.test(level.getGameTime()), "once its slide back is done it is shut and still again");
+                    BlockPos.betweenClosed(corner.offset(-1, 0, 0), corner.offset(1, 1, 0)).forEach(p -> level.removeBlock(p, false));
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A 16 x 16 Iris Hatch on a floor, the biggest there is (the owner's answer of 2026-11-04: big enough for a shuttle): its 256
      * segments are one iris, drawn by one of them; half open, the middle lets things through and the corners don't; fully open, every
      * segment is clear. A signal at one segment holds it open against a script.
