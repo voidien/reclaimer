@@ -42,7 +42,8 @@ SOON_SECONDS = 3600
 LATE_MERGES = 5
 LATE_SECONDS = 3600
 LAST_RUN = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
-TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/")
+# An area's own CLAUDE.md (its invariants, beside its code) is docs, though it sits under src/main (12-02: one counted as a merge).
+TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/|^src/main/java/.*/CLAUDE\.md$")
 GAME = re.compile(r"^src/(main|generated)/")
 RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
 # A restart test is a pair of GameTests named <name>BeforeRestart and <name>AfterRestart, in any class (seven held them on
