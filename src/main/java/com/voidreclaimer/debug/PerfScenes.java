@@ -681,8 +681,8 @@ public final class PerfScenes {
                     DOORS, DOOR, DOOR, DOORS * DOOR * DOOR, AIRLOCKS, AIRLOCK, AIRLOCK, AIRLOCKS * AIRLOCK * AIRLOCK), frames + ".");
             case PERF_HOLO -> List.of(String.format(Locale.ROOT, "Built a lattice ship of %d blocks and %d Holo Projectors in front of you: %d show the ship, %d your body (a bigger body costs more: /void_reclaimer body preset @s titan).",
                     latticeBlocks(), SHIP_PROJECTORS + BODY_PROJECTORS, SHIP_PROJECTORS, BODY_PROJECTORS), frames + "; stand within 48 blocks of the projectors.");
-            case PERF_SOLAR -> List.of(String.format(Locale.ROOT, "Built %d Solar Panels (%d of them in sunlight) and %d Solar Trackers under open sky: each panel looks up at the sky once a second, all in the same tick.",
-                    PANELS, sunlit(level, panels(origin)), TRACKERS), ticks + " 200 (read its worst tick); " + frames + " (the trackers' rotors).");
+            case PERF_SOLAR -> List.of(String.format(Locale.ROOT, "Built %d Solar Panels (%d of them in sunlight) and %d Solar Trackers under open sky: each panel looks up at the sky once a second, at a tick of its own by where it stands.",
+                    PANELS, sunlit(level, panels(origin)), TRACKERS), ticks + " 200; " + frames + " (the trackers' rotors).");
             case PERF_ITEMS -> List.of(String.format(Locale.ROOT, "Built the loose-things bench's case (%d loose items, %d still rocks kept at %d), %d items over a deck spinning at %.0f rad/s and %d in %d Gravity Generators' fields.",
                     LOOSE_ITEMS, LOOSE_ROCKS, LOOSE_ROCKS, SPIN_ITEMS, SPIN, FIELD_ITEMS, FIELD_GENERATORS), ticks + " (the bench's tick was 2.14 ms); " + frames + ".");
             case PERF_PARKED -> {

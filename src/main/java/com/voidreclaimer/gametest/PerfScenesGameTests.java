@@ -180,7 +180,7 @@ public final class PerfScenesGameTests {
      */
     private static void checkProjectors(GameTestHelper helper, ServerLevel space, BlockPos middle, ServerSubLevel lattice) {
         // Every block, plain rods included: Ships.blocksOf finds only block entities, and the lattice has none.
-        int blocks = com.voidreclaimer.station.StationAssembly.blocksOf(space, lattice).size();
+        int blocks = com.voidreclaimer.station.StationAssembly.countOf(space, lattice);
         helper.assertTrue(blocks == PerfScenes.latticeBlocks(), "the lattice has " + blocks + " blocks, not " + PerfScenes.latticeBlocks());
         for (int i = 0; i < PerfScenes.SHIP_PROJECTORS + PerfScenes.BODY_PROJECTORS; i++) {
             BlockPos at = PerfScenes.projectorAt(middle, i);
@@ -201,7 +201,7 @@ public final class PerfScenesGameTests {
                     best = distance;
                 }
             }
-            helper.assertTrue(nearest == lattice && best < 64.0, String.format(Locale.ROOT, "projector %d's nearest ship is %s, %.1f blocks off, not the lattice",
+            helper.assertTrue(nearest == lattice && best < 64.0, String.format(Locale.ROOT, "projector %d's nearest ship is %s, %.1f blocks off, not the lattice within the 64 blocks a projector looks",
                     i, nearest == null ? "none" : nearest.getName(), best));
         }
     }
