@@ -40,7 +40,7 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
     private static final String ID = "seat_id";
     private static final String ION_SHIELD = "ion_shield";
     private static final String KEPT_ION_SHIELDS = "kept_ion_shields";
-    private static final int CHECK_TICKS = 20;
+    private static final int CHECK_TICKS = SeatCharge.CHECK_TICKS;
 
     private UUID id = UUID.randomUUID();
     private ItemStack ionShield = ItemStack.EMPTY;
