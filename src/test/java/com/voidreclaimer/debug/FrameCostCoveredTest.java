@@ -308,7 +308,8 @@ class FrameCostCoveredTest {
      * Whether a handler's body leaves the client at once: its first statement is an {@code if} that either returns when the event's
      * entity or level is not the server's ({@code if (!(event.getEntity() instanceof ServerPlayer player) || ...) { return; }}), or holds
      * the whole of the rest and runs only when it is ({@code if (... && event.getLevel() instanceof ServerLevel level && ...) { ... }}).
-     * Such a handler costs the client one check, so it needs no probe.
+     * Such a handler costs the client one check, so it needs no probe (a part of the condition before the server's check runs on the
+     * client too: keep it a field's read, as {@code FilterHint}'s and {@code Speedway}'s are).
      */
     static boolean leavesTheClientAtOnce(String body) {
         String inner = body.substring(1, body.length() - 1).strip();
