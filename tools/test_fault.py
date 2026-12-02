@@ -236,6 +236,18 @@ assert fault.baseline(['restart', 'main', 'aTest'], run_it=returns('All 2 requir
 # n1130l-filter-term-matches-nothing: a term naming the other suite's test ran nothing while the others passed; tools/gametest.sh says so.
 assert fault.baseline(['main', 'aTest,anAeroTest'], run_it=returns('[x] All 1 required tests passed :)\nthe filter term(s) anAeroTest: matched no test '
                                                                    'of the main suite (another suite\'s, or misspelled)\n', 3)) == 3, 'a term that picked nothing'
+# n1201d-gametest-restart-filter: a term naming a restart pair; the stop says to run it as a restart target.
+said = io.StringIO()
+real_err, sys.stderr = sys.stderr, said
+try:
+    code = fault.baseline(['main', 'aTest,aPair'], run_it=returns('[x] All 1 required tests passed :)\nthe filter term(s) aPair: matched no test of '
+                                                                  'the main suite (another suite\'s, or misspelled)\nthe term aPair names restart '
+                                                                  'test(s), which a plain run leaves out\n  tools/restart-test.sh main aPair\n'
+                                                                  '  tools/restart-test.sh aero aPairToo\n', 3))
+finally:
+    sys.stderr = real_err
+assert code == 3, 'a term naming a restart pair stops the baseline'
+assert 'run each as "restart main aPair" (and aero aPairToo)' in said.getvalue(), said.getvalue()
 
 with tempfile.TemporaryDirectory() as root:
     root = pathlib.Path(root)
