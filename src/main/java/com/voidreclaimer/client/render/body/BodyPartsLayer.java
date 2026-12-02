@@ -24,7 +24,8 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * Plugs the installed sections and modules into the rig. A section sits at the rig bone named after its socket; a module at
  * the rig's {@code mount_*} bone, or, when the rig has none for it, at the matching mount bone inside its section's model.
  * Every part is drawn twice: the base texture with the casing painted in, and the accent mask tinted with the accent colour
- * at full brightness (the lights, trim and pipes glow).
+ * at full brightness (the lights, trim and pipes glow). GeckoLib poses the part once, for the base pass; the accent pass
+ * replays those vertices ({@link PartVertices}).
  */
 public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
     /** A part previewed but not installed: see-through and cool. */
@@ -208,18 +209,33 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             return;
         }
         com.voidreclaimer.client.camera.PhotoDebug.Paint paint = com.voidreclaimer.client.camera.PhotoDebug.paint();
-        if (paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT) {
+        boolean drawBase = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT;
+        boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE;
+        // With both passes, the base pass is kept as GeckoLib writes it and the accent pass replays it: the same vertices, posed once.
+        boolean recorded = drawBase && drawAccent;
+        if (drawBase) {
             RenderType base = RenderType.entityCutoutNoCull(texture);
             int tint = BodyRenderer.showWear() && (folder.equals("section") || folder.equals("module")) ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
-            renderer.reRender(model, poseStack, bufferSource, animatable, base, bufferSource.getBuffer(base), partialTick, light, overlay, tint);
+            VertexConsumer baseBuffer = bufferSource.getBuffer(base);
+            renderer.reRender(model, poseStack, bufferSource, animatable, base, recorded ? RECORDED.begin(baseBuffer) : baseBuffer, partialTick, light, overlay, tint);
+            RECORDED.end();
         }
-        if (paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE) {
+        if (drawAccent) {
             // Additive: the masks are opaque black with white accents, so a normal layer would paint the part black.
             RenderType accent = RenderType.eyes(BodyTextures.accent(part));
-            renderer.reRender(model, poseStack, bufferSource, animatable, accent, bufferSource.getBuffer(accent), partialTick,
-                    LightTexture.FULL_BRIGHT, overlay, 0xFF000000 | accent(frame, cosmetics.accent(paintSocket), partialTick));
+            // The wear tint and the part's light are the base pass's own: the glow takes the accent colour at full brightness.
+            int colour = 0xFF000000 | accent(frame, cosmetics.accent(paintSocket), partialTick);
+            if (recorded && RECORDED.whole()) {
+                RECORDED.replay(bufferSource.getBuffer(accent), colour, LightTexture.FULL_BRIGHT);
+            } else {
+                renderer.reRender(model, poseStack, bufferSource, animatable, accent, bufferSource.getBuffer(accent), partialTick,
+                        LightTexture.FULL_BRIGHT, overlay, colour);
+            }
         }
     }
+
+    /** The base pass of the part being drawn, replayed for its accent pass: one for every part, as parts are drawn one at a time. */
+    private static final PartVertices RECORDED = new PartVertices();
 
     /** The stand-in box of a module with no model: see-through when previewed, wear-tinted when the wear view is on. */
     private static void drawStandIn(ItemStack stack, boolean ghost, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay) {

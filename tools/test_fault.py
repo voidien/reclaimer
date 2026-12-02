@@ -254,6 +254,10 @@ with tempfile.TemporaryDirectory() as root:
         status, full_out = printed()
         assert status == 0, '--full changes no verdict'
         assert full_out.splitlines()[0].endswith(LONG), '--full prints the GameTest line whole: ' + full_out
+        # The runners cut what they print too (their width argument, 300 with the log's prefix): --full widens it.
+        assert fault.command(['main', 'aTest']) == ['tools/gametest.sh', 'main', 'aTest', fault.WIDE], '--full widens a cold run'
+        assert fault.command(['aero', 'aTest'], warm=True) == ['tools/gametest-warm.sh', 'run', 'aero', 'aTest', fault.WIDE], \
+            '--full widens a warm run'
     finally:
         fault.FULL = False
 
