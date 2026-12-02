@@ -86,8 +86,8 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         }
         int before = panel.stored;
         panel.stored = SolarPanelRules.charge(panel.stored, panel.generation(), panel.energyCapacity());
-        panel.share(level, pos);
-        panel.push(level, pos);
+        int panels = panel.share(level, pos);
+        panel.push(level, pos, panels);
         if (panel.stored != before) {
             panel.setChanged();
         }
@@ -103,15 +103,20 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     /**
      * Hands power on to each touching panel with less, half the difference as touching ship lights do ({@code LightPower.share}),
      * so a layer of panels evens out and is one source: a machine or a cable on any panel of it draws on all of them (the owner's
-     * idea of 2026-11-08). Power only runs downhill, never back and forth.
+     * idea of 2026-11-08). Power only runs downhill, never back and forth. Returns the sides it found a Solar Panel on, one bit a side by
+     * its ordinal, for {@link #push} to pass over.
      */
-    private void share(Level level, BlockPos pos) {
+    private int share(Level level, BlockPos pos) {
+        int panels = 0;
         for (Direction side : Direction.values()) {
             if (stored <= 1) {
-                return;
+                return panels;
             }
             BlockPos next = pos.relative(side);
             if (level.isLoaded(next) && level.getBlockEntity(next) instanceof SolarPanelBlockEntity other) {
+                if (other.getType() == ModBlockEntities.SOLAR_PANEL.get()) {
+                    panels |= 1 << side.ordinal();
+                }
                 int moved = com.voidreclaimer.hull.LightPower.share(stored, other.stored, other.energyCapacity() - other.stored);
                 if (moved > 0) {
                     stored -= moved;
@@ -120,13 +125,21 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
                 }
             }
         }
+        return panels;
     }
 
-    /** Hands what it holds to every touching block that takes Forge Energy. A panel takes none this way: panels share by {@link #share}. */
-    void push(Level level, BlockPos pos) {
+    /**
+     * Hands what it holds to every touching block that takes Forge Energy. A panel takes none this way (its energy never receives):
+     * panels share by {@link #share}, so the sides in {@code panels} that {@link #share} found a Solar Panel on are not asked (2026-12-01,
+     * {@code energy-neighbour-scans-every-tick}).
+     */
+    void push(Level level, BlockPos pos, int panels) {
         for (Direction side : Direction.values()) {
             if (stored <= 0) {
                 return;
+            }
+            if ((panels & 1 << side.ordinal()) != 0) {
+                continue;
             }
             IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(side), side.getOpposite());
             if (target != null && target.canReceive()) {

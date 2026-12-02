@@ -103,7 +103,9 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
             if (!level.isLoaded(next)) {
                 continue;
             }
-            if (level.getBlockEntity(next) instanceof WiredPlateBlockEntity other) {
+            // One look at the side's block entity: it was looked up again for a side that held no plate (2026-12-01).
+            BlockEntity there = level.getBlockEntity(next);
+            if (there instanceof WiredPlateBlockEntity other) {
                 int moved = WirePower.share(stored, other.stored, other.energyCapacity() - other.stored, rate);
                 if (moved > 0) {
                     stored -= moved;
@@ -113,7 +115,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 }
                 continue;
             }
-            if (level.getBlockEntity(next) instanceof SharedCharge other) {
+            if (there instanceof SharedCharge other) {
                 if (batteries == null) {
                     batteries = new SharedCharge[Direction.values().length];
                 }
