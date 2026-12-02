@@ -101,6 +101,19 @@ public final class Hold {
      */
     public float yaw = Float.NaN;
 
+    /**
+     * A parked big body's last sweep that moved it nowhere, its probe for the ground and its push out of the world's blocks: each answered
+     * again while nothing it read changes ({@link RestSweep}), null otherwise. Not saved.
+     */
+    @javax.annotation.Nullable
+    RestSweep rest;
+    @javax.annotation.Nullable
+    RestSweep restProbe;
+    @javax.annotation.Nullable
+    RestSweep restPush;
+    /** A test's twin: this hold sweeps anew every time, as every hold did before {@link RestSweep}, for a test to set beside one that rests. */
+    public boolean neverRests;
+
     /** Whether this is a big body's hold: it moves by its several hit boxes, parked, and never walks. */
     public boolean big() {
         return !Float.isNaN(yaw);
@@ -154,6 +167,12 @@ public final class Hold {
     @javax.annotation.Nullable
     public Vec3 brought() {
         return brought;
+    }
+
+    /** {@link #ground}, for a test to read. */
+    @javax.annotation.Nullable
+    public Vec3 ground() {
+        return ground;
     }
 
     /** The hold this one goes on from ({@link BroughtIn#earlier}), or null: a player's first claim needs it. */
