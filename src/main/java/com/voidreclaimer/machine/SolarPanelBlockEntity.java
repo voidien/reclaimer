@@ -23,9 +23,6 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String ENERGY = "energy";
-    /** Ticks between looks at the light, and between checks of what the goggles show. */
-    private static final int REFRESH_TICKS = 20;
-
     private final IEnergyStorage energy = new Energy();
     private int stored;
     /** The effective sky light it last made energy by; -1 until it first looks. */
@@ -82,7 +79,9 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, SolarPanelBlockEntity panel) {
-        if (panel.light < 0 || level.getGameTime() % REFRESH_TICKS == 0) {
+        // Once a second, at a tick of its own by where it stands: the light, and what the goggles show.
+        boolean look = Sunlight.looksNow(level.getGameTime(), pos);
+        if (panel.light < 0 || look) {
             panel.refresh();
         }
         int before = panel.stored;
@@ -92,7 +91,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         if (panel.stored != before) {
             panel.setChanged();
         }
-        if (level.getGameTime() % REFRESH_TICKS == 0) {
+        if (look) {
             int shown = java.util.Objects.hash(panel.light(), Math.round(panel.facing * 100f), panel.stored / 100);
             if (shown != panel.sent) {
                 panel.sent = shown;
