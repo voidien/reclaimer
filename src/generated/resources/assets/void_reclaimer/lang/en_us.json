@@ -1664,6 +1664,7 @@
   "message.void_reclaimer.link.gone": "Shell gone for good, and all it carried. Nothing is left to salvage, not even a signal to follow.",
   "message.void_reclaimer.link.leave_confirm": "Press again to leave the shell",
   "message.void_reclaimer.link.lost": "Shell lost. Its contents stay in the wreck, where I can go back for them.",
+  "message.void_reclaimer.link.seat_lost": "My Uplink Seat was lost while I was away. The main body stopped charging when it went.",
   "message.void_reclaimer.link.signal_lost": "Signal lost. The shell stays where it is, waiting for a voice it can hear.",
   "message.void_reclaimer.low_power": "LOW POWER: thrusters, tools and replicator offline.",
   "message.void_reclaimer.mag_clamp.failed": "The clamp could not lock on.",
