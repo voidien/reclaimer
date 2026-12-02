@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.SeatReach;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.link.ShellOrder;
@@ -143,6 +144,12 @@ public final class ShellPickerScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.SHELL_PICKER_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
         int count = Math.min(ROWS_ON_A_PAGE, rows.size() - page * ROWS_ON_A_PAGE);

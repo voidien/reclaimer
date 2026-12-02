@@ -94,7 +94,9 @@ public final class MatterExtractors {
     @SubscribeEvent
     static void onLevelTick(LevelTickEvent.Post event) {
         long started = com.voidreclaimer.debug.TickCost.start();
+        long framed = com.voidreclaimer.debug.FrameCost.start();
         levelTick(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.MATTER_EXTRACTORS_ON_CLIENT, framed);
         com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.MATTER_EXTRACTORS, started);
     }
 

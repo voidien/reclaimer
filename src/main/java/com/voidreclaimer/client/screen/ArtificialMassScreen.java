@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.ArtificialMassMenu;
 import com.voidreclaimer.station.ArtificialMassReadings;
@@ -74,6 +75,12 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.ARTIFICIAL_MASS_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

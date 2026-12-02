@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/stretch-status.sh, a fresh conversation's first command (b1116-tools): it prints main, the CI line and count, every
-worktree and the heavy lock, and says when the lock is held. It holds its own lock file (VR_HEAVY_LOCK) and skips the fetch.
+worktree and the heavy lock, and says when the lock is held, by which job, and which jobs wait (tools/heavy.sh --queue's lines). It holds its own lock file (VR_HEAVY_LOCK) and skips the fetch.
 It also shows this machine's last full CI from tools/ci-local.sh's build/ci-last.txt (p1116-ci-result-file), read here from a
 CI worktree of its own (VR_CI_WORKTREE): none, a result, a run going, and one cut off.
 
@@ -9,6 +9,8 @@ CI worktree of its own (VR_CI_WORKTREE): none, a result, a run going, and one cu
 import fcntl
 import json
 import os
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -16,8 +18,10 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-status.sh')
 
 
-def status(lock, ci_tree=None, fault_file=None):
+def status(lock, ci_tree=None, fault_file=None, proc_locks=None):
     env = dict(os.environ, VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1')
+    if proc_locks is not None:
+        env['VR_HEAVY_PROC_LOCKS'] = proc_locks
     if ci_tree is not None:
         env['VR_CI_WORKTREE'] = ci_tree
     if fault_file is not None:
@@ -55,6 +59,47 @@ class StretchStatus(unittest.TestCase):
                 fcntl.flock(held, fcntl.LOCK_EX)
                 out = status(lock.name)
         self.assertIn('lock:   HELD', out)
+
+
+class TheQueue(unittest.TestCase):
+    """The lock's lines are tools/heavy.sh --queue's (n1201d-status-shows-queue): the holder by its process id, each waiting job and a
+    count. Where --queue cannot tell (no table of locks), the old free-or-HELD line stands."""
+
+    def test_an_empty_queue_says_no_job_waits(self):
+        with tempfile.NamedTemporaryFile() as lock:
+            out = status(lock.name)
+        self.assertRegex(out, r'(?m)^queue:  no jobs waiting$')
+
+    def test_the_holder_is_named(self):
+        with tempfile.NamedTemporaryFile() as lock:
+            with open(lock.name) as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                out = status(lock.name)
+        self.assertRegex(out, r'(?m)^lock:   HELD \(%s\) by pid %d ' % (re.escape(lock.name), os.getpid()))
+
+    def test_a_waiting_job_is_listed(self):
+        stand_in = subprocess.Popen(['bash', '-c', 'exec -a heavy-stand-in sleep 60'])
+        with tempfile.NamedTemporaryFile() as lock:
+            queue = lock.name + '.queue'
+            try:
+                os.makedirs(queue)
+                open(os.path.join(queue, '1000000000000000001-%d' % stand_in.pid), 'w').close()
+                out = status(lock.name)
+            finally:
+                stand_in.kill()
+                stand_in.wait()
+                shutil.rmtree(queue, ignore_errors=True)
+        self.assertRegex(out, r'(?m)^queue:  oldest first ')
+        self.assertRegex(out, r'(?m)^  1\. pid %d waiting, asked .* ago, in .*: heavy-stand-in 60$' % stand_in.pid)
+        self.assertRegex(out, r'(?m)^total:  1 job waiting$')
+
+    def test_with_no_table_the_old_line_stands(self):
+        with tempfile.NamedTemporaryFile() as lock:
+            with open(lock.name) as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                out = status(lock.name, proc_locks='/nonexistent/locks')
+        self.assertIn('lock:   HELD (%s): tools/heavy.sh jobs wait' % lock.name, out)
+        self.assertNotIn('cannot tell', out)
 
 
 class LastFullCi(unittest.TestCase):

@@ -2,7 +2,7 @@
 # Where things stand, as a fresh conversation's first command (the owner, 2026-11-16, b1116-tools): the time, main's head,
 # the full-CI line and count from main's HANDOFF.md, this machine's last full CI (tools/ci-local.sh keeps it in its worktree's
 # build/ci-last.txt; p1116-ci-result-file), each worktree's branch and state, the heavy jobs running and the heavy lock. Read only:
-# it fetches origin and changes no checkout. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the lock it reads, as for
+# it fetches origin and changes no checkout. The lock's lines are tools/heavy.sh --queue's: its holder and the jobs waiting. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the lock it reads, as for
 # tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh. A worktree where tools/fault.py has a fault in (its
 # .fault-backup.json is there; VR_FAULT_FILE names another file, for the test) is always listed, marked FAULT IN PLACE, with a banner
 # naming the files broken on purpose, so nobody reads them as the code (the owner's n1129d-fault-marker).
@@ -63,4 +63,10 @@ else
         printf '  pid %-8s %s (in %s)\n' "$pid" "$(sed -E 's/^\S*java\s.*?(GradleWrapperMain|devlaunch\S*|BootstrapLauncher)/\1/' <<< "$rest" | cut -c1-70)" "$(readlink "/proc/$pid/cwd" 2>/dev/null || echo ?)"
     done <<< "$jobs"
 fi
-if flock -n "$lock" true 2>/dev/null; then echo "lock:   free ($lock)"; else echo "lock:   HELD ($lock): tools/heavy.sh jobs wait"; fi
+# The lock and its queue as tools/heavy.sh --queue prints them (n1201d-status-shows-queue): the holder's process id, folder, command
+# and time, each waiting job oldest first, and a count. That reads the kernel's table of locks and never takes the lock. Where it
+# cannot tell (no /proc/locks), the old line: free or HELD, found by taking the lock for a moment.
+queue=$(bash "$here/tools/heavy.sh" --queue 2>/dev/null)
+if grep -q '^lock: ' <<< "$queue" && ! grep -q '^lock: *cannot tell' <<< "$queue"; then
+    echo "$queue"
+elif flock -n "$lock" true 2>/dev/null; then echo "lock:   free ($lock)"; else echo "lock:   HELD ($lock): tools/heavy.sh jobs wait"; fi

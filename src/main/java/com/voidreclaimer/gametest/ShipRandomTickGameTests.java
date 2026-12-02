@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.debug.RandomTickReadout;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -91,6 +92,10 @@ public final class ShipRandomTickGameTests {
                         int ashoreNear = ticksSeen(space.getBlockState(ashore));
                         boolean tracked = ship.getTrackingPlayers().contains(player.getUUID());
                         seen.add("with a player near: " + aboardNear + " random ticks aboard (the player tracks the vessel: " + tracked + "), " + ashoreNear + " in the world");
+                        // The readout (debug randomtick) on the same farmland, set wet again so it random ticks, while the player is near.
+                        String name = player.getGameProfile().getName();
+                        space.setBlock(aboard, WET, 3);
+                        RandomTickReadout.Facts readNear = RandomTickReadout.read(space, aboard);
                         TestPlayers.remove(player);
                         helper.runAfterDelay(5, () -> {
                             space.setBlock(aboard, WET, 3);
@@ -100,6 +105,8 @@ public final class ShipRandomTickGameTests {
                                 int ashoreAlone = ticksSeen(space.getBlockState(ashore));
                                 boolean stillThere = AeronauticsGameTests.shipNamed(space, pos) != null && !ship.isRemoved();
                                 int trackers = ship.getTrackingPlayers().size();
+                                // Still wet (nothing ticked it), so the readout says why not: the vessel has no tracker and nothing forces its ticks.
+                                RandomTickReadout.Facts readAlone = RandomTickReadout.read(space, aboard);
                                 seen.add("with no player near: " + aboardAlone + " random ticks aboard (the vessel still there: " + stillThere + ", "
                                         + trackers + " players tracking it), " + ashoreAlone + " in the world");
                                 // Clean up first, so a failed check leaves nothing for the next run.
@@ -112,6 +119,17 @@ public final class ShipRandomTickGameTests {
                                 helper.assertTrue(stillThere, "the vessel went while no player was near, so its farmland could not tick: " + seen);
                                 helper.assertTrue(aboardAlone == 0, "the farmland aboard the vessel was random ticked with no player near: " + seen);
                                 helper.assertTrue(ashoreAlone == 0, "the world's farmland was random ticked with no player near: " + seen);
+                                List<String> nearLines = RandomTickReadout.lines(readNear);
+                                helper.assertTrue(readNear.where().contains("in the plot of ship \"vr_test_" + x + "\""),
+                                        "the readout does not name the ship's plot: " + nearLines);
+                                helper.assertTrue(readNear.ship() != null && readNear.ship().startsWith("1 player tracks the vessel (" + name + ")"),
+                                        "the readout does not name the vessel's tracker: " + nearLines);
+                                helper.assertTrue(RandomTickReadout.ticks(readNear) && readNear.playerNear(),
+                                        "the farmland aboard with a player near does not read as random ticking: " + nearLines);
+                                helper.assertTrue(readAlone.ship() != null && readAlone.ship().startsWith("0 players track the vessel,"),
+                                        "the readout alone names a tracker: " + RandomTickReadout.lines(readAlone));
+                                helper.assertTrue(RandomTickReadout.whyNot(readAlone).equals(List.of("no player tracks the vessel, and no ticket forces its ticks")),
+                                        "the farmland aboard with no player near: " + RandomTickReadout.lines(readAlone));
                                 helper.succeed();
                             });
                         });

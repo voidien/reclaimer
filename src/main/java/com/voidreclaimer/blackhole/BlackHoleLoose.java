@@ -43,7 +43,9 @@ public final class BlackHoleLoose {
     @SubscribeEvent
     static void onEntityTick(EntityTickEvent.Post event) {
         long started = TickCost.start();
+        long framed = com.voidreclaimer.debug.FrameCost.start();
         edge(event.getEntity());
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.BLACK_HOLE_LOOSE_ON_CLIENT, framed);
         TickCost.end(TickCost.BLACK_HOLE_LOOSE, started);
     }
 

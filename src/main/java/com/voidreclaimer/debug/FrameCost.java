@@ -12,13 +12,14 @@ import java.util.function.Consumer;
 
 /**
  * Times our own client code over a number of frames, for {@code /vrclient framecost}: every render stage, HUD layer, block entity and
- * entity renderer, camera and screen handler and client tick handler of ours, each one's mean and worst microseconds a frame, its calls
- * a frame and its share of the frame, the largest first. Read only: it changes no save, sends nothing and changes no rule.
+ * entity renderer, screen, camera and screen handler, client tick handler and common tick handler of ours that runs on the client,
+ * each one's mean and worst microseconds a frame, its calls a frame and its share of the frame, the largest first. Read only: it changes
+ * no save, sends nothing and changes no rule.
  *
  * <p>A covered path calls {@link #start()} first and {@link #end} last. With no measurement running, {@link #start()} reads one volatile
  * field and returns, and {@link #end} returns at once: nothing is timed and nothing is kept. Only the client's own thread is timed (the
- * one that renders and runs the client's ticks), so a handler that also runs on the integrated server's thread (ZeroGravity) is counted
- * for the client only. A frame runs from one {@code RenderFrameEvent.Pre} to the next, so it holds the client ticks run before the next
+ * one that renders and runs the client's ticks), so a handler that also runs on the integrated server's thread (ZeroGravity, VoidBoundary
+ * and the other common tick handlers) is counted for the client only. A frame runs from one {@code RenderFrameEvent.Pre} to the next, so it holds the client ticks run before the next
  * frame is drawn: a tick handler's calls a frame are below 1 when the game draws more than 20 frames a second. Paths may run inside one
  * another (the body's layer inside the body), so each one's time includes those inside it, and "ours" counts only the outermost, never a
  * nanosecond twice. The client side lives in {@code client/debug/FrameCostClient}; this class has no game classes, so it is unit tested.
@@ -111,6 +112,25 @@ public final class FrameCost {
     public static final String DEATH_SCREEN_CORES_SCREEN = "screen/DeathScreenCores screen";
     public static final String BODY_CONTAINER_BACKGROUND = "input/ClientBodyController container background";
 
+    // Our screens: each one's whole render while it is open, the vanilla drawing it calls (background, slots, items) included.
+    public static final String PHOTO_MODE_SCREEN = "camera/PhotoModeScreen render";
+    public static final String ARTIFICIAL_MASS_SCREEN = "screen/ArtificialMassScreen render";
+    public static final String ASSEMBLY_SCREEN = "screen/AssemblyScreen render";
+    public static final String BACKUP_CORE_SCREEN = "screen/BackupCoreScreen render";
+    public static final String BODY_INVENTORY_SCREEN = "screen/BodyInventoryScreen render";
+    public static final String FABRICATOR_SCREEN = "screen/FabricatorScreen render";
+    public static final String FAR_SCREENS_SCREEN = "screen/FarScreensScreen render";
+    public static final String GRAVITY_GENERATOR_SCREEN = "screen/GravityGeneratorScreen render";
+    public static final String JUMP_LIST_SCREEN = "screen/JumpListScreen render";
+    public static final String MATTER_EXTRACTOR_SCREEN = "screen/MatterExtractorScreen render";
+    public static final String MODULE_WHEEL_SCREEN = "screen/ModuleWheelScreen render";
+    public static final String MONOLITH_SCREEN = "screen/MonolithScreen render";
+    public static final String PROBE_SCREEN = "screen/ProbeScreen render";
+    public static final String REPLICATOR_SCREEN = "screen/ReplicatorScreen render";
+    public static final String SHELL_PICKER_SCREEN = "screen/ShellPickerScreen render";
+    public static final String STATION_ANCHOR_SCREEN = "screen/StationAnchorScreen render";
+    public static final String STATION_CORE_SCREEN = "screen/StationCoreScreen render";
+
     // Client ticks, and movement input (once a tick).
     public static final String RIDER_TICKS_TICK = "RiderTicks tick";
     public static final String ORBIT_CAMERA_TICK = "camera/OrbitCamera tick";
@@ -149,6 +169,20 @@ public final class FrameCost {
     /** The entity tick of {@code space/ZeroGravity} on the client's own entities. */
     public static final String ZERO_GRAVITY = "space/ZeroGravity on the client";
 
+    // Common handlers of an entity, player or level tick (or a living thing's breath, once a tick), timed when they run on the client's
+    // own thread: for the client's player, its entities and its level. Their calls on the integrated server's thread are not counted.
+    public static final String DRILLING_ON_CLIENT = "asteroid/Drilling player tick on the client";
+    public static final String BLACK_HOLE_LOOSE_ON_CLIENT = "blackhole/BlackHoleLoose entity tick on the client";
+    public static final String MATTER_EXTRACTORS_ON_CLIENT = "blackhole/MatterExtractors level tick on the client";
+    public static final String BODY_HARM_BREATHE_ON_CLIENT = "body/BodyHarm breathe on the client";
+    public static final String DUST_SPILLS_LEVEL_START_ON_CLIENT = "dust/DustSpills level tick start on the client";
+    public static final String DUST_SPILLS_LEVEL_END_ON_CLIENT = "dust/DustSpills level tick end on the client";
+    public static final String ENERGY_TICKER_ON_CLIENT = "energy/EnergyTicker player tick on the client";
+    public static final String G_FORCE_METER_ON_CLIENT = "flight/GForceMeter entity tick on the client";
+    public static final String SHIP_FRAME_ON_CLIENT = "flight/ShipFrame player tick on the client";
+    public static final String HOLDS_ENTITY_TICK_ON_CLIENT = "space/hold/Holds entity tick on the client";
+    public static final String VOID_BOUNDARY_ON_CLIENT = "space/VoidBoundary on the client";
+
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
             BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
@@ -170,7 +204,13 @@ public final class FrameCost {
             RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
             FLIGHT_ROLL_TICK, G_FORCE_TICK, INVENTORY_CONTROLLER_TICK, LINK_CONTROLLER_TICK, PILOT_TICK_START, PILOT_INPUT,
             REPLICATOR_CONTROLLER_TICK, SENSOR_CONTROLLER_TICK, TETHER_CONTROLLER_TICK, KEY_MOVES_TICK, ACID_DRIZZLE_TICK, ACID_DROP_TICK,
-            CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, ZERO_GRAVITY);
+            CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, ZERO_GRAVITY,
+            PHOTO_MODE_SCREEN, ARTIFICIAL_MASS_SCREEN, ASSEMBLY_SCREEN, BACKUP_CORE_SCREEN, BODY_INVENTORY_SCREEN, FABRICATOR_SCREEN,
+            FAR_SCREENS_SCREEN, GRAVITY_GENERATOR_SCREEN, JUMP_LIST_SCREEN, MATTER_EXTRACTOR_SCREEN, MODULE_WHEEL_SCREEN, MONOLITH_SCREEN,
+            PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
+            DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
+            DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
+            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
 
     /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */
     private static final List<String> LAYERS = new CopyOnWriteArrayList<>();

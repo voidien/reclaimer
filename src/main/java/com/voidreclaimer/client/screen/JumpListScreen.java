@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.ChooseJumpPayload;
 import com.voidreclaimer.network.JumpListPayload;
 import com.voidreclaimer.network.MarkJumpPayload;
@@ -179,6 +180,12 @@ public final class JumpListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.JUMP_LIST_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
         Component vessel = list.aboard()

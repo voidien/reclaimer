@@ -327,6 +327,13 @@ public final class Jumps {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.JUMPS, started);
+    }
+
+    /** The spools' looks, each every {@link #LOOK_TICKS} from its own start. */
+    private static void serverTick(ServerTickEvent.Post event) {
         ARRIVED.clear();
         if (SPOOLS.isEmpty()) {
             return;

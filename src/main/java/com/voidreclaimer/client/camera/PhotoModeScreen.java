@@ -2,6 +2,7 @@ package com.voidreclaimer.client.camera;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -123,6 +124,12 @@ public final class PhotoModeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.PHOTO_MODE_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // Nothing else is drawn: the picture is the point. The controls are listed in docs/debug-commands.md, "Keys".
         if (PhotoDebug.overlay()) {
             PhotoDebug.renderShapeTexts(graphics, minecraft, width, height);

@@ -46,6 +46,7 @@ public final class ParkedRestGameTests {
     /** On a section's edge along z ({@code 3_008} is 16 times 188), so the drift's world block starts in a section the bodies don't reach. */
     private static final BlockPos DRIFT = new BlockPos(707_008, 230, 3_008);
     private static final BlockPos WALL = new BlockPos(708_008, 230, 3_008);
+    private static final BlockPos READOUT = new BlockPos(709_008, 230, 3_008);
     /** The most a rest answers in a row before it is swept anew ({@code RestSweep.RECHECK}). */
     private static final int RECHECK = 100;
 
@@ -58,6 +59,7 @@ public final class ParkedRestGameTests {
             HeldDecks.removeShipsNear(space, STILL, 80);
             HeldDecks.removeShipsNear(space, DRIFT, 80);
             HeldDecks.removeShipsNear(space, WALL, 80);
+            HeldDecks.removeShipsNear(space, READOUT, 80);
         }
     }
 
@@ -310,6 +312,96 @@ public final class ParkedRestGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * {@code debug held}'s rest line (the idea row n1201d-held-readout-rest, {@code HoldReadout.rest}) says what the Shuttle that may
+     * rest does: no sweep yet as it is taken, moving as it falls (its first sweep, with no speed yet, rests), at rest with the answers {@code Holds.restAnswers} counts and the safety
+     * sweep that many short of {@code RestSweep.RECHECK}, a rest begun anew after that safety sweep and after a block set in its reach, each
+     * saying why the last one ended, and moving again after a push, the speed it asks having ended its rest. Its twin never rests, and says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void debugHeldSaysWhetherAParkedShuttleRestsAndWhy(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, READOUT, 2, () -> {
+            HeldDecks.Deck deck = trenches(space, READOUT);
+            helper.runAfterDelay(5, () -> {
+                Twins twins = Twins.park(helper, deck);
+                String[] lines = new String[6];
+                int[] counted = {0, 0};
+                int[] last = {-1};
+                java.util.List<String> wrong = new java.util.ArrayList<>();
+                twins.run(170, at -> {
+                    if (at == 0) {
+                        lines[0] = restLine(twins.rests);
+                    }
+                    if (at == 150) {
+                        twins.both(place -> space.setBlock(place.offset(-4, 1, 5), Blocks.STONE.defaultBlockState(), 3));
+                    }
+                    if (at == 160) {
+                        twins.each(hold -> hold.velocity = hold.velocity.add(-0.3, 0.0, 0.0));
+                    }
+                }, at -> false, at -> {
+                    int answers = Holds.restAnswers(twins.rests);
+                    String line = restLine(twins.rests);
+                    if (answers < 0 && at < 30 && lines[1] == null) {
+                        // Its first sweep, with no speed yet, rests; then it falls onto its nacelles.
+                        lines[1] = line;
+                    }
+                    if (answers > 0 && at < 150) {
+                        // Each answer in a row, said as counted, with the safety sweep that many short of RECHECK.
+                        counted[0]++;
+                        String said = String.format(Locale.ROOT, "  at rest: its sweep answered from its rest %d %s in a row, ", answers, answers == 1 ? "time" : "times");
+                        String safety = answers >= RECHECK ? "its next sweep is a safety sweep" : "a safety sweep after " + (RECHECK - answers) + " more";
+                        if (!line.startsWith(said) || !line.contains(safety)) {
+                            wrong.add("tick " + at + " (" + answers + "): " + line);
+                        }
+                    }
+                    if (answers == 0 && last[0] >= RECHECK && at < 150 && lines[2] == null) {
+                        lines[2] = line;
+                    }
+                    last[0] = answers;
+                    if (at == 60) {
+                        lines[3] = restLine(twins.never);
+                    }
+                    if (at == 150) {
+                        lines[4] = line;
+                    }
+                    if (at == 160) {
+                        lines[5] = line;
+                    }
+                }, () -> {
+                    Twins.Gone gone = twins.release();
+                    String facts = String.format(Locale.ROOT, "taken: %s | falling: %s | after its safety sweep: %s | its twin: %s | after the block: %s | "
+                            + "after the push: %s | %d answering lines, wrong: %s", lines[0], lines[1], lines[2], lines[3], lines[4], lines[5], counted[0], wrong);
+                    VoidReclaimer.LOGGER.info("HOLD parked rest readout: {}", facts);
+                    gone.tidy(space, deck);
+                    helper.assertTrue("  not at rest, swept anew each move: no sweep yet since it was taken".equals(lines[0]),
+                            "a body just taken did not say it has had no sweep yet: " + facts);
+                    helper.assertTrue(lines[1] != null && lines[1].startsWith("  not at rest, swept anew each move: its last sweep moved it (moving)"),
+                            "a body falling onto its deck did not say it is moving: " + facts);
+                    helper.assertTrue(counted[0] >= RECHECK && wrong.isEmpty(), "the answers at rest were not said as counted: " + facts);
+                    helper.assertTrue(lines[2] != null && lines[2].startsWith("  at rest: its last sweep, made anew, moved it nowhere")
+                            && lines[2].endsWith("; its last rest ended 0 ticks ago: a safety sweep, after 100 answers in a row"),
+                            "a rest begun anew after its safety sweep did not say so: " + facts);
+                    helper.assertTrue(lines[3] != null && lines[3].equals("  not at rest, swept anew each move: a test's twin that never rests"),
+                            "the twin that never rests did not say so: " + facts);
+                    helper.assertTrue(lines[4] != null && lines[4].startsWith("  at rest: its last sweep, made anew, moved it nowhere")
+                            && lines[4].endsWith("; its last rest ended 0 ticks ago: a block changed in a section of its ship's blocks it reaches, or such a section was loaded or unloaded"),
+                            "a block set in its reach did not say it ended the rest: " + facts);
+                    helper.assertTrue(lines[5] != null && lines[5].startsWith("  not at rest, swept anew each move: its last sweep moved it (moving)")
+                            && lines[5].endsWith("; its last rest ended 0 ticks ago: the speed it asks changed (a knock, a push, another pull)"),
+                            "a push did not say the speed it asks ended its rest: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** {@code debug held}'s rest line for {@code player}, the one that starts as a rest line does. */
+    private static String restLine(ServerPlayer player) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(player).stream().filter(line -> line.startsWith("  at rest") || line.startsWith("  not at rest"))
+                .findFirst().orElse(null);
     }
 
     /**

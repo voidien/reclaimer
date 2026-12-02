@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
 import com.voidreclaimer.monolith.Trust;
@@ -53,6 +54,12 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.MONOLITH_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         boolean ready = menu.value(MonolithMenu.SHIELD_READY) != 0;
         // Once it is up the button goes, and the row says so.
         raise.visible = !com.voidreclaimer.earth.ClimateShield.isUp(minecraft.level);

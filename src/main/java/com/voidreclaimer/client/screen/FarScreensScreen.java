@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import java.util.List;
@@ -118,6 +119,12 @@ public final class FarScreensScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.FAR_SCREENS_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
         if (rows.isEmpty()) {
