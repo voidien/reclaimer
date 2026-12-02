@@ -11,7 +11,7 @@ Tests: `UplinkSeatGameTests.aWakeJustAfterTheSeatWentTellsNothingYet` (new: a se
 
 Faults caught: 3 of 3 (`tools/fault.py`, one run). The guard gone (`toldLost` true for any loss): "awakejustaftertheseatwenttellsnothingyet: 1 lines told the seat was lost 5 ticks after it went, not 0". The wake's call to the line taken out: "abrokenseatstopschargingthemainbody: 0 lines told the seat was lost 60 ticks after it went, not 1". A standing seat (`seatEnd` 0) counted as lost: "aseatthatonlymoveskeepschargingthemainbody: 1 lines told the seat was lost 60 ticks after it went, which had only moved, not 0".
 
-Not seen in a client: the line is a plain chat message through the vanilla chat (`displayClientMessage`, not the action bar), and the heavy queue was seven jobs deep with other helpers' work while this was built, so it joins the end-of-stretch look batch: link from a seat, break the seat, wait two seconds, wake, and read the line.
+Client look: (12-02, the headless test client in this worktree, `vrtest`) an Uplink Seat set down in deep space at 20002 205 20000, a Mech shell from `link spawn mech`, the seat used (`debug use`) and the shell picked from its list: `link status` read "Linked from Uplink Seat e0ce38f5, which stands". The seat was broken with `/setblock ... air`, and 3 s later `link wake @s` woke the player: the chat showed, once, "My Uplink Seat was lost while I was away. The main body stopped charging when it went.", wrapped over two lines at the default chat width, readable, between the command's own lines and "Link: WOKEN" (shot `build/client-shots/seatlost-crop.png`).
 
 Known issues: L125 narrowed (above), none new.
 
