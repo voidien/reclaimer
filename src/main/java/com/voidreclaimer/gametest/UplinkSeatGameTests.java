@@ -10,6 +10,7 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.SeatCharge;
 import com.voidreclaimer.link.SeatReach;
 import com.voidreclaimer.link.ShellOrder;
 import com.voidreclaimer.link.ShellRecovery;
@@ -255,19 +256,28 @@ public final class UplinkSeatGameTests {
     /** The owner's answer of 2026-11-12 (i116): a seat that is broken charges the main body no more, from the moment it goes. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aBrokenSeatStopsChargingTheMainBody(GameTestHelper helper) {
-        seatEndTest(helper, new BlockPos(147_800, 80, 200), false, false);
+        seatEndTest(helper, new BlockPos(147_800, 80, 200), false, false, 60);
     }
 
     /** Another seat built on the spot is not the one that went: it has its own id, so it does not mend the loss. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aNewSeatOnTheSpotDoesNotMendTheLoss(GameTestHelper helper) {
-        seatEndTest(helper, new BlockPos(148_400, 80, 200), false, true);
+        seatEndTest(helper, new BlockPos(148_400, 80, 200), false, true, 60);
     }
 
     /** A ship takes a seat along: it goes and comes back with its id, and a charge that went on all the while must not have been cut. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSeatThatOnlyMovesKeepsChargingTheMainBody(GameTestHelper helper) {
-        seatEndTest(helper, new BlockPos(148_000, 80, 200), true, false);
+        seatEndTest(helper, new BlockPos(148_000, 80, 200), true, false, 60);
+    }
+
+    /**
+     * A wake a moment after the seat went says nothing of it yet: a seat a ship takes along is gone that long too, until its next check
+     * finds it again (L125). The charge still stops at the loss.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWakeJustAfterTheSeatWentTellsNothingYet(GameTestHelper helper) {
+        seatEndTest(helper, new BlockPos(148_800, 80, 200), false, false, 5);
     }
 
     /**
@@ -299,6 +309,7 @@ public final class UplinkSeatGameTests {
                     seat(level, pos);
                 }
                 helper.assertFalse(Links.state(player).linked(), "the link was made in the same tick, so there is nothing to wait for");
+                var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                 helper.startSequence()
                         .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link"))
                         .thenExecuteAfter(40, () -> {
@@ -307,6 +318,7 @@ public final class UplinkSeatGameTests {
                             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
                             float energy = player.getData(ModAttachments.ENERGY).energy();
                             helper.assertTrue(Math.abs(energy - 1f) < 0.01f, "energy " + energy + ", not 1: the main body charged from a seat that was not there");
+                            helper.assertTrue(seatLostLines(chat) == 1, seatLostLines(chat) + " lines told the seat was lost, not 1");
                             level.getEntity(id).discard();
                             finish(helper, player, level, pos);
                         });
@@ -314,8 +326,19 @@ public final class UplinkSeatGameTests {
         });
     }
 
-    /** {@code moved}: the seat comes back with its own id, as a ship brings it. {@code replaced}: another seat is built on its spot. */
-    private static void seatEndTest(GameTestHelper helper, BlockPos pos, boolean moved, boolean replaced) {
+    /** How many of the recorded chat lines tell the player their seat was lost ({@code Links.SEAT_LOST}). */
+    private static long seatLostLines(java.util.List<net.minecraft.network.protocol.Packet<?>> chat) {
+        return chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getContents())
+                .filter(contents -> contents instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                        && text.getKey().equals("message.void_reclaimer.link.seat_lost"))
+                .count();
+    }
+
+    /**
+     * {@code moved}: the seat comes back with its own id, as a ship brings it. {@code replaced}: another seat is built on its spot. The
+     * wake is {@code wakeAfter} ticks after the loss, and tells of the loss only when it is old enough not to be a move (L125).
+     */
+    private static void seatEndTest(GameTestHelper helper, BlockPos pos, boolean moved, boolean replaced, int wakeAfter) {
         NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
             ServerPlayer player = player(helper, pos);
             ServerLevel level = player.serverLevel();
@@ -323,6 +346,7 @@ public final class UplinkSeatGameTests {
             Energy.update(player, new EnergyData(1f, player.getData(ModAttachments.ENERGY).capacity(), false), true);
             UUID id = shell(player).getUUID();
             long[] lostAt = {0L};
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             helper.runAfterDelay(25, () -> {
                 seat.connect(player, id);
                 helper.startSequence()
@@ -339,12 +363,19 @@ public final class UplinkSeatGameTests {
                                 seat(level, pos);
                             }
                         })
-                        .thenExecuteAfter(60, () -> {
+                        .thenExecuteAfter(wakeAfter, () -> {
                             LinkState.Link link = Links.state(player).link().orElseThrow();
                             helper.assertTrue(link.seatEnd() == (moved ? 0L : lostAt[0]), "the link says the seat was lost at " + link.seatEnd());
                             long now = level.getServer().overworld().getGameTime();
                             long ticks = (moved ? now : lostAt[0]) - link.since();
+                            boolean old = now - lostAt[0] >= SeatCharge.MAY_BE_MOVED_TICKS;
+                            helper.assertTrue(old == (wakeAfter >= SeatCharge.MAY_BE_MOVED_TICKS),
+                                    "the wake came " + (now - lostAt[0]) + " ticks after the loss, not about " + wakeAfter);
+                            boolean told = !moved && old;
+                            chat.clear();
                             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                            helper.assertTrue(seatLostLines(chat) == (told ? 1 : 0), seatLostLines(chat) + " lines told the seat was lost "
+                                    + (now - lostAt[0]) + " ticks after it went" + (moved ? ", which had only moved" : "") + ", not " + (told ? 1 : 0));
                             float energy = player.getData(ModAttachments.ENERGY).energy();
                             float expected = 1f + (float) (Config.LINK_SEAT_CHARGE.get() * ticks / 20.0);
                             helper.assertTrue(Math.abs(energy - expected) < 0.01f, "energy " + energy + ", not " + expected);

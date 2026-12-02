@@ -1,6 +1,8 @@
 package com.voidreclaimer.link;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.energy.EnergyData;
 import org.junit.jupiter.api.Test;
@@ -61,5 +63,23 @@ class SeatChargeTest {
     @Test
     void lowPowerIsTheTickersToLift() {
         assertEquals(true, SeatCharge.after(new EnergyData(0f, 100f, true), 20L, 0.5).lowPower());
+    }
+
+    @Test
+    void aStandingSeatIsNeverToldLost() {
+        assertFalse(SeatCharge.toldLost(0L, 10_000L));
+    }
+
+    @Test
+    void aLossYoungerThanTwoChecksMayBeAMoveAndIsNotTold() {
+        assertFalse(SeatCharge.toldLost(1_000L, 1_000L));
+        assertFalse(SeatCharge.toldLost(1_000L, 1_000L + SeatCharge.MAY_BE_MOVED_TICKS - 1));
+        assertTrue(SeatCharge.toldLost(1_000L, 1_000L + SeatCharge.MAY_BE_MOVED_TICKS));
+        assertEquals(2L * SeatCharge.CHECK_TICKS, SeatCharge.MAY_BE_MOVED_TICKS);
+    }
+
+    @Test
+    void aClockThatWentBackTellsNothing() {
+        assertFalse(SeatCharge.toldLost(5_000L, 1_000L));
     }
 }

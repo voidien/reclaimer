@@ -1075,6 +1075,7 @@ public final class Links {
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
         saveNow(player.server);
+        toldSeatLost(player, link);
         tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone, link.flyingADrone()));
         // Last: it asks the hold event, and a listener that throws must not stop the save or the end being told. A hold writes no level data.
         BodyUplink.standAboard(player, link);
@@ -1107,6 +1108,20 @@ public final class Links {
         double perSecond = seatChargePerSecond(player.server, link);
         long ticks = SeatCharge.ticks(link.since(), link.seatEnd(), player.server.overworld().getGameTime());
         return home.withEnergy(SeatCharge.after(home.energy(), ticks, perSecond));
+    }
+
+    /** The chat line a wake gives when the link's seat was lost while the mind was away (L125). */
+    static final String SEAT_LOST = "message.void_reclaimer.link.seat_lost";
+
+    /**
+     * Tells {@code player}, woken, that the seat {@code link} was made from went while they were away, and with it the main body's charge
+     * ({@link #charged}). Not at the loss itself: a seat a ship takes along is lost and found again within a second ({@link #seatFound}),
+     * and so not for a loss that young at the wake either ({@link SeatCharge#toldLost}).
+     */
+    private static void toldSeatLost(ServerPlayer player, LinkState.Link link) {
+        if (link.seat().isPresent() && SeatCharge.toldLost(link.seatEnd(), player.server.overworld().getGameTime())) {
+            player.displayClientMessage(Component.translatable(SEAT_LOST), false);
+        }
     }
 
     /** The energy a second the seat {@code link} is made from gives its main body: the config's, faster at a station (debug/SeatLinkReadout reads it too). */
