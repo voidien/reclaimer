@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.core.BackupCoreList;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.network.RespawnChoicePayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -282,6 +283,12 @@ public final class DeathScreenCores {
      */
     @SubscribeEvent
     static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.DEATH_SCREEN_CORES_TICK, started);
+    }
+
+    private static void clientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof DeathScreen screen) || mc.player == null || charged(mc.player).equals(coresShown)) {
             return;
@@ -347,6 +354,12 @@ public final class DeathScreenCores {
 
     @SubscribeEvent
     static void onRender(ScreenEvent.Render.Post event) {
+        long started = FrameCost.start();
+        render(event);
+        FrameCost.end(FrameCost.DEATH_SCREEN_CORES_SCREEN, started);
+    }
+
+    private static void render(ScreenEvent.Render.Post event) {
         if (!(event.getScreen() instanceof DeathScreen)) {
             return;
         }

@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.core.RegistryAccess;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
@@ -45,6 +46,12 @@ public final class FirstPersonCockpit {
     /** The hand is a vanilla arm and item: out of place in a ship, so it is hidden. */
     @SubscribeEvent
     static void onRenderHand(RenderHandEvent event) {
+        long started = FrameCost.start();
+        renderHand(event);
+        FrameCost.end(FrameCost.COCKPIT_HAND, started);
+    }
+
+    private static void renderHand(RenderHandEvent event) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null && of(player) != null) {
             event.setCanceled(true);

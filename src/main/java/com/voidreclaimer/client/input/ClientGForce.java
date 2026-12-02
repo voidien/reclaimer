@@ -2,6 +2,7 @@ package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.GForce;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
@@ -48,6 +49,12 @@ public final class ClientGForce {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.G_FORCE_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.isPaused()) {

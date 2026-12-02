@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -29,6 +30,12 @@ public final class GogglesClaim {
     /** Last of all, so a layer something hid ({@link HiddenLayers}) is never taken as drawing: a cancelled event does not reach here. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void before(RenderGuiLayerEvent.Pre event) {
+        long started = FrameCost.start();
+        beforeWork(event);
+        FrameCost.end(FrameCost.GOGGLES_CLAIM_BEFORE_LAYER, started);
+    }
+
+    private static void beforeWork(RenderGuiLayerEvent.Pre event) {
         if (HiddenLayers.GOGGLE_INFO.equals(event.getName())) {
             drawing = true;
         }
@@ -36,6 +43,12 @@ public final class GogglesClaim {
 
     @SubscribeEvent
     static void after(RenderGuiLayerEvent.Post event) {
+        long started = FrameCost.start();
+        afterWork(event);
+        FrameCost.end(FrameCost.GOGGLES_CLAIM_AFTER_LAYER, started);
+    }
+
+    private static void afterWork(RenderGuiLayerEvent.Post event) {
         if (HiddenLayers.GOGGLE_INFO.equals(event.getName())) {
             drawing = false;
         }
@@ -43,6 +56,12 @@ public final class GogglesClaim {
 
     @SubscribeEvent
     static void onColour(RenderTooltipEvent.Color event) {
+        long started = FrameCost.start();
+        colour(event);
+        FrameCost.end(FrameCost.GOGGLES_CLAIM_TOOLTIP_COLOUR, started);
+    }
+
+    private static void colour(RenderTooltipEvent.Color event) {
         if (!drawing) {
             return;
         }

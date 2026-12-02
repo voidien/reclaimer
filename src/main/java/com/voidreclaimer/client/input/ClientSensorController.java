@@ -3,6 +3,7 @@ package com.voidreclaimer.client.input;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.EchoRock;
@@ -94,6 +95,12 @@ public final class ClientSensorController {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.SENSOR_CONTROLLER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) {

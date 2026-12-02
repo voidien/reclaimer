@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.RelicBeaconsPayload;
 import java.util.List;
 import net.minecraft.client.Camera;
@@ -58,6 +59,12 @@ public final class RelicBeaconRenderer {
     /** Last of all, so everything else in the stage is drawn for the depth test to see. */
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.RELIC_BEACON_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         List<BlockPos> lit = beacons;
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || lit.isEmpty() || mc.level == null) {

@@ -2,6 +2,7 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientFlightRoll;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.ship.ShipCameraMath;
@@ -26,6 +27,12 @@ public final class FlightCamera {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        long started = FrameCost.start();
+        cameraAngles(event);
+        FrameCost.end(FrameCost.FLIGHT_CAMERA_ANGLES, started);
+    }
+
+    private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || PhotoMode.active() || !ThrusterFlight.isActive(player)) {
             return;

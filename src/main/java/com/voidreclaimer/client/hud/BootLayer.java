@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.SystemKind;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.OnlineSystems;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.OrderedRegistry;
 import java.util.List;
@@ -77,6 +78,12 @@ public final class BootLayer {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.BOOT_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (left > 0 && !mc.isPaused()) {
             left--;

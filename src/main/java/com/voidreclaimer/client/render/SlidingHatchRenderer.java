@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.hull.DoorGroups;
 import com.voidreclaimer.hull.SlidingHatchBlock;
 import com.voidreclaimer.hull.SlidingHatchBlockEntity;
@@ -29,6 +30,12 @@ public class SlidingHatchRenderer implements BlockEntityRenderer<SlidingHatchBlo
 
     @Override
     public void render(SlidingHatchBlockEntity hatch, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        long started = FrameCost.start();
+        renderTimed(hatch, partialTick, pose, buffers, light, overlay);
+        FrameCost.end(FrameCost.SLIDING_HATCH, started);
+    }
+
+    private void renderTimed(SlidingHatchBlockEntity hatch, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (hatch.getLevel() == null) {
             return;
         }

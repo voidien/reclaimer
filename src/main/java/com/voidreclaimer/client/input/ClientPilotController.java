@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.PilotMousePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.network.PilotInputPayload;
@@ -77,6 +78,12 @@ public final class ClientPilotController {
     /** In direct steering the mouse turns the ship, so it must not turn the view as well. Holding Free Look gives it back. */
     @SubscribeEvent
     static void onPlayerTurn(CalculatePlayerTurnEvent event) {
+        long started = FrameCost.start();
+        playerTurn(event);
+        FrameCost.end(FrameCost.PILOT_TURN, started);
+    }
+
+    private static void playerTurn(CalculatePlayerTurnEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && steersWithMouse(player)) {
             event.setMouseSensitivity(com.voidreclaimer.client.camera.OrbitCamera.NO_TURN);
@@ -116,6 +123,12 @@ public final class ClientPilotController {
      */
     @SubscribeEvent
     static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.PILOT_TICK_START, started);
+    }
+
+    private static void clientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         boolean piloting = mc.player != null && isPiloting(mc.player);
         if (piloting != wasPiloting) {
@@ -161,6 +174,12 @@ public final class ClientPilotController {
 
     @SubscribeEvent
     static void onMovementInput(MovementInputUpdateEvent event) {
+        long started = FrameCost.start();
+        movementInput(event);
+        FrameCost.end(FrameCost.PILOT_INPUT, started);
+    }
+
+    private static void movementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
             return;
         }

@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoleDisk;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.DebugAttractorPayload;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
@@ -121,6 +122,12 @@ public final class DebugBlackHole {
     /** Last of all, so everything else in the stage is drawn for the depth test to see. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.DEBUG_BLACK_HOLE_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         Vec3 at = centre;
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || at == null || mc.level == null) {

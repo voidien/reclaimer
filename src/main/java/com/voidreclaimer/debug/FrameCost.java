@@ -1,0 +1,430 @@
+package com.voidreclaimer.debug;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+/**
+ * Times our own client code over a number of frames, for {@code /vrclient framecost}: every render stage, HUD layer, block entity and
+ * entity renderer, camera and screen handler and client tick handler of ours, each one's mean and worst microseconds a frame, its calls
+ * a frame and its share of the frame, the largest first. Read only: it changes no save, sends nothing and changes no rule.
+ *
+ * <p>A covered path calls {@link #start()} first and {@link #end} last. With no measurement running, {@link #start()} reads one volatile
+ * field and returns, and {@link #end} returns at once: nothing is timed and nothing is kept. Only the client's own thread is timed (the
+ * one that renders and runs the client's ticks), so a handler that also runs on the integrated server's thread (ZeroGravity) is counted
+ * for the client only. A frame runs from one {@code RenderFrameEvent.Pre} to the next, so it holds the client ticks run before the next
+ * frame is drawn: a tick handler's calls a frame are below 1 when the game draws more than 20 frames a second. Paths may run inside one
+ * another (the body's layer inside the body), so each one's time includes those inside it, and "ours" counts only the outermost, never a
+ * nanosecond twice. The client side lives in {@code client/debug/FrameCostClient}; this class has no game classes, so it is unit tested.
+ */
+public final class FrameCost {
+    /** Frames a measurement runs when none are given: five seconds at 60 frames a second. */
+    public static final int DEFAULT_FRAMES = 300;
+    /** The most frames one measurement may run: a minute at 60 frames a second. */
+    public static final int MAX_FRAMES = 3600;
+    /** What {@link #start()} returns when nothing is timed. */
+    static final long OFF = Long.MIN_VALUE;
+
+    // Render stages (RenderLevelStageEvent), drawn in the world.
+    public static final String BLACK_HOLE_FAR_STAGE = "render/BlackHoleFar stage";
+    public static final String CLOUD_SCANNER_STAGE = "render/CloudScannerRenderer stage";
+    public static final String DEBUG_BLACK_HOLE_STAGE = "render/DebugBlackHole stage";
+    public static final String HELPER_LINKS_STAGE = "render/HelperLinksRenderer stage";
+    public static final String RELIC_BEACON_STAGE = "render/RelicBeaconRenderer stage";
+    public static final String SPACE_SPECKS_STAGE = "render/SpaceSpecksRenderer stage";
+    public static final String STATION_PREVIEW_STAGE = "render/StationPreviewRenderer stage";
+    public static final String WEAR_GHOST_STAGE = "render/WearGhostRenderer stage";
+    public static final String NANITE_STAGE = "input/ClientNaniteController stage";
+    public static final String PHOTO_DEBUG_STAGE = "camera/PhotoDebug stage";
+
+    // The skies (DimensionSpecialEffects).
+    public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
+    public static final String RUINED_EARTH_SKY = "render/RuinedEarthEffects sky";
+
+    // Block entity renderers.
+    public static final String AIRSHIP_PROPELLER = "render/AirshipPropellerRenderer";
+    public static final String GRAVITY_PREVIEW = "render/GravityPreviewRenderer";
+    public static final String HELM = "render/HelmRenderer";
+    public static final String HOLO_PROJECTOR = "render/holo/HoloProjectorRenderer";
+    public static final String IRIS_HATCH = "render/IrisHatchRenderer";
+    public static final String LAUNCH_COMPLEX = "render/LaunchComplexRenderer";
+    public static final String MACHINE_ROTOR = "render/MachineRotorRenderer";
+    public static final String MONOLITH_GHOST = "render/MonolithGhostRenderer";
+    public static final String SLIDING_HATCH = "render/SlidingHatchRenderer";
+    public static final String SPIRE_TOWER = "render/SpireTowerRenderer";
+
+    // Entity renderers, the body and its layer.
+    public static final String BODY_HOST = "render/body/BodyHostRenderer";
+    public static final String BODY = "render/body/BodyRenderer";
+    public static final String BODY_PARTS_LAYER = "render/body/BodyPartsLayer per bone";
+    public static final String BODY_PLAYER = "render/body/BodyRenderEvents player";
+    public static final String BODY_CAMERA_DISTANCE = "render/body/BodyRenderEvents camera distance";
+    public static final String CARGO_CRATE = "render/CargoCrateRenderer";
+    public static final String DEBRIS_ROCK = "render/DebrisRockRenderer";
+    public static final String HELPER_DRONE = "render/HelperDroneRenderer";
+    public static final String TEST_STARSHIP = "render/TestStarshipRenderer";
+    public static final String HELD_BEFORE_LIVING = "hold/HeldClient before each living";
+    public static final String HELD_AFTER_LIVING = "hold/HeldClient after each living";
+
+    // The camera, fog and the hand.
+    public static final String CAMERA_SETTLE_ANGLES = "camera/CameraSettle angles";
+    public static final String FLIGHT_CAMERA_ANGLES = "camera/FlightCamera angles";
+    public static final String HELD_CAMERA_ANGLES = "camera/HeldCamera angles";
+    public static final String ORBIT_CAMERA_ANGLES = "camera/OrbitCamera angles";
+    public static final String PHOTO_MODE_ANGLES = "camera/PhotoMode angles";
+    public static final String SHIP_CAMERA_ANGLES = "camera/ShipCamera angles";
+    public static final String CAMERA_SWAY_ANGLES = "render/CameraSway angles";
+    public static final String ORBIT_CAMERA_TURN = "camera/OrbitCamera turn";
+    public static final String PILOT_TURN = "input/ClientPilotController turn";
+    public static final String PACE_FOV = "camera/PaceFov fov modifier";
+    public static final String PHOTO_MODE_FOV = "camera/PhotoMode fov";
+    public static final String HUD_FOV = "hud/HudFov fov";
+    public static final String RUINED_EARTH_FOG_COLOUR = "render/RuinedEarthFog fog colour";
+    public static final String RUINED_EARTH_FOG = "render/RuinedEarthFog fog";
+    public static final String COCKPIT_HAND = "camera/FirstPersonCockpit hand";
+    public static final String DEBUG_LOOK_FRAME_END = "camera/DebugLookClient frame end";
+    public static final String PHOTO_SCRIPT_FRAME_END = "camera/PhotoScript frame end";
+
+    // The HUD around its layers, and screens.
+    public static final String HUD_KEEP_OUT_START = "hud/HudKeepOut hud start";
+    public static final String MARK_LABELS_START = "hud/MarkLabels hud start";
+    public static final String LAYER_CENSUS_END = "debug/LayerCensus hud end";
+    public static final String LAYER_CENSUS_BEFORE_LAYER = "debug/LayerCensus before each layer";
+    public static final String ACTION_BAR_BEFORE_LAYER = "hud/ActionBarClearance before each layer";
+    public static final String GOGGLES_CLAIM_BEFORE_LAYER = "hud/GogglesClaim before each layer";
+    public static final String GOGGLES_CLAIM_AFTER_LAYER = "hud/GogglesClaim after each layer";
+    public static final String GOGGLES_FIT_BEFORE_LAYER = "hud/GogglesFit before each layer";
+    public static final String GOGGLES_FIT_AFTER_LAYER = "hud/GogglesFit after each layer";
+    public static final String HIDDEN_LAYERS_BEFORE_LAYER = "hud/HiddenLayers before each layer";
+    public static final String CHAT_CLEARANCE = "hud/ChatClearance chat";
+    public static final String TOP_CENTRE_BOSS_BAR = "hud/TopCentreLayer boss bar";
+    public static final String GOGGLES_CLAIM_TOOLTIP_COLOUR = "hud/GogglesClaim tooltip colour";
+    public static final String TOOLTIP_WIDTH = "TooltipWidth tooltip";
+    public static final String GUI_DEBUG_SCREEN = "debug/GuiDebug screen";
+    public static final String DEATH_SCREEN_CORES_SCREEN = "screen/DeathScreenCores screen";
+    public static final String BODY_CONTAINER_BACKGROUND = "input/ClientBodyController container background";
+
+    // Client ticks, and movement input (once a tick).
+    public static final String RIDER_TICKS_TICK = "RiderTicks tick";
+    public static final String ORBIT_CAMERA_TICK = "camera/OrbitCamera tick";
+    public static final String PHOTO_DEBUG_TICK = "camera/PhotoDebug tick";
+    public static final String PHOTO_MODE_TICK = "camera/PhotoMode tick";
+    public static final String COMMAND_FILE_TICK = "debug/CommandFile tick";
+    public static final String REPLICATOR_LAG_TICK = "debug/ReplicatorLag tick";
+    public static final String BOXED_IN_TICK = "hold/BoxedIn tick";
+    public static final String HELD_CLIENT_TICK = "hold/HeldClient tick";
+    public static final String HELD_STUCK_TICK = "hold/HeldStuck tick";
+    public static final String BLACK_HOLE_MARK_TICK = "hud/BlackHoleMarkLayer tick";
+    public static final String BOOT_TICK = "hud/BootLayer tick";
+    public static final String G_FORCE_HUD_TICK = "hud/GForceHudLine tick";
+    public static final String ORE_PROSPECTOR_TICK = "hud/OreProspectorLayer tick";
+    public static final String PER_TICK_TICK_START = "hud/PerTick tick start";
+    public static final String RELIC_SCANNER_TICK = "hud/RelicScannerLayer tick";
+    public static final String BODY_CONTROLLER_TICK = "input/ClientBodyController tick";
+    public static final String FLIGHT_CONTROLLER_TICK = "input/ClientFlightController tick";
+    public static final String FLIGHT_CONTROLLER_INPUT = "input/ClientFlightController movement input";
+    public static final String FLIGHT_ROLL_TICK_START = "input/ClientFlightRoll tick start";
+    public static final String FLIGHT_ROLL_TICK = "input/ClientFlightRoll tick";
+    public static final String G_FORCE_TICK = "input/ClientGForce tick";
+    public static final String INVENTORY_CONTROLLER_TICK = "input/ClientInventoryController tick";
+    public static final String LINK_CONTROLLER_TICK = "input/ClientLinkController tick";
+    public static final String PILOT_TICK_START = "input/ClientPilotController tick start";
+    public static final String PILOT_INPUT = "input/ClientPilotController movement input";
+    public static final String REPLICATOR_CONTROLLER_TICK = "input/ClientReplicatorController tick";
+    public static final String SENSOR_CONTROLLER_TICK = "input/ClientSensorController tick";
+    public static final String TETHER_CONTROLLER_TICK = "input/ClientTetherController tick";
+    public static final String KEY_MOVES_TICK = "input/KeyMoves tick";
+    public static final String ACID_DRIZZLE_TICK = "render/AcidDrizzleClient tick";
+    public static final String ACID_DROP_TICK = "render/AcidDropParticle tick";
+    public static final String CAMERA_SWAY_TICK = "render/CameraSway tick";
+    public static final String DEATH_SCREEN_CORES_TICK = "screen/DeathScreenCores tick";
+    public static final String FLIGHT_SOUNDS_TICK = "sound/FlightSounds tick";
+    /** The entity tick of {@code space/ZeroGravity} on the client's own entities. */
+    public static final String ZERO_GRAVITY = "space/ZeroGravity on the client";
+
+    /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
+    public static final List<String> COVERED = List.of(
+            BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
+            DEEP_SPACE_SKY, RUINED_EARTH_SKY,
+            AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
+            SLIDING_HATCH, SPIRE_TOWER,
+            BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
+            HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
+            CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,
+            CAMERA_SWAY_ANGLES, ORBIT_CAMERA_TURN, PILOT_TURN, PACE_FOV, PHOTO_MODE_FOV, HUD_FOV, RUINED_EARTH_FOG_COLOUR, RUINED_EARTH_FOG,
+            COCKPIT_HAND, DEBUG_LOOK_FRAME_END, PHOTO_SCRIPT_FRAME_END,
+            HUD_KEEP_OUT_START, MARK_LABELS_START, LAYER_CENSUS_END, LAYER_CENSUS_BEFORE_LAYER, ACTION_BAR_BEFORE_LAYER,
+            GOGGLES_CLAIM_BEFORE_LAYER, GOGGLES_CLAIM_AFTER_LAYER, GOGGLES_FIT_BEFORE_LAYER, GOGGLES_FIT_AFTER_LAYER,
+            HIDDEN_LAYERS_BEFORE_LAYER, CHAT_CLEARANCE, TOP_CENTRE_BOSS_BAR, GOGGLES_CLAIM_TOOLTIP_COLOUR, TOOLTIP_WIDTH, GUI_DEBUG_SCREEN,
+            DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND,
+            RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, REPLICATOR_LAG_TICK, BOXED_IN_TICK,
+            HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BOOT_TICK, G_FORCE_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
+            RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
+            FLIGHT_ROLL_TICK, G_FORCE_TICK, INVENTORY_CONTROLLER_TICK, LINK_CONTROLLER_TICK, PILOT_TICK_START, PILOT_INPUT,
+            REPLICATOR_CONTROLLER_TICK, SENSOR_CONTROLLER_TICK, TETHER_CONTROLLER_TICK, KEY_MOVES_TICK, ACID_DRIZZLE_TICK, ACID_DROP_TICK,
+            CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, ZERO_GRAVITY);
+
+    /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */
+    private static final List<String> LAYERS = new CopyOnWriteArrayList<>();
+
+    /** A HUD layer's name in the report: {@code layer} and its id, e.g. "layer void_reclaimer:dust_meter". */
+    public static String layer(String id) {
+        String name = "layer " + id;
+        if (!LAYERS.contains(name)) {
+            LAYERS.add(name);
+        }
+        return name;
+    }
+
+    /** Every path covered: {@link #COVERED} and the HUD layers registered so far. */
+    public static List<String> covered() {
+        List<String> all = new ArrayList<>(COVERED);
+        all.addAll(LAYERS);
+        return all;
+    }
+
+    /**
+     * One path's line: microseconds a frame, the mean over every frame measured and the worst single frame, its calls a frame, and its
+     * mean as a share of the whole frame's mean (0 to 1).
+     */
+    public record Row(String name, double meanMicros, double worstMicros, double callsPerFrame, double share) {}
+
+    /** The sums of one measurement, as pure numbers so the report can be unit tested. */
+    public static final class Tally {
+        /** For each path: {total nanos, nanos this frame, worst frame's nanos, calls}. */
+        private final Map<String, long[]> paths = new HashMap<>();
+        private int frames;
+        private long frameTotal;
+        private long frameWorst;
+        private long renderTotal;
+        private long renderWorst;
+        private long oursTotal;
+        private long oursThisFrame;
+        private long oursWorst;
+
+        /** {@code nanos} of one call of {@code path}. */
+        public void add(String path, long nanos) {
+            long[] sums = paths.computeIfAbsent(path, name -> new long[4]);
+            sums[1] += nanos;
+            sums[3]++;
+        }
+
+        /** {@code nanos} spent in our code with no other path of ours around it: counted once however many paths ran inside it. */
+        public void addOurs(long nanos) {
+            oursThisFrame += nanos;
+        }
+
+        /**
+         * Closes a frame: each path's time in it joins its total and may be its worst. {@code frameNanos} is the whole frame's, from one
+         * frame's start to the next; {@code renderNanos} is the part the game itself times as drawing it ({@code Minecraft.getFrameTimeNs}).
+         */
+        public void endFrame(long frameNanos, long renderNanos) {
+            for (long[] sums : paths.values()) {
+                sums[0] += sums[1];
+                sums[2] = Math.max(sums[2], sums[1]);
+                sums[1] = 0;
+            }
+            oursTotal += oursThisFrame;
+            oursWorst = Math.max(oursWorst, oursThisFrame);
+            oursThisFrame = 0;
+            frames++;
+            frameTotal += frameNanos;
+            frameWorst = Math.max(frameWorst, frameNanos);
+            renderTotal += renderNanos;
+            renderWorst = Math.max(renderWorst, renderNanos);
+        }
+
+        public int frames() {
+            return frames;
+        }
+
+        /** Our time a frame with nothing counted twice, in microseconds: the mean over every frame measured. */
+        public double oursMeanMicros() {
+            return oursTotal / 1.0E3 / Math.max(1, frames);
+        }
+
+        /** The whole frame's mean in nanoseconds. */
+        private double frameMean() {
+            return frameTotal / (double) Math.max(1, frames);
+        }
+
+        /** Every path that ran, the largest mean first, then the worst frame, then by name. */
+        public List<Row> rows() {
+            List<Row> rows = new ArrayList<>();
+            int over = Math.max(1, frames);
+            double frame = frameMean();
+            paths.forEach((name, sums) -> rows.add(new Row(name, sums[0] / 1.0E3 / over, sums[2] / 1.0E3, sums[3] / (double) over,
+                    frame > 0.0 ? sums[0] / (double) over / frame : 0.0)));
+            rows.sort(Comparator.comparingDouble(Row::meanMicros).reversed().thenComparing(Comparator.comparingDouble(Row::worstMicros).reversed())
+                    .thenComparing(Row::name));
+            return rows;
+        }
+
+        /** The first line: the frames, the whole frame, the game's own drawing of it, and ours. */
+        public String heading() {
+            int over = Math.max(1, frames);
+            double frame = frameMean();
+            double perSecond = frameTotal > 0 ? frames * 1.0E9 / frameTotal : 0.0;
+            double oursMean = oursTotal / (double) over;
+            return String.format(Locale.ROOT, "Frame cost over %d frames (%.1f a second): the whole frame %.2f ms mean, %.2f ms worst; "
+                            + "the game's drawing of it %.2f ms mean, %.2f ms worst; ours %.1f µs mean (%s of the frame), %.1f µs worst, in %d paths",
+                    frames, perSecond, frame / 1.0E6, frameWorst / 1.0E6, renderTotal / 1.0E6 / over, renderWorst / 1.0E6, oursMean / 1.0E3,
+                    percent(frame > 0.0 ? oursMean / frame : 0.0), oursWorst / 1.0E3, paths.size());
+        }
+
+        /** One path's line. */
+        public static String line(Row row) {
+            return String.format(Locale.ROOT, "%s: %.1f µs mean, %.1f µs worst, %.2f calls a frame, %s of the frame", row.name(), row.meanMicros(),
+                    row.worstMicros(), row.callsPerFrame(), percent(row.share()));
+        }
+
+        /** The report: the heading, the {@code most} largest paths (all of them when it is below 0), and the covered ones that did not run. */
+        public List<String> lines(Collection<String> covered, int most) {
+            List<Row> rows = rows();
+            List<String> out = new ArrayList<>();
+            out.add(heading());
+            int shown = most < 0 ? rows.size() : Math.min(most, rows.size());
+            for (Row row : rows.subList(0, shown)) {
+                out.add("  " + line(row));
+            }
+            if (shown < rows.size()) {
+                out.add(String.format(Locale.ROOT, "  ... and %d more that ran", rows.size() - shown));
+            }
+            List<String> idle = new ArrayList<>();
+            for (String name : covered) {
+                if (!paths.containsKey(name)) {
+                    idle.add(name);
+                }
+            }
+            if (!idle.isEmpty()) {
+                out.add(most < 0 ? "Not run in these frames (" + idle.size() + "): " + String.join(", ", idle)
+                        : "Not run in these frames: " + idle.size() + " of the " + covered.size() + " covered");
+            }
+            return out;
+        }
+
+        private static String percent(double share) {
+            return String.format(Locale.ROOT, share < 0.001 ? "%.3f%%" : "%.2f%%", share * 100.0);
+        }
+    }
+
+    /** A measurement: on whose thread, for how many frames, where its report goes. */
+    private static final class Run {
+        final Thread thread;
+        final int frames;
+        final Consumer<Tally> report;
+        final Tally tally = new Tally();
+        /** When the frame being measured began, or 0 before the first. */
+        long frameStart;
+        /** Paths open now, and when the outermost began. */
+        int depth;
+        long outerStart;
+
+        Run(Thread thread, int frames, Consumer<Tally> report) {
+            this.thread = thread;
+            this.frames = frames;
+            this.report = report;
+        }
+    }
+
+    /** The measurement being taken, or null; read by every covered path, so it is the only thing they touch when none runs. */
+    private static volatile Run current;
+    /** One asked for, which starts with the next frame. Client thread only. */
+    private static Run pending;
+    /** Calls timed since the game started, for the test that none are timed between measurements. */
+    private static long timed;
+
+    private FrameCost() {}
+
+    /** The time to hand to {@link #end}, or {@link #OFF} when no measurement runs on this thread. */
+    public static long start() {
+        Run run = current;
+        if (run == null || Thread.currentThread() != run.thread) {
+            return OFF;
+        }
+        long now = System.nanoTime();
+        if (run.depth++ == 0) {
+            run.outerStart = now;
+        }
+        return now;
+    }
+
+    /** Adds the time since {@code started} to {@code path}'s, if {@link #start()} gave one. */
+    public static void end(String path, long started) {
+        if (started == OFF) {
+            return;
+        }
+        Run run = current;
+        if (run == null) {
+            return;
+        }
+        long now = System.nanoTime();
+        run.tally.add(path, now - started);
+        timed++;
+        if (run.depth > 0 && --run.depth == 0) {
+            run.tally.addOurs(now - run.outerStart);
+        }
+    }
+
+    /**
+     * Starts a measurement of {@code frames} frames (clamped to 1 to {@link #MAX_FRAMES}) on the calling thread, from the next frame;
+     * {@code report} gets its sums when it ends. Returns null, or why it can't start: only one runs at a time.
+     */
+    public static String begin(int frames, Consumer<Tally> report) {
+        Run run = current != null ? current : pending;
+        if (run != null) {
+            return String.format(Locale.ROOT, "A frame cost measurement is already running: %d of %d frames left", run.frames - run.tally.frames(),
+                    run.frames);
+        }
+        pending = new Run(Thread.currentThread(), Math.max(1, Math.min(MAX_FRAMES, frames)), report);
+        return null;
+    }
+
+    /**
+     * A frame begins, at {@code now} (nanoseconds); {@code lastRenderNanos} is the game's own time for drawing the frame before it. Closes
+     * that frame, ends the measurement once it has its frames (handing its sums to its report) and starts one asked for. Called first
+     * thing in every frame, on the client's thread.
+     */
+    public static void frame(long now, long lastRenderNanos) {
+        Run run = current;
+        if (run != null) {
+            run.tally.endFrame(now - run.frameStart, lastRenderNanos);
+            run.depth = 0;
+            run.frameStart = now;
+            if (run.tally.frames() >= run.frames) {
+                current = null;
+                run.report.accept(run.tally);
+            }
+        }
+        if (current == null && pending != null && pending.thread == Thread.currentThread()) {
+            current = pending;
+            pending = null;
+            current.frameStart = now;
+        }
+    }
+
+    /** Drops a measurement asked for or running, unreported; returns whether there was one. */
+    public static boolean cancel() {
+        boolean had = current != null || pending != null;
+        current = null;
+        pending = null;
+        return had;
+    }
+
+    /** Whether a measurement is asked for or running. */
+    public static boolean running() {
+        return current != null || pending != null;
+    }
+
+    /** Calls timed since the game started. */
+    public static long timed() {
+        return timed;
+    }
+}

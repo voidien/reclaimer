@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.hull.IrisHatchBlock;
 import com.voidreclaimer.hull.IrisHatchBlockEntity;
 import com.voidreclaimer.hull.IrisShape;
@@ -30,6 +31,12 @@ public class IrisHatchRenderer implements BlockEntityRenderer<IrisHatchBlockEnti
 
     @Override
     public void render(IrisHatchBlockEntity iris, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        long started = FrameCost.start();
+        renderTimed(iris, partialTick, pose, buffers, light, overlay);
+        FrameCost.end(FrameCost.IRIS_HATCH, started);
+    }
+
+    private void renderTimed(IrisHatchBlockEntity iris, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (iris.getLevel() == null || !iris.drawer()) {
             return;
         }

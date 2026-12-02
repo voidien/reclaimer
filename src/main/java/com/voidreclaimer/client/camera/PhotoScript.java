@@ -13,6 +13,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.client.render.body.BodyBounds;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.debug.HandlingReadout;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -408,6 +409,12 @@ public final class PhotoScript {
 
     @SubscribeEvent
     static void onFrame(RenderFrameEvent.Post event) {
+        long started = FrameCost.start();
+        frame(event);
+        FrameCost.end(FrameCost.PHOTO_SCRIPT_FRAME_END, started);
+    }
+
+    private static void frame(RenderFrameEvent.Post event) {
         if (SHOTS.isEmpty() || !PhotoMode.active()) {
             SHOTS.clear();
             return;

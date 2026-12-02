@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.CraftTurn;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -60,6 +61,12 @@ public final class ClientFlightRoll {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Pre event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.FLIGHT_ROLL_TICK_START, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) {
@@ -118,6 +125,12 @@ public final class ClientFlightRoll {
      */
     @SubscribeEvent
     static void afterClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        afterClientTickWork(event);
+        FrameCost.end(FrameCost.FLIGHT_ROLL_TICK, started);
+    }
+
+    private static void afterClientTickWork(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || wasFlying || heldUp == null || !ClientConfig.SHIP_VIEW_ROLL.get() || !ThrusterFlight.isActive(player)) {
             return;

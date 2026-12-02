@@ -2,6 +2,7 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -39,6 +40,12 @@ public final class PaceFov {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onFov(ComputeFovModifierEvent event) {
+        long started = FrameCost.start();
+        fov(event);
+        FrameCost.end(FrameCost.PACE_FOV, started);
+    }
+
+    private static void fov(ComputeFovModifierEvent event) {
         Player player = event.getPlayer();
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeModifier pace = speed == null ? null : speed.getModifier(Bodies.PACE);
