@@ -48,9 +48,9 @@ class SyncCountTest {
 
     @Test
     void theReportGivesEachAttachmentsRatesASecondAndItsSums() {
-        List<String> lines = SyncCount.lines(100, tally().rows(Function.identity()));
+        List<String> lines = SyncCount.lines(100, 5_000_000_000L, tally().rows(Function.identity()));
         assertEquals(List.of(
-                "Attachment syncs over 5 s (100 ticks): 11 sends to players carrying 4.3 kB, from 8 syncs of 3 attachments; the most bytes first:",
+                "Attachment syncs over 100 ticks, 5 s: 11 sends to players carrying 4.3 kB, from 8 syncs of 3 attachments; the most bytes first:",
                 "  void_reclaimer:body: 1.2 sends a second, 840 B a second; 6 sends from 2 syncs, 4.2 kB, 700 B a send",
                 "  void_reclaimer:energy: 1 sends a second, 10 B a second; 5 sends from 5 syncs, 50 B, 10 B a send",
                 "  void_reclaimer:hints: 0 sends a second, 0 B a second; 0 sends from 1 syncs, 0 B, 0 B a send",
@@ -59,8 +59,31 @@ class SyncCountTest {
     }
 
     @Test
+    void aLaggingServersRatesAreOverTheRealSecondsItsTicksTook() {
+        // 100 ticks that took 8 s of real time, as on a server running at 12.5 ticks a second: the rates are a real second's.
+        List<String> lines = SyncCount.lines(100, 8_000_000_000L, tally().rows(Function.identity()));
+        assertEquals("Attachment syncs over 100 ticks, 8 s: 11 sends to players carrying 4.3 kB, from 8 syncs of 3 attachments; the most bytes first:",
+                lines.get(0));
+        assertEquals("  void_reclaimer:body: 0.8 sends a second, 525 B a second; 6 sends from 2 syncs, 4.2 kB, 700 B a send", lines.get(1));
+        assertEquals("  void_reclaimer:energy: 0.6 sends a second, 6 B a second; 5 sends from 5 syncs, 50 B, 10 B a send", lines.get(2));
+    }
+
+    @Test
+    void aWindowWithNoTimeMeasuredFallsBackToTwentyTicksASecond() {
+        assertEquals("  void_reclaimer:body: 1.2 sends a second, 840 B a second; 6 sends from 2 syncs, 4.2 kB, 700 B a send",
+                SyncCount.lines(100, 0, tally().rows(Function.identity())).get(1));
+    }
+
+    @Test
     void aWindowWithNothingSentSaysSo() {
-        assertEquals(List.of("Attachment syncs over 1 s (20 ticks): none sent"), SyncCount.lines(20, List.of()));
+        assertEquals(List.of("Attachment syncs over 20 ticks, 1.3 s: none sent"), SyncCount.lines(20, 1_300_000_000L, List.of()));
+    }
+
+    @Test
+    void aWindowUnderASecondIsSaidInMilliseconds() {
+        assertEquals("35 ms", SyncCount.time(0.0349));
+        assertEquals("1 s", SyncCount.time(1));
+        assertEquals("7.3 s", SyncCount.time(7.3));
     }
 
     @Test

@@ -96,9 +96,9 @@ public final class SyncCountGameTests {
             helper.fail("the player was sent " + sends + " energies of " + bytes + " bytes, the window counted " + energy + ":\n" + all);
             return;
         }
-        if (result.ticks() != 20 || !result.lines().get(0).startsWith("Attachment syncs over 1 s (20 ticks): ")) {
+        if (result.ticks() != 20 || result.nanos() <= 0 || !result.lines().get(0).startsWith("Attachment syncs over 20 ticks, ")) {
             TestPlayers.remove(player);
-            helper.fail("the report isn't over the second asked for:\n" + all);
+            helper.fail("the report isn't over the 20 ticks asked for, with their real time (" + result.nanos() + " ns):\n" + all);
             return;
         }
         long counted = SyncCount.counted();

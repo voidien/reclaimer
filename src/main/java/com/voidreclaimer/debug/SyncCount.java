@@ -41,6 +41,8 @@ public final class SyncCount {
     public static final int MAX_SECONDS = 60;
     /** Server ticks in a second, to turn a window's ticks into seconds. */
     static final int TICKS_A_SECOND = 20;
+    /** Nanoseconds in a second. */
+    private static final double NANOS_A_SECOND = 1_000_000_000.0;
 
     /** One attachment's line: its id, its syncs, the packets that carried it to players and the bytes they carried. */
     public record Row(String name, long syncs, long sends, long bytes) {}
@@ -72,8 +74,8 @@ public final class SyncCount {
         }
     }
 
-    /** The report of a window: its rows, the most bytes first, and the lines that say them. */
-    public record Result(int ticks, List<Row> rows, List<String> lines) {
+    /** The report of a window: its ticks, the real time they took, its rows (the most bytes first) and the lines that say them. */
+    public record Result(int ticks, long nanos, List<Row> rows, List<String> lines) {
         /** The row of the attachment named {@code name}, or null when it was not sent. */
         public Row row(String name) {
             for (Row row : rows) {
@@ -85,9 +87,13 @@ public final class SyncCount {
         }
     }
 
-    /** The lines of a report over {@code ticks} ticks: the sums, then each attachment's rates and sums. */
-    public static List<String> lines(int ticks, List<Row> rows) {
-        double seconds = Math.max(1, ticks) / (double) TICKS_A_SECOND;
+    /**
+     * The lines of a report over {@code ticks} ticks that took {@code nanos} of real time: the sums, then each attachment's rates and
+     * sums. The rates are a real second's, so a lagging server, whose ticks take more than 50 ms, does not show them high; a window with
+     * no time measured falls back to 20 ticks a second.
+     */
+    public static List<String> lines(int ticks, long nanos, List<Row> rows) {
+        double seconds = nanos > 0 ? nanos / NANOS_A_SECOND : Math.max(1, ticks) / (double) TICKS_A_SECOND;
         long syncs = 0;
         long sends = 0;
         long bytes = 0;
@@ -97,7 +103,7 @@ public final class SyncCount {
             bytes += row.bytes();
         }
         List<String> out = new ArrayList<>();
-        String over = String.format(Locale.ROOT, "%s s (%d ticks)", number(seconds), ticks);
+        String over = String.format(Locale.ROOT, "%d ticks, %s", ticks, time(seconds));
         if (rows.isEmpty()) {
             out.add("Attachment syncs over " + over + ": none sent");
             return out;
@@ -116,6 +122,11 @@ public final class SyncCount {
     /** A count to one decimal place, without the place when it is whole. */
     static String number(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /** A span of real time: milliseconds below a second (an unthrottled GameTest server runs 20 ticks in a few), seconds from one. */
+    static String time(double seconds) {
+        return seconds < 1 ? Math.round(seconds * 1_000) + " ms" : number(seconds) + " s";
     }
 
     /** A number of bytes: B below a thousand, then kB and MB (of a thousand). */
@@ -137,6 +148,8 @@ public final class SyncCount {
         final Consumer<Result> report;
         final Tally<AttachmentType<?>> tally = new Tally<>();
         int ticked;
+        /** {@link System#nanoTime()} when it opened. */
+        long opened;
 
         Window(MinecraftServer server, int ticks, Consumer<Result> report) {
             this.server = server;
@@ -209,8 +222,9 @@ public final class SyncCount {
         Window window = current;
         if (window != null && ++window.ticked > window.ticks) {
             current = null;
+            long nanos = System.nanoTime() - window.opened;
             List<Row> rows = window.tally.rows(SyncCount::name);
-            Result result = new Result(window.ticks, rows, lines(window.ticks, rows));
+            Result result = new Result(window.ticks, nanos, rows, lines(window.ticks, nanos, rows));
             result.lines().forEach(VoidReclaimer.LOGGER::info);
             window.report.accept(result);
         }
@@ -218,6 +232,7 @@ public final class SyncCount {
             current = pending;
             pending = null;
             current.ticked = 1;
+            current.opened = System.nanoTime();
         }
     }
 
