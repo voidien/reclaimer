@@ -297,7 +297,13 @@ def baseline(target, warm=False, run_it=run_plain):
         unpicked = [line.strip() for line in output.splitlines() if "matched no test of the" in line]
         if unpicked:
             # n1130l-filter-term-matches-nothing: a term naming the other suite's test, or misspelled, ran nothing beside the others.
-            return say(f"The baseline run of {name}: {unpicked[0]}, so no fault was run.", 3)
+            # A term naming a restart test: tools/gametest.sh names each pair it names (n1201d-gametest-restart-filter); fault.py takes
+            # one as "restart SUITE NAME".
+            pairs = [line.strip()[len("tools/restart-test.sh "):] for line in output.splitlines()
+                     if line.strip().startswith("tools/restart-test.sh ")]
+            hint = f" It names restart test(s): run each as \"restart {pairs[0]}\"" + (f" (and {', '.join(pairs[1:])})" if pairs[1:] else "") + "." \
+                if pairs else ""
+            return say(f"The baseline run of {name}: {unpicked[0]}, so no fault was run.{hint}", 3)
         if passed and not failures:
             print(f"Baseline green: {name}", flush=True)
             return 0
@@ -394,6 +400,9 @@ def main():
             print("Put the code back.")
         return
     warm, no_baseline, args = options(sys.argv[1:])
+    # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
+    # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
+    os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
     faults = [parse(part) for part in split(args)]
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
