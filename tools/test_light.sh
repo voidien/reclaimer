@@ -67,7 +67,8 @@ cd "$work"
 "$light" tools/fault.py "unit *A" bad 2>/dev/null; check "a fault line fault.py cannot read is refused" 2 $?
 "$light" python3 tools/test_fault.py; check "a listed Python tool test runs" 0 $?
 "$light" tools/test_ship.sh -v; check "a listed shell tool test runs, with its arguments" 0 $?
-"$light" bash tools/test_fault.py 2>/dev/null; check "a Python test under bash is refused" 2 $?
+said=$("$light" bash tools/test_fault.py 2>&1); check "a Python test under bash is refused" 2 $?
+check "light.sh refused it, not bash" 1 "$(grep -c '^light.sh: only' <<< "$said")"
 "$light" python3 tools/test_brand_new.py 2>/dev/null; check "an unlisted tool test is refused" 2 $?
 "$light" python3 -c 'print(1)' 2>/dev/null; check "other Python is refused" 2 $?
 "$light" python3 tools/progress_fold.py 2>/dev/null; check "a tool that is no test is refused" 2 $?
