@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -51,6 +52,8 @@ public final class HeldClientSyncGameTests {
         if (!FMLEnvironment.dist.isClient()) {
             return false;
         }
+        // A wrong guard would leave the suite green with these tests never run: the GameTest server is the one place they must run.
+        helper.assertFalse(helper.getLevel().getServer() instanceof GameTestServer, "HeldClientSyncGameTests skipped on the GameTest server");
         VoidReclaimer.LOGGER.info("HeldClientSyncGameTests run on the GameTest server only (tools/gametest.sh): passed untried in a client");
         helper.succeed();
         return true;
