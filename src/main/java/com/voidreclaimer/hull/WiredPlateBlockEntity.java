@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -37,6 +36,8 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     private static final int SHOWN_STEP = 100;
 
     private final IEnergyStorage energy = new Energy();
+    /** Each neighbour's energy handle, kept between steps on the server (row {@code n1201d-perf-energy-capcache}). */
+    private final com.voidreclaimer.energy.NeighbourEnergy neighbours = new com.voidreclaimer.energy.NeighbourEnergy(this);
     private int stored;
     /** What the clients were last told, in {@link #SHOWN_STEP}s, so an unchanged plate tells them nothing. */
     private int sent = -1;
@@ -48,6 +49,11 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     /** Forge Energy input; nothing can be taken out but by another plate. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    public com.voidreclaimer.energy.NeighbourEnergy neighbourEnergy() {
+        return neighbours;
     }
 
     @Override
@@ -89,7 +95,9 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     /**
      * Hands power on: evens out with each touching plate, gives each neighbour that takes power what it will take, and then evens out with
      * each touching Hull Battery by how full each is. The batteries come last, whatever side they are on, so an empty one on a run takes
-     * only what the run's plates and lamps leave and never starves the plates past it.
+     * only what the run's plates and lamps leave and never starves the plates past it. A side's energy handle comes from {@link #neighbours},
+     * kept between steps and built afresh every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}), but for a side with no
+     * block entity, which is looked up straight: cheap, and the cache cost more than it saved there (2026-12-01, {@code energy-capcache}).
      */
     private void share(Level level, BlockPos pos) {
         int rate = energyPerStep();
@@ -122,7 +130,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 batteries[direction.ordinal()] = other;
                 continue;
             }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, direction.getOpposite());
+            IEnergyStorage target = neighbours.get(direction, there == null);
             if (target != null && target.canReceive()) {
                 int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
                 if (taken > 0) {
@@ -158,7 +166,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
             if (there instanceof WiredPlateBlockEntity || there instanceof SharedCharge) {
                 continue;
             }
-            IEnergyStorage source = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, direction.getOpposite());
+            IEnergyStorage source = neighbours.get(direction, there == null);
             if (source == null || !source.canExtract() || source.canReceive()) {
                 continue;
             }
@@ -168,6 +176,18 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 setChanged();
             }
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        neighbours.drop();
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        neighbours.drop();
     }
 
     /** What a right-click says. */
