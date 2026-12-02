@@ -7,6 +7,7 @@
 - **Docs:** the `debug tickcost` line of `docs/debug-commands.md` names the two rows.
 - **Tests:** `TickCostGameTests.aMeasurementNamesEveryCoveredHandlerAndNothingIsTimedAfter` now also holds a pig in the world's frame on a stone (so its held travel runs) and checks a line for every covered handler, the two new ones included, and that nothing is timed after the report. Cold run: passed in 21 ticks, the report "the 25 handlers timed", `space/hold/Holds.travel: 0.206 ms mean, 0.776 ms worst, 1.0 calls a tick`, `ship/jump/Jumps: 0.001 ms mean`.
 - **Faults caught (`tools/fault.py`, 3 of 3):** the mixin's `end` for the held travel dropped ("the report has no line for space/hold/Holds.travel"); `Jumps`' `end` dropped ("the report has no line for ship/jump/Jumps"); the test's pig not held ("the report has no line for space/hold/Holds.travel").
+- **Checks:** after merging main (3f2cd01b3, the `debug syncs` row kept beside this one), `./gradlew fastTest` green and `tools/gametest.sh main TickCostGameTests` passed (21 ticks). `tools/verify.sh` is left to the landing.
 - Not seen in a client: no player text and nothing drawn; the rows are server timings read in chat and the log.
 
 ## Ideas for the owner
