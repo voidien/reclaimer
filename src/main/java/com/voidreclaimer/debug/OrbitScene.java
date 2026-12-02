@@ -206,7 +206,6 @@ public final class OrbitScene {
         }
         if (!Holds.walksInFrame(player)) {
             player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
-            player.syncData(ModAttachments.FLIGHT_SETTINGS);
             said.add(Component.literal("Switched your thrusters off, as X on foot does, so the field holds you: X (or debug thrusters on) switches them on again, and lets the deck go")
                     .withStyle(ChatFormatting.GRAY));
         }
