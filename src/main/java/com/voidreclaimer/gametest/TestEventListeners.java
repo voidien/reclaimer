@@ -1167,6 +1167,9 @@ public final class TestEventListeners {
             // And rocks drift by themselves only in their own tests (DriftingRockGameTests), for the same reason and because test players fly
             // about them: a rock lifted beside another test would be a ship it never made.
             com.voidreclaimer.asteroid.DriftingRocks.pause(true);
+            // Ships an earlier run left go now, before any test of this run has one (never at a test's own first clear: the tests beside it
+            // already stand on theirs).
+            AeronauticsGameTests.clearEarlierRuns(event.getServer());
         }
     }
 

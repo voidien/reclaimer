@@ -26,7 +26,6 @@ import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -60,12 +59,6 @@ public final class RuinedEarthShipGameTests {
     private static final int DRIFT_TICKS = 40;
     /** Long enough for a hull dropped three blocks to land and Sable to put it to sleep. */
     private static final int LANDED_TICKS = 300;
-    private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
-
-    static {
-        // "Once per run" means each warm run too.
-        WarmRuns.onBegin(() -> EARLIER_RUNS_CLEARED.set(false));
-    }
 
     private RuinedEarthShipGameTests() {}
 
@@ -1044,11 +1037,8 @@ public final class RuinedEarthShipGameTests {
         return earth;
     }
 
-    /** Clears the area, and once per run every ship left over Earth by an earlier run. */
+    /** Clears the area; every ship left over Earth by an earlier run went before the run's tests began (AeronauticsGameTests.clearEarlierRuns). */
     private static void prepare(MinecraftServer server, ServerLevel earth, BlockPos pos) {
-        if (EARLIER_RUNS_CLEARED.compareAndSet(false, true)) {
-            command(server, earth, pos, "sable remove @e");
-        }
         clearArea(server, earth, pos);
     }
 
