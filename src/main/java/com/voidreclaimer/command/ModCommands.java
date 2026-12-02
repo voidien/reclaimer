@@ -1037,7 +1037,6 @@ public final class ModCommands {
     private static int thrusters(CommandSourceStack source, boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(!on));
-        player.syncData(ModAttachments.FLIGHT_SETTINGS);
         boolean has = com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player);
         source.sendSuccess(() -> Component.literal(player.getScoreboardName() + "'s thrusters are switched " + (on ? "on" : "off")
                 + (has || on ? "" : "; this body has no thruster switch, so it flies on")), false);
@@ -2429,7 +2428,6 @@ public final class ModCommands {
 
     private static void storeSystems(ServerPlayer player, com.voidreclaimer.body.OnlineSystems log) {
         player.setData(ModAttachments.ONLINE_SYSTEMS, log);
-        player.syncData(ModAttachments.ONLINE_SYSTEMS);
     }
 
     private static int chargeCores(CommandSourceStack source, ServerPlayer player) {
@@ -2464,7 +2462,6 @@ public final class ModCommands {
         player.setData(ModAttachments.DUST, player.getData(ModAttachments.DUST).with(kind, clamped));
         // A setup command stands in for having gathered it, so milestones still unlock in test worlds.
         com.voidreclaimer.dust.DustLedger.raiseTo(player, kind, clamped);
-        player.syncData(ModAttachments.DUST);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dust.set", player.getDisplayName(),
                 DustKinds.name(source.registryAccess(), kind), format(clamped)), true);
         return Mth.floor(clamped);

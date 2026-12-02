@@ -36,7 +36,6 @@ public final class ShowcaseKit {
             DustLedger.raiseTo(player, kind.id(), capacity);
         }
         player.setData(ModAttachments.DUST, dust);
-        player.syncData(ModAttachments.DUST);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
     }

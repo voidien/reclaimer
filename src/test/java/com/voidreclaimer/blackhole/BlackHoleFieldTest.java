@@ -117,6 +117,54 @@ class BlackHoleFieldTest {
         }
     }
 
+    /** The pull's lookup ({@code BlackHolePull}): the nine round a region, kept for a tick, find what the ring search finds, anywhere. */
+    @Test
+    void theNineRoundARegionFindTheSameNearestAsTheRingSearch() {
+        java.util.Random random = new java.util.Random(20261201L);
+        for (long seed = 1; seed <= 12; seed++) {
+            // A wide clearance too, so some regions hold none and the nearest can lie in the ring.
+            for (BlackHoleField field : List.of(field(seed, KINDS), new BlackHoleField(seed, SPAWN, 45_000, 20_000, 2_000, 200, KINDS))) {
+                for (int i = 0; i < 600; i++) {
+                    double x = (random.nextDouble() - 0.5) * 200_000;
+                    double z = (random.nextDouble() - 0.5) * 200_000;
+                    if (i % 4 == 1) {
+                        // On a region's edge or corner.
+                        x = Math.round(x / 20_000) * 20_000.0;
+                    }
+                    if (i % 4 == 2) {
+                        z = Math.round(z / 20_000) * 20_000.0;
+                    }
+                    assertSameNearest(field, field::in, x, z);
+                }
+            }
+        }
+    }
+
+    /** Two the same distance off, or nearly: the first the ring search meets wins, as there; none at all is none. */
+    @Test
+    void aTieGoesToTheOneTheRingSearchMeetsFirst() {
+        BlackHoleField field = field(5L, KINDS);
+        // In the ring round region (0, 0), which holds none: the region west comes before the region east.
+        BlackHoleField.Spot west = new BlackHoleField.Spot(-1, 0, new Vec3(-4_000.5, 0, 9_000.0), SMALL);
+        BlackHoleField.Spot east = new BlackHoleField.Spot(1, 0, new Vec3(24_000.5, 0, 9_000.0), MEDIUM);
+        BlackHoleField.Spot nearer = new BlackHoleField.Spot(1, 0, new Vec3(24_000.5 - 1.0E-9, 0, 9_000.0), MEDIUM);
+        assertSameNearest(field, (rx, rz) -> rx == -1 && rz == 0 ? west : rx == 1 && rz == 0 ? east : null, 10_000.0, 9_000.0);
+        assertEquals(west, pick(field, (rx, rz) -> rx == -1 && rz == 0 ? west : rx == 1 && rz == 0 ? east : null, 10_000.0, 9_000.0));
+        assertSameNearest(field, (rx, rz) -> rx == -1 && rz == 0 ? west : rx == 1 && rz == 0 ? nearer : null, 10_000.0, 9_000.0);
+        assertSameNearest(field, (rx, rz) -> null, 10_000.0, 9_000.0);
+        assertNull(pick(field, (rx, rz) -> null, 10_000.0, 9_000.0));
+    }
+
+    private static void assertSameNearest(BlackHoleField field, BlackHoleField.Regions regions, double x, double z) {
+        assertEquals(field.nearest(x, z, 1, regions), pick(field, regions, x, z), "from " + x + ", " + z);
+    }
+
+    private static BlackHoleField.Spot pick(BlackHoleField field, BlackHoleField.Regions regions, double x, double z) {
+        BlackHoleField.Spot[] around = field.around(field.regionOf(x), field.regionOf(z), regions);
+        int best = BlackHoleField.nearestOf(around, x, z);
+        return best < 0 ? null : around[best];
+    }
+
     @Test
     void aLineLooksAtEveryBlackHoleItPassesNearAndNoOtherTwice() {
         BlackHoleField field = field(42L, KINDS);

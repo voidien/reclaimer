@@ -5,7 +5,9 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +44,8 @@ public final class DustField {
     private static final long NOISE_SALT = 0x5D05_7C10_D5EEDL;
 
     private static volatile DustField cached;
+    /** How many cells' clouds a field keeps ({@link #cells}): far more than its readings ask for at once; it starts over when full. */
+    static final int CELLS_KEPT = 4096;
 
     private final long seed;
     private final SimplexNoise noise;
@@ -49,7 +53,14 @@ public final class DustField {
     private final Vec3 nebulaCenter;
     private final List<DustCloud> nebula;
     private final List<DustKinds.Entry> kinds;
+    /** The list {@link #kinds} was last found equal to ({@link #of(Level)}): the same list again needs no compare. */
+    private volatile List<DustKinds.Entry> kindsSeen;
     private final DustBend.Source bend;
+    /**
+     * Each cell's cloud once worked out ({@link #cloudInCell}), shared with this field's views: a cloud is the seed's and the kinds'
+     * alone, and every reading asks for up to eight cells. Both sides read it.
+     */
+    private final Map<Long, Optional<DustCloud>> cells;
     /** The same field bending by the server's and the client's black holes, made once per field ({@link #of(Level)}). */
     @Nullable
     private volatile DustField serverView, clientView;
@@ -69,7 +80,9 @@ public final class DustField {
         this.nebulaCenter = nebulaCenter;
         this.nebula = nebulaCenter == null ? List.of() : StarterNebula.pockets(nebulaCenter);
         this.kinds = List.copyOf(kinds);
+        this.kindsSeen = kinds;
         this.bend = DustBend.Source.NONE;
+        this.cells = new ConcurrentHashMap<>();
     }
 
     private DustField(DustField of, DustBend.Source bend) {
@@ -78,7 +91,9 @@ public final class DustField {
         this.nebulaCenter = of.nebulaCenter;
         this.nebula = of.nebula;
         this.kinds = of.kinds;
+        this.kindsSeen = of.kindsSeen;
         this.bend = bend;
+        this.cells = of.cells;
     }
 
     /** This field, bent by the black holes {@code bend} gives. */
@@ -100,9 +115,11 @@ public final class DustField {
         Vec3 nebula = fieldSeed.nebula().orElse(null);
         List<DustKinds.Entry> kinds = DustKinds.all(level.registryAccess());
         if (field == null || field.seed != fieldSeed.seed() || !java.util.Objects.equals(field.nebulaCenter, nebula)
-                || !field.kinds.equals(kinds)) {
+                || field.kindsSeen != kinds && !field.kinds.equals(kinds)) {
             field = new DustField(fieldSeed.seed(), nebula, kinds);
             cached = field;
+        } else if (field.kindsSeen != kinds) {
+            field.kindsSeen = kinds;
         }
         return field.view(level);
     }
@@ -242,8 +259,30 @@ public final class DustField {
         return seed;
     }
 
-    /** The cloud generated in a cell, if any. */
+    /** The cloud generated in a cell, if any: worked out once a cell ({@link #cells}). */
     public Optional<DustCloud> cloudInCell(int cx, int cy, int cz) {
+        if (!keyed(cx) || !keyed(cy) || !keyed(cz)) {
+            return cloudMadeIn(cx, cy, cz);
+        }
+        long key = ((long) (cx & 0x1F_FFFF) << 42) | ((long) (cy & 0x1F_FFFF) << 21) | (cz & 0x1F_FFFF);
+        Optional<DustCloud> cloud = cells.get(key);
+        if (cloud == null) {
+            if (cells.size() >= CELLS_KEPT) {
+                cells.clear();
+            }
+            cloud = cloudMadeIn(cx, cy, cz);
+            cells.put(key, cloud);
+        }
+        return cloud;
+    }
+
+    /** Whether a cell coordinate fits the 21 bits {@link #cloudInCell} keys it by: every cell of a world, many times over. */
+    private static boolean keyed(int cell) {
+        return cell >= -0x10_0000 && cell < 0x10_0000;
+    }
+
+    /** The cloud generated in a cell, if any, worked out now. */
+    Optional<DustCloud> cloudMadeIn(int cx, int cy, int cz) {
         RandomSource random = RandomSource.create(cellSeed(cx, cy, cz));
         if (random.nextDouble() >= CLOUD_CHANCE) {
             return Optional.empty();

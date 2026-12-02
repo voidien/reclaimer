@@ -39,6 +39,30 @@ class DustFieldTest {
         assertTrue(anyDifferent);
     }
 
+    /** A cell's cloud is worked out once and kept: what is kept is what working it out again gives, near and far, and after the keep fills. */
+    @Test
+    void aCellsCloudKeptIsTheCloudWorkedOutAgain() {
+        DustField field = new DustField(777L);
+        java.util.Random random = new java.util.Random(20261201L);
+        int clouds = 0;
+        for (int i = 0; i < DustField.CELLS_KEPT; i++) {
+            int cx = random.nextInt(4_000) - 2_000;
+            int cz = random.nextInt(4_000) - 2_000;
+            // Cells one above another, so a key that lost a coordinate would hand one cell another's cloud.
+            for (int cy = -2; cy <= 2; cy++) {
+                Optional<DustCloud> made = field.cloudMadeIn(cx, cy, cz);
+                assertEquals(made, field.cloudInCell(cx, cy, cz), "cell " + cx + " " + cy + " " + cz);
+                assertEquals(made, field.cloudInCell(cx, cy, cz), "cell " + cx + " " + cy + " " + cz + ", asked again");
+                clouds += made.isPresent() ? 1 : 0;
+            }
+        }
+        assertTrue(clouds > 1_000, "too few clouds to tell: " + clouds);
+        for (int far : new int[] {0x10_0000, -0x10_0001, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+            assertEquals(field.cloudMadeIn(far, 1, -far), field.cloudInCell(far, 1, -far));
+            assertEquals(field.cloudMadeIn(3, far, 5), field.cloudInCell(3, far, 5));
+        }
+    }
+
     @Test
     void cloudsAreLargeRareAndInsideTheirCell() {
         int cells = 0;
