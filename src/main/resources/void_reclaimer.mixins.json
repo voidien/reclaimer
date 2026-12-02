@@ -48,6 +48,7 @@
     "HeldEntityMixin",
     "LevelChunkSectionChangesMixin",
     "HeldTeleportMixin",
+    "ServerMovedPlayerMixin",
     "HeldLivingEntityMixin",
     "HeldPoseMixin",
     "HeldSlimeHopMixin",
