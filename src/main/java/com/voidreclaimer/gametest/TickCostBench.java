@@ -187,7 +187,8 @@ public final class TickCostBench {
      * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
      * three Ships and three Shuttles, each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
      * parked by the hold rule. Logs their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick and what one
-     * build costs, the hold rule's own look for each ({@code Holds.decide}), then the window's tick costs.
+     * build costs, how many of their sweeps were answered at rest ({@code RestSweep}, known issue {@code measure-tick-costs}), the hold
+     * rule's own look for each ({@code Holds.decide}), then the window's tick costs.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_parked")
     public static void parkedBigBodiesBench(GameTestHelper helper) {
@@ -241,6 +242,10 @@ public final class TickCostBench {
                                 cost[3], cost[0], cost[1], cost[2], cost[0] * cost[3] / WINDOW / 1000.0));
                         log(name, String.format(Locale.ROOT, "box builds: %d in %d ticks, %.2f a parked body a tick; %d parked as it began, %d at the end",
                                 builds, WINDOW, builds / (double) WINDOW / Math.max(1L, still), parked.size(), still));
+                        // At rest a parked body's sweep is answered from its last one (RestSweep), one in RestSweep.RECHECK made anew.
+                        long rested = Holds.restAnswers();
+                        log(name, String.format(Locale.ROOT, "sweeps answered at rest: %d in %d ticks, %.2f a parked body a tick", rested, WINDOW,
+                                rested / (double) WINDOW / Math.max(1L, still)));
                         bodies.stream().filter(body -> !parkedBig(body)).forEach(body -> log(name, "  at the end, " + sizeOf(body) + ": " + readout(body)));
                         double perTickBuilds = 0.0;
                         double decides = 0.0;
@@ -258,8 +263,9 @@ public final class TickCostBench {
                             perTickBuilds += build[0] * builds / (double) WINDOW / Math.max(1L, still);
                             // Its held tick, the one LivingEntityTravelMixin runs: at rest on its deck it stays where it is.
                             double[] travel = time(20, () -> Holds.travel(body));
-                            log(name, String.format(Locale.ROOT, "  a %s, parked: %d boxes, a build %.2f us mean, %.2f us worst; the hold rule's look %.2f us mean, %.2f us worst; its held tick %.1f us mean, %.1f us worst",
-                                    sizeOf(body), boxes[0], build[0] * 1000.0, build[1] * 1000.0, decide[0] * 1000.0, decide[1] * 1000.0, travel[0] * 1000.0, travel[1] * 1000.0));
+                            log(name, String.format(Locale.ROOT, "  a %s, parked: %d boxes, a build %.2f us mean, %.2f us worst; the hold rule's look %.2f us mean, %.2f us worst; its held tick %.1f us mean, %.1f us worst; its rest %d answers in a row",
+                                    sizeOf(body), boxes[0], build[0] * 1000.0, build[1] * 1000.0, decide[0] * 1000.0, decide[1] * 1000.0, travel[0] * 1000.0, travel[1] * 1000.0,
+                                    Holds.restAnswers(body)));
                         }
                         log(name, String.format(Locale.ROOT, "the builds: about %.4f ms a tick for all of them; the hold rule's looks %.4f ms a tick", perTickBuilds, decides));
                         tidy.run();
