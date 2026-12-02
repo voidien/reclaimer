@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.TickCost;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -21,14 +23,17 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class TickCostGameTests {
     private static final int TICKS = 10;
+    /** Where the test's Helm stands, two blocks west of the player. */
+    private static final BlockPos HELM = new BlockPos(693_498, 80, 0);
     /** Ticks watched after the report, in which nothing may be timed. */
     private static final int AFTER = 5;
 
     private TickCostGameTests() {}
 
     /**
-     * A player ticks (the body's energy) in an entity-ticking chunk of deep space beside a loose item (the field's pull), and the server
-     * and level ticks run the rest, so every covered handler runs in the measurement and has a line of its own.
+     * A player ticks (the body's energy) in an entity-ticking chunk of deep space beside a loose item (the field's pull) and a Helm on no
+     * ship (its own tick), and the server and level ticks run the rest, so every covered handler runs in the measurement and has a line
+     * of its own.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aMeasurementNamesEveryCoveredHandlerAndNothingIsTimedAfter(GameTestHelper helper) {
@@ -39,6 +44,7 @@ public final class TickCostGameTests {
             ItemEntity item = new ItemEntity(space, origin.getX() + 1.5, origin.getY(), origin.getZ() + 0.5, new ItemStack(Items.STONE));
             item.setNeverPickUp();
             space.addFreshEntity(item);
+            space.setBlock(HELM, ModBlocks.HELM.get().defaultBlockState(), 3);
             MinecraftServer server = space.getServer();
             List<List<String>> reports = new ArrayList<>();
             String refused = TickCost.begin(server, TICKS, reports::add);
@@ -104,7 +110,11 @@ public final class TickCostGameTests {
     }
 
     private static void done(ServerPlayer player, ItemEntity item) {
+        ServerLevel space = player.serverLevel();
         item.discard();
         TestPlayers.remove(player);
+        // Its top first, which a Helm grows over itself once a second.
+        space.setBlock(HELM.above(), Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(HELM, Blocks.AIR.defaultBlockState(), 3);
     }
 }
