@@ -438,7 +438,7 @@ class FrameCostCoveredTest {
     void theHeldTravelIsTimedOnTheClientRightAroundItsCall() throws IOException {
         List<String> calls = new ArrayList<>();
         List<String> wrong = new ArrayList<>();
-        Pattern end = Pattern.compile("FrameCost\\.end\\((?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.HELD_TRAVEL_ON_CLIENT, (\\w+)\\);");
+        Pattern end = Pattern.compile("(?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.end\\((?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.HELD_TRAVEL_ON_CLIENT, (\\w+)\\);");
         for (Map.Entry<Path, String> source : sources().entrySet()) {
             if (source.getKey().toString().contains("/gametest/")) {
                 continue;
