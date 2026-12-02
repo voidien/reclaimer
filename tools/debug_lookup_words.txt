@@ -1,0 +1,114 @@
+# Synonyms for tools/debug_lookup.py: "word: synonym synonym", one a line. A question's word also looks for its synonyms, which count
+# a little less than the word itself. Words are stemmed as the lookup stems them (moves, moving and moved are move). Add a line when a
+# lookup missed a tool that was there: the word you asked with, then the words the tool's row uses.
+move: push impulse tp teleport shipspeed shipjump speed drift
+push: impulse shipspeed move
+stop: shipspeed still freeze halt
+ship: vessel sub-level sable deck hull helm
+vessel: ship sub-level sable
+station: anchor deck
+time: tickcost framecost bench cost freeze tick
+cost: tickcost framecost shipcost bench perf
+slow: tickcost framecost shipcost bench perf lag
+lag: synclag tickcost framecost
+perf: tickcost framecost shipcost bench
+fps: framecost frame
+frame: framecost
+tick: tickcost
+benchmark: bench
+see: photo shot screenshot quick.sh client look read
+look: see photo shot screenshot quick.sh client
+screenshot: shot
+picture: shot photo sheet
+photo: shot sheet
+screen: gui screen shot
+gui: screen gui widget
+hud: hud shot layer
+action-bar: shot crop hud
+why: readout why debug
+creep: held letgo drift slip
+slip: held letgo
+fall: held letgo still
+park: hold held
+parked: hold held
+hold: held hold park still
+held: hold held park
+test: gametest fault restart
+gametest: gametest.sh gametest-warm.sh
+fail: fault
+break: fault
+purpose: fault
+mutation: fault
+fault: fault.py
+restart: restart-test.sh restart-batch.sh
+replay: shuffle seed
+order: shuffle seed
+ci: ci-local.sh ci_due.py shuffle
+flaky: shuffle chunk-delay watchdog
+hang: watchdog timed.sh thread dump
+queue: heavy.sh heavy lock idle
+lock: heavy.sh heavy idle
+busy: heavy idle
+heavy: heavy.sh idle
+chunk: chunks section ticket
+load: chunks ticket
+section: section
+sync: syncs playercaches synclag
+network: syncs playercaches synclag
+packet: syncs playercaches
+attachment: syncs
+freeze: freeze still tick
+pause: freeze still
+find: locate find
+where: locate find
+nearest: locate
+cloud: dust
+black: blackhole attractor
+hole: blackhole attractor
+recipe: jei progression
+jei: jei
+item: jei tooltip
+source: mcsrc.sh
+decompile: mcsrc.sh
+minecraft: mcsrc.sh vanilla
+neoforge: mcsrc.sh
+body: preset body
+mech: preset
+drone: preset drone
+shuttle: preset
+titan: preset
+module: fit remove preset
+part: fit remove preset
+setup: preset scene
+scene: scene
+build: scene preset assemble
+assemble: assemble
+spawn: preset scene spawn
+thrust: flight thrusters
+fly: flight helm sit
+flight: flight
+helm: helm sit
+sit: sit
+click: gclick gsclick
+press: key
+type: cmd key
+key: key
+command: cmd
+chat: cmd
+energy: energy charge
+power: energy charge
+dust: dust
+milestone: milestone
+unlock: milestone
+progress: milestone
+block: blocks look
+blocks: blocks
+camera: look focus at orbit
+aim: look
+portal: portal
+remove: remove clear
+delete: remove clear
+every: census
+leave: left leftover
+left: leave leftover
+count: census

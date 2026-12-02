@@ -6,6 +6,49 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 
 `<player>` takes a selector such as `@s`. Server commands need op level 2. The longer tools are explained at the end, in "How the tools work".
 
+## Find a tool by task
+
+`python3 tools/debug_lookup.py WHAT YOU WANT TO DO` (such as `move a ship` or `why is a body not held`) prints the few rows that fit, each with its line number; `--line N` prints a row whole, `--names` every tool's name in one short list. It reads this table as tags: a task's words count for the rows its commands name. Server commands start `/void_reclaimer`, client ones `/vrphoto`, script rows `tools/client-test/quick.sh`, as in the sections below.
+
+| Task | Tools | Where |
+|---|---|---|
+| Set up a body of any size, every module on it | `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan`, `body preset <player> <chassis> full` | Set up a body |
+| Fit or take off a module or a section | `body fit <player> <module>`, `body remove <player> <socket>` | Set up a body |
+| Fill energy or dust | `energy get <player>`, `dust get <player>` | Fill reserves |
+| Grant a milestone, or see why one is still locked | `milestone grant <player> <milestone>`, `milestone why <player> <milestone>` | Move progress |
+| Build a test scene: a ship, a station, a dock, an arena | `scene <name>` | Ready-made setups |
+| A flying ship in two commands, sit at its Helm | `scene <name>`, `debug sit` | Ready-made setups, Readouts |
+| Move, push, stop, spin or jump a ship | `debug shipspeed <x> <y> <z>`, `debug shipspin <x> <y> <z>`, `debug shipjump to <x> <y> <z>`, `sable physics impulse` | Ready-made setups, Other mods' commands |
+| Assemble blocks into a ship, or remove ships | `sable assemble connected`, `sable remove` | Other mods' commands |
+| Freeze, step or slow time | `vrphoto time freeze\|step\|slow\|normal`, `tick freeze` | Client commands, Other mods' commands |
+| Hold the player still, stop a body settling or drifting | `debug still` | Ready-made setups |
+| Hold, park or let go a body on a ship | `debug hold <targets> [up]` | Ready-made setups |
+| Why a body is or is not held, why a parked body creeps or slips | `debug held`, `debug held letgo` | Ready-made setups |
+| Why thrust or flight speed is what it is | `debug flight`, `debug speedcheck` | Ready-made setups |
+| Why a Helm or a ship's thrusters do not fly it | `debug helm`, `debug propulsion` | Readouts |
+| Why a ship did not cross a portal | `debug portal why` | Ready-made setups |
+| Find a dust cloud, an asteroid or a black hole | `dust locate`, `asteroid locate`, `debug blackhole` | Find things |
+| Read the blocks in a box, their state and speed | `debug blocks <from> <to>` | Ready-made setups |
+| Read a chunk's ticket and load state, or a chunk section | `debug chunks`, `debug section` | Readouts, Ready-made setups |
+| Does a block random tick, on a ship too | `debug randomtick` | Ready-made setups |
+| Time the server tick, a handler, the held tick, Sable's physics | `debug tickcost`, `debug shipcost` | Readouts |
+| Time the client frame, with or without Flywheel | `/vrclient framecost`, `flywheel backend` | Client state, Other mods' commands |
+| Count attachment syncs and what the server sends | `debug syncs`, `debug playercaches` | Readouts, Ready-made setups |
+| Benchmarks and their history | `tools/gametest.sh main bench`, `tools/bench.sh [--report]` | Tests and merging |
+| Start the test client, run a command in it | `quick.sh start [world]`, `quick.sh cmd "/command"` | In the running game |
+| See a screen, the HUD or an action-bar line | `quick.sh shot NAME`, `quick.sh crop NAME WxH+X+Y [OUT]`, `quick.sh hud NAME [STATE] [chat]` | In the running game |
+| A photo of a body with its facts | `quick.sh photo NAME [distance]`, `vrphoto at <x> <y> <z> <yaw> <pitch> [fov]` | In the running game, Client commands |
+| Open one of our screens, read an open screen's buttons | `vrphoto screen`, `debug screen`, `quick.sh gui` | Client commands, Ready-made setups, In the running game |
+| Click, press a key, turn the view in the client | `quick.sh gclick X Y`, `quick.sh key KEYSYM [SECONDS]`, `quick.sh look YAW PITCH` | In the running game |
+| Look up a recipe in JEI, a Ponder scene | `vrphoto jei <item id>`, `ponder <id>`, `quick.sh ponder ITEM[#N] [SECONDS] [COUNT]` | Client commands, Looking things up |
+| Run one GameTest, or iterate on one fast | `tools/gametest.sh main\|aero [filter]`, `tools/gametest-warm.sh start\|run\|status\|stop main\|aero [filter]` | Tests and merging |
+| Make a test fail on purpose (fault check) | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Tests and merging |
+| Replay a CI run's shuffled order | `tools/gametest.sh --shuffle SEED main\|aero [filter]` | Tests and merging |
+| Run a restart test pair | `tools/restart-test.sh main\|aero <name>`, `tools/restart-batch.sh main\|aero [LIST]` | Tests and merging |
+| Is a heavy job running, wait in the queue | `tools/heavy.sh COMMAND [ARGS...]`, `quick.sh idle`, `tools/stretch-status.sh` | Tests and merging, In the running game |
+| Is the full CI due | `python3 tools/ci_due.py [BASE]` | Tests and merging |
+| Search Minecraft's and NeoForge's source | `tools/mcsrc.sh 'text'` | Looking things up |
+
 ## Server commands
 
 All start with `/void_reclaimer`.
@@ -380,6 +423,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/mcsrc.sh 'text'`, `tools/mcsrc.sh -f Name` | Searches the decompiled Minecraft and NeoForge sources |
+| `python3 tools/debug_lookup.py WORDS...`, `--top N`, `--line N`, `--names`, `--section TEXT` | Finds the tool for a task in this list (the owner, 2026-12-02): say what you want to do in plain words (`move a ship`, `why is a body not held`, `time the server tick`) and it prints the best few rows, each with its line number, section, command and the start of its text; `--line N` prints a row whole, `--names` every tool's name with its line in one short list (about 11 KB against this file's 200 KB), `--section TEXT` the names in one section. It ranks a word found in a row's command or in its task's words in "Find a tool by task" first, then in the section's names, then in the text, with light stemming and the synonyms in `tools/debug_lookup_words.txt` ("word: synonym synonym", one a line: add a line when a lookup missed a tool that was there). Approved tools not built yet in `docs/debug-tools-backlog.md`, when that file exists, follow under their own heading. `python3 tools/test_debug_lookup.py` tests it, with 49 real questions that must find their tool in the top 3 |
 | `python3 tools/progression.py [--check] [--page FILE]` | Writes `docs/recipes.md` from the generated data, fails if it's stale, or builds the Progression Map page from `tools/progression_page.html` |
 | `python3 tools/reachability.py` | Works out what a survival player can really get, in about a second, and writes `docs/reachability.md`. Add a scenario to ask what a change would open |
 | `/ponder <id>` | Ponder's own command: opens a scene straight away, such as `/ponder void_reclaimer:heater`, with no item to hover over. Close it with E |
@@ -389,6 +433,22 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 To check this list against the game's own, a temporary GameTest can print `dispatcher.getAllUsage(root.getChild("void_reclaimer"), source, false)`: the true list of every command.
 
 `tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no arguments: `-h` or `--help` prints how it works, and any other argument is refused before a file is touched (it used to run the real fold). A note's `Closes: <id>` line takes the idea carrying `(<id>)` out of "Ideas for the owner" and puts it word for word under that line (p1116-idea-closes). The fold and `--check NOTE...` (which `tools/ship.sh` runs on a branch's notes) also say on stderr, without refusing, a note that lists more known issues than `docs/known-issues.md` has lines naming its slug (n1118c-ki-fold-feeds). `python3 tools/known_issues.py` writes `docs/known-issues.md` from `docs/known-issues/`, one file per issue and `_layout.md` for the rest of the page (owner, 2026-11-28); `--check` fails a list that is not what the files make, and refuses a file it can't place or read, naming it. `tools/verify.sh` runs the check on every branch and `tools/ship.sh` builds the list again after merging main. The art tools are in `tools/art/README.md`.
+
+## Other mods' commands we use
+
+Commands of Sable, Flywheel and vanilla that our tests and checks use, each with where. They are not ours, so `DebugCommandsListedTest` does not hold this list to anything: add one here when a check finds it.
+
+| Command | What it does | Where we use it |
+|---|---|---|
+| `sable physics impulse @e[sort=nearest,limit=1] linear X Y Z global`, under `/execute positioned X Y Z run` | Pushes the ship nearest that point by an impulse along the world's axes: any ship moves, with no thrusters, Helm or script. two pushes of `linear 0 0 20 global` took a 19-block ship to about 1.2 b/s south | The portal's refusal line seen in the client ("Client looks: the five owed from 2026-12-01", 2026-12-02); `debug shipspeed` sets a speed instead |
+| `sable assemble connected X Y Z` | Makes the blocks joined to that block a ship (a sub-level), as an Aeronautics assembler would | Most ship GameTests (`ShipTicketGameTests`, `RelayGameTests`, `ShipPortalGameTests`, `PropulsionHoldGameTests` and 15 more classes), after a `fill`; the client-test skill's propulsion vessel |
+| `sable remove <selector>` | Removes the ships the selector picks. `@e` picks every ship in the level ("Removed 5 sub-levels"): fine in a test world, never in a save you keep. A test names its ship (`AeronauticsGameTests.nameShip`) and removes only that one, `@e[name=vr_test_X,limit=1]` | `AeronauticsGameTests.removeShip`, `CoreChestGameTests`, `ShipPortalGameTests`; `/sable remove @e` before a client look, so an old ship from an earlier run does not overlap the new one |
+| `sable info <selector>` | One ship's state as Sable has it, its linear velocity among it | `AeronauticsGameTests` and `RuinedEarthShipGameTests` read a hull's drift from it (a landed hull asleep) |
+| `sable teleport <selector> X Y Z YAW PITCH` | Moves a ship at once | `RelayGameTests` (a ship moved 20 blocks up), `StationGameTests` (a ship set beside a Shuttle) |
+| `/flywheel backend flywheel:off` | Turns Flywheel's instanced drawing off, so Create's moving parts are drawn the plain way and their cost shows in our renderers | `/vrclient framecost`, which names the backend in its report |
+| `/tick freeze`, `/tick unfreeze` | Stops the game's ticks and starts them again; the client still draws | A moving helper drone held in mid-flight for a photo (client-test skill, 2026-11-19); `/vrphoto time freeze` does the same from photo mode |
+| `/tick step [ticks]` | Runs that many ticks while frozen | The vessels' standing by a black hole counts each stepped tick as an arrival, and judges nothing while frozen (black holes Phase 5, PR 16) |
+| `/tick sprint <ticks>` | Runs ticks as fast as the machine can | Aging the test world (game time past six hours) for a black hole's light, 2026-11-28 |
 
 ## How the tools work
 Moved from `CLAUDE.md` on 2026-11-06: what the tools above do inside, for the ones that take some explaining.
