@@ -680,8 +680,10 @@ public final class Links {
         }
         setHomeDust(player, homeDust);
         UUID id = shell.getUUID();
+        HeldOn heldOn = HeldOn.of(shell);
         shell.discard();
         settle(player);
+        standOnItsShip(player, heldOn);
         saveNow(player.server);
         tell(new ShellLinkEvent.Started(player, id, false));
         return Result.LINKED;
@@ -943,8 +945,10 @@ public final class Links {
         put.ifPresent(host -> Outboxes.settled(host.getUUID()));
         putDrone.ifPresent(again -> Outboxes.settled(again.getUUID()));
         // The row and the link have the new number, so a drone's end here keeps its row ({@link DroneRows#forget}).
+        HeldOn heldOn = HeldOn.of(target);
         target.discard();
         settle(player);
+        standOnItsShip(player, heldOn);
         saveNow(player.server);
         tell(new ShellLinkEvent.Hopped(player, id, drone != null, link.shell(), link.flyingADrone()));
         return Result.LINKED;
@@ -1457,5 +1461,38 @@ public final class Links {
         player.resetFallDistance();
         player.setDeltaMovement(Vec3.ZERO);
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
+    }
+
+    /** The ship and face a body taken over was held on, read before it leaves the world; null for one held by no ship. */
+    record HeldOn(UUID ship, net.minecraft.core.Direction up) {
+        @Nullable
+        static HeldOn of(Entity body) {
+            com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(body);
+            return hold == null || com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? null : new HeldOn(hold.ship, hold.up);
+        }
+    }
+
+    /**
+     * A body taken over (a link or a hop) where a ship held it, by a field or the ship's spin, stands on that ship as it was held, at rest
+     * in the ship's frame, as a wake onto a deck does ({@link BodyUplink#standOn}): settled at rest in the world, a moving deck's hold rule
+     * took it in at the deck's speed backwards and it slid off (known issue {@code orbit-scene-aboard}). After the body is worn and settled,
+     * before the save, so the player file has it held where it stands and the client hears its speed and hold word with no save between
+     * them. Where nothing holds it there now (its thrusters engaged, say), it goes on at the ship's speed. A ship not loaded here, or a
+     * body held by none, leaves it settled. A hold listener that throws counts as one that refuses: logged, the body left free, and the
+     * link goes on (as {@link #parkInPlaceOf}).
+     */
+    private static void standOnItsShip(ServerPlayer player, @Nullable HeldOn heldOn) {
+        if (heldOn == null) {
+            return;
+        }
+        dev.ryanhcode.sable.sublevel.SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(player.serverLevel(), heldOn.ship());
+        if (ship == null) {
+            return;
+        }
+        try {
+            BodyUplink.standOn(player, ship, heldOn.up(), player.position());
+        } catch (RuntimeException e) {
+            LOGGER.error("A hold listener threw as {} was stood on the ship {} that held the body it took over", player.getUUID(), heldOn.ship(), e);
+        }
     }
 }

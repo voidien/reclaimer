@@ -62,6 +62,19 @@ class DoorGroupsTest {
     }
 
     @Test
+    void onlyADoorThatHasComeToRestShutIsShutAndStill() {
+        assertTrue(DoorGroups.shutAndStill(0f, 0f, 0, 20), "shut from the start");
+        assertTrue(DoorGroups.shutAndStill(1f, 0f, 20, 20), "shut once its slide back is done");
+        assertTrue(DoorGroups.shutAndStill(1f, 0f, 500, 20));
+        assertFalse(DoorGroups.shutAndStill(1f, 0f, 19.9f, 20), "still sliding shut a moment before the end");
+        assertFalse(DoorGroups.shutAndStill(0.5f, 0f, 9.9f, 20), "still sliding shut from halfway");
+        assertFalse(DoorGroups.shutAndStill(0f, 1f, 0, 20), "set off to open: not shut, though the panel has not moved yet");
+        assertFalse(DoorGroups.shutAndStill(0f, 1f, 40, 20), "open");
+        assertFalse(DoorGroups.shutAndStill(0f, 0.5f, 40, 20), "at rest partway");
+        assertFalse(DoorGroups.shutAndStill(0.25f, 0.25f, 0, 20), "at rest a quarter open");
+    }
+
+    @Test
     void halfOpenClearsTheFarHalfAWholeBlockAtATime() {
         // A door four wide: index 0 is nearest the wall it slides into.
         assertFalse(DoorGroups.clear(3, 4, 0f));
