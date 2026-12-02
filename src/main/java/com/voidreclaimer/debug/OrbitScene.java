@@ -220,12 +220,15 @@ public final class OrbitScene {
         player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(level, deck, at));
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
         if (!Holds.standOn(player, deck, Direction.UP)) {
+            // Read on the deck, where the rule asked: back above, no field reaches the body and the readout would say only that.
+            List<String> why = com.voidreclaimer.space.hold.HoldReadout.lines(player);
             player.teleportTo(level, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             player.setDeltaMovement(Vec3.ZERO);
             player.connection.send(new ClientboundSetEntityMotionPacket(player));
             said.add(Component.literal("The field on " + deck.getName() + " did not hold you, so you are back above"
-                    + (com.voidreclaimer.Config.HOLD_BODIES.get() ? ": debug held reads why" : ": holding bodies is off, debug holdbodies on"))
+                    + (com.voidreclaimer.Config.HOLD_BODIES.get() ? ", as debug held read it there:" : ": holding bodies is off, debug holdbodies on"))
                     .withStyle(ChatFormatting.RED));
+            why.forEach(line -> said.add(Component.literal(line).withStyle(ChatFormatting.GRAY)));
             return said;
         }
         said.add(Component.literal(String.format(Locale.ROOT, "You stand on %s, held by its Gravity Generator's field (%d blocks, endless FE), facing the black hole: "
