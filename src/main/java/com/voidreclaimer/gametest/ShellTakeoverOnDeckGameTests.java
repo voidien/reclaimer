@@ -12,8 +12,10 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -91,15 +93,71 @@ public final class ShellTakeoverOnDeckGameTests {
                 }));
     }
 
+    /** The deck a test builds and the shell it stands on it. */
+    private static final class Rig {
+        HeldDecks.Deck deck;
+        BodyHost shell;
+    }
+
     /**
      * Builds a deck at {@code pos} with a field over it, sets it drifting at {@code drift}, stands a Mech shell of {@code player}'s on it
      * held by the field at rest in its frame (as {@code scene orbit shell} does), lets it ride {@link #SHELL_RIDES} ticks, takes it over
-     * by {@code take}, and watches the player for {@link #WATCHED} ticks; then the deck goes, {@code tidy} runs and the checks are made.
+     * by {@code take}, and watches the player for {@link #WATCHED} ticks ({@link #watchTakeover}); then the deck goes, {@code tidy} runs
+     * and the checks are made.
      */
     private static void takenOver(GameTestHelper helper, ServerLevel space, ServerPlayer player, BlockPos pos, Vec3 drift, GameTestSequence sequence,
             Function<BodyHost, Links.Result> take, Runnable tidy) {
-        HeldDecks.Deck[] deck = new HeldDecks.Deck[1];
-        BodyHost[] shell = new BodyHost[1];
+        Rig rig = new Rig();
+        Runnable end = () -> {
+            Holds.release(player);
+            if (rig.shell != null && !rig.shell.isRemoved()) {
+                rig.shell.discard();
+            }
+            if (rig.deck != null) {
+                rig.deck.remove(space);
+            }
+            tidy.run();
+        };
+        watchTakeover(helper, player, () -> rig.deck.ship(), () -> rig.shell, drift.lengthSqr() > 0.0, rig(space, player, pos, drift, rig, sequence), take,
+                () -> {
+                    var generator = HeldDecks.generatorAboard(space, rig.deck);
+                    if (generator != null) {
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                    }
+                }, end);
+    }
+
+    /** Adds to {@code sequence} the building of {@link #takenOver}'s deck, its drift and its held shell, which then rides it a while. */
+    private static GameTestSequence rig(ServerLevel space, ServerPlayer player, BlockPos pos, Vec3 drift, Rig rig, GameTestSequence sequence) {
+        return sequence.thenExecute(() -> rig.deck = HeldDecks.build(space, pos, 3, new Quaterniond(),
+                        (level, top) -> HeldDecks.generatorOn(level, top.below(), BlockPos.ZERO, 8)))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    if (drift.lengthSqr() > 0.0) {
+                        HeldDecks.setMoving(rig.deck, 0.0, drift);
+                    }
+                })
+                // Long enough for the deck's speed as a hold reads it (over the ticks seen) to be its drift.
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    Vec3 at = rig.deck.world(rig.deck.local(1.0, 0.0, 1.0));
+                    rig.shell = BodyHost.spawn(space, at, HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+                    // At the ship's speed there first, so it stands at rest in the frame, as the orbit scene sets one down.
+                    rig.shell.setDeltaMovement(ShipMotion.speedAt(space, rig.deck.ship(), at));
+                    Holds.standOn(rig.shell, rig.deck.ship(), Direction.UP);
+                })
+                .thenIdle(SHELL_RIDES);
+    }
+
+    /**
+     * Adds to {@code sequence}: {@code shell}, which must stand held on {@code ship}, is taken over by {@code take}; the player is watched
+     * for {@link #WATCHED} ticks, its rule and its move run each tick as its client's would be (after {@code each}); then {@code end} runs
+     * and the checks are made: taken over, held on the ship at once and every tick, its feet within {@link #MOST_OFF} of where the shell
+     * stood, at rest along the deck at the end and placed where its hold has it, the ship having moved when {@code moving} and not
+     * otherwise. Also for {@code scene orbit shell}'s deck ({@code OrbitSceneRideGameTests}).
+     */
+    static void watchTakeover(GameTestHelper helper, ServerPlayer player, Supplier<ServerSubLevel> ship, Supplier<BodyHost> shell, boolean moving,
+            GameTestSequence sequence, Function<BodyHost, Links.Result> take, Runnable each, Runnable end) {
         Vec3[] stood = new Vec3[1];
         Vec3[] deckFrom = new Vec3[1];
         Links.Result[] taken = new Links.Result[1];
@@ -110,61 +168,30 @@ public final class ShellTakeoverOnDeckGameTests {
         int[] watched = {0};
         double[] placedOff = {Double.NaN};
         StringBuilder trace = new StringBuilder();
-        Runnable end = () -> {
-            Holds.release(player);
-            if (shell[0] != null && !shell[0].isRemoved()) {
-                shell[0].discard();
-            }
-            if (deck[0] != null) {
-                deck[0].remove(space);
-            }
-            tidy.run();
-        };
-        sequence.thenExecute(() -> deck[0] = HeldDecks.build(space, pos, 3, new Quaterniond(),
-                        (level, top) -> HeldDecks.generatorOn(level, top.below(), BlockPos.ZERO, 8)))
-                .thenIdle(5)
-                .thenExecute(() -> {
-                    if (drift.lengthSqr() > 0.0) {
-                        HeldDecks.setMoving(deck[0], 0.0, drift);
-                    }
-                })
-                // Long enough for the deck's speed as a hold reads it (over the ticks seen) to be its drift.
-                .thenIdle(10)
-                .thenExecute(() -> {
-                    Vec3 at = deck[0].world(deck[0].local(1.0, 0.0, 1.0));
-                    shell[0] = BodyHost.spawn(space, at, HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
-                    // At the ship's speed there first, so it stands at rest in the frame, as the orbit scene sets one down.
-                    shell[0].setDeltaMovement(ShipMotion.speedAt(space, deck[0].ship(), at));
-                    Holds.standOn(shell[0], deck[0].ship(), Direction.UP);
-                })
-                .thenIdle(SHELL_RIDES)
-                .thenExecute(() -> {
-                    Hold riding = Holds.of(shell[0]);
-                    if (riding == null || !riding.ship.equals(deck[0].ship().getUniqueId()) || !riding.grounded) {
+        sequence.thenExecute(() -> {
+                    Hold riding = Holds.of(shell.get());
+                    if (riding == null || !riding.ship.equals(ship.get().getUniqueId()) || !riding.grounded) {
                         end.run();
                         helper.fail("the shell does not stand held on the deck before the takeover: " + riding);
                         return;
                     }
                     stood[0] = riding.feet;
-                    deckFrom[0] = deck[0].world(deck[0].top());
-                    taken[0] = take.apply(shell[0]);
-                    heldAtOnce[0] = Holds.of(player) != null && Holds.of(player).ship.equals(deck[0].ship().getUniqueId());
+                    deckFrom[0] = new Vec3(ship.get().logicalPose().position().x(), ship.get().logicalPose().position().y(), ship.get().logicalPose().position().z());
+                    taken[0] = take.apply(shell.get());
+                    heldAtOnce[0] = Holds.of(player) != null && Holds.of(player).ship.equals(ship.get().getUniqueId());
                 })
                 .thenExecuteFor(WATCHED, () -> {
                     if (taken[0] != Links.Result.LINKED) {
                         return;
                     }
-                    var generator = HeldDecks.generatorAboard(space, deck[0]);
-                    if (generator != null) {
-                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
-                    }
+                    each.run();
                     // The rule runs in the entity tick event, which a test player's own tick doesn't post; its move is its client's, run here.
                     Holds.decide(player);
                     player.doTick();
                     Holds.travel(player);
                     Hold hold = Holds.of(player);
                     int tick = watched[0]++;
-                    if (hold == null || !hold.ship.equals(deck[0].ship().getUniqueId())) {
+                    if (hold == null || !hold.ship.equals(ship.get().getUniqueId())) {
                         notHeld[0]++;
                         if (firstLetGo[0] < 0) {
                             firstLetGo[0] = tick;
@@ -172,7 +199,7 @@ public final class ShellTakeoverOnDeckGameTests {
                     } else {
                         worst[0] = Math.max(worst[0], hold.feet.distanceTo(stood[0]));
                         // Read right after the move, before the deck's next step: where the hold places it in the world.
-                        placedOff[0] = deck[0].ship().logicalPose().transformPositionInverse(player.position()).distanceTo(hold.feet);
+                        placedOff[0] = ship.get().logicalPose().transformPositionInverse(player.position()).distanceTo(hold.feet);
                     }
                     if (tick % 5 == 0) {
                         trace.append(String.format(Locale.ROOT, "%n  t%d held %s%s", tick, hold != null, hold == null ? " at " + player.position()
@@ -181,7 +208,8 @@ public final class ShellTakeoverOnDeckGameTests {
                 })
                 .thenExecute(() -> {
                     Hold hold = Holds.of(player);
-                    double went = deck[0].world(deck[0].top()).distanceTo(deckFrom[0]);
+                    var now = ship.get().logicalPose().position();
+                    double went = new Vec3(now.x(), now.y(), now.z()).distanceTo(deckFrom[0]);
                     // Along the deck only: a body standing still keeps the field's pull down in its speed, which the ground takes each tick.
                     double rest = hold == null ? Double.NaN : along(hold);
                     boolean grounded = hold != null && hold.grounded;
@@ -192,13 +220,60 @@ public final class ShellTakeoverOnDeckGameTests {
                     VoidReclaimer.LOGGER.info("Shell takeover on a deck: {}", facts);
                     end.run();
                     helper.assertTrue(taken[0] == Links.Result.LINKED, "the takeover failed: " + facts);
-                    helper.assertTrue(drift.lengthSqr() == 0.0 ? went < 0.1 : went > 3.0, "the deck did not move as the test means: " + facts);
+                    helper.assertTrue(moving ? went > 3.0 : went < 0.1, "the deck did not move as the test means: " + facts);
                     helper.assertTrue(notHeld[0] == 0 && worst[0] < MOST_OFF, "the body taken over did not stay standing where the shell stood on the deck: " + facts);
                     helper.assertTrue(heldAtOnce[0], "the body taken over was not held on the deck at once: " + facts);
                     helper.assertTrue(grounded && rest < 0.01, "the body taken over is not standing at rest on the deck: " + facts);
                     helper.assertTrue(placedOff[0] < 0.1, "the body is not placed in the world where its hold has it on the deck: " + facts);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * An addon's hold listener that throws as the takeover stands the body on its moving deck ({@code BodyHoldEvent.Enter}, the test
+     * listener {@code THROW_HOLD}): the link goes on (it is made, saved and told, the player in the shell's body), and the player is left
+     * free, moving at the deck's speed there, not held.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHoldListenerThatThrowsAtATakeoverOnADeckLeavesTheLinkWhole(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(715_008, 230, 8);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 20, pos.getZ() + 0.5);
+            Rig rig = new Rig();
+            rig(space, player, pos.offset(-8, 0, 0), DRIFT, rig, helper.startSequence())
+                    .thenExecute(() -> {
+                        java.util.UUID id = rig.shell.getUUID();
+                        Vec3 deckSpeed = ShipMotion.speedAt(space, rig.deck.ship(), rig.shell.position());
+                        TestEventListeners.LINK_EVENTS.remove(player.getUUID());
+                        player.addTag(TestEventListeners.THROW_HOLD);
+                        Links.Result taken;
+                        String threw = null;
+                        try {
+                            taken = Links.link(player, rig.shell);
+                        } catch (RuntimeException e) {
+                            taken = null;
+                            threw = e.toString();
+                        }
+                        player.removeTag(TestEventListeners.THROW_HOLD);
+                        boolean linked = Links.state(player).link().filter(link -> link.shell().equals(id)).isPresent();
+                        java.util.List<String> told = java.util.List.copyOf(TestEventListeners.LINK_EVENTS.getOrDefault(player.getUUID(), java.util.List.of()));
+                        boolean held = Holds.isHeld(player);
+                        Vec3 speed = player.getDeltaMovement();
+                        boolean shellGone = rig.shell.isRemoved();
+                        Holds.release(player);
+                        rig.deck.remove(space);
+                        player.setData(ModAttachments.LINK, LinkState.NONE);
+                        TestPlayers.remove(player);
+                        helper.assertTrue(threw == null, "the takeover threw out of the link: " + threw);
+                        helper.assertTrue(taken == Links.Result.LINKED && linked && shellGone, "the link was not made: " + taken + ", linked " + linked + ", shell gone " + shellGone);
+                        helper.assertTrue(told.contains("started"), "the link's start was not told (it comes after the save): " + told);
+                        helper.assertTrue(!held, "a body whose hold a listener threw at was held");
+                        helper.assertTrue(deckSpeed.length() > 0.1 && speed.distanceTo(deckSpeed) < 0.01,
+                                "the body left free goes " + speed + " a tick, not the deck's " + deckSpeed);
+                    })
+                    .thenSucceed();
+        });
     }
 
     /** How fast {@code hold}'s body goes along its deck, blocks a tick: its speed in the frame across the frame's up. */
