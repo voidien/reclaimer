@@ -30,6 +30,7 @@ public final class NeighbourEnergyGameTests {
 
     private static final BlockPos PANEL = new BlockPos(343_300, 80, 8);
     private static final BlockPos PLATE = new BlockPos(343_500, 80, 8);
+    private static final BlockPos LAST = new BlockPos(343_700, 80, 8);
     /** Ticks between the steps: two of a plate's 4-tick steps. */
     private static final int STEP = 8;
     /** How far off the next rebuild has to be when the steps start, so they all fall in one window. */
@@ -55,6 +56,49 @@ public final class NeighbourEnergyGameTests {
             Runnable feed = () -> plate.changeStored(plate.energyCapacity() - plate.storedEnergy());
             feed.run();
             new Run(helper, level, PLATE, PLATE.east(), plate::neighbourEnergy, feed).tick();
+        });
+    }
+
+    /**
+     * A panel walled in stone in the dark, down to its last 1 FE, shares with no panel but still hands that 1 FE on: its stone sides are
+     * bare and looked up straight, so it never builds a cache (the review of 2026-12-01: the share loop stopped at 1 FE before it marked
+     * the bare sides, and they went through the cache).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPanelDownToItsLastFeLooksUpItsPlainSidesStraight(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, LAST, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            SolarPanelBlockEntity panel = place(level, LAST, ModBlocks.SOLAR_PANEL.get(), SolarPanelBlockEntity.class);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                level.setBlock(LAST.relative(side), Blocks.STONE.defaultBlockState(), 3);
+            }
+            Runnable clear = () -> {
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    level.setBlock(LAST.relative(side), Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.setBlock(LAST, Blocks.AIR.defaultBlockState(), 3);
+            };
+            SpireGameTests.until(helper, 200, () -> {
+                panel.refresh();
+                return panel.light() == 0;
+            }, () -> {
+                net.minecraft.nbt.CompoundTag last = new net.minecraft.nbt.CompoundTag();
+                last.putInt("energy", 1);
+                panel.loadCustomOnly(last, level.registryAccess());
+                helper.runAfterDelay(STEP, () -> {
+                    int gen = panel.generation();
+                    int held = panel.storedEnergy();
+                    boolean built = panel.neighbourEnergy().built();
+                    clear.run();
+                    helper.assertTrue(gen == 0, "a panel walled in stone makes " + gen + " FE a tick");
+                    helper.assertTrue(held == 1, "a panel walled in stone holds " + held + " FE, not its last 1");
+                    helper.assertTrue(!built, "a panel down to its last 1 FE put its stone sides through the cache");
+                    helper.succeed();
+                });
+            }, () -> {
+                clear.run();
+                helper.fail("sky light still reaches a panel walled in stone: " + panel.light());
+            });
         });
     }
 

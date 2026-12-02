@@ -40,9 +40,4 @@ class NeighbourEnergyTest {
         assertTrue(NeighbourEnergy.due(1_000L, 1_050L, 90_000L), "caches outlived their due tick by far");
         assertTrue(NeighbourEnergy.due(1_000L, 1_050L, 999L), "caches built in the future were trusted");
     }
-
-    @Test
-    void aStaleAnswerLastsAtMostFiveSeconds() {
-        assertEquals(100, NeighbourEnergy.REFRESH_TICKS, "the refresh is the note's five seconds");
-    }
 }

@@ -61,9 +61,8 @@ public final class NeighbourEnergy {
         if (level == null) {
             return null;
         }
-        BlockPos at = owner.getBlockPos().relative(side);
         if (bare || !(level instanceof ServerLevel server) || owner.isRemoved()) {
-            return level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
+            return straight(level, side);
         }
         long now = server.getGameTime();
         if (caches == null || builtFor != server || due(builtAt, rebuildAt, now)) {
@@ -73,7 +72,7 @@ public final class NeighbourEnergy {
         var cache = mine[side.ordinal()];
         if (cache == null) {
             // Its listener stays only while these are still the owner's caches and the owner stands: a rebuilt or dropped set lets go.
-            cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, at, side.getOpposite(),
+            cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, owner.getBlockPos().relative(side), side.getOpposite(),
                     () -> caches == mine && !owner.isRemoved(), () -> { });
             mine[side.ordinal()] = cache;
         }
@@ -82,8 +81,14 @@ public final class NeighbourEnergy {
         } catch (IllegalStateException refused) {
             // A cache whose listener let go (the owner was removed and put back between two asks) refuses to answer: start afresh.
             drop();
-            return level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
+            return straight(level, side);
         }
+    }
+
+    /** The neighbour's handle looked up from the level, as every side was before the cache. The cached path makes no position at all. */
+    @Nullable
+    private IEnergyStorage straight(Level level, Direction side) {
+        return level.getCapability(Capabilities.EnergyStorage.BLOCK, owner.getBlockPos().relative(side), side.getOpposite());
     }
 
     /** Whether the caches are built: the owner has asked a side since it was made, removed or last {@link #drop}ped. For tests. */

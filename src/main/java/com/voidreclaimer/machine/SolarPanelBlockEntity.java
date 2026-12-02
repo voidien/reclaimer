@@ -113,12 +113,14 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
      * so a layer of panels evens out and is one source: a machine or a cable on any panel of it draws on all of them (the owner's
      * idea of 2026-11-08). Power only runs downhill, never back and forth. Returns what it found for {@link #push}, one bit a side by its
      * ordinal: the sides it found a Solar Panel on, to pass over, and above them ({@link #BARE}) the sides it found no block entity on,
-     * to look up straight rather than through the cache.
+     * to look up straight rather than through the cache. It looks at every side while it holds anything for {@link #push} to hand on, so a
+     * panel down to its last 1 FE, which shares with no panel, still marks its bare sides and never puts air or a plain block through the
+     * cache (the review of 2026-12-01).
      */
     private int share(Level level, BlockPos pos) {
         int sides = 0;
         for (Direction side : Direction.values()) {
-            if (stored <= 1) {
+            if (stored <= 0) {
                 return sides;
             }
             BlockPos next = pos.relative(side);
@@ -132,6 +134,9 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
             if (there instanceof SolarPanelBlockEntity other) {
                 if (other.getType() == ModBlockEntities.SOLAR_PANEL.get()) {
                     sides |= 1 << side.ordinal();
+                }
+                if (stored <= 1) {
+                    continue;
                 }
                 int moved = com.voidreclaimer.hull.LightPower.share(stored, other.stored, other.energyCapacity() - other.stored);
                 if (moved > 0) {
