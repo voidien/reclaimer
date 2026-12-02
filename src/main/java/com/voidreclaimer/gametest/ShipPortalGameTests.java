@@ -832,6 +832,12 @@ public final class ShipPortalGameTests {
         String[] seen = new String[1];
         double[] off = {Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN};
         boolean[] seated = new boolean[1];
+        // Each turn the crossing tells their clients, just before the teleport it turns their look by (CrewTurnPayload).
+        Vec3 pilotLookWas = Vec3.directionFromRotation(pilot.getXRot(), pilot.getYRot());
+        Vec3 heldLookWas = Vec3.directionFromRotation(held.getXRot(), held.getYRot());
+        List<net.minecraft.network.protocol.Packet<?>> pilotSent = TestPlayers.recordPackets(pilot, TOLD_KINDS);
+        List<net.minecraft.network.protocol.Packet<?>> heldSent = TestPlayers.recordPackets(held, TOLD_KINDS);
+        String[] told = new String[1];
         RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(-2, 0, 0), new Vector3d());
         helper.startSequence().thenWaitUntil(() -> {
             ServerSubLevel out = StationGameTests.shipNamed(earth, name);
@@ -860,6 +866,8 @@ public final class ShipPortalGameTests {
             double bowOff = yawOff(now.transformNormal(Vec3.atLowerCornerOf(emeraldThere.subtract(goldThere)).normalize()), new Vec3(0, 0, 1));
             off[4] = Math.abs(Mth.wrapDegrees(bowOff - bowOffWas));
             seated[0] = pilotNow.getVehicle() instanceof HelmSeat;
+            told[0] = toldThroughTheCrossing("the pilot", pilotSent, pilotLookWas, Vec3.directionFromRotation(pilotNow.getXRot(), pilotNow.getYRot()))
+                    + "; " + toldThroughTheCrossing("the held one", heldSent, heldLookWas, Vec3.directionFromRotation(heldNow.getXRot(), heldNow.getYRot()));
             seen[0] = String.format(java.util.Locale.ROOT, "the hull turned %.1f°; in the ship's frame the pilot's look %.2f° off and the top of its screen %.2f° off "
                     + "(yaw %.1f, pitch %.1f), the held one's look %.2f° off and its spot %.2f blocks off (%s, %s before); the bow %.1f° off the way it "
                     + "goes (%.1f° before); the pilot seated %b", Math.toDegrees(turnOf(out)), off[0], off[1], pilotNow.getYRot(), pilotNow.getXRot(),
@@ -878,6 +886,8 @@ public final class ShipPortalGameTests {
                 command(server, space, built, "sable remove @e[name=" + name + ",limit=1]");
             }
             takeDownFrame(server, space, frame, Direction.SOUTH);
+            TestPlayers.stopRecording(pilot);
+            TestPlayers.stopRecording(held);
             pilot.stopRiding();
             TestPlayers.remove(pilot);
             TestPlayers.remove(held);
@@ -888,6 +898,7 @@ public final class ShipPortalGameTests {
             helper.assertTrue(off[3] < 0.3, "the held one did not come through the side gate to its spot in the ship's frame: " + report);
             helper.assertTrue(off[4] < 1.0, "the ship came through the side gate turned off the way it goes: " + report);
             helper.assertTrue(seated[0], "the pilot did not come through the side gate seated: " + report);
+            helper.assertTrue(told[0] != null && !told[0].contains("WRONG"), "the crew's clients were not told the crossing's turns: " + told[0]);
             helper.succeed();
         });
     }
@@ -944,6 +955,8 @@ public final class ShipPortalGameTests {
                 Vec3 seatAt = body.logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
                 ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seatAt.x, seatAt.y + 1, seatAt.z);
                 ServerPlayer free = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 2.0, z - 4.5);
+                // Beside the ship but no crew of it: told nothing.
+                ServerPlayer bystander = TestPlayers.survivalInDeepSpace(helper, x + 4.5, y + 2.0, z + 0.5);
                 String report;
                 try {
                     helper.assertTrue(helm.seat(pilot), "the pilot could not sit");
@@ -955,11 +968,13 @@ public final class ShipPortalGameTests {
                     helper.assertTrue(com.voidreclaimer.space.hold.Holds.of(free) == null, "the free crew member is held");
                     org.joml.Quaterniond pitched = new org.joml.Quaterniond().rotateX(Math.toRadians(20));
                     org.joml.Quaterniond rolled = new org.joml.Quaterniond(pitched).rotateZ(Math.toRadians(25));
-                    report = turnedOnce(server, space, body, "pitched 20°", pitched, free, pilot) + "; " + turnedOnce(server, space, body, "then rolled 25°", rolled, free, pilot);
+                    report = turnedOnce(server, space, body, "pitched 20°", pitched, free, pilot, bystander) + "; "
+                            + turnedOnce(server, space, body, "then rolled 25°", rolled, free, pilot, bystander);
                 } finally {
                     pilot.stopRiding();
                     TestPlayers.remove(pilot);
                     TestPlayers.remove(free);
+                    TestPlayers.remove(bystander);
                     command(server, space, origin, "sable remove @e[name=" + name + ",limit=1]");
                 }
                 helper.assertTrue(!report.contains("WRONG"), "the crew's view did not turn with its hull: " + report);
@@ -970,17 +985,31 @@ public final class ShipPortalGameTests {
 
     /**
      * Turns {@code body} to {@code exact} and its crew with it, as the crossing does, and says how far each crew member's look, and the free
-     * one's spot, moved in the ship's frame; WRONG where it is over half a degree (or 0.05 blocks), or the pilot lost its seat.
+     * one's spot, moved in the ship's frame; WRONG where it is over half a degree (or 0.05 blocks), or the pilot lost its seat. Each crew
+     * member's own client must be told the turn just before the teleport that turns its look (CrewTurnPayload, so a flyer's roll goes
+     * with it), and {@code bystander}, no crew, nothing; WRONG otherwise.
      */
     private static String turnedOnce(MinecraftServer server, ServerLevel level, ServerSubLevel body, String what, org.joml.Quaterniondc exact,
-            ServerPlayer free, ServerPlayer pilot) {
+            ServerPlayer free, ServerPlayer pilot, ServerPlayer bystander) {
         dev.ryanhcode.sable.companion.math.Pose3d before = new dev.ryanhcode.sable.companion.math.Pose3d(body.logicalPose());
         Vec3 freeSpot = before.transformPositionInverse(free.position());
         Vec3 freeLook = before.transformNormalInverse(Vec3.directionFromRotation(free.getXRot(), free.getYRot()));
         Vec3 pilotLook = before.transformNormalInverse(Vec3.directionFromRotation(pilot.getXRot(), pilot.getYRot()));
         var middle = before.position();
         RigidBodyHandle.of(body).teleport(new Vector3d(middle.x(), middle.y(), middle.z()), exact);
-        com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), before, exact);
+        List<net.minecraft.network.protocol.Packet<?>> freeSent = TestPlayers.recordPackets(free, TOLD_KINDS);
+        List<net.minecraft.network.protocol.Packet<?>> pilotSent = TestPlayers.recordPackets(pilot, TOLD_KINDS);
+        List<net.minecraft.network.protocol.Packet<?>> bystanderSent = TestPlayers.recordPackets(bystander, TOLD_KINDS);
+        try {
+            com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), before, exact);
+        } finally {
+            TestPlayers.stopRecording(free);
+            TestPlayers.stopRecording(pilot);
+            TestPlayers.stopRecording(bystander);
+        }
+        org.joml.Quaterniond turning = com.voidreclaimer.earth.ShipGate.between(before.orientation(), exact);
+        String told = toldOnce("the free one", freeSent, turning) + toldOnce("the pilot", pilotSent, turning)
+                + (toldOrder(bystanderSent).isEmpty() ? "" : " WRONG the bystander was sent " + toldOrder(bystanderSent));
         var after = body.logicalPose();
         double hull = Math.toDegrees(2.0 * Math.acos(Math.min(1.0, Math.abs(new org.joml.Quaterniond(after.orientation()).mul(new org.joml.Quaterniond(exact).conjugate()).w()))));
         double freeOff = angle(freeLook, after.transformNormalInverse(Vec3.directionFromRotation(free.getXRot(), free.getYRot())));
@@ -988,8 +1017,69 @@ public final class ShipPortalGameTests {
         double moved = freeSpot.distanceTo(after.transformPositionInverse(free.position()));
         boolean seated = pilot.getVehicle() instanceof HelmSeat;
         boolean wrong = hull > 0.1 || freeOff > 0.5 || pilotOff > 0.5 || moved > 0.05 || !seated;
-        return String.format(java.util.Locale.ROOT, "%s%s: the hull %.2f° from its turn; in the ship's frame the free one's look %.2f° off and its spot %.3f off, the pilot's look %.2f° off, seated %b",
-                wrong ? "WRONG " : "", what, hull, freeOff, moved, pilotOff, seated);
+        return String.format(java.util.Locale.ROOT, "%s%s: the hull %.2f° from its turn; in the ship's frame the free one's look %.2f° off and its spot %.3f off, the pilot's look %.2f° off, seated %b;%s",
+                wrong ? "WRONG " : "", what, hull, freeOff, moved, pilotOff, seated, told.isEmpty() ? " each told its turn" : told);
+    }
+
+    /** What a crew turn's test records of a player's packets: the turns told and the teleports, in the order sent. */
+    private static final Class<?>[] TOLD_KINDS = {net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket.class,
+            net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.class};
+
+    /** {@code sent}, as T for a turn told ({@code CrewTurnPayload}) and P for a teleport, in the order sent; nothing else. */
+    private static String toldOrder(List<net.minecraft.network.protocol.Packet<?>> sent) {
+        StringBuilder order = new StringBuilder();
+        for (var packet : sent) {
+            if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
+                    && custom.payload() instanceof com.voidreclaimer.network.CrewTurnPayload) {
+                order.append('T');
+            } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket) {
+                order.append('P');
+            }
+        }
+        return order.toString();
+    }
+
+    /** The turns told in {@code sent}, in order. */
+    private static List<org.joml.Quaterniond> turnsTold(List<net.minecraft.network.protocol.Packet<?>> sent) {
+        List<org.joml.Quaterniond> turns = new java.util.ArrayList<>();
+        for (var packet : sent) {
+            if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
+                    && custom.payload() instanceof com.voidreclaimer.network.CrewTurnPayload told) {
+                turns.add(new org.joml.Quaterniond(told.turn()));
+            }
+        }
+        return turns;
+    }
+
+    /** "" when {@code who} was told {@code want} once, just before its one teleport; else what it was sent, marked WRONG. */
+    private static String toldOnce(String who, List<net.minecraft.network.protocol.Packet<?>> sent, org.joml.Quaterniondc want) {
+        String order = toldOrder(sent);
+        List<org.joml.Quaterniond> turns = turnsTold(sent);
+        if (order.equals("TP") && Math.abs(turns.get(0).dot(want)) > 1.0 - 1e-6) {
+            return "";
+        }
+        return " WRONG " + who + " was sent " + (order.isEmpty() ? "nothing" : order) + ", told " + turns + " not " + want;
+    }
+
+    /**
+     * Whether {@code who}, through a whole crossing, was told each turn of its view just before a teleport, and the turns told, one after
+     * the other, take its look before ({@code was}) to its look after ({@code is}) within 1° and turn the world's up about nothing but
+     * itself (the crossing turns a look by the gate's quarter turns alone); WRONG otherwise.
+     */
+    private static String toldThroughTheCrossing(String who, List<net.minecraft.network.protocol.Packet<?>> sent, Vec3 was, Vec3 is) {
+        String order = toldOrder(sent);
+        List<org.joml.Quaterniond> turns = turnsTold(sent);
+        org.joml.Quaterniond whole = new org.joml.Quaterniond();
+        for (org.joml.Quaterniond turn : turns) {
+            whole.premul(turn);
+        }
+        Vector3d turnedLook = whole.transform(new Vector3d(was.x, was.y, was.z));
+        Vector3d turnedUp = whole.transform(new Vector3d(0, 1, 0));
+        double lookOff = angle(new Vec3(turnedLook.x, turnedLook.y, turnedLook.z), is);
+        double upOff = angle(new Vec3(turnedUp.x, turnedUp.y, turnedUp.z), new Vec3(0, 1, 0));
+        boolean right = turns.size() == 2 && !order.contains("TT") && !order.endsWith("T") && lookOff < 1.0 && upOff < 0.01;
+        return String.format(java.util.Locale.ROOT, "%s%s sent %s; the turns told take its look to %.2f° from where it looks, the world's up %.3f° off",
+                right ? "" : "WRONG ", who, order, lookOff, upOff);
     }
 
     private static double angle(Vec3 a, Vec3 b) {

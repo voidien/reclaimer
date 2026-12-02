@@ -438,6 +438,8 @@ public final class ShipPortalTravel {
             Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
+            // Told first, on its own connection: a flyer's client turns its roll with it (CrewTurnPayload).
+            com.voidreclaimer.network.CrewTurnPayload.tell(player, setDown);
             player.teleportTo(to, spot.x, spot.y, spot.z, look.yaw(), look.pitch());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (arrived != null && helmPlot != null && now2 != null) {
@@ -501,7 +503,9 @@ public final class ShipPortalTravel {
      * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame and its speed, and its view turns with the hull, its
      * pitch and roll too, so it still looks at what it looked at aboard (the owner's answer n1201d-tilted-crew-look, 2026-12-01; it kept
      * its look in the world before). By a teleport relative to where it is, as a jump moves its riders, sent on its own connection (a LAN
-     * guest's too): its client adds the turn to its own look, so any look it moved since is kept. One seated at the Helm has its view
+     * guest's too): its client adds the turn to its own look, so any look it moved since is kept, and is told the turn just before
+     * ({@link com.voidreclaimer.network.CrewTurnPayload}), so a flyer on thrusters turns its roll with it (idea n1201f-flyer-roll-crossing),
+     * as it did at the set-down. One seated at the Helm has its view
      * turned alone, its seat taking it along. Left alone: one held again by then (out in deep space), whose hold keeps its feet in the
      * ship's frame already and its look with them once its mouse has turned (a world teleport of a held body would break
      * {@code space/hold}'s rule); one no longer the same living player in {@code level} (died, respawned or gone), which a turn about the
@@ -522,6 +526,7 @@ public final class ShipPortalTravel {
             }
             Vec3 at = moves ? after.transformPosition(before.transformPositionInverse(player.position())) : player.position();
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(turning);
+            com.voidreclaimer.network.CrewTurnPayload.tell(player, turning);
             player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
     }

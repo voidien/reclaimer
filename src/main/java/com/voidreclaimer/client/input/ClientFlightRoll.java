@@ -6,6 +6,8 @@ import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.CraftTurn;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.network.CrewTurnPayload;
+import com.voidreclaimer.flight.CarriedRoll;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -20,6 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.joml.Quaterniond;
 
 /**
  * Rolling in flight, Space Engineers style (held bodies, plan step 2.10). While thrusters are on, the Roll Left and Roll Right keys (Q and E)
@@ -42,15 +45,26 @@ public final class ClientFlightRoll {
     private static long lastCraftTurn;
     /** How far the roll keys turn the view this tick, in degrees; 0 with them up. A big body's mouse gets what is left ({@link CraftTurn#mouseRate}). */
     private static double rollingPerTick;
+    /**
+     * Where the top of the screen goes once the server's next teleport has turned the view, by the turns it told of first
+     * ({@link CrewTurnPayload}, {@link CarriedRoll#upAfter}); null with none told. Kept here, not on the player, so it outlives the new
+     * player a crossing into another dimension makes, whose roll starts at 0.
+     */
+    private static Vec3 turnedUp;
+    /** Client ticks since {@link #turnedUp} was told: a turn no teleport followed is dropped after {@link #TURN_TICKS}. */
+    private static int turnedUpAge;
+    /** How long a told turn waits for its teleport, in client ticks: a crossing's set-down into a new dimension takes a few. */
+    private static final int TURN_TICKS = 100;
     /** The roll and its rate as numbers, for the debug facts ({@code client/camera/PhotoDebug}). */
     private static final RollReadout READOUT = new RollReadout();
 
     static {
         // i102, 2026-11-12: a tick with no player already forgot the roll; leaving a world now does too, and the last turn's time with it.
-        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1), () -> {
+        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1) + (turnedUp == null ? 0 : 1), () -> {
             lastRoll = 0f;
             wasFlying = false;
             heldUp = null;
+            turnedUp = null;
             lastCraftTurn = 0;
             rollingPerTick = 0.0;
             READOUT.stop();
@@ -75,6 +89,9 @@ public final class ClientFlightRoll {
             heldUp = null;
             READOUT.stop();
             return;
+        }
+        if (turnedUp != null && ++turnedUpAge > TURN_TICKS) {
+            turnedUp = null;
         }
         rollingPerTick = 0.0;
         boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
@@ -139,6 +156,37 @@ public final class ClientFlightRoll {
         player.setData(ModAttachments.FLIGHT_ROLL, roll);
         lastRoll = roll;
         wasFlying = true;
+    }
+
+    /**
+     * Installed as {@link CrewTurnPayload#clientHandler}: the server's next teleport turns this player's view by the payload's turn (its
+     * ship's hull turned under it at a portal crossing). A flyer on thrusters, or one that was a tick ago (a crossing into another dimension
+     * makes a new player, not yet seen flying), notes where the turn takes the top of its screen, so its roll goes with it once the
+     * teleport has turned its look ({@link #serverMoved}). Anyone else does nothing: vanilla's view has no roll.
+     */
+    public static void onCrewTurn(CrewTurnPayload payload) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !(wasFlying || ThrusterFlight.isActive(player))) {
+            return;
+        }
+        FlightAttitude now = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL));
+        turnedUp = CarriedRoll.upAfter(turnedUp, now, new Quaterniond(payload.turn()));
+        turnedUpAge = 0;
+    }
+
+    /**
+     * The server moved the local player ({@code ClientServerMovedMixin}, after vanilla's teleport has set its look): a turn told just
+     * before ({@link #onCrewTurn}) rolls the view about its new look so the top of its screen goes where the turn took it.
+     */
+    public static void serverMoved(LocalPlayer player) {
+        if (turnedUp == null) {
+            return;
+        }
+        float roll = CarriedRoll.rollAt(player.getYRot(), player.getXRot(), turnedUp, player.getData(ModAttachments.FLIGHT_ROLL));
+        turnedUp = null;
+        player.setData(ModAttachments.FLIGHT_ROLL, roll);
+        // Drawn from here on: the view jumped with the teleport, so the camera does not swing the roll round between ticks.
+        lastRoll = roll;
     }
 
     /** The roll, how fast it turns and the fastest it has turned lately, as a line for the debug facts ({@link RollReadout#line}). */
