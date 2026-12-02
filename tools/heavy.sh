@@ -104,8 +104,8 @@ job() {
 }
 
 # A waiting job's words for the job it waits on: ", in FOLDER: COMMAND" as job() gives it, or nothing when this shell cannot see that
-# process (another user's, or gone since), so the line still names its process id and no "?".
-named() { [ -r "/proc/$1/cmdline" ] && echo ", $(job "$1")"; }
+# process (another user's, whose command can be read but not its folder, or gone since), so the line still names its process id and no "?".
+named() { [ -r "/proc/$1/cmdline" ] && [ -r "/proc/$1/cwd" ] && echo ", $(job "$1")"; }
 
 # The lock's lines in the kernel's table of locks, read so that the lock is never taken to find out: "held PID" for its holder and
 # "waits PID" for each process at the flock. A line of /proc/locks reads "1: FLOCK  ADVISORY  WRITE PID 00:3a:1025820 0 EOF" (the

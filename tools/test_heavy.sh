@@ -173,10 +173,23 @@ check "but not by the inode alone" 1 "$(grep -c '^lock: *free ' <<< "$out")"
 echo "1: FLOCK  ADVISORY  WRITE 999999999 $key 0 EOF" > "$tmp/locks-gone"
 VR_HEAVY_PROC_LOCKS=$tmp/locks-gone bash "$heavy" true 2>"$tmp/wait-gone" &
 VR_HEAVY_PROC_LOCKS=$tmp/no-such-table bash "$heavy" true 2>"$tmp/wait-blind" &
+# Another user's process (pid 1, root's, when this shell is not root): its command can be read, its folder cannot.
+other_user=0
+if [ "$(id -u)" != 0 ] && [ -r /proc/1/cmdline ] && ! readlink /proc/1/cwd >/dev/null 2>&1; then
+    other_user=1
+    echo "1: FLOCK  ADVISORY  WRITE 1 $key 0 EOF" > "$tmp/locks-other"
+    VR_HEAVY_PROC_LOCKS=$tmp/locks-other bash "$heavy" true 2>"$tmp/wait-other" &
+fi
 kill "$stranger" 2>/dev/null
 wait
 check "a holder it cannot see is named by its process id alone" 1 \
     "$(grep -cx 'heavy.sh: waiting for another heavy job to finish: pid 999999999' "$tmp/wait-gone")"
+if [ "$other_user" = 1 ]; then
+    check "another user's holder is named by its process id alone" 1 \
+        "$(grep -cx 'heavy.sh: waiting for another heavy job to finish: pid 1' "$tmp/wait-other")"
+else
+    echo "skip: another user's holder (this shell can read pid 1's folder)"
+fi
 check "with no table to read, the line names no one" 1 "$(grep -cx 'heavy.sh: waiting for another heavy job to finish' "$tmp/wait-blind")"
 
 # A dead ticket (a process id no process can have) is listed as dead and left where it is: dropping it is a waiting job's work.
