@@ -526,7 +526,7 @@ public final class TickCostBench {
     }
 
     /** Runs {@code then} once every one of {@code places} ticks entities; fails after 300 ticks. */
-    private static void untilTicking(GameTestHelper helper, ServerLevel space, List<BlockPos> places, int waited, Runnable then) {
+    static void untilTicking(GameTestHelper helper, ServerLevel space, List<BlockPos> places, int waited, Runnable then) {
         if (places.stream().allMatch(space::isPositionEntityTicking)) {
             then.run();
         } else if (waited > 300) {
@@ -604,7 +604,7 @@ public final class TickCostBench {
      * Times the next {@link #WINDOW} ticks with {@code debug tickcost} and logs its report, then the ship-cost readout over the same ticks,
      * then runs {@code after}.
      */
-    private static void window(GameTestHelper helper, ServerLevel space, String name, Runnable after) {
+    static void window(GameTestHelper helper, ServerLevel space, String name, Runnable after) {
         String refused = TickCost.begin(space.getServer(), WINDOW, lines -> lines.forEach(line -> log(name, line)));
         if (refused != null) {
             log(name, "no tick cost: " + refused);
@@ -616,7 +616,7 @@ public final class TickCostBench {
     }
 
     /** Runs {@code work} five times to warm it, then {@code times} times; its mean and worst time a run, in milliseconds. */
-    private static double[] time(int times, Runnable work) {
+    static double[] time(int times, Runnable work) {
         for (int i = 0; i < 5; i++) {
             work.run();
         }
@@ -632,7 +632,7 @@ public final class TickCostBench {
         return new double[] {total / times, worst};
     }
 
-    private static void log(String name, String line) {
+    static void log(String name, String line) {
         VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
     }
 }
