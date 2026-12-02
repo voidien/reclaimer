@@ -25,15 +25,23 @@
 # command and how long it has held it), then each ticket oldest first with its age, process id, folder and command, a dead one marked
 # and left where it is, then a count. It reads the lock's holder from the kernel's table of locks (/proc/locks), so it never takes the
 # lock, not even for a moment, and it makes no ticket and drops none; it is handled before anything else, and exits 0.
+#
+#   tools/heavy.sh -h | --help
+#
+# prints the usage and exits 0, with no ticket; any other first word starting with "-" is refused (status 2), also with no ticket.
 set -u
 lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
 queue="$lock.queue"
 ticket_max_minutes=${VR_HEAVY_TICKET_MAX_MINUTES:-720}
 proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
-usage() {
-    echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine" >&2
-    echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it" >&2
-    exit 2
+usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or --help) to stdout
+    local status=${1:-2}
+    {
+        echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine"
+        echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it"
+        echo "       tools/heavy.sh -h | --help         this text"
+    } >&"$(( status == 0 ? 1 : 2 ))"
+    exit "$status"
 }
 
 # A ticket is "<nanoseconds since 1970>-<process id>": the same width until the year 2286, so a plain sort is the order they asked in.
@@ -189,12 +197,16 @@ show_queue() {
     echo "total:  $line"
 }
 
-# --queue is handled before anything else, so it never makes a ticket or waits; anything else is the command to run.
-if [ "${1:-}" = --queue ]; then
-    [ $# -eq 1 ] || usage
-    show_queue
-    exit 0
-fi
+# The options are handled before anything else, so they never make a ticket or wait; anything else is the command to run. A first
+# word starting with "-" is never a command: --help once joined the queue and ran "--help" as a job (2026-12-01).
+case "${1:-}" in
+    --queue)
+        [ $# -eq 1 ] || usage
+        show_queue
+        exit 0 ;;
+    -h | --help) usage 0 ;;
+    -*) echo "heavy.sh: unknown option $1" >&2; usage ;;
+esac
 [ $# -gt 0 ] || usage
 
 ticket=""
