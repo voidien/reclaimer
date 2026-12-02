@@ -1,6 +1,7 @@
 package com.voidreclaimer.hull;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.energy.NeighbourEnergy;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import java.util.List;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -30,6 +30,8 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
     private static final int REFRESH_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
+    /** Each neighbour's energy handle, kept between ticks on the server (rows {@code n1201d-hull-battery-capcache}, {@code n1201g-capcache-refresh}). */
+    private final NeighbourEnergy neighbours = new NeighbourEnergy(this);
     private int stored;
     /** What the client was last sent for the goggles, so an unchanged battery sends nothing. */
     private int sent = -1;
@@ -41,6 +43,11 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
     /** Forge Energy in and out, from any side, at most {@link #transferRate()} a call. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    public NeighbourEnergy neighbourEnergy() {
+        return neighbours;
     }
 
     @Override
@@ -77,7 +84,8 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
 
     /**
      * Evens out with each touching wired plate and battery by how full each is, and gives each other touching block that takes power what it
-     * will take, at most the rate each.
+     * will take, at most the rate each. A side's energy handle comes from {@link #neighbours}, kept between ticks and built afresh every few
+     * seconds ({@link NeighbourEnergy}), as a Solar Panel's and a Wired Plate's do; a side with no block entity is looked up straight.
      */
     private void handOn(Level level, BlockPos pos) {
         int rate = transferRate();
@@ -89,11 +97,12 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
             if (!level.isLoaded(next)) {
                 continue;
             }
-            if (level.getBlockEntity(next) instanceof SharedCharge other) {
+            BlockEntity there = level.getBlockEntity(next);
+            if (there instanceof SharedCharge other) {
                 SharedCharge.even(this, other, rate);
                 continue;
             }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, side.getOpposite());
+            IEnergyStorage target = neighbours.get(side, there == null);
             if (target != null && target.canReceive()) {
                 int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
                 if (taken > 0) {
@@ -101,6 +110,18 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
                 }
             }
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        neighbours.drop();
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        neighbours.drop();
     }
 
     /** What a right-click says. */

@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.NeighbourEnergy;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.WiredPlateBlockEntity;
 import com.voidreclaimer.machine.SolarPanelBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
@@ -17,8 +18,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A Solar Panel and a Wired Plate keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, row
- * {@code n1201d-perf-energy-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
+ * A Solar Panel, a Wired Plate and a Hull Battery keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, rows
+ * {@code n1201d-perf-energy-capcache} and, for the battery, {@code n1201d-hull-battery-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
  * looked at is fed, a pad swapped back for a barrel is fed no more, a pad put back is fed (a side with no block entity at all is looked up
  * straight, so a barrel, a block entity with no energy, keeps the side on the cache); then a pad swapped in with nothing told (as a mod that
  * forgets to invalidate would leave it) is not fed at once, which shows the cache is in use, and is fed once the caches are built afresh.
@@ -31,6 +32,8 @@ public final class NeighbourEnergyGameTests {
     private static final BlockPos PANEL = new BlockPos(343_300, 80, 8);
     private static final BlockPos PLATE = new BlockPos(343_500, 80, 8);
     private static final BlockPos LAST = new BlockPos(343_700, 80, 8);
+    private static final BlockPos BATTERY = new BlockPos(343_900, 80, 8);
+    private static final BlockPos BARE_BATTERY = new BlockPos(344_100, 80, 8);
     /** Ticks between the steps: two of a plate's 4-tick steps. */
     private static final int STEP = 8;
     /** How far off the next rebuild has to be when the steps start, so they all fall in one window. */
@@ -56,6 +59,46 @@ public final class NeighbourEnergyGameTests {
             Runnable feed = () -> plate.changeStored(plate.energyCapacity() - plate.storedEnergy());
             feed.run();
             new Run(helper, level, PLATE, PLATE.east(), plate::neighbourEnergy, feed).tick();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHullBatteryFeedsAPadPutDownBrokenAndPutBackBesideIt(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, BATTERY, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HullBatteryBlockEntity battery = place(level, BATTERY, ModBlocks.HULL_BATTERY.get(), HullBatteryBlockEntity.class);
+            level.setBlock(BATTERY.east(), Blocks.BARREL.defaultBlockState(), 3);
+            // Kept full, so it always has power to hand on.
+            Runnable feed = () -> battery.changeStored(battery.energyCapacity() - battery.storedEnergy());
+            feed.run();
+            new Run(helper, level, BATTERY, BATTERY.east(), battery::neighbourEnergy, feed).tick();
+        });
+    }
+
+    /**
+     * A full Hull Battery walled in stone hands nothing on and never builds a cache: a side with no block entity is looked up straight,
+     * as a Solar Panel's and a Wired Plate's are (only a block entity's lookup is dear enough to cache, {@link NeighbourEnergy#get}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHullBatteryWalledInStoneLooksItsSidesUpStraight(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, BARE_BATTERY, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HullBatteryBlockEntity battery = place(level, BARE_BATTERY, ModBlocks.HULL_BATTERY.get(), HullBatteryBlockEntity.class);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                level.setBlock(BARE_BATTERY.relative(side), Blocks.STONE.defaultBlockState(), 3);
+            }
+            battery.changeStored(battery.energyCapacity());
+            helper.runAfterDelay(STEP, () -> {
+                int held = battery.storedEnergy();
+                boolean built = battery.neighbourEnergy().built();
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    level.setBlock(BARE_BATTERY.relative(side), Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.setBlock(BARE_BATTERY, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(held == battery.energyCapacity(), "a full battery walled in stone handed power on: it holds " + held + " FE");
+                helper.assertTrue(!built, "a battery walled in stone put its stone sides through the cache");
+                helper.succeed();
+            });
         });
     }
 

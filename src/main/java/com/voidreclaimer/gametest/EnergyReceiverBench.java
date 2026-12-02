@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.NeighbourEnergy;
+import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.WiredPlateBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
@@ -25,7 +26,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * What a power block's look at a neighbour that takes energy costs (2026-12-02, row {@code n1201d-bench-energy-receivers}): the case
  * {@link NeighbourEnergy}'s cache was built for, which {@link EnergyScanBench} (only air and their own kind beside each block) never
  * measures. Each case is a layer of power blocks over a layer of blocks that take energy, one under each: a 16 x 16 layer of Solar
- * Panels over Charging Pads, and a 40 x 50 sheet of full Wired Hull Plates over Hull Lamps.
+ * Panels over Charging Pads, a 40 x 50 sheet of full Wired Hull Plates over Hull Lamps, and the same sheet of full Hull Batteries over
+ * Hull Lamps (row {@code n1201d-hull-battery-capcache}).
  *
  * <p>Each of {@value #ROUNDS} rounds logs, all timed directly, 50 runs after 5 to warm: every top block's own server tick (at a tick that is
  * not a panel's look at its light); one look down from each top block through a {@link NeighbourEnergy} of the bench's own (the cache, as
@@ -34,10 +36,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * cache and one without. Then the level is watched for {@link TickCostBench}'s window. Logged as {@code BENCH <case>:} lines in
  * {@code build/gametest-main.log}; compare the whole tick with {@code quietSpaceBench}'s from the same run. Checks only that every block
  * underneath hands the one over it an energy handle. Runs only when named:
- * {@code tools/gametest.sh main quietSpaceBench,solarPanelsOverChargingPadsBench,wiredPlatesOverHullLampsBench}.
+ * {@code tools/gametest.sh main quietSpaceBench,solarPanelsOverChargingPadsBench,wiredPlatesOverHullLampsBench,hullBatteriesOverHullLampsBench}.
  *
- * <p>A further case (a Hull Battery over a layer that takes energy, say) is one more {@link Layers} and one more method: {@link #twoLayers}
- * needs nothing of the top block but a server tick and its energy capability's neighbour below.
+ * <p>A further case is one more {@link Layers} and one more method: {@link #twoLayers} needs nothing of the top block but a server tick and
+ * its energy capability's neighbour below.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -66,6 +68,17 @@ public final class EnergyReceiverBench {
                 ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), ModBlocks.HULL_LAMP.get().defaultBlockState(), entity -> {
                     if (entity instanceof WiredPlateBlockEntity plate) {
                         plate.energy().receiveEnergy(plate.energyCapacity(), false);
+                    }
+                }, 20));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_12_batteries_lamps")
+    public static void hullBatteriesOverHullLampsBench(GameTestHelper helper) {
+        // Full, so each hands its lamp power every tick and evens with its full neighbours, as a charged vessel's bank does.
+        twoLayers(helper, new Layers("hull batteries over hull lamps", new BlockPos(647_000, 64, 31_000), 40, 50,
+                ModBlocks.HULL_BATTERY.get().defaultBlockState(), ModBlocks.HULL_LAMP.get().defaultBlockState(), entity -> {
+                    if (entity instanceof HullBatteryBlockEntity battery) {
+                        battery.changeStored(battery.energyCapacity());
                     }
                 }, 20));
     }
