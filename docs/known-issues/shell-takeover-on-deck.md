@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A shell put back on a moving deck by a hop or a wake arrives at rest in the world (`Links.putBack`), as a taken one did before `shell-takeover-on-deck`: on a deck with a field, such as a hop between two shells on one moving deck, the hold rule takes it a tick later at the deck's speed backwards and it slides along the deck and off it. Found by reading the code, not tested and not seen in a client. Fix: give the put-back body the ship's speed at its spot (`ShipMotion.speedAt`) before the rule's next pass, as `BodyUplink.moveWith` does for a wake. (`shell-takeover-on-deck`, 2026-12-01) (`shell-takeover-on-deck`, 2026-12-01)

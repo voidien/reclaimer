@@ -148,6 +148,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(restart-batch|test_restart_batch|restart-test)'; then
     run restart-batch bash tools/test_restart_batch.sh
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(gametest\.sh|test_gametest|test-slots|fault\.py)'; then
+    run gametest-tool bash tools/test_gametest.sh
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
     run fault python3 tools/test_fault.py
 fi
