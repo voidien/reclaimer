@@ -2,6 +2,8 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 5c64015f7, green in 1249 s (2026-12-01, on the Omen, batch order seed 233713423; the run owed after the lookup trap's chunk change (6e99d32c2))
+- 4c0a54ab0, green in 1255 s (2026-12-01, on the Omen, batch order seed 232012941; the run owed after the blueprint's saved-data change (f4d545a61), with the red tank test of bfc8ecc99 fixed (tank-plot-reuse, 4c0a54ab0))
 - 841bc1381, green in 1260 s (2026-12-01, on the Omen, batch order seed 943949561; the run owed after 16 game-code merges, with the red fix of b387d3586 in (orbit-test-circle-down, e2f05bcaf))
 - ca5082a40, green in 1348 s (2026-11-30, on the Omen, batch order seed 32273872; an extra run at the stretch's end while the Omen was idle, the one due after debug-flight-added-speed (271edca3d), which may touch saved data, while the T14 is offline)
 - 40fce9a9d, green in 1307 s (2026-11-30, on the Omen, batch order seed 142281938; the run due after extractor-keeps-unread (40fce9a9d), which touched saved data, while the T14 is offline)
