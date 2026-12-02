@@ -12,7 +12,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -24,6 +23,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String ENERGY = "energy";
     private final IEnergyStorage energy = new Energy();
+    /** Each neighbour's energy handle, kept between ticks on the server (row {@code n1201d-perf-energy-capcache}). */
+    private final com.voidreclaimer.energy.NeighbourEnergy neighbours = new com.voidreclaimer.energy.NeighbourEnergy(this);
     private int stored;
     /** The effective sky light it last made energy by; -1 until it first looks. */
     private int light = -1;
@@ -39,6 +40,11 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     /** Forge Energy out: cables can pull it; nothing goes in. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    public com.voidreclaimer.energy.NeighbourEnergy neighbourEnergy() {
+        return neighbours;
     }
 
     public int storedEnergy() {
@@ -87,7 +93,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         int before = panel.stored;
         panel.stored = SolarPanelRules.charge(panel.stored, panel.generation(), panel.energyCapacity());
         int panels = panel.share(level, pos);
-        panel.push(level, pos, panels);
+        panel.push(panels);
         if (panel.stored != before) {
             panel.setChanged();
         }
@@ -131,9 +137,10 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     /**
      * Hands what it holds to every touching block that takes Forge Energy. A panel takes none this way (its energy never receives):
      * panels share by {@link #share}, so the sides in {@code panels} that {@link #share} found a Solar Panel on are not asked (2026-12-01,
-     * {@code energy-neighbour-scans-every-tick}).
+     * {@code energy-neighbour-scans-every-tick}). Each side's handle comes from {@link #neighbours}, kept between ticks and built afresh
+     * every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}).
      */
-    void push(Level level, BlockPos pos, int panels) {
+    void push(int panels) {
         for (Direction side : Direction.values()) {
             if (stored <= 0) {
                 return;
@@ -141,11 +148,23 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
             if ((panels & 1 << side.ordinal()) != 0) {
                 continue;
             }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(side), side.getOpposite());
+            IEnergyStorage target = neighbours.get(side);
             if (target != null && target.canReceive()) {
                 stored -= Math.max(0, Math.min(stored, target.receiveEnergy(stored, false)));
             }
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        neighbours.drop();
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        neighbours.drop();
     }
 
     /** What a right-click says. */
