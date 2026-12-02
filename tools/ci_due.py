@@ -286,6 +286,15 @@ def line_for(main, head=None, base=None):
     """The line for main as it stands, or for head merged onto it (its own changes are base..head; base defaults to main)."""
     theirs = last_run(main)
     ours = last_run(head) if head else None
+    if ours and ours != theirs:
+        # A branch made before main recorded a newer run still names the older one in its HANDOFF.md: that is main's record
+        # where the branch began, not a run the branch records (on 12-02 six landings read "13 of 10 since, not due").
+        try:
+            fork = base or git("merge-base", main, head).strip()
+        except subprocess.CalledProcessError:
+            fork = None
+        if fork and last_run(fork) == ours:
+            ours = None
     if (ours or theirs) is None:
         return "Full CI: HANDOFF.md names no last run (\"**Full CI** last ran green on HASH\"), so nothing is counted."
     if head is None:
