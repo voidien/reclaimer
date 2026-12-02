@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.client.render.GravityPreviewRenderer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorMenu;
@@ -141,6 +142,12 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.GRAVITY_GENERATOR_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         GravityGeneratorSettings settings = settings();
         boolean point = settings.mode() == GravityMode.POINT;
         mode.setMessage(Component.translatable(KEY + "mode." + settings.mode().id()));

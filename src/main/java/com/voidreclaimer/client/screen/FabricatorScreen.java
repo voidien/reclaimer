@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.debug.GuiLayout;
 import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
@@ -697,6 +698,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.FABRICATOR_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         frameJobs = jobs();
         showSwitches();
         super.render(graphics, mouseX, mouseY, partialTick);

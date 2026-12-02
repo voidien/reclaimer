@@ -272,6 +272,92 @@ public final class SectionCareGameTests {
 
     private static final String GONE_LINE = "message.void_reclaimer.blueprint.gone: ";
     private static final String BUILT_LINE = "message.void_reclaimer.blueprint.applied: ";
+    private static final String GONE_CORE_LINE = "message.void_reclaimer.blueprint.queue_gone_core: ";
+    private static final String QUEUED_LINE = "message.void_reclaimer.blueprint.queued: ";
+
+    /**
+     * Queue missing spends nothing on a design whose core needs a mod that isn't loaded (the owner's answer to n1201c-blueprint-gone-core-queue,
+     * "Skip it and say why"): no body can be built from it until that mod is back, so no Replicator job is queued for the parts it names, and
+     * one chat line says so, naming the core by its id, as its words state ("Nothing queued ... the blueprint keeps it"). The press goes through
+     * the Body tab's own payload, on a Body Blueprint in the pack. The same design with its core readable queues the parts (the control).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void queueMissingSkipsADesignWhoseCoreIsGone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_600.5, 80, 0.5);
+        try {
+            Blueprint saved = Blueprint.of(Bodies.data(player));
+            ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("gone_mod", "core");
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put(saved.coreSocket(), gone);
+            // An arm and its thruster to make, with the dust and the milestone for them.
+            Bodies.removeSection(player, ARM);
+            player.getInventory().clearContent();
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+            player.setData(ModAttachments.DUST, DustData.of(50, 50, 0, 0));
+            DustData dust = player.getData(ModAttachments.DUST);
+            ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            paper.set(ModDataComponents.BLUEPRINT.get(), new Blueprint(saved.coreSocket(), sections, saved.modules(), saved.cosmetics()));
+            player.getInventory().setItem(0, paper);
+
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(
+                    com.voidreclaimer.network.BodyActionPayload.Action.BLUEPRINT_QUEUE, 0));
+            List<String> said = said(chat);
+            helper.assertTrue(Replicator.data(player).jobs().isEmpty(), "Queue missing queued jobs for a design whose core is gone: "
+                    + Replicator.data(player).jobs().size());
+            helper.assertTrue(player.getData(ModAttachments.DUST).equals(dust), "Queue missing spent dust on a design whose core is gone: "
+                    + dust + " became " + player.getData(ModAttachments.DUST));
+            helper.assertTrue(said.size() == 1 && said.get(0).startsWith(GONE_CORE_LINE) && said.get(0).contains("Nothing queued")
+                            && said.get(0).contains("gone_mod:core"),
+                    "one chat line should say nothing was queued as the core needs its mod, naming it; it said: " + said);
+            Blueprint kept = player.getInventory().getItem(0).get(ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(kept != null && gone.equals(kept.sections().get(kept.coreSocket())), "the blueprint didn't keep its gone core: " + kept);
+
+            int queued = Blueprints.queueMissing(player, saved);
+            helper.assertTrue(queued == 2 && Replicator.data(player).jobs().size() == 2, "with its core readable the design queued " + queued);
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A design whose core is readable but with a part elsewhere from a gone mod keeps what Queue missing did before (n1201c-blueprint-gone-core-queue):
+     * the parts it can look up are queued, the gone ones passed over, and no "Nothing queued" line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void queueMissingStillQueuesAroundAGoneSidePart(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_700.5, 80, 0.5);
+        try {
+            Blueprint saved = Blueprint.of(Bodies.data(player));
+            Map<String, ResourceLocation> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put("gone_socket", ResourceLocation.fromNamespaceAndPath("gone_mod", "hull"));
+            Map<com.voidreclaimer.body.BodyData.Mount, ResourceLocation> modules = new java.util.LinkedHashMap<>(saved.modules());
+            modules.put(new com.voidreclaimer.body.BodyData.Mount(ARM, com.voidreclaimer.api.body.ModuleKind.THRUSTER, 7),
+                    ResourceLocation.fromNamespaceAndPath("gone_mod", "thruster"));
+            Bodies.removeSection(player, ARM);
+            player.getInventory().clearContent();
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+            player.setData(ModAttachments.DUST, DustData.of(50, 50, 0, 0));
+            ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            paper.set(ModDataComponents.BLUEPRINT.get(), new Blueprint(saved.coreSocket(), sections, modules, saved.cosmetics()));
+            player.getInventory().setItem(0, paper);
+
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(
+                    com.voidreclaimer.network.BodyActionPayload.Action.BLUEPRINT_QUEUE, 0));
+            List<String> said = said(chat);
+            helper.assertTrue(Replicator.data(player).jobs().size() == 2, "a gone side part stopped Queue missing: "
+                    + Replicator.data(player).jobs().size() + " jobs, the chat said " + said);
+            helper.assertTrue(said.stream().noneMatch(line -> line.startsWith(GONE_CORE_LINE)), "a gone side part was taken for a gone core: " + said);
+            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith(QUEUED_LINE) && line.contains("2")), "the chat should say 2 were queued: " + said);
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
 
     /** Each chat line sent, as its translation key, ": " and the text it reads. */
     private static List<String> said(List<net.minecraft.network.protocol.Packet<?>> chat) {

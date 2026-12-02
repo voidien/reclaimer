@@ -103,6 +103,21 @@ class BlueprintKeptIdsTest {
         assertEquals(id("gone_mod:hull"), read(GONE).sections().get("gone_socket"));
     }
 
+    /**
+     * A design's core is gone when no mod registers its id (the owner's answer to n1201c-blueprint-gone-core-queue: Queue missing then
+     * queues nothing); a gone part elsewhere leaves the core alone, and a design with nothing in its core socket has no gone core.
+     */
+    @Test
+    void aCoreIsGoneOnlyWhenNoModRegistersIt() {
+        java.util.function.Predicate<ResourceLocation> ours = name -> name.getNamespace().equals("void_reclaimer");
+        assertEquals(java.util.Optional.empty(), read(TODAY).goneCore(ours));
+        assertEquals(java.util.Optional.empty(), read(GONE).goneCore(ours), "a gone side part made the core gone");
+        assertEquals(java.util.Optional.of(id("gone_mod:core")),
+                read(GONE.replace("\"void_reclaimer:drone_core\"", "\"gone_mod:core\"")).goneCore(ours));
+        assertEquals(java.util.Optional.empty(), read(TODAY.replace("\"core_socket\": \"core\"", "\"core_socket\": \"nowhere\"")).goneCore(ours),
+                "a design with no section in its core socket");
+    }
+
     /** The client is sent ids, not registry numbers, so a part it can't look up reaches it whole too. */
     @Test
     void aPartFromAGoneModIsSentAsSaved() {

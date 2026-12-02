@@ -21,7 +21,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Every client path of ours that runs each frame or each client tick is timed by {@code /vrclient framecost} ({@link FrameCost}): each
- * handler of a frame or tick event, each block entity and entity renderer registered, the body's layers, the skies and every HUD layer.
+ * handler of a frame or tick event, each block entity and entity renderer registered, the body's layers, the skies, every HUD layer,
+ * every screen of ours, and every common tick handler that runs code on the client.
  * It reads the source, so a new one added without a probe fails here, and every name a probe uses is in {@link FrameCost#COVERED}.
  */
 class FrameCostCoveredTest {
@@ -79,6 +80,27 @@ class FrameCostCoveredTest {
     /** Whether a method's body starts a probe and ends it under a name of {@link FrameCost}. */
     private static boolean timed(String body) {
         return body.contains("FrameCost.start()") && NAMED_END.matcher(body).find();
+    }
+
+    /**
+     * The names a body's probes end under that do not carry {@code marker}: each {@code FrameCost.end(FrameCost.X, ...)} has X read by
+     * reflection, so a probe copied from another class with that class's name still in it is caught.
+     */
+    private static List<String> namedElsewhere(String body, String marker) {
+        List<String> wrong = new ArrayList<>();
+        Matcher matcher = NAMED_END.matcher(body);
+        while (matcher.find()) {
+            String value;
+            try {
+                value = (String) FrameCost.class.getField(matcher.group(1)).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("FrameCost has no public name " + matcher.group(1), e);
+            }
+            if (!value.contains(marker)) {
+                wrong.add(matcher.group(1) + " = \"" + value + "\"");
+            }
+        }
+        return wrong;
     }
 
     private static String simpleName(Path file) {
@@ -243,6 +265,164 @@ class FrameCostCoveredTest {
             assertTrue(passes.group(2).contains("timed(id, "), "FrameCostClient.Layers." + passes.group(1) + " hands on its layer timed");
         }
         assertEquals(5, passed, "every way RegisterGuiLayersEvent registers a layer goes through FrameCostClient.Layers");
+    }
+
+    /** A class of ours extending a screen: vanilla's {@code Screen}, {@code AbstractContainerScreen} or any other {@code ...Screen}. */
+    private static final Pattern SCREEN_CLASS = Pattern.compile("\\bclass (\\w+)(?:<[^{]*?>)?\\s+extends\\s+(?:[\\w.]+\\.)?(\\w*Screen)\\b");
+
+    @Test
+    void everyScreenOfOursIsTimed() throws IOException {
+        Set<String> screens = new TreeSet<>();
+        Set<String> missing = new TreeSet<>();
+        Set<String> anonymous = new TreeSet<>();
+        Set<String> misnamed = new TreeSet<>();
+        for (Map.Entry<Path, String> source : sources().entrySet()) {
+            String text = source.getValue();
+            Matcher matcher = SCREEN_CLASS.matcher(text);
+            while (matcher.find()) {
+                String name = matcher.group(1);
+                screens.add(name);
+                String render = overridden(block(text, text.indexOf('{', matcher.end())), "render");
+                if (render == null || !timed(render)) {
+                    missing.add(name);
+                } else {
+                    namedElsewhere(render, "/" + name + " render").forEach(wrong -> misnamed.add(name + ": " + wrong));
+                }
+            }
+            if (Pattern.compile("new (?:[\\w.]+\\.)?\\w*Screen(?:<[^>]*>)?\\([^;{]*\\)\\s*\\{").matcher(text).find()) {
+                anonymous.add(simpleName(source.getKey()));
+            }
+        }
+        assertTrue(screens.size() >= 15 && screens.contains("ReplicatorScreen") && screens.contains("AssemblyScreen"),
+                "the scan found only " + screens + ", so it has stopped working");
+        assertEquals(Set.of(), anonymous, "make a screen a named class, so this test can see its render is timed");
+        assertEquals(Set.of(), missing, "screens of ours whose render has no FrameCost probe (override render, call FrameCost.start() first"
+                + " and FrameCost.end(FrameCost.NAME, started) last, NAME in FrameCost.COVERED)");
+        assertEquals(Set.of(), misnamed, "screens whose render probe ends under a name that is not theirs (the name's value must hold"
+                + " \"/ScreenClass render\", so the report puts the time on the right screen)");
+    }
+
+    /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's. */
+    private static final Pattern COMMON_TICK_EVENT = Pattern.compile("(?:[\\w.]*\\.)?(EntityTickEvent\\.\\w+|PlayerTickEvent\\.\\w+"
+            + "|LevelTickEvent\\.\\w+|LivingBreatheEvent)\\b.*");
+    /** The event's entity or level is the server's: {@code event.getEntity() instanceof ServerPlayer player}. */
+    private static final Pattern SERVERS = Pattern.compile("event\\.get(?:Entity|Level)\\(\\) instanceof (?:[\\w.]+\\.)?Server(?:Player|Level)(?: \\w+)?");
+
+    /** {@code condition} cut at its top-level {@code &&} and {@code ||}, each part trimmed, with the operators between them. */
+    private static List<String> topLevel(String condition, List<String> operators) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0;
+        int from = 0;
+        for (int i = 0; i < condition.length(); i++) {
+            char c = condition.charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')') {
+                depth--;
+            } else if (depth == 0 && i + 1 < condition.length() && (condition.startsWith("&&", i) || condition.startsWith("||", i))) {
+                parts.add(condition.substring(from, i).trim());
+                operators.add(condition.substring(i, i + 2));
+                from = i + 2;
+                i++;
+            }
+        }
+        parts.add(condition.substring(from).trim());
+        return parts;
+    }
+
+    /**
+     * Whether a handler's body leaves the client at once: its first statement is an {@code if} that either returns when the event's
+     * entity or level is not the server's ({@code if (!(event.getEntity() instanceof ServerPlayer player) || ...) { return; }}), or holds
+     * the whole of the rest and runs only when it is ({@code if (... && event.getLevel() instanceof ServerLevel level && ...) { ... }}).
+     * Such a handler costs the client one check, so it needs no probe (a part of the condition before the server's check runs on the
+     * client too: keep it a field's read, as {@code FilterHint}'s and {@code Speedway}'s are).
+     */
+    static boolean leavesTheClientAtOnce(String body) {
+        String inner = body.substring(1, body.length() - 1).strip();
+        if (!inner.startsWith("if (")) {
+            return false;
+        }
+        int open = inner.indexOf('(');
+        int depth = 0;
+        int close = -1;
+        for (int i = open; i < inner.length() && close < 0; i++) {
+            char c = inner.charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')' && --depth == 0) {
+                close = i;
+            }
+        }
+        if (close < 0) {
+            return false;
+        }
+        List<String> operators = new ArrayList<>();
+        List<String> parts = topLevel(inner.substring(open + 1, close).replaceAll("\\s+", " "), operators);
+        String rest = inner.substring(close + 1).strip();
+        if (operators.stream().allMatch("||"::equals)
+                && parts.stream().anyMatch(part -> part.matches("!\\(\\s*" + SERVERS.pattern() + "\\s*\\)"))) {
+            return rest.matches("(?s)(?:\\{\\s*return;\\s*\\}|return;).*");
+        }
+        if (operators.stream().allMatch("&&"::equals) && parts.stream().anyMatch(part -> SERVERS.matcher(part).matches())
+                && rest.startsWith("{")) {
+            return block(rest, 0).length() == rest.length();
+        }
+        return false;
+    }
+
+    @Test
+    void everyCommonTickHandlerIsTimedOrLeavesTheClientAtOnce() throws IOException {
+        Set<String> found = new TreeSet<>();
+        Set<String> leave = new TreeSet<>();
+        Set<String> missing = new TreeSet<>();
+        Set<String> misnamed = new TreeSet<>();
+        for (Map.Entry<Path, String> source : sources().entrySet()) {
+            String text = source.getValue();
+            Matcher matcher = HANDLER.matcher(text);
+            while (matcher.find()) {
+                if (!COMMON_TICK_EVENT.matcher(matcher.group(2).trim()).matches()) {
+                    continue;
+                }
+                String name = simpleName(source.getKey()) + "#" + matcher.group(1);
+                found.add(name);
+                String body = block(text, matcher.end() - 1);
+                if (timed(body)) {
+                    String owner = simpleName(source.getKey());
+                    namedElsewhere(body, "/" + owner + " ").forEach(wrong -> misnamed.add(name + ": " + wrong));
+                    continue;
+                }
+                if (leavesTheClientAtOnce(body)) {
+                    leave.add(name);
+                } else {
+                    missing.add(name);
+                }
+            }
+        }
+        assertTrue(found.size() > 30 && found.contains("ZeroGravity#onEntityTick") && found.contains("BodyHarm#onBreathe"),
+                "the scan found only " + found + ", so it has stopped working");
+        assertTrue(leave.contains("Bodies#onPlayerTick") && leave.contains("DeathMarker#onPlayerTick") && leave.contains("FarRocks#onLevelTick"),
+                "the server-only check found only " + leave + ", so it has stopped working");
+        assertEquals(Set.of(), missing, "handlers of an entity, player or level tick (or a breath) that run code on the client with no"
+                + " FrameCost probe: call FrameCost.start() first and FrameCost.end(FrameCost.NAME, started) last (NAME in FrameCost.COVERED),"
+                + " or make the first statement leave at once when the event's entity or level is not the server's");
+        assertEquals(Set.of(), misnamed, "common tick handlers whose probe ends under a name that is not their class's (the name's value"
+                + " must hold \"/HandlerClass \", as \"space/VoidBoundary on the client\" does)");
+    }
+
+    @Test
+    void theServerOnlyCheckReadsTheFirstStatementOnly() {
+        assertTrue(leavesTheClientAtOnce("{\n if (!(event.getEntity() instanceof ServerPlayer player) || x) {\n return;\n }\n work(); }"));
+        assertTrue(leavesTheClientAtOnce("{ if (ready && event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) { a(); b(); } }"));
+        assertTrue(!leavesTheClientAtOnce("{ if (event.getEntity() instanceof ServerPlayer player) { a(); } work(); }"),
+                "work after the server's block runs on the client");
+        assertTrue(!leavesTheClientAtOnce("{ if (ready || event.getEntity() instanceof ServerPlayer player) { a(); } }"),
+                "an || lets the client in");
+        assertTrue(!leavesTheClientAtOnce("{ if (!(event.getEntity() instanceof ServerPlayer player) && x) { return; } work(); }"),
+                "an && keeps the client when x is false");
+        assertTrue(!leavesTheClientAtOnce("{ if (!(event.getEntity() instanceof ServerPlayer player)) { log(); } work(); }"),
+                "no return");
+        assertTrue(!leavesTheClientAtOnce("{ Entity entity = event.getEntity(); if (entity.level().isClientSide()) { return; } }"),
+                "only the first statement counts");
     }
 
     @Test

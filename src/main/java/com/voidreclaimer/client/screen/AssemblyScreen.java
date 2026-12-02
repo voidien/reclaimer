@@ -10,6 +10,7 @@ import com.voidreclaimer.body.assembly.StatDelta;
 import com.voidreclaimer.client.render.body.BodyBounds;
 import com.voidreclaimer.client.render.body.BodyRenderer;
 import com.voidreclaimer.client.render.body.BoneProbe;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
@@ -160,6 +161,12 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.ASSEMBLY_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         LocalPlayer player = minecraft.player;
         if (player == null) {

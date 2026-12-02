@@ -136,9 +136,15 @@ public final class VoidReclaimerClient {
         }
     }
 
-    /** A machine's turning shaft. */
+    /**
+     * A machine's turning shaft: Flywheel's visual where Flywheel draws, which then skips the renderer (its default), and the renderer where it
+     * does not (its backend off, a Ponder scene).
+     */
     private static <T extends com.simibubi.create.content.kinetics.base.KineticBlockEntity> void machineRotor(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
         event.registerBlockEntityRenderer(type, com.voidreclaimer.client.render.MachineRotorRenderer::new);
+        dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer.builder(type)
+                .factory(com.voidreclaimer.client.render.MachineRotorVisual<T>::new)
+                .apply();
     }
 
     private static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
