@@ -103,6 +103,17 @@ check "and makes no ticket and no lock file" "" "$(ls -A "$tmp/fresh")"
 VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" --queue extra 2>/dev/null; check "--queue with more after it is refused" 2 $?
 check "and makes nothing either" "" "$(ls -A "$tmp/fresh")"
 
+# -h and --help print the usage and exit 0, and an unknown option is refused; none of them makes a ticket or the lock file, or runs
+# anything (--help once joined the queue and ran "--help" as a job, 2026-12-01).
+for opt in -h --help; do
+    out=$(VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" $opt 2>/dev/null); check "$opt exits 0" 0 $?
+    check "$opt prints the usage" 1 "$(grep -c '^usage: tools/heavy.sh COMMAND' <<< "$out")"
+done
+VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" --frobnicate 2>/dev/null; check "an unknown option is refused" 2 $?
+VR_HEAVY_LOCK=$tmp/fresh/heavy.lock bash "$heavy" -x echo ran > "$tmp/dash-out" 2>/dev/null; check "and a dash before a command too" 2 $?
+check "and runs nothing" "" "$(cat "$tmp/dash-out")"
+check "and none of them makes a ticket or the lock file" "" "$(ls -A "$tmp/fresh")"
+
 # With one job holding the lock and two waiting, it names the holder and lists the two in the order they asked, at once, while the
 # lock is still held, and adds no ticket.
 hold 5
