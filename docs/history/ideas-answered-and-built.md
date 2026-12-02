@@ -6,6 +6,20 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-02: 3 idea(s)
+
+### Built
+
+- (n1201d-bench-energy-receivers) **A bench of panels and plates each beside a machine that takes energy** (say a layer of panels over a layer of Charging Pads, or plates beside Ship Lights): the two energy benches have only air and their own kind beside each block, so neither measures the case the cache is for, and this change shows no gain on them. It would say whether the cache earns its keep, and catch a regression later.
+  - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201d-bench-energy-receivers`): **Build it**; built: named in 3497fd7a9 Merge bench-energy-receivers: bench-energy-receivers: a bench of Solar Panels over Charging Pads and Wired Plates over Hull Lamps, cache measured
+- (n1201d-hull-battery-capcache) **Move the Hull Battery's push to `NeighbourEnergy` too**, if the bench above shows a gain: it asks every side that holds no battery or plate each tick, as the panel did.
+  - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201d-hull-battery-capcache`): **Build it**; built: named in f02f4aedb Merge hull-battery-capcache: hull-battery-capcache: the Hull Battery asks NeighbourEnergy's cache for its neighbours' energy handles
+
+### Answered otherwise (Keep, Leave it and the like)
+
+- (n1124f-casing-word) **Say how an Andesite Casing is made.** Nothing in the game does, and the first press needs one. A Codex line on the "Rock and ore" page, or a Fabricator recipe (an Oak Log and an Andesite Alloy) so the search finds it.
+  - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1124f-casing-word`): Idea: say how an Andesite Casing is made: ** Note: Can we add log stripping to one of our tools or something so we don't need an axe** Your note is built another way (`e04089585`, your briefing answer of 11-25): with the Matter Harvester picked, a plain right-click on a log strips it, so a casing needs no axe. Nothing of ours says yet how a casing is made: that is the idea `n1125a-casing-word-left`, Later by default.
+
 ## Moved 2026-12-01: 5 idea(s)
 
 ### Built
