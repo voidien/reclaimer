@@ -70,6 +70,7 @@
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "ClientServerMovedMixin",
     "ClientTeleportGForceMixin",
     "DeathScreenAccessor",
     "GuiOverlayAccessor",
