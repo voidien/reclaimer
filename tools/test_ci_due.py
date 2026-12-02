@@ -95,6 +95,7 @@ class Due(unittest.TestCase):
         self.write("src/main/resources/gametest_pack/x.json", "{}\n")
         self.write("tools/x.sh", "true\n")
         self.write("docs/x.md", "x\n")
+        self.write(JAVA + "space/hold/CLAUDE.md", "# Held bodies\n")
         self.commit("not code")
         line, handoff = self.run_tool("--bump")
         self.assertIn("not due: no game code changed (3 of 10", line)
