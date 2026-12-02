@@ -1,13 +1,20 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.asteroid.AsteroidField;
 import com.voidreclaimer.mixin.LevelChunkSectionAccessor;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
 import com.voidreclaimer.space.EmptySections;
+import com.voidreclaimer.space.SpawnHandler;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.zip.DeflaterOutputStream;
 import net.minecraft.core.BlockPos;
@@ -36,6 +43,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -132,18 +140,16 @@ public final class EmptySectionGameTests {
         });
     }
 
-    /** The inhabited time the before-biomes save carries, to tell the chunk loaded from it from one the generator made afresh. */
-    private static final long SAVED_INHABITED_TIME = 4_242_424L;
-
     /**
      * A deep space chunk saved before its biomes (at {@code structure_starts}, as a chunk only looked at while its neighbours loaded
      * is saved when it unloads) writes none of its empty sections, though each still holds the plains a new section starts with; a
      * section with a block in it is still written. The save is put in the level's chunk storage, where the real load reads it, and the
      * chunk is then loaded on to full status: it is the chunk the generator makes there from nothing, block for block, with deep space's
      * biome in every section. The chunk made from nothing is built by the generator's own steps (biomes, then the blocks with the
-     * asteroids), as a GameTest has only one deep space to load the same place in twice; a chunk with a wreck near it is passed over,
-     * since wrecks are placed in a later step, and the first chunk of the row that has asteroid rock in it is taken, so the blocks
-     * compared are not all air. The chunk must come from the save, not from the generator: the save's inhabited time says it did.
+     * asteroids), as a GameTest has only one deep space to load the same place in twice. The chunk is the one at the middle of an
+     * asteroid the field puts near X 229,000, so the blocks compared are not all air; one with a wreck near it is passed over, since
+     * wrecks are placed in a later step. The chunk must come from this run's save, not from the generator or a save an earlier run
+     * left on the disk: the save's inhabited time, the clock's time when this run saved it, says it did.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aChunkSavedBeforeItsBiomesWritesNoEmptySectionsAndGrowsIntoTheSameChunk(GameTestHelper helper) {
@@ -153,18 +159,20 @@ public final class EmptySectionGameTests {
         helper.assertTrue(deepSpace != null, "deep space's saves should leave empty sections out");
         ChunkPos pos = null;
         ProtoChunk fresh = null;
-        for (int i = 0; i < 40 && (fresh == null || !hasBlocks(fresh)); i++) {
-            ChunkPos candidate = new ChunkPos(229_000 >> 4, i * 3);
+        for (ChunkPos candidate : asteroidMiddles(space)) {
             if (nearAWreck(space, candidate) || space.getChunkSource().getChunkNow(candidate.x, candidate.z) != null) {
                 continue;
             }
             ProtoChunk made = madeFromNothing(space, generator, candidate);
-            if (fresh == null || hasBlocks(made)) {
+            if (hasBlocks(made)) {
                 pos = candidate;
                 fresh = made;
+                break;
             }
         }
-        helper.assertTrue(pos != null, "every chunk of the row has a wreck near it or is loaded already");
+        helper.assertTrue(pos != null, "no asteroid near X 229,000 has a chunk of rock with no wreck near it");
+        // The clock, not the game time: a GameTest run ends without saving the level, so each run starts at the same game time.
+        long stamp = System.currentTimeMillis();
 
         ProtoChunk withStone = beforeBiomes(space, generator, pos);
         withStone.getSections()[100].setBlockState(1, 2, 3, Blocks.STONE.defaultBlockState());
@@ -172,7 +180,7 @@ public final class EmptySectionGameTests {
         helper.assertTrue(stoneWritten == 1, "a chunk before its biomes with one stone wrote " + stoneWritten + " sections, not 1");
 
         ProtoChunk early = beforeBiomes(space, generator, pos);
-        early.setInhabitedTime(SAVED_INHABITED_TIME);
+        early.setInhabitedTime(stamp);
         CompoundTag saved = ChunkSerializer.write(space, early);
         helper.assertTrue("minecraft:structure_starts".equals(saved.getString("Status")), "the save's status is " + saved.getString("Status"));
         int sections = written(saved, "block_states");
@@ -197,7 +205,7 @@ public final class EmptySectionGameTests {
         helper.assertTrue(expected.getBlockState(spot).isAir(), "the spot the test clears holds a block made from nothing");
         NaniteGameTests.inLoadedArea(helper, spot, 0, () -> {
             LevelChunk chunk = space.getChunk(at.x, at.z);
-            helper.assertTrue(chunk.getInhabitedTime() >= SAVED_INHABITED_TIME,
+            helper.assertTrue(chunk.getInhabitedTime() >= stamp,
                     "the chunk at " + at + " was not loaded from the save (inhabited time " + chunk.getInhabitedTime() + ")");
             for (int index = 0; index < chunk.getSectionsCount(); index++) {
                 LevelChunkSection grown = chunk.getSections()[index];
@@ -364,6 +372,28 @@ public final class EmptySectionGameTests {
         generator.createBiomes(random, Blender.empty(), space.structureManager(), chunk).join();
         generator.fillFromNoise(Blender.empty(), random, space.structureManager(), chunk).join();
         return chunk;
+    }
+
+    /**
+     * The chunks at the middles of the asteroids the field puts with their middles between X 228,800 and 229,500 and Z 1,024 to 13,312
+     * (clear of the other tests of this class, and of each other test's spot), nearest Z first.
+     */
+    private static List<ChunkPos> asteroidMiddles(ServerLevel space) {
+        AsteroidField field = new AsteroidField(space.getSeed(), SpawnHandler.spawnPosition(), AsteroidChunkGenerator.SPAWN_CLEARANCE);
+        List<ChunkPos> middles = new ArrayList<>();
+        int cx = Math.floorDiv(229_000, AsteroidField.CELL);
+        for (int cz = 1; cz <= 12; cz++) {
+            for (int cy = -2; cy <= 1; cy++) {
+                for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
+                    Vec3 middle = body.center();
+                    if (middle.x >= 228_800 && middle.x <= 229_500 && middle.z >= 1_024) {
+                        middles.add(new ChunkPos(BlockPos.containing(middle)));
+                    }
+                }
+            }
+        }
+        middles.sort(Comparator.comparingInt(chunk -> chunk.z));
+        return middles;
     }
 
     private static boolean hasBlocks(ChunkAccess chunk) {
