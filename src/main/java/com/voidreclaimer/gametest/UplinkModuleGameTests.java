@@ -618,6 +618,28 @@ public final class UplinkModuleGameTests {
     }
 
     /**
+     * Known issue {@code held-server-moved-wake}: a Frigate left on a level deck that drifts at three blocks a second, a field over it, wakes
+     * clear of the hull, so the wake does not stand it on the deck itself; it takes the ship's speed at its spot, and the hold rule, a tick
+     * later, takes it at rest in the ship's frame. Left at rest in the world, the rule took it in at the deck's speed backwards, and it slid
+     * along the deck and off it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyWokenOnALevelMovingDeckIsTakenInAtRest(GameTestHelper helper) {
+        wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 11_200), BuiltinBodies.SHIP, new Quaterniond(), true, new Vec3(0.0, 0.0, 3.0), deck -> {},
+                (player, link, deck) -> link, (space, player, deck, spot) -> {
+            helper.assertTrue(!Holds.isHeld(player), "the wake stood a body clear of a level deck on it itself: " + Holds.of(player));
+            Vec3 frame = com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), player.position());
+            helper.assertTrue(frame.length() > 0.1, "the deck is not drifting at the wake: " + frame + " a tick as read");
+            // The rule's next pass, which the entity tick event runs and a test player's own tick does not post.
+            Holds.decide(player);
+            Hold hold = Holds.of(player);
+            helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the rule did not take the body woken on the level deck: " + hold);
+            helper.assertTrue(hold.velocity.length() < 0.01, "the rule took it moving at " + hold.velocity + " blocks a tick in the ship's frame, not at rest on the deck"
+                    + " (the deck goes " + frame + " a tick; the body woke going " + player.getDeltaMovement() + ")");
+        });
+    }
+
+    /**
      * A Colossus left on a deck turned over that still drifts at three blocks a second, with no field over the deck's top but a generator
      * beside the spot facing east, whose field pulls the body to the east: the wake holds it on the top face, and the rule takes it to the
      * east face in the same tick. It is held there at rest on the moving ship: the switch keeps the speed the wake gave it, where a fresh

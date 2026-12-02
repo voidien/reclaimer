@@ -439,14 +439,18 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(face.getAxis().isHorizontal() ? (int) face.toYRot() : 0).build();
         });
         simpleBlockItem(ModBlocks.HULL_HATCH.get(), hatch);
-        // The sliding hatch's panel, across the middle; its renderer slides it, so every state shows it.
+        // The sliding hatch's panel, across the middle; every state shows it. Its renderer slides it, and a shut, still door is in the chunk
+        // mesh (SlidingHatchModel), lit as the renderer lights it (no ambient occlusion, no shading by face) and cut out as it draws, so the
+        // two look the same; its edges cull against the next panel of its door (SlidingHatchBlock.skipRendering).
         var sliding = models().getBuilder("sliding_hatch").parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", modLoc("block/sliding_hatch")).texture("panel", modLoc("block/sliding_hatch")).texture("edge", modLoc("block/hull_plating"))
-                .element().from(0, 0, 6).to(16, 16, 10)
+                .ao(false).renderType("cutout")
+                .element().from(0, 0, 6).to(16, 16, 10).shade(false)
                 .allFaces((direction, face) -> {
                     face.texture(direction.getAxis() == net.minecraft.core.Direction.Axis.Z ? "#panel" : "#edge");
                     if (direction.getAxis() != net.minecraft.core.Direction.Axis.Z) {
                         face.uvs(direction.getAxis() == net.minecraft.core.Direction.Axis.X ? 6 : 0, 6, direction.getAxis() == net.minecraft.core.Direction.Axis.X ? 10 : 16, 10);
+                        face.cullface(direction);
                     }
                 })
                 .end();

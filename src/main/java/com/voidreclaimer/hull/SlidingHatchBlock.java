@@ -31,7 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A Sliding Hatch: a steel panel across the middle of its block, on any face (the owner's answers of 2026-11-04), that slides aside into
  * the frame. Touching hatches across the same {@link #AXIS} and sliding the same way join into one door ({@link SlidingHatches}), up to
  * 16 x 16; a computer may open it partway and set its speed. {@link #OPEN} says whether this block lets things through: open, it is
- * empty, so a ship can pass. Drawn by its block entity's renderer, which slides the panel.
+ * empty, so a ship can pass. Shut and still, its door is drawn in the chunk mesh like any block; moving or open, by its block entity's
+ * renderer, which slides the panel ({@link HatchMesh}).
  */
 public class SlidingHatchBlock extends BaseEntityBlock {
     public static final MapCodec<SlidingHatchBlock> CODEC = simpleCodec(SlidingHatchBlock::new);
@@ -83,9 +84,24 @@ public class SlidingHatchBlock extends BaseEntityBlock {
         return panel(state.getValue(AXIS));
     }
 
+    /**
+     * A model, so the chunk mesh draws a shut, still door (the owner's answer of 2026-12-01, row n1201d-perf-hatch-mesh); its model
+     * draws the panel only when its block entity says so ({@link HatchMesh}), and its renderer draws it the rest of the time.
+     */
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
+    }
+
+    /**
+     * In the chunk mesh, a shut door's panels hide the edges they share, as one plate does: only between blocks of one door (touching,
+     * across the same axis, sliding the same way), neither letting things through. The renderer of a moving door draws every edge.
+     */
+    @Override
+    protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
+        Direction.Axis axis = state.getValue(AXIS);
+        return adjacent.is(this) && direction.getAxis() != axis && adjacent.getValue(AXIS) == axis && adjacent.getValue(SLIDE) == state.getValue(SLIDE)
+                && !state.getValue(OPEN) && !adjacent.getValue(OPEN) || super.skipRendering(state, adjacent, direction);
     }
 
     /**
