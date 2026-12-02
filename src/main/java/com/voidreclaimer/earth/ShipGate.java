@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.companion.math.Pose3dc;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 /** Pure maths for a ship at an Atmospheric Portal: does it fit the gate, and how does it turn to come out the far one. */
@@ -33,6 +34,30 @@ public final class ShipGate {
     /** A rotation of {@code quarterTurns} about Y, matching {@link StationMath#rotateY}. */
     public static Quaterniond turn(int quarterTurns) {
         return new Quaterniond().rotateY(Math.floorMod(quarterTurns, 4) * (Math.PI / 2.0));
+    }
+
+    /**
+     * The exact orientation the far side gives a hull built grid-aligned: the old ship's {@code orientation} turned by the {@code gateTurns}
+     * between the portals, less the {@code quarterTurns} its blocks were already turned by as they were laid down. A point of the old
+     * ship's frame, turned with the blocks and then by this, lies where the old pose turned by the gate puts it.
+     */
+    public static Quaterniond exact(int gateTurns, Quaterniondc orientation, int quarterTurns) {
+        return turn(gateTurns).mul(orientation).mul(turn(-quarterTurns));
+    }
+
+    /**
+     * The turn in the world that sets a crew member down by the grid-aligned hull as its spot is set down: out of the old ship's frame (its
+     * {@code orientation}) and turned with the blocks by {@code quarterTurns}. Its look goes by this (stations PR 3, the owner's answer
+     * n1201d-tilted-crew-look), so it looks at the same thing aboard; followed by the hull's turn to its {@link #exact} orientation
+     * ({@link #between}), the whole crossing turns the look by the gate's turn alone.
+     */
+    public static Quaterniond setDown(Quaterniondc orientation, int quarterTurns) {
+        return turn(quarterTurns).mul(new Quaterniond(orientation).conjugate());
+    }
+
+    /** The turn in the world that takes a hull at orientation {@code from} to {@code to}: what its crew's spots and looks are turned by. */
+    public static Quaterniond between(Quaterniondc from, Quaterniondc to) {
+        return new Quaterniond(to).mul(new Quaterniond(from).conjugate());
     }
 
     /** The ship's extent across the gate (along {@code across}) and up, in blocks, from its block bounds turned by its pose. */

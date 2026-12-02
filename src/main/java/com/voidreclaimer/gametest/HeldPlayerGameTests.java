@@ -1717,6 +1717,131 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * The server marks the word that starts a hold it placed itself (n1201f-held-server-bit), and no other: on a level deck in a field,
+     * six Mechs come down from twenty blocks over it, out of the field, onto six spots on it. One is put there as its own flight puts it
+     * (no word to its client of where it is), one teleported there and taken by the rule a tick later (as a body woken on a level deck is),
+     * one pulled back there (vanilla's answer to a move it refuses), one stood there as a wake stands it ({@code Holds.standOn}), one
+     * teleported on the spot over the deck {@code ServerPlaced.TICKS} + 1 ticks before it is put there as the first is, and one held there
+     * again from its save (its saved hold resumed, which places it). Only the words of the second, third, fourth and sixth to their own
+     * clients are marked; each is held.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_placed")
+    public static void theServerMarksTheHoldWordOfABodyItPlaced(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(349_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            String[] ways = {"put there by its flight", "teleported there", "pulled back there", "stood there by a wake", "teleported long before",
+                    "held again from its save"};
+            boolean[] marked = {false, true, true, true, false, true};
+            ServerPlayer[] players = new ServerPlayer[ways.length];
+            Vec3[] spots = new Vec3[ways.length];
+            @SuppressWarnings("unchecked")
+            List<CustomPacketPayload>[] told = new List[ways.length];
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        for (int i = 0; i < ways.length; i++) {
+                            spots[i] = deck.world(deck.local(i - 1.5, 0.0, 1.5));
+                            players[i] = playerAt(helper, deck, deck.local(i - 1.5, 20.0, 1.5));
+                            Bodies.store(players[i], Bodies.preset(BuiltinBodies.MECH, true));
+                        }
+                    })
+                    // Past the window of the teleport that made each test player.
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
+                    .thenExecute(() -> {
+                        Vec3 over = players[4].position();
+                        players[4].teleportTo(over.x, over.y, over.z);
+                    })
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 1)
+                    .thenExecute(() -> {
+                        for (int i = 0; i < ways.length; i++) {
+                            helper.assertTrue(!Holds.isHeld(players[i]), "the Mech " + ways[i] + " was held over the deck, out of the field");
+                            told[i] = TestPlayers.record(players[i], HeldStatePayload.TYPE);
+                        }
+                        players[0].setPos(spots[0]);
+                        Holds.decide(players[0]);
+                        players[1].teleportTo(spots[1].x, spots[1].y, spots[1].z);
+                        players[2].connection.teleport(spots[2].x, spots[2].y, spots[2].z, players[2].getYRot(), players[2].getXRot());
+                        Holds.decide(players[2]);
+                        players[3].setPos(spots[3]);
+                        Holds.standOn(players[3], deck.ship(), Direction.UP);
+                        players[4].setPos(spots[4]);
+                        Holds.decide(players[4]);
+                        players[5].setData(ModAttachments.SAVED_HOLD, new com.voidreclaimer.space.hold.SavedHold(deck.ship().getUniqueId(), Direction.UP,
+                                HeldDecks.PULL, deck.local(5 - 1.5, 0.0, 1.5), Vec3.ZERO, true, false, 0.0, false));
+                        Holds.decide(players[5]);
+                    })
+                    .thenIdle(1)
+                    .thenExecute(() -> Holds.decide(players[1]))
+                    .thenExecute(() -> {
+                        try {
+                            StringBuilder facts = new StringBuilder();
+                            for (int i = 0; i < ways.length; i++) {
+                                int id = players[i].getId();
+                                List<HeldStatePayload> words = told[i].stream().map(HeldStatePayload.class::cast)
+                                        .filter(word -> word.entity() == id && word.held() && !word.markOnly()).toList();
+                                facts.append(String.format(Locale.ROOT, "%n  %s: held %s, %d hold words, marked %s", ways[i], Holds.isHeld(players[i]),
+                                        words.size(), words.stream().map(HeldStatePayload::placed).toList()));
+                            }
+                            VoidReclaimer.LOGGER.info("HOLD placed by the server: {}", facts);
+                            for (int i = 0; i < ways.length; i++) {
+                                int id = players[i].getId();
+                                List<HeldStatePayload> words = told[i].stream().map(HeldStatePayload.class::cast)
+                                        .filter(word -> word.entity() == id && word.held() && !word.markOnly()).toList();
+                                helper.assertTrue(Holds.isHeld(players[i]) && !words.isEmpty(), "the Mech " + ways[i] + " was not held: " + facts);
+                                boolean want = marked[i];
+                                helper.assertTrue(words.stream().allMatch(word -> word.placed() == want),
+                                        "the Mech " + ways[i] + "'s hold word was " + (want ? "not " : "") + "marked as the server's placing: " + facts);
+                            }
+                            helper.succeed();
+                        } finally {
+                            for (ServerPlayer player : players) {
+                                if (player != null) {
+                                    TestPlayers.stopRecording(player);
+                                    Holds.release(player);
+                                    TestPlayers.remove(player);
+                                }
+                            }
+                            deck.remove(space);
+                        }
+                    });
+        });
+    }
+
+    /**
+     * A respawned player is marked as placed by the server in the tick of its respawn (n1201f-held-server-bit): vanilla tells the client its
+     * new place while the connection still names the body that died, so the mark of that packet goes on the old body, and
+     * {@code Holds.onRespawn} marks the new one. Before the death, past the window of the teleport that made it, it is not marked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_placed")
+    public static void aRespawnedPlayerIsPlacedByTheServer(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(349_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ServerPlayer[] respawned = new ServerPlayer[1];
+            helper.startSequence()
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(!Holds.placedByServer(player), "a player left alone past the window is still marked as placed by the server");
+                            TestPlayers.endSpawnProtection(player);
+                            player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+                            helper.assertTrue(player.isDeadOrDying(), "the body did not die");
+                            respawned[0] = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                            helper.assertTrue(respawned[0] != player, "the respawn kept the same body");
+                            helper.assertTrue(Holds.placedByServer(respawned[0]), "the respawned body is not marked as placed by the server");
+                            helper.succeed();
+                        } finally {
+                            TestPlayers.remove(respawned[0] != null ? respawned[0] : player);
+                        }
+                    });
+        });
+    }
+
+    /**
      * A held player sneaking on a wall stops at its edge as vanilla's does, with its box still over the wall (plan step 2.8), and not
      * sneaking walks off it.
      */

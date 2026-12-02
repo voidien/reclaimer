@@ -55,4 +55,53 @@ class ShipGateTest {
         assertFalse(ShipGate.fits(new Vec3(3, 2, 13), Direction.Axis.Z, 12, 6), "too wide across a gate along Z");
         assertTrue(ShipGate.fits(new Vec3(30, 2, 7), Direction.Axis.Z, 12, 6), "depth along the way through does not matter");
     }
+
+    /**
+     * A crew member's look across a crossing (the owner's answer n1201d-tilted-crew-look): set down by the grid-aligned hull as its spot is,
+     * then turned with the hull to its exact orientation, it ends turned by the gate's turn alone, whatever the ship's tilt, roll or yaw: it
+     * still looks at what it looked at aboard.
+     */
+    @Test
+    void aCrewsLookCrossesTurnedByTheGateAlone() {
+        java.util.Random random = new java.util.Random(23);
+        for (int i = 0; i < 200; i++) {
+            Quaterniond orientation = new Quaterniond().rotateY(random.nextDouble() * 6.3).rotateX(random.nextDouble() - 0.5).rotateZ(random.nextDouble() - 0.5);
+            int gate = random.nextInt(4);
+            int turns = Math.floorMod(com.voidreclaimer.station.StationMath.quarterTurns(orientation) + gate, 4);
+            Quaterniond whole = ShipGate.between(new Quaterniond(), ShipGate.exact(gate, orientation, turns)).mul(ShipGate.setDown(orientation, turns));
+            Vector3d look = new Vector3d(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).normalize();
+            Vector3d crossed = whole.transform(new Vector3d(look));
+            Vector3d gated = ShipGate.turn(gate).transform(new Vector3d(look));
+            assertTrue(crossed.distance(gated) < EPS, "a look of " + look + " came out " + crossed + ", not " + gated + " (gate " + gate + ", ship " + orientation + ")");
+        }
+    }
+
+    /** Set down by the grid-aligned hull, a crew member looking along the deck of a ship pitched 20° bow down looks along it level. */
+    @Test
+    void aLookAlongATiltedDeckIsSetDownAlongTheLevelOne() {
+        Quaterniond pitched = new Quaterniond().rotateX(Math.toRadians(20));
+        com.voidreclaimer.flight.FlightAttitude look = com.voidreclaimer.flight.FlightAttitude.level(0f, 20f).turnedBy(ShipGate.setDown(pitched, 0));
+        assertEquals(0f, look.yaw(), 1e-3);
+        assertEquals(0f, look.pitch(), 1e-3, "set down by the level hull, the look along its deck is level");
+    }
+
+    /**
+     * Out of a gate facing west into one facing south (a quarter turn), a crew member looking west, the way its ship goes, comes out
+     * looking south, the way the ship comes out. Its yaw used to be turned by +90° (to north, behind it): vanilla's yaw goes south to west,
+     * the portal's turn south to east.
+     */
+    @Test
+    void aCrewLookingAheadThroughASideGateStillLooksAhead() {
+        Quaterniond headingWest = ShipGate.turn(ShipGate.quarterTurnsOf(Direction.WEST));
+        int gate = ShipGate.turnsBetween(Direction.WEST, Direction.SOUTH);
+        int turns = Math.floorMod(com.voidreclaimer.station.StationMath.quarterTurns(headingWest) + gate, 4);
+        com.voidreclaimer.flight.FlightAttitude setDown = com.voidreclaimer.flight.FlightAttitude.level(90f, 0f).turnedBy(ShipGate.setDown(headingWest, turns));
+        com.voidreclaimer.flight.FlightAttitude out = com.voidreclaimer.flight.FlightAttitude.level(setDown.yaw(), setDown.pitch())
+                .turnedBy(ShipGate.between(new Quaterniond(), ShipGate.exact(gate, headingWest, turns)));
+        assertEquals(0.0, Math.IEEEremainder(out.yaw(), 360.0), 1e-3, "it looks south: yaw " + out.yaw());
+        assertEquals(0f, out.pitch(), 1e-3);
+        // The ship's nose is its plot's south (its old pose turned that west); laid down turned with its blocks, then given its exact turn.
+        Vector3d nose = ShipGate.exact(gate, headingWest, turns).transform(ShipGate.turn(turns).transform(new Vector3d(0, 0, 1)));
+        assertEquals(1.0, nose.z, EPS, "the ship comes out heading south");
+    }
 }
