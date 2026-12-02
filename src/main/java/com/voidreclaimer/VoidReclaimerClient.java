@@ -146,7 +146,7 @@ public final class VoidReclaimerClient {
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), com.voidreclaimer.client.render.TestStarshipRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), com.voidreclaimer.client.render.HelperDroneRenderer::new);
-        event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.DEBRIS_ROCK.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 3.0f, true));
+        event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.DEBRIS_ROCK.get(), com.voidreclaimer.client.render.DebrisRockRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.BODY_HOST.get(), com.voidreclaimer.client.render.body.BodyHostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.AIRSHIP_PROPELLER.get(), com.voidreclaimer.client.render.AirshipPropellerRenderer::new);
         dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer.builder(com.voidreclaimer.registry.ModBlockEntities.AIRSHIP_PROPELLER.get())
@@ -194,7 +194,9 @@ public final class VoidReclaimerClient {
         event.registerSpriteSet(com.voidreclaimer.registry.ModParticles.ACID_DROP.get(), com.voidreclaimer.client.render.AcidDropParticle.Provider::new);
     }
 
-    private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+    private static void onRegisterGuiLayers(RegisterGuiLayersEvent registering) {
+        // Every layer is timed for /vrclient framecost on its way in: `event` is the real event with each layer it is given wrapped.
+        com.voidreclaimer.client.debug.FrameCostClient.Layers event = com.voidreclaimer.client.debug.FrameCostClient.timed(registering);
         event.replaceLayer(VanillaGuiLayers.FOOD_LEVEL, EnergyBarLayer::render);
         event.replaceLayer(VanillaGuiLayers.PLAYER_HEALTH, com.voidreclaimer.client.hud.HealthBarLayer::render);
         // Over the camera's overlays (the vignette and the pumpkin) and under the rest of the HUD, as a vignette of its own.

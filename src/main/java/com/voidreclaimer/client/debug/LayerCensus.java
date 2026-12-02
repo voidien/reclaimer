@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,12 @@ public final class LayerCensus {
     /** Last of all and cancelled ones too, so it sees what every other listener decided. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     static void onLayer(RenderGuiLayerEvent.Pre event) {
+        long started = FrameCost.start();
+        layer(event);
+        FrameCost.end(FrameCost.LAYER_CENSUS_BEFORE_LAYER, started);
+    }
+
+    private static void layer(RenderGuiLayerEvent.Pre event) {
         if (asked) {
             FRAME.add(new Seen(event.getName().toString(), event.isCanceled()));
         }
@@ -43,6 +50,12 @@ public final class LayerCensus {
 
     @SubscribeEvent
     static void onFrameEnd(RenderGuiEvent.Post event) {
+        long started = FrameCost.start();
+        frameEnd(event);
+        FrameCost.end(FrameCost.LAYER_CENSUS_END, started);
+    }
+
+    private static void frameEnd(RenderGuiEvent.Post event) {
         if (!asked) {
             return;
         }

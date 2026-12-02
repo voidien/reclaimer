@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render.body;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.BodyHost;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -16,6 +17,12 @@ public final class BodyHostRenderer extends EntityRenderer<BodyHost> {
 
     @Override
     public void render(BodyHost host, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        long started = FrameCost.start();
+        renderTimed(host, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        FrameCost.end(FrameCost.BODY_HOST, started);
+    }
+
+    private void renderTimed(BodyHost host, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         // Not a living renderer, so no RenderLivingEvent: a shell held on a ship is moved to its place here.
         boolean held = com.voidreclaimer.client.hold.HeldClient.push(host, partialTick, poseStack);
         try {

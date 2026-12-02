@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.shaders.FogShape;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SkyLook;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,12 @@ public final class RuinedEarthFog {
 
     @SubscribeEvent
     static void onFogColor(ViewportEvent.ComputeFogColor event) {
+        long started = FrameCost.start();
+        fogColor(event);
+        FrameCost.end(FrameCost.RUINED_EARTH_FOG_COLOUR, started);
+    }
+
+    private static void fogColor(ViewportEvent.ComputeFogColor event) {
         SkyLook look = look();
         if (look != null) {
             event.setRed(((look.fog() >> 16) & 0xFF) / 255f);
@@ -35,6 +42,12 @@ public final class RuinedEarthFog {
 
     @SubscribeEvent
     static void onFogDistance(ViewportEvent.RenderFog event) {
+        long started = FrameCost.start();
+        fogDistance(event);
+        FrameCost.end(FrameCost.RUINED_EARTH_FOG, started);
+    }
+
+    private static void fogDistance(ViewportEvent.RenderFog event) {
         SkyLook look = look();
         if (look == null || event.getType() != FogType.NONE || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) {
             return;

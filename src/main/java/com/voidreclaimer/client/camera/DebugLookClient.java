@@ -3,6 +3,7 @@ package com.voidreclaimer.client.camera;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.hud.ToolReach;
 import com.voidreclaimer.debug.DebugLook;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.DebugLookPayload;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -55,6 +56,12 @@ public final class DebugLookClient {
 
     @SubscribeEvent
     static void onFrame(RenderFrameEvent.Post event) {
+        long started = FrameCost.start();
+        frame(event);
+        FrameCost.end(FrameCost.DEBUG_LOOK_FRAME_END, started);
+    }
+
+    private static void frame(RenderFrameEvent.Post event) {
         Vec3 to = point;
         if (to == null && !report) {
             return;

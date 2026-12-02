@@ -2,6 +2,7 @@ package com.voidreclaimer.client;
 
 import com.mojang.datafixers.util.Either;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.function.Function;
@@ -50,6 +51,12 @@ public final class TooltipWidth {
 
     @SubscribeEvent
     static void onGather(RenderTooltipEvent.GatherComponents event) {
+        long started = FrameCost.start();
+        gather(event);
+        FrameCost.end(FrameCost.TOOLTIP_WIDTH, started);
+    }
+
+    private static void gather(RenderTooltipEvent.GatherComponents event) {
         var font = Minecraft.getInstance().font;
         TooltipWidth.<Either<FormattedText, TooltipComponent>>wrap(event.getTooltipElements(),
                 element -> element.left().filter(text -> text instanceof Component line

@@ -5,6 +5,7 @@ import com.voidreclaimer.client.screen.MilestoneToast;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ToastWait;
 import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.resources.ResourceKey;
 import com.voidreclaimer.replicator.ReplicatorData;
 import net.minecraft.client.Minecraft;
@@ -50,6 +51,12 @@ public final class ClientReplicatorController {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.REPLICATOR_CONTROLLER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return;

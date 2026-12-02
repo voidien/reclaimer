@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -80,6 +81,12 @@ public final class BlackHoleMarkLayer {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.BLACK_HOLE_MARK_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (ModKeyMappings.TOGGLE_BLACK_HOLE_MARKS.consumeClick()) {
             if (mc.player != null && mc.screen == null) {

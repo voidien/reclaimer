@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.ToolModules;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.GhostsPayload;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +70,12 @@ public final class WearGhostRenderer {
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.WEAR_GHOST_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || SHOWN.isEmpty()) {
             return;
         }

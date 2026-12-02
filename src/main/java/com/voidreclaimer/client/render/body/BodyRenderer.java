@@ -11,6 +11,7 @@ import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.client.render.holo.HoloStyle;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -296,6 +297,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
 
     @Override
     public void render(LivingEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        long started = FrameCost.start();
+        renderTimed(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        FrameCost.end(FrameCost.BODY, started);
+    }
+
+    private void renderTimed(LivingEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         BodyView view = previewView != null && entity == Minecraft.getInstance().player ? previewView : Bodies.view(entity);
         SectionStats core = Parts.section(view.data().core());
         String rig = BodyLook.rig(view.chassis(), core);

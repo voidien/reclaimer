@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,12 @@ public final class ChatClearance {
     /** Low priority, so a mod that places the chat itself goes first and the chat only rises from there. */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onChat(CustomizeGuiOverlayEvent.Chat event) {
+        long started = FrameCost.start();
+        chat(event);
+        FrameCost.end(FrameCost.CHAT_CLEARANCE, started);
+    }
+
+    private static void chat(CustomizeGuiOverlayEvent.Chat event) {
         Minecraft mc = Minecraft.getInstance();
         Gui gui = mc.gui;
         ChatComponent chat = gui.getChat();
