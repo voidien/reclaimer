@@ -55,7 +55,10 @@ public final class Holds {
     private static final long[] COST = new long[SAMPLES];
     private static int costNext;
     private static long costCount;
-    /** Times a parked big body's boxes were built on the server ({@link #bigBody}) since {@link #resetCost}: for the bench (known issue L45). */
+    /**
+     * Times a parked big body's boxes were built on the server ({@link #bigBody}; kept ones given back are not counted, {@link KeptBoxes})
+     * since {@link #resetCost}: for the bench (known issue L45).
+     */
     private static long bigBodyBuilds;
     /** Times a parked big body's sweep was answered at rest on the server ({@link RestSweep}) since {@link #resetCost}: for the bench. */
     private static long restAnswers;
@@ -209,13 +212,18 @@ public final class Holds {
         if (!hold.big() || !(entity instanceof LivingEntity body)) {
             return null;
         }
-        if (!entity.level().isClientSide()) {
-            bigBodyBuilds++;
-        }
         com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
         com.voidreclaimer.body.BodyData data = view.data();
-        List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet,
-                hold.yaw, view.stats().scale());
+        // Built again only where something they are built from changed: the same boxes otherwise (KeptBoxes). A test's twin builds them
+        // every time, as every hold did before.
+        java.util.function.Predicate<String> fitted = socket -> !data.section(socket).isEmpty();
+        FrameLook.Basis basis = FrameLook.basis(hold.up);
+        double scale = view.stats().scale();
+        List<BodyBoxes.Box> boxes = hold.neverRests ? BigBoxes.stand(view.chassis(), fitted, basis, hold.feet, hold.yaw, scale)
+                : hold.boxes.stand(view.chassis(), fitted, basis, hold.feet, hold.yaw, scale);
+        if (!entity.level().isClientSide() && (hold.neverRests || hold.boxes.built())) {
+            bigBodyBuilds++;
+        }
         // A walker with extra boxes parked from an old save (a datapack walker that was all boxes before) is let go as one whose boxes are gone.
         if (!boxes.isEmpty() && BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.BOXES) {
             return boxes;
@@ -3005,25 +3013,39 @@ public final class Holds {
         entity.resetFallDistance();
     }
 
-    /** The solid parts of the blocks in {@code reach}: in a ship's plot, its own blocks, square to its coordinates. */
+    /**
+     * The solid parts of the blocks in {@code reach}: in a ship's plot, its own blocks, square to its coordinates. Each block's in turn, x
+     * then y then z, each shape's boxes in its own order, every block read as {@code Level.getBlockState} reads it but from chunks looked
+     * up once, and a section that holds only air passed over whole ({@link BlockSections}).
+     */
     public static List<AABB> parts(Level level, AABB reach) {
         List<AABB> out = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int x0 = Mth.floor(reach.minX), x1 = Mth.floor(reach.maxX);
         int y0 = Math.max(level.getMinBuildHeight(), Mth.floor(reach.minY)), y1 = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(reach.maxY));
         int z0 = Mth.floor(reach.minZ), z1 = Mth.floor(reach.maxZ);
+        if (x0 > x1 || y0 > y1 || z0 > z1) {
+            return out;
+        }
+        BlockSections blocks = BlockSections.of(level, x0, y0, z0, x1, y1, z1);
         for (int x = x0; x <= x1; x++) {
             for (int y = y0; y <= y1; y++) {
                 for (int z = z0; z <= z1; z++) {
+                    if (blocks.air(x, y, z)) {
+                        // On to the next section along z: none of this one's blocks is anything.
+                        z |= 15;
+                        continue;
+                    }
                     pos.set(x, y, z);
-                    BlockState state = level.getBlockState(pos);
+                    BlockState state = blocks.state(pos);
                     if (state.isAir()) {
                         continue;
                     }
                     VoxelShape shape = state.getCollisionShape(level, pos);
-                    for (AABB part : shape.toAabbs()) {
-                        out.add(part.move(x, y, z));
-                    }
+                    double bx = x, by = y, bz = z;
+                    // Each box moved to the block as it is made: what toAabbs and move gave, without a list and a box more for each.
+                    shape.forAllBoxes((minX, minY, minZ, maxX, maxY, maxZ) -> out.add(new AABB(minX + bx, minY + by, minZ + bz, maxX + bx, maxY + by,
+                            maxZ + bz)));
                 }
             }
         }
