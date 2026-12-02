@@ -12,7 +12,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -24,6 +23,10 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String ENERGY = "energy";
     private final IEnergyStorage energy = new Energy();
+    /** Where {@link #share}'s bits for the sides with no block entity start, above its six for the sides with a panel. */
+    private static final int BARE = 8;
+    /** Each neighbour's energy handle, kept between ticks on the server (row {@code n1201d-perf-energy-capcache}). */
+    private final com.voidreclaimer.energy.NeighbourEnergy neighbours = new com.voidreclaimer.energy.NeighbourEnergy(this);
     private int stored;
     /** The effective sky light it last made energy by; -1 until it first looks. */
     private int light = -1;
@@ -39,6 +42,11 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     /** Forge Energy out: cables can pull it; nothing goes in. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    public com.voidreclaimer.energy.NeighbourEnergy neighbourEnergy() {
+        return neighbours;
     }
 
     public int storedEnergy() {
@@ -86,8 +94,8 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         }
         int before = panel.stored;
         panel.stored = SolarPanelRules.charge(panel.stored, panel.generation(), panel.energyCapacity());
-        int panels = panel.share(level, pos);
-        panel.push(level, pos, panels);
+        int sides = panel.share(level, pos);
+        panel.push(level, pos, sides);
         if (panel.stored != before) {
             panel.setChanged();
         }
@@ -103,19 +111,32 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     /**
      * Hands power on to each touching panel with less, half the difference as touching ship lights do ({@code LightPower.share}),
      * so a layer of panels evens out and is one source: a machine or a cable on any panel of it draws on all of them (the owner's
-     * idea of 2026-11-08). Power only runs downhill, never back and forth. Returns the sides it found a Solar Panel on, one bit a side by
-     * its ordinal, for {@link #push} to pass over.
+     * idea of 2026-11-08). Power only runs downhill, never back and forth. Returns what it found for {@link #push}, one bit a side by its
+     * ordinal: the sides it found a Solar Panel on, to pass over, and above them ({@link #BARE}) the sides it found no block entity on,
+     * to look up straight rather than through the cache. It looks at every side while it holds anything for {@link #push} to hand on, so a
+     * panel down to its last 1 FE, which shares with no panel, still marks its bare sides and never puts air or a plain block through the
+     * cache (the review of 2026-12-01).
      */
     private int share(Level level, BlockPos pos) {
-        int panels = 0;
+        int sides = 0;
         for (Direction side : Direction.values()) {
-            if (stored <= 1) {
-                return panels;
+            if (stored <= 0) {
+                return sides;
             }
             BlockPos next = pos.relative(side);
-            if (level.isLoaded(next) && level.getBlockEntity(next) instanceof SolarPanelBlockEntity other) {
+            if (!level.isLoaded(next)) {
+                continue;
+            }
+            BlockEntity there = level.getBlockEntity(next);
+            if (there == null) {
+                sides |= 1 << side.ordinal() + BARE;
+            }
+            if (there instanceof SolarPanelBlockEntity other) {
                 if (other.getType() == ModBlockEntities.SOLAR_PANEL.get()) {
-                    panels |= 1 << side.ordinal();
+                    sides |= 1 << side.ordinal();
+                }
+                if (stored <= 1) {
+                    continue;
                 }
                 int moved = com.voidreclaimer.hull.LightPower.share(stored, other.stored, other.energyCapacity() - other.stored);
                 if (moved > 0) {
@@ -125,27 +146,41 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
                 }
             }
         }
-        return panels;
+        return sides;
     }
 
     /**
      * Hands what it holds to every touching block that takes Forge Energy. A panel takes none this way (its energy never receives):
      * panels share by {@link #share}, so the sides in {@code panels} that {@link #share} found a Solar Panel on are not asked (2026-12-01,
-     * {@code energy-neighbour-scans-every-tick}).
+     * {@code energy-neighbour-scans-every-tick}). A side's handle comes from {@link #neighbours}, kept between ticks and built afresh
+     * every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}), except a side {@link #share} found no block entity on, which
+     * is looked up straight: that lookup is cheap, and the cache cost more than it saved on a bare side (2026-12-01, {@code energy-capcache}).
      */
-    void push(Level level, BlockPos pos, int panels) {
+    void push(Level level, BlockPos pos, int sides) {
         for (Direction side : Direction.values()) {
             if (stored <= 0) {
                 return;
             }
-            if ((panels & 1 << side.ordinal()) != 0) {
+            if ((sides & 1 << side.ordinal()) != 0) {
                 continue;
             }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(side), side.getOpposite());
+            IEnergyStorage target = neighbours.get(side, (sides & 1 << side.ordinal() + BARE) != 0);
             if (target != null && target.canReceive()) {
                 stored -= Math.max(0, Math.min(stored, target.receiveEnergy(stored, false)));
             }
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        neighbours.drop();
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        neighbours.drop();
     }
 
     /** What a right-click says. */
