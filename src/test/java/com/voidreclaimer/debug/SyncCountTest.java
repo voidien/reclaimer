@@ -1,0 +1,75 @@
+package com.voidreclaimer.debug;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+
+class SyncCountTest {
+    /** A shell's body synced twice to three players tracking it, an energy synced five times to its own player, a hint synced with none sent. */
+    private static SyncCount.Tally<String> tally() {
+        SyncCount.Tally<String> tally = new SyncCount.Tally<>();
+        for (int sync = 0; sync < 2; sync++) {
+            tally.synced("void_reclaimer:body");
+            for (int player = 0; player < 3; player++) {
+                tally.sent("void_reclaimer:body", 700);
+            }
+        }
+        for (int sync = 0; sync < 5; sync++) {
+            tally.synced("void_reclaimer:energy");
+            tally.sent("void_reclaimer:energy", 10);
+        }
+        tally.synced("void_reclaimer:hints");
+        return tally;
+    }
+
+    @Test
+    void eachAttachmentCountsItsSyncsItsSendsToPlayersAndTheBytesTheyCarried() {
+        List<SyncCount.Row> rows = tally().rows(Function.identity());
+        assertEquals(List.of(
+                new SyncCount.Row("void_reclaimer:body", 2, 6, 4_200),
+                new SyncCount.Row("void_reclaimer:energy", 5, 5, 50),
+                new SyncCount.Row("void_reclaimer:hints", 1, 0, 0)), rows);
+    }
+
+    @Test
+    void theMostBytesComeFirstThenTheMostSendsThenTheName() {
+        SyncCount.Tally<String> tally = new SyncCount.Tally<>();
+        tally.sent("c", 100);
+        tally.sent("b", 50);
+        tally.sent("b", 50);
+        tally.sent("a", 100);
+        tally.sent("d", 101);
+        tally.sent("e", 1);
+        // d has the most bytes; a, b and c 100 each, b in two sends; a before c by name.
+        assertEquals(List.of("d", "b", "a", "c", "e"), tally.rows(Function.identity()).stream().map(SyncCount.Row::name).toList());
+    }
+
+    @Test
+    void theReportGivesEachAttachmentsRatesASecondAndItsSums() {
+        List<String> lines = SyncCount.lines(100, tally().rows(Function.identity()));
+        assertEquals(List.of(
+                "Attachment syncs over 5 s (100 ticks): 11 sends to players carrying 4.3 kB, from 8 syncs of 3 attachments; the most bytes first:",
+                "  void_reclaimer:body: 1.2 sends a second, 840 B a second; 6 sends from 2 syncs, 4.2 kB, 700 B a send",
+                "  void_reclaimer:energy: 1 sends a second, 10 B a second; 5 sends from 5 syncs, 50 B, 10 B a send",
+                "  void_reclaimer:hints: 0 sends a second, 0 B a second; 0 sends from 1 syncs, 0 B, 0 B a send",
+                "A first sync (joining, respawning, starting to track a holder) is not counted; bytes are the attachment's own, without the packet's header"),
+                lines);
+    }
+
+    @Test
+    void aWindowWithNothingSentSaysSo() {
+        assertEquals(List.of("Attachment syncs over 1 s (20 ticks): none sent"), SyncCount.lines(20, List.of()));
+    }
+
+    @Test
+    void bytesGoToKilobytesAndMegabytesOfAThousand() {
+        assertEquals("999 B", SyncCount.bytes(999));
+        assertEquals("1.0 kB", SyncCount.bytes(1_000));
+        assertEquals("12.3 kB", SyncCount.bytes(12_345));
+        assertEquals("1.50 MB", SyncCount.bytes(1_500_000));
+        assertEquals("2.5", SyncCount.number(2.5));
+        assertEquals("3", SyncCount.number(3.0));
+    }
+}
