@@ -216,10 +216,47 @@ with tempfile.TemporaryDirectory() as root:
 
 # The baseline (idea t1122b-fault-baseline): each distinct test runs once with no fault in, and a test that is red to begin with stops the
 # run with 3, since it would "catch" every fault.
-assert fault.options(['--no-baseline', 'main a', 'F', 'o', 'n']) == (False, True, ['main a', 'F', 'o', 'n']), 'the flag comes off'
-assert fault.options(['--warm', '--no-baseline', 'x']) == (True, True, ['x']), 'both flags'
-assert fault.options(['--no-baseline', '--warm', 'x']) == (True, True, ['x']), 'in either order'
-assert fault.options(['main a']) == (False, False, ['main a']) and fault.options([]) == (False, False, []), 'no flags'
+assert fault.options(['--no-baseline', 'main a', 'F', 'o', 'n']) == (False, True, False, ['main a', 'F', 'o', 'n']), 'the flag comes off'
+assert fault.options(['--warm', '--no-baseline', 'x']) == (True, True, False, ['x']), 'both flags'
+assert fault.options(['--no-baseline', '--warm', 'x']) == (True, True, False, ['x']), 'in either order'
+assert fault.options(['main a']) == (False, False, False, ['main a']) and fault.options([]) == (False, False, False, []), 'no flags'
+assert fault.options(['--full', 'main a']) == (False, False, True, ['main a']), '--full comes off'
+assert fault.options(['--warm', '--full', '--no-baseline', 'x']) == (True, True, True, ['x']), 'all three, in any order'
+assert fault.options(['main a', '--full']) == (False, False, False, ['main a', '--full']), 'a flag only counts at the front'
+
+# n1201d-fault-full-line: a failure line is cut to LINE characters, and `--full` (fault.FULL) prints it whole (every kind of run cuts
+# through fault.cut); two faults whose messages differ only past the cut can then be told apart. The verdict does not change. It
+# stands before the tests that run fault.py itself: those fail while an outer fault run's backup is in, and would hide these.
+import contextlib  # noqa: E402
+
+LONG = 'the ship moved ' + 'x' * 250 + ' and ended at 7'
+assert len(LONG) > fault.LINE
+assert fault.cut(LONG) == LONG[:fault.LINE], 'by default a line is cut'
+assert fault.tool_verdict(f'AssertionError: {LONG}\n', 1) == ('caught', [f'AssertionError: {LONG}'[:fault.LINE]]), 'a tool line is cut by default'
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    code = root / 'Code.java'
+    code.write_text('a = 1;\n')
+    red = f'[12:00:00] [Server thread/ERROR] [GameTestServer/]: void_reclaimer:a_test failed at 1,2,3: {LONG}\n'
+
+    def printed():
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = fault.one(['main', 'aTest'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                               faulted=lambda run, changes, backup: (red, 1))
+        return status, out.getvalue()
+    status, cut_out = printed()
+    assert status == 0 and LONG[:150] in cut_out and 'ended at 7' not in cut_out, 'by default the GameTest line is cut: ' + cut_out
+    fault.FULL = True
+    try:
+        assert fault.cut(LONG) == LONG, '--full keeps the whole line'
+        assert fault.tool_verdict(f'AssertionError: {LONG}\n', 1) == ('caught', [f'AssertionError: {LONG}']), '--full keeps a tool line whole'
+        status, full_out = printed()
+        assert status == 0, '--full changes no verdict'
+        assert full_out.splitlines()[0].endswith(LONG), '--full prints the GameTest line whole: ' + full_out
+    finally:
+        fault.FULL = False
+
 assert fault.distinct([(['main', 'a'], []), (['unit', 'B'], []), (['main', 'a'], [])]) == [['main', 'a'], ['unit', 'B']], 'a test runs once'
 
 
