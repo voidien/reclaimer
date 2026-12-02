@@ -111,6 +111,10 @@ public final class Ships {
     private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context,
                                         @Nullable java.util.function.Consumer<String> trace) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
+        // debug sunlight's trace keeps the whole look, step by step; the answer is the same either way.
+        if (trace == null && !mayMeetShip(level, from, top)) {
+            return false;
+        }
         Vec3 start = from;
         for (int passed = 0; passed <= HULL_LOOK_PASSES && start.y < top.y; passed++) {
             int look = passed + 1;
@@ -163,6 +167,22 @@ public final class Ships {
                     : "The look reached the top, y " + (int) top.y + ": open sky");
         }
         return false;
+    }
+
+    /**
+     * Whether a look up the column from {@code from} to {@code top} could meet a ship's block at all; when it could not, {@link #hullOverhead}
+     * says no without looking. Only a ship's block makes it say yes (the world's own blocks are in the sky light already), and Sable clips
+     * a ray against a ship only when the ship's bounds meet the ray's box ({@code BlockGetterMixin.clip}, asking this same query). Every
+     * look lies inside this column, so with no ship's bounds in it none of them can meet one: the walk of some 2,000 cells to the build
+     * top that each open-sky look cost is not made (2026-12-01, {@code sunlight-ray-to-build-top}). A column in Sable's plots is always
+     * looked at, since there a clip meets the ship's blocks in the plot itself.
+     */
+    private static boolean mayMeetShip(Level level, Vec3 from, Vec3 top) {
+        if (!(from.y < top.y) || inPlots(level, BlockPos.containing(from))) {
+            return true;
+        }
+        return dev.ryanhcode.sable.companion.SableCompanion.INSTANCE
+                .getAllIntersecting(level, new dev.ryanhcode.sable.companion.math.BoundingBox3d(from, top)).iterator().hasNext();
     }
 
     /** How the {@code look}th block met stands against {@link #HULL_LOOK_PASSES}, for {@code debug sunlight}. */

@@ -17,9 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code solarTrackerStress} SU, in proportion to the light ({@link SolarOutput}): deep space's sun is full output.
  */
 public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implements MachineGoggles.Readout {
-    /** Ticks between looks at the light. */
-    private static final int REFRESH_TICKS = 20;
-
     /** The effective sky light it last turned by, on the server read from the world and on a client as the server said. */
     private int light = -1;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
@@ -56,7 +53,8 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
     @Override
     public void tick() {
         super.tick();
-        if (level == null || level.isClientSide || (light >= 0 && level.getGameTime() % REFRESH_TICKS != 0)) {
+        // Once a second, at a tick of its own by where it stands (Sunlight.looksNow).
+        if (level == null || level.isClientSide || (light >= 0 && !Sunlight.looksNow(level.getGameTime(), worldPosition))) {
             return;
         }
         refresh();
