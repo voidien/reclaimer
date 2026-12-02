@@ -145,4 +145,19 @@ class PartVerticesTest {
         recorded.end();
         assertTrue(recorded.whole(), "the next part starts whole again");
     }
+
+    @Test
+    void anyOnePiecemealWriteMarksThePart() {
+        List<java.util.function.Consumer<VertexConsumer>> writes = List.of(
+                c -> c.addVertex(1f, 2f, 3f), c -> c.setColor(1, 2, 3, 4), c -> c.setUv(0f, 1f),
+                c -> c.setUv1(1, 2), c -> c.setUv2(3, 4), c -> c.setNormal(0f, 0f, 1f));
+        PartVertices recorded = new PartVertices();
+        for (int i = 0; i < writes.size(); i++) {
+            Recorder base = new Recorder();
+            writes.get(i).accept(recorded.begin(base));
+            recorded.end();
+            assertEquals(1, base.piecemeal, "piecemeal write " + i + " goes on to the base buffer");
+            assertFalse(recorded.whole(), "piecemeal write " + i + " alone makes the accent pass go through GeckoLib again");
+        }
+    }
 }
