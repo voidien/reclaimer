@@ -7,6 +7,44 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-01, by hand at the close: 9 bullet(s) of answered rows, 19 line(s) that were not decisions
+
+The fold's move leaves a bullet that names any row not answered; these six name their own answered row beside the idea or audit row they came from, two are rows answered Keep on 12-01 whose bullets carry no id (`n1201f-parked-safety-sweep`, `n1201f-parked-section-mixin`), and one is covered by the answered `n1201c-ki-escape-undock` (`n1201d-escape-undock-cancel`). Moved so the list fits its cap (ContextSizeTest).
+
+### Answered rows
+
+- (t1120a-no-yield-held) **The "never waits" found script (default taken: not built):** the owner's yes on the ideas page (2026-11-19, `n1119o-cc-no-yield`) came after the Running page's "Leave it out" (`t1117f-no-yield-script`, 2026-11-17). Nothing is built until the owner says which stands. The off-by-one script (`n1119o-cc-off-by-one`) is already built (`stowage`, `t1117f-stowage-built`, `1900f8d45`).
+- **The kept-place lines in `debug anchor`**, their wording, are mine (a debug aid, decided alone): row `n1129c-da-debug-anchor-place` on the Running page (it was the T14's idea row `n1128t-debug-anchor-place`).
+- **The deck line in `debug held`**, its wording, is mine (a debug aid, decided alone): row `n1129b-da-debug-held-deck` on the Running page (it was idea row `n1129b-debug-held-deck`).
+- Decided alone (layout / tools), under the trial's rule for wording and layout: which topic breaks got a heading, the new headings' names, and where the long lines were broken. Answers n1201a-d-big-docs. Running page row n1201c-da-big-docs-headings.
+- Decided alone (layout / tools), under the trial's rule for tools: the warning names only the design docs a branch changed (all of them on `tools/verify.sh all`), so a branch that does not touch them sees nothing; and its wording. Answers n1201a-d-big-docs. Running page row n1201c-da-long-lines-warning.
+- **The tug's retry wait is 3 seconds (60 ticks), a number taken alone** (`AsteroidTugBlockEntity.RETRY_TICKS`, row n1201a-g-tug-retry; Running page row n1201c-tug-retry-wait): the owner chose "retry only every few seconds" and the brief set 3. Shorter makes a chipped rock's take feel quicker; longer saves more server time on a rock left too big. A constant, not a config value.
+- (n1201d-escape-undock-cancel) On an escape, `BodyDockEvent.Undock.setCanceled` does nothing, rather than the escape posting a cancellable event and going on whatever it says: so a listener's cancel cannot hide the escape from the listeners after it, and `isCanceled()` never says what did not happen. Addons tell an escape by the new `isEscape()`. Taken alone (API); a row for the Running page.
+- The safety sweep every 100 answers (5 s) is my own number: rare enough to cost about 1% of the old sweep, often enough that a block whose shape changes with no block set (an opening shulker box under a parked body) is met within 5 s. A plain bug-fix default, logged here so it can be changed.
+- A rest notices a changed block by a count of changes on every chunk section, a mixin into vanilla's `LevelChunkSection` (one int a section, one compare a set), rather than a timer or a signal of Sable's (none was looked for: this one covers the world's blocks as well as a ship's). A block changed anywhere in a 16-block section the body reaches ends its rest, even one far from it: the cost is a sweep, never a wrong answer.
+
+### Lines that were not decisions
+
+- None new. (`Script` and `Computer` stay nested in `HelmBlockEntity` rather than moving to their own files, to keep the public surface of `compat/cc` as it is. A later move is a mechanical change if the owner wants one.)
+- None new. The next leg is First Launches (one tier 1 satellite).
+- None: a bug fix to vanilla's rule, no choice taken.
+- None: the held player's rule, now the shell's too.
+- None. This is the maths the answer named.
+- None for this piece: the key is the one the answer named. The catch-up's own questions are rows `n1129j-catchup-*`.
+- None for this piece. The wake's own questions are rows `n1129k-wake-*`.
+- None. The readout's cut (the Helm's readout, not a new payload) is the spec's recommended one.
+- None. Every choice here is one of the owner's answers of 2026-11-29 (the nine `n1129d-bh5-*` rows named above, all as recommended).
+- None. The wording is a decided-alone row; that a held station inside the inner band is red, and an orbit inside the point of no return amber, follow the rules the rows state.
+- None (the row above is decided alone).
+- None (the wording row above is decided alone).
+- None for this PR. The design's open questions go on the Running page with the take's PR.
+- None: hooks only, no rule of play changes.
+- None for this PR. The open questions the design raised go on the Running page with the take's PR.
+- None: a refactor and one read-only check.
+- None (the owner answered the event's row).
+- None: the owner answered this one in the briefing.
+- None: the rows named above already hold this PR's defaults.
+
 ## Moved 2026-12-01: 34 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
