@@ -37,7 +37,10 @@ abstract class LivingEntityTravelMixin {
                 return;
             }
             if (self.isControlledByLocalInstance()) {
+                // Timed for `debug tickcost` on the server thread only; with no measurement running this reads one field.
+                long started = com.voidreclaimer.debug.TickCost.start();
                 com.voidreclaimer.space.hold.Holds.travel(self);
+                com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.HELD_TRAVEL, started);
                 ci.cancel();
                 return;
             }

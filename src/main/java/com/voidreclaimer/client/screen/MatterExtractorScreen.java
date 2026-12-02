@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
 import com.voidreclaimer.blackhole.MatterExtractorMenu;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -77,6 +78,12 @@ public class MatterExtractorScreen extends AbstractContainerScreen<MatterExtract
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.MATTER_EXTRACTOR_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
         List<Component> lines = lines();

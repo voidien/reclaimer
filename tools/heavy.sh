@@ -19,6 +19,10 @@
 # one older than VR_HEAVY_TICKET_MAX_MINUTES (720). A job that cannot make a ticket (no room to write one) goes to the flock as it
 # always did, and a caller that does not use this script (tools/showcase.sh) still takes the flock by chance, as before.
 #
+# A waiting job says on stderr what it waits for, naming that job as --queue does (n1201d-wait-line-names-job): "heavy.sh: 2 in the
+# queue, behind pid 1221856, in ~/Projects/reclaimer-w3: tools/verify.sh", or "heavy.sh: waiting for another heavy job to finish:
+# pid 1221800, in FOLDER: COMMAND" when the job holding the lock is the one it waits on. Only the words changed; the order is the tickets'.
+#
 #   tools/heavy.sh --queue
 #
 # shows the queue without joining it (the owner, 2026-12-01): whether the lock is held and by which job (its process id, folder,
@@ -98,6 +102,10 @@ job() {
     [ "${#text}" -le 80 ] || text="${text:0:77}..."
     echo "in $dir: ${text:-?}"
 }
+
+# A waiting job's words for the job it waits on: ", in FOLDER: COMMAND" as job() gives it, or nothing when this shell cannot see that
+# process (another user's, whose command can be read but not its folder, or gone since), so the line still names its process id and no "?".
+named() { [ -r "/proc/$1/cmdline" ] && [ -r "/proc/$1/cwd" ] && echo ", $(job "$1")"; }
 
 # The lock's lines in the kernel's table of locks, read so that the lock is never taken to find out: "held PID" for its holder and
 # "waits PID" for each process at the flock. A line of /proc/locks reads "1: FLOCK  ADVISORY  WRITE PID 00:3a:1025820 0 EOF" (the
@@ -228,9 +236,12 @@ if [ -n "$daemon_logs" ] && [ -d "$daemon_logs" ]; then
     find "$daemon_logs" -mindepth 2 -maxdepth 2 -type f -name 'daemon-*.out.log' -mtime +7 -delete 2>/dev/null || true
 fi
 
-# Say so when another job holds the lock, so a wait is not taken for a hang (the check and the wait can race; it only words).
+# Say so when another job holds the lock, so a wait is not taken for a hang (the check and the wait can race; it only words). The
+# holder is named as --queue names it (n1201d-wait-line-names-job), read from the table of locks, never by taking the lock; when
+# the table cannot say, the line names no one, as before.
 if ! flock -n "$lock" true 2>/dev/null; then
-    echo "heavy.sh: waiting for another heavy job to finish" >&2
+    holder=$(lock_table 2>/dev/null | awk '$1 == "held" { print $2; exit }')
+    echo "heavy.sh: waiting for another heavy job to finish${holder:+: pid $holder$(named "$holder")}" >&2
 elif [ -n "$ticket" ] && [ "$(oldest)" != "${ticket##*/}" ]; then
     echo "heavy.sh: waiting for the jobs that asked first" >&2
 fi
@@ -245,7 +256,8 @@ if [ -n "$ticket" ]; then
         fi
         if [ "$told" != "$first" ]; then
             told=$first
-            echo "heavy.sh: $(ls "$queue" | sort | grep -n -F "${ticket##*/}" | cut -d: -f1) in the queue, behind $first" >&2
+            # The job ahead by its process id, folder and command, as --queue names it, not by its raw ticket (n1201d-wait-line-names-job).
+            echo "heavy.sh: $(ls "$queue" | sort | grep -n -F "${ticket##*/}" | cut -d: -f1) in the queue, behind pid ${first##*-}$(named "${first##*-}")" >&2
         fi
         sleep 1
     done

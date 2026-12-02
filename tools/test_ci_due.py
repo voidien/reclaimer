@@ -107,6 +107,18 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn(f"not due: this merge records the run on {ran[:9]}; 1 of 10 game-code merges since.", line)
 
+    def test_a_branch_from_before_the_last_run_counts_from_mains_run(self):
+        # The branch began before main recorded a newer run, so its HANDOFF.md still names the older run: that is not a run it
+        # records, and the line counts from main's run as for any branch (12-02: six landings read "13 of 10 since, not due").
+        self.git("branch", "early")
+        self.settle()
+        self.git("checkout", "-q", "early")
+        self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
+        self.commit("code")
+        line, _ = self.run_tool()
+        self.assertNotIn("records the run", line)
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+
     def test_the_tenth_is_due(self):
         self.land_game(6)
         self.git("branch", "-f", "base")

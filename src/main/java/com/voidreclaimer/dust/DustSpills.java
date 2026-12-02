@@ -93,11 +93,23 @@ public final class DustSpills {
 
     @SubscribeEvent
     static void beforeLevelTick(LevelTickEvent.Pre event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        beforeLevelTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.DUST_SPILLS_LEVEL_START_ON_CLIENT, framed);
+    }
+
+    private static void beforeLevelTickTimed(LevelTickEvent.Pre event) {
         saveIfAsked(event.getLevel());
     }
 
     @SubscribeEvent
     static void afterLevelTick(LevelTickEvent.Post event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        afterLevelTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.DUST_SPILLS_LEVEL_END_ON_CLIENT, framed);
+    }
+
+    private static void afterLevelTickTimed(LevelTickEvent.Post event) {
         saveIfAsked(event.getLevel());
     }
 
