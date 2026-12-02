@@ -1,6 +1,7 @@
 package com.voidreclaimer.earth;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
@@ -427,14 +428,17 @@ public final class ShipPortalTravel {
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
         }
-        // The crew, to their spots on the grid-aligned hull; then the exact orientation and the velocity.
+        // The crew, to their spots on the grid-aligned hull, each looking where it looked in the ship's frame; then the exact orientation and
+        // the velocity, and the crew turned with the hull (turnCrew).
+        Quaterniond setDown = ShipGate.setDown(orientation, turns);
         for (int i = 0; i < crew.size(); i++) {
             ServerPlayer player = crew.get(i);
             Vec3 local = crewLocal.get(i);
             BlockPos helmPlot = crewHelm.get(i);
             Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
-            player.teleportTo(to, spot.x, spot.y, spot.z, player.getYRot() + delta * 90f, player.getXRot());
+            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).turnedBy(setDown);
+            player.teleportTo(to, spot.x, spot.y, spot.z, look.yaw(), look.pitch());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (arrived != null && helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
@@ -454,7 +458,7 @@ public final class ShipPortalTravel {
             return;
         }
         // The new body exists after Sable's next physics tick: give it its exact orientation and its velocity then, and turn its crew with it.
-        Quaterniond exact = new Quaterniond(turn).mul(orientation).mul(ShipGate.turn(-turns));
+        Quaterniond exact = ShipGate.exact(delta, orientation, turns);
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
         server.tell(new net.minecraft.server.TickTask(server.getTickCount() + SETTLE_TICKS, () -> {
@@ -494,20 +498,31 @@ public final class ShipPortalTravel {
      * Turns an arrived ship's crew with its hull as the hull is turned from {@code before} to its exact orientation {@code exact}, about the
      * same middle: the crew was set down by the grid-aligned hull and let go by the crossing's teleport, so nothing else carries it, and a
      * body held on the stern wall of a ship pitched 20° had the hull turn back into it or away from it (known issue
-     * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame, its speed and the way it looks (a teleport relative to
-     * where it is). Left alone, by the jump's own rule ({@link Jumps#movable}): one seated at the Helm, which goes with its seat, and one
-     * held again by then (out in deep space), whose hold keeps its feet in the ship's frame already; and one no longer the same living
-     * player in {@code level} (died, respawned or gone), which a turn about the hull's middle could throw far.
+     * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame and its speed, and its view turns with the hull, its
+     * pitch and roll too, so it still looks at what it looked at aboard (the owner's answer n1201d-tilted-crew-look, 2026-12-01; it kept
+     * its look in the world before). By a teleport relative to where it is, as a jump moves its riders, sent on its own connection (a LAN
+     * guest's too): its client adds the turn to its own look, so any look it moved since is kept. One seated at the Helm has its view
+     * turned alone, its seat taking it along. Left alone: one held again by then (out in deep space), whose hold keeps its feet in the
+     * ship's frame already and its look with them once its mouse has turned (a world teleport of a held body would break
+     * {@code space/hold}'s rule); one no longer the same living player in {@code level} (died, respawned or gone), which a turn about the
+     * hull's middle could throw far; and any other the jump's own rule leaves alone ({@link Jumps#movable}: a spectator, one riding
+     * anything but a Helm's seat). Public for its GameTest.
      */
-    static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, Pose3dc before, Quaterniondc exact) {
+    public static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, Pose3dc before, Quaterniondc exact) {
         Pose3d after = new Pose3d(before);
         after.orientation().set(exact);
+        Quaterniond turning = ShipGate.between(before.orientation(), exact);
         for (ServerPlayer player : crew) {
-            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.level() != level || !Jumps.movable(player)) {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.level() != level) {
                 continue;
             }
-            Vec3 at = after.transformPosition(before.transformPositionInverse(player.position()));
-            player.connection.teleport(at.x, at.y, at.z, player.getYRot(), player.getXRot(), EnumSet.allOf(RelativeMovement.class));
+            boolean moves = Jumps.movable(player);
+            if (!moves && !(player.isAlive() && player.getVehicle() instanceof HelmSeat)) {
+                continue;
+            }
+            Vec3 at = moves ? after.transformPosition(before.transformPositionInverse(player.position())) : player.position();
+            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).turnedBy(turning);
+            player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
     }
 

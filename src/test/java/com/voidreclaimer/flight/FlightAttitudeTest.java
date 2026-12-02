@@ -197,4 +197,47 @@ class FlightAttitudeTest {
         // Looking straight along the up: every roll is as near.
         assertEquals(12f, FlightAttitude.rollToward(0f, -90f, new Vec3(0, 1, 0), 12f), 0f);
     }
+
+    /** A hull pitched 20° bow down under a crew member looking along it tips its look 20° down with it (positive pitch looks down). */
+    @Test
+    void aHullPitchedUnderALookTipsItWithTheHull() {
+        FlightAttitude a = FlightAttitude.level(0f, 0f).turnedBy(new org.joml.Quaterniond().rotateX(Math.toRadians(20)));
+        assertEquals(0f, a.yaw(), 1e-3);
+        assertEquals(20f, a.pitch(), 1e-3);
+    }
+
+    /** Rolled 20° about its length (south), a hull tips a look across it (east) 20° up: the hull's roll turns where the crew looks. */
+    @Test
+    void aHullRolledUnderALookAcrossItTipsItUpOrDown() {
+        FlightAttitude a = FlightAttitude.level(-90f, 0f).turnedBy(new org.joml.Quaterniond().rotateZ(Math.toRadians(20)));
+        assertEquals(-90f, a.yaw(), 1e-3);
+        assertEquals(-20f, a.pitch(), 1e-3);
+    }
+
+    /** A quarter turn about the world's up the way the portal's turn goes (south to east) is a yaw of -90: vanilla's yaw goes south to west. */
+    @Test
+    void aQuarterTurnAboutTheUpTurnsTheYawBack() {
+        FlightAttitude a = FlightAttitude.level(0f, 10f).turnedBy(new org.joml.Quaterniond().rotateY(Math.PI / 2));
+        assertEquals(-90f, a.yaw(), 1e-3);
+        assertEquals(10f, a.pitch(), 1e-3);
+    }
+
+    /** Any turn: the look turned is the turned look, the yaw the one nearest the old, never wrapped; and the turn back brings it back. */
+    @Test
+    void aTurnedLookIsTheLookTurned() {
+        Random random = new Random(17);
+        for (int i = 0; i < 300; i++) {
+            float yaw = random.nextFloat() * 1440f - 720f;
+            float pitch = random.nextFloat() * 170f - 85f;
+            org.joml.Quaterniond rotation = new org.joml.Quaterniond().rotateXYZ(random.nextDouble() * 6.3, random.nextDouble() * 6.3, random.nextDouble() * 6.3);
+            FlightAttitude a = FlightAttitude.level(yaw, pitch).turnedBy(rotation);
+            Vec3 look = FlightAttitude.level(yaw, pitch).basis().forward();
+            org.joml.Vector3d turned = rotation.transform(new org.joml.Vector3d(look.x, look.y, look.z));
+            String at = "at yaw " + yaw + ", pitch " + pitch + ", turn " + rotation;
+            near(new Vec3(turned.x, turned.y, turned.z), FlightAttitude.level(a.yaw(), a.pitch()).basis().forward(), "the look " + at);
+            assertTrue(Math.abs(a.yaw() - yaw) <= 180.001f, "the yaw nearest the old " + at + ": " + a.yaw());
+            FlightAttitude back = FlightAttitude.level(a.yaw(), a.pitch()).turnedBy(new org.joml.Quaterniond(rotation).conjugate());
+            near(look, FlightAttitude.level(back.yaw(), back.pitch()).basis().forward(), "turned back " + at);
+        }
+    }
 }

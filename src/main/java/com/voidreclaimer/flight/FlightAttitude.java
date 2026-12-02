@@ -1,6 +1,8 @@
 package com.voidreclaimer.flight;
 
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 
 /**
  * A flying body's whole turn, Space Engineers style (held bodies, plan step 2.10): Minecraft's yaw and pitch for where it looks, and a roll
@@ -82,6 +84,22 @@ public record FlightAttitude(float yaw, float pitch, float roll) {
     /** Rolled by {@code degrees} about the look, positive to the right. The look itself doesn't move. */
     public FlightAttitude roll(double degrees) {
         return new FlightAttitude(yaw, pitch, wrap(roll + (float) degrees));
+    }
+
+    /**
+     * This turn turned in the world by {@code rotation}: its look, up and right turned with it and read back, with the yaw nearest this
+     * one ({@link #of}). A ship's crew is carried so when its hull is turned under it (the Atmospheric Portal's crossing,
+     * {@code earth/ShipPortalTravel}), so where it looks in the ship's frame stays the same. The roll is the turn's about the new look;
+     * vanilla's view has none, so a body that isn't flying keeps only the yaw and pitch.
+     */
+    public FlightAttitude turnedBy(Quaterniondc rotation) {
+        Basis b = basis();
+        return of(new Basis(turned(rotation, b.forward), turned(rotation, b.up), turned(rotation, b.right)), yaw);
+    }
+
+    private static Vec3 turned(Quaterniondc rotation, Vec3 direction) {
+        Vector3d t = rotation.transform(new Vector3d(direction.x, direction.y, direction.z));
+        return new Vec3(t.x, t.y, t.z);
     }
 
     /**
