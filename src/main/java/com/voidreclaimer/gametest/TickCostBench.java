@@ -42,6 +42,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -64,8 +65,9 @@ import org.joml.Quaterniond;
 
 /**
  * Tick costs four known issues named and nobody had measured (2026-12-01, {@code measure-tick-costs}): a jump whose far end shows no clear
- * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60); and what
- * each loose thing's tick asks of the black holes and the fields ({@code loose-tick-lookups}). Each case
+ * spot (L117), big bodies parked on decks (L45), loose things among spinning ships (L49) and many Gravity Generators (L60); what
+ * each loose thing's tick asks of the black holes and the fields ({@code loose-tick-lookups}); and one the 2026-12-01 perf sweep found:
+ * a Helm flying a hull of thousands of block entities ({@link #aPlatedShipFlownByAScriptBench}). Each case
  * makes its cost happen at a realistic worst, times the code in question directly, and logs {@code debug tickcost}'s report and the
  * ship-cost readout over {@link #WINDOW} ticks, all as {@code BENCH <case>:} lines in {@code build/gametest-main.log}: compare the whole
  * tick with {@code quietSpaceBench}'s from the same run. Each case has a batch of its own and takes away what it made. Benchmarks run only
@@ -88,6 +90,11 @@ public final class TickCostBench {
     private static final int JITTER = 2;
     /** Blocks above and below the target the field reaches: the highest and lowest candidate's box and margin. */
     private static final int FIELD_HEIGHT = 272;
+
+    /** Half the plated ship's width: a deck 33 blocks square. */
+    private static final int PLATED_HALF = 16;
+    /** Times the plated ship's Helm tick, and each walk, is called in a row for its direct timing. */
+    private static final int HELM_CALLS = 1000;
 
     private TickCostBench() {}
 
@@ -433,6 +440,121 @@ public final class TickCostBench {
                 });
             });
         });
+    }
+
+    /**
+     * The 2026-12-01 perf sweep's {@code helm-walks-ship-block-entities-thrice}: each tick it flies, a Helm walked every block entity of its
+     * ship to find its thrusters and gyroscopes, three times. A deck {@value #PLATED_HALF} * 2 + 1 blocks square with two layers of Wired
+     * Hull Plates over its iron (2,178 block entities), six RCS Thrusters, two Gyroscopes, two Create Propulsion creative thrusters and a
+     * Helm, flown by a script that holds it still. Logs the block entities aboard and the window's tick costs ({@code ship/HelmBlockEntity}
+     * is every Helm's own tick); then, warm, the Helm's tick called {@value #HELM_CALLS} times in a row on one game tick (one with no
+     * look-up of the vessel's name, which comes once a second), and as many of each walk: the three by place the Helm made before
+     * ({@link com.voidreclaimer.ship.Ships#thrustersOf}, Propulsion's by place, {@link com.voidreclaimer.ship.Ships#gyroscopesOf}) and the
+     * one it makes now ({@link com.voidreclaimer.ship.Ships#partsOf}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "bench_10_helm")
+    public static void aPlatedShipFlownByAScriptBench(GameTestHelper helper) {
+        String name = "plated ship flown";
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos at = new BlockPos(708_000, 230, 13_000);
+        List<ChunkPos> held = ShipCostBench.hold(space, at, 4);
+        untilTicking(helper, space, List.of(at), 0, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, PLATED_HALF, new Quaterniond(), (level, top) -> {
+                BlockState plate = ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState();
+                for (BlockPos pos : BlockPos.betweenClosed(top.offset(-PLATED_HALF, 0, -PLATED_HALF), top.offset(PLATED_HALF, 1, PLATED_HALF))) {
+                    level.setBlock(pos, plate, 2);
+                }
+                BlockPos up = top.above(2);
+                level.setBlock(up, ModBlocks.HELM.get().defaultBlockState(), 3);
+                Direction[] ways = Direction.values();
+                for (int i = 0; i < ways.length; i++) {
+                    level.setBlock(up.offset(i * 2 - 8, 0, 6), ModBlocks.RCS_THRUSTER.get().defaultBlockState()
+                            .setValue(com.voidreclaimer.ship.IonThrusterBlock.FACING, ways[i]), 3);
+                }
+                level.setBlock(up.offset(4, 0, -6), ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+                level.setBlock(up.offset(-4, 0, -6), ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+                net.minecraft.world.level.block.Block propulsion = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("createpropulsion", "creative_thruster"));
+                level.setBlock(up.offset(8, 0, 0), propulsion.defaultBlockState(), 3);
+                level.setBlock(up.offset(-8, 0, 0), propulsion.defaultBlockState(), 3);
+            });
+            com.voidreclaimer.ship.HelmBlockEntity helm = null;
+            int aboard = 0;
+            for (BlockPos pos : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
+                aboard++;
+                if (space.getBlockEntity(pos) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                    helm = found;
+                }
+            }
+            Runnable tidy = () -> {
+                deck.remove(space);
+                held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+            };
+            if (helm == null) {
+                tidy.run();
+                helper.fail("no Helm aboard the plated deck");
+                return;
+            }
+            log(name, String.format(Locale.ROOT, "%d block entities aboard", aboard));
+            com.voidreclaimer.ship.HelmBlockEntity flown = helm;
+            CCPeripheralGameTests.TestComputer computer = new CCPeripheralGameTests.TestComputer("back");
+            boolean[] done = {false};
+            keepFlying(helper, flown, computer, done);
+            // The script takes the Helm, and the vessel settles under its holds.
+            int count = aboard;
+            helper.runAfterDelay(20, () -> window(helper, space, name, () -> timeHelm(helper, space, name, flown, count, () -> {
+                done[0] = true;
+                tidy.run();
+                helper.succeed();
+            })));
+        });
+    }
+
+    /**
+     * Calls the Helm's tick {@value #HELM_CALLS} times in a row on one game tick and logs its time, then runs {@code then}. Not on a tick
+     * the Helm looks up its vessel's name (once a second, when the game time is a whole second): every call would then pay for it.
+     */
+    private static void timeHelm(GameTestHelper helper, ServerLevel space, String name, com.voidreclaimer.ship.HelmBlockEntity helm, int aboard, Runnable then) {
+        if (space.getGameTime() % 20 == 0) {
+            helper.runAfterDelay(1, () -> timeHelm(helper, space, name, helm, aboard, then));
+            return;
+        }
+        double[] tick = time(HELM_CALLS, () -> com.voidreclaimer.ship.HelmBlockEntity.serverTick(space, helm.getBlockPos(), helm.getBlockState(), helm));
+        log(name, String.format(Locale.ROOT, "the Helm's tick, %d calls on game tick %d: %.4f ms mean, %.4f ms worst (%.1f ns a block entity aboard)",
+                HELM_CALLS, space.getGameTime(), tick[0], tick[1], tick[0] * 1.0E6 / aboard));
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(space, helm.getBlockPos());
+        int[] found = new int[2];
+        double[] byPlace = time(HELM_CALLS, () -> {
+            found[0] = com.voidreclaimer.ship.Ships.thrustersOf(space, ship).size();
+            for (BlockPos pos : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity thruster
+                        && thruster.isController()) {
+                    found[0]++;
+                }
+            }
+            found[0] += com.voidreclaimer.ship.Ships.gyroscopesOf(space, ship).size();
+        });
+        double[] once = time(HELM_CALLS, () -> {
+            com.voidreclaimer.ship.Ships.Parts parts = com.voidreclaimer.ship.Ships.partsOf(space, ship);
+            found[1] = parts.thrusters().size() + parts.propulsion().size() + parts.gyroscopes().size();
+        });
+        log(name, String.format(Locale.ROOT, "the three walks by place: %.4f ms mean, %.4f ms worst; the one walk: %.4f ms mean, %.4f ms worst (%d and %d parts found)",
+                byPlace[0], byPlace[1], once[0], once[1], found[0], found[1]));
+        then.run();
+    }
+
+    /** Sets the script's input again every 20 ticks, inside its dead man's switch, until {@code done}. */
+    private static void keepFlying(GameTestHelper helper, com.voidreclaimer.ship.HelmBlockEntity helm, CCPeripheralGameTests.TestComputer computer, boolean[] done) {
+        if (done[0] || helm.isRemoved()) {
+            return;
+        }
+        try {
+            new com.voidreclaimer.compat.cc.HelmPeripheral().setInput(helm, computer, 0, 0, 0, 0, 0, 0);
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            helper.fail("setInput refused: " + e.getMessage());
+            return;
+        }
+        helper.runAfterDelay(20, () -> keepFlying(helper, helm, computer, done));
     }
 
     /** Whether {@code at} lies inside the pull of the black hole nearest it, as {@code Jumps.inPull} asks. */
