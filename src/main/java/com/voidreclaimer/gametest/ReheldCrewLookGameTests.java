@@ -48,10 +48,13 @@ public final class ReheldCrewLookGameTests {
 
     /**
      * On a level deck: a crew member held again before the turn, with no look of its own; a crew member whose mouse turned a look into its
-     * hold already; a crew member held on another ship's deck; and a body held on this deck that is no crew. Each looks off every axis.
-     * Without a mouse move, the first ends looking where it looked in the ship's frame; the second keeps its own look in the frame exactly;
-     * the third and fourth keep their looks in the world, as every held body did before its mouse turned, and get no look. Only those held
-     * in this ship's frame are told the turn's start, once each.
+     * hold already; a crew member held on another ship's deck; and a crew member with no look whose mouse moves (by nothing) after its
+     * client has the hull's exact pose but before its next tick. Each looks off every axis. Without a mouse move, the first ends looking
+     * where it looked in the ship's frame; the second keeps its own look in the frame exactly; the third keeps its look in the world, as
+     * every held body did before its mouse turned, gets no look and is told nothing. The fourth's mouse turn measures its view by the
+     * turn's start the word carries, not by the hull's pose now ({@code Holds.turnLook}), so it too ends where it looked in the ship's
+     * frame. Only those held in this ship's frame are told the turn's start, once each. Who is crew at all is the crossing's
+     * ({@code ShipPortalTravel.crewOf}: every body held on the deck is), not this change's.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aReheldCrewMembersViewTurnsWithItsHold(GameTestHelper helper) {
@@ -63,59 +66,63 @@ public final class ReheldCrewLookGameTests {
             helper.runAfterDelay(5, () -> {
                 Vec3 crewAt = deck.world(deck.local(-1.5, 0.0, -1.5));
                 Vec3 turnedAt = deck.world(deck.local(1.5, 0.0, -1.5));
-                Vec3 otherAt = deck.world(deck.local(1.5, 0.0, 1.5));
+                Vec3 mouseAt = deck.world(deck.local(1.5, 0.0, 1.5));
                 Vec3 awayAt = elsewhere.world(elsewhere.local(0.5, 0.0, 0.5));
                 ServerPlayer crew = TestPlayers.survivalInDeepSpace(helper, crewAt.x, crewAt.y, crewAt.z);
                 ServerPlayer turned = TestPlayers.survivalInDeepSpace(helper, turnedAt.x, turnedAt.y, turnedAt.z);
-                ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, otherAt.x, otherAt.y, otherAt.z);
+                ServerPlayer mouse = TestPlayers.survivalInDeepSpace(helper, mouseAt.x, mouseAt.y, mouseAt.z);
                 ServerPlayer away = TestPlayers.survivalInDeepSpace(helper, awayAt.x, awayAt.y, awayAt.z);
                 String report;
                 boolean wrong;
                 try {
                     // Thrusters off, so each walks in its frame, as the mouse's turn of a look asks (Holds.walksInFrame): a test's player
                     // has a body that flies, and a flyer's look stays its own (CrewLook.take).
-                    for (ServerPlayer player : List.of(crew, turned, other, away)) {
+                    for (ServerPlayer player : List.of(crew, turned, mouse, away)) {
                         com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, new com.voidreclaimer.network.ToggleFlightSettingPayload(
                                 com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
                     }
                     HeldDecks.heldAt(space, deck, crew, deck.local(-1.5, 0.0, -1.5));
                     HeldDecks.heldAt(space, deck, turned, deck.local(1.5, 0.0, -1.5));
-                    HeldDecks.heldAt(space, deck, other, deck.local(1.5, 0.0, 1.5));
+                    HeldDecks.heldAt(space, deck, mouse, deck.local(1.5, 0.0, 1.5));
                     HeldDecks.heldAt(space, elsewhere, away, elsewhere.local(0.5, 0.0, 0.5));
                     // Set down by the level hull, each looking somewhere off every axis of the turn; no mouse has turned these.
                     crew.setYRot(30f);
                     crew.setXRot(15f);
-                    other.setYRot(-140f);
-                    other.setXRot(-10f);
+                    mouse.setYRot(-140f);
+                    mouse.setXRot(-10f);
                     away.setYRot(75f);
                     away.setXRot(-25f);
                     Hold turnedHold = Holds.of(turned);
                     helper.assertTrue(Holds.walksInFrame(crew), "the crew member should walk in its frame with its thrusters off");
-                    helper.assertTrue(Holds.of(crew) != null && turnedHold != null && Holds.of(other) != null && Holds.of(away) != null
-                            && Holds.of(crew).look == null && Holds.of(other).look == null && Holds.of(away).look == null,
+                    helper.assertTrue(Holds.of(crew) != null && turnedHold != null && Holds.of(mouse) != null && Holds.of(away) != null
+                            && Holds.of(crew).look == null && Holds.of(mouse).look == null && Holds.of(away).look == null,
                             "all four should be held, three with no look of their own yet");
                     // Its mouse turned a look into its hold already (as Holds.turnLook leaves one).
                     turnedHold.look = new FrameLook.Angles(-62.5f, 28.0f);
                     Vec3 turnedOwn = frameLook(turnedHold);
                     List<CustomPacketPayload> toCrew = TestPlayers.record(crew, HeldStatePayload.TYPE);
                     List<CustomPacketPayload> toTurned = TestPlayers.record(turned, HeldStatePayload.TYPE);
-                    List<CustomPacketPayload> toOther = TestPlayers.record(other, HeldStatePayload.TYPE);
+                    List<CustomPacketPayload> toMouse = TestPlayers.record(mouse, HeldStatePayload.TYPE);
                     List<CustomPacketPayload> toAway = TestPlayers.record(away, HeldStatePayload.TYPE);
                     Pose3d before = new Pose3d(deck.ship().logicalPose());
                     Vec3 crewLook = before.transformNormalInverse(crew.getViewVector(1.0f));
-                    Vec3 otherWorld = other.getViewVector(1.0f);
+                    Vec3 mouseLook = before.transformNormalInverse(mouse.getViewVector(1.0f));
                     Vec3 awayWorld = away.getViewVector(1.0f);
                     var middle = before.position();
                     RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(middle.x(), middle.y(), middle.z()), exact());
-                    ShipPortalTravel.turnCrew(space.getServer(), space, List.of(crew, turned, away), deck.ship().getUniqueId(), before, exact());
+                    ShipPortalTravel.turnCrew(space.getServer(), space, List.of(crew, turned, mouse, away), deck.ship().getUniqueId(), before, exact());
                     // Each word as its own client hears it, then each one's next tick as its client runs it.
                     List<HeldStatePayload> crewWords = told(toCrew);
                     List<HeldStatePayload> turnedWords = told(toTurned);
+                    List<HeldStatePayload> mouseWords = told(toMouse);
                     crewWords.forEach(word -> Holds.hearAsOwn(crew, word));
                     turnedWords.forEach(word -> Holds.hearAsOwn(turned, word));
+                    mouseWords.forEach(word -> Holds.hearAsOwn(mouse, word));
+                    // Its mouse moves before its next tick, with the hull already at its exact pose: only the word's start measures it right.
+                    boolean mouseTurned = Holds.turnLook(mouse, 0.0, 0.0);
                     Holds.travel(crew);
                     Holds.travel(turned);
-                    Holds.travel(other);
+                    Holds.travel(mouse);
                     Holds.travel(away);
                     var after = deck.ship().logicalPose();
                     double hull = Math.toDegrees(angle(before.transformNormal(new Vec3(0, 0, 1)), after.transformNormal(new Vec3(0, 0, 1))));
@@ -125,28 +132,29 @@ public final class ReheldCrewLookGameTests {
                             : Math.toDegrees(angle(turnedOwn, frameLook(turnedAfter)));
                     double turnedWorldOff = turnedAfter == null || turnedAfter.look == null ? Double.NaN
                             : Math.toDegrees(angle(after.transformNormal(turnedOwn), turned.getViewVector(1.0f)));
-                    double otherOff = Math.toDegrees(angle(otherWorld, other.getViewVector(1.0f)));
+                    double mouseOff = Math.toDegrees(angle(mouseLook, after.transformNormalInverse(mouse.getViewVector(1.0f))));
                     double awayOff = Math.toDegrees(angle(awayWorld, away.getViewVector(1.0f)));
                     boolean toldRight = crewWords.size() == 1 && crewWords.get(0).markOnly() && crewWords.get(0).ship().equals(deck.ship().getUniqueId())
                             && new Quaterniond(crewWords.get(0).lookFrom()).equals(before.orientation(), 1.0E-12);
-                    int otherWords = told(toOther).size() + told(toAway).size();
+                    int awayWords = told(toAway).size();
                     Hold crewAfter = Holds.of(crew);
                     boolean crewHasLook = crewAfter != null && crewAfter.look != null;
-                    boolean otherHasLook = Holds.of(other) == null || Holds.of(other).look != null || Holds.of(away) == null || Holds.of(away).look != null;
-                    wrong = hull < 30.0 || crewOff > 0.5 || !(turnedOff <= 1.0E-4) || !(turnedWorldOff <= 0.5) || otherOff > 0.5 || awayOff > 0.5
-                            || !toldRight || turnedWords.size() != 1 || otherWords != 0 || !crewHasLook || otherHasLook;
+                    boolean awayHasLook = Holds.of(away) == null || Holds.of(away).look != null;
+                    wrong = hull < 30.0 || crewOff > 0.5 || !(turnedOff <= 1.0E-4) || !(turnedWorldOff <= 0.5) || !mouseTurned || mouseOff > 0.5
+                            || mouseWords.size() != 1 || awayOff > 0.5 || !toldRight || turnedWords.size() != 1 || awayWords != 0 || !crewHasLook
+                            || awayHasLook;
                     report = String.format(Locale.ROOT,
                             "the hull turned %.1f°; in the ship's frame the re-held crew member's look %.2f° off, its hold's look %b, told %d words"
                                     + " with the turn's start (marks only, its ship and the start right %b); the one whose mouse turned its look:"
-                                    + " %.5f° off its own in the frame, %.2f° off it in the world, told %d; the one on another deck %.2f° off its"
-                                    + " look in the world; the one held there that is no crew %.2f° off its look in the world; either has a look %b;"
-                                    + " those two told %d words with a turn's start",
-                            hull, crewOff, crewHasLook, crewWords.size(), toldRight, turnedOff, turnedWorldOff, turnedWords.size(), awayOff,
-                            otherOff, otherHasLook, otherWords);
+                                    + " %.5f° off its own in the frame, %.2f° off it in the world, told %d; the one whose mouse moved before its"
+                                    + " tick (turned by its hold %b) %.2f° off where it looked in the ship's frame, told %d; the one on another"
+                                    + " deck %.2f° off its look in the world, has a look %b, told %d words with a turn's start",
+                            hull, crewOff, crewHasLook, crewWords.size(), toldRight, turnedOff, turnedWorldOff, turnedWords.size(), mouseTurned,
+                            mouseOff, mouseWords.size(), awayOff, awayHasLook, awayWords);
                 } finally {
                     TestPlayers.remove(crew);
                     TestPlayers.remove(turned);
-                    TestPlayers.remove(other);
+                    TestPlayers.remove(mouse);
                     TestPlayers.remove(away);
                     deck.remove(space);
                     elsewhere.remove(space);

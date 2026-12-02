@@ -32,7 +32,7 @@ class CrewLookTest {
         return new Vec3(turned.x, turned.y, turned.z);
     }
 
-    /** The basis the hold's look is measured in ({@code Holds.lookBasis}, which this test leaves out: its class needs a game). */
+    /** The basis the hold's look is measured in (as {@code Holds.lookBasis} reads it once the look is carried). */
     private static FrameLook.Basis basis(Hold hold) {
         return FrameLook.basis(hold.up, hold.lookUp);
     }
@@ -113,5 +113,49 @@ class CrewLookTest {
     void aLookMeasuredInTheFrameIsAUnitVector() {
         Vec3 in = CrewLook.inFrame(FROM, new Vec3(0.0, 3.0, 4.0));
         assertEquals(1.0, in.length(), 1.0E-9);
+    }
+
+    /**
+     * A hold that goes over to another face of the same ship before its next tick ({@code Holds.keepLook}, as a whole word that moves it
+     * there makes a new hold) takes the crossing's word not yet taken with it: it is the ship's orientation, whatever the face.
+     */
+    @Test
+    void aWaitingWordGoesOverToAnotherFaceOfTheSameShip() {
+        Hold from = hold();
+        CrewLook.hear(from, FROM, false);
+        Hold to = new Hold(from.ship, Direction.NORTH, 0.08, Vec3.ZERO);
+        Holds.keepLook(from, to);
+        assertNotNull(to.lookFrom, "the new face's hold lost the word, so the turn would not be taken out");
+        assertTrue(to.lookFrom.equals(FROM, 1.0E-12), "the word went over changed: " + to.lookFrom);
+        assertNull(to.look, "no look yet: the next tick takes it");
+    }
+
+    /** A hold whose mouse turned a look hands that look over, and no word: a stale one would be taken over its look later. */
+    @Test
+    void aLookGoesOverWithNoWord() {
+        Hold from = hold();
+        from.look = new FrameLook.Angles(-72.5f, 31.0f);
+        from.lookFrom = new Quaterniond(FROM);
+        Hold to = new Hold(from.ship, Direction.NORTH, 0.08, Vec3.ZERO);
+        to.lookFrom = new Quaterniond(FROM);
+        Holds.keepLook(from, to);
+        assertNotNull(to.look, "the look did not go over");
+        assertNull(to.lookFrom, "a word went over with a look");
+    }
+
+    /** Another ship's hold starts with nothing of the old one's. */
+    @Test
+    void anotherShipsHoldTakesNothing() {
+        Hold from = hold();
+        CrewLook.hear(from, FROM, false);
+        Hold to = new Hold(new UUID(3L, 4L), Direction.UP, 0.08, Vec3.ZERO);
+        Holds.keepLook(from, to);
+        assertNull(to.lookFrom, "another ship's hold took this ship's word");
+        Hold looked = hold();
+        looked.look = new FrameLook.Angles(10.0f, 5.0f);
+        Hold other = new Hold(new UUID(3L, 4L), Direction.UP, 0.08, Vec3.ZERO);
+        Holds.keepLook(looked, other);
+        assertNull(other.look, "another ship's hold took this ship's look");
+        assertNull(other.lookFrom);
     }
 }
