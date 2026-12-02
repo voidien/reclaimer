@@ -169,7 +169,7 @@ public final class ShipCostBench {
     }
 
     /** Tops the still debris rocks round {@code at} up to {@link #LOOSE_ROCKS} each second until {@code done}: a rock lasts ten seconds. */
-    private static void keepRocks(GameTestHelper helper, ServerLevel space, BlockPos at, AABB area, boolean[] done) {
+    static void keepRocks(GameTestHelper helper, ServerLevel space, BlockPos at, AABB area, boolean[] done) {
         if (done[0]) {
             return;
         }
