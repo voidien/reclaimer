@@ -204,4 +204,25 @@ class CrossingRollTest {
         assertFalse(client.told(pitched, false, new FlightAttitude(30f, 10f, 0f), true, false), "a later turn went on the crossing before's");
         assertNull(client.moved(30f, 30f));
     }
+
+    /**
+     * A crossing ends with its later turn's view (the final review of 12-02): a flyer that took both turns, then within
+     * {@link CrossingRoll#TURN_TICKS} sits at a Helm whose seat cannot be placed on the next crossing, is told that crossing's later turn
+     * with no first (a pilot gets no set-down turn). It is dropped, not taken on the finished crossing's kept roll.
+     */
+    @Test
+    void aCrossingEndsWithItsLaterTurn() {
+        Quaterniond pitched = new Quaterniond().rotateX(Math.toRadians(20));
+        CrossingRoll client = new CrossingRoll();
+        assertTrue(client.told(pitched, true, new FlightAttitude(30f, 10f, 15f), true, false));
+        assertNotNull(client.moved(30f, 30f), "the set-down's view");
+        assertTrue(client.told(pitched, false, new FlightAttitude(30f, 30f, 15f), true, false), "the exact turn after the set-down's");
+        assertNotNull(client.moved(30f, 50f), "the exact turn's view");
+        assertFalse(client.waiting(), "a crossing's kept roll outlived its later turn");
+        for (int t = 0; t < 5; t++) {
+            client.tick();
+        }
+        assertFalse(client.told(pitched, false, new FlightAttitude(30f, 50f, 0f), true, false), "a later turn with no first went on the crossing before's");
+        assertNull(client.moved(30f, 70f));
+    }
 }

@@ -26,6 +26,8 @@ public final class CrossingRoll {
     private float keptRoll = Float.NaN;
     /** Ticks since a turn was last told or applied: after {@link #TURN_TICKS} a turn no teleport followed, and the kept roll, go. */
     private int age;
+    /** Whether the turn told is a crossing's later one: a crossing has exactly one, so once its view is taken the crossing is over. */
+    private boolean later;
 
     /**
      * The server's next teleport turns this client's view by {@code turn}, the crossing's {@code first} turn (the set-down) or a later one
@@ -47,6 +49,7 @@ public final class CrossingRoll {
         if (first) {
             keptRoll = now.roll();
         }
+        later = !first;
         age = 0;
         return true;
     }
@@ -54,7 +57,8 @@ public final class CrossingRoll {
     /**
      * The server moved this client, giving it the look {@code yaw} and {@code pitch}: with a turn told before, the view to take, that
      * look rolled to bring the top of the screen where the turns took it (its yaw turned instead, straight down or up); null with none,
-     * and null for every move after until a turn is told again.
+     * and null for every move after until a turn is told again. The view a later turn gives ends its crossing: the kept roll goes too, so
+     * a later turn of the next crossing told without that crossing's first (a pilot whose seat could not be placed) is not taken on it.
      */
     @Nullable
     public FlightAttitude moved(float yaw, float pitch) {
@@ -62,8 +66,12 @@ public final class CrossingRoll {
             return null;
         }
         FlightAttitude view = CarriedRoll.view(yaw, pitch, turnedUp, keptRoll);
-        turnedUp = null;
-        age = 0;
+        if (later) {
+            reset();
+        } else {
+            turnedUp = null;
+            age = 0;
+        }
         return view;
     }
 
@@ -84,5 +92,6 @@ public final class CrossingRoll {
         turnedUp = null;
         keptRoll = Float.NaN;
         age = 0;
+        later = false;
     }
 }
