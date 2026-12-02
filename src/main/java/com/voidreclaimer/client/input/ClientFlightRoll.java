@@ -6,10 +6,10 @@ import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.CraftTurn;
 import com.voidreclaimer.debug.FrameCost;
-import com.voidreclaimer.network.CrewTurnPayload;
 import com.voidreclaimer.flight.CarriedRoll;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.network.CrewTurnPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.List;
@@ -65,7 +65,7 @@ public final class ClientFlightRoll {
 
     static {
         // i102, 2026-11-12: a tick with no player already forgot the roll; leaving a world now does too, and the last turn's time with it.
-        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1) + (turnedUp == null ? 0 : 1), () -> {
+        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1) + (turnedUp == null && Float.isNaN(keptRoll) ? 0 : 1), () -> {
             lastRoll = 0f;
             wasFlying = false;
             heldUp = null;
