@@ -4,6 +4,7 @@ import com.voidreclaimer.network.HeldStatePayload;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import org.joml.Quaterniondc;
 
 /**
  * The server's word that the local player is held, heard before the vessel it is held on has reached this client (a login, a dimension
@@ -29,6 +30,32 @@ final class PendingHold {
     void clear() {
         word = null;
         waited = 0;
+    }
+
+    /**
+     * Puts {@code lookFrom} (the ship's orientation a crossing's exact turn starts from, {@code HeldStatePayload.lookFrom}) into the kept
+     * word if it is for {@code ship}, so the hold takes it up with the word; true if it did. The wait goes on as it was.
+     */
+    boolean addLookFrom(UUID ship, Quaterniondc lookFrom) {
+        if (word == null || !word.ship().equals(ship)) {
+            return false;
+        }
+        word = word.withLookFrom(lookFrom);
+        return true;
+    }
+
+    /**
+     * Forgets the kept word for {@code newer}, a whole word on the same player's hold that comes after it (it replaces it, or ends the
+     * wait), and hands {@code newer} back carrying the kept word's {@code lookFrom} if both are for one ship and {@code newer} has none:
+     * the crossing's look is not dropped by a later word on the same hold (the reviewer of reheld-crew-look).
+     */
+    HeldStatePayload replaceWith(HeldStatePayload newer) {
+        HeldStatePayload kept = word;
+        clear();
+        if (kept != null && kept.lookFrom() != null && newer.lookFrom() == null && newer.held() && kept.ship().equals(newer.ship())) {
+            return newer.withLookFrom(kept.lookFrom());
+        }
+        return newer;
     }
 
     /** The ship the kept word is for, or null. */

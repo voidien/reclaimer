@@ -29,7 +29,7 @@ abstract class ChunkSerializerMixin {
             return false;
         }
         Holder<Biome> biome = EmptySections.leftOutBiome(level);
-        return biome == null || !EmptySections.leavesOut(chunk.getSections()[index], biome);
+        return biome == null || !EmptySections.leavesOut(chunk, chunk.getSections()[index], biome);
     }
 
     @Inject(method = "write", at = @At("RETURN"))

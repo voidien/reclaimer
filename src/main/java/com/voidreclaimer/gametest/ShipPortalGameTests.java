@@ -999,7 +999,7 @@ public final class ShipPortalGameTests {
         List<net.minecraft.network.protocol.Packet<?>> pilotSent = TestPlayers.recordPackets(pilot, TOLD_KINDS);
         List<net.minecraft.network.protocol.Packet<?>> bystanderSent = TestPlayers.recordPackets(bystander, TOLD_KINDS);
         try {
-            com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), before, exact);
+            com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), body.getUniqueId(), before, exact);
         } finally {
             TestPlayers.stopRecording(free);
             TestPlayers.stopRecording(pilot);

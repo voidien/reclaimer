@@ -1,8 +1,10 @@
 package com.voidreclaimer.space.hold;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.network.HeldStatePayload;
 import java.util.UUID;
@@ -69,5 +71,54 @@ class PendingHoldTest {
         }
         assertNull(pending.ship());
         assertNull(pending.tick(ship -> true));
+    }
+
+    private static final org.joml.Quaterniond FROM = new org.joml.Quaterniond().rotateY(0.6).rotateX(0.35);
+
+    @Test
+    void aLookForTheWaitingShipRidesWithItsWord() {
+        PendingHold pending = new PendingHold();
+        pending.offer(word(SHIP));
+        assertTrue(pending.addLookFrom(SHIP, FROM));
+        HeldStatePayload given = pending.tick(ship -> ship.equals(SHIP));
+        assertEquals(FROM, given.lookFrom());
+        assertEquals(word(SHIP).withLookFrom(FROM), given);
+    }
+
+    @Test
+    void aLookForAnotherShipOrNoWordIsRefused() {
+        PendingHold pending = new PendingHold();
+        assertFalse(pending.addLookFrom(SHIP, FROM), "no word waits");
+        pending.offer(word(SHIP));
+        assertFalse(pending.addLookFrom(new UUID(9L, 9L), FROM));
+        assertNull(pending.tick(ship -> true).lookFrom());
+    }
+
+    /** A newer whole word for the same ship replaces the kept one with its look (the reviewer of reheld-crew-look): it is not dropped. */
+    @Test
+    void aNewerWordForTheSameShipKeepsTheLook() {
+        PendingHold pending = new PendingHold();
+        pending.offer(word(SHIP));
+        pending.addLookFrom(SHIP, FROM);
+        HeldStatePayload newer = pending.replaceWith(word(SHIP));
+        assertEquals(FROM, newer.lookFrom(), "the newer word carries the look");
+        assertNull(pending.ship(), "the kept word is forgotten");
+        pending.offer(newer);
+        assertEquals(FROM, pending.tick(ship -> true).lookFrom(), "kept again, it gives the look with the hold");
+    }
+
+    @Test
+    void aNewerWordForAnotherShipOrALetGoDropsTheLook() {
+        PendingHold pending = new PendingHold();
+        pending.offer(word(SHIP));
+        pending.addLookFrom(SHIP, FROM);
+        assertNull(pending.replaceWith(word(new UUID(9L, 9L))).lookFrom(), "another ship's hold");
+        pending.offer(word(SHIP));
+        pending.addLookFrom(SHIP, FROM);
+        assertNull(pending.replaceWith(HeldStatePayload.letGo(7, true)).lookFrom(), "a let-go");
+        org.joml.Quaterniond own = new org.joml.Quaterniond().rotateZ(1.0);
+        pending.offer(word(SHIP));
+        pending.addLookFrom(SHIP, FROM);
+        assertEquals(own, pending.replaceWith(word(SHIP).withLookFrom(own)).lookFrom(), "a newer word's own look wins");
     }
 }

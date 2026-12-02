@@ -26,15 +26,14 @@ import org.joml.Vector3f;
  */
 final class DysonSky {
     private static final float RADIUS = 99f;
-    private static final int MAX_SWARM_POINTS = 700;
-    private static final int BANDS = 6;
-    private static final float SWARM_ANGULAR_SPEED = 0.012f;
-    private static final long SWARM_SEED = 0xD750_5A3AL;
     private static final int LATTICE_RINGS = 4;
     private static final int LATTICE_SPOKES = 12;
     private static final int SEGMENTS = 36;
     /** Angular radius (radians) of the shell around the star. */
     private static final float SHELL_RADIUS = 0.24f;
+    /** Scratch for a swarm point and a quad's corners: the sky is drawn on the render thread only, so one of each does. */
+    private static final float[] POINT = new float[3];
+    private static final float[] CORNERS = new float[12];
 
     /** Payloads on their way to the star: seen from deep space as blue streaks after a Mass Driver fires. */
     private static final int STREAK_TICKS = 120;
@@ -194,27 +193,19 @@ final class DysonSky {
 
     private static void drawSwarm(Matrix4f frame, DysonSphereData data, float time) {
         float density = Math.max(data.swarmDensity(), data.satellites() > 0 ? 0.04f : 0f);
-        int points = Math.max(1, (int) (MAX_SWARM_POINTS * density));
+        int points = Mth.clamp((int) (DysonSkyMath.MAX_SWARM_POINTS * density), 1, DysonSkyMath.MAX_SWARM_POINTS);
         // Tier 1 is "faint"; the full swarm is bright. Once the shell closes the swarm is hidden behind it.
         float alpha = (0.25f + 0.65f * density) * (1f - data.shellProgress());
         if (alpha <= 0.01f) {
             return;
         }
         BufferBuilder builder = begin();
-        RandomSource random = RandomSource.create(SWARM_SEED);
+        // Pale blue-white, slightly cyan once dense.
+        float green = 0.9f + 0.1f * density;
+        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves.
         for (int i = 0; i < points; i++) {
-            int band = i % BANDS;
-            float radius = 0.16f + 0.05f * band + random.nextFloat() * 0.02f;
-            // Inclined orbits around the star: ellipses of different flatness and roll, all centred on it.
-            float squash = 0.3f + 0.7f * (band % 3) / 2f;
-            float roll = band * 0.55f;
-            float phase = random.nextFloat() * Mth.TWO_PI;
-            float direction = band % 2 == 0 ? 1f : -0.7f;
-            float angle = phase + time * SWARM_ANGULAR_SPEED * direction * (1.2f - radius);
-            Vector3f center = orbitPoint(radius, angle, squash, roll);
-            float size = 0.35f + random.nextFloat() * 0.35f;
-            // Pale blue-white, slightly cyan once dense.
-            quad(builder, frame, center, size, 0.7f, 0.9f + 0.1f * density, 1f, alpha);
+            DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, alpha);
         }
         draw(builder);
     }
@@ -255,7 +246,7 @@ final class DysonSky {
         builder = begin();
         if (!complete) {
             // Orange welding sparks that flicker along the lattice.
-            RandomSource random = RandomSource.create(SWARM_SEED + (long) (time / 6f));
+            RandomSource random = RandomSource.create(DysonSkyMath.SWARM_SEED + (long) (time / 6f));
             for (int i = 0; i < 10; i++) {
                 float radius = SHELL_RADIUS * (0.2f + 0.8f * random.nextFloat());
                 Vector3f center = onSphere(radius, random.nextFloat() * Mth.TWO_PI, 0f);
@@ -279,15 +270,6 @@ final class DysonSky {
         }
         draw(builder);
         RenderSystem.defaultBlendFunc();
-    }
-
-    /** A point on an inclined orbit around the star: the circle squashed along one axis, then rolled about the star. */
-    private static Vector3f orbitPoint(float radius, float angle, float squash, float roll) {
-        float x = radius * Mth.cos(angle);
-        float z = radius * Mth.sin(angle) * squash;
-        float xr = x * Mth.cos(roll) - z * Mth.sin(roll);
-        float zr = x * Mth.sin(roll) + z * Mth.cos(roll);
-        return onSphere((float) Math.hypot(xr, zr), (float) Math.atan2(zr, xr), 0f);
     }
 
     /** A point on the sky sphere at angular distance {@code radius} from the star, going round it by {@code angle}. */
@@ -318,23 +300,22 @@ final class DysonSky {
 
     /** A small quad facing the viewer at the middle of the sky sphere. */
     private static void quad(BufferBuilder builder, Matrix4f frame, Vector3f center, float size, float r, float g, float b, float a) {
-        Vector3f normal = new Vector3f(center).normalize();
-        Vector3f u = normal.cross(0f, 0f, 1f, new Vector3f());
-        if (u.lengthSquared() < 1.0E-4f) {
-            u.set(1f, 0f, 0f);
-        }
-        u.normalize(size);
-        Vector3f v = new Vector3f(normal).cross(u).normalize(size);
-        corner(builder, frame, center, u, v, -1, -1, r, g, b, a);
-        corner(builder, frame, center, u, v, 1, -1, r, g, b, a);
-        corner(builder, frame, center, u, v, 1, 1, r, g, b, a);
-        corner(builder, frame, center, u, v, -1, 1, r, g, b, a);
+        quad(builder, frame, center.x, center.y, center.z, size, r, g, b, a);
     }
 
-    private static void corner(BufferBuilder builder, Matrix4f frame, Vector3f center, Vector3f u, Vector3f v, float su, float sv,
-                               float r, float g, float b, float a) {
-        builder.addVertex(frame, center.x + u.x * su + v.x * sv, center.y + u.y * su + v.y * sv, center.z + u.z * su + v.z * sv)
-                .setColor(r, g, b, a);
+    private static void quad(BufferBuilder builder, Matrix4f frame, float cx, float cy, float cz, float size,
+                             float r, float g, float b, float a) {
+        DysonSkyMath.quadCorners(frame, cx, cy, cz, size, CORNERS);
+        // The colour as setColor(float...) would round it, once for the four corners.
+        int red = (int) (r * 255f);
+        int green = (int) (g * 255f);
+        int blue = (int) (b * 255f);
+        int alpha = (int) (a * 255f);
+        float[] c = CORNERS;
+        builder.addVertex(c[0], c[1], c[2]).setColor(red, green, blue, alpha);
+        builder.addVertex(c[3], c[4], c[5]).setColor(red, green, blue, alpha);
+        builder.addVertex(c[6], c[7], c[8]).setColor(red, green, blue, alpha);
+        builder.addVertex(c[9], c[10], c[11]).setColor(red, green, blue, alpha);
     }
 
     private static BufferBuilder begin() {
