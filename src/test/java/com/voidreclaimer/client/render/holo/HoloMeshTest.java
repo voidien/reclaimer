@@ -4,6 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class HoloMeshTest {
@@ -32,6 +39,86 @@ class HoloMeshTest {
         assertEquals(4, out.vertices());
         assertEquals(100f, out.box()[0]);
         assertEquals(103f, out.box()[3]);
+    }
+
+    /** One whole vertex as the one-call write gives it. */
+    private record Vertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {}
+
+    /** Keeps the vertices written whole, in one call each, and counts every other write: a replay should make none. */
+    private static final class Recorder implements VertexConsumer {
+        final List<Vertex> whole = new ArrayList<>();
+        int piecemeal;
+
+        @Override
+        public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            whole.add(new Vertex(x, y, z, color, u, v, overlay, light, nx, ny, nz));
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            piecemeal++;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            piecemeal++;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            piecemeal++;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            piecemeal++;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            piecemeal++;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            piecemeal++;
+            return this;
+        }
+    }
+
+    @Test
+    void aReplayWritesEachVertexWholeWithTheOneNormalOfItsPose() {
+        HoloMesh mesh = new HoloMesh();
+        quad(mesh, 2f);
+        PoseStack pose = new PoseStack();
+        pose.translate(5f, 6f, 7f);
+        // Tipped over on its side, as no projector draws it, so the shared normal is not the plain up a forgotten transform gives.
+        pose.mulPose(new Quaternionf().rotationX((float) Math.PI / 2));
+        pose.scale(0.5f, 0.5f, 0.5f);
+        Recorder out = new Recorder();
+        mesh.replay(pose.last(), out, 0xB3B0F0FF);
+        assertEquals(0, out.piecemeal, "a replay writes each vertex in the one call that BufferBuilder writes straight into memory");
+        assertEquals(4, out.whole.size());
+        Vector3f normal = pose.last().transformNormal(0, 1, 0, new Vector3f());
+        assertEquals(1f, normal.z, 1e-6f, "the pose tips up toward +z");
+        for (int i = 0; i < 4; i++) {
+            Vertex vertex = out.whole.get(i);
+            Vector3f at = pose.last().pose().transformPosition(2f + i, i, -i, new Vector3f());
+            assertEquals(at.x, vertex.x(), 1e-5f);
+            assertEquals(at.y, vertex.y(), 1e-5f);
+            assertEquals(at.z, vertex.z(), 1e-5f);
+            assertEquals(0xB3B0F0FF, vertex.color());
+            assertEquals(0.5f, vertex.u());
+            assertEquals(0.25f, vertex.v());
+            assertEquals(OverlayTexture.NO_OVERLAY, vertex.overlay());
+            assertEquals(LightTexture.FULL_BRIGHT, vertex.light());
+            assertArrayEquals(new float[] {normal.x, normal.y, normal.z}, new float[] {vertex.nx(), vertex.ny(), vertex.nz()}, 1e-6f);
+        }
     }
 
     @Test

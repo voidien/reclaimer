@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * A recording of vertices: positions and texture coordinates, all a hologram needs. Baked once away from the render thread,
@@ -81,14 +82,21 @@ public final class HoloMesh implements VertexConsumer {
         return this;
     }
 
-    /** Draws the recording with one colour, 0xAARRGGBB. */
+    /**
+     * Draws the recording with one colour, 0xAARRGGBB. Every vertex shares one normal, the pose's up, worked out once here rather than
+     * once a vertex, and goes in with the one call that writes a whole vertex ({@code BufferBuilder}'s fast path for the entity
+     * format) into one reused vector, so a big ship's replay makes no garbage.
+     */
     public void replay(PoseStack.Pose pose, VertexConsumer out, int argb) {
         Matrix4f matrix = pose.pose();
+        Vector3f normal = pose.transformNormal(0, 1, 0, new Vector3f());
+        Vector3f at = new Vector3f();
         float[] values = data.elements();
         int size = data.size();
         for (int i = 0; i < size; i += STRIDE) {
-            out.addVertex(matrix, values[i], values[i + 1], values[i + 2]).setColor(argb).setUv(values[i + 3], values[i + 4])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+            matrix.transformPosition(values[i], values[i + 1], values[i + 2], at);
+            out.addVertex(at.x, at.y, at.z, argb, values[i + 3], values[i + 4], OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, normal.x,
+                    normal.y, normal.z);
         }
     }
 }
