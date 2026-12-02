@@ -12,8 +12,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * The Forge Energy handle of each of a block entity's six neighbours, kept between ticks in NeoForge's {@link BlockCapabilityCache} rather
- * than looked up every tick (row {@code n1201d-perf-energy-capcache}, the owner's "Build it" of 2026-12-01). A Solar Panel and a Wired
- * Plate each own one and ask it for a side's handle where they used to ask the level.
+ * than looked up every tick (row {@code n1201d-perf-energy-capcache}, the owner's "Build it" of 2026-12-01). A Solar Panel, a Wired
+ * Plate and a Hull Battery (row {@code n1201d-hull-battery-capcache}) each own one and ask it for a side's handle where they used to ask
+ * the level.
  *
  * <p>The cache keeps its answer until the level is told the block there changed ({@code Level.invalidateCapabilities}), which NeoForge does
  * itself when a block entity is placed, broken, loaded or unloaded, and which every mod is meant to do when a capability of its own comes or
