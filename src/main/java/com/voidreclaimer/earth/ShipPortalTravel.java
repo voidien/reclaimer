@@ -472,7 +472,7 @@ public final class ShipPortalTravel {
                 Pose3d before = new Pose3d(arrived.logicalPose());
                 newBody.teleport(new Vector3d(arrived.logicalPose().position()), exact);
                 newBody.addLinearAndAngularVelocity(movingAt, spinningAt);
-                turnCrew(server, to, crew, before, exact);
+                turnCrew(server, to, crew, arrived.getUniqueId(), before, exact);
             }
         }));
         for (ServerPlayer player : crew) {
@@ -509,13 +509,16 @@ public final class ShipPortalTravel {
      * guest's too): its client adds the turn to its own look, so any look it moved since is kept, and one free to fly is told the turn
      * just before ({@link com.voidreclaimer.network.CrewTurnPayload}, not the crossing's first), so a flyer on thrusters turns its roll with
      * it (idea n1201f-flyer-roll-crossing) if it took the set-down's turn too. One seated at the Helm has its view turned alone, its seat taking it along,
-     * and is told nothing: its view has no roll, and after a set-down its client's new player may not sit yet. Left alone: one held again by then (out in deep space), whose hold keeps its feet in the
-     * ship's frame already and its look with them once its mouse has turned (a world teleport of a held body would break
-     * {@code space/hold}'s rule); one no longer the same living player in {@code level} (died, respawned or gone), which a turn about the
+     * and is told nothing: its view has no roll, and after a set-down its client's new player may not sit yet. One held again by then in {@code ship}'s frame (out in deep space, when this task was held
+     * up) is not moved: its hold keeps its feet in the ship's frame already (a world teleport of a held body would break {@code space/hold}'s
+     * rule), and its own client is told {@code before}'s orientation, by which its hold, if its mouse has not turned a look into it, takes
+     * the view it has as its look, so the hold carries its view through the turn ({@code Holds.lookAlong}, idea n1201f-reheld-crew-look).
+     * Left alone: one no longer the same living player in {@code level} (died, respawned or gone), which a turn about the
      * hull's middle could throw far; and any other the jump's own rule leaves alone ({@link Jumps#movable}: a spectator, one riding
      * anything but a Helm's seat). Public for its GameTest.
      */
-    public static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, Pose3dc before, Quaterniondc exact) {
+    public static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, java.util.UUID ship, Pose3dc before,
+            Quaterniondc exact) {
         Pose3d after = new Pose3d(before);
         after.orientation().set(exact);
         Quaterniond turning = ShipGate.between(before.orientation(), exact);
@@ -524,6 +527,9 @@ public final class ShipPortalTravel {
                 continue;
             }
             boolean moves = Jumps.movable(player);
+            if (!moves && player.isAlive() && com.voidreclaimer.space.hold.Holds.lookAlong(player, ship, before)) {
+                continue;
+            }
             if (!moves && !(player.isAlive() && player.getVehicle() instanceof HelmSeat)) {
                 continue;
             }

@@ -389,11 +389,28 @@ public final class Holds {
      * {@code gametest.HeldClientSyncGameTests}, which hands it a body that answers {@code isLocalPlayer} and is in no level's list.
      */
     public static void applySync(Level level, Entity entity, com.voidreclaimer.network.HeldStatePayload payload) {
+        applySync(level, entity, payload, entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer());
+    }
+
+    /**
+     * For a GameTest: {@code payload}, a marks-only word the server sent a test's player (which has no client), heard as that player's own
+     * client hears it, by its server copy of the hold, which stands in for the client's ({@code ReheldCrewLookGameTests}). Only a
+     * marks-only word: a whole one would touch the client's waiting word ({@link #PENDING}).
+     */
+    public static void hearAsOwn(net.minecraft.server.level.ServerPlayer player, com.voidreclaimer.network.HeldStatePayload payload) {
+        if (!payload.markOnly() || payload.entity() != player.getId()) {
+            throw new IllegalArgumentException("only a marks-only word on this player is heard so: " + payload);
+        }
+        applySync(player.level(), player, payload, true);
+    }
+
+    private static void applySync(Level level, Entity entity, com.voidreclaimer.network.HeldStatePayload payload, boolean own) {
         Hold hold = of(entity);
-        boolean own = entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer();
+        boolean riding = entity.isPassenger();
         if (own && !payload.markOnly()) {
-            // Word of a hold whose ship isn't here yet is kept below; a newer whole word, or the hold's end, replaces it.
-            PENDING.clear();
+            // Word of a hold whose ship isn't here yet is kept below; a newer whole word, or the hold's end, replaces it, taking up the
+            // kept word's crossing look if it is for the same ship (CrewLook).
+            payload = PENDING.replaceWith(payload);
         }
         if (!payload.held()) {
             if (hold != null && own) {
@@ -422,6 +439,14 @@ public final class Holds {
                 hold.pull = payload.pull();
                 // Which boxes it moves by is the server's to say, in any word: one side on other boxes has every move sent back.
                 hold.yaw = payload.yaw();
+                if (own) {
+                    CrewLook.hear(hold, payload.lookFrom(), riding);
+                }
+            }
+            if (own && level.isClientSide() && payload.lookFrom() != null) {
+                // A crossing's look for a hold whose word waits for its ship (its hold here, if any, is dropped at its next tick for want
+                // of the ship's pose): it is taken up with that word.
+                PENDING.addLookFrom(payload.ship(), payload.lookFrom());
             }
             return;
         }
@@ -445,6 +470,7 @@ public final class Holds {
                 hold.feet = pose.transformPositionInverse(entity.position());
                 hold.velocity = relativeSpeed(entity, hold.ship, pose);
                 hold.grounded = payload.grounded();
+                CrewLook.hear(hold, payload.lookFrom(), riding);
                 return;
             }
         }
@@ -456,6 +482,9 @@ public final class Holds {
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
         hold.yaw = payload.yaw();
+        if (own) {
+            CrewLook.hear(hold, payload.lookFrom(), riding);
+        }
     }
 
     /**
@@ -1994,6 +2023,10 @@ public final class Holds {
      */
     private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
         Vec3 up = moveUp(hold);
+        if (hold.lookFrom != null) {
+            // A crossing's word: the view it has now, measured by the hull's orientation the exact turn started from (CrewLook).
+            CrewLook.take(hold, player.getViewVector(1.0f), player.getYRot(), boxUp(hold), walksInFrame(player), player.isPassenger());
+        }
         if (hold.look != null) {
             carryLook(hold);
             // The ship turned since the last tick: the look stays where it was in the frame, and the way on is the look's own yaw.
@@ -2106,10 +2139,34 @@ public final class Holds {
             return false;
         }
         carryLook(hold);
-        FrameLook.Angles look = hold.look != null ? hold.look
-                : FrameLook.fromLook(lookBasis(hold), pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
+        // A crossing's word not yet taken (CrewLook): the view is measured by the hull's orientation its exact turn started from.
+        Vec3 view = player.getViewVector(1.0f);
+        Vec3 inFrame = hold.look == null && hold.lookFrom != null ? CrewLook.inFrame(hold.lookFrom, view) : pose.transformNormalInverse(view);
+        hold.lookFrom = null;
+        FrameLook.Angles look = hold.look != null ? hold.look : FrameLook.fromLook(lookBasis(hold), inFrame, player.getYRot());
         hold.look = FrameLook.turn(look, yaw, pitch);
         face(player, pose, hold, true);
+        return true;
+    }
+
+    /**
+     * A crossing's exact turn finds {@code player} held in {@code ship}'s frame (the hold took it back before the turn, out in deep space):
+     * its own client is told the ship's orientation the turn starts from, {@code before}'s ({@code HeldStatePayload.lookFrom}, a
+     * marks-only word, the only one with it). Its hold there, if it has no look of its own (its mouse has not turned one) and its player
+     * walks in its frame and rides nothing, as the mouse's turn asks ({@link #turnLook}), measures the view the player has at its next tick
+     * by it and takes that look ({@link CrewLook}), so the hold carries the view through the turn as it carries one the mouse turned
+     * ({@link #face}) and it ends looking where it looked in the ship's frame, not off by the hull's turn (idea n1201f-reheld-crew-look,
+     * known issue tilted-crew-view). A big body parked by its boxes too, whose look the mouse turns as any; one riding is not told.
+     * Nothing is set on the server's copy of the hold: a real player's look is its client's, which the server never hears (the reviewer
+     * of reheld-crew-look). True if told. Server only.
+     */
+    public static boolean lookAlong(net.minecraft.server.level.ServerPlayer player, UUID ship, Pose3dc before) {
+        Hold hold = of(player);
+        // A rider is left to its seat (a Helm's turns it with the hull, ShipPortalTravel.turnCrew), as the mouse leaves it to vanilla.
+        if (hold == null || !hold.ship.equals(ship) || player.isPassenger()) {
+            return false;
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(player, hold).onlyMark().withLookFrom(before.orientation()));
         return true;
     }
 
@@ -2164,7 +2221,12 @@ public final class Holds {
      * Another frame's hold starts with none, and takes the world's view at the next mouse turn.
      */
     static void keepLook(@javax.annotation.Nullable Hold from, Hold to) {
-        if (from == null || from.look == null || !from.ship.equals(to.ship)) {
+        if (from == null || !from.ship.equals(to.ship)) {
+            return;
+        }
+        // A crossing's word not yet taken (CrewLook) goes over with it: it is the ship's orientation, whatever the face.
+        to.lookFrom = from.look == null ? from.lookFrom : null;
+        if (from.look == null) {
             return;
         }
         Vec3 up = from.lookUp == null ? from.upVector() : from.lookUp;
